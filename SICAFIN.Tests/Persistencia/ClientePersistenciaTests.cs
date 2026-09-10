@@ -1,0 +1,102 @@
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using SICAFIN.Domain.Clientes;
+using SICAFIN.Infrastructure.Persistence;
+
+namespace SICAFIN.Tests.Persistencia;
+
+/// <summary>
+/// Pruebas de regresión de los bugs 1 y 2: la secuencia persistente genera
+/// números únicos por sucursal y el historial de estados se persiste.
+/// </summary>
+public sealed class ClientePersistenciaTests : IDisposable
+{
+    private readonly SqliteConnection _conexion;
+    private readonly SicafinDbContext _context;
+
+    private const string CedulaUno = "1101010104";
+    private const string CedulaDos = "1701234567";
+
+    public ClientePersistenciaTests()
+    {
+        _conexion = new SqliteConnection("DataSource=:memory:");
+        _conexion.Open();
+        var opciones = new DbContextOptionsBuilder<SicafinDbContext>()
+            .UseSqlite(_conexion)
+            .Options;
+        _context = new SicafinDbContext(opciones);
+        _context.Database.EnsureCreated();
+    }
+
+    public void Dispose()
+    {
+        _context.Dispose();
+        _conexion.Dispose();
+    }
+
+    [Fact]
+    public async Task Secuencia_AvanzaPorSucursal()
+    {
+        var secuencias = new SecuenciaNumeroCliente(_context);
+        var sucursal = Guid.CreateVersion7();
+        var otraSucursal = Guid.CreateVersion7();
+
+        var primero = await secuencias.SiguienteAsync(sucursal);
+        await _context.SaveChangesAsync();
+        var segundo = await secuencias.SiguienteAsync(sucursal);
+        await _context.SaveChangesAsync();
+        var otra = await secuencias.SiguienteAsync(otraSucursal);
+        await _context.SaveChangesAsync();
+
+        Assert.Equal(1, primero);
+        Assert.Equal(2, segundo);
+        Assert.Equal(1, otra);
+    }
+
+    [Fact]
+    public async Task RegistrarCliente_PersisteNumeroEHistorial()
+    {
+        var sucursal = Sucursal.Crear("Matriz", "01");
+        await _context.Sucursales.AddAsync(sucursal);
+        await _context.SaveChangesAsync();
+
+        var secuencias = new SecuenciaNumeroCliente(_context);
+        var numero = GeneradorNumeroCliente.Generar(sucursal.Codigo, await secuencias.SiguienteAsync(sucursal.Id));
+
+        var cliente = Cliente.Crear(
+            numero, CedulaUno, TipoDocumento.Cedula, "Juan", "Perez",
+            sucursal.Id, DateOnly.FromDateTime(DateTime.Now), "USER_PRUEBA");
+        await _context.Clientes.AddAsync(cliente);
+        await _context.SaveChangesAsync();
+
+        cliente.Aprobar("USER_PRUEBA");
+        await _context.SaveChangesAsync();
+
+        _context.ChangeTracker.Clear();
+        var recargado = await _context.Clientes.FirstAsync(s => s.Id == cliente.Id);
+
+        Assert.Equal("CLI-01-000001", recargado.NumeroCliente);
+        Assert.Equal(EstadoCliente.Activo, recargado.Estado);
+        Assert.Equal(2, recargado.HistorialEstados.Count);
+    }
+
+    [Fact]
+    public async Task NumeroClienteDuplicado_ViolaIndiceUnico()
+    {
+        var sucursal = Sucursal.Crear("Matriz", "01");
+        await _context.Sucursales.AddAsync(sucursal);
+        await _context.SaveChangesAsync();
+
+        var clienteUno = Cliente.Crear(
+            "CLI-01-000001", CedulaUno, TipoDocumento.Cedula, "Juan", "Perez",
+            sucursal.Id, DateOnly.FromDateTime(DateTime.Now), "USER_PRUEBA");
+        var clienteDos = Cliente.Crear(
+            "CLI-01-000001", CedulaDos, TipoDocumento.Cedula, "María", "López",
+            sucursal.Id, DateOnly.FromDateTime(DateTime.Now), "USER_PRUEBA");
+
+        await _context.Clientes.AddAsync(clienteUno);
+        await _context.Clientes.AddAsync(clienteDos);
+
+        await Assert.ThrowsAsync<DbUpdateException>(() => _context.SaveChangesAsync());
+    }
+}

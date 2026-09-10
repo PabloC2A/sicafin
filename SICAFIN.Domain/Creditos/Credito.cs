@@ -1,0 +1,608 @@
+using SICAFIN.Domain.Common;
+
+namespace SICAFIN.Domain.Creditos;
+
+/// <summary>
+/// Traducción de m_loan (Loan): contrato de préstamo de un socio.
+/// Foto de tasa/monto/plazo al solicitar; la tabla francesa se genera al
+/// aprobar. El cobro de cuotas (PagarCuota + mora) es la siguiente fase.
+/// </summary>
+public sealed class Credito : AgregadoRaiz
+{
+    public string NumeroCredito { get; private set; } = null!;
+    public Guid ClienteId { get; private set; }
+    public Guid ProductoCreditoId { get; private set; }
+    public Guid SucursalId { get; private set; }
+    public Guid? OficialId { get; private set; }
+    public decimal MontoSolicitado { get; private set; }
+    public decimal MontoAprobado { get; private set; }
+    public decimal TasaAnual { get; private set; }
+    public decimal TasaMoraAnual { get; private set; }
+    /// <summary>Foto de la base anual de mora del producto (360 o 365).</summary>
+    public int BaseMoraDias { get; private set; } = 365;
+    public int PlazoMeses { get; private set; }
+    public bool RequiereGarante { get; private set; }
+    public EstadoCredito Estado { get; private set; }
+    public DateOnly FechaSolicitud { get; private set; }
+    public DateOnly? FechaAprobacion { get; private set; }
+    public string? AprobadoPor { get; private set; }
+    public DateOnly? FechaDesembolso { get; private set; }
+    public string? MotivoRechazo { get; private set; }
+    private readonly List<CuotaCredito> _cuotas = [];
+    private readonly List<GaranteCredito> _garantes = [];
+    private readonly List<GarantiaCredito> _garantias = [];
+    private readonly List<TransaccionCredito> _transacciones = [];
+    private readonly List<CargoCredito> _cargos = [];
+    private readonly List<CuotaRetirada> _cuotasRetiradas = [];
+
+    public IReadOnlyList<CuotaCredito> Cuotas => _cuotas.AsReadOnly();
+    public IReadOnlyList<GaranteCredito> Garantes => _garantes.AsReadOnly();
+    public IReadOnlyList<GarantiaCredito> Garantias => _garantias.AsReadOnly();
+    public IReadOnlyList<TransaccionCredito> Transacciones => _transacciones.AsReadOnly();
+    public IReadOnlyList<CargoCredito> Cargos => _cargos.AsReadOnly();
+    /// <summary>Foto de cuotas retiradas por reestructuras (trazabilidad).</summary>
+    public IReadOnlyList<CuotaRetirada> CuotasRetiradas => _cuotasRetiradas.AsReadOnly();
+    /// <summary>Excedente pagado sobre lo adeudado: queda a favor del socio (pasivo).</summary>
+    public decimal SaldoAFavor { get; private set; }
+    /// <summary>Número de reestructuras aplicadas (trazabilidad SEPS).</summary>
+    public int Reestructuras { get; private set; }
+
+    private Credito() { }
+
+    public static Credito Solicitar(
+        string numeroCredito,
+        Guid clienteId,
+        Guid productoCreditoId,
+        Guid sucursalId,
+        Guid? oficialId,
+        decimal tasaAnual,
+        decimal tasaMoraAnual,
+        decimal montoMinimo,
+        decimal montoMaximo,
+        int plazoMaximoMeses,
+        bool requiereGarante,
+        decimal monto,
+        int plazoMeses,
+        DateOnly fechaSolicitud,
+        int baseMoraDias = 365)
+    {
+        if (string.IsNullOrWhiteSpace(numeroCredito) || !Common.GeneradorNumeroCuenta.EsValido(numeroCredito.Trim(), "CRE"))
+            throw new DomainException("El número de crédito no tiene un formato válido (CRE-01-000001).");
+        if (clienteId == Guid.Empty)
+            throw new DomainException("El cliente es obligatorio.");
+        if (productoCreditoId == Guid.Empty)
+            throw new DomainException("El producto es obligatorio.");
+        if (sucursalId == Guid.Empty)
+            throw new DomainException("La sucursal es obligatoria.");
+        if (monto < montoMinimo || monto > montoMaximo)
+            throw new DomainException($"El monto debe estar entre {montoMinimo:N2} y {montoMaximo:N2}.");
+        if (Math.Round(monto, 2) != monto)
+            throw new DomainException("El monto admite máximo 2 decimales (USD).");
+        if (Math.Round(tasaAnual, 2) != tasaAnual || Math.Round(tasaMoraAnual, 2) != tasaMoraAnual)
+            throw new DomainException("Las tasas admiten máximo 2 decimales.");
+        if (baseMoraDias is not (360 or 365))
+            throw new DomainException("La base anual de mora es 360 o 365 días.");
+        if (plazoMeses <= 0 || plazoMeses > plazoMaximoMeses)
+            throw new DomainException($"El plazo debe estar entre 1 y {plazoMaximoMeses} meses.");
+
+        var credito = new Credito
+        {
+            NumeroCredito = numeroCredito.Trim(),
+            ClienteId = clienteId,
+            ProductoCreditoId = productoCreditoId,
+            SucursalId = sucursalId,
+            OficialId = oficialId == Guid.Empty ? null : oficialId,
+            MontoSolicitado = monto,
+            MontoAprobado = 0,
+            TasaAnual = tasaAnual,
+            TasaMoraAnual = tasaMoraAnual,
+            BaseMoraDias = baseMoraDias,
+            PlazoMeses = plazoMeses,
+            RequiereGarante = requiereGarante,
+            Estado = EstadoCredito.Solicitado,
+            FechaSolicitud = fechaSolicitud,
+            SaldoAFavor = 0
+        };
+
+        credito.AgregarEvento(new Eventos.CreditoSolicitado(credito.Id, credito.NumeroCredito, credito.ClienteId, monto));
+        return credito;
+    }
+
+    public void AgregarGarante(Guid clienteId, string nombres, string cedula, decimal montoGarantia)
+    {
+        if (Estado != EstadoCredito.Solicitado)
+            throw new DomainException("Solo se agregan garantes a créditos solicitados.");
+        if (clienteId == ClienteId)
+            throw new DomainException("El solicitante no puede ser su propio garante.");
+        if (Garantes.Any(g => g.ClienteId == clienteId))
+            throw new DomainException("Ese socio ya es garante de este crédito.");
+
+        _garantes.Add(new GaranteCredito(clienteId, nombres, cedula, montoGarantia));
+        ModificadoEn = DateTime.UtcNow;
+    }
+
+    public void AgregarGarantia(string descripcion, decimal valorDeclarado)
+    {
+        if (Estado != EstadoCredito.Solicitado)
+            throw new DomainException("Solo se agregan garantías a créditos solicitados.");
+
+        _garantias.Add(new GarantiaCredito(descripcion, valorDeclarado));
+        ModificadoEn = DateTime.UtcNow;
+    }
+
+    /// <summary>
+    /// Aprueba y genera la tabla francesa con primera cuota a 30 días.
+    /// </summary>
+    public void Aprobar(string aprobadoPor, DateOnly fechaAprobacion)
+        => AprobarConDiaHabil(aprobadoPor, fechaAprobacion, null, true);
+
+    /// <summary>
+    /// Aprueba trasladando vencimientos que caigan en día inhábil (feriado o
+    /// fin de semana según calendario de la caja) al siguiente día hábil.
+    /// </summary>
+    public void AprobarConDiaHabil(
+        string aprobadoPor,
+        DateOnly fechaAprobacion,
+        Func<DateOnly, bool>? esInhabil,
+        bool trasladar = true)
+    {
+        if (Estado != EstadoCredito.Solicitado)
+            throw new DomainException("Solo se aprueban créditos solicitados.");
+        if (string.IsNullOrWhiteSpace(aprobadoPor))
+            throw new DomainException("El usuario que aprueba es obligatorio.");
+        if (RequiereGarante && Garantes.Count == 0)
+            throw new DomainException("El producto exige al menos un garante.");
+
+        MontoAprobado = MontoSolicitado;
+        FechaAprobacion = fechaAprobacion;
+        AprobadoPor = aprobadoPor.Trim();
+        Estado = EstadoCredito.Aprobado;
+
+        var lineas = CalculadoraCredito.TablaFrancesaConVencimientos(
+            MontoAprobado, TasaAnual, PlazoMeses, fechaAprobacion, esInhabil, trasladar);
+        foreach (var linea in lineas)
+            _cuotas.Add(new CuotaCredito(linea.Numero, linea.Vencimiento, linea.Capital, linea.Interes));
+
+        ModificadoEn = DateTime.UtcNow;
+        AgregarEvento(new Eventos.CreditoAprobado(Id, NumeroCredito, MontoAprobado));
+    }
+
+    public void Rechazar(string motivo, string usuarioId)
+    {
+        if (Estado != EstadoCredito.Solicitado)
+            throw new DomainException("Solo se rechazan créditos solicitados.");
+        if (string.IsNullOrWhiteSpace(motivo))
+            throw new DomainException("El motivo del rechazo es obligatorio.");
+
+        Estado = EstadoCredito.Rechazado;
+        MotivoRechazo = motivo.Trim();
+        ModificadoEn = DateTime.UtcNow;
+    }
+
+    public void Desembolsar(string usuarioId, DateOnly fechaDesembolso, Guid? medioPagoId = null, Guid? turnoId = null)
+    {
+        if (Estado != EstadoCredito.Aprobado)
+            throw new DomainException("Solo se desembolsan créditos aprobados.");
+        if (string.IsNullOrWhiteSpace(usuarioId))
+            throw new DomainException("El usuario que desembolsa es obligatorio.");
+
+        Estado = EstadoCredito.Activo;
+        FechaDesembolso = fechaDesembolso;
+        _transacciones.Add(new TransaccionCredito(
+            TipoTransaccionCredito.Desembolso, MontoAprobado, fechaDesembolso, usuarioId.Trim(), turnoId, medioPagoId));
+        ModificadoEn = DateTime.UtcNow;
+        AgregarEvento(new Eventos.CreditoDesembolsado(Id, NumeroCredito, MontoAprobado));
+    }
+
+    /// <summary>
+    /// Mora generada por una cuota a la fecha de pago (días vencidos × tasa
+    /// de mora sobre el insoluto de la cuota con la base anual del producto),
+    /// menos lo ya pagado de mora.
+    /// </summary>
+    public decimal MoraCuota(CuotaCredito cuota, DateOnly fechaPago)
+    {
+        if (fechaPago <= cuota.Vencimiento)
+            return 0;
+
+        var dias = fechaPago.DayNumber - cuota.Vencimiento.DayNumber;
+        var insoluto = cuota.Capital - cuota.CapitalPagado + (cuota.Interes - cuota.InteresPagado);
+        if (insoluto <= 0)
+            return 0;
+
+        var generada = Math.Round(insoluto * TasaMoraAnual / 100m / BaseMoraDias * dias, 2,
+            MidpointRounding.AwayFromZero);
+        return Math.Max(0, generada - cuota.MoraPagada);
+    }
+
+    public decimal TotalAdeudado(DateOnly fecha) =>
+        Cuotas.Where(c => c.Estado == EstadoCuota.Pendiente)
+              .Sum(c => c.SaldoCuota + MoraCuota(c, fecha))
+        + Cargos.Where(c => c.Estado == EstadoCargoCredito.Pendiente).Sum(c => c.Saldo);
+
+    /// <summary>
+    /// Pliego de cargos del crédito (apertura, desgravamen, cobranza): el costo
+    /// no contamina capital/interés y se cobra con asiento separado.
+    /// </summary>
+    public void AplicarCargo(
+        Guid cargoId,
+        string nombre,
+        TipoCargoCredito tipo,
+        MomentoCargoCredito momento,
+        decimal monto,
+        int? cuotaNumero = null)
+    {
+        if (Estado != EstadoCredito.Solicitado && Estado != EstadoCredito.Aprobado && Estado != EstadoCredito.Activo)
+            throw new DomainException("Solo se aplican cargos a créditos vigentes.");
+        if (momento == MomentoCargoCredito.Cuota && cuotaNumero.HasValue
+            && !Cuotas.Any(c => c.Numero == cuotaNumero.Value))
+            throw new DomainException($"La cuota {cuotaNumero.Value} no existe en la tabla.");
+
+        _cargos.Add(new CargoCredito(cargoId, nombre, tipo, momento, monto, cuotaNumero));
+        ModificadoEn = DateTime.UtcNow;
+    }
+
+    public void ExonerarCargo(int indice)
+    {
+        if (indice < 0 || indice >= Cargos.Count)
+            throw new DomainException("El cargo no existe.");
+        Cargos[indice].Exonerar();
+        ModificadoEn = DateTime.UtcNow;
+    }
+
+    public void AnularCargo(int indice)
+    {
+        if (indice < 0 || indice >= Cargos.Count)
+            throw new DomainException("El cargo no existe.");
+        Cargos[indice].Anular();
+        ModificadoEn = DateTime.UtcNow;
+    }
+
+    /// <summary>
+    /// Aplica un pago a las cuotas más antiguas: mora, cargos, interés,
+    /// capital (orden de imputación de la caja). Compatibilidad: estricto,
+    /// rechaza el excedente. Devuelve (aCapital, aInteres, aMora).
+    /// </summary>
+    public (decimal ACapital, decimal AInteres, decimal AMora) AplicarPago(
+        decimal monto,
+        DateOnly fechaPago,
+        Guid medioPagoId,
+        string usuarioId,
+        Guid? turnoId = null,
+        string? referencia = null,
+        string? banco = null)
+    {
+        var r = AplicarPagoConCargos(monto, fechaPago, medioPagoId, usuarioId, false, turnoId, referencia, banco);
+        return (r.ACapital, r.AInteres, r.AMora);
+    }
+
+    /// <summary>
+    /// Imputación completa: mora → cargos → interés → capital vencido/corriente.
+    /// Con permiteExcedente=true el sobrante queda como SaldoAFavor del socio
+    /// (pasivo) y se registra Transaccion Sobrepago; si no, exceder lanza.
+    /// Devuelve desglose para contabilizar (PCCR/INCR/MOCR/CGCR).
+    /// </summary>
+    public (decimal ACapital, decimal AInteres, decimal AMora, decimal ACargo, decimal Sobrepago) AplicarPagoConCargos(
+        decimal monto,
+        DateOnly fechaPago,
+        Guid medioPagoId,
+        string usuarioId,
+        bool permiteExcedente = false,
+        Guid? turnoId = null,
+        string? referencia = null,
+        string? banco = null)
+    {
+        if (Estado != EstadoCredito.Activo)
+            throw new DomainException("Solo se pagan cuotas de créditos activos.");
+        if (monto <= 0)
+            throw new DomainException("El pago debe ser mayor a cero.");
+        if (Math.Round(monto, 2) != monto)
+            throw new DomainException("El pago admite máximo 2 decimales (USD).");
+
+        var adeudado = TotalAdeudado(fechaPago);
+        if (monto > adeudado && !permiteExcedente)
+            throw new DomainException(
+                $"El pago ({monto:N2}) excede lo adeudado ({adeudado:N2}).");
+
+        var (aCapital, aInteres, aMora, aCargo, resto) = Imputar(monto, fechaPago);
+
+        decimal sobrepago = 0;
+        if (resto > 0)
+        {
+            sobrepago = resto;
+            SaldoAFavor += sobrepago;
+            resto = 0;
+        }
+
+        var pago = new TransaccionCredito(
+            TipoTransaccionCredito.Pago, monto - sobrepago == 0 ? monto : monto - sobrepago,
+            fechaPago, usuarioId.Trim(), turnoId, medioPagoId, referencia, banco);
+        pago.DefinirDesglose(aCapital, aInteres, aMora, aCargo);
+        _transacciones.Add(pago);
+
+        if (sobrepago > 0)
+            _transacciones.Add(new TransaccionCredito(
+                TipoTransaccionCredito.Sobrepago, sobrepago, fechaPago, usuarioId.Trim(), turnoId, medioPagoId, referencia, banco));
+
+        ModificadoEn = DateTime.UtcNow;
+
+        CerrarSiSaldado(fechaPago);
+
+        return (aCapital, aInteres, aMora, aCargo, sobrepago);
+    }
+
+    /// <summary>
+    /// Núcleo de imputación compartido por pagos y ejecuciones de garante:
+    /// mora → cargos de la cuota → interés → capital por cuota antigua, luego
+    /// cargos globales. Devuelve el desglose y lo no imputado.
+    /// </summary>
+    private (decimal ACapital, decimal AInteres, decimal AMora, decimal ACargo, decimal Resto) Imputar(
+        decimal monto, DateOnly fecha)
+    {
+        decimal aCapital = 0, aInteres = 0, aMora = 0, aCargo = 0;
+        var resto = monto;
+
+        foreach (var cuota in _cuotas.Where(c => c.Estado == EstadoCuota.Pendiente).OrderBy(c => c.Numero))
+        {
+            if (resto <= 0) break;
+
+            var mora = Math.Min(MoraCuota(cuota, fecha), resto);
+            resto -= mora;
+            aMora += mora;
+
+            // Cargos pegados a esta cuota (pendientes).
+            foreach (var cargo in _cargos
+                .Where(c => c.Estado == EstadoCargoCredito.Pendiente
+                    && c.Momento == MomentoCargoCredito.Cuota
+                    && c.CuotaNumero == cuota.Numero)
+                .ToList())
+            {
+                if (resto <= 0) break;
+                var abono = Math.Min(cargo.Saldo, resto);
+                cargo.AplicarAbono(abono);
+                resto -= abono;
+                aCargo += abono;
+            }
+
+            var interes = Math.Min(cuota.Interes - cuota.InteresPagado, resto);
+            resto -= interes;
+            aInteres += interes;
+
+            var capital = Math.Min(cuota.Capital - cuota.CapitalPagado, resto);
+            resto -= capital;
+            aCapital += capital;
+
+            cuota.AplicarAbono(capital, interes, mora);
+        }
+
+        // Cargos globales (desembolso/vencimiento) al final de la imputación.
+        foreach (var cargo in _cargos
+            .Where(c => c.Estado == EstadoCargoCredito.Pendiente
+                && c.Momento != MomentoCargoCredito.Cuota)
+            .ToList())
+        {
+            if (resto <= 0) break;
+            var abono = Math.Min(cargo.Saldo, resto);
+            cargo.AplicarAbono(abono);
+            resto -= abono;
+            aCargo += abono;
+        }
+
+        return (aCapital, aInteres, aMora, aCargo, resto);
+    }
+
+    /// <summary>Cierra a Pagado solo con cuotas pagadas, sin cargos
+    /// pendientes y sin mora exigible a la fecha.</summary>
+    private void CerrarSiSaldado(DateOnly fecha)
+    {
+        if (_cuotas.All(c => c.Estado == EstadoCuota.Pagada)
+            && _cargos.All(c => c.Estado != EstadoCargoCredito.Pendiente)
+            && _cuotas.All(c => MoraCuota(c, fecha) <= 0))
+        {
+            Estado = EstadoCredito.Pagado;
+            AgregarEvento(new Eventos.CreditoPagado(Id, NumeroCredito));
+        }
+    }
+
+    public decimal SaldoCapital =>
+        Cuotas.Sum(c => c.Capital - c.CapitalPagado);
+
+    /// <summary>Días de atraso del crédito: el mayor vencido impago a la fecha.</summary>
+    public int DiasMora(DateOnly fecha) =>
+        Cuotas.Where(c => c.Estado == EstadoCuota.Pendiente && fecha > c.Vencimiento)
+              .Select(c => fecha.DayNumber - c.Vencimiento.DayNumber)
+              .DefaultIfEmpty(0)
+              .Max();
+
+    /// <summary>
+    /// Anula el último pago (equiv. m_loan_transaction_relation): reabre las
+    /// cuotas en orden inverso y registra la reversión enlazada al pago
+    /// (mismo monto + cargos). Si el último es Sobrepago, se devuelve el valor
+    /// a favor. Solo el último movimiento es reversible; el desembolso nunca.
+    /// </summary>
+    public TransaccionCredito ReversarUltimoPago(string motivo, string usuarioId, DateOnly fecha)
+    {
+        if (Estado != EstadoCredito.Activo && Estado != EstadoCredito.Pagado)
+            throw new DomainException("Solo se revierten pagos de créditos activos.");
+        if (string.IsNullOrWhiteSpace(motivo))
+            throw new DomainException("La reversión exige motivo.");
+        if (string.IsNullOrWhiteSpace(usuarioId))
+            throw new DomainException("El usuario es obligatorio.");
+        if (Transacciones.Count == 0)
+            throw new DomainException("Solo se puede reversar el último movimiento si es un pago.");
+
+        // El sobrepago (valor a favor) se devuelve primero.
+        if (Transacciones[^1].Tipo == TipoTransaccionCredito.Sobrepago)
+        {
+            var sobre = Transacciones[^1];
+            if (sobre.Monto > SaldoAFavor)
+                throw new DomainException("El valor a favor no cuadra con lo registrado.");
+            SaldoAFavor -= sobre.Monto;
+            var revSobre = new TransaccionCredito(
+                TipoTransaccionCredito.Reversion, sobre.Monto, fecha, usuarioId.Trim());
+            _transacciones.Add(revSobre);
+            ModificadoEn = DateTime.UtcNow;
+            AgregarEvento(new Eventos.PagoCreditoRevertido(Id, NumeroCredito, sobre.Monto, motivo.Trim()));
+            return revSobre;
+        }
+
+        if (Transacciones[^1].Tipo != TipoTransaccionCredito.Pago)
+            throw new DomainException("Solo se puede reversar el último movimiento si es un pago.");
+
+        var pago = Transacciones[^1];
+        var rCap = pago.ACapital;
+        var rInt = pago.AInteres;
+        var rMor = pago.AMora;
+        var rCar = pago.ACargo;
+
+        foreach (var cuota in Cuotas.Where(c => c.CapitalPagado + c.InteresPagado + c.MoraPagada > 0)
+                                    .OrderByDescending(c => c.Numero))
+        {
+            if (rCap + rInt + rMor <= 0) break;
+
+            var dCap = Math.Min(cuota.CapitalPagado, rCap);
+            var dInt = Math.Min(cuota.InteresPagado, rInt);
+            var dMor = Math.Min(cuota.MoraPagada, rMor);
+            cuota.RevertirAbono(dCap, dInt, dMor);
+            rCap -= dCap;
+            rInt -= dInt;
+            rMor -= dMor;
+        }
+
+        // Cargos en orden inverso al pago (LIFO): se deshace lo último cobrado.
+        var pagados = Cargos.Where(c => c.MontoPagado > 0).ToList();
+        for (var k = pagados.Count - 1; k >= 0; k--)
+        {
+            var cargo = pagados[k];
+            if (rCar <= 0) break;
+            var d = Math.Min(cargo.MontoPagado, rCar);
+            cargo.RevertirAbono(d);
+            rCar -= d;
+        }
+
+        if (rCap + rInt + rMor + rCar != 0)
+            throw new DomainException("La reversión no cuadra con los abonos registrados.");
+
+        var reversion = new TransaccionCredito(
+            TipoTransaccionCredito.Reversion, pago.Monto, fecha, usuarioId.Trim());
+        reversion.DefinirDesglose(pago.ACapital, pago.AInteres, pago.AMora, pago.ACargo);
+        _transacciones.Add(reversion);
+
+        if (Estado == EstadoCredito.Pagado)
+            Estado = EstadoCredito.Activo;
+
+        ModificadoEn = DateTime.UtcNow;
+        AgregarEvento(new Eventos.PagoCreditoRevertido(Id, NumeroCredito, pago.Monto, motivo.Trim()));
+        return reversion;
+    }
+
+    /// <summary>
+    /// Ejecuta al garante solidario: descuenta de su aval e imputa el cobro
+    /// a la deuda (mora → cargos → interés → capital); el remanente queda a
+    /// favor del socio. El handler mueve el efectivo y contabiliza.
+    /// Patrón State: solo en créditos activos.
+    /// </summary>
+    public (int Indice, decimal Monto) EjecutarGarante(int indice, decimal monto, string usuarioId, DateOnly fecha)
+    {
+        if (Estado != EstadoCredito.Activo)
+            throw new DomainException("Solo se ejecuta garante en créditos activos.");
+        if (indice < 0 || indice >= _garantes.Count)
+            throw new DomainException("El garante no existe.");
+        if (string.IsNullOrWhiteSpace(usuarioId))
+            throw new DomainException("El usuario es obligatorio.");
+        if (monto <= 0)
+            throw new DomainException("El monto a ejecutar debe ser mayor a cero.");
+        if (Math.Round(monto, 2) != monto)
+            throw new DomainException("El monto admite máximo 2 decimales (USD).");
+
+        var garante = _garantes[indice];
+        garante.Ejecutar(monto);
+
+        var (aCapital, aInteres, aMora, aCargo, resto) = Imputar(monto, fecha);
+        decimal sobrepago = 0;
+        if (resto > 0)
+        {
+            sobrepago = resto;
+            SaldoAFavor += sobrepago;
+        }
+
+        var cobro = new TransaccionCredito(
+            TipoTransaccionCredito.EjecucionGarante, monto, fecha, usuarioId.Trim());
+        cobro.DefinirDesglose(aCapital, aInteres, aMora, aCargo);
+        _transacciones.Add(cobro);
+        if (sobrepago > 0)
+            _transacciones.Add(new TransaccionCredito(
+                TipoTransaccionCredito.Sobrepago, sobrepago, fecha, usuarioId.Trim()));
+
+        ModificadoEn = DateTime.UtcNow;
+        CerrarSiSaldado(fecha);
+        return (indice, monto);
+    }
+
+    public void CambiarOficial(Guid? nuevoOficialId, string usuarioId)
+    {
+        if (Estado != EstadoCredito.Activo && Estado != EstadoCredito.Aprobado)
+            throw new DomainException("Solo se reasigna cartera vigente.");
+        if (string.IsNullOrWhiteSpace(usuarioId))
+            throw new DomainException("El usuario es obligatorio.");
+
+        OficialId = nuevoOficialId == Guid.Empty ? null : nuevoOficialId;
+        ModificadoEn = DateTime.UtcNow;
+        ModificadoPor = usuarioId.Trim();
+    }
+
+    /// <summary>
+    /// Reestructura: regenera solo cuotas pendientes sobre el saldo de capital,
+    /// con nuevo plazo/tasa y gracia. Las pagadas quedan intactas (foto).
+    /// Estrategia: tabla francesa sobre saldo + vencimientos día hábil.
+    /// </summary>
+    public void AplicarReestructura(
+        SolicitudReestructura solicitud,
+        DateOnly fechaAplicacion,
+        Func<DateOnly, bool>? esInhabil = null)
+    {
+        if (Estado != EstadoCredito.Activo)
+            throw new DomainException("Solo se reestructuran créditos activos.");
+        if (solicitud.Estado != EstadoSolicitudReestructura.Aprobada)
+            throw new DomainException("La solicitud debe estar aprobada.");
+        if (solicitud.CreditoId != Id)
+            throw new DomainException("La solicitud es de otro crédito.");
+
+        var pagadas = Cuotas.Where(c => c.Estado == EstadoCuota.Pagada).OrderBy(c => c.Numero).ToList();
+        var saldo = Cuotas.Where(c => c.Estado == EstadoCuota.Pendiente).Sum(c => c.Capital - c.CapitalPagado);
+        if (saldo <= 0)
+            throw new DomainException("El crédito no tiene saldo para reestructurar.");
+
+        var pendientes = Cuotas.Count(c => c.Estado == EstadoCuota.Pendiente);
+        var nuevoPlazo = pendientes + solicitud.MesesExtra;
+        if (nuevoPlazo <= 0)
+            throw new DomainException("El nuevo plazo debe ser mayor a cero.");
+        var nuevaTasa = solicitud.NuevaTasaAnual ?? TasaAnual;
+
+        // Foto histórica antes de retirar: términos originales + abonos.
+        foreach (var vieja in _cuotas.Where(c => c.Estado == EstadoCuota.Pendiente).OrderBy(c => c.Numero))
+            _cuotasRetiradas.Add(new CuotaRetirada(vieja.Numero, vieja.Vencimiento,
+                vieja.Capital, vieja.Interes, vieja.CapitalPagado, vieja.InteresPagado,
+                vieja.MoraPagada, fechaAplicacion));
+
+        // Retira pendientes (la foto queda en CuotasRetiradas + transacciones).
+        _cuotas.RemoveAll(c => c.Estado == EstadoCuota.Pendiente);
+
+        var baseFecha = fechaAplicacion.AddMonths(solicitud.MesesGracia);
+        var lineas = CalculadoraCredito.TablaFrancesaConVencimientos(
+            saldo, nuevaTasa, nuevoPlazo, baseFecha, esInhabil, trasladar: esInhabil is not null);
+
+        var desde = pagadas.Count > 0 ? pagadas.Max(c => c.Numero) : 0;
+        foreach (var l in lineas)
+            _cuotas.Add(new CuotaCredito(desde + l.Numero, l.Vencimiento, l.Capital, l.Interes));
+
+        _cuotas.Sort((a, b) => a.Numero.CompareTo(b.Numero));
+        TasaAnual = nuevaTasa;
+        PlazoMeses += solicitud.MesesExtra;
+        Reestructuras++;
+        _transacciones.Add(new TransaccionCredito(
+            TipoTransaccionCredito.Reestructura, saldo, fechaAplicacion, solicitud.AprobadoPor ?? "SISTEMA"));
+        ModificadoEn = DateTime.UtcNow;
+        AgregarEvento(new Eventos.CreditoReestructurado(Id, NumeroCredito, nuevoPlazo, nuevaTasa));
+    }
+}
+

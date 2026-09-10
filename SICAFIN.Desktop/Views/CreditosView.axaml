@@ -1,0 +1,84 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels"
+             xmlns:dto="using:SICAFIN.Application.Creditos.Consultas"
+             xmlns:cre="using:SICAFIN.Application.Creditos.Dtos"
+             x:Class="SICAFIN.Desktop.Views.CreditosView"
+             x:DataType="vm:CreditosViewModel">
+    <DockPanel Margin="20">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8">
+            <Button Content="Cargar vencida" Command="{Binding CargarVencidaCommand}"/>
+            <Button Content="Exportar PDF" Command="{Binding ExportarCarteraCommand}"/>
+            <Button Content="Tabla PDF" Command="{Binding ExportarTablaCommand}"/>
+            <TextBlock Text="{Binding AvisoDetalle}" VerticalAlignment="Center"/>
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Error}" Foreground="Red"/>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Aviso}" Opacity="0.7"/>
+        <Grid ColumnDefinitions="*,*">
+            <ListBox Grid.Column="0" ItemsSource="{Binding Vencida}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="dto:FilaCarteraDto">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBlock Text="{Binding NumeroCredito}" Width="130"/>
+                            <TextBlock Text="{Binding DiasMora}" Width="60"/>
+                            <TextBlock Text="{Binding Rango}" Width="50"/>
+                            <TextBlock Text="{Binding TotalAdeudado}"/>
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <StackPanel Grid.Column="1" Spacing="6" Margin="10,0,0,0">
+                <ContentControl Content="{Binding Detalle}">
+                    <ContentControl.ContentTemplate>
+                        <DataTemplate x:DataType="cre:CreditoDto">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="{Binding NumeroCredito}" FontWeight="Bold"/>
+                                <TextBlock Text="{Binding Estado}"/>
+                                <ListBox ItemsSource="{Binding Cuotas}" MaxHeight="240">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="cre:CuotaDto">
+                                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                                <TextBlock Text="{Binding Numero}" Width="40"/>
+                                                <TextBlock Text="{Binding Vencimiento}" Width="110"/>
+                                                <TextBlock Text="{Binding Total}" Width="100"/>
+                                                <TextBlock Text="{Binding Estado}" Width="90"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ContentControl.ContentTemplate>
+                </ContentControl>
+                <TextBlock Text="Cobro en ventanilla" FontWeight="Bold"/>
+                <NumericUpDown Value="{Binding MontoCobro}" Minimum="0" Increment="1"/>
+                <ComboBox ItemsSource="{Binding Medios}" SelectedValue="{Binding MedioPagoId}" SelectedValueBinding="{Binding Id}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Nombre}"/>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <CheckBox Content="Permitir excedente a favor" IsChecked="{Binding PermitirExcedente}"/>
+                <Button Content="Cobrar" Command="{Binding PagarCommand}"/>
+                <TextBlock Text="Reestructura (oficial solicita, gerente aprueba y aplica)" FontWeight="Bold"/>
+                <NumericUpDown Value="{Binding MesesExtra}" Minimum="0" Increment="1"/>
+                <NumericUpDown Value="{Binding MesesGracia}" Minimum="0" Increment="1"/>
+                <TextBox PlaceholderText="Motivo" Text="{Binding MotivoReestructura}"/>
+                <Button Content="Solicitar" Command="{Binding SolicitarReestructuraCommand}"/>
+                <ListBox ItemsSource="{Binding Solicitudes}" MaxHeight="140">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="{Binding Estado}" Width="90"/>
+                                <TextBlock Text="{Binding Motivo}" Width="180"/>
+                                <Button Content="Aprobar" Command="{Binding $parent[ListBox].((vm:CreditosViewModel)DataContext).AprobarReestructuraCommand}" CommandParameter="{Binding Id}"/>
+                                <Button Content="Aplicar" Command="{Binding $parent[ListBox].((vm:CreditosViewModel)DataContext).AplicarReestructuraCommand}" CommandParameter="{Binding Id}"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </StackPanel>
+        </Grid>
+    </DockPanel>
+</UserControl>

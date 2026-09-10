@@ -1,0 +1,46 @@
+namespace SICAFIN.Domain.Seguridad;
+
+/// <summary>
+/// Catálogo de permisos del sistema. Los roles agrupan permisos; los casos
+/// de uso los exigirán cuando la UI llame con sesión (equivalente simple a
+/// los permisos por endpoint de Fineract y a los flags OP*/MAIN_BAR* del legacy).
+/// </summary>
+public static class Permisos
+{
+    public const string ClientesCrear = "clientes.crear";
+    public const string ClientesEditar = "clientes.editar";
+    public const string ClientesAprobar = "clientes.aprobar";
+    public const string ClientesCerrar = "clientes.cerrar";
+    public const string ClientesConsultar = "clientes.consultar";
+
+    public const string AhorrosOperar = "ahorros.operar";
+    public const string AhorrosConsultar = "ahorros.consultar";
+
+    public const string CreditosSolicitar = "creditos.solicitar";
+    public const string CreditosAprobar = "creditos.aprobar";
+    public const string CreditosDesembolsar = "creditos.desembolsar";
+    public const string CreditosConsultar = "creditos.consultar";
+
+    public const string ContabilidadRegistrar = "contabilidad.registrar";
+    public const string ContabilidadCerrar = "contabilidad.cerrar";
+    public const string ContabilidadConsultar = "contabilidad.consultar";
+
+    public const string ReportesVer = "reportes.ver";
+
+    public const string AdminUsuarios = "admin.usuarios";
+    public const string AdminRoles = "admin.roles";
+
+    public const string CatalogosConsultar = "catalogos.consultar";
+    public const string CatalogosGestionar = "catalogos.gestionar";
+
+    public static IReadOnlyList<string> Todos() =>
+    [
+        ClientesCrear, ClientesEditar, ClientesAprobar, ClientesCerrar, ClientesConsultar,
+        AhorrosOperar, AhorrosConsultar,
+        CreditosSolicitar, CreditosAprobar, CreditosDesembolsar, CreditosConsultar,
+        ContabilidadRegistrar, ContabilidadCerrar, ContabilidadConsultar,
+        ReportesVer,
+        AdminUsuarios, AdminRoles,
+        CatalogosConsultar, CatalogosGestionar
+    ];
+}

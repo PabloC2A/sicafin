@@ -1,0 +1,71 @@
+using SICAFIN.Domain.Caja;
+
+namespace SICAFIN.Tests.Domain;
+
+/// <summary>
+/// Ventanilla: caja física y turnos con cierre contado.
+/// </summary>
+public sealed class CajaTurnoTests
+{
+    private static readonly Guid CajaId = Guid.CreateVersion7();
+    private static readonly Guid PersonalId = Guid.CreateVersion7();
+    private const string Usuario = "CAJERO1";
+
+    private static TurnoCaja AbrirTurno(decimal fondo = 100m) =>
+        TurnoCaja.Abrir(CajaId, PersonalId, fondo, Usuario);
+
+    [Fact]
+    public void Abrir_EmiteEventoYSaldo()
+    {
+        var turno = AbrirTurno();
+
+        Assert.True(turno.EstaAbierto);
+        Assert.Equal(100m, turno.SaldoSistema);
+        Assert.Single(turno.Movimientos);
+        Assert.IsType<SICAFIN.Domain.Caja.Eventos.TurnoAbierto>(Assert.Single(turno.Eventos));
+    }
+
+    [Fact]
+    public void Salida_SinFondos_Lanza()
+    {
+        var turno = AbrirTurno(fondo: 10m);
+
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() =>
+            turno.RegistrarMovimiento(TipoMovimientoCaja.Salida, 50m, Usuario));
+    }
+
+    [Fact]
+    public void Movimiento_EnCerrado_Lanza()
+    {
+        var turno = AbrirTurno();
+        turno.Cerrar(100m, Usuario);
+
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() =>
+            turno.RegistrarMovimiento(TipoMovimientoCaja.Entrada, 10m, Usuario));
+    }
+
+    [Fact]
+    public void Cerrar_CalculaDiferencia()
+    {
+        var turno = AbrirTurno(fondo: 100m);
+        turno.RegistrarMovimiento(TipoMovimientoCaja.Entrada, 50m, Usuario, "Depósito");
+        turno.RegistrarMovimiento(TipoMovimientoCaja.Salida, 20m, Usuario, "Retiro");
+        turno.LimpiarEventos();
+
+        turno.Cerrar(128m, Usuario);
+
+        Assert.Equal(130m, turno.SaldoSistema);
+        Assert.Equal(-2m, turno.Diferencia);
+        var evento = Assert.IsType<SICAFIN.Domain.Caja.Eventos.TurnoCerrado>(Assert.Single(turno.Eventos));
+        Assert.Equal(-2m, evento.Diferencia);
+    }
+
+    [Fact]
+    public void Ajuste_SinDescripcion_Lanza()
+    {
+        var turno = AbrirTurno();
+
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() =>
+            turno.RegistrarMovimiento(TipoMovimientoCaja.Ajuste, -5m, Usuario));
+    }
+}

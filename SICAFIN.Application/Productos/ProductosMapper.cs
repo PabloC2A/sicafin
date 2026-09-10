@@ -1,0 +1,17 @@
+using SICAFIN.Domain.Productos;
+
+namespace SICAFIN.Application.Productos;
+
+internal static class ProductosMapper
+{
+    public static Dtos.ProductoAhorroDto ADto(ProductoAhorro p) => new(
+        p.Id, p.Nombre, p.Descripcion, p.Tipo.ToString(), p.TasaInteresAnual,
+        p.SaldoMinimoApertura, p.PlazoMeses, p.Activo);
+
+    public static Dtos.ProductoCreditoDto ADto(ProductoCredito p) => new(
+        p.Id, p.Nombre, p.Descripcion, p.TasaInteresAnual, p.TasaMoraAnual,
+        p.MontoMinimo, p.MontoMaximo, p.PlazoMaximoMeses, p.RequiereGarante, p.Activo);
+
+    public static Dtos.ProductoAporteDto ADto(ProductoAporte p) => new(
+        p.Id, p.Nombre, p.Descripcion, p.ValorNominal, p.MinimoCertificados, p.Activo);
+}

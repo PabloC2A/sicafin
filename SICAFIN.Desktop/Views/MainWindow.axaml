@@ -1,0 +1,34 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SICAFIN.Desktop.ViewModels"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="650"
+        x:Class="SICAFIN.Desktop.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Icon="/Assets/avalonia-logo.ico"
+        Title="SICAFIN — Caja de Ahorro (Ecuador / SEPS)">
+
+    <Design.DataContext>
+        <vm:MainWindowViewModel/>
+    </Design.DataContext>
+
+    <Grid ColumnDefinitions="220,*">
+        <StackPanel Grid.Column="0" Spacing="6" Margin="10">
+            <TextBlock Text="SICAFIN" FontSize="22" FontWeight="Bold"/>
+            <TextBlock Text="Oficina 01 Matriz · USD" Opacity="0.7"/>
+            <Button Content="Tablero" Command="{Binding IrCommand}" CommandParameter="Tablero"/>
+            <Button Content="Ventanilla" Command="{Binding IrCommand}" CommandParameter="Ventanilla"/>
+            <Button Content="Socios" Command="{Binding IrCommand}" CommandParameter="Socios"/>
+            <Button Content="Colocaciones" Command="{Binding IrCommand}" CommandParameter="Colocaciones"/>
+            <Button Content="Captaciones" Command="{Binding IrCommand}" CommandParameter="Captaciones"/>
+            <Button Content="Aportes" Command="{Binding IrCommand}" CommandParameter="Aportes"/>
+            <Button Content="Contabilidad" Command="{Binding IrCommand}" CommandParameter="Contabilidad"/>
+            <Button Content="Seguridad" Command="{Binding IrCommand}" CommandParameter="Seguridad" IsVisible="{Binding PuedeAdministrar}"/>
+            <Button Content="Respaldar libro" Command="{Binding RespaldarCommand}"/>
+            <Button Content="Salir" Command="{Binding SalirCommand}"/>
+            <TextBlock Text="{Binding Aviso}" TextWrapping="Wrap" Opacity="0.8"/>
+        </StackPanel>
+        <ContentControl Grid.Column="1" Content="{Binding Actual}"/>
+    </Grid>
+</Window>

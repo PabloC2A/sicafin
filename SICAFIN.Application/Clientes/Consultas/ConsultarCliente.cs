@@ -1,0 +1,6 @@
+using SICAFIN.Application.Common;
+using SICAFIN.Application.Clientes.Dtos;
+
+namespace SICAFIN.Application.Clientes.Consultas;
+
+public sealed record ConsultarCliente(Guid ClienteId) : IConsulta<ClienteDto>;

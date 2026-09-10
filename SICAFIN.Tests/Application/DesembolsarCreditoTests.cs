@@ -1,0 +1,60 @@
+using NSubstitute;
+using SICAFIN.Application.Common;
+using SICAFIN.Application.Creditos.Comandos;
+using SICAFIN.Application.Creditos.Handlers;
+using SICAFIN.Domain.Caja;
+using SICAFIN.Domain.Catalogos;
+using SICAFIN.Domain.Contabilidad;
+using SICAFIN.Domain.Creditos;
+
+namespace SICAFIN.Tests.Application;
+
+/// <summary>
+/// El desembolso en efectivo sale de la ventanilla.
+/// </summary>
+public sealed class DesembolsarCreditoTests
+{
+    private const string UsuarioId = "CAJERO1";
+
+    private static Credito CreditoAprobado()
+    {
+        var credito = Credito.Solicitar("CRE-01-000001", Guid.CreateVersion7(), Guid.CreateVersion7(),
+            Guid.CreateVersion7(), null, 18m, 6m, 100m, 5000m, 24, requiereGarante: false,
+            1200m, 12, new DateOnly(2026, 1, 5));
+        credito.Aprobar("GERENTE1", new DateOnly(2026, 1, 6));
+        return credito;
+    }
+
+    [Fact]
+    public async Task Desembolsar_Efectivo_MueveCaja()
+    {
+        var credito = CreditoAprobado();
+        var turno = TurnoCaja.Abrir(Guid.CreateVersion7(), Guid.CreateVersion7(), 5000m, UsuarioId);
+        var creditos = Substitute.For<ICreditoRepositorio>();
+        creditos.ObtenerPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(credito);
+        var medios = Substitute.For<IMedioPagoRepositorio>();
+        medios.ObtenerPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(MedioPago.Crear("Efectivo", esEfectivo: true, orden: 1));
+        var turnos = Substitute.For<ITurnoCajaRepositorio>();
+        turnos.ObtenerPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(turno);
+        var uow = Substitute.For<IUnitOfWork>();
+        uow.GuardarCambiosAsync(Arg.Any<CancellationToken>()).Returns(1);
+        var fecha = Substitute.For<IFechaOperativa>();
+        fecha.Hoy.Returns(new DateOnly(2026, 1, 7));
+        var handler = new DesembolsarCreditoHandler(
+            creditos, medios, turnos,
+            Substitute.For<IAsientoRepositorio>(),
+            Substitute.For<ICuentaContableRepositorio>(),
+            Substitute.For<IPeriodoRepositorio>(),
+            Substitute.For<IMapeoContableRepositorio>(),
+            uow, fecha);
+
+        var resultado = await handler.Handle(
+            new DesembolsarCredito(credito.Id, Guid.CreateVersion7(), UsuarioId, turno.Id), CancellationToken.None);
+
+        Assert.True(resultado.EsExitoso);
+        Assert.Equal(EstadoCredito.Activo, credito.Estado);
+        Assert.Equal(3800m, turno.SaldoSistema);
+        await uow.Received(1).GuardarCambiosAsync(Arg.Any<CancellationToken>());
+    }
+}

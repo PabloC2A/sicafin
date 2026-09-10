@@ -1,0 +1,50 @@
+# ============ SICAFIN (.NET + Avalonia) ============
+# Basura local: nunca subir al repo.
+
+# ---------- Compilados ----------
+[Bb]in/
+[Oo]bj/
+[Oo]ut/
+[Ll]og/
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+coverage*/
+
+# ---------- Visual Studio / Rider ----------
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+_ReSharper*/
+*.ReSharper
+*.DotSettings.user
+
+# ---------- VS Code ----------
+.vscode/*
+!.vscode/extensions.json
+
+# ---------- Base local de la caja (SQLite) ----------
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+
+# ---------- Sistema operativo ----------
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# ---------- Temporales ----------
+*.tmp
+*.temp
+*.bak
+*.orig
+*.log

@@ -1,0 +1,159 @@
+using SICAFIN.Domain.Common;
+
+namespace SICAFIN.Domain.Ahorros;
+
+/// <summary>
+/// Traducción de m_savings_account (SavingsAccount): cuenta de ahorros o
+/// depósito a plazo de un cliente. Guarda foto de la tasa pactada.
+/// </summary>
+public sealed class CuentaAhorro : AgregadoRaiz
+{
+    public string NumeroCuenta { get; private set; } = null!;
+    public Guid ClienteId { get; private set; }
+    public Guid ProductoAhorroId { get; private set; }
+    public Guid SucursalId { get; private set; }
+    public decimal TasaPactada { get; private set; }
+    public decimal Saldo { get; private set; }
+    public EstadoCuentaAhorro Estado { get; private set; }
+    public DateOnly FechaApertura { get; private set; }
+    public DateOnly FechaUltimoInteres { get; private set; }
+    private readonly List<MovimientoAhorro> _movimientos = [];
+
+    public IReadOnlyList<MovimientoAhorro> Movimientos => _movimientos.AsReadOnly();
+
+    private CuentaAhorro() { }
+
+    public static CuentaAhorro Abrir(
+        string numeroCuenta,
+        Guid clienteId,
+        Guid productoAhorroId,
+        Guid sucursalId,
+        decimal tasaPactada,
+        DateOnly fechaApertura)
+    {
+        if (string.IsNullOrWhiteSpace(numeroCuenta) || !GeneradorNumeroCuenta.EsValido(numeroCuenta.Trim(), "AHO"))
+            throw new DomainException("El número de cuenta no tiene un formato válido (AHO-01-000001).");
+        if (clienteId == Guid.Empty)
+            throw new DomainException("El cliente es obligatorio.");
+        if (productoAhorroId == Guid.Empty)
+            throw new DomainException("El producto es obligatorio.");
+        if (sucursalId == Guid.Empty)
+            throw new DomainException("La sucursal es obligatoria.");
+        if (tasaPactada < 0 || tasaPactada > 100)
+            throw new DomainException("La tasa pactada debe estar entre 0 y 100%.");
+
+        var cuenta = new CuentaAhorro
+        {
+            NumeroCuenta = numeroCuenta.Trim(),
+            ClienteId = clienteId,
+            ProductoAhorroId = productoAhorroId,
+            SucursalId = sucursalId,
+            TasaPactada = tasaPactada,
+            Saldo = 0,
+            Estado = EstadoCuentaAhorro.Activa,
+            FechaApertura = fechaApertura,
+            FechaUltimoInteres = fechaApertura
+        };
+
+        cuenta.AgregarEvento(new Eventos.CuentaAhorroAbierta(cuenta.Id, cuenta.NumeroCuenta, cuenta.ClienteId));
+        return cuenta;
+    }
+
+    public bool EstaActiva => Estado == EstadoCuentaAhorro.Activa;
+
+    private void ExigirActiva()
+    {
+        if (!EstaActiva)
+            throw new DomainException("La cuenta está cerrada; no admite operaciones.");
+    }
+
+    public void Depositar(decimal monto, string usuarioId, Guid? turnoId = null, Guid? medioPagoId = null, string? referencia = null, string? banco = null, DateOnly? fechaValor = null)
+    {
+        ExigirActiva();
+        var movimiento = new MovimientoAhorro(TipoMovimientoAhorro.Deposito, monto, usuarioId, turnoId, medioPagoId, null, referencia, banco, fechaValor: fechaValor);
+        _movimientos.Add(movimiento);
+        Saldo += monto;
+        ModificadoEn = DateTime.UtcNow;
+    }
+
+    public void Retirar(decimal monto, string usuarioId, Guid? turnoId = null, Guid? medioPagoId = null, string? referencia = null, string? banco = null, DateOnly? fechaValor = null)
+    {
+        ExigirActiva();
+        if (monto > Saldo)
+            throw new DomainException($"Saldo insuficiente ({Saldo:N2}).");
+
+        var movimiento = new MovimientoAhorro(TipoMovimientoAhorro.Retiro, monto, usuarioId, turnoId, medioPagoId, null, referencia, banco, fechaValor: fechaValor);
+        _movimientos.Add(movimiento);
+        Saldo -= monto;
+        ModificadoEn = DateTime.UtcNow;
+    }
+
+    /// <summary>
+    /// Capitaliza el interés ya calculado al corte (ver CalculadoraInteres).
+    /// </summary>
+    public void AplicarInteres(decimal monto, DateOnly fechaCorte, string usuarioId, DateOnly? fechaValor = null)
+    {
+        ExigirActiva();
+        if (monto <= 0)
+            throw new DomainException("El interés debe ser mayor a cero.");
+        if (Math.Round(monto, 2) != monto)
+            throw new DomainException("El interés admite máximo 2 decimales (USD).");
+        if (fechaCorte <= FechaUltimoInteres)
+            throw new DomainException("La fecha de corte debe ser posterior al último interés.");
+
+        _movimientos.Add(new MovimientoAhorro(TipoMovimientoAhorro.Interes, monto, usuarioId, fechaValor: fechaValor));
+        Saldo += monto;
+        FechaUltimoInteres = fechaCorte;
+        ModificadoEn = DateTime.UtcNow;
+    }
+
+    /// <summary>
+    /// Cobra mantenimiento/inactividad al ahorro (equiv. SavingsAccountCharge).
+    /// Patrón Template: valida, mueve, deja rastro. Exige saldo.
+    /// </summary>
+    public void AplicarCargo(decimal monto, string usuarioId, string? concepto = null, DateOnly? fechaValor = null)
+    {
+        ExigirActiva();
+        if (monto <= 0)
+            throw new DomainException("El cargo debe ser mayor a cero.");
+        if (Math.Round(monto, 2) != monto)
+            throw new DomainException("El cargo admite máximo 2 decimales (USD).");
+        if (monto > Saldo)
+            throw new DomainException($"Saldo insuficiente para el cargo ({Saldo:N2}).");
+
+        _movimientos.Add(new MovimientoAhorro(TipoMovimientoAhorro.Cargo, monto, usuarioId, descripcion: concepto, fechaValor: fechaValor));
+        Saldo -= monto;
+        ModificadoEn = DateTime.UtcNow;
+    }
+
+    /// <summary>Retención SRI sobre el interés: descuenta saldo con rastro.</summary>
+    public void AplicarRetencion(decimal monto, string usuarioId, DateOnly? fechaValor = null)
+    {
+        ExigirActiva();
+        if (monto <= 0)
+            throw new DomainException("La retención debe ser mayor a cero.");
+        if (Math.Round(monto, 2) != monto)
+            throw new DomainException("La retención admite máximo 2 decimales (USD).");
+        if (monto > Saldo)
+            throw new DomainException($"Saldo insuficiente para la retención ({Saldo:N2}).");
+
+        _movimientos.Add(new MovimientoAhorro(TipoMovimientoAhorro.Retencion, monto, usuarioId, fechaValor: fechaValor));
+        Saldo -= monto;
+        ModificadoEn = DateTime.UtcNow;
+    }
+
+    public void Cerrar(string usuarioId)
+    {
+        ExigirActiva();
+        if (string.IsNullOrWhiteSpace(usuarioId))
+            throw new DomainException("El usuario que cierra es obligatorio.");
+        if (Saldo != 0)
+            throw new DomainException($"La cuenta tiene saldo ({Saldo:N2}); retírelo antes de cerrarla.");
+
+        Estado = EstadoCuentaAhorro.Cerrada;
+        ModificadoEn = DateTime.UtcNow;
+        AgregarEvento(new Eventos.CuentaAhorroCerrada(Id, NumeroCuenta));
+    }
+}
+
+

@@ -1,0 +1,84 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels"
+             xmlns:dto="using:SICAFIN.Application.Contabilidad.Dtos"
+             xmlns:cli="using:SICAFIN.Application.Clientes.Dtos"
+             x:Class="SICAFIN.Desktop.Views.ContabilidadView"
+             x:DataType="vm:ContabilidadViewModel">
+    <ScrollViewer>
+    <StackPanel Spacing="8" Margin="20" MaxWidth="760">
+        <TextBlock Text="Libro diario y balance" FontSize="18" FontWeight="Bold"/>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Consultar" Command="{Binding ConsultarCommand}"/>
+            <Button Content="Exportar (PDF+XLSX)" Command="{Binding ExportarCommand}"/>
+        </StackPanel>
+        <TextBlock Text="{Binding Error}" Foreground="Red"/>
+        <TextBlock Text="{Binding Aviso}" Opacity="0.8"/>
+        <TextBlock Text="{Binding Archivo}" Opacity="0.7"/>
+        <TextBlock Text="Diario (seleccione para reversar)" FontWeight="Bold"/>
+        <ListBox ItemsSource="{Binding Diario}" SelectedItem="{Binding Seleccionada}" MaxHeight="180">
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="dto:LineaDiarioDto">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <TextBlock Text="{Binding Numero}" Width="60"/>
+                        <TextBlock Text="{Binding Detalle}" Width="300"/>
+                        <TextBlock Text="{Binding Debe}" Width="100"/>
+                        <TextBlock Text="{Binding Haber}" Width="100"/>
+                    </StackPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBox PlaceholderText="Motivo del reverso" Text="{Binding MotivoReverso}" Width="300"/>
+            <Button Content="Reversar" Command="{Binding ReversarCommand}"/>
+        </StackPanel>
+        <TextBlock Text="Asiento manual (partida doble)" FontWeight="Bold"/>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <ComboBox ItemsSource="{Binding TiposAsiento}" SelectedItem="{Binding TipoAsiento}" Width="140"/>
+            <TextBox PlaceholderText="Detalle" Text="{Binding Detalle}" Width="300"/>
+            <TextBox PlaceholderText="Beneficiario" Text="{Binding Beneficiario}" Width="180"/>
+        </StackPanel>
+        <ListBox ItemsSource="{Binding Lineas}">
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:LineaPartida">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBox PlaceholderText="Cuenta" Text="{Binding CuentaCodigo}" Width="150"/>
+                        <NumericUpDown Value="{Binding Debe}" Minimum="0" Increment="1" FormatString="N2" Width="130"/>
+                        <NumericUpDown Value="{Binding Haber}" Minimum="0" Increment="1" FormatString="N2" Width="130"/>
+                        <Button Content="Quitar" Command="{Binding $parent[ListBox].((vm:ContabilidadViewModel)DataContext).QuitarLineaCommand}" CommandParameter="{Binding}"/>
+                    </StackPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Agregar línea" Command="{Binding AgregarLineaCommand}"/>
+            <Button Content="Registrar asiento" Command="{Binding RegistrarAsientoCommand}"/>
+        </StackPanel>
+        <TextBlock Text="Cierres" FontWeight="Bold"/>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Cerrar período" Command="{Binding CerrarPeriodoCommand}"/>
+            <ComboBox ItemsSource="{Binding Sucursales}" SelectedValue="{Binding SucursalId}" SelectedValueBinding="{Binding Id}" PlaceholderText="Agencia" Width="200">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="cli:SucursalDto">
+                        <TextBlock Text="{Binding Nombre}"/>
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBox PlaceholderText="Comentario" Text="{Binding ComentarioCierre}" Width="200"/>
+            <Button Content="Candado agencia" Command="{Binding CerrarAgenciaCommand}"/>
+        </StackPanel>
+        <TextBlock Text="Balance" FontWeight="Bold"/>
+        <ListBox ItemsSource="{Binding Balance}" MaxHeight="180">
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="dto:BalanceLineaDto">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="{Binding CuentaCodigo}" Width="140"/>
+                        <TextBlock Text="{Binding CuentaNombre}" Width="220"/>
+                        <TextBlock Text="{Binding SaldoDeudor}"/>
+                    </StackPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </StackPanel>
+    </ScrollViewer>
+</UserControl>

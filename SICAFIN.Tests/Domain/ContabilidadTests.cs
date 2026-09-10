@@ -1,0 +1,124 @@
+using SICAFIN.Domain.Common;
+using SICAFIN.Domain.Contabilidad;
+using SICAFIN.Domain.Contabilidad.Eventos;
+
+namespace SICAFIN.Tests.Domain;
+
+public class ContabilidadTests
+{
+    [Theory]
+    [InlineData("2.1.01.35.05", true, TipoCuenta.Pasivo, 5)]
+    [InlineData("1.", true, TipoCuenta.Activo, 1)]
+    [InlineData("4.5.03.20.10.05", true, TipoCuenta.Gastos, 6)]
+    [InlineData("8.1.01", false, TipoCuenta.Activo, 0)]
+    [InlineData("2.1.01.35.05.05.05", false, TipoCuenta.Activo, 0)]
+    [InlineData("ABC", false, TipoCuenta.Activo, 0)]
+    [InlineData("", false, TipoCuenta.Activo, 0)]
+    public void CuentaCodigo_ValidaFormato(string codigo, bool valido, TipoCuenta tipo, int nivel)
+    {
+        Assert.Equal(valido, CuentaContable.EsCodigoValido(codigo));
+
+        if (valido)
+        {
+            var cuenta = CuentaContable.Crear(codigo, "Prueba", true);
+            Assert.Equal(tipo, cuenta.Tipo);
+            Assert.Equal(nivel, cuenta.Nivel);
+        }
+    }
+
+    [Fact]
+    public void Cuenta_DescripcionOpcional()
+    {
+        var sinDescripcion = CuentaContable.Crear("1.1.01.05.05", "Efectivo", true);
+        Assert.Null(sinDescripcion.Descripcion);
+
+        var conDescripcion = CuentaContable.Crear("2.1.01.35.05", "Ahorro", true, "Vista socios");
+        Assert.Equal("Vista socios", conDescripcion.Descripcion);
+
+        conDescripcion.ActualizarNombre("Ahorro vista", null);
+        Assert.Equal("Vista socios", conDescripcion.Descripcion);
+    }
+
+    [Fact]
+    public void Partida_ExigeSoloDebeOSoloHaber()
+    {
+        Assert.Throws<DomainException>(() => new Partida("1.1.01.05.05", 100, 50));
+        Assert.Throws<DomainException>(() => new Partida("1.1.01.05.05", 0, 0));
+        Assert.Throws<DomainException>(() => new Partida("1.1.01.05.05", -10, 0));
+
+        var debe = new Partida("1.1.01.05.05", 100, 0);
+        Assert.Equal(100, debe.Invertida().Haber);
+    }
+
+    private static AsientoContable AsientoBalanceado()
+    {
+        var asiento = AsientoContable.Crear(1, TipoAsiento.Ingresos, new DateOnly(2025, 10, 26), "Depósito");
+        asiento.AgregarPartida("1.1.01.05.05", 100, 0);
+        asiento.AgregarPartida("2.1.01.35.05", 0, 100);
+        return asiento;
+    }
+
+    [Fact]
+    public void Publicar_DesbalanceadoLanzaExcepcion()
+    {
+        var asiento = AsientoContable.Crear(1, TipoAsiento.Diario, new DateOnly(2025, 10, 26), "Malo");
+        asiento.AgregarPartida("1.1.01.05.05", 100, 0);
+
+        Assert.Throws<DomainException>(() => asiento.Publicar());
+    }
+
+    [Fact]
+    public void Publicar_BalanceadoMarcaPublicadoYEvento()
+    {
+        var asiento = AsientoBalanceado();
+
+        asiento.Publicar();
+
+        Assert.Equal(EstadoAsiento.Publicado, asiento.Estado);
+        Assert.NotNull(asiento.FechaPublicacion);
+        Assert.Contains(asiento.Eventos, e => e is AsientoPublicado);
+    }
+
+    [Fact]
+    public void AgregarPartida_TrasPublicarLanzaExcepcion()
+    {
+        var asiento = AsientoBalanceado();
+        asiento.Publicar();
+
+        Assert.Throws<DomainException>(() => asiento.AgregarPartida("1.1.01.05.05", 10, 0));
+    }
+
+    [Fact]
+    public void Reversar_InviertePartidas()
+    {
+        var asiento = AsientoBalanceado();
+        asiento.Publicar();
+
+        var reverso = asiento.Reversar(2, new DateOnly(2025, 10, 27), "Error de digitación");
+
+        Assert.True(reverso.EsReverso);
+        Assert.Equal(asiento.Id, reverso.AsientoOrigenId);
+        Assert.Equal(EstadoAsiento.Publicado, reverso.Estado);
+        Assert.Equal(100, reverso.Partidas.First(p => p.CuentaCodigo == "1.1.01.05.05").Haber);
+        Assert.Equal(100, reverso.Partidas.First(p => p.CuentaCodigo == "2.1.01.35.05").Debe);
+    }
+
+    [Fact]
+    public void Reversar_BorradorLanzaExcepcion()
+    {
+        var asiento = AsientoBalanceado();
+
+        Assert.Throws<DomainException>(() => asiento.Reversar(2, new DateOnly(2025, 10, 27), "X"));
+    }
+
+    [Fact]
+    public void Periodo_CerrarDosVecesLanzaExcepcion()
+    {
+        var periodo = PeriodoContable.Crear(2025, 10);
+
+        periodo.Cerrar("admin");
+
+        Assert.False(periodo.Abierto);
+        Assert.Throws<DomainException>(() => periodo.Cerrar("admin"));
+    }
+}

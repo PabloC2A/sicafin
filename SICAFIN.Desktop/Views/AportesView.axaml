@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels"
+             xmlns:apo="using:SICAFIN.Application.Aportes.Consultas"
+             x:Class="SICAFIN.Desktop.Views.AportesView"
+             x:DataType="vm:AportesViewModel">
+    <StackPanel Spacing="8" Margin="20" MaxWidth="640">
+        <TextBlock Text="Aportes y excedentes" FontSize="18" FontWeight="Bold"/>
+        <TextBlock Text="{Binding Aviso}" Opacity="0.8"/>
+        <TextBlock Text="{Binding Error}" Foreground="Red"/>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <NumericUpDown Value="{Binding Ejercicio}" Minimum="2000" Maximum="2100" Width="120"/>
+            <NumericUpDown Value="{Binding MontoTotal}" Minimum="0" Increment="100" FormatString="N2" Width="160"/>
+            <Button Content="Distribuir" Command="{Binding DistribuirCommand}"/>
+            <Button Content="Recargar" Command="{Binding CargarCommand}"/>
+        </StackPanel>
+        <ListBox ItemsSource="{Binding Pendientes}" SelectedItem="{Binding Seleccionada}" MaxHeight="260">
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="apo:FilaExcedenteDto">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <TextBlock Text="{Binding NumeroCuenta}" Width="140"/>
+                        <TextBlock Text="{Binding Certificados}" Width="80"/>
+                        <TextBlock Text="{Binding ExcedentePorPagar}" Width="120"/>
+                    </StackPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <ComboBox ItemsSource="{Binding Medios}" SelectedValue="{Binding MedioPagoId}" SelectedValueBinding="{Binding Id}" PlaceholderText="Medio">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding Nombre}"/>
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <Button Content="Pagar excedente" Command="{Binding PagarCommand}"/>
+        </StackPanel>
+    </StackPanel>
+</UserControl>
