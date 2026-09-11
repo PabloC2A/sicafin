@@ -106,10 +106,12 @@ public sealed class SicafinDbContext : DbContext
                 h.WithOwner().HasForeignKey("ClienteId");
                 h.Property<Guid>("Id");
                 h.HasKey("Id");
+                h.Property(x => x.EstadoAnterior).HasConversion<string>().HasMaxLength(20);
+                h.Property(x => x.EstadoNuevo).HasConversion<string>().HasMaxLength(20);
                 h.Property(x => x.UsuarioId).IsRequired().HasMaxLength(100);
                 h.Property(x => x.Motivo).HasMaxLength(500);
             });
-            b.HasOne<Sucursal>().WithMany().HasForeignKey(s => s.SucursalId);
+            b.HasOne<Sucursal>().WithMany().HasForeignKey(s => s.SucursalId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<IdentificadorCliente>(b =>
@@ -169,7 +171,7 @@ public sealed class SicafinDbContext : DbContext
             b.Property(u => u.Nombres).IsRequired().HasMaxLength(100);
             b.Property(u => u.HashClave).IsRequired();
             b.Property(u => u.Salt).IsRequired();
-            b.HasOne<Rol>().WithMany().HasForeignKey(u => u.RolId);
+            b.HasOne<Rol>().WithMany().HasForeignKey(u => u.RolId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<Rol>(b =>
@@ -280,7 +282,7 @@ public sealed class SicafinDbContext : DbContext
             b.Property(p => p.Email).HasMaxLength(100);
             b.Property(p => p.Puesto).HasMaxLength(100);
             b.HasIndex(p => p.SucursalId);
-            b.HasOne<Sucursal>().WithMany().HasForeignKey(p => p.SucursalId);
+            b.HasOne<Sucursal>().WithMany().HasForeignKey(p => p.SucursalId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<ProductoAhorro>(b =>
@@ -305,6 +307,7 @@ public sealed class SicafinDbContext : DbContext
             b.Property(p => p.MontoMinimo).HasPrecision(19, 2);
             b.Property(p => p.MontoMaximo).HasPrecision(19, 2);
             b.Property(p => p.BaseMoraAnualDias).HasDefaultValue(365);
+            b.Property(p => p.CoberturaMinimaPorcentaje).HasPrecision(5, 2);
         });
 
         modelBuilder.Entity<ProductoAporte>(b =>
@@ -323,7 +326,7 @@ public sealed class SicafinDbContext : DbContext
             b.HasIndex(c => c.Nombre).IsUnique();
             b.Property(c => c.Descripcion).HasMaxLength(200);
             b.HasIndex(c => c.SucursalId);
-            b.HasOne<Sucursal>().WithMany().HasForeignKey(c => c.SucursalId);
+            b.HasOne<Sucursal>().WithMany().HasForeignKey(c => c.SucursalId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<TurnoCaja>(b =>
@@ -336,7 +339,7 @@ public sealed class SicafinDbContext : DbContext
             b.Property(t => t.SaldoSistema).HasPrecision(19, 2);
             b.Property(t => t.SaldoConteo).HasPrecision(19, 2);
             b.HasIndex(t => t.CajaId);
-            b.HasOne<Domain.Caja.Caja>().WithMany().HasForeignKey(t => t.CajaId);
+            b.HasOne<Domain.Caja.Caja>().WithMany().HasForeignKey(t => t.CajaId).OnDelete(DeleteBehavior.Restrict);
             b.OwnsMany(t => t.Movimientos, m =>
             {
                 m.WithOwner().HasForeignKey("TurnoId");
@@ -405,6 +408,7 @@ public sealed class SicafinDbContext : DbContext
             b.HasIndex(c => c.NumeroCuenta).IsUnique();
             b.Property(c => c.Estado).HasConversion<string>().HasMaxLength(20);
             b.Property(c => c.ValorNominal).HasPrecision(19, 2);
+            b.Property(c => c.ExcedentePorPagar).HasPrecision(19, 2);
             b.HasIndex(c => c.ClienteId);
             b.Ignore(c => c.Total);
             b.OwnsMany(c => c.Movimientos, m =>
@@ -558,7 +562,7 @@ public sealed class SicafinDbContext : DbContext
             b.Property(r => r.Nombre).IsRequired().HasMaxLength(100);
             b.Property(r => r.ProvisionPorcentaje).HasPrecision(5, 2);
             b.HasIndex(r => r.CanastaId);
-            b.HasOne<CanastaMora>().WithMany().HasForeignKey(r => r.CanastaId);
+            b.HasOne<CanastaMora>().WithMany().HasForeignKey(r => r.CanastaId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<CalendarioLaboral>(b =>
@@ -606,7 +610,7 @@ public sealed class SicafinDbContext : DbContext
         {
             b.HasKey(e => e.Id);
             b.HasIndex(e => e.ProcesoId);
-            b.HasOne<ProcesoProgramado>().WithMany().HasForeignKey(e => e.ProcesoId);
+            b.HasOne<ProcesoProgramado>().WithMany().HasForeignKey(e => e.ProcesoId).OnDelete(DeleteBehavior.Restrict);
             b.Property(e => e.Estado).HasConversion<string>().HasMaxLength(10);
             b.Property(e => e.Error).HasMaxLength(500);
             b.Property(e => e.Parametros).HasMaxLength(1000);
@@ -615,7 +619,7 @@ public sealed class SicafinDbContext : DbContext
         modelBuilder.Entity<ResumenAnual>(b =>
         {
             b.HasKey(r => r.Id);
-            b.HasIndex(r => new { r.Anio, r.CuentaCodigo, r.OficinaCodigo }).IsUnique();
+            b.HasIndex(r => new { r.Anio, r.CuentaCodigo, r.OficinaCodigo, r.MonedaCodigo }).IsUnique();
             b.Property(r => r.CuentaCodigo).IsRequired().HasMaxLength(30);
             b.Property(r => r.OficinaCodigo).IsRequired().HasMaxLength(10);
             b.Property(r => r.MonedaCodigo).IsRequired().HasMaxLength(3);
@@ -718,18 +722,21 @@ public sealed class SicafinDbContext : DbContext
             b.HasIndex(v => v.CreditoId);
         });
 
-        modelBuilder.Entity<ProductoCredito>(b =>
-        {
-            b.Property(p => p.CoberturaMinimaPorcentaje).HasPrecision(5, 2);
-        });
+    }
 
-        modelBuilder.Entity<CuentaAporte>(b =>
-        {
-            b.Property(c => c.ExcedentePorPagar).HasPrecision(19, 2);
-        });
+    public override int SaveChanges()
+    {
+        ActualizarAuditoria();
+        return base.SaveChanges();
     }
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        ActualizarAuditoria();
+        return await base.SaveChangesAsync(cancellationToken);
+    }
+
+    private void ActualizarAuditoria()
     {
         foreach (var entry in ChangeTracker.Entries<Domain.Common.EntidadBase>())
         {
@@ -743,7 +750,5 @@ public sealed class SicafinDbContext : DbContext
                     break;
             }
         }
-
-        return await base.SaveChangesAsync(cancellationToken);
     }
 }
