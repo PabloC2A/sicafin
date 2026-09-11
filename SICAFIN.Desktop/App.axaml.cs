@@ -51,6 +51,10 @@ public partial class App : AvaloniaApplication
             InicializadorBaseDatos.InicializarAsync(ctx, "admin123", default,
                 Servicios.GetRequiredService<ICifradorClaves>()).GetAwaiter().GetResult();
         }
+        catch (Exception ex) when (ex.Message.Contains("SICAFIN_DB_KEY"))
+        {
+            /* La clave de cifrado no está configurada; el login mostrará el error */
+        }
         catch { /* El login mostrará el error de fondo */ }
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
