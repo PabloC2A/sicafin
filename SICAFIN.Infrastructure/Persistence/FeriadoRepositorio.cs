@@ -18,7 +18,7 @@ internal sealed class FeriadoRepositorio : RepositorioBase<Feriado>, IFeriadoRep
 
     public async Task<IReadOnlyList<Feriado>> ListarAsync(bool soloActivos = false, CancellationToken ct = default)
     {
-        var query = Set.AsQueryable();
+        var query = Set.AsNoTracking().AsQueryable();
         if (soloActivos)
             query = query.Where(f => f.Activo);
         return await query.OrderBy(f => f.Desde).ToListAsync(ct);

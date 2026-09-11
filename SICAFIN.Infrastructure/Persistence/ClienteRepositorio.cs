@@ -7,7 +7,7 @@ internal sealed class ClienteRepositorio : RepositorioBase<Cliente>, IClienteRep
 {
     public ClienteRepositorio(SicafinDbContext context) : base(context) { }
 
-    private IQueryable<Cliente> ConAgregados() => Set.Include(s => s.Identificadores).Include(s => s.Direcciones).Include(s => s.Familiares);
+    private IQueryable<Cliente> ConAgregados() => Set.AsSplitQuery().Include(s => s.Identificadores).Include(s => s.Direcciones).Include(s => s.Familiares);
 
     public async Task<Cliente?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default)
     {

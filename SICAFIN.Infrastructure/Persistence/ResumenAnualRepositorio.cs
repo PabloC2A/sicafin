@@ -19,7 +19,7 @@ internal sealed class ResumenAnualRepositorio : RepositorioBase<ResumenAnual>, I
     }
 
     public async Task<IReadOnlyList<ResumenAnual>> ListarPorAnioAsync(int anio, CancellationToken ct = default) =>
-        await Set
+        await Set.AsNoTracking()
             .Where(r => r.Anio == anio)
             .OrderBy(r => r.CuentaCodigo)
             .ToListAsync(ct);

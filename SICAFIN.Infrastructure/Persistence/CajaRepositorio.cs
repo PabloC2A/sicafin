@@ -18,7 +18,7 @@ internal sealed class CajaRepositorio : RepositorioBase<Caja>, ICajaRepositorio
 
     public async Task<IReadOnlyList<Domain.Caja.Caja>> ListarAsync(bool soloActivas = false, CancellationToken ct = default)
     {
-        var query = Set.AsQueryable();
+        var query = Set.AsNoTracking().AsQueryable();
         if (soloActivas)
             query = query.Where(c => c.Activa);
         return await query.OrderBy(c => c.Nombre).ToListAsync(ct);

@@ -21,7 +21,7 @@ internal sealed class CuentaContableRepositorio : RepositorioBase<CuentaContable
 
     public async Task<IReadOnlyList<CuentaContable>> ListarAsync(bool soloActivas = true, CancellationToken ct = default)
     {
-        var query = Set.AsQueryable();
+        var query = Set.AsNoTracking();
         if (soloActivas)
             query = query.Where(c => c.Activa);
 

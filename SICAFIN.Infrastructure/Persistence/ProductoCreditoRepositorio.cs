@@ -18,7 +18,7 @@ internal sealed class ProductoCreditoRepositorio : RepositorioBase<ProductoCredi
 
     public async Task<IReadOnlyList<ProductoCredito>> ListarAsync(bool soloActivos = false, CancellationToken ct = default)
     {
-        var query = Set.AsQueryable();
+        var query = Set.AsNoTracking().AsQueryable();
         if (soloActivos)
             query = query.Where(p => p.Activo);
         return await query.OrderBy(p => p.Nombre).ToListAsync(ct);

@@ -16,7 +16,7 @@ internal sealed class PeriodoRepositorio : RepositorioBase<PeriodoContable>, IPe
 
     public async Task<IReadOnlyList<PeriodoContable>> ListarAsync(CancellationToken ct = default)
     {
-        return await Set
+        return await Set.AsNoTracking()
             .OrderBy(p => p.Anio)
             .ThenBy(p => p.Mes)
             .ToListAsync(ct);

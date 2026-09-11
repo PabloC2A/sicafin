@@ -10,7 +10,7 @@ internal sealed class CierreContableRepositorio : RepositorioBase<CierreContable
 
     public async Task<CierreContable?> UltimoCierreAsync(Guid sucursalId, CancellationToken ct = default)
     {
-        return await Set
+        return await Set.AsNoTracking()
             .Where(c => c.SucursalId == sucursalId)
             .OrderByDescending(c => c.FechaCierre)
             .FirstOrDefaultAsync(ct);
@@ -18,7 +18,7 @@ internal sealed class CierreContableRepositorio : RepositorioBase<CierreContable
 
     public async Task<IReadOnlyList<CierreContable>> ListarAsync(Guid sucursalId, CancellationToken ct = default)
     {
-        return await Set
+        return await Set.AsNoTracking()
             .Where(c => c.SucursalId == sucursalId)
             .OrderByDescending(c => c.FechaCierre)
             .ToListAsync(ct);

@@ -8,12 +8,12 @@ internal sealed class CreditoRepositorio : RepositorioBase<Credito>, ICreditoRep
     public CreditoRepositorio(SicafinDbContext context) : base(context) { }
 
     public async Task<Credito?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default) =>
-        await Set.FirstOrDefaultAsync(c => c.Id == id, ct);
+        await Set.AsSplitQuery().FirstOrDefaultAsync(c => c.Id == id, ct);
 
     public async Task<Credito?> ObtenerPorNumeroAsync(string numeroCredito, CancellationToken ct = default)
     {
         var n = (numeroCredito ?? string.Empty).Trim();
-        return await Set.FirstOrDefaultAsync(c => c.NumeroCredito == n, ct);
+        return await Set.AsSplitQuery().FirstOrDefaultAsync(c => c.NumeroCredito == n, ct);
     }
 
     public async Task<IReadOnlyList<Credito>> ListarPorClienteAsync(Guid clienteId, CancellationToken ct = default) =>

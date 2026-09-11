@@ -18,7 +18,7 @@ internal sealed class ProductoAporteRepositorio : RepositorioBase<ProductoAporte
 
     public async Task<IReadOnlyList<ProductoAporte>> ListarAsync(bool soloActivos = false, CancellationToken ct = default)
     {
-        var query = Set.AsQueryable();
+        var query = Set.AsNoTracking().AsQueryable();
         if (soloActivos)
             query = query.Where(p => p.Activo);
         return await query.OrderBy(p => p.Nombre).ToListAsync(ct);

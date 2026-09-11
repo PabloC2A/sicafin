@@ -25,7 +25,7 @@ internal sealed class PersonalRepositorio : RepositorioBase<Personal>, IPersonal
     public async Task<IReadOnlyList<Personal>> ListarAsync(
         bool soloActivos = false, bool soloOficiales = false, CancellationToken ct = default)
     {
-        var query = Set.AsQueryable();
+        var query = Set.AsNoTracking().AsQueryable();
         if (soloActivos)
             query = query.Where(p => p.Activo);
         if (soloOficiales)

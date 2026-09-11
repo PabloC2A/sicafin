@@ -10,7 +10,7 @@ internal sealed class PausaMoraRepositorio : RepositorioBase<PausaMora>, IPausaM
 
     public async Task<IReadOnlyList<PausaMora>> ListarVigentesAsync(Guid creditoId, DateOnly fecha, CancellationToken ct = default)
     {
-        return await Set
+        return await Set.AsNoTracking()
             .Where(p => p.CreditoId == creditoId && p.Desde <= fecha && p.Hasta >= fecha)
             .ToListAsync(ct);
     }

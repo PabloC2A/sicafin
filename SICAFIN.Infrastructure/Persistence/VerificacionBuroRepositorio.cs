@@ -10,5 +10,5 @@ internal sealed class VerificacionBuroRepositorio : RepositorioBase<Verificacion
     public VerificacionBuroRepositorio(SicafinDbContext context) : base(context) { }
 
     public async Task<IReadOnlyList<VerificacionBuro>> ListarPorCreditoAsync(Guid creditoId, CancellationToken ct = default)
-        => await Set.Where(v => v.CreditoId == creditoId).ToListAsync(ct);
+        => await Set.AsNoTracking().Where(v => v.CreditoId == creditoId).ToListAsync(ct);
 }

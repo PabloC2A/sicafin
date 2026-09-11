@@ -11,7 +11,7 @@ internal sealed class EjecucionProcesoRepositorio : RepositorioBase<EjecucionPro
         await Set.FirstOrDefaultAsync(e => e.Id == id, ct);
 
     public async Task<IReadOnlyList<EjecucionProceso>> ListarPorProcesoAsync(Guid procesoId, int tope = 50, CancellationToken ct = default) =>
-        await Set
+        await Set.AsNoTracking()
             .Where(e => e.ProcesoId == procesoId)
             .OrderByDescending(e => e.Inicio)
             .Take(tope)

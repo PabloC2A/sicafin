@@ -10,5 +10,5 @@ internal sealed class HistorialOficialRepositorio : RepositorioBase<HistorialOfi
     public HistorialOficialRepositorio(SicafinDbContext context) : base(context) { }
 
     public async Task<IReadOnlyList<HistorialOficialCredito>> ListarPorCreditoAsync(Guid creditoId, CancellationToken ct = default)
-        => await Set.Where(h => h.CreditoId == creditoId).ToListAsync(ct);
+        => await Set.AsNoTracking().Where(h => h.CreditoId == creditoId).ToListAsync(ct);
 }

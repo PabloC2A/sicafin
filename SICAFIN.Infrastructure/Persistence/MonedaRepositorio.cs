@@ -18,7 +18,7 @@ internal sealed class MonedaRepositorio : RepositorioBase<Moneda>, IMonedaReposi
 
     public async Task<IReadOnlyList<Moneda>> ListarAsync(bool soloActivas = false, CancellationToken ct = default)
     {
-        var query = Set.AsQueryable();
+        var query = Set.AsNoTracking().AsQueryable();
         if (soloActivas)
             query = query.Where(m => m.Activa);
         return await query.OrderBy(m => m.Codigo).ToListAsync(ct);

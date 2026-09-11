@@ -18,7 +18,7 @@ internal sealed class ServicioExternoRepositorio : RepositorioBase<ServicioExter
 
     public async Task<IReadOnlyList<ServicioExterno>> ListarAsync(bool soloHabilitados = false, CancellationToken ct = default)
     {
-        var query = Set.AsQueryable();
+        var query = Set.AsNoTracking().AsQueryable();
         if (soloHabilitados)
             query = query.Where(s => s.Habilitado);
         return await query.OrderBy(s => s.Nombre).ToListAsync(ct);

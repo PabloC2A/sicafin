@@ -18,7 +18,7 @@ internal sealed class FondoRepositorio : RepositorioBase<Fondo>, IFondoRepositor
 
     public async Task<IReadOnlyList<Fondo>> ListarAsync(bool soloActivos = false, CancellationToken ct = default)
     {
-        var query = Set.AsQueryable();
+        var query = Set.AsNoTracking().AsQueryable();
         if (soloActivos)
             query = query.Where(f => f.Activo);
         return await query.OrderBy(f => f.Nombre).ToListAsync(ct);

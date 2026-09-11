@@ -50,7 +50,7 @@ internal sealed class AsientoRepositorio : RepositorioBase<AsientoContable>, IAs
     public async Task<IReadOnlyList<AsientoContable>> ListarPublicadosAsync(
         DateOnly desde, DateOnly hasta, CancellationToken ct = default)
     {
-        return await Set
+        return await Set.AsNoTracking()
             .Where(a => a.Estado == EstadoAsiento.Publicado && a.Fecha >= desde && a.Fecha <= hasta)
             .OrderBy(a => a.Fecha)
             .ThenBy(a => a.Numero)

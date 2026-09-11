@@ -17,5 +17,5 @@ internal sealed class CanastaMoraRepositorio : RepositorioBase<CanastaMora>, ICa
     }
 
     public async Task<IReadOnlyList<CanastaMora>> ListarAsync(CancellationToken ct = default) =>
-        await Set.OrderBy(c => c.Orden).ToListAsync(ct);
+        await Set.AsNoTracking().OrderBy(c => c.Orden).ToListAsync(ct);
 }

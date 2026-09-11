@@ -20,6 +20,6 @@ internal sealed class UsuarioRepositorio : RepositorioBase<Usuario>, IUsuarioRep
 
     public async Task<IReadOnlyList<Usuario>> ObtenerTodosAsync(CancellationToken ct = default)
     {
-        return await Set.OrderBy(u => u.Codigo).ToListAsync(ct);
+        return await Set.AsNoTracking().OrderBy(u => u.Codigo).ToListAsync(ct);
     }
 }

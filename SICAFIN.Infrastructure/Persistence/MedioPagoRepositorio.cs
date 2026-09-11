@@ -18,7 +18,7 @@ internal sealed class MedioPagoRepositorio : RepositorioBase<MedioPago>, IMedioP
 
     public async Task<IReadOnlyList<MedioPago>> ListarAsync(bool soloActivos = false, CancellationToken ct = default)
     {
-        var query = Set.AsQueryable();
+        var query = Set.AsNoTracking().AsQueryable();
         if (soloActivos)
             query = query.Where(m => m.Activo);
         return await query.OrderBy(m => m.Orden).ThenBy(m => m.Nombre).ToListAsync(ct);

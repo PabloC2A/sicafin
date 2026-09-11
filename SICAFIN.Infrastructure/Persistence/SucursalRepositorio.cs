@@ -19,6 +19,6 @@ internal sealed class SucursalRepositorio : RepositorioBase<Sucursal>, ISucursal
 
     public async Task<IReadOnlyList<Sucursal>> ObtenerTodasAsync(CancellationToken ct = default)
     {
-        return await Set.OrderBy(s => s.Nombre).ToListAsync(ct);
+        return await Set.AsNoTracking().OrderBy(s => s.Nombre).ToListAsync(ct);
     }
 }

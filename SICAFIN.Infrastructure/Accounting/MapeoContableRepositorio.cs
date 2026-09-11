@@ -20,6 +20,6 @@ internal sealed class MapeoContableRepositorio : RepositorioBase<MapeoContable>,
 
     public async Task<IReadOnlyList<MapeoContable>> ListarAsync(CancellationToken ct = default)
     {
-        return await Set.OrderBy(m => m.Operacion).ToListAsync(ct);
+        return await Set.AsNoTracking().OrderBy(m => m.Operacion).ToListAsync(ct);
     }
 }

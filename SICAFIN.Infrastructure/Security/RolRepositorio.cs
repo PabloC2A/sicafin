@@ -20,6 +20,6 @@ internal sealed class RolRepositorio : RepositorioBase<Rol>, IRolRepositorio
 
     public async Task<IReadOnlyList<Rol>> ObtenerTodosAsync(CancellationToken ct = default)
     {
-        return await Set.OrderBy(r => r.Nombre).ToListAsync(ct);
+        return await Set.AsNoTracking().OrderBy(r => r.Nombre).ToListAsync(ct);
     }
 }

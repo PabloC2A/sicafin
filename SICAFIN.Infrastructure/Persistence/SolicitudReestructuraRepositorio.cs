@@ -13,5 +13,5 @@ internal sealed class SolicitudReestructuraRepositorio : RepositorioBase<Solicit
         => await Set.FirstOrDefaultAsync(s => s.Id == id, ct);
 
     public async Task<IReadOnlyList<SolicitudReestructura>> ListarPorCreditoAsync(Guid creditoId, CancellationToken ct = default)
-        => await Set.Where(s => s.CreditoId == creditoId).ToListAsync(ct);
+        => await Set.AsNoTracking().Where(s => s.CreditoId == creditoId).ToListAsync(ct);
 }

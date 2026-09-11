@@ -10,7 +10,7 @@ internal sealed class ProvisionCarteraRepositorio : RepositorioBase<ProvisionCar
 
     public async Task<IReadOnlyList<ProvisionCartera>> ListarPeriodoAsync(int anio, int mes, CancellationToken ct = default)
     {
-        return await Set
+        return await Set.AsNoTracking()
             .Where(p => p.Anio == anio && p.Mes == mes)
             .ToListAsync(ct);
     }

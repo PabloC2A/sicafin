@@ -10,7 +10,7 @@ internal sealed class AuditoriaRepositorio : RepositorioBase<AuditoriaComando>, 
 
     public async Task<IReadOnlyList<AuditoriaComando>> ListarAsync(DateOnly desde, DateOnly hasta, CancellationToken ct = default)
     {
-        return await Set
+        return await Set.AsNoTracking()
             .Where(a => a.FechaOperativa >= desde && a.FechaOperativa <= hasta)
             .OrderBy(a => a.FechaOperativa)
             .ThenBy(a => a.CreadoEn)

@@ -17,10 +17,10 @@ internal sealed class RangoMoraRepositorio : RepositorioBase<RangoMora>, IRangoM
     }
 
     public async Task<IReadOnlyList<RangoMora>> ListarAsync(CancellationToken ct = default) =>
-        await Set.OrderBy(r => r.DiasDesde).ToListAsync(ct);
+        await Set.AsNoTracking().OrderBy(r => r.DiasDesde).ToListAsync(ct);
 
     public async Task<IReadOnlyList<RangoMora>> ListarPorCanastaAsync(Guid canastaId, CancellationToken ct = default) =>
-        await Set
+        await Set.AsNoTracking()
             .Where(r => r.CanastaId == canastaId)
             .OrderBy(r => r.DiasDesde)
             .ToListAsync(ct);

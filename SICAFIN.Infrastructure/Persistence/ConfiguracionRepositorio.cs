@@ -14,5 +14,5 @@ internal sealed class ConfiguracionRepositorio : RepositorioBase<ConfiguracionSi
     }
 
     public async Task<IReadOnlyList<ConfiguracionSistema>> ListarAsync(CancellationToken ct = default) =>
-        await Set.OrderBy(x => x.Clave).ToListAsync(ct);
+        await Set.AsNoTracking().OrderBy(x => x.Clave).ToListAsync(ct);
 }
