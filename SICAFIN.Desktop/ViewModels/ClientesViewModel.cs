@@ -6,6 +6,7 @@ using SICAFIN.Application.Clientes.Comandos;
 using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Desktop.Services;
+using SICAFIN.Infrastructure;
 
 namespace SICAFIN.Desktop.ViewModels;
 
@@ -87,7 +88,7 @@ public sealed partial class ClientesViewModel : ViewModelBase
                 if (SucursalId == Guid.Empty)
                 {
                     var matriz = Sucursales.FirstOrDefault(x => x.EsMatriz)?.Id
-                        ?? Sucursales.FirstOrDefault(x => x.Codigo == "01")?.Id
+                        ?? Sucursales.FirstOrDefault(x => x.Codigo == InicializadorBaseDatos.CodigoSucursalUnica)?.Id
                         ?? Sucursales.FirstOrDefault()?.Id;
                     if (matriz.HasValue) SucursalId = matriz.Value;
                 }
