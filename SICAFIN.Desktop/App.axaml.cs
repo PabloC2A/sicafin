@@ -55,7 +55,10 @@ public partial class App : AvaloniaApplication
         {
             /* La clave de cifrado no está configurada; el login mostrará el error */
         }
-        catch { /* El login mostrará el error de fondo */ }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[SICAFIN] Error al inicializar base de datos: {ex.Message}");
+        }
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {

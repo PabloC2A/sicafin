@@ -31,7 +31,6 @@ public static class InicializadorBaseDatos
         else
             await context.Database.EnsureCreatedAsync(ct);
 
-        await context.Database.ExecuteSqlRawAsync("PRAGMA cipher_compatibility=4;", ct);
         await context.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;", ct);
 
         var sucursal = await context.Sucursales

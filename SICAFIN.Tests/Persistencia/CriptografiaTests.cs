@@ -202,4 +202,21 @@ public sealed class CriptografiaTests
             Assert.Equal("admin", usuario.Codigo);
         }
     }
+
+    [Fact]
+    public async Task AppData_InicializarYAutenticar()
+    {
+        var options = new DbContextOptionsBuilder<SicafinDbContext>()
+            .UseSqlite(RutaBaseDatos.Predeterminada())
+            .Options;
+
+        var cifrador = new CifradorClavesPbkdf2();
+        await using var ctx = new SicafinDbContext(options);
+        await InicializadorBaseDatos.InicializarAsync(ctx, "admin123", default, cifrador);
+
+        var repo = new UsuarioRepositorio(ctx);
+        var admin = await repo.ObtenerPorCodigoAsync("admin");
+        Assert.NotNull(admin);
+        Assert.True(cifrador.Verificar("admin123", admin.HashClave, admin.Salt));
+    }
 }
