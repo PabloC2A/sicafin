@@ -7,8 +7,8 @@ using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Application.Contabilidad.Comandos;
 using SICAFIN.Application.Contabilidad.Consultas;
 using SICAFIN.Application.Contabilidad.Dtos;
+using SICAFIN.Application.Common;
 using SICAFIN.Desktop.Services;
-using SICAFIN.Infrastructure;
 
 namespace SICAFIN.Desktop.ViewModels;
 
@@ -110,7 +110,7 @@ public sealed partial class ContabilidadViewModel : ViewModelBase
                 if (SucursalId == Guid.Empty)
                 {
                     var matriz = Sucursales.FirstOrDefault(x => x.EsMatriz)?.Id
-                        ?? Sucursales.FirstOrDefault(x => x.Codigo == InicializadorBaseDatos.CodigoSucursalUnica)?.Id
+                        ?? Sucursales.FirstOrDefault(x => x.Codigo == OficinaUnica.CodigoSucursal)?.Id
                         ?? Sucursales.FirstOrDefault()?.Id;
                     if (matriz.HasValue) SucursalId = matriz.Value;
                 }

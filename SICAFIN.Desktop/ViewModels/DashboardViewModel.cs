@@ -7,8 +7,8 @@ using SICAFIN.Application.Catalogos.Consultas;
 using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Creditos.Comandos;
 using SICAFIN.Application.Notificaciones;
+using SICAFIN.Application.Common;
 using SICAFIN.Desktop.Services;
-using SICAFIN.Infrastructure;
 
 namespace SICAFIN.Desktop.ViewModels;
 
@@ -55,7 +55,7 @@ public sealed partial class DashboardViewModel : ViewModelBase
         var s = await _mediador.Send(new ListarSucursales(), ct);
         if (!s.EsExitoso || s.Valor.Count == 0) return Guid.Empty;
         return s.Valor.FirstOrDefault(x => x.EsMatriz)?.Id
-            ?? s.Valor.FirstOrDefault(x => x.Codigo == InicializadorBaseDatos.CodigoSucursalUnica)?.Id
+            ?? s.Valor.FirstOrDefault(x => x.Codigo == OficinaUnica.CodigoSucursal)?.Id
             ?? s.Valor[0].Id;
     }
 
