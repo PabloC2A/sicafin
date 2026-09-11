@@ -17,7 +17,7 @@ internal sealed class TurnoCajaRepositorio : RepositorioBase<TurnoCaja>, ITurnoC
     public async Task<IReadOnlyList<TurnoCaja>> ListarAsync(
         Guid? cajaId = null, bool? soloAbiertos = null, CancellationToken ct = default)
     {
-        var query = Set.AsQueryable();
+        var query = Set.AsNoTracking().AsQueryable();
         if (cajaId.HasValue)
             query = query.Where(t => t.CajaId == cajaId.Value);
         if (soloAbiertos.HasValue)

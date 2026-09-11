@@ -18,7 +18,7 @@ internal sealed class GrupoImpuestoRepositorio : RepositorioBase<GrupoImpuesto>,
 
     public async Task<IReadOnlyList<GrupoImpuesto>> ListarAsync(bool soloActivos = false, CancellationToken ct = default)
     {
-        var query = Set.AsQueryable();
+        var query = Set.AsNoTracking().AsQueryable();
         if (soloActivos)
             query = query.Where(g => g.Activo);
         return await query.OrderBy(g => g.Nombre).ToListAsync(ct);

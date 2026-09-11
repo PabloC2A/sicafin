@@ -12,6 +12,7 @@ internal sealed class CargoClienteRepositorio : RepositorioBase<CargoCliente>, I
 
     public async Task<IReadOnlyList<CargoCliente>> ListarPorClienteAsync(Guid clienteId, CancellationToken ct = default) =>
         await Set
+            .AsNoTracking()
             .Where(c => c.ClienteId == clienteId)
             .OrderBy(c => c.CreadoEn)
             .ToListAsync(ct);

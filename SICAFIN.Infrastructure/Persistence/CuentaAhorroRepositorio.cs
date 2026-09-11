@@ -18,12 +18,14 @@ internal sealed class CuentaAhorroRepositorio : RepositorioBase<CuentaAhorro>, I
 
     public async Task<IReadOnlyList<CuentaAhorro>> ListarPorClienteAsync(Guid clienteId, CancellationToken ct = default) =>
         await Set
+            .AsNoTracking()
             .Where(c => c.ClienteId == clienteId)
             .OrderBy(c => c.FechaApertura)
             .ToListAsync(ct);
 
     public async Task<IReadOnlyList<CuentaAhorro>> ListarActivasAsync(CancellationToken ct = default) =>
         await Set
+            .AsNoTracking()
             .Where(c => c.Estado == EstadoCuentaAhorro.Activa)
             .ToListAsync(ct);
 }

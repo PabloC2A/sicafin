@@ -16,6 +16,6 @@ internal sealed class MapeoProductoCanastaRepositorio : RepositorioBase<MapeoPro
 
     public async Task<IReadOnlyList<MapeoProductoCanasta>> ListarAsync(CancellationToken ct = default)
     {
-        return await Set.ToListAsync(ct);
+        return await Set.AsNoTracking().ToListAsync(ct);
     }
 }

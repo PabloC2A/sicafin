@@ -11,6 +11,7 @@ internal sealed class NotificacionRepositorio : RepositorioBase<Notificacion>, I
 
     public async Task<IReadOnlyList<Notificacion>> ListarPendientesAsync(Guid sucursalId, CancellationToken ct = default)
         => await Set
+            .AsNoTracking()
             .Where(n => n.SucursalId == sucursalId && !n.Leida)
             .OrderByDescending(n => n.Fecha)
             .ToListAsync(ct);
