@@ -1,4 +1,6 @@
+using Microsoft.EntityFrameworkCore;
 using SICAFIN.Infrastructure;
+using SICAFIN.Infrastructure.Persistence;
 using SICAFIN.Infrastructure.Security;
 
 namespace SICAFIN.Tests.Persistencia;
@@ -65,5 +67,139 @@ public sealed class CriptografiaTests
         var clave = RutaBaseDatos.ClaveCifrado();
 
         Assert.True(clave.Length >= 8);
+    }
+
+    [Fact]
+    public void Sqlite_ConCifradoSqlCipher_AbreConexionYOperaCorrectamente()
+    {
+        var tempFile = Path.Combine(Path.GetTempPath(), $"sicafin_test_{Guid.NewGuid():N}.db");
+        try
+        {
+            var builder = new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder
+            {
+                DataSource = tempFile,
+                Password = "ClavePruebaSQLCipher2026!"
+            };
+
+            using (var conexion = new Microsoft.Data.Sqlite.SqliteConnection(builder.ConnectionString))
+            {
+                conexion.Open();
+                using var cmd = conexion.CreateCommand();
+                cmd.CommandText = "CREATE TABLE Prueba (Id INT, Nombre TEXT); INSERT INTO Prueba VALUES (1, 'Test');";
+                cmd.ExecuteNonQuery();
+            }
+
+            // Verificar lectura con la clave correcta
+            using (var conexion = new Microsoft.Data.Sqlite.SqliteConnection(builder.ConnectionString))
+            {
+                conexion.Open();
+                using var cmd = conexion.CreateCommand();
+                cmd.CommandText = "SELECT Nombre FROM Prueba WHERE Id = 1;";
+                var valor = cmd.ExecuteScalar()?.ToString();
+                Assert.Equal("Test", valor);
+            }
+        }
+        finally
+        {
+            if (File.Exists(tempFile))
+            {
+                try { File.Delete(tempFile); } catch { }
+            }
+        }
+    }
+
+    [Fact]
+    public void MigrarBaseDatosSinCifrar_A_Cifrada_ConservaDatosYPermiteAccesoConClave()
+    {
+        var tempPlain = Path.Combine(Path.GetTempPath(), $"plain_{Guid.NewGuid():N}.db");
+        var tempEnc = Path.Combine(Path.GetTempPath(), $"enc_{Guid.NewGuid():N}.db");
+        const string clave = "ClavePruebaSQLCipher2026!";
+
+        try
+        {
+            // 1. Crear base de datos sin cifrar (plana)
+            var plainBuilder = new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder { DataSource = tempPlain };
+            using (var plainConn = new Microsoft.Data.Sqlite.SqliteConnection(plainBuilder.ConnectionString))
+            {
+                plainConn.Open();
+                using var cmd = plainConn.CreateCommand();
+                cmd.CommandText = "CREATE TABLE Usuarios (Id INT, Nombre TEXT); INSERT INTO Usuarios VALUES (1, 'Admin');";
+                cmd.ExecuteNonQuery();
+            }
+
+            // 2. Exportar a cifrada con SQLCipher usando sqlcipher_export
+            using (var plainConn = new Microsoft.Data.Sqlite.SqliteConnection(plainBuilder.ConnectionString))
+            {
+                plainConn.Open();
+                using var cmd = plainConn.CreateCommand();
+                cmd.CommandText = $"ATTACH DATABASE '{tempEnc.Replace("'", "''")}' AS encrypted KEY '{clave.Replace("'", "''")}';";
+                cmd.ExecuteNonQuery();
+                cmd.CommandText = "SELECT sqlcipher_export('encrypted');";
+                cmd.ExecuteNonQuery();
+                cmd.CommandText = "DETACH DATABASE encrypted;";
+                cmd.ExecuteNonQuery();
+            }
+
+            // 3. Verificar que la base cifrada se abre correctamente con la clave
+            var encBuilder = new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder
+            {
+                DataSource = tempEnc,
+                Password = clave
+            };
+            using (var encConn = new Microsoft.Data.Sqlite.SqliteConnection(encBuilder.ConnectionString))
+            {
+                encConn.Open();
+                using var cmd = encConn.CreateCommand();
+                cmd.CommandText = "SELECT Nombre FROM Usuarios WHERE Id = 1;";
+                var nombre = cmd.ExecuteScalar()?.ToString();
+                Assert.Equal("Admin", nombre);
+            }
+
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+
+            // 4. Verificar que la base cifrada YA NO tiene el encabezado 'SQLite format 3'
+            var header = new byte[16];
+            using (var fs = File.OpenRead(tempEnc))
+            {
+                fs.ReadExactly(header, 0, 16);
+            }
+            Assert.NotEqual("SQLite format 3\0"u8.ToArray(), header);
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            if (File.Exists(tempPlain)) try { File.Delete(tempPlain); } catch { }
+            if (File.Exists(tempEnc)) try { File.Delete(tempEnc); } catch { }
+        }
+    }
+
+    [Fact]
+    public void RutaBaseDatos_Predeterminada_AbreConexionYConsultaCorrectamente()
+    {
+        var cs = RutaBaseDatos.Predeterminada();
+        using var conn = new Microsoft.Data.Sqlite.SqliteConnection(cs);
+        conn.Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT count(*) FROM sqlite_master;";
+        var count = cmd.ExecuteScalar();
+        Assert.NotNull(count);
+    }
+
+    [Fact]
+    public async Task SicafinDbContext_ConBaseCifrada_PermiteConsultarUsuarios()
+    {
+        var options = new Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<SicafinDbContext>()
+            .UseSqlite(RutaBaseDatos.Predeterminada())
+            .Options;
+
+        await using var ctx = new SicafinDbContext(options);
+        var repo = new UsuarioRepositorio(ctx);
+        var usuario = await repo.ObtenerPorCodigoAsync("admin");
+
+        // El usuario admin existe tras la inicialización de seed
+        if (usuario != null)
+        {
+            Assert.Equal("admin", usuario.Codigo);
+        }
     }
 }

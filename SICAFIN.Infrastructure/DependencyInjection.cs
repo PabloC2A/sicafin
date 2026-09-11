@@ -28,6 +28,7 @@ public static class DependencyInjection
         this IServiceCollection services,
         string? connectionString = null)
     {
+        SQLitePCL.Batteries_V2.Init();
         connectionString ??= RutaBaseDatos.Predeterminada();
 
         services.AddDbContext<SicafinDbContext>(options =>

@@ -71,9 +71,10 @@ A continuación se detalla cada paquete NuGet instalado en la solución, su vers
 ### 1. Microsoft Entity Framework Core 10 (`10.0.12`)
 *Instalado en: `SICAFIN.Infrastructure`, `SICAFIN.Tests`*
 - **Paquetes**:
-  - `Microsoft.EntityFrameworkCore.Sqlite` (`10.0.12`)
+  - `Microsoft.EntityFrameworkCore.Sqlite.Core` (`10.0.12`)
   - `Microsoft.EntityFrameworkCore.Design` (`10.0.12`)
   - `Microsoft.EntityFrameworkCore.InMemory` (`10.0.12`)
+  - `SQLitePCLRaw.bundle_e_sqlcipher` (`2.1.11`) (proveedor nativo de cifrado SQLCipher)
 - **Convenciones Modernas**:
   1. **Configuraciones Modulares (`IEntityTypeConfiguration<T>`)**:
      Prohibido agrupar mapeos en un `OnModelCreating` gigante. Cada entidad tiene su clase de configuración en `Configurations/` y se registran automáticamente con:
