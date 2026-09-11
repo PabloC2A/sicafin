@@ -18,6 +18,7 @@ using SICAFIN.Domain.Seguridad;
 using SICAFIN.Domain.Clientes;
 using SICAFIN.Infrastructure.Persistence;
 using SICAFIN.Infrastructure.Persistence.Contabilidad;
+using SICAFIN.Infrastructure.Persistence.Interceptors;
 using SICAFIN.Infrastructure.Security;
 
 namespace SICAFIN.Infrastructure;
@@ -31,8 +32,14 @@ public static class DependencyInjection
         SQLitePCL.Batteries_V2.Init();
         connectionString ??= RutaBaseDatos.Predeterminada();
 
-        services.AddDbContext<SicafinDbContext>(options =>
-            options.UseSqlite(connectionString));
+        services.AddSingleton<IntegridadContableInterceptor>();
+        services.AddSingleton<InmutabilidadFinancieraInterceptor>();
+
+        services.AddDbContext<SicafinDbContext>((sp, options) =>
+            options.UseSqlite(connectionString)
+                   .AddInterceptors(
+                       sp.GetRequiredService<IntegridadContableInterceptor>(),
+                       sp.GetRequiredService<InmutabilidadFinancieraInterceptor>()));
 
         services.AddLogging();
         services.AddMediatR(cfg =>

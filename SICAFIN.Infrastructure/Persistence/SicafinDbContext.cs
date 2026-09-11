@@ -12,6 +12,7 @@ using SICAFIN.Domain.Creditos;
 using SICAFIN.Domain.Caja;
 using SICAFIN.Domain.Seguridad;
 using SICAFIN.Infrastructure.Persistence.Contabilidad;
+using SICAFIN.Infrastructure.Persistence.Interceptors;
 
 namespace SICAFIN.Infrastructure.Persistence;
 
@@ -69,6 +70,20 @@ public sealed class SicafinDbContext : DbContext
 
     public SicafinDbContext(DbContextOptions<SicafinDbContext> options) : base(options)
     {
+    }
+
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+    {
+        base.OnConfiguring(optionsBuilder);
+
+        var coreOptions = optionsBuilder.Options.FindExtension<Microsoft.EntityFrameworkCore.Infrastructure.CoreOptionsExtension>();
+        var interceptoresExistentes = coreOptions?.Interceptors;
+
+        if (interceptoresExistentes is null || !interceptoresExistentes.Any(i => i is IntegridadContableInterceptor))
+            optionsBuilder.AddInterceptors(new IntegridadContableInterceptor());
+
+        if (interceptoresExistentes is null || !interceptoresExistentes.Any(i => i is InmutabilidadFinancieraInterceptor))
+            optionsBuilder.AddInterceptors(new InmutabilidadFinancieraInterceptor());
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
