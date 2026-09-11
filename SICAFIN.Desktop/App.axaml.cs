@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.ViewModels;
 using SICAFIN.Desktop.Views;
+using SICAFIN.Domain.Seguridad;
 using SICAFIN.Infrastructure;
 using SICAFIN.Infrastructure.Persistence;
 using AvaloniaApplication = Avalonia.Application;
@@ -47,7 +48,8 @@ public partial class App : AvaloniaApplication
         {
             using var scope = Servicios.CreateScope();
             var ctx = scope.ServiceProvider.GetRequiredService<SicafinDbContext>();
-            InicializadorBaseDatos.InicializarAsync(ctx, "admin123").GetAwaiter().GetResult();
+            InicializadorBaseDatos.InicializarAsync(ctx, "admin123", default,
+                Servicios.GetRequiredService<ICifradorClaves>()).GetAwaiter().GetResult();
         }
         catch { /* El login mostrará el error de fondo */ }
 

@@ -21,7 +21,8 @@ public static class InicializadorBaseDatos
     public static async Task InicializarAsync(
         SicafinDbContext context,
         string claveAdmin,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        ICifradorClaves? cifrador = null)
     {
         // Esquema versionado: migraciones en producción, EnsureCreated solo
         // cuando no hay migraciones (tests / primer arranque sin diseño).
@@ -62,7 +63,7 @@ public static class InicializadorBaseDatos
                 await context.SaveChangesAsync(ct);
             }
 
-            var cifrador = new CifradorClavesPbkdf2();
+            cifrador ??= new CifradorClavesPbkdf2();
             var (hash, salt) = cifrador.CrearHash(claveAdmin);
             await context.Usuarios.AddAsync(
                 Usuario.Crear(CodigoAdmin, "Administrador del sistema", hash, salt, rolAdmin.Id), ct);
