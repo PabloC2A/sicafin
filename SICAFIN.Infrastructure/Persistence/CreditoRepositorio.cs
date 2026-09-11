@@ -17,13 +17,13 @@ internal sealed class CreditoRepositorio : RepositorioBase<Credito>, ICreditoRep
     }
 
     public async Task<IReadOnlyList<Credito>> ListarPorClienteAsync(Guid clienteId, CancellationToken ct = default) =>
-        await Set
+        await Set.AsNoTracking()
             .Where(c => c.ClienteId == clienteId)
             .OrderBy(c => c.FechaSolicitud)
             .ToListAsync(ct);
 
     public async Task<IReadOnlyList<Credito>> ListarActivosAsync(CancellationToken ct = default) =>
-        await Set
+        await Set.AsNoTracking()
             .Where(c => c.Estado == EstadoCredito.Activo)
             .ToListAsync(ct);
 }

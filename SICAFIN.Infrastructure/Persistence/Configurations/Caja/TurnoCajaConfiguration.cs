@@ -4,7 +4,7 @@ using SICAFIN.Domain.Caja;
 
 namespace SICAFIN.Infrastructure.Persistence.Configurations.Caja;
 
-public class TurnoCajaConfiguration : IEntityTypeConfiguration<TurnoCaja>
+internal sealed class TurnoCajaConfiguration : IEntityTypeConfiguration<TurnoCaja>
 {
     public void Configure(EntityTypeBuilder<TurnoCaja> builder)
     {

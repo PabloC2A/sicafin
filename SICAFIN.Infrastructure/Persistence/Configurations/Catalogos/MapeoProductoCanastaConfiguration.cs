@@ -4,7 +4,7 @@ using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Infrastructure.Persistence.Configurations.Catalogos;
 
-public class MapeoProductoCanastaConfiguration : IEntityTypeConfiguration<MapeoProductoCanasta>
+internal sealed class MapeoProductoCanastaConfiguration : IEntityTypeConfiguration<MapeoProductoCanasta>
 {
     public void Configure(EntityTypeBuilder<MapeoProductoCanasta> builder)
     {

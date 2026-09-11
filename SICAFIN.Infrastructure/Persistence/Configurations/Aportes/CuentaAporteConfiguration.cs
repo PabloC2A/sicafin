@@ -4,7 +4,7 @@ using SICAFIN.Domain.Aportes;
 
 namespace SICAFIN.Infrastructure.Persistence.Configurations.Aportes;
 
-public class CuentaAporteConfiguration : IEntityTypeConfiguration<CuentaAporte>
+internal sealed class CuentaAporteConfiguration : IEntityTypeConfiguration<CuentaAporte>
 {
     public void Configure(EntityTypeBuilder<CuentaAporte> builder)
     {

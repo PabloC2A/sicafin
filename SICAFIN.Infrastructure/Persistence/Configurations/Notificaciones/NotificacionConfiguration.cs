@@ -4,7 +4,7 @@ using SICAFIN.Domain.Notificaciones;
 
 namespace SICAFIN.Infrastructure.Persistence.Configurations.Notificaciones;
 
-public class NotificacionConfiguration : IEntityTypeConfiguration<Notificacion>
+internal sealed class NotificacionConfiguration : IEntityTypeConfiguration<Notificacion>
 {
     public void Configure(EntityTypeBuilder<Notificacion> builder)
     {

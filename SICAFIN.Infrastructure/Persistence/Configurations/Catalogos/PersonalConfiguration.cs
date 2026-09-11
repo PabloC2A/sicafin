@@ -5,7 +5,7 @@ using SICAFIN.Domain.Personal;
 
 namespace SICAFIN.Infrastructure.Persistence.Configurations.Catalogos;
 
-public class PersonalConfiguration : IEntityTypeConfiguration<Personal>
+internal sealed class PersonalConfiguration : IEntityTypeConfiguration<Personal>
 {
     public void Configure(EntityTypeBuilder<Personal> builder)
     {

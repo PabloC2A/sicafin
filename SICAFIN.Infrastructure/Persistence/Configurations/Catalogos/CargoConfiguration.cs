@@ -4,7 +4,7 @@ using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Infrastructure.Persistence.Configurations.Catalogos;
 
-public class CargoConfiguration : IEntityTypeConfiguration<Cargo>
+internal sealed class CargoConfiguration : IEntityTypeConfiguration<Cargo>
 {
     public void Configure(EntityTypeBuilder<Cargo> builder)
     {

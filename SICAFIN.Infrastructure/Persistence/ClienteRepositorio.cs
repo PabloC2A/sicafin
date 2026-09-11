@@ -54,7 +54,7 @@ internal sealed class ClienteRepositorio : RepositorioBase<Cliente>, IClienteRep
         int tamanoPagina = 20,
         CancellationToken ct = default)
     {
-        var query = Set.AsQueryable();
+        var query = Set.AsNoTracking().AsQueryable();
 
         if (estado.HasValue)
             query = query.Where(s => s.Estado == estado.Value);

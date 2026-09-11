@@ -4,7 +4,7 @@ using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Infrastructure.Persistence.Configurations.Catalogos;
 
-public class ConfiguracionSistemaConfiguration : IEntityTypeConfiguration<ConfiguracionSistema>
+internal sealed class ConfiguracionSistemaConfiguration : IEntityTypeConfiguration<ConfiguracionSistema>
 {
     public void Configure(EntityTypeBuilder<ConfiguracionSistema> builder)
     {

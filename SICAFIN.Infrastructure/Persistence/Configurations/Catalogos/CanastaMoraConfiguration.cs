@@ -4,7 +4,7 @@ using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Infrastructure.Persistence.Configurations.Catalogos;
 
-public class CanastaMoraConfiguration : IEntityTypeConfiguration<CanastaMora>
+internal sealed class CanastaMoraConfiguration : IEntityTypeConfiguration<CanastaMora>
 {
     public void Configure(EntityTypeBuilder<CanastaMora> builder)
     {

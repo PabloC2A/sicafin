@@ -4,7 +4,7 @@ using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Infrastructure.Persistence.Configurations.Catalogos;
 
-public class EjecucionProcesoConfiguration : IEntityTypeConfiguration<EjecucionProceso>
+internal sealed class EjecucionProcesoConfiguration : IEntityTypeConfiguration<EjecucionProceso>
 {
     public void Configure(EntityTypeBuilder<EjecucionProceso> builder)
     {

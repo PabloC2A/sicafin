@@ -4,7 +4,7 @@ using SICAFIN.Domain.Contabilidad;
 
 namespace SICAFIN.Infrastructure.Persistence.Configurations.Contabilidad;
 
-public class PeriodoContableConfiguration : IEntityTypeConfiguration<PeriodoContable>
+internal sealed class PeriodoContableConfiguration : IEntityTypeConfiguration<PeriodoContable>
 {
     public void Configure(EntityTypeBuilder<PeriodoContable> builder)
     {

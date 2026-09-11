@@ -4,7 +4,7 @@ using SICAFIN.Domain.Clientes;
 
 namespace SICAFIN.Infrastructure.Persistence.Configurations.Catalogos;
 
-public class SucursalConfiguration : IEntityTypeConfiguration<Sucursal>
+internal sealed class SucursalConfiguration : IEntityTypeConfiguration<Sucursal>
 {
     public void Configure(EntityTypeBuilder<Sucursal> builder)
     {

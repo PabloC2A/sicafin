@@ -4,7 +4,7 @@ using SICAFIN.Domain.Contabilidad;
 
 namespace SICAFIN.Infrastructure.Persistence.Configurations.Contabilidad;
 
-public class MapeoContableConfiguration : IEntityTypeConfiguration<MapeoContable>
+internal sealed class MapeoContableConfiguration : IEntityTypeConfiguration<MapeoContable>
 {
     public void Configure(EntityTypeBuilder<MapeoContable> builder)
     {

@@ -11,7 +11,7 @@ using SICAFIN.Domain.Aportes;
 using SICAFIN.Domain.Creditos;
 using SICAFIN.Domain.Caja;
 using SICAFIN.Domain.Seguridad;
-using SICAFIN.Infrastructure.Accounting;
+using SICAFIN.Infrastructure.Persistence.Contabilidad;
 
 namespace SICAFIN.Infrastructure.Persistence;
 

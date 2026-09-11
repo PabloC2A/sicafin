@@ -1,4 +1,4 @@
-namespace SICAFIN.Infrastructure.Accounting;
+namespace SICAFIN.Infrastructure.Persistence.Contabilidad;
 
 /// <summary>
 /// Secuencia global de numeración de asientos (equivale al contador ASIENTO

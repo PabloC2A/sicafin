@@ -4,7 +4,7 @@ using SICAFIN.Domain.Creditos;
 
 namespace SICAFIN.Infrastructure.Persistence.Configurations.Creditos;
 
-public class HistorialOficialCreditoConfiguration : IEntityTypeConfiguration<HistorialOficialCredito>
+internal sealed class HistorialOficialCreditoConfiguration : IEntityTypeConfiguration<HistorialOficialCredito>
 {
     public void Configure(EntityTypeBuilder<HistorialOficialCredito> builder)
     {

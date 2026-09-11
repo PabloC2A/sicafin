@@ -4,7 +4,7 @@ using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Infrastructure.Persistence.Configurations.Catalogos;
 
-public class FondoConfiguration : IEntityTypeConfiguration<Fondo>
+internal sealed class FondoConfiguration : IEntityTypeConfiguration<Fondo>
 {
     public void Configure(EntityTypeBuilder<Fondo> builder)
     {

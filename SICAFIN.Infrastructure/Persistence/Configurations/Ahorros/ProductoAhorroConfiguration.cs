@@ -4,7 +4,7 @@ using SICAFIN.Domain.Productos;
 
 namespace SICAFIN.Infrastructure.Persistence.Configurations.Ahorros;
 
-public class ProductoAhorroConfiguration : IEntityTypeConfiguration<ProductoAhorro>
+internal sealed class ProductoAhorroConfiguration : IEntityTypeConfiguration<ProductoAhorro>
 {
     public void Configure(EntityTypeBuilder<ProductoAhorro> builder)
     {

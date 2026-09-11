@@ -5,7 +5,7 @@ using SICAFIN.Domain.Clientes;
 
 namespace SICAFIN.Infrastructure.Persistence.Configurations.Caja;
 
-public class CajaConfiguration : IEntityTypeConfiguration<Domain.Caja.Caja>
+internal sealed class CajaConfiguration : IEntityTypeConfiguration<Domain.Caja.Caja>
 {
     public void Configure(EntityTypeBuilder<Domain.Caja.Caja> builder)
     {

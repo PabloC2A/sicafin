@@ -4,7 +4,7 @@ using SICAFIN.Domain.Contabilidad;
 
 namespace SICAFIN.Infrastructure.Persistence.Configurations.Contabilidad;
 
-public class CierreContableConfiguration : IEntityTypeConfiguration<CierreContable>
+internal sealed class CierreContableConfiguration : IEntityTypeConfiguration<CierreContable>
 {
     public void Configure(EntityTypeBuilder<CierreContable> builder)
     {

@@ -4,7 +4,7 @@ using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Infrastructure.Persistence.Configurations.Catalogos;
 
-public class GrupoImpuestoConfiguration : IEntityTypeConfiguration<GrupoImpuesto>
+internal sealed class GrupoImpuestoConfiguration : IEntityTypeConfiguration<GrupoImpuesto>
 {
     public void Configure(EntityTypeBuilder<GrupoImpuesto> builder)
     {

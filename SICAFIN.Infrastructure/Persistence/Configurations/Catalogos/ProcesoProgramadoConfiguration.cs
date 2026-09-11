@@ -4,7 +4,7 @@ using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Infrastructure.Persistence.Configurations.Catalogos;
 
-public class ProcesoProgramadoConfiguration : IEntityTypeConfiguration<ProcesoProgramado>
+internal sealed class ProcesoProgramadoConfiguration : IEntityTypeConfiguration<ProcesoProgramado>
 {
     public void Configure(EntityTypeBuilder<ProcesoProgramado> builder)
     {

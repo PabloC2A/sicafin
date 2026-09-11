@@ -4,7 +4,7 @@ using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Infrastructure.Persistence.Configurations.Catalogos;
 
-public class ServicioExternoConfiguration : IEntityTypeConfiguration<ServicioExterno>
+internal sealed class ServicioExternoConfiguration : IEntityTypeConfiguration<ServicioExterno>
 {
     public void Configure(EntityTypeBuilder<ServicioExterno> builder)
     {

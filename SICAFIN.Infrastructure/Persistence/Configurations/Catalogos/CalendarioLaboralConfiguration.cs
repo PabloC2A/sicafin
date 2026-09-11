@@ -4,7 +4,7 @@ using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Infrastructure.Persistence.Configurations.Catalogos;
 
-public class CalendarioLaboralConfiguration : IEntityTypeConfiguration<CalendarioLaboral>
+internal sealed class CalendarioLaboralConfiguration : IEntityTypeConfiguration<CalendarioLaboral>
 {
     public void Configure(EntityTypeBuilder<CalendarioLaboral> builder)
     {

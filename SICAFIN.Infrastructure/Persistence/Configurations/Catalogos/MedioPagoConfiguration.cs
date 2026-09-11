@@ -4,7 +4,7 @@ using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Infrastructure.Persistence.Configurations.Catalogos;
 
-public class MedioPagoConfiguration : IEntityTypeConfiguration<MedioPago>
+internal sealed class MedioPagoConfiguration : IEntityTypeConfiguration<MedioPago>
 {
     public void Configure(EntityTypeBuilder<MedioPago> builder)
     {

@@ -4,7 +4,7 @@ using SICAFIN.Domain.Creditos;
 
 namespace SICAFIN.Infrastructure.Persistence.Configurations.Creditos;
 
-public class VerificacionBuroConfiguration : IEntityTypeConfiguration<VerificacionBuro>
+internal sealed class VerificacionBuroConfiguration : IEntityTypeConfiguration<VerificacionBuro>
 {
     public void Configure(EntityTypeBuilder<VerificacionBuro> builder)
     {

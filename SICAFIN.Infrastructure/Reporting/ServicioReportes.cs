@@ -16,7 +16,7 @@ namespace SICAFIN.Infrastructure.Reporting;
 /// </summary>
 public sealed class ServicioReportes : IServicioReportes
 {
-    public ServicioReportes() => QuestPDF.Settings.License = LicenseType.Community;
+    static ServicioReportes() => QuestPDF.Settings.License = LicenseType.Community;
 
     public byte[] LibroDiarioPdf(IReadOnlyList<LineaDiarioDto> lineas, string titulo)
     {

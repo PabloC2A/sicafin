@@ -4,7 +4,7 @@ using SICAFIN.Domain.Auditoria;
 
 namespace SICAFIN.Infrastructure.Persistence.Configurations.Auditoria;
 
-public class AuditoriaComandoConfiguration : IEntityTypeConfiguration<AuditoriaComando>
+internal sealed class AuditoriaComandoConfiguration : IEntityTypeConfiguration<AuditoriaComando>
 {
     public void Configure(EntityTypeBuilder<AuditoriaComando> builder)
     {

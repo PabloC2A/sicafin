@@ -4,7 +4,7 @@ using SICAFIN.Domain.Ahorros;
 
 namespace SICAFIN.Infrastructure.Persistence.Configurations.Ahorros;
 
-public class SecuenciaCuentaFilaConfiguration : IEntityTypeConfiguration<SecuenciaCuentaFila>
+internal sealed class SecuenciaCuentaFilaConfiguration : IEntityTypeConfiguration<SecuenciaCuentaFila>
 {
     public void Configure(EntityTypeBuilder<SecuenciaCuentaFila> builder)
     {

@@ -4,7 +4,7 @@ using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Infrastructure.Persistence.Configurations.Contabilidad;
 
-public class ResumenAnualConfiguration : IEntityTypeConfiguration<ResumenAnual>
+internal sealed class ResumenAnualConfiguration : IEntityTypeConfiguration<ResumenAnual>
 {
     public void Configure(EntityTypeBuilder<ResumenAnual> builder)
     {

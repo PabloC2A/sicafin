@@ -1,17 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using SICAFIN.Domain.Contabilidad;
-using SICAFIN.Infrastructure.Persistence;
 
-namespace SICAFIN.Infrastructure.Accounting;
+namespace SICAFIN.Infrastructure.Persistence.Contabilidad;
 
-internal sealed class CuentaContableRepositorio : RepositorioBase<CuentaContable>, ICuentaContableRepositorio
+internal sealed class CuentaContableRepositorio(SicafinDbContext context)
+    : RepositorioBase<CuentaContable>(context), ICuentaContableRepositorio
 {
-    public CuentaContableRepositorio(SicafinDbContext context) : base(context) { }
-
-    public async Task<CuentaContable?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default)
-    {
-        return await Set.FirstOrDefaultAsync(c => c.Id == id, ct);
-    }
+    public async Task<CuentaContable?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default) =>
+        await Set.FirstOrDefaultAsync(c => c.Id == id, ct);
 
     public async Task<CuentaContable?> ObtenerPorCodigoAsync(string codigo, CancellationToken ct = default)
     {

@@ -4,7 +4,7 @@ using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Infrastructure.Persistence.Configurations.Catalogos;
 
-public class RangoMoraConfiguration : IEntityTypeConfiguration<RangoMora>
+internal sealed class RangoMoraConfiguration : IEntityTypeConfiguration<RangoMora>
 {
     public void Configure(EntityTypeBuilder<RangoMora> builder)
     {

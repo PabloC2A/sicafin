@@ -4,7 +4,7 @@ using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Infrastructure.Persistence.Configurations.Catalogos;
 
-public class MonedaConfiguration : IEntityTypeConfiguration<Moneda>
+internal sealed class MonedaConfiguration : IEntityTypeConfiguration<Moneda>
 {
     public void Configure(EntityTypeBuilder<Moneda> builder)
     {

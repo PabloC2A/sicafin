@@ -4,7 +4,7 @@ using SICAFIN.Domain.Contabilidad;
 
 namespace SICAFIN.Infrastructure.Persistence.Configurations.Contabilidad;
 
-public class AsientoContableConfiguration : IEntityTypeConfiguration<AsientoContable>
+internal sealed class AsientoContableConfiguration : IEntityTypeConfiguration<AsientoContable>
 {
     public void Configure(EntityTypeBuilder<AsientoContable> builder)
     {

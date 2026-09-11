@@ -4,7 +4,7 @@ using SICAFIN.Domain.Seguridad;
 
 namespace SICAFIN.Infrastructure.Persistence.Configurations.Seguridad;
 
-public class RolConfiguration : IEntityTypeConfiguration<Rol>
+internal sealed class RolConfiguration : IEntityTypeConfiguration<Rol>
 {
     public void Configure(EntityTypeBuilder<Rol> builder)
     {

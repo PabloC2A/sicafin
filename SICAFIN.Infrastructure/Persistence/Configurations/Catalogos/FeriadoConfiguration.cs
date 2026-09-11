@@ -4,7 +4,7 @@ using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Infrastructure.Persistence.Configurations.Catalogos;
 
-public class FeriadoConfiguration : IEntityTypeConfiguration<Feriado>
+internal sealed class FeriadoConfiguration : IEntityTypeConfiguration<Feriado>
 {
     public void Configure(EntityTypeBuilder<Feriado> builder)
     {
