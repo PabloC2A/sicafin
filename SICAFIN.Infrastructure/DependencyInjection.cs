@@ -75,13 +75,13 @@ public static class DependencyInjection
         services.AddScoped<ICierreContableRepositorio, CierreContableRepositorio>();
         services.AddScoped<IMapeoMedioPagoCuentaRepositorio, MapeoMedioPagoCuentaRepositorio>();
         services.AddScoped<IMapeoProductoCanastaRepositorio, MapeoProductoCanastaRepositorio>();
-        services.AddScoped<IEtiquetaMoraRepositorio, MoraCreditoRepositorios>();
-        services.AddScoped<IPausaMoraRepositorio, MoraCreditoRepositorios>();
-        services.AddScoped<IProvisionCarteraRepositorio, MoraCreditoRepositorios>();
+        services.AddScoped<IEtiquetaMoraRepositorio, EtiquetaMoraRepositorio>();
+        services.AddScoped<IPausaMoraRepositorio, PausaMoraRepositorio>();
+        services.AddScoped<IProvisionCarteraRepositorio, ProvisionCarteraRepositorio>();
         services.AddScoped<ISolicitudReestructuraRepositorio, SolicitudReestructuraRepositorio>();
         services.AddScoped<INotificacionRepositorio, NotificacionRepositorio>();
-        services.AddScoped<IHistorialOficialRepositorio, CarteraRepositorios>();
-        services.AddScoped<IVerificacionBuroRepositorio, CarteraRepositorios>();
+        services.AddScoped<IHistorialOficialRepositorio, HistorialOficialRepositorio>();
+        services.AddScoped<IVerificacionBuroRepositorio, VerificacionBuroRepositorio>();
         services.AddScoped<Respaldo.ServicioRespaldo>();
         services.AddSingleton<IFechaOperativa, FechaOperativaSistema>();
 

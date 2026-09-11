@@ -4,31 +4,21 @@ using SICAFIN.Infrastructure.Persistence;
 
 namespace SICAFIN.Infrastructure.Accounting;
 
-internal sealed class CierreContableRepositorio : ICierreContableRepositorio
+internal sealed class CierreContableRepositorio : RepositorioBase<CierreContable>, ICierreContableRepositorio
 {
-    private readonly SicafinDbContext _context;
-
-    public CierreContableRepositorio(SicafinDbContext context)
-    {
-        _context = context;
-    }
+    public CierreContableRepositorio(SicafinDbContext context) : base(context) { }
 
     public async Task<CierreContable?> UltimoCierreAsync(Guid sucursalId, CancellationToken ct = default)
     {
-        return await _context.CierresContables
+        return await Set
             .Where(c => c.SucursalId == sucursalId)
             .OrderByDescending(c => c.FechaCierre)
             .FirstOrDefaultAsync(ct);
     }
 
-    public async Task AgregarAsync(CierreContable cierre, CancellationToken ct = default)
-    {
-        await _context.CierresContables.AddAsync(cierre, ct);
-    }
-
     public async Task<IReadOnlyList<CierreContable>> ListarAsync(Guid sucursalId, CancellationToken ct = default)
     {
-        return await _context.CierresContables
+        return await Set
             .Where(c => c.SucursalId == sucursalId)
             .OrderByDescending(c => c.FechaCierre)
             .ToListAsync(ct);
