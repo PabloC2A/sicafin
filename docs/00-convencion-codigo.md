@@ -445,3 +445,59 @@ SICAFIN.Application/<Modulo>/
 - Todos los identificadores de dominio, comandos, eventos, métodos y tablas se nombran en **español del ámbito financiero cooperativo**: `TurnoCaja`, `PagarCuota`, `SaldoCapital`, `InteresMora`, `AsientoContable`.
 - Mensajes de error claros y compresibles para cajeros y personal de cooperativa.
 - Comentarios y documentación técnica enfocados en el **porqué** de la regla financiera y su trazabilidad regulatoria (SEPS / Fineract).
+
+---
+
+## 15. Convenciones de Git y Commits (Conventional Commits)
+
+Todo commit en el repositorio SICAFIN debe seguir el estándar internacional **Conventional Commits (v1.0.0)** para garantizar trazabilidad, historial limpio y generación automatizada de changelogs.
+
+### 15.1 Estructura Estándar
+```text
+<tipo>(<alcance>): <descripción concisa en imperativo/minúsculas>
+
+[cuerpo opcional con viñetas explicando el qué y el porqué]
+[referencias opcionales a issues o tareas]
+```
+
+### 15.2 Tipos Permitidos
+| Tipo | Significado y Cuándo Usarlo | Ejemplo |
+| :--- | :--- | :--- |
+| **`feat`** | Nueva funcionalidad para el usuario o nuevo caso de uso/capacidad. | `feat(infra): SQLCipher encryption for SQLite database at rest` |
+| **`fix`** | Corrección de un bug, error de cálculo o comportamiento inesperado. | `fix(infra): explicit Restrict, string enums, precision` |
+| **`refactor`** | Reestructuración de código sin cambiar funcionalidad externa ni corregir bugs. | `refactor(infra): generic RepositorioBase, one class per file` |
+| **`perf`** | Mejora de rendimiento, optimización de memoria o consultas a base de datos. | `perf(infra): notracking on read lists, split queries on wide aggregates` |
+| **`docs`** | Modificaciones exclusivas en documentación (`README.md`, `docs/`, XML docs). | `docs: actualizar convenciones con C# 14, .NET 10 y paquetes NuGet` |
+| **`test`** | Creación o ajuste de pruebas unitarias o de integración. | `test(domain): amortizacion francesa con redondeo AwayFromZero` |
+| **`chore`** | Mantenimiento rutinario, orden de carpetas, dependencias o configuración interna. | `chore(infra): sync Add, fix Strategy comment, relocate seeds` |
+| **`build`** | Cambios en el sistema de compilación, proyectos `.csproj`, paquetes o `global.json`. | `build: actualizar Microsoft.NET.Test.Sdk a 18.10.0` |
+| **`style`** | Ajustes de formato, espaciado o limpieza de usings que no alteran la semántica. | `style: limpiar imports y aplicar file-scoped namespaces` |
+
+### 15.3 Alcances (Scopes) Oficiales
+El alcance identifica la capa o subsistema afectado (en minúsculas):
+- **`domain`**: Reglas financieras, agregados, entidades, calculadoras.
+- **`app`** / **`application`**: Casos de uso, comandos, consultas, DTOs, mappers, handlers.
+- **`infra`** / **`infrastructure`**: Persistencia, EF Core, repositorios, SQLite, SQLCipher, seguridad, reportes.
+- **`desktop`** / **`ui`**: Vistas Avalonia, ViewModels, assets, converters.
+- **`tests`**: Proyectos de pruebas unitarias o de persistencia.
+- **Combinados**: Si un cambio coordinado cruza capas, usar `+` (ej. `refactor(app+infra+desktop): report/respaldo behind interfaces`).
+
+### 15.4 Las 5 Reglas de Oro para Commits en SICAFIN
+1. **Compilación y Pruebas 100% en Verde**:
+   **Prohibido** hacer commit con errores de build o con pruebas fallidas. Antes de cada commit, debe ejecutarse exitosamente:
+   ```bash
+   dotnet test SICAFIN.Tests/SICAFIN.Tests.csproj
+   ```
+2. **Atomicidad y Cohesión**:
+   Un commit = un propósito lógico concreto. No mezcles una refactorización de repositorios con un ajuste en la interfaz gráfica o cambios en documentación.
+3. **Título Conciso (máximo 72 caracteres)**:
+   - En modo imperativo / infinitivo (ej. `feat(infra): agregar...`, `fix(domain): corregir...`).
+   - Todo en minúsculas después de los dos puntos.
+   - **Sin punto final**.
+4. **Cuerpo Explicativo con Viñetas**:
+   Para commits significativos (fases arquitectónicas, corrección de bugs complejos o cambios de esquema EF Core), incluir un cuerpo separado por una línea en blanco con viñetas que expliquen:
+   - **Qué** cambió técnicamente.
+   - **Por qué** se tomó esa decisión o qué riesgo mitiga.
+5. **Cero Archivos Residuales**:
+   Verificar siempre `git status` antes de hacer commit. Prohibido incluir binarios generados (`bin/`, `obj/`), archivos de usuario del IDE (`.user`, `.DotSettings.user`), o bases de datos SQLite locales (`sicafin.db`).
+
