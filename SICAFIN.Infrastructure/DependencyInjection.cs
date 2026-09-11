@@ -31,6 +31,7 @@ public static class DependencyInjection
         services.AddDbContext<SicafinDbContext>(options =>
             options.UseSqlite(connectionString));
 
+        services.AddLogging();
         services.AddMediatR(cfg =>
             cfg.RegisterServicesFromAssemblyContaining<IUnitOfWork>());
 
