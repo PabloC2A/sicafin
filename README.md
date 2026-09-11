@@ -37,7 +37,7 @@ La solución sigue rigurosamente los principios de **Clean Architecture**, **Dom
 ## 🚀 Estado del Proyecto
 
 - **Compilación**: 0 errores, 0 advertencias (`<Nullable>enable</Nullable>`, `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>`).
-- **Pruebas Automatizadas**: **326 / 326 pruebas superadas** (`dotnet test SICAFIN.Tests/SICAFIN.Tests.csproj`).
+- **Pruebas Automatizadas**: **361 / 361 pruebas superadas** (`dotnet test SICAFIN.Tests/SICAFIN.Tests.csproj`).
 - **Runtime y Lenguaje**: **.NET 10.0 LTS** (`net10.0`) con **C# 14** (`<LangVersion>latest</LangVersion>`).
 - **Persistencia y Seguridad en Reposo**: Base de datos SQLite embebida cifrada al 100% con **SQLCipher AES-256** mediante `Microsoft.EntityFrameworkCore.Sqlite.Core` y `SQLitePCLRaw.bundle_e_sqlcipher`.
 - **Esquema Relacional**: 5 migraciones EF Core sincronizadas (`Inicial`, `Fase5`, `FaseD3Mora`, `FaseD4Cartera`, `FaseD6Cierre`) y 49 clases modulares de configuración `IEntityTypeConfiguration<T>`.

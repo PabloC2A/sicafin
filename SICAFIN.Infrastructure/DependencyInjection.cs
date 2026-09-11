@@ -1,7 +1,9 @@
+using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Common;
+using SICAFIN.Application.Common.Behaviors;
 using SICAFIN.Application.Reporting;
 using SICAFIN.Application.Respaldo;
 using SICAFIN.Domain.Auditoria;
@@ -42,8 +44,13 @@ public static class DependencyInjection
                        sp.GetRequiredService<InmutabilidadFinancieraInterceptor>()));
 
         services.AddLogging();
+        services.AddValidatorsFromAssemblyContaining<IUnitOfWork>();
         services.AddMediatR(cfg =>
-            cfg.RegisterServicesFromAssemblyContaining<IUnitOfWork>());
+        {
+            cfg.RegisterServicesFromAssemblyContaining<IUnitOfWork>();
+            cfg.AddOpenBehavior(typeof(AuditLoggingBehavior<,>));
+            cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
+        });
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IClienteRepositorio, ClienteRepositorio>();

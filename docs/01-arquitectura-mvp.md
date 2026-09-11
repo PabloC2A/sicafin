@@ -121,6 +121,6 @@ SICAFIN.Tests          ->  Todas las capas bajo prueba
 ## 6. Estado Actual del Sistema
 
 - **Build**: 0 errores, 0 advertencias.
-- **Pruebas Automatizadas**: **326 / 326 superadas** en tiempo real.
+- **Pruebas Automatizadas**: **361 / 361 superadas** en tiempo real.
 - **Persistencia**: Esquema de 5 migraciones sincronizadas y base de datos local encriptada con SQLCipher AES-256.
 - **Alineación con Fineract**: Traducido a C# 14 / .NET 10 con Clean Architecture, manteniendo la compatibilidad funcional de cartera, caja, ecosistema de clientes y contabilidad automática.
