@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using SICAFIN.Application.Respaldo;
 using SICAFIN.Infrastructure.Persistence;
 
 namespace SICAFIN.Infrastructure.Respaldo;
@@ -8,7 +9,7 @@ namespace SICAFIN.Infrastructure.Respaldo;
 /// Respaldo del libro SQLite (VACUUM INTO + copia timestamped). La cajera lo
 /// invoca al cierre; el archivo queda en AppData/Sicafin/respaldos.
 /// </summary>
-public sealed class ServicioRespaldo
+public sealed class ServicioRespaldo : IServicioRespaldo
 {
     private readonly SicafinDbContext _context;
 

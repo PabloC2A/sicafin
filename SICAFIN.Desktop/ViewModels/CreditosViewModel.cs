@@ -8,6 +8,7 @@ using SICAFIN.Application.Catalogos.Dtos;
 using SICAFIN.Application.Creditos.Comandos;
 using SICAFIN.Application.Creditos.Consultas;
 using SICAFIN.Application.Creditos.Dtos;
+using SICAFIN.Application.Reporting;
 using SICAFIN.Desktop.Services;
 
 namespace SICAFIN.Desktop.ViewModels;
@@ -20,6 +21,7 @@ public sealed partial class CreditosViewModel : ViewModelBase
 {
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
+    private readonly IServicioReportes _reportes;
 
     [ObservableProperty]
     private bool _ocupado;
@@ -61,13 +63,14 @@ public sealed partial class CreditosViewModel : ViewModelBase
         ? "Sin cartera vencida al corte. Seleccione un crédito para ver su tabla."
         : $"{Vencida.Count} créditos vencidos. Seleccione para ver la tabla.";
 
-    public CreditosViewModel(IMediator mediador, SesionActual sesion)
+    public CreditosViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes)
     {
         _mediador = mediador;
         _sesion = sesion;
+        _reportes = reportes;
     }
 
-    public CreditosViewModel() : this(null!, null!) { }
+    public CreditosViewModel() : this(null!, null!, null!) { }
 
     [RelayCommand]
     private async Task CargarVencidaAsync(CancellationToken ct)
@@ -150,7 +153,7 @@ public sealed partial class CreditosViewModel : ViewModelBase
         {
             Ocupado = true;
             if (Vencida.Count == 0) await CargarVencidaAsync(ct);
-            var pdf = Infrastructure.Reporting.ServicioReportes.CarteraVencidaPdf([.. Vencida], "Cartera vencida al corte");
+            var pdf = _reportes.CarteraVencidaPdf([.. Vencida], "Cartera vencida al corte");
             var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Sicafin", "reportes");
             Directory.CreateDirectory(dir);
             var ruta = Path.Combine(dir, $"cartera-{DateTime.Now:yyyyMMdd-HHmmss}.pdf");
@@ -170,7 +173,7 @@ public sealed partial class CreditosViewModel : ViewModelBase
         try
         {
             Ocupado = true;
-            var pdf = Infrastructure.Reporting.ServicioReportes.TablaAmortizacionPdf(Detalle);
+            var pdf = _reportes.TablaAmortizacionPdf(Detalle);
             var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Sicafin", "reportes");
             Directory.CreateDirectory(dir);
             var ruta = Path.Combine(dir, $"tabla-{Detalle.NumeroCredito}-{DateTime.Now:yyyyMMdd-HHmmss}.pdf");

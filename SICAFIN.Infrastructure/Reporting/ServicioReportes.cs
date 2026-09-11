@@ -5,6 +5,7 @@ using QuestPDF.Infrastructure;
 using SICAFIN.Application.Contabilidad.Dtos;
 using SICAFIN.Application.Creditos.Consultas;
 using SICAFIN.Application.Creditos.Dtos;
+using SICAFIN.Application.Reporting;
 
 namespace SICAFIN.Infrastructure.Reporting;
 
@@ -13,11 +14,11 @@ namespace SICAFIN.Infrastructure.Reporting;
 /// vencida y tabla de amortización en PDF. Métodos estáticos por reporte con
 /// Builder (QuestPDF/ClosedXML); una sola pasada por datos (O(n), streaming a archivo).
 /// </summary>
-public sealed class ServicioReportes
+public sealed class ServicioReportes : IServicioReportes
 {
-    static ServicioReportes() => QuestPDF.Settings.License = LicenseType.Community;
+    public ServicioReportes() => QuestPDF.Settings.License = LicenseType.Community;
 
-    public static byte[] LibroDiarioPdf(IReadOnlyList<LineaDiarioDto> lineas, string titulo)
+    public byte[] LibroDiarioPdf(IReadOnlyList<LineaDiarioDto> lineas, string titulo)
     {
         return Document.Create(c =>
         {
@@ -55,7 +56,7 @@ public sealed class ServicioReportes
         }).GeneratePdf();
     }
 
-    public static byte[] BalancePdf(IReadOnlyList<BalanceLineaDto> lineas, string titulo)
+    public byte[] BalancePdf(IReadOnlyList<BalanceLineaDto> lineas, string titulo)
     {
         return Document.Create(c =>
         {
@@ -89,7 +90,7 @@ public sealed class ServicioReportes
         }).GeneratePdf();
     }
 
-    public static byte[] CarteraVencidaPdf(IReadOnlyList<FilaCarteraDto> filas, string titulo)
+    public byte[] CarteraVencidaPdf(IReadOnlyList<FilaCarteraDto> filas, string titulo)
     {
         return Document.Create(c =>
         {
@@ -125,7 +126,7 @@ public sealed class ServicioReportes
         }).GeneratePdf();
     }
 
-    public static byte[] LibroExcel(IReadOnlyList<LineaDiarioDto> lineas)
+    public byte[] LibroExcel(IReadOnlyList<LineaDiarioDto> lineas)
     {
         using var libro = new XLWorkbook();
         var hoja = libro.Worksheets.Add("Diario");
@@ -149,7 +150,7 @@ public sealed class ServicioReportes
         return ms.ToArray();
     }
 
-    public static byte[] BalanceExcel(IReadOnlyList<BalanceLineaDto> lineas)
+    public byte[] BalanceExcel(IReadOnlyList<BalanceLineaDto> lineas)
     {
         using var libro = new XLWorkbook();
         var hoja = libro.Worksheets.Add("Balance");
@@ -173,7 +174,7 @@ public sealed class ServicioReportes
         return ms.ToArray();
     }
 
-    public static byte[] TablaAmortizacionPdf(CreditoDto credito)
+    public byte[] TablaAmortizacionPdf(CreditoDto credito)
     {
         return Document.Create(c =>
         {

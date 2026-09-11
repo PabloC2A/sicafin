@@ -2,6 +2,8 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Common;
+using SICAFIN.Application.Reporting;
+using SICAFIN.Application.Respaldo;
 using SICAFIN.Domain.Auditoria;
 using SICAFIN.Domain.Catalogos;
 using SICAFIN.Domain.Contabilidad;
@@ -82,7 +84,8 @@ public static class DependencyInjection
         services.AddScoped<INotificacionRepositorio, NotificacionRepositorio>();
         services.AddScoped<IHistorialOficialRepositorio, HistorialOficialRepositorio>();
         services.AddScoped<IVerificacionBuroRepositorio, VerificacionBuroRepositorio>();
-        services.AddScoped<Respaldo.ServicioRespaldo>();
+        services.AddScoped<IServicioRespaldo, Respaldo.ServicioRespaldo>();
+        services.AddSingleton<IServicioReportes, Reporting.ServicioReportes>();
         services.AddSingleton<IFechaOperativa, FechaOperativaSistema>();
 
         return services;
