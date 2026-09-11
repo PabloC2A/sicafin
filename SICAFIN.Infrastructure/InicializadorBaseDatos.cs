@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SICAFIN.Application.Common;
 using SICAFIN.Domain.Seguridad;
 using SICAFIN.Domain.Clientes;
 using SICAFIN.Infrastructure.Accounting;
@@ -14,7 +15,6 @@ namespace SICAFIN.Infrastructure;
 /// </summary>
 public static class InicializadorBaseDatos
 {
-    public const string CodigoSucursalUnica = "01";
     public const string NombreSucursalUnica = "Oficina Matriz";
     public const string CodigoAdmin = "admin";
 
@@ -33,10 +33,10 @@ public static class InicializadorBaseDatos
         await context.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;", ct);
 
         var sucursal = await context.Sucursales
-            .FirstOrDefaultAsync(s => s.Codigo == CodigoSucursalUnica, ct);
+            .FirstOrDefaultAsync(s => s.Codigo == OficinaUnica.CodigoSucursal, ct);
         if (sucursal is null)
         {
-            sucursal = Sucursal.Crear(NombreSucursalUnica, CodigoSucursalUnica);
+            sucursal = Sucursal.Crear(NombreSucursalUnica, OficinaUnica.CodigoSucursal);
             await context.Sucursales.AddAsync(sucursal, ct);
             await context.SaveChangesAsync(ct);
         }
