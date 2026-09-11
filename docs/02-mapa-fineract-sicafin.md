@@ -1,116 +1,51 @@
-# Mapa de conceptos Fineract a SICAFIN
+# 02 — Mapa Conceptual: Apache Fineract a SICAFIN
 
-Este documento define que se conserva como concepto financiero y que se simplifica para una aplicacion desktop.
+Este documento define la correspondencia técnica y funcional entre **Apache Fineract** (estándar abierto de core bancario y microfinanzas) y **SICAFIN** (implementación en C# 14 / .NET 10 con Clean Architecture).
 
-| Fineract | SICAFIN | Tratamiento inicial |
-|---|---|---|
-| Client | Cliente | Agregado con ciclo de vida, historial y oficial encargado; cédula y RUC (natural/jurídica), provincia 30 |
-| ClientIdentifier | IdentificadorCliente | Múltiple por cliente, UNIQUE global tipo+número |
-| ClientAddress + Address | DireccionCliente | Colapsadas en una entidad, una activa por tipo |
-| ClientFamilyMembers | FamiliarCliente | Familiar o referencia/garante |
-| ClientCharge + ClientTransaction | CargoCliente + AbonoCargo | Pendiente/pagado/exonerado/anulado; efectivo por ventanilla; abono con fecha valor |
-| Office | Sucursal | Oficina única `01 Matriz`; modelo listo multi-oficina; subordinación sin ciclos |
-| GLAccount | CuentaContable | Plan SEPS 63, jerarquía en el código, solo Detalle mueve; desactivar exige cero movimientos |
-| GLClosure | PeriodoContable + CierreContable | Candado mensual sin reapertura, con quién cerró; más candado por agencia+fecha |
-| Staff | Personal + Cliente.OficialId | Empleado con flag oficial de crédito; cartera no huérfana (jefe/foto diferidos) |
-| Holiday | Feriado | Rangos + traslado de vencimientos; crear/desactivar, sin edición |
-| OfficeTransaction | No | Remesa inmutable; puerta: agencia 02 (origen/destino distintos) |
-| TaxComponent | TramoImpuesto | % + historia + cuentas debe/haber Detalle validadas (IVA 15%, Retención 2%) |
-| TaxGroupMappings | TramoEn(fecha) | start<=hoy<=end decide qué se cobra; sin tramo vigente sale sin impuesto |
-| Teller/Cashier/CashierTxn | Caja/TurnoCaja/MovimientoCaja | Una caja = un turno abierto; vigencia exigida al abrir; cierre con diferencia |
-| AppUser | Usuario | Multiusuario real: sesión local, bloqueo, roles |
-| Role/Permission | Rol/Permisos | 19 permisos en catálogo |
-| LoanProduct | ProductoCredito | Tasa interés+mora con base 360/365, montos, plazo, garante |
-| Loan | Credito | Solicitado/Aprobado/Activo/Pagado/Rechazado; foto de base de mora; cuotas retiradas con historia |
-| LoanSchedule | CuotaCredito | Tabla francesa en decimal puro generada al aprobar |
-| LoanTransaction | TransaccionCredito | Desembolso/pago/reversión con desglose validado capital/interés/mora/cargos |
-| LoanTransactionRelation | Reversión del último pago | Solo último pago; desembolso nunca; asiento espejo; cargos en LIFO |
-| Guarantor | GaranteCredito | Socio activo distinto al solicitante; ejecuta e imputa a la deuda |
-| LoanCollateral | GarantiaCredito | Prenda con avalúo y cobertura mínima exigible |
-| SavingsProduct | ProductoAhorro | Vista/PlazoFijo/Programado |
-| SavingsAccount | CuentaAhorro | Con tasa pactada en foto e interés base 365 |
-| SavingsTransaction | MovimientoAhorro | Depósito/retiro/interés/cargo/retención con turno/medio/referencia y fecha valor |
-| ShareProduct/ShareAccount | ProductoAporte/CuentaAporte | Certificados de aportación; dividendo con movimiento de pago |
-| PaymentType/PaymentDetail | MedioPago + referencia/banco | Efectivo exige turno; no-efectivo lleva comprobante |
-| GlobalConfiguration | ConfiguracionSistema | Clave/valor (MONEDA=USD, ...) + gracia mora e inicio fiscal |
-| Currency | Moneda | USD fijo, 2 decimales, múltiplo 0.01 |
-| Fund | Fondo | Aportes socios vs financiamiento externo (reporte, no contabilidad) |
-| TaxGroup | GrupoImpuesto + TramoImpuesto | IVA 15% / Retención 2% con historia, sin borrar |
-| DelinquencyRange/Bucket | RangoMora/CanastaMora | Escalera SEPS A1–E seed (E abierto); provisión editable de asiento único |
-| WorkingDays | CalendarioLaboral | LUN–VIE + traslado; feriados en Feriado; `EsInhabil` combina ambos |
-| ExternalService | ServicioExterno | Endpoint/parámetros; secretos en BD enmascarados |
-| ExternalServiceProperties | PropiedadServicioExterno | Clave/valor hijas; secreto enmascarado, `****` conserva |
-| Job/JobRunHistory | ProcesoProgramado/EjecucionProceso | Sin motor: corrida manual + bitácora solo-insert; parámetros JSON para reproceso parcial |
-| JobParameter | ParametroProceso | Ingredientes hijos (tolerancia, moneda, cierre, oficina) |
-| Code/CodeValue | Enums del dominio | Sin tablas: cada enum ES el code_value |
-| Office (jerarquía) | Sucursal.PadreId | `null` = matriz; 01 matriz, agencias futuras |
-| Address | DireccionCliente | Calle/líneas/recinto/ciudad/provincia/país/postal/GPS en una entidad |
-| BucketMappings | RangoMora.CanastaId | El FK es el mapeo; provisión editable por caja |
-| FloatingRatePeriods | No | Sin tasa variable (tasa fija pactada) |
-| CalendarInstance | No | Sin banca comunal; puerta: crédito grupal |
-| PPI likelihoods | No | Sin poverty lines; puerta: ficha CONAFIPS si la exigen |
-| TableColumnCodeMapping | No | Sin x_tables; desplegables son enums validados en factory |
-| GLAnnualSummary | ResumenAnual | Inmutable (año+cuenta+oficina); cálculo auto en el cierre real |
-| FloatingRate | Tasa fija por producto | Sin tasas ajustables |
-| Cache | Sin caché | Saldos siempre calculados, maestros estáticos en memoria |
-| Datatable (x_registered) | No | Fichas específicas cuando el regulador las pida |
-| Holiday | Feriado | Rangos + traslado de vencimientos |
-| Charge | Cargo | Definición de monto fijo USD (aplicación: cargos al cliente) |
-| GLAccount | CuentaContable | Plan SEPS, jerarquía en el código, descripción |
-| JournalEntry | AsientoContable | Manual + automático (Contabilizador por MapeoContable) |
-| ProductToGLAccountMapping | MapeoContable | 22 mapeos seed (producto → global); debe ≠ haber |
-| Rate | Tasa | Fija por producto (francesa mensual); sin flotantes |
-| Business date | FechaOperativa | Servicio de aplicación (`Hoy`) |
-| Command handler | Caso de uso | Comandos/consultas y handlers tipados (MediatR) |
-| Tenant context | Contexto de instalacion | Una instalación desktop = una caja |
-| COB jobs | Procesos operativos | Manuales por caso de uso (sin scheduler) |
-| Domain events | Eventos internos | Publicados por UnitOfWork post-commit, sin broker |
-| REST API resource | ViewModel / comando UI | Interacción desktop |
-| Liquibase | EF Core Migrations | 5 migraciones (`Inicial`, `Fase5`, `FaseD3Mora`, `FaseD4Cartera`, `FaseD6Cierre`) |
-| EclipseLink/JPA | EF Core | Persistencia .NET + SQLite |
-| OAuth/OIDC/JWT | Sesión y roles locales | Multiusuario sin servidor de identidad |
+---
 
-## Conceptos que no se portan inicialmente
+## 1. Mapeo de Conceptos Core
 
-- Multi-tenancy por datasource (una instalación = una caja, **multiusuario** sí).
-- REST y clientes Java.
-- Feign y OpenAPI generado.
-- Kafka, Avro y mensajeria distribuida.
-- Scheduler/batch (jobs, COB): procesos por caso de uso.
-- Caché distribuida, S3/SMS/Email externos.
-- Tasas flotantes, datatables dinámicas.
-- Creditos progresivos.
-- Creditos de capital de trabajo.
-- Inversionistas y transferencia de activos.
-- OAuth/OIDC y doble factor.
-- Crédito grupal y tramos de desembolso.
-- Despliegue WAR/Tomcat.
+| Concepto Apache Fineract | Concepto SICAFIN | Implementación y Tratamiento en SICAFIN |
+| :--- | :--- | :--- |
+| **`Client` (`m_client`)** | `Cliente` (técnico) / `Socio` (UI) | Agregado con ciclo de vida completo (Pendiente, Activo, Cerrado, Rechazado, Suspendido, Retirado), oficial asignado y validación algorítmica de cédula/RUC (personas naturales y jurídicas, provincia 30). |
+| **`ClientIdentifier`** | `IdentificadorCliente` | Múltiples identificadores por cliente, unicidad global tipo+número (`unique_identifier_key`). |
+| **`ClientAddress` + `Address`** | `DireccionCliente` | Una dirección activa por tipo (domicilio, negocio, referencia). |
+| **`ClientFamilyMembers`** | `FamiliarCliente` | Familiares, referencias personales y garantes directos. |
+| **`ClientCharge` + `ClientTransaction`** | `CargoCliente` + `AbonoCargo` | Cargos aplicados al cliente (pendiente/pagado/exonerado/anulado); cobro en ventanilla con fecha valor. |
+| **`Office`** | `Sucursal` | Sede jerárquica (`01 Matriz`) con subordinación sin ciclos. |
+| **`GLAccount`** | `CuentaContable` | Catálogo SEPS (63 cuentas), jerarquía tipada en el código; solo cuentas de nivel Detalle reciben movimientos. |
+| **`GLClosure`** | `PeriodoContable` + `CierreContable` | Candado contable mensual sin reapertura y candado por sucursal y fecha valor. |
+| **`Staff`** | `Personal` + `Cliente.OficialId` | Empleado con bandera de oficial de crédito; cartera protegida sin desasignación huérfana. |
+| **`Holiday` + `WorkingDays`** | `Feriado` + `CalendarioLaboral` | Días laborables LUN–VIE y feriados nacionales; `EsInhabil` traslada vencimientos de cuotas al siguiente día hábil. |
+| **`TaxComponent` + `TaxGroup`** | `TramoImpuesto` + `GrupoImpuesto` | Impuestos con vigencia histórica (IVA 15%, Retención 2%) con cuentas contables validadas. |
+| **`Teller` / `Cashier` / `CashierTxn`** | `Caja` / `TurnoCaja` / `MovimientoCaja` | Ventanilla física con turno de cajero abierto; regla de ventanilla: todo efectivo exige turno abierto en el mismo `SaveChanges`. Cierre con arqueo de diferencias. |
+| **`AppUser` + `Role` + `Permission`** | `Usuario` + `Rol` + `Permisos` | Autenticación multiusuario local, bloqueo preventivo por intentos fallidos y 19 permisos granulares. |
+| **`LoanProduct`** | `ProductoCredito` | Tasa de interés, mora con base 360/365, plazos mínimos/máximos y requerimiento de garante. |
+| **`Loan` (`m_loan`)** | `Credito` | Ciclo: Solicitado → Aprobado → Activo → Pagado / Rechazado. Foto inmutable de tasa, plazo y base de mora. |
+| **`LoanSchedule`** | `CuotaCredito` | Tabla francesa generada al aprobar, calculada en decimal puro con redondeo `AwayFromZero`. |
+| **`LoanTransaction`** | `TransaccionCredito` | Desembolsos y pagos con orden de imputación: Mora → Cargos → Interés → Capital. |
+| **`LoanTransactionRelation` (Reverso)** | Reversión del último pago | Reversión exclusiva del último pago realizado; reversa efectivo, cargos en orden LIFO y genera asiento espejo. |
+| **`Guarantor`** | `GaranteCredito` | Socio activo garante; facultad de ejecutar amortización imputada directamente a la deuda. |
+| **`LoanCollateral`** | `GarantiaCredito` | Garantía prendaria con avalúo comercial y cobertura mínima exigible. |
+| **`SavingsProduct`** | `ProductoAhorro` | Modalidades a la vista, programado y plazo fijo (DPF), con saldo mínimo y tasa anual. |
+| **`SavingsAccount`** | `CuentaAhorro` | Cuenta con tasa pactada e interés devengado diario (base 365 días). |
+| **`SavingsTransaction`** | `MovimientoAhorro` | Depósito, retiro, interés capitalizado, cargo y retención fiscal, con turno de caja y fecha valor. |
+| **`ShareProduct` / `ShareAccount`** | `ProductoAporte` / `CuentaAporte` | Certificados de aportación de capital cooperativo; distribución de dividendos con movimiento de pago. |
+| **`PaymentType` / `PaymentDetail`** | `MedioPago` + Referencia/Banco | Efectivo (exige turno de caja) vs. Transferencia/Cheque (exigen referencia y banco). |
+| **`DelinquencyBucket` / `DelinquencyRange`**| `CanastaMora` / `RangoMora` | Calificación de mora en peldaños SEPS A1–E (rango E abierto) con cálculo diario de provisión de cartera. |
+| **`JournalEntry` (`m_acc_gl_journal_entry`)**| `AsientoContable` + `Partida` | Partida doble estricta; contabilización automática vía `Contabilizador` con 22 mapeos (`MapeoContable`). |
+| **`PortfolioCommandSource` (Auditoría)** | `AuditoriaComando` + `AuditBehavior` | Pipeline transversal de MediatR que registra quién ejecutó cada comando, fecha UTC, comando y payload. |
+| **`DataValidatorBuilder` (Validación)** | `ValidationBehavior` + `FluentValidation` | Pipeline de validación de entrada previo a la ejecución de la lógica del negocio. |
+| **`ReadPlatformService` vs `WritePlatform`**| CQRS (Consultas DTO vs Repositorios) | Separación entre consultas directas con `.AsNoTracking()` para UI y repositorios de dominio para mutación de agregados. |
+| **`Business Date`** | `IFechaOperativa` (`Hoy`) | Fechas financieras independientes del reloj de la estación de trabajo. |
+| **`Database at Rest`** | SQLite + SQLCipher AES-256 | Cifrado completo del archivo `sicafin.db` en reposo mediante `SQLitePCLRaw.bundle_e_sqlcipher`. |
 
-## Regla de migracion
+---
 
-No se traducira una clase Java en una clase C# automaticamente. Cada elemento se analizara en este orden:
+## 2. Invariantes Clave Heredados de Fineract
 
-1. Que regla de negocio representa.
-2. Que datos necesita.
-3. Que estado modifica.
-4. Que asiento contable produce.
-5. Que caso de uso lo invoca.
-6. Que parte es irrelevante para una app desktop.
-
-## Dependencias funcionales
-
-```mermaid
-flowchart TD
-    Clientes --> Ahorros
-    Clientes --> Creditos
-    Ahorros --> Contabilidad
-    Creditos --> Amortizacion
-    Creditos --> Contabilidad
-    Cargos --> Ahorros
-    Cargos --> Creditos
-    Tasas --> Ahorros
-    Tasas --> Creditos
-    Contabilidad --> Reportes
-    Ahorros --> Reportes
-    Creditos --> Reportes
-```
+1. **Inmutabilidad Contable**: Los asientos contables publicados son estrictamente de solo lectura. Prohibido el `UPDATE` o `DELETE`; cualquier ajuste se efectúa mediante un contra-asiento de reverso.
+2. **Integridad de Partida Doble**: Todo asiento contable debe tener al menos una partida al debe y una al haber, y la sumatoria de débitos debe ser exactamente igual a la de créditos (`TotalDebe == TotalHaber`).
+3. **Regla de Ventanilla Obligatoria**: Ningún movimiento de dinero en efectivo puede registrarse en el sistema si no está respaldado por un turno de cajero abierto en una caja física autorizada.
+4. **Desacoplamiento Read/Write**: Las consultas de lectura de la interfaz de usuario no cargan entidades completas de dominio a memoria; leen directamente proyecciones DTO de alto rendimiento.
