@@ -14,11 +14,4 @@ public static class RutaBaseDatos
         var db = Path.Combine(dir, "sicafin.db");
         return $"Data Source={db}";
     }
-
-    public static string Respaldo(string origenDb, string destinoDir)
-    {
-        Directory.CreateDirectory(destinoDir);
-        var nombre = $"sicafin-{DateTime.UtcNow:yyyyMMdd-HHmmss}.db";
-        return Path.Combine(destinoDir, nombre);
-    }
 }
