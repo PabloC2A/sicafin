@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SICAFIN.Domain.Catalogos;
 using SICAFIN.Infrastructure.Persistence;
 
-namespace SICAFIN.Infrastructure.Security;
+namespace SICAFIN.Infrastructure.Seeds;
 
 /// <summary>
 /// Seeds de Nivel 0: configuraciones, moneda, fondos, impuestos, mora SEPS,

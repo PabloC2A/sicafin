@@ -10,8 +10,8 @@ namespace SICAFIN.Infrastructure.Reporting;
 
 /// <summary>
 /// Reportería de caja (SEPS): libro diario y balance en PDF/Excel, cartera
-/// vencida y tabla de amortización en PDF. Patrón Strategy por formato +
-/// Builder por reporte; una sola pasada por datos (O(n), streaming a archivo).
+/// vencida y tabla de amortización en PDF. Métodos estáticos por reporte con
+/// Builder (QuestPDF/ClosedXML); una sola pasada por datos (O(n), streaming a archivo).
 /// </summary>
 public sealed class ServicioReportes
 {

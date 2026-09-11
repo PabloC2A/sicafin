@@ -2,8 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using SICAFIN.Application.Common;
 using SICAFIN.Domain.Seguridad;
 using SICAFIN.Domain.Clientes;
-using SICAFIN.Infrastructure.Accounting;
 using SICAFIN.Infrastructure.Persistence;
+using SICAFIN.Infrastructure.Seeds;
 using SICAFIN.Infrastructure.Security;
 
 namespace SICAFIN.Infrastructure;

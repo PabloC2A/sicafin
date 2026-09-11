@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SICAFIN.Domain.Contabilidad;
 using SICAFIN.Infrastructure.Persistence;
 
-namespace SICAFIN.Infrastructure.Accounting;
+namespace SICAFIN.Infrastructure.Seeds;
 
 /// <summary>
 /// Plan contable mínimo SEPS para operar (cuentas que usa CTACONTABLE del

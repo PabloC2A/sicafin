@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SICAFIN.Domain.Seguridad;
 using SICAFIN.Infrastructure.Persistence;
 
-namespace SICAFIN.Infrastructure.Security;
+namespace SICAFIN.Infrastructure.Seeds;
 
 /// <summary>
 /// Roles iniciales equivalentes a user_level del legacy:
