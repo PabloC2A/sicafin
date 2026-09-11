@@ -9,6 +9,7 @@ SICAFIN es una aplicacion de escritorio para cajas de ahorro ecuatorianas. Toma 
 - Build 0 errores/warnings; tests **306/306** (`dotnet test SICAFIN.Tests`).
 - 5 migraciones EF Core al día (`Inicial`, `Fase5`, `FaseD3Mora`, `FaseD4Cartera`, `FaseD6Cierre`); sin cambios pendientes del modelo.
 - 157 comandos/consultas con manejador; 49 registros en DI; MediatR cableado al ensamblado de Application (conectores listos para la UI).
+- Plataforma: **.NET 10.0** (`net10.0`) con **C# 14** (`<LangVersion>latest</LangVersion>`).
 - Paquetes al día: Avalonia 12.1.2, EF Core 10.0.12, QuestPDF 2026.8.0, ClosedXML 0.105.1, xunit 2.9.3, NSubstitute 6.2.0.
 - Fases de endurecimiento del dominio completadas (F-D1 a F-D6): colecciones `IReadOnlyList`, dinero en `decimal` puro con `AwayFromZero`, mora con base configurable 360/365, garante que amortiza, reestructura con foto histórica, RUC de personas naturales y jurídicas, fecha valor en movimientos.
 - Desktop con 10 pantallas (tablero, ventanilla, socios, colocaciones, captaciones, aportes, contabilidad, seguridad, turno, login); capa congelada durante las fases de backend.
