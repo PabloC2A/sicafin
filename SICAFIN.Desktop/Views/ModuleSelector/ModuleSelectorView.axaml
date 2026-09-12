@@ -1,0 +1,206 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:selectorVm="using:SICAFIN.Desktop.ViewModels.ModuleSelector"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:DataType="selectorVm:ModuleSelectorViewModel"
+             x:Class="SICAFIN.Desktop.Views.ModuleSelector.ModuleSelectorView"
+             Background="{DynamicResource BackgroundColor}">
+
+    <UserControl.Styles>
+        <Style Selector="Button.acceder-btn">
+            <Setter Property="Background" Value="{DynamicResource SecondaryColor}" />
+            <Setter Property="Foreground" Value="{DynamicResource SurfaceColor}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SecondaryColor}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="24" />
+            <Setter Property="MinWidth" Value="130" />
+            <Setter Property="MinHeight" Value="40" />
+            <Setter Property="Padding" Value="20,10" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.acceder-btn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SecondaryHoverColor}" />
+            <Setter Property="Foreground" Value="{DynamicResource SurfaceColor}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SecondaryHoverColor}" />
+        </Style>
+        <Style Selector="Button.acceder-btn:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SecondaryPressedColor}" />
+            <Setter Property="Foreground" Value="{DynamicResource SurfaceColor}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SecondaryPressedColor}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        
+        <Border Background="{DynamicResource SurfaceColor}"
+                BorderBrush="{DynamicResource BorderColor}"
+                BorderThickness="0,0,0,1"
+                Padding="28,12">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <Image Source="/Assets/Logos/sicafinhorizontal.png"
+                           Height="60"
+                           Stretch="Uniform">
+                        <Image.RenderTransform>
+                            <ScaleTransform ScaleX="1.8" ScaleY="1.8" />
+                        </Image.RenderTransform>
+                    </Image>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                    <Button Classes="icon"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Cursor="Hand"
+                            Command="{Binding SelectConfigurationModuleCommand}"
+                            ToolTip.Tip="Configuración">
+                        <material:MaterialIcon Kind="CogOutline" Width="32" Height="32" Foreground="{DynamicResource TextSecondaryColor}" />
+                    </Button>
+
+                    <Button Classes="secondary-button"
+                            Command="{Binding LogoutCommand}"
+                            Content="Cerrar Sesión" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        
+        <ScrollViewer Grid.Row="1"
+                      HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="64,52,64,32" Spacing="48">
+
+                <StackPanel HorizontalAlignment="Center" Spacing="10">
+                    <TextBlock Text="{Binding CurrentUserName, StringFormat='Bienvenido, {0}'}"
+                               FontSize="36"
+                               FontWeight="ExtraBold"
+                               Foreground="{DynamicResource PrimaryColor}"
+                               HorizontalAlignment="Center" />
+                    <TextBlock Text="Selecciona el módulo al que deseas acceder"
+                               FontSize="15"
+                               Foreground="{DynamicResource TextSecondaryColor}"
+                               HorizontalAlignment="Center" />
+                </StackPanel>
+
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="28">
+
+                    
+                    <Border Background="{DynamicResource SurfaceColor}"
+                            CornerRadius="20"
+                            Padding="36,44"
+                            BoxShadow="0 4 28 0 #16000000">
+                        <StackPanel HorizontalAlignment="Center" Spacing="20">
+
+                            <Border Width="90" Height="90"
+                                    Background="{DynamicResource PrimaryColor}"
+                                    CornerRadius="20"
+                                    HorizontalAlignment="Center">
+                                <material:MaterialIcon Kind="TrendingUp" Width="46" Height="46" Foreground="{DynamicResource SecondaryColor}" />
+                            </Border>
+
+                            <TextBlock Text="Financiero"
+                                       FontSize="20"
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource PrimaryColor}"
+                                       HorizontalAlignment="Center" />
+
+                            <TextBlock Text="Gestión de socios, ahorros, préstamos, ventanilla y transacciones financieras"
+                                       FontSize="13"
+                                       Foreground="{DynamicResource TextSecondaryColor}"
+                                       HorizontalAlignment="Center"
+                                       TextAlignment="Center"
+                                       TextWrapping="Wrap" />
+
+                            <Button Classes="acceder-btn"
+                                    Command="{Binding SelectFinancialModuleCommand}"
+                                    Content="Acceder →" />
+                        </StackPanel>
+                    </Border>
+
+                    
+                    <Border Grid.Column="1"
+                            Background="{DynamicResource SurfaceColor}"
+                            CornerRadius="20"
+                            Padding="36,44"
+                            BoxShadow="0 4 28 0 #16000000">
+                        <StackPanel HorizontalAlignment="Center" Spacing="20">
+
+                            <Border Width="90" Height="90"
+                                    Background="{DynamicResource PrimaryColor}"
+                                    CornerRadius="20"
+                                    HorizontalAlignment="Center">
+                                <material:MaterialIcon Kind="FileDocumentOutline" Width="46" Height="46" Foreground="{DynamicResource SecondaryColor}" />
+                            </Border>
+
+                            <TextBlock Text="Contable"
+                                       FontSize="20"
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource PrimaryColor}"
+                                       HorizontalAlignment="Center" />
+
+                            <TextBlock Text="Plan de cuentas, asientos contables, mayor y balance de comprobación"
+                                       FontSize="13"
+                                       Foreground="{DynamicResource TextSecondaryColor}"
+                                       HorizontalAlignment="Center"
+                                       TextAlignment="Center"
+                                       TextWrapping="Wrap" />
+
+                            <Button Classes="acceder-btn"
+                                    Command="{Binding SelectAccountingModuleCommand}"
+                                    Content="Acceder →" />
+                        </StackPanel>
+                    </Border>
+
+                    
+                    <Border Grid.Column="2"
+                            Background="{DynamicResource SurfaceColor}"
+                            CornerRadius="20"
+                            Padding="36,44"
+                            BoxShadow="0 4 28 0 #16000000">
+                        <StackPanel HorizontalAlignment="Center" Spacing="20">
+
+                            <Border Width="90" Height="90"
+                                    Background="{DynamicResource PrimaryColor}"
+                                    CornerRadius="20"
+                                    HorizontalAlignment="Center">
+                                <material:MaterialIcon Kind="ChartBar" Width="46" Height="46" Foreground="{DynamicResource SecondaryColor}" />
+                            </Border>
+
+                            <TextBlock Text="Reportería"
+                                       FontSize="20"
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource PrimaryColor}"
+                                       HorizontalAlignment="Center" />
+
+                            <TextBlock Text="Informes, estadísticas, análisis financiero y reportes de gestión"
+                                       FontSize="13"
+                                       Foreground="{DynamicResource TextSecondaryColor}"
+                                       HorizontalAlignment="Center"
+                                       TextAlignment="Center"
+                                       TextWrapping="Wrap" />
+
+                            <Button Classes="acceder-btn"
+                                    Command="{Binding SelectReportingModuleCommand}"
+                                    Content="Acceder →" />
+                        </StackPanel>
+                    </Border>
+
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+
+        
+        <Border Grid.Row="2" Padding="0,0,0,20">
+            <TextBlock Text="Puedes cambiar de módulo en cualquier momento desde el menú principal"
+                       FontSize="12"
+                       Foreground="{DynamicResource TextSecondaryColor}"
+                       HorizontalAlignment="Center" />
+        </Border>
+
+    </Grid>
+</UserControl>

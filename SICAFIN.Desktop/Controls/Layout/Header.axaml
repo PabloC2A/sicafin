@@ -1,0 +1,77 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="using:SICAFIN.Desktop.Shell"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:DataType="shell:MainShellViewModel"
+             x:Class="SICAFIN.Desktop.Controls.Layout.Header">
+    <Border Background="{DynamicResource SurfaceColor}"
+            BorderBrush="{DynamicResource BorderColor}"
+            BorderThickness="0,0,0,1"
+            Padding="32,0"
+            Height="84">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+            
+            <!-- Left: Module Name -->
+            <TextBlock Grid.Column="0"
+                       Text="{Binding ModuleName}"
+                       FontSize="26"
+                       FontWeight="Bold"
+                       Foreground="{DynamicResource PrimaryColor}"
+                       VerticalAlignment="Center" />
+
+            <!-- Right: Actions -->
+            <StackPanel Grid.Column="2"
+                        Orientation="Horizontal"
+                        Spacing="24"
+                        VerticalAlignment="Center">
+                
+                <!-- Date -->
+                <TextBlock Text="{Binding CurrentDateTimeDisplay}"
+                           Foreground="{DynamicResource TextSecondaryColor}"
+                           VerticalAlignment="Center"
+                           FontSize="14"
+                           FontWeight="Medium" />
+
+                <!-- Separator -->
+                <Border Width="1"
+                        Height="28"
+                        Background="{DynamicResource BorderColor}"
+                        VerticalAlignment="Center" />
+
+                <!-- En línea indicator -->
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Ellipse Width="10" Height="10"
+                             Fill="{DynamicResource SuccessColor}" />
+                    <TextBlock Text="En línea" FontSize="13" Foreground="{DynamicResource PrimaryColor}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <!-- Bell Icon -->
+                <material:MaterialIcon Kind="BellOutline"
+                                       Width="24" Height="24"
+                                       Foreground="{DynamicResource PrimaryColor}"
+                                       VerticalAlignment="Center" Margin="8,0,0,0" />
+
+                <!-- Bot Icon -->
+                <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                    <material:MaterialIcon Kind="RobotOutline"
+                                           Width="24" Height="24"
+                                           Foreground="{DynamicResource PrimaryColor}" />
+                    <TextBlock Text="IA" FontSize="12" Foreground="{DynamicResource PrimaryColor}" FontWeight="Bold" VerticalAlignment="Bottom" Margin="0,0,0,2"/>
+                </StackPanel>
+
+                <!-- Módulos Button -->
+                <Button Background="Transparent"
+                        BorderThickness="0"
+                        Padding="8,4"
+                        Cursor="Hand"
+                        Command="{Binding NavigateToModulesCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <material:MaterialIcon Kind="SwapVertical" Width="18" Height="18" Foreground="{DynamicResource SecondaryColor}"/>
+                        <TextBlock Text="Módulos" Foreground="{DynamicResource PrimaryColor}" FontWeight="SemiBold" VerticalAlignment="Center" FontSize="14" />
+                    </StackPanel>
+                </Button>
+
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

@@ -1,0 +1,121 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Style Selector="TextBox">
+        <Setter Property="Background" Value="{DynamicResource InputSurfaceColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}" />
+        <Setter Property="MinHeight" Value="42" />
+        <Setter Property="Padding" Value="14,10" />
+    </Style>
+
+    <Style Selector="TextBox:pointerover">
+        <Setter Property="Background" Value="{DynamicResource InputHoverColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusBorderColor}" />
+    </Style>
+
+    <Style Selector="TextBox:focus">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusBorderColor}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+
+    <Style Selector="TextBox[IsReadOnly=True]">
+        <Setter Property="Background" Value="{DynamicResource InputReadOnlyColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
+    </Style>
+
+    <Style Selector="TextBox:disabled">
+        <Setter Property="Opacity" Value="0.7" />
+    </Style>
+
+    <Style Selector="ComboBox">
+        <Setter Property="Background" Value="{DynamicResource InputSurfaceColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}" />
+        <Setter Property="MinHeight" Value="42" />
+        <Setter Property="Padding" Value="14,8" />
+    </Style>
+
+    <Style Selector="ComboBox:pointerover">
+        <Setter Property="Background" Value="{DynamicResource InputHoverColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusBorderColor}" />
+    </Style>
+
+    <Style Selector="ComboBox:focus">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusBorderColor}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+
+    <Style Selector="DatePicker">
+        <Setter Property="Background" Value="{DynamicResource InputSurfaceColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}" />
+        <Setter Property="MinHeight" Value="42" />
+        <Setter Property="Padding" Value="14,8" />
+    </Style>
+
+    <Style Selector="DatePicker:pointerover">
+        <Setter Property="Background" Value="{DynamicResource InputHoverColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusBorderColor}" />
+    </Style>
+
+    <Style Selector="DatePicker:focus">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusBorderColor}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+
+    <Style Selector="CalendarDatePicker">
+        <Setter Property="Background" Value="{DynamicResource InputSurfaceColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}" />
+        <Setter Property="MinHeight" Value="42" />
+        <Setter Property="Padding" Value="14,8" />
+        <Setter Property="PlaceholderText" Value="dd/mm/aaaa" />
+        <Setter Property="Watermark" Value="dd/mm/aaaa" />
+    </Style>
+
+    <Style Selector="CalendarDatePicker:pointerover">
+        <Setter Property="Background" Value="{DynamicResource InputHoverColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusBorderColor}" />
+    </Style>
+
+    <Style Selector="CalendarDatePicker:focus">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusBorderColor}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+
+    <Style Selector="NumericUpDown">
+        <Setter Property="Background" Value="{DynamicResource InputSurfaceColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}" />
+        <Setter Property="MinHeight" Value="42" />
+        <Setter Property="Padding" Value="14,8" />
+    </Style>
+
+    <Style Selector="NumericUpDown:pointerover">
+        <Setter Property="Background" Value="{DynamicResource InputHoverColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusBorderColor}" />
+    </Style>
+
+    <Style Selector="NumericUpDown:focus">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusBorderColor}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+
+    <Style Selector="CheckBox">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
+    </Style>
+
+    <Style Selector="ToggleSwitch">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
+    </Style>
+</Styles>

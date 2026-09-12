@@ -1,0 +1,51 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <x:Double x:Key="PageTitleFontSize">28</x:Double>
+        <x:Double x:Key="SectionTitleFontSize">20</x:Double>
+        <x:Double x:Key="CardTitleFontSize">16</x:Double>
+        <x:Double x:Key="BodyTextFontSize">14</x:Double>
+        <x:Double x:Key="CaptionTextFontSize">12</x:Double>
+        <FontFamily x:Key="AppFontFamily">Inter</FontFamily>
+    </Styles.Resources>
+
+    <!-- Fuente global para toda la app -->
+    <Style Selector="Window">
+        <Setter Property="FontFamily" Value="{DynamicResource AppFontFamily}" />
+        <Setter Property="FontSize" Value="{DynamicResource BodyTextFontSize}" />
+    </Style>
+
+    <Style Selector="TextBlock.page-title">
+        <Setter Property="FontSize" Value="{DynamicResource PageTitleFontSize}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
+    </Style>
+
+    <Style Selector="TextBlock.section-title">
+        <Setter Property="FontSize" Value="{DynamicResource SectionTitleFontSize}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
+    </Style>
+
+    <Style Selector="TextBlock.card-title">
+        <Setter Property="FontSize" Value="{DynamicResource CardTitleFontSize}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
+    </Style>
+
+    <Style Selector="TextBlock.body-text">
+        <Setter Property="FontSize" Value="{DynamicResource BodyTextFontSize}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
+    </Style>
+
+    <Style Selector="TextBlock.caption-text">
+        <Setter Property="FontSize" Value="{DynamicResource CaptionTextFontSize}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
+    </Style>
+
+    <Style Selector="TextBlock.form-label">
+        <Setter Property="FontSize" Value="{DynamicResource CaptionTextFontSize}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
+    </Style>
+</Styles>

@@ -20,7 +20,7 @@ public class ViewLocator : IDataTemplate
             return null;
         
         var name = param.GetType().FullName!.Replace("ViewModel", "View", StringComparison.Ordinal);
-        var type = Type.GetType(name);
+        var type = param.GetType().Assembly.GetType(name) ?? Type.GetType(name);
 
         if (type != null)
         {
@@ -32,6 +32,7 @@ public class ViewLocator : IDataTemplate
 
     public bool Match(object? data)
     {
-        return data is ViewModelBase;
+        return data is SICAFIN.Desktop.ViewModels.ViewModelBase
+            || data is SICAFIN.Desktop.Navigation.ViewModelBase;
     }
 }

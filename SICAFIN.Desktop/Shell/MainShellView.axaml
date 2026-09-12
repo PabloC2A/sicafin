@@ -1,0 +1,192 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+             xmlns:controls="using:SICAFIN.Desktop.Controls.Navigation"
+             xmlns:shell="using:SICAFIN.Desktop.Shell"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:DataType="shell:MainShellViewModel"
+             x:Class="SICAFIN.Desktop.Shell.MainShellView"
+             Background="{DynamicResource BackgroundColor}">
+    <Grid>
+        <!-- Layout Principal -->
+        <Grid ColumnDefinitions="260,*">
+            <controls:Sidebar Grid.Column="0"
+                              DataContext="{Binding SidebarViewModel}" />
+
+            <Grid Grid.Column="1"
+                  RowDefinitions="Auto,*">
+                
+                <!-- Fixed Header -->
+                <layout:Header Grid.Row="0" />
+
+                <!-- Content Area -->
+                <Border Grid.Row="1"
+                        Background="{DynamicResource PageSurfaceColor}">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                                  VerticalScrollBarVisibility="Auto"
+                                  Background="{DynamicResource PageSurfaceColor}">
+                        <ContentControl Margin="28,24,28,40"
+                                        Content="{Binding CurrentViewModel}"
+                                        HorizontalContentAlignment="Stretch"
+                                        VerticalContentAlignment="Stretch" />
+                    </ScrollViewer>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- Capa Modal Superpuesta -->
+        <Grid IsVisible="{Binding IsModalOpen}" 
+              Background="{DynamicResource OverlayScrimColor}" 
+              ZIndex="1000">
+            <Border Background="{DynamicResource SurfaceColor}" 
+                    CornerRadius="16" 
+                    Margin="48"
+                    BoxShadow="0 10 30 0 #40000000"
+                    VerticalAlignment="Center" 
+                    HorizontalAlignment="Center"
+                    ClipToBounds="True">
+                <Grid RowDefinitions="Auto,*">
+                    <Border Grid.Row="0" Background="{DynamicResource MutedSurfaceColor}">
+                        <Button HorizontalAlignment="Right" 
+                                Margin="16" 
+                                Command="{Binding CloseModalCommand}"
+                                Classes="icon"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Cursor="Hand">
+                            <material:MaterialIcon Kind="Close" Width="24" Height="24" Foreground="{DynamicResource TextSecondaryColor}" />
+                        </Button>
+                    </Border>
+                    
+                    <ContentControl Grid.Row="1" 
+                                    Content="{Binding CurrentModalViewModel}" 
+                                    HorizontalContentAlignment="Stretch" 
+                                    VerticalContentAlignment="Stretch" />
+                </Grid>
+            </Border>
+        </Grid>
+
+        <Grid IsVisible="{Binding IsBusy}"
+              Background="{DynamicResource OverlayLightScrimColor}"
+              ZIndex="1100">
+            <Border Background="{DynamicResource SurfaceColor}"
+                    CornerRadius="12"
+                    Padding="24"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                <StackPanel Spacing="16">
+                    <ProgressBar IsIndeterminate="True"
+                                 Width="180"
+                                 Height="6"
+                                 Foreground="{DynamicResource SecondaryColor}" />
+                    <TextBlock Text="{Binding BusyMessage}"
+                               Foreground="{DynamicResource TextPrimaryColor}"
+                               FontWeight="SemiBold"
+                               HorizontalAlignment="Center" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Notificación Flotante: Error -->
+        <Border ZIndex="1200"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Top"
+                Margin="0,96,28,0"
+                Width="480"
+                Padding="16"
+                Background="{DynamicResource ErrorSurfaceColor}"
+                BorderBrush="{DynamicResource ErrorBorderColor}"
+                BorderThickness="1"
+                CornerRadius="10"
+                BoxShadow="0 8 24 0 #33000000">
+            <Border.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                    <Binding Path="IsNotificationOpen" />
+                    <Binding Path="!IsSuccessNotification" />
+                </MultiBinding>
+            </Border.IsVisible>
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                <material:MaterialIcon Grid.Column="0"
+                                       Kind="AlertCircleOutline"
+                                       Width="24"
+                                       Height="24"
+                                       Foreground="{DynamicResource ErrorColor}"
+                                       VerticalAlignment="Top" />
+                <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBlock Text="{Binding NotificationTitle}"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource ErrorTextColor}" />
+                    <TextBlock Text="{Binding NotificationMessage}"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextPrimaryColor}" />
+                </StackPanel>
+                <Button Grid.Column="2"
+                        Classes="icon"
+                        Command="{Binding CloseNotificationCommand}"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Padding="0"
+                        Width="28"
+                        Height="28"
+                        VerticalAlignment="Top"
+                        Cursor="Hand">
+                    <material:MaterialIcon Kind="Close"
+                                           Width="18"
+                                           Height="18"
+                                           Foreground="{DynamicResource TextSecondaryColor}" />
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- Notificación Flotante: Éxito -->
+        <Border ZIndex="1200"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Top"
+                Margin="0,96,28,0"
+                Width="480"
+                Padding="16"
+                Background="{DynamicResource SuccessSurfaceColor}"
+                BorderBrush="{DynamicResource SuccessDarkColor}"
+                BorderThickness="1"
+                CornerRadius="10"
+                BoxShadow="0 8 24 0 #33000000">
+            <Border.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                    <Binding Path="IsNotificationOpen" />
+                    <Binding Path="IsSuccessNotification" />
+                </MultiBinding>
+            </Border.IsVisible>
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                <material:MaterialIcon Grid.Column="0"
+                                       Kind="CheckCircleOutline"
+                                       Width="24"
+                                       Height="24"
+                                       Foreground="{DynamicResource SuccessDarkColor}"
+                                       VerticalAlignment="Top" />
+                <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBlock Text="{Binding NotificationTitle}"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource SuccessDarkColor}" />
+                    <TextBlock Text="{Binding NotificationMessage}"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextPrimaryColor}" />
+                </StackPanel>
+                <Button Grid.Column="2"
+                        Classes="icon"
+                        Command="{Binding CloseNotificationCommand}"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Padding="0"
+                        Width="28"
+                        Height="28"
+                        VerticalAlignment="Top"
+                        Cursor="Hand">
+                    <material:MaterialIcon Kind="Close"
+                                           Width="18"
+                                           Height="18"
+                                           Foreground="{DynamicResource TextSecondaryColor}" />
+                </Button>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

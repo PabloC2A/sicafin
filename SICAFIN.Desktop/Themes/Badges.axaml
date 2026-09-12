@@ -1,0 +1,89 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- ── TextBlock badges (texto solo) ── -->
+    <Style Selector="TextBlock.badge">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Padding" Value="10,4" />
+    </Style>
+
+    <Style Selector="TextBlock.badge-active">
+        <Setter Property="Background" Value="{DynamicResource SecondaryColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}" />
+    </Style>
+
+    <Style Selector="TextBlock.badge-inactive">
+        <Setter Property="Background" Value="{DynamicResource MutedSurfaceColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
+    </Style>
+
+    <Style Selector="TextBlock.badge-pending">
+        <Setter Property="Background" Value="{DynamicResource WarningColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource SurfaceColor}" />
+    </Style>
+
+    <Style Selector="TextBlock.badge-expired">
+        <Setter Property="Background" Value="{DynamicResource ErrorColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource SurfaceColor}" />
+    </Style>
+
+    <Style Selector="TextBlock.badge-cancelled">
+        <Setter Property="Background" Value="{DynamicResource TextSecondaryColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource SurfaceColor}" />
+    </Style>
+
+    <!-- ── Border badges (contenedor con CornerRadius) ──
+         Uso: <Border Classes="badge badge-active"><TextBlock Classes="badge-label" Text="Activo"/></Border> -->
+    <Style Selector="Border.badge">
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="12,5" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+
+    <Style Selector="Border.badge-active">
+        <Setter Property="Background" Value="{DynamicResource SecondaryColor}" />
+    </Style>
+
+    <Style Selector="Border.badge-inactive">
+        <Setter Property="Background" Value="{DynamicResource MutedSurfaceColor}" />
+    </Style>
+
+    <Style Selector="Border.badge-pending">
+        <Setter Property="Background" Value="{DynamicResource WarningColor}" />
+    </Style>
+
+    <Style Selector="Border.badge-approved">
+        <Setter Property="Background" Value="{DynamicResource SecondaryColor}" />
+    </Style>
+
+    <Style Selector="Border.badge-rejected">
+        <Setter Property="Background" Value="{DynamicResource ErrorColor}" />
+    </Style>
+
+    <Style Selector="Border.badge-expired">
+        <Setter Property="Background" Value="{DynamicResource ErrorColor}" />
+    </Style>
+
+    <Style Selector="Border.badge-paid">
+        <Setter Property="Background" Value="{DynamicResource SuccessColor}" />
+    </Style>
+
+    <Style Selector="Border.badge-cancelled">
+        <Setter Property="Background" Value="{DynamicResource TextSecondaryColor}" />
+    </Style>
+
+    <!-- Texto dentro de un Border.badge -->
+    <Style Selector="Border.badge TextBlock.badge-label">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{DynamicResource SurfaceColor}" />
+    </Style>
+
+    <!-- Para badges claros (activo, aprobado) el texto va oscuro -->
+    <Style Selector="Border.badge-active TextBlock.badge-label,
+                     Border.badge-approved TextBlock.badge-label,
+                     Border.badge-pending TextBlock.badge-label">
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}" />
+    </Style>
+</Styles>

@@ -1,9 +1,10 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="SICAFIN.Desktop.App"
+             xmlns:materialIcons="using:Material.Icons.Avalonia"
              xmlns:local="using:SICAFIN.Desktop"
-             RequestedThemeVariant="Default">
-             <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
+             x:Class="SICAFIN.Desktop.App"
+             RequestedThemeVariant="Light">
+             <!-- SICAFIN usa paleta clara propia; no seguir el tema oscuro del sistema operativo. -->
 
     <Application.DataTemplates>
         <local:ViewLocator/>
@@ -11,5 +12,8 @@
   
     <Application.Styles>
         <FluentTheme />
+        <StyleInclude Source="avares://SICAFIN.Desktop/Themes/Theme.axaml" />
+        <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml"/>
+        <materialIcons:MaterialIconStyles />
     </Application.Styles>
 </Application>

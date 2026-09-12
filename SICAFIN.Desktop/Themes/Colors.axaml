@@ -1,0 +1,51 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <SolidColorBrush x:Key="PrimaryColor" Color="#1B4965" />
+        <SolidColorBrush x:Key="SecondaryColor" Color="#5DC1B9" />
+        <SolidColorBrush x:Key="BackgroundColor" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="SurfaceColor" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="PageSurfaceColor" Color="#F4F7FA" />
+        <SolidColorBrush x:Key="TextPrimaryColor" Color="#123042" />
+        <SolidColorBrush x:Key="TextSecondaryColor" Color="#5E7480" />
+        <SolidColorBrush x:Key="SuccessColor" Color="#2E8B57" />
+        <SolidColorBrush x:Key="WarningColor" Color="#D4A017" />
+        <SolidColorBrush x:Key="ErrorColor" Color="#B42318" />
+        <SolidColorBrush x:Key="BorderColor" Color="#D7E1E8" />
+        <SolidColorBrush x:Key="MutedSurfaceColor" Color="#F4F7FA" />
+        <SolidColorBrush x:Key="InputSurfaceColor" Color="#FBFDFE" />
+        <SolidColorBrush x:Key="InputHoverColor" Color="#F4F9FC" />
+        <SolidColorBrush x:Key="InputReadOnlyColor" Color="#F2F5F8" />
+        <SolidColorBrush x:Key="FocusBorderColor" Color="#5DC1B9" />
+
+        <!-- Semantic surfaces -->
+        <SolidColorBrush x:Key="OnPrimaryColor" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="SuccessSurfaceColor" Color="#F0FDF4" />
+        <SolidColorBrush x:Key="SuccessDarkColor" Color="#137333" />
+        <SolidColorBrush x:Key="ErrorSurfaceColor" Color="#FEF2F2" />
+        <SolidColorBrush x:Key="ErrorAlertSurfaceColor" Color="#FCE8E6" />
+        <SolidColorBrush x:Key="ErrorBorderColor" Color="#D93025" />
+        <SolidColorBrush x:Key="ErrorTextColor" Color="#C5221F" />
+        <SolidColorBrush x:Key="InfoColor" Color="#1A73E8" />
+        <SolidColorBrush x:Key="InfoSurfaceColor" Color="#E8F0FE" />
+        <SolidColorBrush x:Key="InfoDarkColor" Color="#174EA6" />
+        <SolidColorBrush x:Key="SecondarySurfaceColor" Color="#EAF5F4" />
+        <SolidColorBrush x:Key="SecondaryHoverColor" Color="#4FB0A8" />
+        <SolidColorBrush x:Key="SecondaryPressedColor" Color="#3F9B94" />
+        <SolidColorBrush x:Key="OverlayScrimColor" Color="#80000000" />
+        <SolidColorBrush x:Key="OverlayLightScrimColor" Color="#4D000000" />
+
+        <!-- Sidebar overlays -->
+        <SolidColorBrush x:Key="SidebarSeparatorColor" Color="#33FFFFFF" />
+        <SolidColorBrush x:Key="SidebarHoverColor" Color="#22FFFFFF" />
+        <SolidColorBrush x:Key="SidebarPressedColor" Color="#33FFFFFF" />
+        <SolidColorBrush x:Key="SidebarSubtextColor" Color="#99FFFFFF" />
+        <SolidColorBrush x:Key="PrimaryActionColor" Color="#1B4965" />
+        <SolidColorBrush x:Key="PrimaryActionForegroundColor" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="SidebarBackgroundColor" Color="#1B4965" />
+        <SolidColorBrush x:Key="SidebarForegroundColor" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="SidebarAccentColor" Color="#5DC1B9" />
+        <SolidColorBrush x:Key="ShellFooterBackgroundColor" Color="#1B4965" />
+        <SolidColorBrush x:Key="ShellFooterForegroundColor" Color="#FFFFFF" />
+    </Styles.Resources>
+</Styles>

@@ -1,6 +1,8 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Desktop.Services;
+using SICAFIN.Desktop.ViewModels.Clientes;
+using SICAFIN.Desktop.ViewModels.Seguridad;
 
 namespace SICAFIN.Desktop.ViewModels;
 
@@ -56,7 +58,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         {
             "Tablero" => _navegacion.Crear<DashboardViewModel>(),
             "Ventanilla" => _navegacion.Crear<TurnoViewModel>(),
-            "Socios" => _navegacion.Crear<ClientesViewModel>(),
+            "Clientes" or "Socios" => _navegacion.Crear<ClientesViewModel>(),
             "Colocaciones" => _navegacion.Crear<CreditosViewModel>(),
             "Captaciones" => _navegacion.Crear<AhorrosViewModel>(),
             "Aportes" => _navegacion.Crear<AportesViewModel>(),
