@@ -7,6 +7,8 @@ using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Application.Contabilidad.Comandos;
 using SICAFIN.Application.Contabilidad.Consultas;
 using SICAFIN.Application.Contabilidad.Dtos;
+using SICAFIN.Application.Common;
+using SICAFIN.Application.Reporting;
 using SICAFIN.Desktop.Services;
 
 namespace SICAFIN.Desktop.ViewModels;
@@ -32,6 +34,7 @@ public sealed partial class ContabilidadViewModel : ViewModelBase
 {
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
+    private readonly IServicioReportes _reportes;
 
     [ObservableProperty]
     private DateOnly _desde = new(DateTime.Now.Year, DateTime.Now.Month, 1);
@@ -86,13 +89,14 @@ public sealed partial class ContabilidadViewModel : ViewModelBase
     public decimal TotalHaber => Lineas.Sum(l => l.Haber);
     public bool Balancea => TotalDebe > 0 && TotalDebe == TotalHaber;
 
-    public ContabilidadViewModel(IMediator mediador, SesionActual sesion)
+    public ContabilidadViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes)
     {
         _mediador = mediador;
         _sesion = sesion;
+        _reportes = reportes;
     }
 
-    public ContabilidadViewModel() : this(null!, null!) { }
+    public ContabilidadViewModel() : this(null!, null!, null!) { }
 
     [RelayCommand]
     private async Task ConsultarAsync(CancellationToken ct)
@@ -144,7 +148,7 @@ public sealed partial class ContabilidadViewModel : ViewModelBase
             var sello = DateTime.Now.ToString("yyyyMMdd-HHmmss");
             if (Diario.Count > 0)
             {
-                var pdf = Infrastructure.Reporting.ServicioReportes.LibroDiarioPdf(
+                var pdf = _reportes.LibroDiarioPdf(
                     [.. Diario], $"Libro diario {Desde:yyyy-MM-dd} a {Hasta:yyyy-MM-dd}");
                 var ruta = Path.Combine(dir, $"libro-{sello}.pdf");
                 await File.WriteAllBytesAsync(ruta, pdf, ct);
@@ -152,7 +156,7 @@ public sealed partial class ContabilidadViewModel : ViewModelBase
             }
             if (Balance.Count > 0)
             {
-                var xls = Infrastructure.Reporting.ServicioReportes.BalanceExcel([.. Balance]);
+                var xls = _reportes.BalanceExcel([.. Balance]);
                 var ruta = Path.Combine(dir, $"balance-{sello}.xlsx");
                 await File.WriteAllBytesAsync(ruta, xls, ct);
                 Archivo = ruta;

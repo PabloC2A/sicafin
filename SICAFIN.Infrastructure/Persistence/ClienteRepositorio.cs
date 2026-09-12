@@ -3,40 +3,28 @@ using SICAFIN.Domain.Clientes;
 
 namespace SICAFIN.Infrastructure.Persistence;
 
-internal sealed class ClienteRepositorio : IClienteRepositorio
+internal sealed class ClienteRepositorio : RepositorioBase<Cliente>, IClienteRepositorio
 {
-    private readonly SicafinDbContext _context;
+    public ClienteRepositorio(SicafinDbContext context) : base(context) { }
 
-    public ClienteRepositorio(SicafinDbContext context)
-    {
-        _context = context;
-    }
+    private IQueryable<Cliente> ConAgregados() => Set.AsSplitQuery().Include(s => s.Identificadores).Include(s => s.Direcciones).Include(s => s.Familiares);
 
     public async Task<Cliente?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default)
     {
-        return await _context.Clientes
-            .Include(s => s.Identificadores)
-            .Include(s => s.Direcciones)
-            .Include(s => s.Familiares)
+        return await ConAgregados()
             .FirstOrDefaultAsync(s => s.Id == id, ct);
     }
 
     public async Task<Cliente?> ObtenerPorDocumentoAsync(string numeroDocumento, CancellationToken ct = default)
     {
-        return await _context.Clientes
-            .Include(s => s.Identificadores)
-            .Include(s => s.Direcciones)
-            .Include(s => s.Familiares)
+        return await ConAgregados()
             .FirstOrDefaultAsync(
             s => s.NumeroDocumento == numeroDocumento, ct);
     }
 
     public async Task<Cliente?> ObtenerPorNumeroClienteAsync(string numeroCliente, CancellationToken ct = default)
     {
-        return await _context.Clientes
-            .Include(s => s.Identificadores)
-            .Include(s => s.Direcciones)
-            .Include(s => s.Familiares)
+        return await ConAgregados()
             .FirstOrDefaultAsync(
             s => s.NumeroCliente == numeroCliente, ct);
     }
@@ -44,7 +32,7 @@ internal sealed class ClienteRepositorio : IClienteRepositorio
     public async Task<Cliente?> ObtenerPorIdentificadorAsync(TipoDocumento tipo, string numero, CancellationToken ct = default)
     {
         var n = (numero ?? string.Empty).Trim();
-        var identificador = await _context.IdentificadoresCliente
+        var identificador = await Contexto.IdentificadoresCliente
             .FirstOrDefaultAsync(i => i.TipoDocumento == tipo && i.Numero == n && i.Estado == EstadoIdentificador.Activo, ct);
         if (identificador is null)
             return null;
@@ -53,21 +41,11 @@ internal sealed class ClienteRepositorio : IClienteRepositorio
     }
 
     public async Task<bool> TieneClientesVigentesAsync(Guid oficialId, CancellationToken ct = default) =>
-        await _context.Clientes.AnyAsync(
+        await Set.AnyAsync(
             s => s.OficialId == oficialId &&
                  s.Estado != EstadoCliente.Cerrado &&
                  s.Estado != EstadoCliente.Rechazado &&
                  s.Estado != EstadoCliente.Retirado, ct);
-
-    public async Task AgregarAsync(Cliente cliente, CancellationToken ct = default)
-    {
-        await _context.Clientes.AddAsync(cliente, ct);
-    }
-
-    public void Actualizar(Cliente cliente)
-    {
-        _context.Clientes.Update(cliente);
-    }
 
     public async Task<(IReadOnlyList<Cliente> Items, int Total)> ListarAsync(
         string? busqueda = null,
@@ -76,7 +54,7 @@ internal sealed class ClienteRepositorio : IClienteRepositorio
         int tamanoPagina = 20,
         CancellationToken ct = default)
     {
-        var query = _context.Clientes.AsQueryable();
+        var query = Set.AsNoTracking().AsQueryable();
 
         if (estado.HasValue)
             query = query.Where(s => s.Estado == estado.Value);

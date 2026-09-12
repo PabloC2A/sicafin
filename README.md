@@ -1,60 +1,99 @@
-# SICAFIN
+# SICAFIN — Sistema Contable Financiero para Cajas de Ahorro
 
-Sistema Contable Financiero para Cajas de Ahorro.
+SICAFIN es una aplicación de escritorio moderna de alto rendimiento para cajas de ahorro y cooperativas de crédito ecuatorianas (reguladas por la SEPS). Toma como referencia conceptual y funcional a **Apache Fineract**, implementando una **Clean Architecture** pura y robusta en **.NET 10.0 LTS** y **C# 14**.
 
-SICAFIN es una aplicacion de escritorio para cajas de ahorro ecuatorianas. Toma como referencia funcional y conceptual a Apache Fineract, pero implementa un dominio reducido en C#/.NET con Clean Architecture.
+---
 
-## Estado actual
+## 🏛️ Arquitectura de Software
 
-- Build 0 errores/warnings; tests **306/306** (`dotnet test SICAFIN.Tests`).
-- 5 migraciones EF Core al día (`Inicial`, `Fase5`, `FaseD3Mora`, `FaseD4Cartera`, `FaseD6Cierre`); sin cambios pendientes del modelo.
-- 157 comandos/consultas con manejador; 49 registros en DI; MediatR cableado al ensamblado de Application (conectores listos para la UI).
-- Plataforma: **.NET 10.0** (`net10.0`) con **C# 14** (`<LangVersion>latest</LangVersion>`).
-- Paquetes al día: Avalonia 12.1.2, EF Core 10.0.12, QuestPDF 2026.8.0, ClosedXML 0.105.1, xunit 2.9.3, NSubstitute 6.2.0.
-- Fases de endurecimiento del dominio completadas (F-D1 a F-D6): colecciones `IReadOnlyList`, dinero en `decimal` puro con `AwayFromZero`, mora con base configurable 360/365, garante que amortiza, reestructura con foto histórica, RUC de personas naturales y jurídicas, fecha valor en movimientos.
-- Desktop con 10 pantallas (tablero, ventanilla, socios, colocaciones, captaciones, aportes, contabilidad, seguridad, turno, login); capa congelada durante las fases de backend.
-
-## Objetivo del MVP
-
-- Gestionar clientes (ficha, identificadores, direcciones, familiares, cargos).
-- **Multiusuario**: sesión local, roles (Administrador/Gerente/Contador/Cajero) y auditoría por usuario.
-- Padrón operativo: alta con validación de cédula y RUC (naturales y jurídicas), ficha y aprobación/rechazo desde ventanilla; sucursales sin ciclos.
-- Configurar productos de ahorro, crédito (con base de mora 360/365) y aportes.
-- Administrar cuentas de ahorro (depósitos, retiros, interés base 365, cargos, retención SRI, fecha valor) y certificados de aportación (dividendo con movimiento de pago).
-- Registrar solicitudes, aprobaciones con día hábil, desembolsos y pagos de crédito.
-- Generar amortización francesa en decimal puro; cobrar con imputación mora → cargos → interés → capital, excedente a favor del socio, y revertir el último pago (cargos en LIFO).
-- Pliego de cargos del crédito con asiento separado; calificación de mora A1–E (rango abierto incluido) con pausa y provisión mensual de asiento único.
-- Reestructura 4-ojos con regeneración de tabla y foto de cuotas retiradas; garante que amortiza deuda y prenda con avalúo/cobertura; excedentes de asamblea prorrateados; buzón, historial de oficial y buró.
-- Operar ventanilla: cajas, turnos con fondo, movimientos y cierre con diferencia.
-- Registrar contabilidad de doble partida (plan SEPS 63 cuentas, 22 mapeos) manual y automática por operación, con período, reversos, candado por agencia+fecha y libro de auditoría.
-- Ventanilla operativa (turno con cajero), cobro de cartera con tabla y PDF, libreta de ahorros, reportes PDF/XLSX y respaldo del libro.
-- Emitir reportes financieros y contables: libro diario, balance, cartera vencida y tabla de amortización (PDF/XLSX).
-
-## Arquitectura
+La solución sigue rigurosamente los principios de **Clean Architecture**, **Domain-Driven Design (DDD)** y **CQRS (Command Query Responsibility Segregation)** con separación estricta entre modelos de escritura y lectura.
 
 ```text
-SICAFIN.Desktop
-        |
-SICAFIN.Application
-        |
-SICAFIN.Domain
-        ^
-SICAFIN.Infrastructure
+┌──────────────────────────────────────────────────────────────────────────────────┐
+│                          UI / PRESENTACIÓN (SICAFIN.Desktop)                     │
+│  Avalonia UI 12.x │ FluentAvalonia │ CommunityToolkit.Mvvm │ LiveCharts2        │
+└────────────────────────────────────────┬─────────────────────────────────────────┘
+                                         │ Comandos / Consultas
+                                         ▼
+┌──────────────────────────────────────────────────────────────────────────────────┐
+│                         APLICACIÓN (SICAFIN.Application)                         │
+│  MediatR (CQRS Bus) │ FluentValidation │ Riok.Mapperly │ Manejo Explícito Errores│
+│  Pipeline Behaviors: ValidationBehavior │ AuditLoggingBehavior │ Tracing         │
+└────────────────────────────────────────┬─────────────────────────────────────────┘
+                                         │
+                    ┌────────────────────┴────────────────────┐
+                    ▼                                         ▼
+┌───────────────────────────────────────┐ ┌────────────────────────────────────────┐
+│         DOMINIO (SICAFIN.Domain)      │ │   INFRAESTRUCTURA (SICAFIN.Infrastructure)│
+│  Reglas de Negocio Puras, Agregados,  │ │  EF Core 10.x │ SQLite + SQLCipher     │
+│  Value Objects, Enums y Domain Events │ │  AES-256 en reposo │ Serilog           │
+│  (Socios/Clientes, Ahorros, Cartera,  │ │  QuestPDF │ ClosedXML │ Cripto PBKDF2  │
+│  Caja, Contabilidad, DPF, Seguros)    │ │  Interceptors: Integridad/Inmutabilidad│
+└───────────────────────────────────────┘ └────────────────────────────────────────┘
 ```
 
-## Principios
+---
 
-- El dominio no depende de Avalonia, EF Core, SQLite ni librerias de reportes.
-- Las operaciones financieras se ejecutan mediante casos de uso.
-- Las operaciones monetarias son atomicas y auditables (quién/qué/cuándo).
-- Un asiento publicado no se edita; se revierte mediante una nueva operacion.
-- El efectivo siempre pasa por un turno de caja abierto.
-- La interfaz desktop consume Application y no accede directamente a la base de datos.
-- Oficina única, USD, 2 decimales; sin datos legacy en el dominio.
+## 🚀 Estado del Proyecto
 
-## Documentacion
+- **Compilación**: 0 errores, 0 advertencias (`<Nullable>enable</Nullable>`, `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>`).
+- **Pruebas Automatizadas**: **361 / 361 pruebas superadas** (`dotnet test SICAFIN.Tests/SICAFIN.Tests.csproj`).
+- **Runtime y Lenguaje**: **.NET 10.0 LTS** (`net10.0`) con **C# 14** (`<LangVersion>latest</LangVersion>`).
+- **Persistencia y Seguridad en Reposo**: Base de datos SQLite embebida cifrada al 100% con **SQLCipher AES-256** mediante `Microsoft.EntityFrameworkCore.Sqlite.Core` y `SQLitePCLRaw.bundle_e_sqlcipher`.
+- **Esquema Relacional**: 5 migraciones EF Core sincronizadas (`Inicial`, `Fase5`, `FaseD3Mora`, `FaseD4Cartera`, `FaseD6Cierre`) y 49 clases modulares de configuración `IEntityTypeConfiguration<T>`.
+- **Casos de Uso**: 157 comandos y consultas cableados con MediatR y orquestados mediante Unit of Work y repositorios atómicos.
+- **Alineación Fineract**: Mapeo completo del ecosistema cliente (identificadores, direcciones, familiares, cargos), cartera con amortización francesa, escalera SEPS de mora (A1–E), provisión mensual y contabilidad automatizada por partida doble.
 
-- [Convención de código](docs/00-convencion-codigo.md)
-- [Arquitectura del MVP](docs/01-arquitectura-mvp.md)
-- [Mapa Fineract a SICAFIN](docs/02-mapa-fineract-sicafin.md)
-- [Análisis Fineract vs SICAFIN](docs/03-analisis-fineract-vs-sicafin.md)
+---
+
+## 💼 Módulos Funcionales
+
+1. **Socios / Clientes**:
+   - Padrón operativo con ciclo de vida completo (Pendiente, Activo, Cerrado, Rechazado, Suspendido, Retirado).
+   - Ecosistema Fineract: identificadores múltiples (`unique_identifier_key`), direcciones tipadas y familiares/garantes.
+   - Validación algorítmica de cédula y RUC ecuatoriano (personas naturales y jurídicas, provincia 30).
+2. **Cuentas de Ahorros**:
+   - Depósitos y retiros con fecha valor e interés diario devengado (base 365 días).
+   - Cargos al cliente, retención fiscal SRI y capitalización automatizada.
+3. **Cartera de Crédito**:
+   - Solicitudes, evaluación y aprobación en días hábiles (calendario laboral y feriados).
+   - Amortización francesa en decimal puro con redondeo `AwayFromZero`.
+   - Cobro con orden de imputación: Mora → Cargos → Interés → Capital (con excedente a favor).
+   - Reversión del último pago con cargos en orden LIFO y asiento espejo.
+   - Calificación de mora SEPS (A1–E), pausa de mora y provisión mensual de asiento único.
+   - Reestructuración con principio de 4-ojos y foto histórica de cuotas retiradas.
+4. **Aportes y Certificados**:
+   - Cuentas de aportación, compra de certificados de aportación y liquidación de dividendos.
+5. **Tesorería y Caja (Ventanilla)**:
+   - Cajas físicas y turnos de cajero con fondo inicial.
+   - **Regla de Ventanilla**: Todo movimiento de efectivo exige un turno abierto en la misma transacción (`SaveChanges`).
+   - Cierre de turno con arqueo de efectivo y registro auditado de sobrantes/faltantes.
+6. **Contabilidad Financiera**:
+   - Catálogo contable SEPS (63 cuentas de detalle y jerarquía en código).
+   - Contabilización automática de operaciones mediante `Contabilizador` y 22 mapeos contables (`MapeoContable`).
+   - Cierres contables mensuales sin reapertura y candados por agencia y fecha valor.
+7. **Seguridad y Auditoría**:
+   - Autenticación multiusuario local con 4 roles base (Administrador, Gerente, Contador, Cajero) y 19 permisos granulares.
+   - Bloqueo preventivo por intentos fallidos.
+   - Hashing seguro de contraseñas con PBKDF2-SHA256 y comparación en tiempo constante (`FixedTimeEquals`).
+   - Bitácora transaccional en `AuditoriaComando` (equivalente a `m_portfolio_command_source` de Fineract).
+8. **Reportes y Exportaciones**:
+   - Libro Diario, Balance de Comprobación, Cartera Vencida y Tabla de Amortización generados en PDF con QuestPDF y en hojas de cálculo con ClosedXML.
+
+---
+
+## 🛡️ Servicios Transversales y Garantías de Integridad
+
+* **Integridad Contable**: Validación de Débitos = Créditos (`EstaBalanceado`) antes de persistir cualquier asiento publicado.
+* **Inmutabilidad Financiera**: Las operaciones financieras confirmadas (asientos publicados, movimientos de ahorro, transacciones de crédito) son estrictamente no editables; toda corrección se realiza mediante reversos.
+* **Cifrado en Reposo**: Cifrado transparente AES-256 en disco con SQLCipher.
+* **Pruebas de Arquitectura**: Validación automatizada con `NetArchTest.Rules` para asegurar que las dependencias entre capas se mantengan incorruptibles.
+
+---
+
+## 📚 Documentación Técnica
+
+- [00 — Convención de Código, C# 14 y Buenas Prácticas](docs/00-convencion-codigo.md)
+- [01 — Arquitectura de Software y Diseño del Sistema](docs/01-arquitectura-mvp.md)
+- [02 — Mapa Conceptual Fineract a SICAFIN](docs/02-mapa-fineract-sicafin.md)
+- [03 — Análisis Comparativo: Fineract Client vs SICAFIN Cliente/Socio](docs/03-analisis-fineract-vs-sicafin.md)

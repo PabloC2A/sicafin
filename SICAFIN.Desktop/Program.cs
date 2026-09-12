@@ -13,6 +13,7 @@ sealed class Program
     {
         try
         {
+            SQLitePCL.Batteries_V2.Init();
             BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
         }
         catch (Exception ex)

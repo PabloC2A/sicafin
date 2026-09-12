@@ -945,7 +945,7 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Anio", "CuentaCodigo", "OficinaCodigo")
+                    b.HasIndex("Anio", "CuentaCodigo", "OficinaCodigo", "MonedaCodigo")
                         .IsUnique();
 
                     b.ToTable("ResumenesAnuales");
@@ -2676,7 +2676,7 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                     b.HasOne("SICAFIN.Domain.Clientes.Sucursal", null)
                         .WithMany()
                         .HasForeignKey("SucursalId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
@@ -2685,7 +2685,7 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                     b.HasOne("SICAFIN.Domain.Caja.Caja", null)
                         .WithMany()
                         .HasForeignKey("CajaId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.OwnsMany("SICAFIN.Domain.Caja.MovimientoCaja", "Movimientos", b1 =>
@@ -2738,7 +2738,7 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                     b.HasOne("SICAFIN.Domain.Catalogos.ProcesoProgramado", null)
                         .WithMany()
                         .HasForeignKey("ProcesoId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
@@ -2834,7 +2834,7 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                     b.HasOne("SICAFIN.Domain.Catalogos.CanastaMora", null)
                         .WithMany()
                         .HasForeignKey("CanastaId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
@@ -2941,7 +2941,7 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                     b.HasOne("SICAFIN.Domain.Clientes.Sucursal", null)
                         .WithMany()
                         .HasForeignKey("SucursalId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.OwnsMany("SICAFIN.Domain.Clientes.CambioEstadoCliente", "HistorialEstados", b1 =>
@@ -2953,11 +2953,15 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                             b1.Property<Guid>("ClienteId")
                                 .HasColumnType("TEXT");
 
-                            b1.Property<int>("EstadoAnterior")
-                                .HasColumnType("INTEGER");
+                            b1.Property<string>("EstadoAnterior")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("TEXT");
 
-                            b1.Property<int>("EstadoNuevo")
-                                .HasColumnType("INTEGER");
+                            b1.Property<string>("EstadoNuevo")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("TEXT");
 
                             b1.Property<DateTime>("FechaCambio")
                                 .HasColumnType("TEXT");
@@ -3430,7 +3434,7 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                     b.HasOne("SICAFIN.Domain.Clientes.Sucursal", null)
                         .WithMany()
                         .HasForeignKey("SucursalId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
@@ -3439,7 +3443,7 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                     b.HasOne("SICAFIN.Domain.Seguridad.Rol", null)
                         .WithMany()
                         .HasForeignKey("RolId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

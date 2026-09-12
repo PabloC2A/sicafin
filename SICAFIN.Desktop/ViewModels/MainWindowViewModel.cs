@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Application.Respaldo;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.ViewModels.Clientes;
 using SICAFIN.Desktop.ViewModels.Seguridad;
@@ -75,8 +76,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         Aviso = null;
         try
         {
-            var respaldo = (Infrastructure.Respaldo.ServicioRespaldo)_servicios.GetService(
-                typeof(Infrastructure.Respaldo.ServicioRespaldo))!;
+            var respaldo = (IServicioRespaldo)_servicios.GetService(
+                typeof(IServicioRespaldo))!;
             var dir = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Sicafin", "respaldos");
             Aviso = await respaldo.CrearAsync(dir, ct);

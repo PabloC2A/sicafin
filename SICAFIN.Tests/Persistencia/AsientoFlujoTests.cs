@@ -8,8 +8,8 @@ using SICAFIN.Application.Contabilidad.Handlers;
 using SICAFIN.Domain.Contabilidad;
 using SICAFIN.Domain.Seguridad;
 using SICAFIN.Domain.Clientes;
-using SICAFIN.Infrastructure.Accounting;
 using SICAFIN.Infrastructure.Persistence;
+using SICAFIN.Infrastructure.Persistence.Contabilidad;
 
 namespace SICAFIN.Tests.Persistencia;
 
@@ -140,5 +140,26 @@ public sealed class AsientoFlujoTests : IDisposable
         Assert.Equal([Permisos.ClientesConsultar, Permisos.AhorrosOperar], recargado.Permisos);
         Assert.True(recargado.TienePermiso(Permisos.AhorrosOperar));
         Assert.False(recargado.TienePermiso(Permisos.CreditosAprobar));
+    }
+
+    [Fact]
+    public async Task AsientoRepositorio_PersistenciaYListadoPublicados()
+    {
+        await PrepararBaseAsync();
+        var repo = new AsientoRepositorio(_context);
+
+        var num = await repo.SiguienteNumeroAsync();
+        var asiento = AsientoContable.Crear(num, TipoAsiento.Diario, new DateOnly(2025, 10, 26), "Asiento prueba");
+        asiento.AgregarPartida("1.1.01.05.05", 50, 0);
+        asiento.AgregarPartida("2.1.01.35.05", 0, 50);
+        asiento.Publicar();
+
+        await repo.AgregarAsync(asiento);
+        await _context.SaveChangesAsync();
+
+        var publicados = await repo.ListarPublicadosAsync(new DateOnly(2025, 10, 1), new DateOnly(2025, 10, 31));
+        Assert.Single(publicados);
+        Assert.Equal(50m, publicados[0].TotalDebe);
+        Assert.Equal(50m, publicados[0].TotalHaber);
     }
 }

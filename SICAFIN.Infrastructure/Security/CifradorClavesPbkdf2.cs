@@ -4,8 +4,8 @@ using SICAFIN.Domain.Seguridad;
 namespace SICAFIN.Infrastructure.Security;
 
 /// <summary>
-/// PBKDF2-SHA256 con salt aleatorio de 128 bits. Parámetros al nivel de
-/// OWASP para almacenamiento de claves.
+/// PBKDF2-SHA256 con salt aleatorio de 128 bits y zero-allocation mediante Spans.
+/// Parámetros al nivel de OWASP para almacenamiento seguro de claves.
 /// </summary>
 internal sealed class CifradorClavesPbkdf2 : ICifradorClaves
 {
@@ -15,8 +15,12 @@ internal sealed class CifradorClavesPbkdf2 : ICifradorClaves
 
     public (string Hash, string Salt) CrearHash(string clavePlana)
     {
-        var salt = RandomNumberGenerator.GetBytes(TamanoSalt);
-        var hash = Rfc2898DeriveBytes.Pbkdf2(clavePlana, salt, Iteraciones, HashAlgorithmName.SHA256, TamanoHash);
+        Span<byte> salt = stackalloc byte[TamanoSalt];
+        RandomNumberGenerator.Fill(salt);
+
+        Span<byte> hash = stackalloc byte[TamanoHash];
+        Rfc2898DeriveBytes.Pbkdf2(clavePlana, salt, hash, Iteraciones, HashAlgorithmName.SHA256);
+
         return (Convert.ToBase64String(hash), Convert.ToBase64String(salt));
     }
 
@@ -24,9 +28,17 @@ internal sealed class CifradorClavesPbkdf2 : ICifradorClaves
     {
         try
         {
-            var saltBytes = Convert.FromBase64String(salt);
-            var hashEsperado = Convert.FromBase64String(hash);
-            var hashActual = Rfc2898DeriveBytes.Pbkdf2(clavePlana, saltBytes, Iteraciones, HashAlgorithmName.SHA256, TamanoHash);
+            Span<byte> saltBytes = stackalloc byte[TamanoSalt];
+            if (!Convert.TryFromBase64String(salt, saltBytes, out var bytesSalt) || bytesSalt != TamanoSalt)
+                return false;
+
+            Span<byte> hashEsperado = stackalloc byte[TamanoHash];
+            if (!Convert.TryFromBase64String(hash, hashEsperado, out var bytesHash) || bytesHash != TamanoHash)
+                return false;
+
+            Span<byte> hashActual = stackalloc byte[TamanoHash];
+            Rfc2898DeriveBytes.Pbkdf2(clavePlana, saltBytes, hashActual, Iteraciones, HashAlgorithmName.SHA256);
+
             return CryptographicOperations.FixedTimeEquals(hashActual, hashEsperado);
         }
         catch (FormatException)

@@ -1,0 +1,26 @@
+using Microsoft.EntityFrameworkCore;
+using SICAFIN.Domain.Contabilidad;
+
+namespace SICAFIN.Infrastructure.Persistence.Contabilidad;
+
+internal sealed class CuentaContableRepositorio(SicafinDbContext context)
+    : RepositorioBase<CuentaContable>(context), ICuentaContableRepositorio
+{
+    public async Task<CuentaContable?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default) =>
+        await Set.FirstOrDefaultAsync(c => c.Id == id, ct);
+
+    public async Task<CuentaContable?> ObtenerPorCodigoAsync(string codigo, CancellationToken ct = default)
+    {
+        codigo = CuentaContable.Normalizar(codigo);
+        return await Set.FirstOrDefaultAsync(c => c.Codigo == codigo, ct);
+    }
+
+    public async Task<IReadOnlyList<CuentaContable>> ListarAsync(bool soloActivas = true, CancellationToken ct = default)
+    {
+        var query = Set.AsNoTracking();
+        if (soloActivas)
+            query = query.Where(c => c.Activa);
+
+        return await query.OrderBy(c => c.Codigo).ToListAsync(ct);
+    }
+}

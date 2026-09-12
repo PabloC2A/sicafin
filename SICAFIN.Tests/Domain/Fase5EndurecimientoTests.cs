@@ -25,7 +25,7 @@ public sealed class Fase5EndurecimientoTests
             new DateOnly(2026, 1, 6), 1200m,
             [new CuotaDto(1, new DateOnly(2026, 2, 6), 394m, 12m, 406m, "Pendiente")],
             [], [], []);
-        var pdf = SICAFIN.Infrastructure.Reporting.ServicioReportes.TablaAmortizacionPdf(credito);
+        var pdf = new SICAFIN.Infrastructure.Reporting.ServicioReportes().TablaAmortizacionPdf(credito);
         Assert.True(pdf.Length > 500);
     }
 

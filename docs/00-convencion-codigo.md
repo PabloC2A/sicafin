@@ -1,6 +1,6 @@
 # 00 — Convención de Código, Versiones de Paquetes y Buenas Prácticas SICAFIN
 
-Este documento establece las reglas oficiales de arquitectura, convenciones de código moderno en C# 14, versiones de dependencias NuGet y buenas prácticas para todas las capas del proyecto **SICAFIN**.
+Este documento establece las reglas oficiales de arquitectura, convenciones de código moderno en C# 14, matriz de dependencias NuGet y buenas prácticas para todas las capas del proyecto **SICAFIN**.
 
 ---
 
@@ -24,18 +24,15 @@ Este documento establece las reglas oficiales de arquitectura, convenciones de c
 2. **Collection Expressions (`[...]`) y Operador Spread (`[..]`)**:
    Reemplazar `new List<T>()`, `new T[] { ... }` o llamadas encadenadas a `.ToList()` / `.ToArray()` por la sintaxis unificada de colecciones:
    ```csharp
-   // Creación directa:
    string[] fondos = ["Aportes de socios", "Financiamiento externo"];
    List<int> numeros = [1, 2, 3];
    IReadOnlyList<CargoDto> vacio = [];
-
-   // Concatenación / Spread:
    var todos = [.. activos, .. inactivos];
    ```
 3. **File-Scoped Namespaces**:
-   Todos los archivos deben usar namespaces con ámbito de archivo para eliminar niveles innecesarios de indentación:
+   Todos los archivos de código C# deben usar namespaces con ámbito de archivo para eliminar indentación innecesaria:
    ```csharp
-   namespace SICAFIN.Infrastructure.Persistence;
+   namespace SICAFIN.Infrastructure.Persistence.Clientes;
    ```
 4. **Nullable Reference Types Estricto (`<Nullable>enable</Nullable>`)**:
    - Todo tipo por referencia es no-anulable por defecto.
@@ -53,333 +50,240 @@ Este documento establece las reglas oficiales de arquitectura, convenciones de c
    };
    ```
 6. **Native GUID v7 (`Guid.CreateVersion7()`)**:
-   Toda clave primaria autogenerada en el dominio debe crearse con `Guid.CreateVersion7()`. Esto asegura orden temporal ascendente, eliminando la fragmentación de índices B-Tree en SQLite y bases relacionales.
+   Toda clave primaria autogenerada en el dominio debe crearse con `Guid.CreateVersion7()`. Esto asegura orden temporal ascendente y elimina la fragmentación de índices B-Tree en SQLite relacional.
 7. **APIs Criptográficas Modernas**:
-   Uso de métodos estáticos optimizados de la BCL: `Rfc2898DeriveBytes.Pbkdf2` y `CryptographicOperations.FixedTimeEquals` para evitar ataques de canal lateral (timing attacks).
+   Uso de métodos estáticos optimizados de la BCL: `Rfc2898DeriveBytes.Pbkdf2` con SHA-256 (100,000 iteraciones, salt 16 bytes) y `CryptographicOperations.FixedTimeEquals` para prevenir ataques de canal lateral (timing attacks).
 8. **Inmutabilidad con `sealed record`**:
    Los DTOs, comandos, consultas y eventos de dominio deben declararse como `sealed record`:
    ```csharp
-   public sealed record CrearCliente(string Cedula, string Nombres, string Apellidos) : IComando<Guid>;
+   public sealed record RegistrarCliente(string NumeroDocumento, string Nombres, string Apellidos) : IComando<Guid>;
    ```
 
 ---
 
-## 0.1 Matriz de Paquetes NuGet y Convenciones por Versión
+## 0.1 Matriz de Paquetes NuGet y Convenciones por Capa
 
-A continuación se detalla cada paquete NuGet instalado en la solución, su versión exacta y las convenciones de código modernas que impone dicha versión.
+A continuación se detalla cada componente y librería estándar de la solución con sus convenciones de diseño:
 
 ### 1. Microsoft Entity Framework Core 10 (`10.0.12`)
 *Instalado en: `SICAFIN.Infrastructure`, `SICAFIN.Tests`*
 - **Paquetes**:
-  - `Microsoft.EntityFrameworkCore.Sqlite` (`10.0.12`)
+  - `Microsoft.EntityFrameworkCore.Sqlite.Core` (`10.0.12`)
   - `Microsoft.EntityFrameworkCore.Design` (`10.0.12`)
   - `Microsoft.EntityFrameworkCore.InMemory` (`10.0.12`)
+  - `SQLitePCLRaw.bundle_e_sqlcipher` (`2.1.11`) (proveedor nativo de cifrado SQLCipher AES-256 en reposo)
 - **Convenciones Modernas**:
-  1. **Configuraciones Modulares (`IEntityTypeConfiguration<T>`)**:
-     Prohibido agrupar mapeos en un `OnModelCreating` gigante. Cada entidad tiene su clase de configuración en `Configurations/` y se registran automáticamente con:
+  1. **Cifrado en Reposo**: Inicialización obligatoria de `SQLitePCL.Batteries_V2.Init()` y conexión con `Password="clave_segura"`.
+  2. **Configuraciones Modulares (`IEntityTypeConfiguration<T>`)**:
+     Prohibido agrupar mapeos en un `OnModelCreating` monolítico. Cada entidad tiene su clase de configuración `internal sealed` en `Persistence/Configurations/` registrada con:
      ```csharp
      modelBuilder.ApplyConfigurationsFromAssembly(typeof(SicafinDbContext).Assembly);
      ```
-  2. **Consultas de Lectura con `.AsNoTracking()`**:
+  3. **Consultas de Lectura con `.AsNoTracking()`**:
      Toda consulta para listados, combos o DTOs debe incluir `.AsNoTracking()` para no saturar el `ChangeTracker`.
-  3. **Mitigación de Producto Cartesiano con `.AsSplitQuery()`**:
-     En entidades con múltiples colecciones dependientes (ej. `Credito` con cuotas, garantes y transacciones), invocar `.AsSplitQuery()` para evitar explosión cartesiana de joins.
-  4. **Adición Sincrónica con `DbSet.Add()`**:
-     Usar `DbSet.Add(entidad)` en lugar de `AddAsync`, salvo que se use un generador de valores asíncrono especial.
+  4. **Mitigación de Producto Cartesiano con `.AsSplitQuery()`**:
+     En entidades con múltiples colecciones dependientes (`Credito` con cuotas, garantes y transacciones), invocar `.AsSplitQuery()`.
   5. **Operaciones en Lote (`ExecuteUpdateAsync` / `ExecuteDeleteAsync`)**:
-     Para actualizaciones masivas de estado (ej. inactivación de múltiples registros), usar `ExecuteUpdateAsync` en lugar de cargar entidades a memoria para luego llamar a `SaveChangesAsync`.
-  6. **Aislamiento de Migraciones CLI**:
-     Implementar `IDesignTimeDbContextFactory<SicafinDbContext>` para desacoplar las herramientas de línea de comando (`dotnet ef migrations`) de la UI.
+     Para actualizaciones masivas de estado, usar operaciones directas en lote.
+  6. **Interceptors de EF Core**:
+     - `IntegridadContableInterceptor`: Verifica que ningún asiento contable publicado se guarde desbalanceado (`TotalDebe == TotalHaber`).
+     - `InmutabilidadFinancieraInterceptor`: Bloquea modificaciones (`EntityState.Modified`) o borrados (`EntityState.Deleted`) sobre asientos publicados y transacciones financieras confirmadas.
+  7. **Aislamiento de Migraciones CLI**:
+     Implementación de `IDesignTimeDbContextFactory<SicafinDbContext>` para desacoplar herramientas de línea de comando (`dotnet ef migrations`) de la UI.
 
 ---
 
-### 2. MediatR (`14.2.0`)
+### 2. MediatR (`14.x`) y Pipeline Behaviors
 *Instalado en: `SICAFIN.Application`, `SICAFIN.Infrastructure`*
-- **Convenciones Modernas en MediatR v14**:
+- **Convenciones**:
   1. **Registro Automático Basado en Ensamblado**:
-     En [`DependencyInjection.cs`](file:///c:/Users/Pablo/Desktop/dev_sicafin/SICAFIN/SICAFIN.Infrastructure/DependencyInjection.cs):
      ```csharp
-     services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblyContaining<IUnitOfWork>());
+     services.AddMediatR(cfg => {
+         cfg.RegisterServicesFromAssemblyContaining<IUnitOfWork>();
+         cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
+         cfg.AddOpenBehavior(typeof(AuditLoggingBehavior<,>));
+     });
      ```
   2. **Contratos CQRS Tipados con `sealed record`**:
-     - Comandos: implementan `IComando<TResultado>` (que hereda de `IRequest<Resultado<TResultado>>`).
-     - Consultas: implementan `IConsulta<TResultado>` (que hereda de `IRequest<Resultado<TResultado>>`).
-  3. **Manejadores Delgados e Inmutables**:
-     Los handlers son clases `internal sealed` que reciben sus dependencias por constructor primario y retornan siempre `Resultado<T>`:
-     ```csharp
-     internal sealed class CrearClienteHandler(
-         IClienteRepositorio clientes,
-         IUnitOfWork uow) : IManejadorComando<CrearCliente, Guid>
-     {
-         public async Task<Resultado<Guid>> Handle(CrearCliente comando, CancellationToken ct) { ... }
-     }
-     ```
-  4. **Despacho de Eventos de Dominio**:
-     Los eventos de dominio se encapsulan en `NotificacionDominio<IDominioEvento>` y se publican con `await _mediator.Publish(notificacion, ct)`.
+     - Comandos: implementan `IComando<TResultado>` (hereda de `IRequest<Resultado<TResultado>>`).
+     - Consultas: implementan `IConsulta<TResultado>` (hereda de `IRequest<Resultado<TResultado>>`).
+  3. **Pipeline Behaviors (Servicios Transversales)**:
+     - `ValidationBehavior<TRequest, TResponse>`: Ejecuta los validadores de `FluentValidation` antes de llegar al handler. Si falla la validación, retorna `Resultado<T>.Fallido(...)` sin tocar la base de datos.
+     - `AuditLoggingBehavior<TRequest, TResponse>`: Intercepta comandos que mutan el sistema, registrando en `AuditoriaComando` (equivalente a `m_portfolio_command_source` de Fineract) el usuario, fecha operativa, comando y resultado.
+  4. **Manejadores Delgados e Inmutables**:
+     Clases `internal sealed` con constructor primario, enfocadas exclusivamente en orquestar el caso de uso.
+  5. **Despacho de Eventos de Dominio**:
+     Publicados por el `UnitOfWork` tras confirmar la transacción mediante `NotificacionDominio<IDominioEvento>`.
 
 ---
 
-### 3. QuestPDF (`2026.8.0`)
-*Instalado en: `SICAFIN.Infrastructure`*
-- **Convenciones Modernas en QuestPDF 2026**:
-  1. **Configuración de Licencia Comunitaria**:
-     Configurar la licencia una sola vez en el constructor estático del servicio:
-     ```csharp
-     static ServicioReportes() => QuestPDF.Settings.License = LicenseType.Community;
-     ```
-  2. **Diseño Declarativo y Tipado**:
-     Construcción de documentos mediante la Fluent API `Document.Create(container => { ... })`.
-  3. **Medidas y Constantes Tipadas**:
-     Usar `PageSizes.A4`, `PageSizes.A4.Landscape()`, márgenes y fuentes definidas en constantes de diseño en lugar de números mágicos dispersos.
-  4. **Componentización**:
-     Para reportes complejos, extraer componentes reutilizables mediante `IComponent` (ej. encabezados con logo de la caja, tablas de amortización, pies de página con numeración).
-
----
-
-### 4. ClosedXML (`0.105.1`)
-*Instalado en: `SICAFIN.Infrastructure`*
-- **Convenciones Modernas en ClosedXML**:
-  1. **Gestión Determinista de Recursos (`using var`)**:
-     Todo libro de cálculo debe crearse con declaración `using`:
-     ```csharp
-     using var libro = new XLWorkbook();
-     ```
-  2. **Asignación Fuerte de Celdas**:
-     Usar `.SetValue(valor)` con tipos primitivos (`string`, `decimal`, `int`, `DateTime`) en lugar de manipulación débil.
-  3. **Ajuste Automático de Columnas**:
-     Invocar siempre `hoja.Columns().AdjustToContents()` antes de guardar para garantizar legibilidad.
-  4. **Exportación Eficiente a Memoria**:
-     Escribir directamente al `MemoryStream` y retornar `ms.ToArray()` sin archivos temporales residuales en disco:
-     ```csharp
-     using var ms = new MemoryStream();
-     libro.SaveAs(ms);
-     return ms.ToArray();
-     ```
-
----
-
-### 5. Avalonia UI (`12.1.2`)
-*Instalado en: `SICAFIN.Desktop`*
-- **Paquetes**:
-  - `Avalonia` (`12.1.2`)
-  - `Avalonia.Desktop` (`12.1.2`)
-  - `Avalonia.Themes.Fluent` (`12.1.2`)
-  - `Avalonia.Fonts.Inter` (`12.1.2`)
-  - `AvaloniaUI.DiagnosticsSupport` (`2.2.3`, solo en Debug)
-- **Convenciones Modernas en Avalonia 12**:
-  1. **Compiled Bindings por Defecto**:
-     Activado en el `.csproj` mediante `<AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>`.
-     En vistas XAML, declarar siempre el `x:DataType="vm:MiViewModel"` para detección de errores en tiempo de compilación.
-  2. **Tema Fluido y Tipografía**:
-     Uso de `FluentTheme` e integración de fuente oficial `Inter` sin depender de tipografías instaladas en el sistema operativo del cliente.
-  3. **Cero Lógica de Negocio en Code-Behind**:
-     Los archivos `.axaml.cs` contienen únicamente la inicialización de componentes (`InitializeComponent()`). Toda acción es coordinada por ViewModels.
-
----
-
-### 6. CommunityToolkit.Mvvm (`8.4.2`)
-*Instalado en: `SICAFIN.Desktop`*
-- **Convenciones Modernas (Generadores de Código)**:
-  1. **Propiedades Reactivas con `[ObservableProperty]`**:
-     Declarar campos privados en `_camelCase`; el generador crea la propiedad pública `PascalCase` con notificación de cambios (`INotifyPropertyChanged`):
-     ```csharp
-     [ObservableProperty]
-     private string _numeroDocumento = string.Empty;
-     ```
-  2. **Comandos Asíncronos con `[RelayCommand]`**:
-     Genera automáticamente la propiedad de comando con gestión de estado `IsRunning` y cancelación:
-     ```csharp
-     [RelayCommand]
-     private async Task GuardarAsync(CancellationToken ct) { ... }
-     ```
-  3. **Validación en ViewModels**:
-     Heredar de `ObservableValidator` cuando se requiera validación visual de formularios en pantalla.
-
----
-
-### 7. Microsoft Extensions DependencyInjection (`10.0.12`)
-*Instalado en: `SICAFIN.Desktop`, `SICAFIN.Infrastructure`*
+### 3. FluentValidation (`11.11.x`)
+*Instalado en: `SICAFIN.Application`*
 - **Convenciones**:
-  - Modularizar el registro de servicios mediante métodos de extensión: `services.AgregarInfraestructura()`, `services.AgregarAplicacion()`.
-  - Inyección por constructor primario en todos los consumidores.
-  - Resolución de servicios en la raíz de la aplicación (composición en el arranque de Desktop).
+  1. Un validador declarativo por cada comando (`AbstractValidator<TComando>`).
+  2. Validación estricta de formatos, obligatoriedad (`NotEmpty`), rangos numéricos y longitudes de texto.
+  3. Desacopla a los handlers de validaciones primitivas (`if (string.IsNullOrWhiteSpace(...))`), garantizando que el handler reciba datos sintácticamente válidos.
 
 ---
 
-### 8. xUnit (`2.9.3`), NSubstitute (`6.2.0`) y Coverlet (`10.0.1`)
+### 4. Riok.Mapperly (`4.1.x`)
+*Instalado en: `SICAFIN.Application`*
+- **Convenciones**:
+  1. Mapeo de Entidad a DTO mediante Source Generators (`[Mapper]`), ejecutado en tiempo de compilación.
+  2. Cero overhead de reflexión en runtime y comprobación estricta de tipos.
+  3. Clases de mapeo declaradas como `internal static partial class XxxMapper`.
+
+---
+
+### 5. QuestPDF (`2026.8.0`) y ClosedXML (`0.105.1`)
+*Instalado en: `SICAFIN.Infrastructure`*
+- **QuestPDF**:
+  - Licencia comunitaria configurada una única vez en el constructor estático del servicio:
+    ```csharp
+    static ServicioReportes() => QuestPDF.Settings.License = LicenseType.Community;
+    ```
+  - Construcción declarativa con `Document.Create(container => { ... })` y medidas tipadas.
+- **ClosedXML**:
+  - Manejo determinista con `using var libro = new XLWorkbook();`.
+  - Asignación fuerte de celdas (`.SetValue(valor)`), ajuste automático de columnas (`AdjustToContents()`) y exportación directa a `MemoryStream`.
+
+---
+
+### 6. Avalonia UI (`12.1.2`), FluentAvalonia y CommunityToolkit.Mvvm (`8.4.2`)
+*Instalado en: `SICAFIN.Desktop`*
+- **Avalonia UI 12**: Compiled Bindings obligatorios (`x:DataType="vm:MiViewModel"`), FluentTheme y tipografía `Inter`. Cero lógica de negocio en code-behind (`.axaml.cs`).
+- **CommunityToolkit.Mvvm**: Propiedades reactivas con `[ObservableProperty]` y comandos asíncronos con `[RelayCommand]`.
+
+---
+
+### 7. Serilog
+*Instalado en: `SICAFIN.Infrastructure`, `SICAFIN.Desktop`*
+- Logging estructurado con parámetros con nombre (message templates), niveles semánticos (`Information`, `Warning`, `Error`) y trazabilidad de excepciones sin swallow.
+
+---
+
+### 8. xUnit (`2.9.3`), FluentAssertions, NSubstitute y NetArchTest.Rules
 *Instalado en: `SICAFIN.Tests`*
-- **Convenciones Modernas de Testing**:
-  1. **Pruebas Teóricas con `[Theory]` e `[InlineData]`**:
-     Para validar invariantes de cálculo financiero (amortización, tasas, redondeos) con múltiples casos de borde.
-  2. **Mocks con NSubstitute**:
-     Sintaxis concisa y tipada:
-     ```csharp
-     var repo = Substitute.For<IClienteRepositorio>();
-     repo.ObtenerPorIdAsync(clienteId, Arg.Any<CancellationToken>())
-         .Returns(cliente);
-     
-     await repo.Received(1).AgregarAsync(Arg.Any<Cliente>(), Arg.Any<CancellationToken>());
-     ```
-  3. **Aislamiento en Memoria**:
-     Para pruebas de persistencia, usar `SqliteConnection("DataSource=:memory:")` abierta en el constructor de la prueba y desechada en `Dispose()` para garantizar total independencia entre ejecuciones.
+- **Pruebas Teóricas**: `[Theory]` e `[InlineData]` para validar cálculos financieros e invariantes.
+- **Mocks**: Sintaxis concisa con NSubstitute.
+- **Aislamiento en Memoria**: `SqliteConnection("DataSource=:memory:")` para pruebas de persistencia.
+- **Pruebas de Arquitectura (Fitness Functions)**:
+  `NetArchTest.Rules` valida automáticamente que:
+  - `Domain` no dependa de ninguna capa externa ni de paquetes de persistencia.
+  - `Application` solo dependa de `Domain`.
+  - Comandos, consultas y eventos sean `sealed record`.
+  - Los repositorios de persistencia residan bajo `SICAFIN.Infrastructure.Persistence`.
 
 ---
 
 ## 1. Principios Universales de Diseño
 
 ### KISS (Keep It Simple, Stupid)
-- Mantén cada componente lo más simple posible.
-- Evita sobre-ingeniería: no introduzcas árboles de especificaciones abstractas, decoradores innecesarios ni reflexión cuando una consulta LINQ directa o un método puro resuelva el problema.
-- Código legible para desarrolladores de cualquier nivel: métodos cortos, nombres explícitos y lógica lineal sin anidamiento excesivo.
+- Evitar sobre-ingeniería: no introducir especificaciones abstractas innecesarias ni metaprogramación opaca cuando LINQ o un método puro resuelven el caso.
+- Métodos concisos, nombres explícitos y lógica lineal sin anidamiento profundo.
 
 ### DRY (Don't Repeat Yourself)
-- No dupliques lógica de consultas, mapeos ni cálculos financieros.
-- **En Repositorios**: Utilizar una clase base de persistencia interna (`RepositorioBase<T>`) para operaciones comunes (`ObtenerPorIdAsync`, `Agregar`, `Actualizar`) en lugar de duplicar código en decenas de archivos.
-- **En Carga Relacional**: Centralizar consultas con múltiples `.Include(...)` en métodos reutilizables en lugar de repetir bloques idénticos en cada búsqueda.
-- **En Secuencias**: Centralizar la lógica de incremento correlativo en un servicio unificado en lugar de replicar contadores artesanales dispersos.
+- **En Repositorios**: Persistencia base en `RepositorioBase<T>` para operaciones comunes (`ObtenerPorIdAsync`, `AgregarAsync`, `Actualizar`).
+- **En Consultas Relacionales**: Centralizar `.Include(...)` necesarios del agregado para no duplicar joins.
+- **En Secuencias**: Servicio centralizado `ISecuenciaNumeroCliente` y numeradores atómicos para evitar generación artesanal de correlativos.
 
 ### SOLID
+- **S — Responsabilidad Única**: Cada clase tiene una sola razón para cambiar. Prohibidos los repositorios que mezclan entidades o archivos monolíticos.
+- **O — Abierto / Cerrado**: Servicios de exportación y reportes basados en interfaces que permiten nuevos formatos sin modificar lógica existente.
+- **L — Sustitución de Liskov**: Implementaciones de repositorios sustituibles sin efectos colaterales.
+- **I — Segregación de Interfaces**: Contratos de repositorio atómicos y específicos para cada agregado.
+- **D — Inversión de Dependencias**: El Dominio define interfaces de repositorio (`IClienteRepositorio`, `ICreditoRepositorio`); la Infraestructura las implementa.
 
-- **S — Single Responsibility Principle (Responsabilidad Única)**:
-  - Cada clase debe tener una sola razón para cambiar.
-  - Prohibido acumular múltiples repositorios en un mismo archivo (ej. `MoraCreditoRepositorios.cs` o `CarteraFase2Repositorios.cs`). Cada repositorio debe residir en su propio archivo.
-  - Prohibido el `DbContext` monolítico: las configuraciones de EF Core deben modularizarse en clases independientes mediante `IEntityTypeConfiguration<T>`.
-- **O — Open / Closed Principle (Abierto / Cerrado)**:
-  - Abierto a extensión, cerrado a modificación.
-  - Los servicios que admitan múltiples formatos (como reportes PDF, Excel o CSV) deben basarse en abstracciones e interfaces para permitir nuevos formatos sin editar clases existentes.
-  - Evitar acoplamientos rígidos directos a SQLite mediante casts explícitos `(SqliteConnection)` en servicios generales.
-- **L — Liskov Substitution Principle (Sustitución de Liskov)**:
-  - Cualquier implementación concreta de un repositorio o servicio debe poder reemplazar a su interfaz sin alterar la corrección del programa.
-  - Evitar implementar métodos de forma explícita (`IInterfaz.Metodo`) que oculten el contrato natural de la clase.
-- **I — Interface Segregation Principle (Segregación de Interfaces)**:
-  - Interfaces pequeñas, atómicas y orientadas al cliente (ej. `ICanastaMoraRepositorio`, `IRangoMoraRepositorio`).
-  - No obligues a un repositorio a implementar métodos ajenos a su agregado.
-- **D — Dependency Inversion Principle (Inversión de Dependencias)**:
-  - Los módulos de alto nivel no deben depender de los de bajo nivel; ambos dependen de abstracciones.
-  - **Regla Estricta**: Todo servicio de infraestructura (`ServicioReportes`, `ServicioRespaldo`, `CifradorClaves`) consumido por otras capas debe tener una interfaz en `Application` o `Domain` (`IServicioReportes`, `IServicioRespaldo`, `ICifradorClaves`).
-  - **Prohibido**: Llamar a métodos estáticos de infraestructura directamente desde la interfaz de usuario (`SICAFIN.Desktop`). Toda interacción pasa por inyección de dependencias (DI).
-
-### YAGNI (You Aren't Gonna Need It)
-- Implementa únicamente lo requerido por el caso de uso actual de la cooperativa/caja de ahorro.
-- No construyas soporte distribuido, multi-tenant o microservicios que no forman parte del MVP.
-
-### Composition over Inheritance (Composición sobre Herencia)
-- Prefiere la composición de objetos frente a jerarquías de herencia complejas.
-- En el modelado de EF Core, modela conceptos dependientes mediante Value Objects y colecciones propias usando `OwnsOne` y `OwnsMany` (`Direccion`, `Cuotas`, `HistorialEstados`, `Garantes`), preservando agregados ricos y cohesivos.
+### Composition over Inheritance
+- Modelado de conceptos dependientes mediante Value Objects y entidades hijas en EF Core (`OwnsOne`, `OwnsMany`) para `Direccion`, `Cuotas`, `HistorialEstados`, `Garantes`.
 
 ---
 
-## 2. Patrones de Diseño Oficiales en SICAFIN
+## 2. Patrones de Diseño Oficiales
 
 ### Creacionales
-- **Factory Method**: Métodos estáticos de fábrica `Crear(...)` en entidades de dominio para validar invariantes antes de la instanciación.
-- **IDesignTimeDbContextFactory**: Fábrica de diseño (`SicafinDbContextFactory`) para aislar las herramientas de migraciones (`dotnet ef`) de la aplicación final.
-- **Builder**: Construcción fluida de reportes con QuestPDF (`Document.Create(...)`) y configuración de entidades con `EntityTypeBuilder<T>`.
-- **Singleton**: Servicios sin estado y de costo único (`ICifradorClaves`, `IFechaOperativa`).
+- **Factory Method**: Métodos estáticos `Crear(...)` en entidades de dominio para validar invariantes antes de la instanciación.
+- **IDesignTimeDbContextFactory**: Fábrica desacoplada para migraciones EF Core CLI.
+- **Builder**: Construcción fluida de reportes en QuestPDF y configuración con `EntityTypeBuilder<T>`.
 
 ### Estructurales
-- **Adapter**:
-  - Repositorios que adaptan la persistencia relacional de EF Core a los contratos puros de `Domain`.
-  - `CifradorClavesPbkdf2` que adapta las primitivas criptográficas de .NET (`Rfc2898DeriveBytes`) a la interfaz `ICifradorClaves`.
-- **Facade**: `UnitOfWork` actuando como fachada coordinando la persistencia de cambios en base de datos y la publicación de eventos de dominio con MediatR.
+- **Adapter**: Repositorios que adaptan EF Core a los contratos del Dominio.
+- **Facade**: `UnitOfWork` coordinando persistencia y eventos de dominio.
 
 ### Comportamiento
-- **Observer / Mediator**: Desacoplamiento de casos de uso mediante MediatR (`IComando`, `IConsulta`) y publicación de notificaciones de dominio (`NotificacionDominio<IDominioEvento>`).
-- **Repository**: Abstracción de acceso a colecciones de dominio sin filtrar `IQueryable` fuera de la infraestructura.
-- **Unit of Work**: Coordinación de transacciones atómicas para asegurar que múltiples cambios en agregados se confirmen conjuntamente.
-- **Strategy**: Para algoritmos financieros intercambiables (ej. métodos de amortización, fórmulas de provisión de cartera y motores de exportación).
+- **Mediator & Pipeline**: MediatR coordinando comandos, validaciones transversales, auditoría y consultas.
+- **CQRS (Segregación Estricta de Lectura y Escritura)**:
+  - **Write Model (Comandos)**: Cargan el agregado completo desde repositorios de dominio para ejecutar operaciones de negocio y proteger invariantes.
+  - **Read Model (Consultas de UI)**: Ejecutan consultas directas proyectadas a DTOs con `.AsNoTracking()` y `.Select(...)`, sin cargar entidades enteras al `ChangeTracker`.
+- **Repository**: Abstracción para el almacenamiento y recuperación de agregados de dominio.
+- **Unit of Work**: Confirmación atómica de transacciones y publicación coordinada de eventos.
 
 ---
 
 ## 3. Paradigma y Arquitectura
 
-- **Dominio: POO rica.** Agregados sellados con invariantes adentro. Nada de entidades anémicas (clases solo con datos y lógica en servicios externos).
-- **Bordes funcionales:** `Resultado<T>` explícito en vez de excepciones para reglas de negocio; `Nullable enable`, nada de nulls sorpresa; `Map/MapAsync` para transformar sin `if` anidados.
-- **Cálculos puros aislados:** `Calculadora*` sin estado, sin base de datos, 100% testeables en memoria.
+- **Dominio Rico**: Agregados sellados con reglas de negocio e invariantes adentro. Cero entidades anémicas.
+- **Bordes Funcionales**: Retorno explícito de `Resultado<T>` tipado; tipos anulables estrictos sin sorpresas de `NullReferenceException`.
+- **Cálculos Puros**: `CalculadoraCredito` y `CalculadoraInteres` sin estado, sin base de datos y 100% testeables en memoria.
 
 ---
 
-## 4. Gets, Sets y Métodos de Dominio
+## 4. Encapsulación y Métodos de Dominio
 
 ```csharp
 public sealed class Cargo : EntidadBase
 {
-    public string Nombre { get; private set; } = null!; // get público, set privado. Siempre.
-    private Cargo() { }                                  // solo para EF Core.
-    public static Cargo Crear(...) { ... }               // única forma de nacer: valida y devuelve.
-    public void Desactivar() { ... }                     // verbos de negocio, no setters.
+    public string Nombre { get; private set; } = null!; // get público, set privado.
+    private Cargo() { }                                  // constructor privado para EF Core.
+    public static Cargo Crear(...) { ... }               // factory que valida y construye.
+    public void Desactivar() { ... }                     // métodos verbo de negocio.
 }
 ```
 
 Reglas:
-- `get` público + `set` privado (`protected` en `EntidadBase`). **Prohibido `set` público**.
-- Constructor privado sin parámetros (requerido por EF Core) + factory estática `Crear(...)`.
-- La factory valida y lanza `DomainException` si la regla se rompe (`DomainException` = regla de negocio violada, nunca error de programación).
-- Cambios de estado únicamente mediante métodos verbo (`Aprobar`, `Desactivar`, `Pagar`, `Cerrar`...). Cada método actualiza `ModificadoEn = DateTime.UtcNow`.
-- Sin borrado físico: `Desactivar` / `Anular` / `Reversar` (borrado lógico obligatorio para auditoría financiera).
-- Colecciones hijas: expuestas como `IReadOnlyList<T>` y mapeadas con `OwnsMany` en EF Core, manipuladas exclusivamente a través de métodos en el agregado raíz.
-- `AgregadoRaiz` se reserva para entidades que publican eventos de dominio (`RegistrarEvento`) o cruzan invariantes entre entidades hijas; en caso contrario, heredar de `EntidadBase`.
+- `get` público con `set` privado (`protected` en `EntidadBase`). **Prohibido `set` público**.
+- Constructor privado sin parámetros para EF Core + factory estática `Crear(...)`.
+- La factory valida y lanza `DomainException` si se viola una regla de negocio.
+- Transición de estado mediante métodos verbo (`Aprobar`, `Desactivar`, `PagarCuota`, `ReversarPago`).
+- **Sin borrado físico**: Toda baja es lógica (`Desactivar`, `Anular`, `Reversar`) por exigencia regulatoria financiera.
+- Colecciones expuestas como `IReadOnlyList<T>`, modificables únicamente a través de métodos del agregado raíz.
 
 ---
 
-## 5. Dinero, Tipos de Valor y Precisión Financiera
+## 5. Precisión Financiera y Tipos de Valor
 
-- **Dinero**: Todo monto monetario se expresa en USD con `decimal` exacto, 2 decimales y redondeo explícito (`MidpointRounding.AwayFromZero`).
-  - Validación repetida en cada factory: montos `> 0` y validación de escala decimal.
+- **Dinero**: Tipo `decimal` exacto en USD, 2 decimales y redondeo explícito (`MidpointRounding.AwayFromZero`).
 - **Enums**: Valores explícitos alineados al dominio del negocio (ej. `EstadoIdentificador : Activo = 200`), nunca cadenas mágicas ni enteros implícitos.
-- **Records**: Uso de `sealed record` para DTOs, comandos, consultas y `DomainError`.
-- **Fechas**: Fechas de operación del negocio con `DateOnly`; marcas temporales de auditoría del sistema con `DateTime.UtcNow` (nunca hora local).
-- **Cadenas**: `Trim()` al recibir, `ToUpperInvariant()` en códigos y claves de catálogo, `null` si la cadena queda vacía.
+- **Fechas**: Fechas operativas del negocio con `DateOnly`; marcas de auditoría técnica con `DateTime.UtcNow`.
+- **Cadenas**: `Trim()` al recibir, `ToUpperInvariant()` en códigos y claves de catálogo.
 
 ---
 
-## 6. Manejo de Resultados (Sin dependencias externas)
+## 6. Manejo Explícito de Resultados (`Resultado<T>`)
 
-```csharp
-public async Task<Resultado<Guid>> Handle(CrearCargo comando, CancellationToken ct)
-{
-    if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-        return DomainError.Invalid("El usuario es obligatorio.");
-    
-    try
-    {
-        // Ejecución de negocio...
-        return cargo.Id;
-    }
-    catch (DomainException ex)
-    {
-        return DomainError.Invalid(ex.Message);
-    }
-}
-```
-
-- Todo handler de comando/consulta retorna `Resultado<T>`: `EsExitoso`, `Valor`, `Errores`.
-- Códigos de error tipados con `DomainError`: `NotFound`, `Invalid`, `Conflict`, `BusinessRule`.
-- Implementación propia de `Resultado<T>`: cero dependencias NuGet, mensajes claros en español de caja y códigos estables para la UI.
+- Todo handler de comando o consulta retorna un `Resultado<T>` tipado:
+  ```csharp
+  public async Task<Resultado<Guid>> Handle(CrearCargo comando, CancellationToken ct)
+  ```
+- Códigos de error estructurados con `DomainError`: `NotFound`, `Invalid`, `Conflict`, `BusinessRule`.
+- Prohibido el uso de excepciones como mecanismo de control de flujo para errores de validación o negocio esperados.
 
 ---
 
-## 7. Validación de Entrada
+## 7. Validación de Entrada (Pipeline FluentValidation)
 
-La validación se orquesta en el handler en este orden estricto:
-1. **Validación de formato y obligatoriedad**: Campos requeridos (`UsuarioId`), formatos de texto, rangos numéricos y enums con `Enum.TryParse`.
-2. **Validación de existencia y conflictos de persistencia**: Chequeo contra repositorios (`ObtenerPorNombreAsync` → `Conflict`, inexistente → `NotFound`).
-3. **Invariantes de dominio**: La entidad valida sus reglas internas en su factory/método y lanza `DomainException` si se viola alguna, la cual se captura y traduce a `DomainError`.
+1. Cada comando cuenta con su validador declarativo `AbstractValidator<TComando>`.
+2. El `ValidationBehavior` de MediatR valida el comando antes de ejecutar el handler.
+3. El handler recibe datos pre-validados sintácticamente y se enfoca en verificar existencia (`NotFound`/`Conflict`) y orquestar el agregado.
+4. El agregado valida sus invariantes internos y de negocio al invocar sus métodos.
 
 ---
 
-## 8. Mapeo Entidad → DTO
+## 8. Mapeo Entidad ↔ DTO (Riok.Mapperly)
 
-```csharp
-internal static class CatalogosMapper
-{
-    public static Dtos.CargoDto ADto(Cargo c) => new(...);
-}
-```
-
-- Un `XxxMapper` estático e `internal` por cada submódulo de Aplicación, con métodos puros `ADto`.
-- DTOs definidos como `sealed record` con los datos estrictos que la interfaz de usuario necesita.
-- Mapeos explícitos, auditables y sin generadores de código de terceros.
+- Uso de generadores de código de compilación `Riok.Mapperly` mediante clases `internal static partial class XxxMapper`.
+- Mapeos fuertemente tipados, seguros ante renombrados y sin asignaciones manuales repetitivas.
+- DTOs definidos como `sealed record` inmutables.
 
 ---
 
@@ -390,58 +294,76 @@ SICAFIN.Application/<Modulo>/
   Comandos/CrearX.cs        -> sealed record CrearX(...) : IComando<Guid>;
   Consultas/ListarX.cs      -> sealed record ListarX(...) : IConsulta<IReadOnlyList<XDto>>;
   Handlers/CrearXHandler.cs -> internal sealed class ... : IManejadorComando<CrearX, Guid>;
-  Dtos/XDtos.cs             -> sealed records solo lectura.
-  XxxMapper.cs
+  Dtos/XDtos.cs             -> sealed records de solo lectura.
+  XxxMapper.cs              -> [Mapper] partial class de Mapperly.
 ```
 
 - Comandos que mutan el estado deben incluir `UsuarioId` para auditoría obligatoria (`CreadoPor`).
-- Un comando representa una intención de negocio explícita (`PagarCuota`, `AprobarCredito`, no `UpdateCredito`).
-- Las consultas (`IConsulta<T>`) jamás mutan la base de datos.
-- Handlers delgados: validan entrada, cargan datos, delegan al dominio y persisten mediante `IUnitOfWork` (un solo `GuardarCambiosAsync` por transacción).
+- Comandos con intención semántica explícita (`PagarCuota`, `AprobarCredito`, no `UpdateCredito`).
+- Las consultas jamás modifican la base de datos y leen proyecciones directas.
 
 ---
 
-## 10. Inyección de Dependencias y Fronteras
+## 10. Organización de Persistencia e Inyección de Dependencias
 
-- **Puertos en Dominio**: `IClienteRepositorio`, `ICreditoRepositorio`, `ICifradorClaves`.
-- **Puertos en Aplicación**: `IUnitOfWork`, `IServicioReportes`, `IServicioRespaldo`, `IFechaOperativa`.
-- **Adaptadores en Infraestructura**: Implementan los puertos anteriores sin exponer tipos de EF Core ni de SQLite hacia afuera.
-- **Ciclos de Vida de Servicios**:
-  - `AddScoped`: Repositorios, `IUnitOfWork`, `IServicioRespaldo`, contextos de base de datos.
+- Todos los repositorios de infraestructura deben residir bajo `SICAFIN.Infrastructure/Persistence/` organizados por Bounded Context:
+  - `Persistence/Clientes/`
+  - `Persistence/Contabilidad/` (asientos, cierres, cuentas contables, mapeos)
+  - `Persistence/Creditos/`
+  - `Persistence/Caja/`
+  - `Persistence/Ahorros/`
+  - `Persistence/Catalogos/`
+  - `Persistence/Configurations/` (configuraciones EF Core)
+- Ciclos de Vida:
+  - `AddScoped`: Repositorios, `IUnitOfWork`, contextos de base de datos (`SicafinDbContext`).
   - `AddSingleton`: Servicios sin estado (`ICifradorClaves`, `IServicioReportes`, `IFechaOperativa`).
-- La capa de Aplicación no referencia Entity Framework Core ni bibliotecas de persistencia.
 
 ---
 
-## 11. Seguridad y Auditoría
+## 11. Seguridad, Auditoría e Inmutabilidad
 
-- **Cifrado de Claves**: PBKDF2-SHA256 con 100,000 iteraciones, salt criptográfico de 16 bytes (128 bits) y comparación en tiempo constante con `CryptographicOperations.FixedTimeEquals` para prevenir ataques de temporización (cumpliendo estándares OWASP).
-- **Auditoría Transaccional**: Registro obligatorio de comandos en `AuditoriaComando` con usuario, fecha operativa, tipo de comando y parámetros.
-- **Inmutabilidad Contable**: Los asientos contables con estado `Publicado` no pueden ser modificados ni eliminados a nivel de persistencia; su alteración exige un asiento de reverso.
-- **Seguridad en Reposo**: La base de datos SQLite opera con `PRAGMA journal_mode=WAL;`. Próxima integración planificada: cifrado completo en disco mediante SQLCipher.
+- **Cifrado de Claves**: PBKDF2-SHA256 con 100,000 iteraciones, salt criptográfico de 16 bytes y comparación en tiempo constante (`CryptographicOperations.FixedTimeEquals`).
+- **Seguridad en Reposo**: Base de datos SQLite cifrada al 100% con **SQLCipher AES-256**.
+- **Auditoría Transaccional**: Registro automático en `AuditoriaComando` a través del `AuditLoggingBehavior` de MediatR.
+- **Inmutabilidad Financiera**: Prohibida la edición o borrado de asientos publicados y transacciones financieras; corrección obligatoria vía reversos.
 
 ---
 
-## 12. Logging Estructurado
+## 12. Logging Estructurado con Serilog
 
-- Los componentes de infraestructura (inicializadores, procesos por lote, respaldos y manejadores de error de persistencia) deben recibir e inyectar `ILogger<T>`.
-- Prohibido `Console.WriteLine` o swallow de excepciones sin traza estructurada.
+- Inyección de `ILogger<T>` en componentes de infraestructura y pipeline.
+- Prohibido `Console.WriteLine` en código de producción. Mensajes parametrizados con trazabilidad de variables de contexto.
 
 ---
 
 ## 13. Estrategia de Pruebas Automáticas
 
-- **Framework**: `xUnit 2.9.3` + `NSubstitute 6.2.0` para mocks.
-- **Estructura**:
-  - `SICAFIN.Tests/Domain`: Pruebas unitarias puras de factories e invariantes de negocio (montos, amortización francesa, estados, mora).
-  - `SICAFIN.Tests/Application`: Pruebas de casos de uso con repositorios y `IUnitOfWork` mockeados.
-  - `SICAFIN.Tests/Persistencia`: Pruebas de integración con SQLite en memoria (`DataSource=:memory:`), validando semillas, unicidad de índices y reglas de concurrencia.
-- **Nomenclatura**: `Metodo_Condicion_ResultadoEsperado` en español técnico (ej. `Crear_MontoNegativo_LanzaExcepcion`).
+- **Pruebas de Dominio**: `SICAFIN.Tests/Domain` (montos, amortización francesa, estados, mora, cálculo de provisión).
+- **Pruebas de Aplicación**: `SICAFIN.Tests/Application` (casos de uso con dependencias sustituidas con NSubstitute).
+- **Pruebas de Persistencia**: `SICAFIN.Tests/Persistencia` (SQLite en memoria `:memory:`, validación de esquemas y transacciones).
+- **Pruebas de Arquitectura**: `SICAFIN.Tests/Architecture` (fitness functions con `NetArchTest.Rules`).
 
 ---
 
-## 14. Español de Caja, Siempre
+## 14. Lenguaje Ubicuo (DDD) y Convención de Idioma
 
-- Todos los identificadores de dominio, comandos, eventos, métodos y tablas se nombran en **español del ámbito financiero cooperativo**: `TurnoCaja`, `PagarCuota`, `SaldoCapital`, `InteresMora`, `AsientoContable`.
-- Mensajes de error claros y compresibles para cajeros y personal de cooperativa.
-- Comentarios y documentación técnica enfocados en el **porqué** de la regla financiera y su trazabilidad regulatoria (SEPS / Fineract).
+- Todos los identificadores de dominio, tablas, comandos y métodos se expresan en **español técnico del ámbito cooperativo financiero**: `TurnoCaja`, `PagarCuota`, `AsientoContable`, `SaldoCapital`, `InteresMora`.
+- **Alineación Fineract**:
+  - En el backend técnico se utiliza `Cliente` (`m_client`), sus identificadores y ecosistema relacional.
+  - En la interfaz de usuario y presentación se utiliza el término cooperativo local: **Socio**.
+
+---
+
+## 15. Convenciones de Git y Commits (Conventional Commits)
+
+Todo commit debe seguir estrictamente **Conventional Commits v1.0.0**:
+```text
+<tipo>(<alcance>): <descripción concisa en imperativo/minúsculas>
+
+[cuerpo opcional con viñetas explicando el qué y el porqué]
+```
+
+### Tipos y Alcances
+- **Tipos**: `feat`, `fix`, `refactor`, `perf`, `docs`, `test`, `chore`, `build`, `style`.
+- **Alcances**: `domain`, `app`, `infra`, `desktop`, `tests` (o combinados con `+`).
+- **Regla de oro**: Prohibido hacer commit con fallos en `dotnet test SICAFIN.Tests/SICAFIN.Tests.csproj`.

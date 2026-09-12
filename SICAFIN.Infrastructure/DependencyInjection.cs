@@ -1,7 +1,11 @@
+using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Common;
+using SICAFIN.Application.Common.Behaviors;
+using SICAFIN.Application.Reporting;
+using SICAFIN.Application.Respaldo;
 using SICAFIN.Domain.Auditoria;
 using SICAFIN.Domain.Catalogos;
 using SICAFIN.Domain.Contabilidad;
@@ -14,8 +18,9 @@ using SICAFIN.Domain.Creditos;
 using SICAFIN.Domain.Caja;
 using SICAFIN.Domain.Seguridad;
 using SICAFIN.Domain.Clientes;
-using SICAFIN.Infrastructure.Accounting;
 using SICAFIN.Infrastructure.Persistence;
+using SICAFIN.Infrastructure.Persistence.Contabilidad;
+using SICAFIN.Infrastructure.Persistence.Interceptors;
 using SICAFIN.Infrastructure.Security;
 
 namespace SICAFIN.Infrastructure;
@@ -26,14 +31,26 @@ public static class DependencyInjection
         this IServiceCollection services,
         string? connectionString = null)
     {
+        SQLitePCL.Batteries_V2.Init();
         connectionString ??= RutaBaseDatos.Predeterminada();
 
-        services.AddDbContext<SicafinDbContext>(options =>
-            options.UseSqlite(connectionString));
+        services.AddSingleton<IntegridadContableInterceptor>();
+        services.AddSingleton<InmutabilidadFinancieraInterceptor>();
+
+        services.AddDbContext<SicafinDbContext>((sp, options) =>
+            options.UseSqlite(connectionString)
+                   .AddInterceptors(
+                       sp.GetRequiredService<IntegridadContableInterceptor>(),
+                       sp.GetRequiredService<InmutabilidadFinancieraInterceptor>()));
 
         services.AddLogging();
+        services.AddValidatorsFromAssemblyContaining<IUnitOfWork>();
         services.AddMediatR(cfg =>
-            cfg.RegisterServicesFromAssemblyContaining<IUnitOfWork>());
+        {
+            cfg.RegisterServicesFromAssemblyContaining<IUnitOfWork>();
+            cfg.AddOpenBehavior(typeof(AuditLoggingBehavior<,>));
+            cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
+        });
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IClienteRepositorio, ClienteRepositorio>();
@@ -75,14 +92,15 @@ public static class DependencyInjection
         services.AddScoped<ICierreContableRepositorio, CierreContableRepositorio>();
         services.AddScoped<IMapeoMedioPagoCuentaRepositorio, MapeoMedioPagoCuentaRepositorio>();
         services.AddScoped<IMapeoProductoCanastaRepositorio, MapeoProductoCanastaRepositorio>();
-        services.AddScoped<IEtiquetaMoraRepositorio, MoraCreditoRepositorios>();
-        services.AddScoped<IPausaMoraRepositorio, MoraCreditoRepositorios>();
-        services.AddScoped<IProvisionCarteraRepositorio, MoraCreditoRepositorios>();
+        services.AddScoped<IEtiquetaMoraRepositorio, EtiquetaMoraRepositorio>();
+        services.AddScoped<IPausaMoraRepositorio, PausaMoraRepositorio>();
+        services.AddScoped<IProvisionCarteraRepositorio, ProvisionCarteraRepositorio>();
         services.AddScoped<ISolicitudReestructuraRepositorio, SolicitudReestructuraRepositorio>();
         services.AddScoped<INotificacionRepositorio, NotificacionRepositorio>();
-        services.AddScoped<IHistorialOficialRepositorio, CarteraRepositorios>();
-        services.AddScoped<IVerificacionBuroRepositorio, CarteraRepositorios>();
-        services.AddScoped<Respaldo.ServicioRespaldo>();
+        services.AddScoped<IHistorialOficialRepositorio, HistorialOficialRepositorio>();
+        services.AddScoped<IVerificacionBuroRepositorio, VerificacionBuroRepositorio>();
+        services.AddScoped<IServicioRespaldo, Respaldo.ServicioRespaldo>();
+        services.AddSingleton<IServicioReportes, Reporting.ServicioReportes>();
         services.AddSingleton<IFechaOperativa, FechaOperativaSistema>();
 
         return services;
