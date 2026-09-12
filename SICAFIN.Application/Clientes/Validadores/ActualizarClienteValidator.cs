@@ -1,12 +1,14 @@
-using FluentValidation;
+﻿using FluentValidation;
 using SICAFIN.Application.Clientes.Comandos;
 
 namespace SICAFIN.Application.Clientes.Validadores;
 
-public sealed class ActualizarClienteValidator : AbstractValidator<ActualizarCliente>
+internal sealed class ActualizarClienteValidator : AbstractValidator<ActualizarCliente>
 {
     public ActualizarClienteValidator()
     {
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(x => x.ClienteId)
             .NotEmpty().WithMessage("El cliente es obligatorio.");
 

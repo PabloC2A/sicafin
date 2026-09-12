@@ -1,12 +1,14 @@
-using FluentValidation;
+﻿using FluentValidation;
 using SICAFIN.Application.Seguridad.Comandos;
 
 namespace SICAFIN.Application.Seguridad.Validadores;
 
-public sealed class CrearRolValidator : AbstractValidator<CrearRol>
+internal sealed class CrearRolValidator : AbstractValidator<CrearRol>
 {
     public CrearRolValidator()
     {
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(x => x.Nombre)
             .NotEmpty().WithMessage("El nombre del rol es obligatorio.")
             .MaximumLength(50).WithMessage("El nombre del rol no puede superar 50 caracteres.");

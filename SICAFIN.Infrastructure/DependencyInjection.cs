@@ -44,7 +44,7 @@ public static class DependencyInjection
                        sp.GetRequiredService<InmutabilidadFinancieraInterceptor>()));
 
         services.AddLogging();
-        services.AddValidatorsFromAssemblyContaining<IUnitOfWork>();
+        services.AddValidatorsFromAssemblyContaining<IUnitOfWork>(includeInternalTypes: true);
         services.AddMediatR(cfg =>
         {
             cfg.RegisterServicesFromAssemblyContaining<IUnitOfWork>();

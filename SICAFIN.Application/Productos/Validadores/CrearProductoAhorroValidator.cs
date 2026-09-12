@@ -1,12 +1,14 @@
-using FluentValidation;
+﻿using FluentValidation;
 using SICAFIN.Application.Productos.Comandos;
 
 namespace SICAFIN.Application.Productos.Validadores;
 
-public sealed class CrearProductoAhorroValidator : AbstractValidator<CrearProductoAhorro>
+internal sealed class CrearProductoAhorroValidator : AbstractValidator<CrearProductoAhorro>
 {
     public CrearProductoAhorroValidator()
     {
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(x => x.Nombre)
             .NotEmpty().WithMessage("El nombre del producto de ahorro es obligatorio.")
             .MaximumLength(100).WithMessage("El nombre no puede superar 100 caracteres.");

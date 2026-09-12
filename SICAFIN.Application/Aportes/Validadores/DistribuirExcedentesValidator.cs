@@ -1,12 +1,14 @@
-using FluentValidation;
+﻿using FluentValidation;
 using SICAFIN.Application.Aportes.Comandos;
 
 namespace SICAFIN.Application.Aportes.Validadores;
 
-public sealed class DistribuirExcedentesValidator : AbstractValidator<DistribuirExcedentes>
+internal sealed class DistribuirExcedentesValidator : AbstractValidator<DistribuirExcedentes>
 {
     public DistribuirExcedentesValidator()
     {
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(x => x.Ejercicio)
             .GreaterThan(2000).WithMessage("El ejercicio contable debe ser un año válido posterior al 2000.");
 

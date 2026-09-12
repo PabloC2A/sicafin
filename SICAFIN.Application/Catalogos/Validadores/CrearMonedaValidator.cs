@@ -1,12 +1,14 @@
-using FluentValidation;
+﻿using FluentValidation;
 using SICAFIN.Application.Catalogos.Comandos;
 
 namespace SICAFIN.Application.Catalogos.Validadores;
 
-public sealed class CrearMonedaValidator : AbstractValidator<CrearMoneda>
+internal sealed class CrearMonedaValidator : AbstractValidator<CrearMoneda>
 {
     public CrearMonedaValidator()
     {
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(x => x.Codigo)
             .NotEmpty().WithMessage("El código de la moneda es obligatorio.")
             .Length(3).WithMessage("El código de moneda ISO debe tener 3 caracteres.");

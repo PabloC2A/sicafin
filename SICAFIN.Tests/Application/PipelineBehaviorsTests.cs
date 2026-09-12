@@ -329,7 +329,7 @@ public sealed class PipelineBehaviorsTests
         services.AddSingleton(uowMock);
 
         // Registro idéntico al de produccion en DependencyInjection.cs
-        services.AddValidatorsFromAssemblyContaining<IUnitOfWork>();
+        services.AddValidatorsFromAssemblyContaining<IUnitOfWork>(includeInternalTypes: true);
         services.AddMediatR(cfg =>
         {
             cfg.RegisterServicesFromAssemblyContaining<IUnitOfWork>();
@@ -392,7 +392,7 @@ public sealed class PipelineBehaviorsTests
         services.AddSingleton(periodosMock);
         services.AddSingleton(uowMock);
 
-        services.AddValidatorsFromAssemblyContaining<IUnitOfWork>();
+        services.AddValidatorsFromAssemblyContaining<IUnitOfWork>(includeInternalTypes: true);
         services.AddMediatR(cfg =>
         {
             cfg.RegisterServicesFromAssemblyContaining<IUnitOfWork>();

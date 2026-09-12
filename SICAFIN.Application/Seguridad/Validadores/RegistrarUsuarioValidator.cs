@@ -1,12 +1,14 @@
-using FluentValidation;
+﻿using FluentValidation;
 using SICAFIN.Application.Seguridad.Comandos;
 
 namespace SICAFIN.Application.Seguridad.Validadores;
 
-public sealed class RegistrarUsuarioValidator : AbstractValidator<RegistrarUsuario>
+internal sealed class RegistrarUsuarioValidator : AbstractValidator<RegistrarUsuario>
 {
     public RegistrarUsuarioValidator()
     {
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(x => x.Codigo)
             .NotEmpty().WithMessage("El código de usuario es obligatorio.")
             .MinimumLength(3).WithMessage("El código debe tener al menos 3 caracteres.")

@@ -9,6 +9,14 @@ using SICAFIN.Application.Contabilidad.Comandos;
 using SICAFIN.Application.Contabilidad.Validadores;
 using SICAFIN.Application.Creditos.Comandos;
 using SICAFIN.Application.Creditos.Validadores;
+using SICAFIN.Application.Catalogos.Comandos;
+using SICAFIN.Application.Catalogos.Validadores;
+using SICAFIN.Application.Notificaciones;
+using SICAFIN.Application.Notificaciones.Validadores;
+using SICAFIN.Application.Personal.Comandos;
+using SICAFIN.Application.Personal.Validadores;
+using SICAFIN.Application.Productos.Comandos;
+using SICAFIN.Application.Productos.Validadores;
 using SICAFIN.Application.Seguridad.Comandos;
 using SICAFIN.Application.Seguridad.Validadores;
 
@@ -431,5 +439,117 @@ public sealed class ValidadoresTests
         var resultado = validator.TestValidate(comando);
         resultado.ShouldHaveValidationErrorFor(x => x.MontoGarantia)
             .WithErrorMessage("El monto de la garantía debe ser mayor a cero.");
+    }
+
+    [Fact]
+    public void AprobarClienteValidator_DatosValidos_PasaSinErrores()
+    {
+        var validator = new AprobarClienteValidator();
+        var resultado = validator.TestValidate(new AprobarCliente(Guid.NewGuid(), "admin"));
+        resultado.ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Fact]
+    public void AprobarClienteValidator_SinUsuario_Falla()
+    {
+        var validator = new AprobarClienteValidator();
+        var resultado = validator.TestValidate(new AprobarCliente(Guid.NewGuid(), ""));
+        resultado.ShouldHaveValidationErrorFor(x => x.UsuarioId);
+    }
+
+    [Fact]
+    public void RechazarClienteValidator_SinMotivo_Falla()
+    {
+        var validator = new RechazarClienteValidator();
+        var resultado = validator.TestValidate(new RechazarCliente(Guid.NewGuid(), "admin", ""));
+        resultado.ShouldHaveValidationErrorFor(x => x.Motivo);
+    }
+
+    [Fact]
+    public void AnularCargoValidator_SinMotivo_Falla()
+    {
+        var validator = new AnularCargoValidator();
+        var resultado = validator.TestValidate(new AnularCargo(Guid.NewGuid(), "", "admin"));
+        resultado.ShouldHaveValidationErrorFor(x => x.Motivo);
+    }
+
+    [Fact]
+    public void ExonerarCargoValidator_MontoCeroONegativo_Falla()
+    {
+        var validator = new ExonerarCargoValidator();
+        var resultado = validator.TestValidate(new ExonerarCargo(Guid.NewGuid(), 0m, "Exoneración", Guid.NewGuid(), "admin"));
+        resultado.ShouldHaveValidationErrorFor(x => x.Monto);
+    }
+
+    [Fact]
+    public void CrearFeriadoValidator_RangoInvertido_Falla()
+    {
+        var validator = new CrearFeriadoValidator();
+        var comando = new CrearFeriado("Año Nuevo", new DateOnly(2026, 1, 5), new DateOnly(2026, 1, 1), "admin");
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldHaveValidationErrorFor(x => x.Hasta);
+    }
+
+    [Fact]
+    public void CrearRangoMoraValidator_PorcentajeInvalido_Falla()
+    {
+        var validator = new CrearRangoMoraValidator();
+        var comando = new CrearRangoMora("R1", "0-30", 1, 30, 150m, Guid.NewGuid(), "admin");
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldHaveValidationErrorFor(x => x.ProvisionPorcentaje);
+    }
+
+    [Fact]
+    public void CrearMapeoContableValidator_SinCuentaDebe_Falla()
+    {
+        var validator = new CrearMapeoContableValidator();
+        var comando = new CrearMapeoContable(Guid.NewGuid(), "DESEMBOLSO", "", "1.1.01", null, "admin");
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldHaveValidationErrorFor(x => x.CuentaDebeCodigo);
+    }
+
+    [Fact]
+    public void SolicitarReestructuraValidator_MotivoVacio_Falla()
+    {
+        var validator = new SolicitarReestructuraValidator();
+        var comando = new SolicitarReestructura(Guid.NewGuid(), SICAFIN.Domain.Creditos.TipoReestructura.ExtensionPlazo, 6, 0, null, "", "admin");
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldHaveValidationErrorFor(x => x.Motivo);
+    }
+
+    [Fact]
+    public void EjecutarGaranteValidator_MontoCero_Falla()
+    {
+        var validator = new EjecutarGaranteValidator();
+        var comando = new EjecutarGarante(Guid.NewGuid(), 0, 0m, Guid.NewGuid(), "admin");
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldHaveValidationErrorFor(x => x.Monto);
+    }
+
+    [Fact]
+    public void ActualizarProductoCreditoValidator_MontoMaximoMenorQueMinimo_Falla()
+    {
+        var validator = new ActualizarProductoCreditoValidator();
+        var comando = new ActualizarProductoCredito(Guid.NewGuid(), 15m, 1000m, 500m, 24, "admin");
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldHaveValidationErrorFor(x => x.MontoMaximo);
+    }
+
+    [Fact]
+    public void BloquearUsuarioValidator_SinMotivo_Falla()
+    {
+        var validator = new BloquearUsuarioValidator();
+        var comando = new BloquearUsuario(Guid.NewGuid(), "admin", "");
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldHaveValidationErrorFor(x => x.Motivo);
+    }
+
+    [Fact]
+    public void MarcarNotificacionLeidaValidator_GuidVacio_Falla()
+    {
+        var validator = new MarcarNotificacionLeidaValidator();
+        var comando = new MarcarNotificacionLeida(Guid.Empty, "admin");
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldHaveValidationErrorFor(x => x.NotificacionId);
     }
 }

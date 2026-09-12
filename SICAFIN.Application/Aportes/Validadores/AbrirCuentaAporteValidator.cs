@@ -1,12 +1,14 @@
-using FluentValidation;
+﻿using FluentValidation;
 using SICAFIN.Application.Aportes.Comandos;
 
 namespace SICAFIN.Application.Aportes.Validadores;
 
-public sealed class AbrirCuentaAporteValidator : AbstractValidator<AbrirCuentaAporte>
+internal sealed class AbrirCuentaAporteValidator : AbstractValidator<AbrirCuentaAporte>
 {
     public AbrirCuentaAporteValidator()
     {
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(x => x.ClienteId)
             .NotEmpty().WithMessage("El cliente es obligatorio.");
 

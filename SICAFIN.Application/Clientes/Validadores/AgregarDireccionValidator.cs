@@ -1,12 +1,14 @@
-using FluentValidation;
+﻿using FluentValidation;
 using SICAFIN.Application.Clientes.Comandos;
 
 namespace SICAFIN.Application.Clientes.Validadores;
 
-public sealed class AgregarDireccionValidator : AbstractValidator<AgregarDireccion>
+internal sealed class AgregarDireccionValidator : AbstractValidator<AgregarDireccion>
 {
     public AgregarDireccionValidator()
     {
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(x => x.ClienteId)
             .NotEmpty().WithMessage("El cliente es obligatorio.");
 

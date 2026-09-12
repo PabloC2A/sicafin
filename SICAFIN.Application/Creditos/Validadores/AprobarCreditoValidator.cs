@@ -1,12 +1,14 @@
-using FluentValidation;
+﻿using FluentValidation;
 using SICAFIN.Application.Creditos.Comandos;
 
 namespace SICAFIN.Application.Creditos.Validadores;
 
-public sealed class AprobarCreditoValidator : AbstractValidator<AprobarCredito>
+internal sealed class AprobarCreditoValidator : AbstractValidator<AprobarCredito>
 {
     public AprobarCreditoValidator()
     {
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(x => x.CreditoId)
             .NotEmpty().WithMessage("El crédito es obligatorio.");
 

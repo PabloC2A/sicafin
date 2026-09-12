@@ -1,12 +1,14 @@
-using FluentValidation;
+﻿using FluentValidation;
 using SICAFIN.Application.Aportes.Comandos;
 
 namespace SICAFIN.Application.Aportes.Validadores;
 
-public sealed class ComprarCertificadosValidator : AbstractValidator<ComprarCertificados>
+internal sealed class ComprarCertificadosValidator : AbstractValidator<ComprarCertificados>
 {
     public ComprarCertificadosValidator()
     {
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(x => x.CuentaId)
             .NotEmpty().WithMessage("La cuenta de aportes es obligatoria.");
 

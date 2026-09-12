@@ -1,12 +1,14 @@
-using FluentValidation;
+﻿using FluentValidation;
 using SICAFIN.Application.Caja.Comandos;
 
 namespace SICAFIN.Application.Caja.Validadores;
 
-public sealed class AbrirTurnoValidator : AbstractValidator<AbrirTurno>
+internal sealed class AbrirTurnoValidator : AbstractValidator<AbrirTurno>
 {
     public AbrirTurnoValidator()
     {
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(x => x.CajaId)
             .NotEmpty().WithMessage("La caja es obligatoria.");
 

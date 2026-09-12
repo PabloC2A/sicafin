@@ -1,12 +1,14 @@
-using FluentValidation;
+﻿using FluentValidation;
 using SICAFIN.Application.Catalogos.Comandos;
 
 namespace SICAFIN.Application.Catalogos.Validadores;
 
-public sealed class CrearCargoValidator : AbstractValidator<CrearCargo>
+internal sealed class CrearCargoValidator : AbstractValidator<CrearCargo>
 {
     public CrearCargoValidator()
     {
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(x => x.Nombre)
             .NotEmpty().WithMessage("El nombre del cargo es obligatorio.")
             .MaximumLength(100).WithMessage("El nombre no puede superar 100 caracteres.");

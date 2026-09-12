@@ -1,12 +1,14 @@
-using FluentValidation;
+﻿using FluentValidation;
 using SICAFIN.Application.Contabilidad.Comandos;
 
 namespace SICAFIN.Application.Contabilidad.Validadores;
 
-public sealed class CerrarPeriodoValidator : AbstractValidator<CerrarPeriodo>
+internal sealed class CerrarPeriodoValidator : AbstractValidator<CerrarPeriodo>
 {
     public CerrarPeriodoValidator()
     {
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(x => x.Anio)
             .InclusiveBetween(2000, 2100).WithMessage("El año debe ser válido entre 2000 y 2100.");
 

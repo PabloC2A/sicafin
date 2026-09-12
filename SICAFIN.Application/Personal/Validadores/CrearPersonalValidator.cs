@@ -1,13 +1,15 @@
-using FluentValidation;
+﻿using FluentValidation;
 using SICAFIN.Application.Personal.Comandos;
 using SICAFIN.Domain.Clientes;
 
 namespace SICAFIN.Application.Personal.Validadores;
 
-public sealed class CrearPersonalValidator : AbstractValidator<CrearPersonal>
+internal sealed class CrearPersonalValidator : AbstractValidator<CrearPersonal>
 {
     public CrearPersonalValidator()
     {
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(x => x.Nombres)
             .NotEmpty().WithMessage("Los nombres son obligatorios.")
             .MaximumLength(100).WithMessage("Los nombres no pueden superar 100 caracteres.");

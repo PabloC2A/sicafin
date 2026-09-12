@@ -1,12 +1,14 @@
-using FluentValidation;
+﻿using FluentValidation;
 using SICAFIN.Application.Ahorros.Comandos;
 
 namespace SICAFIN.Application.Ahorros.Validadores;
 
-public sealed class DepositarAhorroValidator : AbstractValidator<DepositarAhorro>
+internal sealed class DepositarAhorroValidator : AbstractValidator<DepositarAhorro>
 {
     public DepositarAhorroValidator()
     {
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(x => x.CuentaId)
             .NotEmpty().WithMessage("La cuenta de ahorro es obligatoria.");
 

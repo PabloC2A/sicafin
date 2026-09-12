@@ -1,12 +1,14 @@
-using FluentValidation;
+﻿using FluentValidation;
 using SICAFIN.Application.Contabilidad.Comandos;
 
 namespace SICAFIN.Application.Contabilidad.Validadores;
 
-public sealed class RegistrarAsientoManualValidator : AbstractValidator<RegistrarAsientoManual>
+internal sealed class RegistrarAsientoManualValidator : AbstractValidator<RegistrarAsientoManual>
 {
     public RegistrarAsientoManualValidator()
     {
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(x => x.Tipo)
             .NotEmpty().WithMessage("El tipo de asiento es obligatorio.");
 

@@ -1,12 +1,14 @@
-using FluentValidation;
+﻿using FluentValidation;
 using SICAFIN.Application.Contabilidad.Comandos;
 
 namespace SICAFIN.Application.Contabilidad.Validadores;
 
-public sealed class ReversarAsientoValidator : AbstractValidator<ReversarAsiento>
+internal sealed class ReversarAsientoValidator : AbstractValidator<ReversarAsiento>
 {
     public ReversarAsientoValidator()
     {
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(x => x.AsientoId)
             .NotEmpty().WithMessage("El asiento contable es obligatorio.");
 

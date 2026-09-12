@@ -1,12 +1,14 @@
-using FluentValidation;
+﻿using FluentValidation;
 using SICAFIN.Application.Clientes.Comandos;
 
 namespace SICAFIN.Application.Clientes.Validadores;
 
-public sealed class PagarCargoValidator : AbstractValidator<PagarCargo>
+internal sealed class PagarCargoValidator : AbstractValidator<PagarCargo>
 {
     public PagarCargoValidator()
     {
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(x => x.CargoClienteId)
             .NotEmpty().WithMessage("El cargo del cliente es obligatorio.");
 

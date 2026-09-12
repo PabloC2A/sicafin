@@ -1,12 +1,14 @@
-using FluentValidation;
+﻿using FluentValidation;
 using SICAFIN.Application.Caja.Comandos;
 
 namespace SICAFIN.Application.Caja.Validadores;
 
-public sealed class CrearCajaValidator : AbstractValidator<CrearCaja>
+internal sealed class CrearCajaValidator : AbstractValidator<CrearCaja>
 {
     public CrearCajaValidator()
     {
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(x => x.Nombre)
             .NotEmpty().WithMessage("El nombre de la caja es obligatorio.")
             .MaximumLength(50).WithMessage("El nombre de la caja no puede superar 50 caracteres.");

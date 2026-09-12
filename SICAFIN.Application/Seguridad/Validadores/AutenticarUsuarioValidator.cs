@@ -1,12 +1,14 @@
-using FluentValidation;
+﻿using FluentValidation;
 using SICAFIN.Application.Seguridad.Comandos;
 
 namespace SICAFIN.Application.Seguridad.Validadores;
 
-public sealed class AutenticarUsuarioValidator : AbstractValidator<AutenticarUsuario>
+internal sealed class AutenticarUsuarioValidator : AbstractValidator<AutenticarUsuario>
 {
     public AutenticarUsuarioValidator()
     {
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(x => x.Codigo)
             .NotEmpty().WithMessage("El código de usuario es obligatorio.");
 

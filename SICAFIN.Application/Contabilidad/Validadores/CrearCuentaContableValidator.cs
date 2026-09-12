@@ -1,12 +1,14 @@
-using FluentValidation;
+﻿using FluentValidation;
 using SICAFIN.Application.Contabilidad.Comandos;
 
 namespace SICAFIN.Application.Contabilidad.Validadores;
 
-public sealed class CrearCuentaContableValidator : AbstractValidator<CrearCuentaContable>
+internal sealed class CrearCuentaContableValidator : AbstractValidator<CrearCuentaContable>
 {
     public CrearCuentaContableValidator()
     {
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(x => x.Codigo)
             .NotEmpty().WithMessage("El código contable es obligatorio.")
             .MaximumLength(30).WithMessage("El código contable no puede superar 30 caracteres.")

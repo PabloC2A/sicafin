@@ -1,13 +1,15 @@
-using FluentValidation;
+﻿using FluentValidation;
 using SICAFIN.Application.Clientes.Comandos;
 using SICAFIN.Domain.Clientes;
 
 namespace SICAFIN.Application.Clientes.Validadores;
 
-public sealed class RegistrarClienteValidator : AbstractValidator<RegistrarCliente>
+internal sealed class RegistrarClienteValidator : AbstractValidator<RegistrarCliente>
 {
     public RegistrarClienteValidator()
     {
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(x => x.NumeroDocumento)
             .NotEmpty().WithMessage("El número de documento es obligatorio.")
             .MaximumLength(20).WithMessage("El número de documento no puede superar 20 caracteres.");

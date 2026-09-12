@@ -1,12 +1,14 @@
-using FluentValidation;
+﻿using FluentValidation;
 using SICAFIN.Application.Seguridad.Comandos;
 
 namespace SICAFIN.Application.Seguridad.Validadores;
 
-public sealed class CambiarClaveValidator : AbstractValidator<CambiarClave>
+internal sealed class CambiarClaveValidator : AbstractValidator<CambiarClave>
 {
     public CambiarClaveValidator()
     {
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(x => x.UsuarioId)
             .NotEmpty().WithMessage("El usuario es obligatorio.");
 

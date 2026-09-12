@@ -1,12 +1,14 @@
-using FluentValidation;
+﻿using FluentValidation;
 using SICAFIN.Application.Clientes.Comandos;
 
 namespace SICAFIN.Application.Clientes.Validadores;
 
-public sealed class CrearSucursalValidator : AbstractValidator<CrearSucursal>
+internal sealed class CrearSucursalValidator : AbstractValidator<CrearSucursal>
 {
     public CrearSucursalValidator()
     {
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(x => x.Nombre)
             .NotEmpty().WithMessage("El nombre de la sucursal es obligatorio.")
             .MaximumLength(100).WithMessage("El nombre no puede superar 100 caracteres.");

@@ -1,12 +1,14 @@
-using FluentValidation;
+﻿using FluentValidation;
 using SICAFIN.Application.Aportes.Comandos;
 
 namespace SICAFIN.Application.Aportes.Validadores;
 
-public sealed class CerrarCuentaAporteValidator : AbstractValidator<CerrarCuentaAporte>
+internal sealed class CerrarCuentaAporteValidator : AbstractValidator<CerrarCuentaAporte>
 {
     public CerrarCuentaAporteValidator()
     {
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(x => x.CuentaId)
             .NotEmpty().WithMessage("La cuenta de aportes es obligatoria.");
 

@@ -1,12 +1,14 @@
-using FluentValidation;
+﻿using FluentValidation;
 using SICAFIN.Application.Caja.Comandos;
 
 namespace SICAFIN.Application.Caja.Validadores;
 
-public sealed class DesactivarCajaValidator : AbstractValidator<DesactivarCaja>
+internal sealed class DesactivarCajaValidator : AbstractValidator<DesactivarCaja>
 {
     public DesactivarCajaValidator()
     {
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(x => x.CajaId)
             .NotEmpty().WithMessage("La caja es obligatoria.");
 

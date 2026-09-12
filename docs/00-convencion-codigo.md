@@ -314,8 +314,8 @@ SICAFIN implementa una estricta segregación de responsabilidades en tres capas 
 Todos los validadores se registran automáticamente en el contenedor de servicios mediante escaneo de ensamblado en `DependencyInjection.cs`:
 
 ```csharp
-// Registro automático de todos los AbstractValidator<T> del ensamblado de aplicación
-services.AddValidatorsFromAssemblyContaining<IUnitOfWork>();
+// Registro automático de todos los AbstractValidator<T> del ensamblado de aplicación (incluyendo internal sealed)
+services.AddValidatorsFromAssemblyContaining<IUnitOfWork>(includeInternalTypes: true);
 
 // Registro del pipeline behavior en MediatR
 services.AddMediatR(cfg =>
