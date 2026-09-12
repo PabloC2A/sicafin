@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Dialogs"
+             x:Class="SICAFIN.Desktop.Views.Dialogs.ConfirmationDialogView"
+             x:DataType="vm:ConfirmationDialogViewModel"
+             Width="520">
+    <StackPanel Spacing="20" Margin="24">
+        <TextBlock Text="{Binding Title}" Classes="dialog-title" />
+        <TextBlock Text="{Binding Message}"
+                   Classes="dialog-message"
+                   TextWrapping="Wrap" />
+
+        <ItemsControl ItemsSource="{Binding Details}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ConfirmationDetail">
+                    <Grid ColumnDefinitions="Auto,*" Margin="0,4">
+                        <TextBlock Text="{Binding Label}"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextSecondaryColor}"
+                                   Margin="0,0,16,0" />
+                        <TextBlock Grid.Column="1"
+                                   Text="{Binding Value}"
+                                   TextWrapping="Wrap"
+                                   HorizontalAlignment="Right" />
+                    </Grid>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <StackPanel Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Spacing="12">
+            <Button Classes="secondary-button"
+                    Content="Cancelar"
+                    Command="{Binding CancelCommand}" />
+            <Button Classes="primary-button"
+                    Content="{Binding ConfirmText}"
+                    Command="{Binding ConfirmCommand}"
+                    IsVisible="{Binding IsStandard}" />
+            <Button Classes="danger-button"
+                    Content="{Binding ConfirmText}"
+                    Command="{Binding ConfirmCommand}"
+                    IsVisible="{Binding IsDanger}" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

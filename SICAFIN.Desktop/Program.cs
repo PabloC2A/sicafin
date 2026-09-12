@@ -11,8 +11,17 @@ sealed class Program
     [STAThread]
     public static void Main(string[] args)
     {
-        SQLitePCL.Batteries_V2.Init();
-        BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+        try
+        {
+            SQLitePCL.Batteries_V2.Init();
+            BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+        }
+        catch (Exception ex)
+        {
+            System.IO.File.WriteAllText("crash.log", ex.ToString());
+            Console.Error.WriteLine(ex.ToString());
+            throw;
+        }
     }
 
     // Avalonia configuration, don't remove; also used by visual designer.

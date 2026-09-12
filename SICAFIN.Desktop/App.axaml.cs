@@ -1,10 +1,11 @@
+using System;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Data.Core;
-using Avalonia.Data.Core.Plugins;
-using System.Linq;
 using Avalonia.Markup.Xaml;
+using Avalonia.Platform;
 using Microsoft.Extensions.DependencyInjection;
+using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.ViewModels;
 using SICAFIN.Desktop.Views;
@@ -18,6 +19,7 @@ namespace SICAFIN.Desktop;
 public partial class App : AvaloniaApplication
 {
     public static IServiceProvider Servicios { get; private set; } = null!;
+    public static IServiceProvider ServiceProvider => Servicios;
 
     public override void Initialize()
     {
@@ -27,23 +29,24 @@ public partial class App : AvaloniaApplication
     public override void OnFrameworkInitializationCompleted()
     {
         var servicios = new ServiceCollection();
+        servicios.AddLogging();
         servicios.AddSingleton<SesionActual>();
         servicios.AddSingleton<Navegacion>();
-        servicios.AddTransient<LoginViewModel>();
+        servicios.AddTransient<ViewModels.Seguridad.LoginViewModel>();
         servicios.AddTransient<DashboardViewModel>();
-        servicios.AddTransient<ClientesViewModel>();
+        servicios.AddTransient<ViewModels.Clientes.ClientesViewModel>();
         servicios.AddTransient<CreditosViewModel>();
         servicios.AddTransient<AhorrosViewModel>();
         servicios.AddTransient<AportesViewModel>();
         servicios.AddTransient<ContabilidadViewModel>();
-        servicios.AddTransient<SeguridadViewModel>();
+        servicios.AddTransient<ViewModels.Seguridad.SeguridadViewModel>();
         servicios.AddTransient<TurnoViewModel>();
         servicios.AddTransient<MainWindowViewModel>();
         servicios.AddSingleton<IServiceProvider>(sp => sp);
         servicios.AgregarInfraestructura(RutaBaseDatos.Predeterminada());
         Servicios = servicios.BuildServiceProvider();
 
-        // Libro listo al abrir ventanilla (idempotente, WAL, seeds).
+        // Inicialización de base de datos
         try
         {
             using var scope = Servicios.CreateScope();
@@ -51,21 +54,23 @@ public partial class App : AvaloniaApplication
             InicializadorBaseDatos.InicializarAsync(ctx, "admin123", default,
                 Servicios.GetRequiredService<ICifradorClaves>()).GetAwaiter().GetResult();
         }
-        catch (Exception ex) when (ex.Message.Contains("SICAFIN_DB_KEY"))
-        {
-            /* La clave de cifrado no está configurada; el login mostrará el error */
-        }
-        catch (Exception ex)
-        {
-            System.Diagnostics.Debug.WriteLine($"[SICAFIN] Error al inicializar base de datos: {ex.Message}");
-        }
+        catch { /* El login mostrará el error de fondo */ }
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            desktop.MainWindow = new MainWindow
+            var window = new Window
             {
-                DataContext = Servicios.GetRequiredService<MainWindowViewModel>(),
+                Width = 1280,
+                Height = 720,
+                MinWidth = 1024,
+                MinHeight = 700,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
+                Title = "SICAFIN",
+                Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://SICAFIN.Desktop/Assets/Logos/Sicafin.ico")))
             };
+
+            new RootNavigator(window).ShowLogin();
+            desktop.MainWindow = window;
         }
 
         base.OnFrameworkInitializationCompleted();

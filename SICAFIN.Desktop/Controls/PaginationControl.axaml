@@ -1,0 +1,72 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:CompileBindings="False"
+             x:Class="SICAFIN.Desktop.Controls.PaginationControl">
+    <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,16,0,0">
+        
+        <!-- Info: "Mostrando 1–8 de 12 registros" -->
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+            <TextBlock Text="Mostrando" Foreground="{DynamicResource TextSecondaryColor}" FontSize="13" />
+            <TextBlock Text="{Binding ShowingFrom}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" FontSize="13" />
+            <TextBlock Text="–" Foreground="{DynamicResource TextSecondaryColor}" FontSize="13" />
+            <TextBlock Text="{Binding ShowingTo}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" FontSize="13" />
+            <TextBlock Text="de" Foreground="{DynamicResource TextSecondaryColor}" FontSize="13" />
+            <TextBlock Text="{Binding TotalItems}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" FontSize="13" />
+            <TextBlock Text="registros" Foreground="{DynamicResource TextSecondaryColor}" FontSize="13" />
+        </StackPanel>
+
+        <!-- Botones de paginación -->
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+            
+            <!-- Botón Anterior -->
+            <Button Classes="secondary-button"
+                    Padding="10,6" MinHeight="34" MinWidth="0"
+                    Command="{Binding PreviousPageCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                    <material:MaterialIcon Kind="ChevronLeft" Width="16" Height="16"/>
+                    <TextBlock Text="Anterior" VerticalAlignment="Center" FontSize="13"/>
+                </StackPanel>
+            </Button>
+            
+            <!-- Números de página -->
+            <ItemsControl ItemsSource="{Binding PageNumbers}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" Spacing="4" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button MinWidth="34" MinHeight="34" Padding="8,6"
+                                HorizontalContentAlignment="Center"
+                                CornerRadius="8"
+                                FontSize="13" FontWeight="SemiBold"
+                                Cursor="Hand"
+                                Content="{Binding}"
+                                Command="{Binding $parent[UserControl].DataContext.GoToPageCommand}"
+                                CommandParameter="{Binding}">
+                            <Button.Styles>
+                                <Style Selector="Button">
+                                    <Setter Property="Background" Value="Transparent" />
+                                    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
+                                    <Setter Property="BorderThickness" Value="0" />
+                                </Style>
+                            </Button.Styles>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Botón Siguiente -->
+            <Button Classes="secondary-button"
+                    Padding="10,6" MinHeight="34" MinWidth="0"
+                    Command="{Binding NextPageCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                    <TextBlock Text="Siguiente" VerticalAlignment="Center" FontSize="13"/>
+                    <material:MaterialIcon Kind="ChevronRight" Width="16" Height="16"/>
+                </StackPanel>
+            </Button>
+        </StackPanel>
+    </Grid>
+</UserControl>

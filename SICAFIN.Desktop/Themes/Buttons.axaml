@@ -1,0 +1,179 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Style Selector="Button">
+        <Setter Property="Background" Value="{DynamicResource SurfaceColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}" />
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="Padding" Value="18,10" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="Button:pointerover">
+        <Setter Property="Background" Value="{DynamicResource MutedSurfaceColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SecondaryColor}" />
+    </Style>
+
+    <Style Selector="Button:pressed">
+        <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SecondaryPressedColor}" />
+    </Style>
+
+    <Style Selector="Button:disabled">
+        <Setter Property="Opacity" Value="0.7" />
+    </Style>
+
+    <Style Selector="Button.primary-button, Button.primary">
+        <Setter Property="Background" Value="{DynamicResource PrimaryActionColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryActionForegroundColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}" />
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="Padding" Value="20,10" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="Button.primary-button:pointerover, Button.primary:pointerover">
+        <Setter Property="Background" Value="{DynamicResource PrimaryActionColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SecondaryColor}" />
+    </Style>
+
+    <Style Selector="Button.primary-button:pressed, Button.primary:pressed">
+        <Setter Property="Background" Value="{DynamicResource PrimaryActionColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SecondaryPressedColor}" />
+    </Style>
+
+    <Style Selector="Button.secondary-button, Button.secondary">
+        <Setter Property="Background" Value="{DynamicResource SurfaceColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}" />
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="Padding" Value="20,10" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="Button.secondary-button:pointerover, Button.secondary:pointerover">
+        <Setter Property="Background" Value="{DynamicResource MutedSurfaceColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SecondaryColor}" />
+    </Style>
+
+    <Style Selector="Button.secondary-button:pressed, Button.secondary:pressed">
+        <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SecondaryPressedColor}" />
+    </Style>
+
+    <Style Selector="Button.danger-button">
+        <Setter Property="Background" Value="{DynamicResource ErrorColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource SurfaceColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}" />
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="Padding" Value="20,10" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="Button.danger-button:pointerover">
+        <Setter Property="Background" Value="{DynamicResource ErrorColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ErrorBorderColor}" />
+    </Style>
+
+    <Style Selector="Button.success-button">
+        <Setter Property="Background" Value="{DynamicResource SuccessColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource SurfaceColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SuccessColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}" />
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="Padding" Value="20,10" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="Button.success-button:pointerover">
+        <Setter Property="Background" Value="{DynamicResource SuccessColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SecondaryColor}" />
+    </Style>
+
+    <Style Selector="Button.icon-button">
+        <Setter Property="Background" Value="{DynamicResource SurfaceColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}" />
+        <Setter Property="MinWidth" Value="40" />
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="Button.icon-button:pointerover">
+        <Setter Property="Background" Value="{DynamicResource MutedSurfaceColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusBorderColor}" />
+    </Style>
+
+    <Style Selector="Button.icon-button:pressed">
+        <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SecondaryColor}" />
+    </Style>
+
+    <Style Selector="Button.table-action">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="6" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="MinWidth" Value="32" />
+        <Setter Property="MinHeight" Value="32" />
+    </Style>
+
+    <Style Selector="Button.table-action:pointerover">
+        <Setter Property="Background" Value="{DynamicResource MutedSurfaceColor}" />
+    </Style>
+
+    <Style Selector="Button.table-action:pressed">
+        <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
+    </Style>
+
+    <Style Selector="Button.sidebar-item">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource SurfaceColor}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="16,12" />
+        <Setter Property="MinHeight" Value="44" />
+        <Setter Property="Margin" Value="12,2" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="Button.sidebar-item:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SidebarHoverColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource SurfaceColor}" />
+    </Style>
+
+    <Style Selector="Button.sidebar-item:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SidebarPressedColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource SurfaceColor}" />
+    </Style>
+
+    <Style Selector="Button.sidebar-item.selected">
+        <Setter Property="Background" Value="{DynamicResource SidebarHoverColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryColor}" />
+    </Style>
+
+    <Style Selector="Button.sidebar-item.selected /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SidebarHoverColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryColor}" />
+    </Style>
+
+    <Style Selector="Button.sidebar-item.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SidebarPressedColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryColor}" />
+    </Style>
+</Styles>

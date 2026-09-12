@@ -1,0 +1,620 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Clientes"
+             xmlns:dto="using:SICAFIN.Application.Clientes.Dtos"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Views.Clientes.ClientesView"
+             x:DataType="vm:ClientesViewModel">
+
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Margin="0,0,0,24" RowSpacing="16">
+        <!-- 1. Encabezado institucional -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock Text="Gestión de Clientes"
+                           FontSize="22"
+                           FontWeight="Bold"
+                           Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Padrón general de clientes, aprobación de solicitudes y administración de fichas"
+                           FontSize="13"
+                           Foreground="{DynamicResource TextSecondaryColor}" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <Button Classes="primary-button"
+                        Command="{Binding AlternarFormularioRegistroCommand}"
+                        ToolTip.Tip="Registrar una nueva persona o cliente">
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <material:MaterialIcon Kind="AccountPlusOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
+                        <TextBlock Text="Nuevo Cliente" VerticalAlignment="Center" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Button>
+
+                <Button Classes="secondary-button"
+                        Command="{Binding BuscarCommand}"
+                        ToolTip.Tip="Actualizar padrón desde el servidor">
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <material:MaterialIcon Kind="Refresh" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                        <TextBlock Text="Actualizar" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- 2. Barra de Búsqueda y Filtro de Estado del Padrón -->
+        <Border Grid.Row="1" Classes="card" Padding="14,12">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                <!-- Buscador de texto -->
+                <TextBox Grid.Column="0"
+                         Text="{Binding Busqueda}"
+                         PlaceholderText="Buscar por número de cliente, documento (cédula/RUC) o apellidos..."
+                         MinHeight="40">
+                    <TextBox.KeyBindings>
+                        <KeyBinding Gesture="Enter" Command="{Binding BuscarCommand}" />
+                    </TextBox.KeyBindings>
+                </TextBox>
+
+                <!-- Filtro por Estado -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <TextBlock Text="Estado:" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" />
+                    <ComboBox ItemsSource="{Binding EstadosFiltro}"
+                              SelectedItem="{Binding EstadoFiltro}"
+                              MinHeight="40"
+                              MinWidth="140" />
+                </StackPanel>
+
+                <!-- Botón Filtrar -->
+                <Button Grid.Column="2"
+                        Classes="secondary-button"
+                        Command="{Binding BuscarCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <material:MaterialIcon Kind="FilterVariant" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                        <TextBlock Text="Filtrar" VerticalAlignment="Center" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- 3. Contenedor de Vistas Alternativas: Alta, Ficha o Edición -->
+        <StackPanel Grid.Row="2" Spacing="16">
+            <!-- 3.A Formulario: Alta de Cliente -->
+            <Border Classes="card"
+                    IsVisible="{Binding MostrarFormularioRegistro}">
+                <StackPanel Spacing="16">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="Registrar Nuevo Cliente"
+                                       FontSize="16"
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource PrimaryColor}" />
+                            <TextBlock Text="Complete los datos del cliente. El sistema validará matemáticamente el documento de identidad en el dominio."
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextSecondaryColor}" />
+                        </StackPanel>
+                        <Button Grid.Column="1"
+                                Classes="table-action"
+                                Command="{Binding AlternarFormularioRegistroCommand}"
+                                ToolTip.Tip="Cerrar formulario">
+                            <material:MaterialIcon Kind="Close" Width="18" Height="18" Foreground="{DynamicResource TextSecondaryColor}" />
+                        </Button>
+                    </Grid>
+
+                    <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="14" RowDefinitions="Auto,Auto" RowSpacing="12">
+                        <StackPanel Grid.Column="0" Grid.Row="0" Spacing="6">
+                            <TextBlock Text="Tipo de Documento *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <ComboBox ItemsSource="{Binding TiposDocumento}"
+                                      SelectedItem="{Binding TipoDocumento}"
+                                      HorizontalAlignment="Stretch" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Grid.Row="0" Spacing="6">
+                            <TextBlock Text="Número de Documento *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBox Text="{Binding NumeroDocumento}" PlaceholderText="Ej: Cédula 10 dígitos" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2" Grid.Row="0" Spacing="6">
+                            <TextBlock Text="Nombres *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBox Text="{Binding Nombres}" PlaceholderText="Ej: Carlos Eduardo" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="3" Grid.Row="0" Spacing="6">
+                            <TextBlock Text="Apellidos *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBox Text="{Binding Apellidos}" PlaceholderText="Ej: Mendoza Andrade" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="0" Grid.Row="1" Spacing="6">
+                            <TextBlock Text="Agencia / Sucursal *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <ComboBox ItemsSource="{Binding Sucursales}"
+                                      SelectedValue="{Binding SucursalId}"
+                                      SelectedValueBinding="{Binding Id}"
+                                      HorizontalAlignment="Stretch"
+                                      PlaceholderText="Seleccione Agencia">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="dto:SucursalDto">
+                                        <TextBlock Text="{Binding Nombre}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Grid.Row="1" Spacing="6">
+                            <TextBlock Text="Celular" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBox Text="{Binding Celular}" PlaceholderText="Ej: 0987654321" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2" Grid.Row="1" Spacing="6">
+                            <TextBlock Text="Ciudad / Cantón" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBox Text="{Binding Ciudad}" PlaceholderText="Ej: Cuenca" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="3" Grid.Row="1" Spacing="6">
+                            <TextBlock Text="Dirección / Calle" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBox Text="{Binding Calle}" PlaceholderText="Ej: Av. Solano 12-40" />
+                        </StackPanel>
+                    </Grid>
+
+                    <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,6,0,0">
+                        <Button Classes="secondary-button"
+                                Content="Cancelar"
+                                Command="{Binding AlternarFormularioRegistroCommand}" />
+                        <Button Classes="primary-button"
+                                Content="Guardar Cliente"
+                                Command="{Binding RegistrarCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- 3.B Ficha / Detalle Integral del Cliente con Búsqueda Accesible y Lupa -->
+            <Border Classes="card"
+                    IsVisible="{Binding MostrarFichaDetalle}">
+                <StackPanel Spacing="16">
+                    <!-- Barra de Título de Ficha y Cerrar -->
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="Ficha Integral del Cliente"
+                                       FontSize="16"
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource PrimaryColor}" />
+                            <TextBlock Text="Consulte la información detallada mediante el número de cliente o busque en la lupa modal."
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextSecondaryColor}" />
+                        </StackPanel>
+                        <Button Grid.Column="1"
+                                Classes="table-action"
+                                Command="{Binding CerrarDetalleCommand}"
+                                ToolTip.Tip="Cerrar ficha">
+                            <material:MaterialIcon Kind="Close" Width="18" Height="18" Foreground="{DynamicResource TextSecondaryColor}" />
+                        </Button>
+                    </Grid>
+
+                    <!-- Barra de Accesibilidad: Búsqueda Directa + Botón Lupa Modal -->
+                    <Border Background="{DynamicResource MutedSurfaceColor}"
+                            BorderBrush="{DynamicResource BorderSubtleColor}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="12,10">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="10" VerticalAlignment="Center">
+                            <TextBlock Grid.Column="0"
+                                       Text="Cliente:"
+                                       FontSize="13"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextSecondaryColor}"
+                                       VerticalAlignment="Center" />
+
+                            <TextBox Grid.Column="1"
+                                     Text="{Binding BusquedaFicha}"
+                                     PlaceholderText="Ingrese número de cliente (ej: CLI-00001), cédula o apellidos..."
+                                     MinHeight="38">
+                                <TextBox.KeyBindings>
+                                    <KeyBinding Gesture="Enter" Command="{Binding ConsultarFichaCommand}" />
+                                </TextBox.KeyBindings>
+                            </TextBox>
+
+                            <!-- Botón Lupa (Selector Modal) -->
+                            <Button Grid.Column="2"
+                                    Classes="secondary-button"
+                                    Command="{Binding AbrirSelectorClienteModalCommand}"
+                                    ToolTip.Tip="Abrir catálogo de clientes en ventana modal (Lupa)"
+                                    MinHeight="38"
+                                    Padding="12,6">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <material:MaterialIcon Kind="Magnify" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                                    <TextBlock Text="Buscar" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                </StackPanel>
+                            </Button>
+
+                            <!-- Botón Consultar -->
+                            <Button Grid.Column="3"
+                                    Classes="primary-button"
+                                    Command="{Binding ConsultarFichaCommand}"
+                                    ToolTip.Tip="Cargar datos del cliente ingresado"
+                                    MinHeight="38"
+                                    Padding="14,6">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <material:MaterialIcon Kind="FileSearchOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
+                                    <TextBlock Text="Consultar" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                </StackPanel>
+                            </Button>
+
+                            <!-- Botón Limpiar -->
+                            <Button Grid.Column="4"
+                                    Classes="secondary-button"
+                                    Command="{Binding LimpiarFichaCommand}"
+                                    ToolTip.Tip="Limpiar consulta de ficha"
+                                    MinHeight="38"
+                                    Padding="12,6">
+                                <TextBlock Text="Limpiar" VerticalAlignment="Center" />
+                            </Button>
+                        </Grid>
+                    </Border>
+
+                    <!-- Estado Vacío: Si aún no se ha seleccionado cliente -->
+                    <Border IsVisible="{Binding Detalle, Converter={x:Static ObjectConverters.IsNull}}"
+                            Background="{DynamicResource SurfaceColor}"
+                            BorderBrush="{DynamicResource BorderSubtleColor}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="32,24"
+                            Margin="0,4,0,0">
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+                            <material:MaterialIcon Kind="AccountSearchOutline" Width="44" Height="44" Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" />
+                            <TextBlock Text="Ningún cliente seleccionado" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" HorizontalAlignment="Center" />
+                            <TextBlock Text="Escriba el número de cliente arriba y presione Enter o haga clic en 'Buscar' (🔍) para abrir la ventana modal."
+                                       FontSize="13" Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" TextAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Datos de la Ficha (visible cuando Detalle no es nulo) -->
+                    <StackPanel IsVisible="{Binding Detalle, Converter={x:Static ObjectConverters.IsNotNull}}" Spacing="16">
+                        <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="16" RowDefinitions="Auto,Auto" RowSpacing="12"
+                              DataContext="{Binding Detalle}">
+                            <StackPanel Grid.Column="0" Grid.Row="0" Spacing="4">
+                                <TextBlock Text="Nº DE CLIENTE" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="{Binding NumeroCliente}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Grid.Row="0" Spacing="4">
+                                <TextBlock Text="DOCUMENTO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="{Binding NumeroDocumento}" FontSize="14" FontWeight="SemiBold" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2" Grid.Row="0" Spacing="4">
+                                <TextBlock Text="NOMBRE COMPLETO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="{Binding NombreCompleto}" FontSize="14" FontWeight="SemiBold" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="3" Grid.Row="0" Spacing="4">
+                                <TextBlock Text="ESTADO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <Border Classes="badge badge-active" HorizontalAlignment="Left" IsVisible="{Binding Estado, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                    <TextBlock Text="{Binding Estado}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                </Border>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="0" Grid.Row="1" Spacing="4">
+                                <TextBlock Text="CONTACTO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="{Binding Celular, FallbackValue='-'}" FontSize="13" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Grid.Row="1" Spacing="4">
+                                <TextBlock Text="CIUDAD" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="{Binding Ciudad, FallbackValue='-'}" FontSize="13" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2" Grid.Row="1" Spacing="4">
+                                <TextBlock Text="FECHA DE INGRESO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="{Binding FechaIngreso, StringFormat={}{0:dd/MM/yyyy}}" FontSize="13" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="3" Grid.Row="1" Spacing="4">
+                                <TextBlock Text="MOTIVO OBSERVACIÓN" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="{Binding MotivoRechazo, FallbackValue='Sin observaciones'}" FontSize="13" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Acciones de Ficha: Aprobar (solo si Pendiente) / Rechazar / Editar -->
+                        <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                <TextBox Text="{Binding Motivo}" PlaceholderText="Motivo de rechazo o suspensión..." Width="260" MinHeight="38" />
+                                <Button Classes="danger-button"
+                                        Command="{Binding RechazarCommand}"
+                                        Content="Rechazar Solicitud" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+                                <Button Classes="secondary-button"
+                                        Command="{Binding AbrirEdicionCommand}"
+                                        CommandParameter="{Binding Detalle}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <material:MaterialIcon Kind="AccountEditOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
+                                        <TextBlock Text="Editar Datos" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                    </StackPanel>
+                                </Button>
+
+                                <Button Classes="primary-button"
+                                        Command="{Binding AprobarCommand}"
+                                        IsVisible="{Binding PuedeAprobarDetalle}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <material:MaterialIcon Kind="CheckBold" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
+                                        <TextBlock Text="Aprobar Cliente" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- 3.C Formulario: Actualizar Datos del Cliente -->
+            <Border Classes="card"
+                    IsVisible="{Binding MostrarFormularioEdicion}">
+                <StackPanel Spacing="16">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="Actualizar Datos del Cliente"
+                                       FontSize="16"
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource PrimaryColor}" />
+                            <TextBlock Text="Modifique la información de contacto y personal del cliente en el sistema."
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextSecondaryColor}" />
+                        </StackPanel>
+                        <Button Grid.Column="1"
+                                Classes="table-action"
+                                Command="{Binding CerrarEdicionCommand}"
+                                ToolTip.Tip="Cerrar edición">
+                            <material:MaterialIcon Kind="Close" Width="18" Height="18" Foreground="{DynamicResource TextSecondaryColor}" />
+                        </Button>
+                    </Grid>
+
+                    <!-- Barra de Selección de Cliente a Editar (si aún no hay uno cargado) -->
+                    <Border Background="{DynamicResource MutedSurfaceColor}"
+                            BorderBrush="{DynamicResource BorderSubtleColor}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="12,10">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10" VerticalAlignment="Center">
+                            <TextBlock Grid.Column="0"
+                                       Text="Cliente a modificar:"
+                                       FontSize="13"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextSecondaryColor}"
+                                       VerticalAlignment="Center" />
+
+                            <TextBox Grid.Column="1"
+                                     Text="{Binding BusquedaEdicion}"
+                                     PlaceholderText="Ingrese número de cliente o cédula para editar..."
+                                     MinHeight="38">
+                                <TextBox.KeyBindings>
+                                    <KeyBinding Gesture="Enter" Command="{Binding BuscarClienteEdicionCommand}" />
+                                </TextBox.KeyBindings>
+                            </TextBox>
+
+                            <Button Grid.Column="2"
+                                    Classes="secondary-button"
+                                    Command="{Binding AbrirSelectorClienteEdicionModalCommand}"
+                                    ToolTip.Tip="Buscar cliente con ventana modal (Lupa)"
+                                    MinHeight="38"
+                                    Padding="12,6">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <material:MaterialIcon Kind="Magnify" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                                    <TextBlock Text="Buscar" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Grid.Column="3"
+                                    Classes="primary-button"
+                                    Command="{Binding BuscarClienteEdicionCommand}"
+                                    MinHeight="38"
+                                    Padding="14,6">
+                                <TextBlock Text="Cargar" VerticalAlignment="Center" FontWeight="SemiBold" />
+                            </Button>
+                        </Grid>
+                    </Border>
+
+                    <!-- Formulario de Campos Editables (visible cuando EditarClienteId != null) -->
+                    <StackPanel IsVisible="{Binding EditarClienteId, Converter={x:Static ObjectConverters.IsNotNull}}" Spacing="14">
+                        <!-- Identificación fija -->
+                        <Border Background="{DynamicResource SurfaceColor}"
+                                BorderBrush="{DynamicResource BorderSubtleColor}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="12,8">
+                            <Grid ColumnDefinitions="Auto,*,Auto,*">
+                                <TextBlock Grid.Column="0" Text="Nº Cliente: " FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding EditarNumeroCliente}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" FontSize="14" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="2" Text="Documento: " FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" Margin="16,0,0,0" />
+                                <TextBlock Grid.Column="3" Text="{Binding EditarDocumento}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+
+                        <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="14" RowDefinitions="Auto,Auto,Auto" RowSpacing="12">
+                            <!-- Fila 1 -->
+                            <StackPanel Grid.Column="0" Grid.Row="0" Spacing="6">
+                                <TextBlock Text="Nombres *" FontSize="12" FontWeight="SemiBold" />
+                                <TextBox Text="{Binding EditarNombres}" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Grid.Row="0" Spacing="6">
+                                <TextBlock Text="Apellidos *" FontSize="12" FontWeight="SemiBold" />
+                                <TextBox Text="{Binding EditarApellidos}" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2" Grid.Row="0" Spacing="6">
+                                <TextBlock Text="Género" FontSize="12" FontWeight="SemiBold" />
+                                <ComboBox ItemsSource="{Binding GenerosDisponibles}"
+                                          SelectedItem="{Binding EditarGenero}"
+                                          HorizontalAlignment="Stretch" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="3" Grid.Row="0" Spacing="6">
+                                <TextBlock Text="Celular" FontSize="12" FontWeight="SemiBold" />
+                                <TextBox Text="{Binding EditarCelular}" PlaceholderText="Ej: 0987654321" />
+                            </StackPanel>
+
+                            <!-- Fila 2 -->
+                            <StackPanel Grid.Column="0" Grid.Row="1" Spacing="6">
+                                <TextBlock Text="Teléfono Fijo" FontSize="12" FontWeight="SemiBold" />
+                                <TextBox Text="{Binding EditarTelefono}" PlaceholderText="Ej: 072834567" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Grid.Row="1" Spacing="6">
+                                <TextBlock Text="Correo Electrónico" FontSize="12" FontWeight="SemiBold" />
+                                <TextBox Text="{Binding EditarEmail}" PlaceholderText="ejemplo@correo.com" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2" Grid.Row="1" Spacing="6">
+                                <TextBlock Text="Ciudad / Cantón" FontSize="12" FontWeight="SemiBold" />
+                                <TextBox Text="{Binding EditarCiudad}" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="3" Grid.Row="1" Spacing="6">
+                                <TextBlock Text="Provincia" FontSize="12" FontWeight="SemiBold" />
+                                <TextBox Text="{Binding EditarProvincia}" />
+                            </StackPanel>
+
+                            <!-- Fila 3 -->
+                            <StackPanel Grid.Column="0" Grid.Row="2" Grid.ColumnSpan="2" Spacing="6">
+                                <TextBlock Text="Dirección / Calle Principal" FontSize="12" FontWeight="SemiBold" />
+                                <TextBox Text="{Binding EditarCalle}" PlaceholderText="Calle y número..." />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2" Grid.Row="2" Grid.ColumnSpan="2" Spacing="6">
+                                <TextBlock Text="Observaciones del Expediente" FontSize="12" FontWeight="SemiBold" />
+                                <TextBox Text="{Binding EditarObservaciones}" PlaceholderText="Notas adicionales..." />
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,8,0,0">
+                            <Button Classes="secondary-button"
+                                    Content="Cancelar"
+                                    Command="{Binding CerrarEdicionCommand}" />
+                            <Button Classes="primary-button"
+                                    Command="{Binding GuardarEdicionCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <material:MaterialIcon Kind="ContentSaveOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
+                                    <TextBlock Text="Guardar Cambios" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <!-- 4. Tabla Corporativa de Clientes -->
+        <Border Grid.Row="3" Classes="card" Padding="0" ClipToBounds="True">
+            <DataGrid ItemsSource="{Binding Clientes}"
+                      SelectedItem="{Binding Seleccionado}"
+                      AutoGenerateColumns="False"
+                      CanUserResizeColumns="True"
+                      CanUserSortColumns="True"
+                      IsReadOnly="True"
+                      MinHeight="320"
+                      MaxHeight="520">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Nº Cliente"
+                                        Binding="{Binding NumeroCliente}"
+                                        Width="130" />
+
+                    <DataGridTextColumn Header="Identificación"
+                                        Binding="{Binding NumeroDocumento}"
+                                        Width="140" />
+
+                    <DataGridTextColumn Header="Nombres y Apellidos"
+                                        Binding="{Binding NombreCompleto}"
+                                        Width="*" />
+
+                    <DataGridTextColumn Header="Celular"
+                                        Binding="{Binding Celular}"
+                                        Width="130" />
+
+                    <DataGridTextColumn Header="Ciudad"
+                                        Binding="{Binding Ciudad}"
+                                        Width="130" />
+
+                    <DataGridTemplateColumn Header="Estado" Width="140">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate x:DataType="dto:ClienteDto">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0">
+                                    <Border Classes="badge badge-active" IsVisible="{Binding Estado, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                        <TextBlock Text="{Binding Estado}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                    </Border>
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Border>
+
+        <!-- 5. Barra Inferior: Acciones Rápidas y Paginación -->
+        <Grid Grid.Row="4" ColumnDefinitions="Auto,*,Auto">
+            <!-- Acciones por fila seleccionada -->
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10"
+                        IsEnabled="{Binding Seleccionado, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <Button Classes="secondary-button"
+                        Command="{Binding VerDetalleCommand}"
+                        ToolTip.Tip="Consultar la ficha completa del cliente seleccionado">
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <material:MaterialIcon Kind="FileDocumentOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
+                        <TextBlock Text="Ver Ficha" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
+                <Button Classes="secondary-button"
+                        Command="{Binding AbrirEdicionCommand}"
+                        CommandParameter="{Binding Seleccionado}"
+                        ToolTip.Tip="Modificar los datos del cliente seleccionado">
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <material:MaterialIcon Kind="AccountEditOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
+                        <TextBlock Text="Editar" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
+                <!-- Botón Aprobar (Visible exclusivamente si el cliente está Pendiente de Aprobación) -->
+                <Button Classes="secondary-button"
+                        Command="{Binding AprobarCommand}"
+                        IsVisible="{Binding PuedeAprobarSeleccionado}"
+                        ToolTip.Tip="Aprobar el cliente seleccionado">
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <material:MaterialIcon Kind="Check" Width="16" Height="16" Foreground="{DynamicResource SuccessColor}" />
+                        <TextBlock Text="Aprobar" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+
+            <!-- Paginación -->
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                <Button Classes="secondary-button"
+                        Command="{Binding AnteriorPaginaCommand}"
+                        Padding="10,6"
+                        ToolTip.Tip="Página anterior">
+                    <material:MaterialIcon Kind="ChevronLeft" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                </Button>
+
+                <TextBlock Text="{Binding PaginaActual, StringFormat='Página {0}'}"
+                           VerticalAlignment="Center"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextPrimaryColor}" />
+
+                <TextBlock Text="{Binding TotalPaginas, StringFormat='de {0}'}"
+                           VerticalAlignment="Center"
+                           FontSize="13"
+                           Foreground="{DynamicResource TextSecondaryColor}" />
+
+                <TextBlock Text="{Binding TotalRegistros, StringFormat='({0} clientes)'}"
+                           VerticalAlignment="Center"
+                           FontSize="12"
+                           Foreground="{DynamicResource TextSecondaryColor}"
+                           Margin="4,0,0,0" />
+
+                <Button Classes="secondary-button"
+                        Command="{Binding SiguientePaginaCommand}"
+                        Padding="10,6"
+                        ToolTip.Tip="Página siguiente">
+                    <material:MaterialIcon Kind="ChevronRight" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                </Button>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

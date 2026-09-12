@@ -1,0 +1,56 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Style Selector="Border.dialog-surface">
+        <Setter Property="Background" Value="{DynamicResource SurfaceColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource LargeCornerRadius}" />
+        <Setter Property="Padding" Value="{DynamicResource Space24}" />
+    </Style>
+
+    <Style Selector="TextBlock.dialog-title">
+        <Setter Property="FontSize" Value="20" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
+    </Style>
+
+    <Style Selector="TextBlock.dialog-message">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
+    </Style>
+
+    <Style Selector="Border.form-error-alert">
+        <Setter Property="Background" Value="{DynamicResource ErrorAlertSurfaceColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ErrorBorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}" />
+        <Setter Property="Padding" Value="12" />
+    </Style>
+
+    <Style Selector="Border.form-success-alert">
+        <Setter Property="Background" Value="{DynamicResource SuccessSurfaceColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SuccessColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}" />
+        <Setter Property="Padding" Value="12" />
+    </Style>
+
+    <Style Selector="TextBlock.form-error-alert-text">
+        <Setter Property="Foreground" Value="{DynamicResource ErrorTextColor}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style Selector="TextBlock.form-success-alert-text">
+        <Setter Property="Foreground" Value="{DynamicResource SuccessDarkColor}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style Selector="StackPanel.form-actions">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Spacing" Value="12" />
+    </Style>
+
+    <Style Selector="StackPanel.form-actions.form-actions-right">
+        <Setter Property="HorizontalAlignment" Value="Right" />
+    </Style>
+</Styles>

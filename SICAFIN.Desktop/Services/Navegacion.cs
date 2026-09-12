@@ -1,4 +1,6 @@
 using SICAFIN.Desktop.ViewModels;
+using SICAFIN.Desktop.ViewModels.Clientes;
+using SICAFIN.Desktop.ViewModels.Seguridad;
 
 namespace SICAFIN.Desktop.Services;
 
@@ -19,7 +21,7 @@ public sealed class Navegacion
     {
         LoginViewModel => "Ingreso a ventanilla",
         DashboardViewModel => "Tablero de caja",
-        ClientesViewModel => "Socios",
+        ClientesViewModel => "Clientes",
         CreditosViewModel => "Colocaciones",
         AhorrosViewModel => "Captaciones",
         AportesViewModel => "Aportes y excedentes",
