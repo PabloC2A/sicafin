@@ -826,108 +826,384 @@ validador.Validate(comando, options => options.IncludeRuleSets("EdicionBasica"))
 ```
 
 #### Reglas Dependientes (`DependentRules`)
-Garantiza que un grupo de reglas subordinadas solo se evalúe si la regla principal fue 100% exitosa:
+Por diseño, todas las reglas en FluentValidation se ejecutan de manera desacoplada para permitir la evaluación asíncrona eficiente. Sin embargo, cuando se necesita garantizar de manera estricta que una regla subordinada solo se ejecute si la regla anterior pasó satisfactoriamente, se encadena el método `DependentRules`:
 
 ```csharp
 RuleFor(x => x.NumeroDocumento)
-    .NotEmpty()
+    .NotEmpty().WithMessage("El número de documento es obligatorio.")
     .DependentRules(() =>
     {
-        RuleFor(x => x.NumeroDocumento).CedulaEcuatoriana();
+        RuleFor(x => x.NumeroDocumento)
+            .Must(ValidadorCedula.EsValida)
+            .WithMessage("La cédula no es válida según módulo 10.");
     });
 ```
 
+> [!TIP]
+> **Directriz de Legibilidad en SICAFIN**: Aunque `DependentRules` es nativo, el autor de FluentValidation y el estándar de diseño de SICAFIN recomiendan preferir la combinación de `RuleLevelCascadeMode = CascadeMode.Stop;` junto con bloques declarativos `.When(...)`. Esto evita la sobre-anidación de lambdas y produce código lineal y más fácil de mantener.
+
 #### Niveles de Severidad, Códigos de Error y Estado Personalizado
 - **`WithSeverity`**: Asigna severidad `Severity.Error` (defecto), `Severity.Warning` o `Severity.Info`.
-- **`WithErrorCode`**: Asocia un código de error unívoco (ej. `ERR_VAL_001`).
-- **`WithCustomState`**: Adjunta metadatos tipados a `ValidationFailure.CustomState`.
+- **`WithErrorCode`**: Asocia un código de error unívoco de catálogo (ej. `ERR_VAL_001` o `VAL_DOC_INVALIDO`).
+- **`WithCustomState`**: Adjunta metadatos tipados a `ValidationFailure.CustomState` para consumo por la UI o el pipeline.
 
 ```csharp
 RuleFor(x => x.ScoreBuro)
     .GreaterThanOrEqualTo(700)
     .WithSeverity(Severity.Warning)
     .WithErrorCode("RIESGO_MODERADO")
-    .WithCustomState(x => new { NivelAlerta = "RequiereAprobacionGerente" });
+    .WithCustomState(x => new { NivelAlerta = "RequiereAprobacionGerencial", LimiteMaximo = 5000m });
 ```
 
 ---
 
-### 7.10 Estrategia de Pruebas Unitarias (Testing & Mocks)
+### 7.10 Validación Polimórfica y Jerarquías de Herencia (`SetInheritanceValidator`)
 
-FluentValidation incluye el paquete `FluentValidation.TestHelper` para realizar pruebas fluidas y estrictas:
+Cuando un comando o modelo de entrada expone una propiedad de tipo abstracto o interfaz (por ejemplo, tipos de garantía, medios de pago o transacciones de cartera), FluentValidation permite definir validadores hijos específicos por cada subtipo concreto en tiempo de ejecución mediante `SetInheritanceValidator`:
 
 ```csharp
-using FluentValidation.TestHelper;
-using SICAFIN.Application.Caja.Comandos;
-using SICAFIN.Application.Caja.Validadores;
-using Xunit;
-
-namespace SICAFIN.Tests.Application;
-
-public sealed class CrearCajaValidatorTests
+public interface IGarantiaDto
 {
-    private readonly CrearCajaValidator _validator = new();
+    decimal ValorComercial { get; }
+}
 
-    [Fact]
-    public void Validar_ComandoValido_NoTieneErrores()
+public sealed record GarantiaHipotecariaDto(
+    decimal ValorComercial,
+    string NumeroFinca,
+    string Notaria) : IGarantiaDto;
+
+public sealed record GarantiaPrendariaDto(
+    decimal ValorComercial,
+    string NumeroChasis,
+    int AnioFabricacion) : IGarantiaDto;
+
+public sealed record RegistrarGarantiasCredito(
+    Guid CreditoId,
+    IGarantiaDto GarantiaPrincipal,
+    List<IGarantiaDto> GarantiasAdicionales,
+    string UsuarioId);
+```
+
+#### Validadores Específicos por Subclase
+```csharp
+internal sealed class GarantiaHipotecariaValidator : AbstractValidator<GarantiaHipotecariaDto>
+{
+    public GarantiaHipotecariaValidator()
     {
-        var comando = new CrearCaja("Caja 1", Guid.NewGuid(), "usuario_qa");
-
-        var result = _validator.TestValidate(comando);
-
-        result.ShouldNotHaveAnyValidationErrors();
+        RuleLevelCascadeMode = CascadeMode.Stop;
+        RuleFor(x => x.ValorComercial).GreaterThan(0);
+        RuleFor(x => x.NumeroFinca).NotEmpty().MaximumLength(50);
+        RuleFor(x => x.Notaria).NotEmpty().MaximumLength(100);
     }
+}
 
-    [Fact]
-    public void Validar_NombreVacio_TieneErrorEspecifico()
+internal sealed class GarantiaPrendariaValidator : AbstractValidator<GarantiaPrendariaDto>
+{
+    public GarantiaPrendariaValidator()
     {
-        var comando = new CrearCaja("", Guid.NewGuid(), "usuario_qa");
-
-        var result = _validator.TestValidate(comando);
-
-        result.ShouldHaveValidationErrorFor(x => x.Nombre)
-              .WithErrorMessage("El nombre de la caja es obligatorio.");
-    }
-
-    [Fact]
-    public void Validar_MultiplesFallos_VerificaTodasLasPropiedades()
-    {
-        var comando = new CrearCaja("", Guid.Empty, "");
-
-        var result = _validator.TestValidate(comando);
-
-        result.ShouldHaveValidationErrorFor(x => x.Nombre);
-        result.ShouldHaveValidationErrorFor(x => x.SucursalId);
-        result.ShouldHaveValidationErrorFor(x => x.UsuarioId);
+        RuleLevelCascadeMode = CascadeMode.Stop;
+        RuleFor(x => x.ValorComercial).GreaterThan(0);
+        RuleFor(x => x.NumeroChasis).NotEmpty().Length(17);
+        RuleFor(x => x.AnioFabricacion).InclusiveBetween(1900, DateTime.UtcNow.Year + 1);
     }
 }
 ```
 
-#### Aserciones en el Pipeline Completo con NSubstitute
-Para verificar la interacción entre el validador, el pipeline behavior y la auditoría en `SICAFIN.Tests/Application/PipelineBehaviorsTests.cs`:
+#### Configuración en el Validador Raíz
+Se utiliza `SetInheritanceValidator` tanto para propiedades individuales (`RuleFor`) como para colecciones polimórficas (`RuleForEach`):
 
 ```csharp
-// Un comando que no supera el validador es rechazado por el ValidationBehavior
-// y registrado de inmediato por el AuditLoggingBehavior sin tocar los repositorios:
-var resultado = await mediator.Send(comandoInvalido);
+internal sealed class RegistrarGarantiasCreditoValidator : AbstractValidator<RegistrarGarantiasCredito>
+{
+    public RegistrarGarantiasCreditoValidator()
+    {
+        RuleLevelCascadeMode = CascadeMode.Stop;
 
-Assert.False(resultado.EsExitoso);
-Assert.Contains("La cédula ecuatoriana no es válida", resultado.Errores[0].Mensaje);
-await repositorioCliente.DidNotReceive().AgregarAsync(Arg.Any<Cliente>(), Arg.Any<CancellationToken>());
-await auditoria.Received(1).AgregarAsync(Arg.Is<AuditoriaComando>(a => !a.Exitoso), Arg.Any<CancellationToken>());
+        RuleFor(x => x.CreditoId).NotEmpty();
+        RuleFor(x => x.UsuarioId).NotEmpty();
+
+        // 1. Validación polimórfica sobre propiedad individual
+        RuleFor(x => x.GarantiaPrincipal)
+            .NotNull().WithMessage("La garantía principal es obligatoria.")
+            .SetInheritanceValidator(v =>
+            {
+                v.Add<GarantiaHipotecariaDto>(new GarantiaHipotecariaValidator());
+                v.Add<GarantiaPrendariaDto>(new GarantiaPrendariaValidator());
+            });
+
+        // 2. Validación polimórfica sobre colecciones (RuleForEach)
+        RuleForEach(x => x.GarantiasAdicionales)
+            .SetInheritanceValidator(v =>
+            {
+                // Admite también sobrecargas con factories diferidas (lazy construction)
+                v.Add<GarantiaHipotecariaDto>(_ => new GarantiaHipotecariaValidator());
+                v.Add<GarantiaPrendariaDto>(_ => new GarantiaPrendariaValidator());
+            });
+    }
+}
+```
+
+> [!WARNING]
+> **Limitación Crítica**: Cada subclase concreta que deba ser validada debe registrarse **explícitamente** con `v.Add<TSubClase>()`. Registrar una interfaz base o clase intermedia (ej. `v.Add<IGarantiaDto>(new BaseValidator())`) **no** evaluará instancias de `GarantiaHipotecariaDto` ni `GarantiaPrendariaDto`.
+
+---
+
+### 7.11 Localización e Internacionalización de Mensajes (Localization)
+
+FluentValidation incorpora soporte nativo para traducir automáticamente los mensajes de validación al idioma del hilo de ejecución actual (`CultureInfo.CurrentUICulture`).
+
+#### 1. Sobrescritura Localizada por Regla con Archivos de Recursos (`.resx`)
+Si se utilizan recursos `.resx` con envolturas fuertemente tipadas en el proyecto:
+
+```csharp
+RuleFor(x => x.NumeroDocumento)
+    .NotEmpty()
+    .WithMessage(x => MensajesValidacion.DocumentoRequerido);
+```
+
+#### 2. Integración con `IStringLocalizer` de .NET
+Para inyectar el localizador estándar de ASP.NET Core / .NET:
+
+```csharp
+internal sealed class ClienteComandoValidator : AbstractValidator<RegistrarCliente>
+{
+    public ClienteComandoValidator(IStringLocalizer<RegistrarCliente> localizer)
+    {
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
+        RuleFor(x => x.Nombres)
+            .NotEmpty()
+            .WithMessage(x => localizer["NombresRequeridos"]);
+    }
+}
+```
+
+#### 3. Reemplazo Global de Mensajes por Defecto (`ILanguageManager`)
+Si se desea sustituir el catálogo de mensajes predeterminados de FluentValidation (por ejemplo, el mensaje de `NotNullValidator` o `NotEmptyValidator`), se hereda de `LanguageManager` o se implementa `ILanguageManager`:
+
+```csharp
+public sealed class SicafinLanguageManager : FluentValidation.Resources.LanguageManager
+{
+    public SicafinLanguageManager()
+    {
+        // Sobrescritura para español (cultura raíz y regional)
+        AddTranslation("es", "NotNullValidator", "El campo '{PropertyName}' es obligatorio.");
+        AddTranslation("es", "NotEmptyValidator", "El campo '{PropertyName}' no puede estar vacío.");
+        AddTranslation("es-EC", "NotNullValidator", "El campo '{PropertyName}' es obligatorio.");
+        AddTranslation("es-EC", "NotEmptyValidator", "El campo '{PropertyName}' no puede estar vacío.");
+
+        // Sobrescritura para inglés si aplica
+        AddTranslation("en", "NotNullValidator", "'{PropertyName}' is required.");
+        AddTranslation("en-US", "NotNullValidator", "'{PropertyName}' is required.");
+    }
+}
+```
+
+El gestor se registra una única vez durante el inicio de la aplicación en `DependencyInjection.cs` o `Program.cs`:
+
+```csharp
+ValidatorOptions.Global.LanguageManager = new SicafinLanguageManager();
+```
+
+#### 4. Fijar Cultura Global o Deshabilitar Localización
+- **Fijar idioma forzado a nivel de aplicación**:
+  ```csharp
+  ValidatorOptions.Global.LanguageManager.Culture = new CultureInfo("es-EC");
+  ```
+- **Deshabilitar la localización automática** (fuerza siempre el inglés base, ignorando `CurrentUICulture`):
+  ```csharp
+  ValidatorOptions.Global.LanguageManager.Enabled = false;
+  ```
+
+---
+
+### 7.12 Ciclo de Vida y Características Avanzadas del Motor
+
+#### Intercepción Previa al Motor con `PreValidate`
+Si se requiere ejecutar lógica especial antes de que FluentValidation aplique cualquier regla e inclusive antes de la comprobación estándar de nulidad del modelo, se sobrescribe el método `PreValidate`:
+
+```csharp
+internal sealed class ComandoTransaccionalValidator<T> : AbstractValidator<T> where T : class
+{
+    protected override bool PreValidate(ValidationContext<T> context, ValidationResult result)
+    {
+        if (context.InstanceToValidate is null)
+        {
+            result.Errors.Add(new ValidationFailure("", "El comando recibido no puede ser nulo."));
+            return false; // Aborta la ejecución de todas las reglas subsiguientes
+        }
+        return true; // Continúa con la validación normal
+    }
+}
+```
+
+#### Contexto de Datos de Nivel Superior (`RootContextData`)
+Dado que los validadores son **sin estado (stateless)**, si un validador personalizado o un delegado `Custom` requiere acceso a metadatos externos no presentes en el DTO (como fecha operativa del sistema, identificador de tenant o flags de auditoría), se utiliza el diccionario `RootContextData` de `ValidationContext`:
+
+```csharp
+// 1. En el emisor o pipeline behavior:
+var context = new ValidationContext<RegistrarAsientoManual>(comando);
+context.RootContextData["FechaOperativa"] = fechaOperativaHoy;
+
+// 2. Dentro del validador declarativo:
+RuleFor(x => x.Fecha)
+    .Custom((fecha, ctx) =>
+    {
+        if (ctx.RootContextData.TryGetValue("FechaOperativa", out var fechaObj) &&
+            fechaObj is DateOnly fechaHoy &&
+            fecha > fechaHoy)
+        {
+            ctx.AddFailure("Fecha", "La fecha del asiento no puede ser posterior a la fecha operativa actual.");
+        }
+    });
+```
+
+#### Personalización de Excepciones (`RaiseValidationException`)
+Cuando se invoca `ValidateAndThrow`, el motor lanza `ValidationException`. Es posible personalizar este comportamiento sobrescribiendo `RaiseValidationException`:
+
+```csharp
+protected override void RaiseValidationException(ValidationContext<T> context, ValidationResult result)
+{
+    var errores = result.Errors.Select(e => e.ErrorMessage);
+    throw new DomainException($"Falló la validación de entrada: {string.Join(", ", errores)}");
+}
 ```
 
 ---
 
-### 7.11 Integración con ASP.NET Core y Blazor
+### 7.13 Estrategia Integral de Pruebas Unitarias (`FluentValidation.TestHelper`)
 
-- **En APIs Web / ASP.NET Core**: FluentValidation se integra deshabilitando la validación automática obsoleta de MVC (`AutomaticValidationEnabled = false`) y dejando que los endpoints lean directamente los resultados de MediatR o ejecuten `validador.ValidateAsync(dto)` explícitamente.
-- **En Blazor**: El paquete `FluentValidation.Blazor` proporciona el componente `<FluentValidationValidator />` dentro de formularios `<EditForm>` para iluminar los campos de entrada de la UI en tiempo real.
-- **En SICAFIN (Avalonia UI / Desktop)**: La validación declarativa se ejecuta al despachar el comando mediante `IMediator.Send(comando)`. Si el comando no es válido, el ViewModel recibe `Resultado<T>.Fallido` y proyecta los errores directamente en las notificaciones y badges de la interfaz.
+#### Filosofía de Caja Negra (Black-Box Testing)
+Los validadores deben probarse como componentes de "caja negra": se provee un comando con datos específicos y se asevera que los errores o la aprobación sean los esperados, **sin hacer suposiciones sobre el orden interno o la estructura de las reglas**.
+
+#### Métodos `TestValidate` y `TestValidateAsync`
+FluentValidation incluye métodos especializados de prueba en el namespace `FluentValidation.TestHelper`:
+
+```csharp
+using FluentValidation.TestHelper;
+using Xunit;
+
+public sealed class AprobarClienteValidatorTests
+{
+    private readonly AprobarClienteValidator _validator = new();
+
+    [Fact]
+    public void Validar_ComandoCompleto_NoGeneraErrores()
+    {
+        var comando = new AprobarCliente(Guid.NewGuid(), "admin");
+        var resultado = _validator.TestValidate(comando);
+
+        resultado.ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Fact]
+    public void Validar_SinUsuario_FallaConErrorEspecifico()
+    {
+        var comando = new AprobarCliente(Guid.NewGuid(), "");
+        var resultado = _validator.TestValidate(comando);
+
+        // Aserciones encadenadas granulares:
+        resultado.ShouldHaveValidationErrorFor(x => x.UsuarioId)
+            .WithErrorMessage("El usuario que aprueba es obligatorio.")
+            .WithSeverity(Severity.Error);
+    }
+}
+```
+
+#### Aserciones Estrictas con `.Only()` y Métodos Inversos
+Para garantizar que **únicamente** falló la propiedad deseada y que no se colaron errores no intencionados:
+
+```csharp
+var resultado = _validator.TestValidate(comando);
+
+// Garantiza que SOLO falló la propiedad Nombre y ninguna otra:
+resultado.ShouldHaveValidationErrorFor(x => x.Nombre).Only();
+
+// Garantiza que falló con ese mensaje exacto y fue el único fallo en todo el resultado:
+resultado.ShouldHaveValidationErrorFor(x => x.Nombre)
+    .WithErrorMessage("El nombre de la caja es obligatorio.")
+    .Only();
+```
+
+Métodos inversos disponibles para verificaciones negativas:
+- `WithoutMessage("...")`
+- `WithoutErrorCode("...")`
+- `WithoutSeverity(Severity.Info)`
+- `WithoutCustomState()`
+
+#### Rutas en Cadenas para Propiedades Profundas o Colecciones
+Cuando no es posible expresar la propiedad mediante una lambda tipada (ej. indexación de colecciones):
+
+```csharp
+resultado.ShouldHaveValidationErrorFor("Partidas[0].Debe");
+resultado.ShouldNotHaveValidationErrorFor("Direcciones[1].Calle");
+```
+
+#### Directriz Estricta sobre Mocks: Evitar Mocking de Validadores
+> [!CAUTION]
+> **Prohibido Mockear `IValidator<T>` con Librerías Dinámicas**:
+> Mockear `IValidator<T>` con bibliotecas como `NSubstitute` o `Moq` acopla las pruebas a detalles de implementación internos de FluentValidation (estructuras internas de `ValidationResult`, selectores de reglas y extensiones), haciendo los tests extremadamente frágiles ante actualizaciones de versiones mayores.
+> 
+> **Enfoque Recomendado**:
+> 1. En pruebas de handlers o casos de uso, provea la **instancia real** del validador con datos inválidos para disparar el fallo.
+> 2. Si en un escenario excepcional de integración de pipeline se requiere simular un fallo forzado, use **`InlineValidator<T>`** nativo de FluentValidation:
+>    ```csharp
+>    var stubValidator = new InlineValidator<RegistrarCliente>();
+>    stubValidator.RuleFor(x => x.NumeroDocumento).Must(_ => false).WithMessage("Error de prueba");
+>    // stubValidator implementa IValidator<RegistrarCliente> de forma nativa y segura
+>    ```
 
 ---
 
-### 7.12 Guía de Compatibilidad y Migración a FluentValidation 12.0
+### 7.14 Integración Moderna: MediatR Pipeline, Minimal APIs y Desktop
+
+#### Exclusión de Tecnologías y Enfoques Obsoletos
+> [!IMPORTANT]
+> **Tecnologías NO Utilizadas en SICAFIN**:
+> - **Prohibido el paquete `FluentValidation.AspNetCore`**: Dicho paquete acoplaba la validación al pipeline sincrónico de `ModelState` de MVC clásico, no soportaba validación asíncrona, generaba comportamiento "mágico" difícil de depurar y se encuentra formalmente deprecado para arquitecturas modernas.
+> - **Prohibida la validación sincrónica en controladores**: En arquitecturas limpias y CQRS, los handlers de aplicación no dependen del contexto HTTP ni de `ModelStateDictionary`.
+
+#### 1. Enfoque Primario en SICAFIN: Pipeline Behavior de MediatR
+Todo comando que muta el sistema es interceptado automáticamente por `ValidationBehavior<TRequest, TResponse>`:
+1. Resuelve los validadores registrados con `includeInternalTypes: true`.
+2. Ejecuta `v.ValidateAsync(context, ct)` concurrentemente.
+3. Si hay errores, detiene el pipeline inmediatamente (Fail-Fast) y retorna `Resultado<T>.Fallido(errores)`.
+4. El handler nunca es invocado y la base de datos no recibe ninguna consulta innecesaria.
+5. El comportamiento `AuditLoggingBehavior` registra el intento fallido en `AuditoriaComando`.
+
+#### 2. Enfoque en APIs Web y Minimal APIs (Microservicios / Integraciones HTTP)
+En escenarios donde se expongan endpoints HTTP o Minimal APIs en la solución:
+
+```csharp
+app.MapPost("/api/clientes", async (
+    RegistrarCliente comando,
+    IValidator<RegistrarCliente> validator,
+    IMediator mediator) =>
+{
+    // Ejecución explícita del validador:
+    ValidationResult validationResult = await validator.ValidateAsync(comando);
+
+    if (!validationResult.IsValid)
+    {
+        // En FluentValidation 11.1+ y 12.0, ToDictionary() produce el formato RFC 7807 estándar
+        return Results.ValidationProblem(validationResult.ToDictionary());
+    }
+
+    var resultado = await mediator.Send(comando);
+    return resultado.EsExitoso
+        ? Results.Created($"/api/clientes/{resultado.Valor}", resultado.Valor)
+        : Results.BadRequest(resultado.Errores);
+});
+```
+
+#### 3. Presentación en Escritorio (Avalonia UI / Desktop)
+En la capa de presentación de escritorio:
+- El ViewModel envía el comando mediante `IMediator.Send(comando)`.
+- El ViewModel recibe la estructura `Resultado<T>` tipada. Si `!resultado.EsExitoso`, proyecta los mensajes de error en el contenedor de notificaciones o badges de la interfaz de usuario con cero excepciones en tiempo de ejecución.
+
+---
+
+### 7.15 Guía Oficial de Compatibilidad y Migración a FluentValidation 12.0
 
 FluentValidation 12.0 es una versión mayor enfocada en modernización de plataforma, remoción de código obsoleto y rendimiento. Se deben considerar los siguientes cambios arquitectónicos:
 
