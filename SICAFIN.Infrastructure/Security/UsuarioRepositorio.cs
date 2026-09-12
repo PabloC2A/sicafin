@@ -4,9 +4,8 @@ using SICAFIN.Infrastructure.Persistence;
 
 namespace SICAFIN.Infrastructure.Security;
 
-internal sealed class UsuarioRepositorio : RepositorioBase<Usuario>, IUsuarioRepositorio
+internal sealed class UsuarioRepositorio(SicafinDbContext context) : RepositorioBase<Usuario>(context), IUsuarioRepositorio
 {
-    public UsuarioRepositorio(SicafinDbContext context) : base(context) { }
 
     public async Task<Usuario?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default)
     {

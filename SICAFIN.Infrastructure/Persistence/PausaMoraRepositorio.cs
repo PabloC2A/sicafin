@@ -1,12 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using SICAFIN.Domain.Creditos;
-using SICAFIN.Infrastructure.Persistence;
-
 namespace SICAFIN.Infrastructure.Persistence;
 
-internal sealed class PausaMoraRepositorio : RepositorioBase<PausaMora>, IPausaMoraRepositorio
+internal sealed class PausaMoraRepositorio(SicafinDbContext context) : RepositorioBase<PausaMora>(context), IPausaMoraRepositorio
 {
-    public PausaMoraRepositorio(SicafinDbContext context) : base(context) { }
 
     public async Task<IReadOnlyList<PausaMora>> ListarVigentesAsync(Guid creditoId, DateOnly fecha, CancellationToken ct = default)
     {

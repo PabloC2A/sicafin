@@ -1,12 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using SICAFIN.Domain.Creditos;
-using SICAFIN.Infrastructure.Persistence;
 
 namespace SICAFIN.Infrastructure.Persistence;
 
-internal sealed class EtiquetaMoraRepositorio : RepositorioBase<EtiquetaMoraCredito>, IEtiquetaMoraRepositorio
+internal sealed class EtiquetaMoraRepositorio(SicafinDbContext context) : RepositorioBase<EtiquetaMoraCredito>(context), IEtiquetaMoraRepositorio
 {
-    public EtiquetaMoraRepositorio(SicafinDbContext context) : base(context) { }
 
     public async Task<EtiquetaMoraCredito?> ObtenerPorCreditoAsync(Guid creditoId, CancellationToken ct = default)
     {

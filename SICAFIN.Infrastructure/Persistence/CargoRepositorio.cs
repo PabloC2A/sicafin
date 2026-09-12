@@ -3,9 +3,8 @@ using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Infrastructure.Persistence;
 
-internal sealed class CargoRepositorio : RepositorioBase<Cargo>, ICargoRepositorio
+internal sealed class CargoRepositorio(SicafinDbContext context) : RepositorioBase<Cargo>(context), ICargoRepositorio
 {
-    public CargoRepositorio(SicafinDbContext context) : base(context) { }
 
     public async Task<Cargo?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default) =>
         await Set.FirstOrDefaultAsync(c => c.Id == id, ct);

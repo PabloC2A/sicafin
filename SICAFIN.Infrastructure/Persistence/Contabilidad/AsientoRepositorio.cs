@@ -7,10 +7,10 @@ internal sealed class AsientoRepositorio(SicafinDbContext context)
     : RepositorioBase<AsientoContable>(context), IAsientoRepositorio
 {
     public async Task<AsientoContable?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default) =>
-        await Set.FirstOrDefaultAsync(a => a.Id == id, ct);
+        await Set.Include(a => a.Partidas).FirstOrDefaultAsync(a => a.Id == id, ct);
 
     public async Task<AsientoContable?> ObtenerPorNumeroAsync(int numero, CancellationToken ct = default) =>
-        await Set.FirstOrDefaultAsync(a => a.Numero == numero, ct);
+        await Set.Include(a => a.Partidas).FirstOrDefaultAsync(a => a.Numero == numero, ct);
 
     public async Task<int> SiguienteNumeroAsync(CancellationToken ct = default)
     {
@@ -34,6 +34,7 @@ internal sealed class AsientoRepositorio(SicafinDbContext context)
         DateOnly desde, DateOnly hasta, CancellationToken ct = default)
     {
         return await Set.AsNoTracking()
+            .Include(a => a.Partidas)
             .Where(a => a.Estado == EstadoAsiento.Publicado && a.Fecha >= desde && a.Fecha <= hasta)
             .OrderBy(a => a.Fecha)
             .ThenBy(a => a.Numero)

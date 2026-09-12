@@ -3,9 +3,8 @@ using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Infrastructure.Persistence;
 
-internal sealed class CanastaMoraRepositorio : RepositorioBase<CanastaMora>, ICanastaMoraRepositorio
+internal sealed class CanastaMoraRepositorio(SicafinDbContext context) : RepositorioBase<CanastaMora>(context), ICanastaMoraRepositorio
 {
-    public CanastaMoraRepositorio(SicafinDbContext context) : base(context) { }
 
     public async Task<CanastaMora?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default) =>
         await Set.FirstOrDefaultAsync(c => c.Id == id, ct);

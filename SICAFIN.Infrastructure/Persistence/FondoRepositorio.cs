@@ -3,9 +3,8 @@ using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Infrastructure.Persistence;
 
-internal sealed class FondoRepositorio : RepositorioBase<Fondo>, IFondoRepositorio
+internal sealed class FondoRepositorio(SicafinDbContext context) : RepositorioBase<Fondo>(context), IFondoRepositorio
 {
-    public FondoRepositorio(SicafinDbContext context) : base(context) { }
 
     public async Task<Fondo?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default) =>
         await Set.FirstOrDefaultAsync(f => f.Id == id, ct);

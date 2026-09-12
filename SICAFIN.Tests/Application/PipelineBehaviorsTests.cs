@@ -90,10 +90,11 @@ public sealed class PipelineBehaviorsTests
     {
         var logger = Substitute.For<ILogger<AuditLoggingBehavior<ComandoPrueba, Resultado<Guid>>>>();
         var auditoria = Substitute.For<IAuditoriaRepositorio>();
+        var uow = Substitute.For<IUnitOfWork>();
         var fechaOperativa = Substitute.For<IFechaOperativa>();
         fechaOperativa.Hoy.Returns(new DateOnly(2026, 1, 15));
 
-        var behavior = new AuditLoggingBehavior<ComandoPrueba, Resultado<Guid>>(logger, auditoria, fechaOperativa);
+        var behavior = new AuditLoggingBehavior<ComandoPrueba, Resultado<Guid>>(logger, auditoria, uow, fechaOperativa);
 
         var comando = new ComandoPrueba("COD-001", "operador1");
         var esperadoId = Guid.CreateVersion7();
@@ -113,6 +114,8 @@ public sealed class PipelineBehaviorsTests
                 a.Exitoso == true &&
                 a.Error == null),
             Arg.Any<CancellationToken>());
+
+        await uow.Received(1).GuardarCambiosAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -120,10 +123,11 @@ public sealed class PipelineBehaviorsTests
     {
         var logger = Substitute.For<ILogger<AuditLoggingBehavior<ComandoPrueba, Resultado<Guid>>>>();
         var auditoria = Substitute.For<IAuditoriaRepositorio>();
+        var uow = Substitute.For<IUnitOfWork>();
         var fechaOperativa = Substitute.For<IFechaOperativa>();
         fechaOperativa.Hoy.Returns(new DateOnly(2026, 1, 15));
 
-        var behavior = new AuditLoggingBehavior<ComandoPrueba, Resultado<Guid>>(logger, auditoria, fechaOperativa);
+        var behavior = new AuditLoggingBehavior<ComandoPrueba, Resultado<Guid>>(logger, auditoria, uow, fechaOperativa);
 
         var comando = new ComandoPrueba("COD-001", "operador2");
 
@@ -141,6 +145,8 @@ public sealed class PipelineBehaviorsTests
                 a.Exitoso == false &&
                 a.Error == "Saldo insuficiente"),
             Arg.Any<CancellationToken>());
+
+        await uow.Received(1).GuardarCambiosAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -148,9 +154,10 @@ public sealed class PipelineBehaviorsTests
     {
         var logger = Substitute.For<ILogger<AuditLoggingBehavior<ConsultaPrueba, Resultado<string>>>>();
         var auditoria = Substitute.For<IAuditoriaRepositorio>();
+        var uow = Substitute.For<IUnitOfWork>();
         var fechaOperativa = Substitute.For<IFechaOperativa>();
 
-        var behavior = new AuditLoggingBehavior<ConsultaPrueba, Resultado<string>>(logger, auditoria, fechaOperativa);
+        var behavior = new AuditLoggingBehavior<ConsultaPrueba, Resultado<string>>(logger, auditoria, uow, fechaOperativa);
 
         var consulta = new ConsultaPrueba("buscar");
 
@@ -164,6 +171,8 @@ public sealed class PipelineBehaviorsTests
         await auditoria.DidNotReceive().AgregarAsync(
             Arg.Any<AuditoriaComando>(),
             Arg.Any<CancellationToken>());
+
+        await uow.DidNotReceive().GuardarCambiosAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -171,10 +180,11 @@ public sealed class PipelineBehaviorsTests
     {
         var logger = Substitute.For<ILogger<AuditLoggingBehavior<ComandoPrueba, Resultado<Guid>>>>();
         var auditoria = Substitute.For<IAuditoriaRepositorio>();
+        var uow = Substitute.For<IUnitOfWork>();
         var fechaOperativa = Substitute.For<IFechaOperativa>();
         fechaOperativa.Hoy.Returns(new DateOnly(2026, 1, 15));
 
-        var behavior = new AuditLoggingBehavior<ComandoPrueba, Resultado<Guid>>(logger, auditoria, fechaOperativa);
+        var behavior = new AuditLoggingBehavior<ComandoPrueba, Resultado<Guid>>(logger, auditoria, uow, fechaOperativa);
 
         var comando = new ComandoPrueba("COD-001", "operador3");
 
@@ -190,6 +200,8 @@ public sealed class PipelineBehaviorsTests
                 a.Exitoso == false &&
                 a.Error == "Falla de infraestructura"),
             Arg.Any<CancellationToken>());
+
+        await uow.Received(1).GuardarCambiosAsync(Arg.Any<CancellationToken>());
     }
 
     public sealed record ComandoSinValor(string Codigo) : IComando;
@@ -227,10 +239,11 @@ public sealed class PipelineBehaviorsTests
     {
         var logger = Substitute.For<ILogger<AuditLoggingBehavior<ComandoConEjecutadoPor, Resultado<Guid>>>>();
         var auditoria = Substitute.For<IAuditoriaRepositorio>();
+        var uow = Substitute.For<IUnitOfWork>();
         var fechaOperativa = Substitute.For<IFechaOperativa>();
         fechaOperativa.Hoy.Returns(new DateOnly(2026, 3, 20));
 
-        var behavior = new AuditLoggingBehavior<ComandoConEjecutadoPor, Resultado<Guid>>(logger, auditoria, fechaOperativa);
+        var behavior = new AuditLoggingBehavior<ComandoConEjecutadoPor, Resultado<Guid>>(logger, auditoria, uow, fechaOperativa);
 
         var comando = new ComandoConEjecutadoPor(Guid.NewGuid(), "auditor_seguridad");
 
@@ -246,6 +259,8 @@ public sealed class PipelineBehaviorsTests
                 a.UsuarioId == "auditor_seguridad" &&
                 a.Accion == nameof(ComandoConEjecutadoPor)),
             Arg.Any<CancellationToken>());
+
+        await uow.Received(1).GuardarCambiosAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -253,12 +268,13 @@ public sealed class PipelineBehaviorsTests
     {
         var logger = Substitute.For<ILogger<AuditLoggingBehavior<ComandoPrueba, Resultado<Guid>>>>();
         var auditoria = Substitute.For<IAuditoriaRepositorio>();
+        var uow = Substitute.For<IUnitOfWork>();
         var fechaOperativa = Substitute.For<IFechaOperativa>();
         fechaOperativa.Hoy.Returns(new DateOnly(2026, 5, 10));
 
         var validador = new ValidadorComandoPrueba();
         var validationBehavior = new ValidationBehavior<ComandoPrueba, Resultado<Guid>>([validador]);
-        var auditBehavior = new AuditLoggingBehavior<ComandoPrueba, Resultado<Guid>>(logger, auditoria, fechaOperativa);
+        var auditBehavior = new AuditLoggingBehavior<ComandoPrueba, Resultado<Guid>>(logger, auditoria, uow, fechaOperativa);
 
         // Simulamos la cadena: AuditLogging -> Validation -> Handler
         var comandoVacio = new ComandoPrueba("", "");
@@ -284,6 +300,8 @@ public sealed class PipelineBehaviorsTests
                 a.Error.Contains("El código es obligatorio") &&
                 a.Error.Contains("El usuario es obligatorio")),
             Arg.Any<CancellationToken>());
+
+        await uow.Received(1).GuardarCambiosAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]

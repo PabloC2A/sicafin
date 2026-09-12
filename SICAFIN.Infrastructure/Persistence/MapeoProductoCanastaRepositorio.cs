@@ -1,12 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using SICAFIN.Domain.Catalogos;
-using SICAFIN.Infrastructure.Persistence;
-
 namespace SICAFIN.Infrastructure.Persistence;
 
-internal sealed class MapeoProductoCanastaRepositorio : RepositorioBase<MapeoProductoCanasta>, IMapeoProductoCanastaRepositorio
+internal sealed class MapeoProductoCanastaRepositorio(SicafinDbContext context) : RepositorioBase<MapeoProductoCanasta>(context), IMapeoProductoCanastaRepositorio
 {
-    public MapeoProductoCanastaRepositorio(SicafinDbContext context) : base(context) { }
 
     public async Task<MapeoProductoCanasta?> ObtenerPorProductoAsync(Guid productoCreditoId, CancellationToken ct = default)
     {

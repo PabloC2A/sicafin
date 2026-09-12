@@ -3,17 +3,24 @@ using SICAFIN.Domain.Creditos;
 
 namespace SICAFIN.Infrastructure.Persistence;
 
-internal sealed class CreditoRepositorio : RepositorioBase<Credito>, ICreditoRepositorio
+internal sealed class CreditoRepositorio(SicafinDbContext context)
+    : RepositorioBase<Credito>(context), ICreditoRepositorio
 {
-    public CreditoRepositorio(SicafinDbContext context) : base(context) { }
+    private IQueryable<Credito> ConAgregados() => Set
+        .AsSplitQuery()
+        .Include(c => c.Cuotas)
+        .Include(c => c.Garantes)
+        .Include(c => c.Garantias)
+        .Include(c => c.Transacciones)
+        .Include(c => c.Cargos);
 
     public async Task<Credito?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default) =>
-        await Set.AsSplitQuery().FirstOrDefaultAsync(c => c.Id == id, ct);
+        await ConAgregados().FirstOrDefaultAsync(c => c.Id == id, ct);
 
     public async Task<Credito?> ObtenerPorNumeroAsync(string numeroCredito, CancellationToken ct = default)
     {
         var n = (numeroCredito ?? string.Empty).Trim();
-        return await Set.AsSplitQuery().FirstOrDefaultAsync(c => c.NumeroCredito == n, ct);
+        return await ConAgregados().FirstOrDefaultAsync(c => c.NumeroCredito == n, ct);
     }
 
     public async Task<IReadOnlyList<Credito>> ListarPorClienteAsync(Guid clienteId, CancellationToken ct = default) =>
@@ -24,6 +31,13 @@ internal sealed class CreditoRepositorio : RepositorioBase<Credito>, ICreditoRep
 
     public async Task<IReadOnlyList<Credito>> ListarActivosAsync(CancellationToken ct = default) =>
         await Set.AsNoTracking()
+            .Include(c => c.Cuotas)
             .Where(c => c.Estado == EstadoCredito.Activo)
+            .ToListAsync(ct);
+
+    public async Task<IReadOnlyList<Credito>> ListarActivosPorOficialAsync(Guid oficialId, CancellationToken ct = default) =>
+        await Set.AsNoTracking()
+            .Include(c => c.Cuotas)
+            .Where(c => c.Estado == EstadoCredito.Activo && c.OficialId == oficialId)
             .ToListAsync(ct);
 }

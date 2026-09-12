@@ -14,6 +14,7 @@ namespace SICAFIN.Application.Common.Behaviors;
 public sealed class AuditLoggingBehavior<TRequest, TResponse>(
     ILogger<AuditLoggingBehavior<TRequest, TResponse>> logger,
     IAuditoriaRepositorio auditoria,
+    IUnitOfWork uow,
     IFechaOperativa fechaOperativa)
     : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
@@ -23,30 +24,44 @@ public sealed class AuditLoggingBehavior<TRequest, TResponse>(
         WriteIndented = false
     };
 
+    private static readonly string NombreComando = typeof(TRequest).Name;
+
+    private static readonly bool EsComando = typeof(TRequest).GetInterfaces()
+        .Any(i => i == typeof(IComando) ||
+                 (i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IComando<>)));
+
+    private static readonly string Entidad = DeterminarEntidad(typeof(TRequest));
+
+    private static readonly System.Reflection.PropertyInfo? PropEjecutado = typeof(TRequest).GetProperty("EjecutadoPor");
+    private static readonly System.Reflection.PropertyInfo? PropUsuario = typeof(TRequest).GetProperty("UsuarioId");
+
+    private static readonly bool EsTipoResultado =
+        typeof(TResponse).IsGenericType &&
+        typeof(TResponse).GetGenericTypeDefinition() == typeof(Resultado<>);
+
+    private static readonly System.Reflection.PropertyInfo? PropResultadoExitoso =
+        EsTipoResultado ? typeof(TResponse).GetProperty(nameof(Resultado<object>.EsExitoso)) : null;
+
+    private static readonly System.Reflection.PropertyInfo? PropResultadoErrores =
+        EsTipoResultado ? typeof(TResponse).GetProperty(nameof(Resultado<object>.Errores)) : null;
+
     public async Task<TResponse> Handle(
         TRequest request,
         RequestHandlerDelegate<TResponse> next,
         CancellationToken cancellationToken)
     {
-        var nombreComando = typeof(TRequest).Name;
-
         // Solo los comandos auditan mutaciones; las consultas (IConsulta) se omiten
-        var esComando = typeof(TRequest).GetInterfaces()
-            .Any(i => i == typeof(IComando) ||
-                     (i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IComando<>)));
-
-        if (!esComando)
+        if (!EsComando)
         {
             return await next();
         }
 
         var stopwatch = Stopwatch.StartNew();
         var usuarioId = ExtraerUsuarioId(request);
-        var entidad = DeterminarEntidad(typeof(TRequest));
 
         logger.LogInformation(
             "Iniciando comando {Comando} por usuario '{UsuarioId}'",
-            nombreComando, usuarioId);
+            NombreComando, usuarioId);
 
         TResponse response;
         try
@@ -58,12 +73,12 @@ public sealed class AuditLoggingBehavior<TRequest, TResponse>(
             stopwatch.Stop();
             logger.LogError(ex,
                 "Error al procesar comando {Comando} tras {ElapsedMs}ms",
-                nombreComando, stopwatch.ElapsedMilliseconds);
+                NombreComando, stopwatch.ElapsedMilliseconds);
 
             await RegistrarAuditoriaAsync(
                 usuarioId,
-                nombreComando,
-                entidad,
+                NombreComando,
+                Entidad,
                 request,
                 exitoso: false,
                 error: ex.Message,
@@ -80,19 +95,19 @@ public sealed class AuditLoggingBehavior<TRequest, TResponse>(
         {
             logger.LogInformation(
                 "Comando {Comando} completado con éxito en {ElapsedMs}ms",
-                nombreComando, stopwatch.ElapsedMilliseconds);
+                NombreComando, stopwatch.ElapsedMilliseconds);
         }
         else
         {
             logger.LogWarning(
                 "Comando {Comando} rechazado por regla de negocio: {Error} en {ElapsedMs}ms",
-                nombreComando, errorMensaje, stopwatch.ElapsedMilliseconds);
+                NombreComando, errorMensaje, stopwatch.ElapsedMilliseconds);
         }
 
         await RegistrarAuditoriaAsync(
             usuarioId,
-            nombreComando,
-            entidad,
+            NombreComando,
+            Entidad,
             request,
             exitoso,
             errorMensaje,
@@ -134,6 +149,7 @@ public sealed class AuditLoggingBehavior<TRequest, TResponse>(
                 error: error);
 
             await auditoria.AgregarAsync(registro, ct);
+            await uow.GuardarCambiosAsync(ct);
         }
         catch (Exception ex)
         {
@@ -143,16 +159,10 @@ public sealed class AuditLoggingBehavior<TRequest, TResponse>(
 
     private static string ExtraerUsuarioId(TRequest request)
     {
-        var tipo = typeof(TRequest);
-
-        // 1. Probar propiedad 'EjecutadoPor' (usada en Seguridad, Contabilidad, etc.)
-        var propEjecutado = tipo.GetProperty("EjecutadoPor");
-        if (propEjecutado is not null && propEjecutado.GetValue(request) is string ejecutadoPor && !string.IsNullOrWhiteSpace(ejecutadoPor))
+        if (PropEjecutado is not null && PropEjecutado.GetValue(request) is string ejecutadoPor && !string.IsNullOrWhiteSpace(ejecutadoPor))
             return ejecutadoPor.Trim();
 
-        // 2. Probar propiedad 'UsuarioId' (cuando es string con el identificador del operador)
-        var propUsuario = tipo.GetProperty("UsuarioId");
-        if (propUsuario is not null && propUsuario.GetValue(request) is string usuario && !string.IsNullOrWhiteSpace(usuario))
+        if (PropUsuario is not null && PropUsuario.GetValue(request) is string usuario && !string.IsNullOrWhiteSpace(usuario))
             return usuario.Trim();
 
         return "sistema";
@@ -167,26 +177,18 @@ public sealed class AuditLoggingBehavior<TRequest, TResponse>(
 
     private static (bool Exitoso, string? Error) EvaluarResultado(TResponse response)
     {
-        if (response is null)
+        if (response is null || !EsTipoResultado)
             return (true, null);
 
-        var tipo = response.GetType();
-        if (tipo.IsGenericType && tipo.GetGenericTypeDefinition() == typeof(Resultado<>))
+        var esExitoso = (bool)(PropResultadoExitoso?.GetValue(response) ?? true);
+
+        if (!esExitoso)
         {
-            var propExitoso = tipo.GetProperty(nameof(Resultado<object>.EsExitoso));
-            var esExitoso = (bool)(propExitoso?.GetValue(response) ?? true);
-
-            if (!esExitoso)
+            if (PropResultadoErrores?.GetValue(response) is IReadOnlyList<DomainError> errores && errores.Count > 0)
             {
-                var propErrores = tipo.GetProperty(nameof(Resultado<object>.Errores));
-                if (propErrores?.GetValue(response) is IReadOnlyList<DomainError> errores && errores.Count > 0)
-                {
-                    return (false, string.Join("; ", errores.Select(e => e.Mensaje)));
-                }
-                return (false, "Operación no exitosa");
+                return (false, string.Join("; ", errores.Select(e => e.Mensaje)));
             }
-
-            return (true, null);
+            return (false, "Operación no exitosa");
         }
 
         return (true, null);

@@ -3,21 +3,19 @@ using SICAFIN.Domain.Caja;
 
 namespace SICAFIN.Infrastructure.Persistence;
 
-internal sealed class TurnoCajaRepositorio : RepositorioBase<TurnoCaja>, ITurnoCajaRepositorio
+internal sealed class TurnoCajaRepositorio(SicafinDbContext context) : RepositorioBase<TurnoCaja>(context), ITurnoCajaRepositorio
 {
-    public TurnoCajaRepositorio(SicafinDbContext context) : base(context) { }
-
     public async Task<TurnoCaja?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default) =>
-        await Set.FirstOrDefaultAsync(t => t.Id == id, ct);
+        await Set.Include(t => t.Movimientos).FirstOrDefaultAsync(t => t.Id == id, ct);
 
     public async Task<TurnoCaja?> ObtenerAbiertoPorCajaAsync(Guid cajaId, CancellationToken ct = default) =>
-        await Set.FirstOrDefaultAsync(
+        await Set.Include(t => t.Movimientos).FirstOrDefaultAsync(
             t => t.CajaId == cajaId && t.Estado == EstadoTurno.Abierto, ct);
 
     public async Task<IReadOnlyList<TurnoCaja>> ListarAsync(
         Guid? cajaId = null, bool? soloAbiertos = null, CancellationToken ct = default)
     {
-        var query = Set.AsNoTracking().AsQueryable();
+        var query = Set.AsNoTracking().Include(t => t.Movimientos).AsQueryable();
         if (cajaId.HasValue)
             query = query.Where(t => t.CajaId == cajaId.Value);
         if (soloAbiertos.HasValue)

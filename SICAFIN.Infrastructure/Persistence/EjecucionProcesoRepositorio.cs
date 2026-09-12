@@ -3,9 +3,8 @@ using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Infrastructure.Persistence;
 
-internal sealed class EjecucionProcesoRepositorio : RepositorioBase<EjecucionProceso>, IEjecucionProcesoRepositorio
+internal sealed class EjecucionProcesoRepositorio(SicafinDbContext context) : RepositorioBase<EjecucionProceso>(context), IEjecucionProcesoRepositorio
 {
-    public EjecucionProcesoRepositorio(SicafinDbContext context) : base(context) { }
 
     public async Task<EjecucionProceso?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default) =>
         await Set.FirstOrDefaultAsync(e => e.Id == id, ct);

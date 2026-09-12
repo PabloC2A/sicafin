@@ -3,9 +3,8 @@ using SICAFIN.Domain.Clientes;
 
 namespace SICAFIN.Infrastructure.Persistence;
 
-internal sealed class SucursalRepositorio : RepositorioBase<Sucursal>, ISucursalRepositorio
+internal sealed class SucursalRepositorio(SicafinDbContext context) : RepositorioBase<Sucursal>(context), ISucursalRepositorio
 {
-    public SucursalRepositorio(SicafinDbContext context) : base(context) { }
 
     public async Task<Sucursal?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default)
     {

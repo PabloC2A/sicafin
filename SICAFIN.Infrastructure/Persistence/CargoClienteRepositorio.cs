@@ -3,16 +3,15 @@ using SICAFIN.Domain.Clientes;
 
 namespace SICAFIN.Infrastructure.Persistence;
 
-internal sealed class CargoClienteRepositorio : RepositorioBase<CargoCliente>, ICargoClienteRepositorio
+internal sealed class CargoClienteRepositorio(SicafinDbContext context) : RepositorioBase<CargoCliente>(context), ICargoClienteRepositorio
 {
-    public CargoClienteRepositorio(SicafinDbContext context) : base(context) { }
-
     public async Task<CargoCliente?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default) =>
-        await Set.FirstOrDefaultAsync(c => c.Id == id, ct);
+        await Set.Include(c => c.Abonos).FirstOrDefaultAsync(c => c.Id == id, ct);
 
     public async Task<IReadOnlyList<CargoCliente>> ListarPorClienteAsync(Guid clienteId, CancellationToken ct = default) =>
         await Set
             .AsNoTracking()
+            .Include(c => c.Abonos)
             .Where(c => c.ClienteId == clienteId)
             .OrderBy(c => c.CreadoEn)
             .ToListAsync(ct);

@@ -3,9 +3,8 @@ using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Infrastructure.Persistence;
 
-internal sealed class ResumenAnualRepositorio : RepositorioBase<ResumenAnual>, IResumenAnualRepositorio
+internal sealed class ResumenAnualRepositorio(SicafinDbContext context) : RepositorioBase<ResumenAnual>(context), IResumenAnualRepositorio
 {
-    public ResumenAnualRepositorio(SicafinDbContext context) : base(context) { }
 
     public async Task<ResumenAnual?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default) =>
         await Set.FirstOrDefaultAsync(r => r.Id == id, ct);

@@ -6,13 +6,11 @@ namespace SICAFIN.Infrastructure.Persistence;
 /// Base de repositorios: DbSet tipado + Agregar/Actualizar comunes.
 /// Las consultas quedan en cada repositorio (cada agregado incluye lo suyo).
 /// </summary>
-internal abstract class RepositorioBase<T> where T : class
+internal abstract class RepositorioBase<T>(SicafinDbContext contexto) where T : class
 {
-    protected RepositorioBase(SicafinDbContext contexto) => Contexto = contexto;
+    protected SicafinDbContext Contexto => contexto;
 
-    protected SicafinDbContext Contexto { get; }
-
-    protected DbSet<T> Set => Contexto.Set<T>();
+    protected DbSet<T> Set => contexto.Set<T>();
 
     public Task AgregarAsync(T entidad, CancellationToken ct = default)
     {

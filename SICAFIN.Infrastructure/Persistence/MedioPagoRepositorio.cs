@@ -3,9 +3,8 @@ using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Infrastructure.Persistence;
 
-internal sealed class MedioPagoRepositorio : RepositorioBase<MedioPago>, IMedioPagoRepositorio
+internal sealed class MedioPagoRepositorio(SicafinDbContext context) : RepositorioBase<MedioPago>(context), IMedioPagoRepositorio
 {
-    public MedioPagoRepositorio(SicafinDbContext context) : base(context) { }
 
     public async Task<MedioPago?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default) =>
         await Set.FirstOrDefaultAsync(m => m.Id == id, ct);

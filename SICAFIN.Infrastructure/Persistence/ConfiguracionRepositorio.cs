@@ -3,9 +3,8 @@ using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Infrastructure.Persistence;
 
-internal sealed class ConfiguracionRepositorio : RepositorioBase<ConfiguracionSistema>, IConfiguracionRepositorio
+internal sealed class ConfiguracionRepositorio(SicafinDbContext context) : RepositorioBase<ConfiguracionSistema>(context), IConfiguracionRepositorio
 {
-    public ConfiguracionRepositorio(SicafinDbContext context) : base(context) { }
 
     public async Task<ConfiguracionSistema?> ObtenerPorClaveAsync(string clave, CancellationToken ct = default)
     {

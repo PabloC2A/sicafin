@@ -3,9 +3,8 @@ using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Infrastructure.Persistence;
 
-internal sealed class FeriadoRepositorio : RepositorioBase<Feriado>, IFeriadoRepositorio
+internal sealed class FeriadoRepositorio(SicafinDbContext context) : RepositorioBase<Feriado>(context), IFeriadoRepositorio
 {
-    public FeriadoRepositorio(SicafinDbContext context) : base(context) { }
 
     public async Task<Feriado?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default) =>
         await Set.FirstOrDefaultAsync(f => f.Id == id, ct);

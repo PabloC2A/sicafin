@@ -4,9 +4,8 @@ using SICAFIN.Infrastructure.Persistence;
 
 namespace SICAFIN.Infrastructure.Auditoria;
 
-internal sealed class AuditoriaRepositorio : RepositorioBase<AuditoriaComando>, IAuditoriaRepositorio
+internal sealed class AuditoriaRepositorio(SicafinDbContext context) : RepositorioBase<AuditoriaComando>(context), IAuditoriaRepositorio
 {
-    public AuditoriaRepositorio(SicafinDbContext context) : base(context) { }
 
     public async Task<IReadOnlyList<AuditoriaComando>> ListarAsync(DateOnly desde, DateOnly hasta, CancellationToken ct = default)
     {

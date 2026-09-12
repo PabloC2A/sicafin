@@ -198,8 +198,7 @@ internal sealed class ReasignarCarteraHandler(
     public async Task<Resultado<int>> Handle(ReasignarCartera c, CancellationToken ct)
     {
         if (c.OficialOrigenId == c.OficialDestinoId) return DomainError.BusinessRule("El oficial no cambia.");
-        var activos = await creditos.ListarActivosAsync(ct);
-        var lote = activos.Where(x => x.OficialId == c.OficialOrigenId).ToList();
+        var lote = await creditos.ListarActivosPorOficialAsync(c.OficialOrigenId, ct);
         foreach (var credito in lote)
         {
             ct.ThrowIfCancellationRequested();

@@ -3,22 +3,21 @@ using SICAFIN.Domain.Ahorros;
 
 namespace SICAFIN.Infrastructure.Persistence;
 
-internal sealed class CuentaAhorroRepositorio : RepositorioBase<CuentaAhorro>, ICuentaAhorroRepositorio
+internal sealed class CuentaAhorroRepositorio(SicafinDbContext context) : RepositorioBase<CuentaAhorro>(context), ICuentaAhorroRepositorio
 {
-    public CuentaAhorroRepositorio(SicafinDbContext context) : base(context) { }
-
     public async Task<CuentaAhorro?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default) =>
-        await Set.FirstOrDefaultAsync(c => c.Id == id, ct);
+        await Set.Include(c => c.Movimientos).FirstOrDefaultAsync(c => c.Id == id, ct);
 
     public async Task<CuentaAhorro?> ObtenerPorNumeroAsync(string numeroCuenta, CancellationToken ct = default)
     {
         var n = (numeroCuenta ?? string.Empty).Trim();
-        return await Set.FirstOrDefaultAsync(c => c.NumeroCuenta == n, ct);
+        return await Set.Include(c => c.Movimientos).FirstOrDefaultAsync(c => c.NumeroCuenta == n, ct);
     }
 
     public async Task<IReadOnlyList<CuentaAhorro>> ListarPorClienteAsync(Guid clienteId, CancellationToken ct = default) =>
         await Set
             .AsNoTracking()
+            .Include(c => c.Movimientos)
             .Where(c => c.ClienteId == clienteId)
             .OrderBy(c => c.FechaApertura)
             .ToListAsync(ct);

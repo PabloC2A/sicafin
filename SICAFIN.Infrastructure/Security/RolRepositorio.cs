@@ -4,9 +4,8 @@ using SICAFIN.Infrastructure.Persistence;
 
 namespace SICAFIN.Infrastructure.Security;
 
-internal sealed class RolRepositorio : RepositorioBase<Rol>, IRolRepositorio
+internal sealed class RolRepositorio(SicafinDbContext context) : RepositorioBase<Rol>(context), IRolRepositorio
 {
-    public RolRepositorio(SicafinDbContext context) : base(context) { }
 
     public async Task<Rol?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default)
     {

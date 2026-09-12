@@ -3,9 +3,8 @@ using SICAFIN.Domain.Personal;
 
 namespace SICAFIN.Infrastructure.Persistence;
 
-internal sealed class PersonalRepositorio : RepositorioBase<Personal>, IPersonalRepositorio
+internal sealed class PersonalRepositorio(SicafinDbContext context) : RepositorioBase<Personal>(context), IPersonalRepositorio
 {
-    public PersonalRepositorio(SicafinDbContext context) : base(context) { }
 
     public async Task<Personal?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default) =>
         await Set.FirstOrDefaultAsync(p => p.Id == id, ct);

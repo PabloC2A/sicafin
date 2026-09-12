@@ -1,13 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using SICAFIN.Domain.Creditos;
 using SICAFIN.Domain.Notificaciones;
-using SICAFIN.Infrastructure.Persistence;
-
 namespace SICAFIN.Infrastructure.Persistence;
 
-internal sealed class NotificacionRepositorio : RepositorioBase<Notificacion>, INotificacionRepositorio
+internal sealed class NotificacionRepositorio(SicafinDbContext context) : RepositorioBase<Notificacion>(context), INotificacionRepositorio
 {
-    public NotificacionRepositorio(SicafinDbContext context) : base(context) { }
 
     public async Task<IReadOnlyList<Notificacion>> ListarPendientesAsync(Guid sucursalId, CancellationToken ct = default)
         => await Set

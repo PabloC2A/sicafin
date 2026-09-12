@@ -3,9 +3,8 @@ using SICAFIN.Domain.Caja;
 
 namespace SICAFIN.Infrastructure.Persistence;
 
-internal sealed class CajaRepositorio : RepositorioBase<Caja>, ICajaRepositorio
+internal sealed class CajaRepositorio(SicafinDbContext context) : RepositorioBase<Caja>(context), ICajaRepositorio
 {
-    public CajaRepositorio(SicafinDbContext context) : base(context) { }
 
     public async Task<Domain.Caja.Caja?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default) =>
         await Set.FirstOrDefaultAsync(c => c.Id == id, ct);

@@ -3,9 +3,8 @@ using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Infrastructure.Persistence;
 
-internal sealed class MonedaRepositorio : RepositorioBase<Moneda>, IMonedaRepositorio
+internal sealed class MonedaRepositorio(SicafinDbContext context) : RepositorioBase<Moneda>(context), IMonedaRepositorio
 {
-    public MonedaRepositorio(SicafinDbContext context) : base(context) { }
 
     public async Task<Moneda?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default) =>
         await Set.FirstOrDefaultAsync(m => m.Id == id, ct);

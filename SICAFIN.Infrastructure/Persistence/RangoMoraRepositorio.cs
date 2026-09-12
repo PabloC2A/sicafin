@@ -3,9 +3,8 @@ using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Infrastructure.Persistence;
 
-internal sealed class RangoMoraRepositorio : RepositorioBase<RangoMora>, IRangoMoraRepositorio
+internal sealed class RangoMoraRepositorio(SicafinDbContext context) : RepositorioBase<RangoMora>(context), IRangoMoraRepositorio
 {
-    public RangoMoraRepositorio(SicafinDbContext context) : base(context) { }
 
     public async Task<RangoMora?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default) =>
         await Set.FirstOrDefaultAsync(r => r.Id == id, ct);

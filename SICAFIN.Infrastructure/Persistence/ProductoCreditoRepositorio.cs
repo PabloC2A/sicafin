@@ -3,9 +3,8 @@ using SICAFIN.Domain.Productos;
 
 namespace SICAFIN.Infrastructure.Persistence;
 
-internal sealed class ProductoCreditoRepositorio : RepositorioBase<ProductoCredito>, IProductoCreditoRepositorio
+internal sealed class ProductoCreditoRepositorio(SicafinDbContext context) : RepositorioBase<ProductoCredito>(context), IProductoCreditoRepositorio
 {
-    public ProductoCreditoRepositorio(SicafinDbContext context) : base(context) { }
 
     public async Task<ProductoCredito?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default) =>
         await Set.FirstOrDefaultAsync(p => p.Id == id, ct);
