@@ -13,9 +13,6 @@ internal sealed class AbrirPeriodoHandler(
 {
     public async Task<Resultado<Guid>> Handle(AbrirPeriodo comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario que abre es obligatorio.");
-
         var existente = await periodos.ObtenerAsync(comando.Anio, comando.Mes, ct);
         if (existente is not null)
         {

@@ -12,9 +12,6 @@ internal sealed class CerrarTurnoHandler(
 {
     public async Task<Resultado<Guid>> Handle(CerrarTurno comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario que cierra es obligatorio.");
-
         var turno = await turnos.ObtenerPorIdAsync(comando.TurnoId, ct);
         if (turno is null)
             return DomainError.NotFound("Turno", comando.TurnoId);

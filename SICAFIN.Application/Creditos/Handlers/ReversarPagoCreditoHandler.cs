@@ -22,11 +22,6 @@ internal sealed class ReversarPagoCreditoHandler(
 
     public async Task<Resultado<Guid>> Handle(ReversarPagoCredito comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario es obligatorio.");
-        if (string.IsNullOrWhiteSpace(comando.Motivo))
-            return DomainError.Invalid("La reversión exige motivo.");
-
         var credito = await creditos.ObtenerPorIdAsync(comando.CreditoId, ct);
         if (credito is null)
             return DomainError.NotFound("Crédito", comando.CreditoId);

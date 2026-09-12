@@ -14,9 +14,6 @@ internal sealed class DesactivarPersonalHandler(
 {
     public async Task<Resultado<Guid>> Handle(DesactivarPersonal comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario es obligatorio.");
-
         var empleado = await personal.ObtenerPorIdAsync(comando.PersonalId, ct);
         if (empleado is null)
             return DomainError.NotFound("Personal", comando.PersonalId);

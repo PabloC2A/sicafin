@@ -7,9 +7,12 @@ using SICAFIN.Application.Seguridad.Handlers;
 using SICAFIN.Application.Clientes.Comandos;
 using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Clientes.Handlers;
+using SICAFIN.Application.Clientes.Validadores;
+using SICAFIN.Application.Common.Behaviors;
 using SICAFIN.Domain.Contabilidad;
 using SICAFIN.Domain.Seguridad;
 using SICAFIN.Domain.Clientes;
+using SICAFIN.Domain.Common;
 
 namespace SICAFIN.Tests.Application;
 
@@ -64,9 +67,14 @@ public class CierreCompletitudTests
         var cliente = CrearCliente();
         var (clientes, uow) = MocksClientes(cliente);
         var handler = new ActualizarClienteHandler(clientes, uow);
+        var pipeline = new ValidationBehavior<ActualizarCliente, Resultado<Guid>>(
+            [new ActualizarClienteValidator()]);
 
-        var resultado = await handler.Handle(
-            new ActualizarCliente(cliente.Id, "  ", "Carlos", "Lopez"), CancellationToken.None);
+        var comando = new ActualizarCliente(cliente.Id, "  ", "Carlos", "Lopez");
+        var resultado = await pipeline.Handle(
+            comando,
+            _ => handler.Handle(comando, CancellationToken.None),
+            CancellationToken.None);
 
         Assert.False(resultado.EsExitoso);
         Assert.Equal("INVALID", resultado.Errores[0].Codigo);

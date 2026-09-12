@@ -12,9 +12,6 @@ internal sealed class CrearProductoCreditoHandler(
 {
     public async Task<Resultado<Guid>> Handle(CrearProductoCredito comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario que registra es obligatorio.");
-
         var existente = await productos.ObtenerPorNombreAsync(comando.Nombre.Trim(), ct);
         if (existente is not null)
             return DomainError.Conflict($"Ya existe un producto de crédito '{comando.Nombre}'.");

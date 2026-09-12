@@ -12,9 +12,6 @@ internal sealed class DesactivarProductoAporteHandler(
 {
     public async Task<Resultado<Guid>> Handle(DesactivarProductoAporte comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario es obligatorio.");
-
         var producto = await productos.ObtenerPorIdAsync(comando.ProductoId, ct);
         if (producto is null)
             return DomainError.NotFound("Producto de aporte", comando.ProductoId);

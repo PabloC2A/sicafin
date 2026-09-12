@@ -21,7 +21,6 @@ internal sealed class AplicarCargoAhorroHandler(
 {
     public async Task<Resultado<Guid>> Handle(AplicarCargoAhorro c, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(c.UsuarioId)) return DomainError.Invalid("El usuario es obligatorio.");
         var cuenta = await cuentas.ObtenerPorIdAsync(c.CuentaId, ct);
         if (cuenta is null) return DomainError.NotFound("Cuenta de ahorros", c.CuentaId);
         try

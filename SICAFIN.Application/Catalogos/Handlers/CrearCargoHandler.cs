@@ -12,8 +12,6 @@ internal sealed class CrearCargoHandler(
 {
     public async Task<Resultado<Guid>> Handle(CrearCargo comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario es obligatorio.");
         if (!Enum.TryParse<AplicaCargoA>(comando.AplicaA, true, out var aplicaA))
             return DomainError.Invalid($"AplicaA '{comando.AplicaA}' no válido (Cliente, Ahorro, Credito).");
         if (!Enum.TryParse<MomentoCargo>(comando.Momento, true, out var momento))

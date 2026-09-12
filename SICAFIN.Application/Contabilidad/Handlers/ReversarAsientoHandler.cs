@@ -15,9 +15,6 @@ internal sealed class ReversarAsientoHandler(
 {
     public async Task<Resultado<int>> Handle(ReversarAsiento comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario que reversa es obligatorio.");
-
         var asiento = await asientos.ObtenerPorIdAsync(comando.AsientoId, ct);
         if (asiento is null)
             return DomainError.NotFound("Asiento", comando.AsientoId);

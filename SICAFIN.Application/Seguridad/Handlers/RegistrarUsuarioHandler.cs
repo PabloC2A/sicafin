@@ -14,9 +14,6 @@ internal sealed class RegistrarUsuarioHandler(
 {
     public async Task<Resultado<Guid>> Handle(RegistrarUsuario comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.ClavePlana) || comando.ClavePlana.Length < 6)
-            return DomainError.Invalid("La clave debe tener al menos 6 caracteres.");
-
         var rol = await roles.ObtenerPorIdAsync(comando.RolId, ct);
         if (rol is null)
             return DomainError.NotFound("Rol", comando.RolId);
@@ -30,9 +27,6 @@ internal sealed class RegistrarUsuarioHandler(
 
         try
         {
-            if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-                return DomainError.Invalid("El usuario que registra es obligatorio.");
-
             var (hash, salt) = cifrador.CrearHash(comando.ClavePlana);
             var usuario = Usuario.Crear(comando.Codigo, comando.Nombres, hash, salt, rol.Id);
             usuario.EstablecerCreadoPor(comando.UsuarioId.Trim());

@@ -28,10 +28,6 @@ internal sealed class DistribuirExcedentesHandler(
 {
     public async Task<Resultado<int>> Handle(DistribuirExcedentes c, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(c.UsuarioId)) return DomainError.Invalid("El usuario es obligatorio.");
-        if (c.MontoTotal <= 0) return DomainError.Invalid("El excedente debe ser mayor a cero.");
-        if (c.Ejercicio < 2000 || c.Ejercicio > 2100) return DomainError.Invalid("El ejercicio no es válido.");
-
         var activas = (await cuentas.ListarActivasAsync(ct))
             .Where(x => x.Certificados > 0).ToList();
         if (activas.Count == 0) return DomainError.BusinessRule("No hay cuentas con certificados.");
@@ -86,7 +82,6 @@ internal sealed class PagarDividendoHandler(
 {
     public async Task<Resultado<decimal>> Handle(PagarDividendo c, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(c.UsuarioId)) return DomainError.Invalid("El usuario es obligatorio.");
         var cuenta = await cuentas.ObtenerPorIdAsync(c.CuentaId, ct);
         if (cuenta is null) return DomainError.NotFound("Cuenta de aportes", c.CuentaId);
         var van = await Common.Ventanilla.ResolverAsync(medios, turnos, c.MedioPagoId, c.TurnoId, ct);

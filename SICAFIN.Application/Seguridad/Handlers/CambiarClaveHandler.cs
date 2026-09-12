@@ -13,9 +13,6 @@ internal sealed class CambiarClaveHandler(
 {
     public async Task<Resultado<Guid>> Handle(CambiarClave comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.ClaveNuevaPlana) || comando.ClaveNuevaPlana.Length < 6)
-            return DomainError.Invalid("La nueva clave debe tener al menos 6 caracteres.");
-
         var usuario = await usuarios.ObtenerPorIdAsync(comando.UsuarioId, ct);
         if (usuario is null)
             return DomainError.NotFound("Usuario", comando.UsuarioId);

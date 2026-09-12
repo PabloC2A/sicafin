@@ -13,9 +13,6 @@ internal sealed class CrearSucursalHandler(
 {
     public async Task<Resultado<Guid>> Handle(CrearSucursal comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario que crea es obligatorio.");
-
         var existente = await sucursales.ObtenerPorCodigoAsync(comando.Codigo, ct);
         if (existente is not null)
             return DomainError.Conflict($"Ya existe una sucursal con el código '{comando.Codigo}'.");

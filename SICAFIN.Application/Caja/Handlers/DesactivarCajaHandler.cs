@@ -13,9 +13,6 @@ internal sealed class DesactivarCajaHandler(
 {
     public async Task<Resultado<Guid>> Handle(DesactivarCaja comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario es obligatorio.");
-
         var caja = await cajas.ObtenerPorIdAsync(comando.CajaId, ct);
         if (caja is null)
             return DomainError.NotFound("Caja", comando.CajaId);

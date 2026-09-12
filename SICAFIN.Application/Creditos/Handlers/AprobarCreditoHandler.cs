@@ -16,9 +16,6 @@ internal sealed class AprobarCreditoHandler(
 {
     public async Task<Resultado<Guid>> Handle(AprobarCredito comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario que aprueba es obligatorio.");
-
         var credito = await creditos.ObtenerPorIdAsync(comando.CreditoId, ct);
         if (credito is null)
             return DomainError.NotFound("Crédito", comando.CreditoId);

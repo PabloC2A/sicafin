@@ -23,9 +23,6 @@ internal sealed class CerrarCuentaAporteHandler(
 {
     public async Task<Resultado<Guid>> Handle(CerrarCuentaAporte comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario que cierra es obligatorio.");
-
         var cuenta = await cuentas.ObtenerPorIdAsync(comando.CuentaId, ct);
         if (cuenta is null)
             return DomainError.NotFound("Cuenta de aporte", comando.CuentaId);

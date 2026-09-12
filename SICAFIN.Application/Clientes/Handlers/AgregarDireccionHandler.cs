@@ -12,8 +12,6 @@ internal sealed class AgregarDireccionHandler(
 {
     public async Task<Resultado<Guid>> Handle(AgregarDireccion comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario es obligatorio.");
         if (!Enum.TryParse<TipoDireccion>(comando.Tipo, true, out var tipo))
             return DomainError.Invalid($"Tipo de dirección '{comando.Tipo}' no válido.");
 

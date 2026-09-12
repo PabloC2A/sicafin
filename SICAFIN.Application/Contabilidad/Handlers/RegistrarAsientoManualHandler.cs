@@ -15,14 +15,8 @@ internal sealed class RegistrarAsientoManualHandler(
 {
     public async Task<Resultado<int>> Handle(RegistrarAsientoManual comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario que registra es obligatorio.");
-
         if (!Enum.TryParse<TipoAsiento>(comando.Tipo, true, out var tipo))
             return DomainError.Invalid($"Tipo de asiento '{comando.Tipo}' no válido.");
-
-        if (comando.Partidas.Count == 0)
-            return DomainError.Invalid("El asiento debe tener al menos una partida.");
 
         var periodo = await periodos.ObtenerAsync(comando.Fecha.Year, comando.Fecha.Month, ct);
         if (periodo is null || !periodo.Abierto)

@@ -12,8 +12,6 @@ internal sealed class CrearProductoAhorroHandler(
 {
     public async Task<Resultado<Guid>> Handle(CrearProductoAhorro comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario que registra es obligatorio.");
         if (!Enum.TryParse<TipoProductoAhorro>(comando.Tipo, true, out var tipo))
             return DomainError.Invalid($"Tipo de producto '{comando.Tipo}' no válido (Vista, PlazoFijo, Programado).");
 

@@ -19,9 +19,6 @@ internal sealed class AbrirCuentaAhorroHandler(
 {
     public async Task<Resultado<Guid>> Handle(AbrirCuentaAhorro comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario que apertura es obligatorio.");
-
         var cliente = await clientes.ObtenerPorIdAsync(comando.ClienteId, ct);
         if (cliente is null)
             return DomainError.NotFound("Cliente", comando.ClienteId);

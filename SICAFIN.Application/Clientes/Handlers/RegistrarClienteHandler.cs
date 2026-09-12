@@ -28,9 +28,6 @@ internal sealed class RegistrarClienteHandler(
         if (existente is not null)
             return DomainError.Conflict($"Ya existe un cliente con el documento '{comando.NumeroDocumento}'.");
 
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario que registra es obligatorio.");
-
         if (!Enum.TryParse<TipoDocumento>(comando.TipoDocumento, true, out var tipoDoc))
             return DomainError.Invalid($"Tipo de documento '{comando.TipoDocumento}' no válido.");
 
@@ -38,10 +35,6 @@ internal sealed class RegistrarClienteHandler(
         var porIdentificador = await clientes.ObtenerPorIdentificadorAsync(tipoDoc, comando.NumeroDocumento.Trim(), ct);
         if (porIdentificador is not null)
             return DomainError.Conflict($"Ya existe otro cliente con el identificador '{comando.TipoDocumento} {comando.NumeroDocumento}'.");
-
-        if (comando.TipoDocumento.Equals("Cedula", StringComparison.OrdinalIgnoreCase)
-            && !ValidadorCedula.EsValida(comando.NumeroDocumento))
-            return DomainError.Invalid("La cédula ecuatoriana no es válida.");
 
         Direccion? direccion = null;
         if (!string.IsNullOrWhiteSpace(comando.Calle) && !string.IsNullOrWhiteSpace(comando.Ciudad))

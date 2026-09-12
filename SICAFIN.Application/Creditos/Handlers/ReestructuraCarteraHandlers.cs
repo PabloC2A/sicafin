@@ -19,7 +19,6 @@ internal sealed class SolicitarReestructuraHandler(
 {
     public async Task<Resultado<Guid>> Handle(SolicitarReestructura c, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(c.UsuarioId)) return DomainError.Invalid("El usuario es obligatorio.");
         var credito = await creditos.ObtenerPorIdAsync(c.CreditoId, ct);
         if (credito is null) return DomainError.NotFound("Crédito", c.CreditoId);
         if (credito.Estado != EstadoCredito.Activo) return DomainError.BusinessRule("Solo se reestructuran créditos activos.");
@@ -47,7 +46,6 @@ internal sealed class AprobarReestructuraHandler(
 {
     public async Task<Resultado<Guid>> Handle(AprobarReestructura c, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(c.UsuarioId)) return DomainError.Invalid("El usuario es obligatorio.");
         var sol = await solicitudes.ObtenerPorIdAsync(c.SolicitudId, ct);
         if (sol is null) return DomainError.NotFound("Solicitud", c.SolicitudId);
         try
@@ -69,7 +67,6 @@ internal sealed class RechazarReestructuraHandler(
 {
     public async Task<Resultado<Guid>> Handle(RechazarReestructura c, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(c.UsuarioId)) return DomainError.Invalid("El usuario es obligatorio.");
         var sol = await solicitudes.ObtenerPorIdAsync(c.SolicitudId, ct);
         if (sol is null) return DomainError.NotFound("Solicitud", c.SolicitudId);
         try
@@ -94,7 +91,6 @@ internal sealed class AplicarReestructuraHandler(
 {
     public async Task<Resultado<Guid>> Handle(AplicarReestructura c, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(c.UsuarioId)) return DomainError.Invalid("El usuario es obligatorio.");
         var sol = await solicitudes.ObtenerPorIdAsync(c.SolicitudId, ct);
         if (sol is null) return DomainError.NotFound("Solicitud", c.SolicitudId);
         var credito = await creditos.ObtenerPorIdAsync(sol.CreditoId, ct);
@@ -138,7 +134,6 @@ internal sealed class EjecutarGaranteHandler(
 {
     public async Task<Resultado<Guid>> Handle(EjecutarGarante c, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(c.UsuarioId)) return DomainError.Invalid("El usuario es obligatorio.");
         var credito = await creditos.ObtenerPorIdAsync(c.CreditoId, ct);
         if (credito is null) return DomainError.NotFound("Crédito", c.CreditoId);
         var van = await Ventanilla.ResolverAsync(medios, turnos, c.MedioPagoId, c.TurnoId, ct);
@@ -203,7 +198,6 @@ internal sealed class ReasignarCarteraHandler(
     public async Task<Resultado<int>> Handle(ReasignarCartera c, CancellationToken ct)
     {
         if (c.OficialOrigenId == c.OficialDestinoId) return DomainError.BusinessRule("El oficial no cambia.");
-        if (string.IsNullOrWhiteSpace(c.UsuarioId)) return DomainError.Invalid("El usuario es obligatorio.");
         var activos = await creditos.ListarActivosAsync(ct);
         var lote = activos.Where(x => x.OficialId == c.OficialOrigenId).ToList();
         foreach (var credito in lote)

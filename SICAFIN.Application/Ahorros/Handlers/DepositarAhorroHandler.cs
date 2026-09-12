@@ -23,9 +23,6 @@ internal sealed class DepositarAhorroHandler(
 {
     public async Task<Resultado<Guid>> Handle(DepositarAhorro comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario que opera es obligatorio.");
-
         var cuenta = await cuentas.ObtenerPorIdAsync(comando.CuentaId, ct);
         if (cuenta is null)
             return DomainError.NotFound("Cuenta de ahorro", comando.CuentaId);

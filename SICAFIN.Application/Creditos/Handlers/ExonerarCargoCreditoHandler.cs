@@ -12,9 +12,6 @@ internal sealed class ExonerarCargoCreditoHandler(
 {
     public async Task<Resultado<Guid>> Handle(ExonerarCargoCredito comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario es obligatorio.");
-
         var credito = await creditos.ObtenerPorIdAsync(comando.CreditoId, ct);
         if (credito is null)
             return DomainError.NotFound("Crédito", comando.CreditoId);

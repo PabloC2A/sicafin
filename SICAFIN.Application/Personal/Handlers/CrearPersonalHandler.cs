@@ -14,9 +14,6 @@ internal sealed class CrearPersonalHandler(
 {
     public async Task<Resultado<Guid>> Handle(CrearPersonal comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario que registra es obligatorio.");
-
         var sucursal = await sucursales.ObtenerPorIdAsync(comando.SucursalId, ct);
         if (sucursal is null)
             return DomainError.NotFound("Sucursal", comando.SucursalId);

@@ -16,9 +16,6 @@ internal sealed class AbrirTurnoHandler(
 {
     public async Task<Resultado<Guid>> Handle(AbrirTurno comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario que abre es obligatorio.");
-
         var caja = await cajas.ObtenerPorIdAsync(comando.CajaId, ct);
         if (caja is null)
             return DomainError.NotFound("Caja", comando.CajaId);

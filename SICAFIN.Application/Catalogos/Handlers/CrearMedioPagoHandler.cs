@@ -10,8 +10,6 @@ internal sealed class CrearMedioPagoHandler(IMedioPagoRepositorio medios, IUnitO
 {
     public async Task<Resultado<Guid>> Handle(CrearMedioPago comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario es obligatorio.");
 
         var existente = await medios.ObtenerPorNombreAsync(comando.Nombre.Trim(), ct);
         if (existente is not null)

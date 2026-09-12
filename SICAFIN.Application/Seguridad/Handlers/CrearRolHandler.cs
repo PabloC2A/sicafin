@@ -12,9 +12,6 @@ internal sealed class CrearRolHandler(
 {
     public async Task<Resultado<Guid>> Handle(CrearRol comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.EjecutadoPor))
-            return DomainError.Invalid("El usuario que ejecuta es obligatorio.");
-
         var existente = await roles.ObtenerPorNombreAsync(comando.Nombre.Trim(), ct);
         if (existente is not null)
             return DomainError.Conflict($"Ya existe el rol '{comando.Nombre}'.");

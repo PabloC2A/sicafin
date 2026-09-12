@@ -13,9 +13,6 @@ internal sealed class CrearCuentaContableHandler(
 {
     public async Task<Resultado<Guid>> Handle(CrearCuentaContable comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario que crea es obligatorio.");
-
         if (!CuentaContable.EsCodigoValido(comando.Codigo))
             return DomainError.Invalid("El código debe ser numérico punteado SEPS (ej: 2.1.01.35.05).");
 
