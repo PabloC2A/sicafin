@@ -5,26 +5,19 @@ using SICAFIN.Domain.Seguridad;
 
 namespace SICAFIN.Application.Seguridad.Handlers;
 
-internal sealed class ListarUsuariosHandler
+internal sealed class ListarUsuariosHandler(
+    IUsuarioRepositorio usuarios,
+    IRolRepositorio roles)
     : IManejadorConsulta<ListarUsuarios, IReadOnlyList<Dtos.UsuarioDto>>
 {
-    private readonly IUsuarioRepositorio _usuarios;
-    private readonly IRolRepositorio _roles;
-
-    public ListarUsuariosHandler(IUsuarioRepositorio usuarios, IRolRepositorio roles)
-    {
-        _usuarios = usuarios;
-        _roles = roles;
-    }
-
     public async Task<Resultado<IReadOnlyList<Dtos.UsuarioDto>>> Handle(
         ListarUsuarios consulta, CancellationToken ct)
     {
-        var usuarios = await _usuarios.ObtenerTodosAsync(ct);
-        var roles = await _roles.ObtenerTodosAsync(ct);
-        var nombres = roles.ToDictionary(r => r.Id, r => r.Nombre);
+        var listaUsuarios = await usuarios.ObtenerTodosAsync(ct);
+        var listaRoles = await roles.ObtenerTodosAsync(ct);
+        var nombres = listaRoles.ToDictionary(r => r.Id, r => r.Nombre);
 
-        var dtos = usuarios
+        var dtos = listaUsuarios
             .Select(u => new Dtos.UsuarioDto(
                 u.Id, u.Codigo, u.Nombres, u.RolId,
                 nombres.GetValueOrDefault(u.RolId, "—"),

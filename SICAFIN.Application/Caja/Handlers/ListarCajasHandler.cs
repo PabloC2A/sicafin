@@ -5,20 +5,13 @@ using SICAFIN.Domain.Caja;
 
 namespace SICAFIN.Application.Caja.Handlers;
 
-internal sealed class ListarCajasHandler
+internal sealed class ListarCajasHandler(ICajaRepositorio cajas)
     : IManejadorConsulta<ListarCajas, IReadOnlyList<Dtos.CajaDto>>
 {
-    private readonly ICajaRepositorio _cajas;
-
-    public ListarCajasHandler(ICajaRepositorio cajas)
-    {
-        _cajas = cajas;
-    }
-
     public async Task<Resultado<IReadOnlyList<Dtos.CajaDto>>> Handle(
         ListarCajas consulta, CancellationToken ct)
     {
-        var items = await _cajas.ListarAsync(consulta.SoloActivas, ct);
+        var items = await cajas.ListarAsync(consulta.SoloActivas, ct);
         return items.Select(CajaMapper.ADto).ToList().AsReadOnly();
     }
 }

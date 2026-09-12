@@ -5,24 +5,17 @@ using SICAFIN.Domain.Clientes;
 
 namespace SICAFIN.Application.Clientes.Handlers;
 
-internal sealed class EliminarFamiliarHandler
+internal sealed class EliminarFamiliarHandler(
+    IClienteRepositorio clientes,
+    IUnitOfWork unitOfWork)
     : IManejadorComando<EliminarFamiliar, Guid>
 {
-    private readonly IClienteRepositorio _clientes;
-    private readonly IUnitOfWork _unitOfWork;
-
-    public EliminarFamiliarHandler(IClienteRepositorio clientes, IUnitOfWork unitOfWork)
-    {
-        _clientes = clientes;
-        _unitOfWork = unitOfWork;
-    }
-
     public async Task<Resultado<Guid>> Handle(EliminarFamiliar comando, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(comando.UsuarioId))
             return DomainError.Invalid("El usuario es obligatorio.");
 
-        var cliente = await _clientes.ObtenerPorIdAsync(comando.ClienteId, ct);
+        var cliente = await clientes.ObtenerPorIdAsync(comando.ClienteId, ct);
         if (cliente is null)
             return DomainError.NotFound("Cliente", comando.ClienteId);
 
@@ -30,8 +23,8 @@ internal sealed class EliminarFamiliarHandler
         {
             cliente.EliminarFamiliar(comando.FamiliarId);
             cliente.EstablecerModificadoPor(comando.UsuarioId.Trim());
-            _clientes.Actualizar(cliente);
-            await _unitOfWork.GuardarCambiosAsync(ct);
+            clientes.Actualizar(cliente);
+            await unitOfWork.GuardarCambiosAsync(ct);
             return cliente.Id;
         }
         catch (DomainException ex)

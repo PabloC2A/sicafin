@@ -13,52 +13,21 @@ namespace SICAFIN.Application.Creditos.Handlers;
 /// vigente → asiento gasto vs. acumulada (PRCR). Reversa el mes anterior con
 /// asiento espejo antes de provisionar (pérdida esperada SEPS).
 /// </summary>
-internal sealed class GenerarProvisionMensualHandler
+internal sealed class GenerarProvisionMensualHandler(
+    ICreditoRepositorio creditos,
+    IEtiquetaMoraRepositorio etiquetas,
+    IRangoMoraRepositorio rangos,
+    IProvisionCarteraRepositorio provisiones,
+    IAsientoRepositorio asientos,
+    ICuentaContableRepositorio cuentas,
+    IPeriodoRepositorio periodos,
+    IMapeoContableRepositorio mapeos,
+    ICierreContableRepositorio cierres,
+    IUnitOfWork unitOfWork,
+    IProcesoProgramadoRepositorio? procesos = null,
+    IEjecucionProcesoRepositorio? ejecuciones = null)
     : IManejadorComando<GenerarProvisionMensual, int>
 {
-    private readonly ICreditoRepositorio _creditos;
-    private readonly IEtiquetaMoraRepositorio _etiquetas;
-    private readonly IRangoMoraRepositorio _rangos;
-    private readonly IProvisionCarteraRepositorio _provisiones;
-    private readonly IAsientoRepositorio _asientos;
-    private readonly ICuentaContableRepositorio _cuentas;
-    private readonly IPeriodoRepositorio _periodos;
-    private readonly IMapeoContableRepositorio _mapeos;
-    private readonly ICierreContableRepositorio _cierres;
-    private readonly IProcesoProgramadoRepositorio? _procesos;
-    private readonly IEjecucionProcesoRepositorio? _ejecuciones;
-    private readonly IUnitOfWork _unitOfWork;
-    private readonly IFechaOperativa _fecha;
-
-    public GenerarProvisionMensualHandler(
-        ICreditoRepositorio creditos,
-        IEtiquetaMoraRepositorio etiquetas,
-        IRangoMoraRepositorio rangos,
-        IProvisionCarteraRepositorio provisiones,
-        IAsientoRepositorio asientos,
-        ICuentaContableRepositorio cuentas,
-        IPeriodoRepositorio periodos,
-        IMapeoContableRepositorio mapeos,
-        ICierreContableRepositorio cierres,
-        IUnitOfWork unitOfWork,
-        IFechaOperativa fecha,
-        IProcesoProgramadoRepositorio? procesos = null,
-        IEjecucionProcesoRepositorio? ejecuciones = null)
-    {
-        _creditos = creditos;
-        _etiquetas = etiquetas;
-        _rangos = rangos;
-        _provisiones = provisiones;
-        _asientos = asientos;
-        _cuentas = cuentas;
-        _periodos = periodos;
-        _mapeos = mapeos;
-        _cierres = cierres;
-        _procesos = procesos;
-        _ejecuciones = ejecuciones;
-        _unitOfWork = unitOfWork;
-        _fecha = fecha;
-    }
 
     public async Task<Resultado<int>> Handle(GenerarProvisionMensual comando, CancellationToken ct)
     {
@@ -66,9 +35,9 @@ internal sealed class GenerarProvisionMensualHandler
             return DomainError.Invalid("El usuario es obligatorio.");
 
         Catalogos.BitacoraProceso.Apertura? bitacora = null;
-        if (_procesos is not null && _ejecuciones is not null)
+        if (procesos is not null && ejecuciones is not null)
             bitacora = await Catalogos.BitacoraProceso.IniciarAsync(
-                _procesos, _ejecuciones, "PROVISION-MENSUAL", comando.UsuarioId.Trim(),
+                procesos, ejecuciones, "PROVISION-MENSUAL", comando.UsuarioId.Trim(),
                 $"{{\"anio\":{comando.Anio},\"mes\":{comando.Mes}}}", ct);
 
         try
@@ -82,48 +51,47 @@ internal sealed class GenerarProvisionMensualHandler
                 {
                     Catalogos.BitacoraProceso.CerrarFallo(bitacora, comando.UsuarioId.Trim(),
                         string.Join(" ", resultado.Errores.Select(e => e.Mensaje)));
-                    _procesos!.Actualizar(bitacora.Proceso);
-                    _ejecuciones!.Actualizar(bitacora.Ejecucion);
-                    await _unitOfWork.GuardarCambiosAsync(ct);
+                    procesos!.Actualizar(bitacora.Proceso);
+                    ejecuciones!.Actualizar(bitacora.Ejecucion);
+                    await unitOfWork.GuardarCambiosAsync(ct);
                 }
                 return resultado;
             }
             if (bitacora is not null)
             {
                 Catalogos.BitacoraProceso.CerrarOk(bitacora, comando.UsuarioId.Trim());
-                _procesos!.Actualizar(bitacora.Proceso);
-                _ejecuciones!.Actualizar(bitacora.Ejecucion);
+                procesos!.Actualizar(bitacora.Proceso);
+                ejecuciones!.Actualizar(bitacora.Ejecucion);
             }
-            await _unitOfWork.GuardarCambiosAsync(ct);
+            await unitOfWork.GuardarCambiosAsync(ct);
             return resultado;
         }
         catch (Exception ex) when (bitacora is not null)
         {
             Catalogos.BitacoraProceso.CerrarFallo(bitacora, comando.UsuarioId.Trim(), ex.Message);
-            _procesos!.Actualizar(bitacora.Proceso);
-            _ejecuciones!.Actualizar(bitacora.Ejecucion);
-            await _unitOfWork.GuardarCambiosAsync(ct);
+            procesos!.Actualizar(bitacora.Proceso);
+            ejecuciones!.Actualizar(bitacora.Ejecucion);
+            await unitOfWork.GuardarCambiosAsync(ct);
             return DomainError.BusinessRule($"PROVISION-MENSUAL falló y quedó en bitácora: {ex.Message}");
         }
     }
 
     private async Task<Resultado<int>> ProvisionarAsync(GenerarProvisionMensual comando, CancellationToken ct)
     {
-
-        var existentes = await _provisiones.ListarPeriodoAsync(comando.Anio, comando.Mes, ct);
+        var existentes = await provisiones.ListarPeriodoAsync(comando.Anio, comando.Mes, ct);
         if (existentes.Count > 0)
             return DomainError.Conflict($"La provisión {comando.Anio}-{comando.Mes:D2} ya fue generada.");
 
-        var activos = await _creditos.ListarActivosAsync(ct);
-        var rangos = await _rangos.ListarAsync(ct);
+        var activos = await creditos.ListarActivosAsync(ct);
+        var rangosLista = await rangos.ListarAsync(ct);
         var generadas = 0;
 
         foreach (var credito in activos)
         {
-            var etiqueta = await _etiquetas.ObtenerPorCreditoAsync(credito.Id, ct);
+            var etiqueta = await etiquetas.ObtenerPorCreditoAsync(credito.Id, ct);
             var codigo = etiqueta?.RangoCodigo ?? "A1";
-            var rango = rangos.FirstOrDefault(r => r.Codigo == codigo)
-                ?? rangos.FirstOrDefault(r => r.Codigo == "A1");
+            var rango = rangosLista.FirstOrDefault(r => r.Codigo == codigo)
+                ?? rangosLista.FirstOrDefault(r => r.Codigo == "A1");
             if (rango is null || rango.ProvisionPorcentaje == 0)
                 continue;
 
@@ -136,10 +104,10 @@ internal sealed class GenerarProvisionMensualHandler
             if (provision.Monto <= 0)
                 continue;
             provision.EstablecerCreadoPor(comando.UsuarioId.Trim());
-            await _provisiones.AgregarAsync(provision, ct);
+            await provisiones.AgregarAsync(provision, ct);
 
             var contabilizado = await Contabilizador.ContabilizarConCierreAsync(
-                _asientos, _cuentas, _periodos, _mapeos, _cierres, credito.SucursalId,
+                asientos, cuentas, periodos, mapeos, cierres, credito.SucursalId,
                 credito.ProductoCreditoId,
                 [new("PRCR", provision.Monto)],
                 $"Provisión {comando.Anio}-{comando.Mes:D2} {credito.NumeroCredito} {rango.Codigo}",

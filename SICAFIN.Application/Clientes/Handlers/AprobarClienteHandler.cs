@@ -6,24 +6,17 @@ using SICAFIN.Domain.Clientes;
 
 namespace SICAFIN.Application.Clientes.Handlers;
 
-internal sealed class AprobarClienteHandler
+internal sealed class AprobarClienteHandler(
+    IClienteRepositorio clientes,
+    IUnitOfWork unitOfWork)
     : IManejadorComando<AprobarCliente, Guid>
 {
-    private readonly IClienteRepositorio _clientes;
-    private readonly IUnitOfWork _unitOfWork;
-
-    public AprobarClienteHandler(IClienteRepositorio clientes, IUnitOfWork unitOfWork)
-    {
-        _clientes = clientes;
-        _unitOfWork = unitOfWork;
-    }
-
     public async Task<Resultado<Guid>> Handle(AprobarCliente comando, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(comando.UsuarioId))
             return DomainError.Invalid("El usuario que aprueba es obligatorio.");
 
-        var cliente = await _clientes.ObtenerPorIdAsync(comando.ClienteId, ct);
+        var cliente = await clientes.ObtenerPorIdAsync(comando.ClienteId, ct);
         if (cliente is null)
             return DomainError.NotFound("Cliente", comando.ClienteId);
 
@@ -31,8 +24,8 @@ internal sealed class AprobarClienteHandler
         {
             cliente.Aprobar(comando.UsuarioId.Trim());
             cliente.EstablecerModificadoPor(comando.UsuarioId.Trim());
-            _clientes.Actualizar(cliente);
-            await _unitOfWork.GuardarCambiosAsync(ct);
+            clientes.Actualizar(cliente);
+            await unitOfWork.GuardarCambiosAsync(ct);
             return cliente.Id;
         }
         catch (DomainException ex)

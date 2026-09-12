@@ -5,24 +5,17 @@ using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Application.Catalogos.Handlers;
 
-internal sealed class ActualizarServicioExternoHandler
+internal sealed class ActualizarServicioExternoHandler(
+    IServicioExternoRepositorio servicios,
+    IUnitOfWork unitOfWork)
     : IManejadorComando<ActualizarServicioExterno, Guid>
 {
-    private readonly IServicioExternoRepositorio _servicios;
-    private readonly IUnitOfWork _unitOfWork;
-
-    public ActualizarServicioExternoHandler(IServicioExternoRepositorio servicios, IUnitOfWork unitOfWork)
-    {
-        _servicios = servicios;
-        _unitOfWork = unitOfWork;
-    }
-
     public async Task<Resultado<Guid>> Handle(ActualizarServicioExterno comando, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(comando.UsuarioId))
             return DomainError.Invalid("El usuario es obligatorio.");
 
-        var servicio = await _servicios.ObtenerPorIdAsync(comando.ServicioId, ct);
+        var servicio = await servicios.ObtenerPorIdAsync(comando.ServicioId, ct);
         if (servicio is null)
             return DomainError.NotFound("Servicio externo", comando.ServicioId);
 
@@ -34,8 +27,8 @@ internal sealed class ActualizarServicioExternoHandler
             else
                 servicio.Deshabilitar();
             servicio.EstablecerModificadoPor(comando.UsuarioId.Trim());
-            _servicios.Actualizar(servicio);
-            await _unitOfWork.GuardarCambiosAsync(ct);
+            servicios.Actualizar(servicio);
+            await unitOfWork.GuardarCambiosAsync(ct);
             return servicio.Id;
         }
         catch (DomainException ex)

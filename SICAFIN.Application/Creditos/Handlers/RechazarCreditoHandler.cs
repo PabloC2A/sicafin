@@ -5,24 +5,17 @@ using SICAFIN.Domain.Creditos;
 
 namespace SICAFIN.Application.Creditos.Handlers;
 
-internal sealed class RechazarCreditoHandler
+internal sealed class RechazarCreditoHandler(
+    ICreditoRepositorio creditos,
+    IUnitOfWork unitOfWork)
     : IManejadorComando<RechazarCredito, Guid>
 {
-    private readonly ICreditoRepositorio _creditos;
-    private readonly IUnitOfWork _unitOfWork;
-
-    public RechazarCreditoHandler(ICreditoRepositorio creditos, IUnitOfWork unitOfWork)
-    {
-        _creditos = creditos;
-        _unitOfWork = unitOfWork;
-    }
-
     public async Task<Resultado<Guid>> Handle(RechazarCredito comando, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(comando.UsuarioId))
             return DomainError.Invalid("El usuario es obligatorio.");
 
-        var credito = await _creditos.ObtenerPorIdAsync(comando.CreditoId, ct);
+        var credito = await creditos.ObtenerPorIdAsync(comando.CreditoId, ct);
         if (credito is null)
             return DomainError.NotFound("Crédito", comando.CreditoId);
 
@@ -30,8 +23,8 @@ internal sealed class RechazarCreditoHandler
         {
             credito.Rechazar(comando.Motivo, comando.UsuarioId.Trim());
             credito.EstablecerModificadoPor(comando.UsuarioId.Trim());
-            _creditos.Actualizar(credito);
-            await _unitOfWork.GuardarCambiosAsync(ct);
+            creditos.Actualizar(credito);
+            await unitOfWork.GuardarCambiosAsync(ct);
             return credito.Id;
         }
         catch (DomainException ex)

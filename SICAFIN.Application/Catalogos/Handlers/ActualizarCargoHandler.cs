@@ -5,24 +5,17 @@ using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Application.Catalogos.Handlers;
 
-internal sealed class ActualizarCargoHandler
+internal sealed class ActualizarCargoHandler(
+    ICargoRepositorio cargos,
+    IUnitOfWork unitOfWork)
     : IManejadorComando<ActualizarCargo, Guid>
 {
-    private readonly ICargoRepositorio _cargos;
-    private readonly IUnitOfWork _unitOfWork;
-
-    public ActualizarCargoHandler(ICargoRepositorio cargos, IUnitOfWork unitOfWork)
-    {
-        _cargos = cargos;
-        _unitOfWork = unitOfWork;
-    }
-
     public async Task<Resultado<Guid>> Handle(ActualizarCargo comando, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(comando.UsuarioId))
             return DomainError.Invalid("El usuario es obligatorio.");
 
-        var cargo = await _cargos.ObtenerPorIdAsync(comando.CargoId, ct);
+        var cargo = await cargos.ObtenerPorIdAsync(comando.CargoId, ct);
         if (cargo is null)
             return DomainError.NotFound("Cargo", comando.CargoId);
 
@@ -30,8 +23,8 @@ internal sealed class ActualizarCargoHandler
         {
             cargo.Actualizar(comando.Monto, comando.Descripcion);
             cargo.EstablecerModificadoPor(comando.UsuarioId.Trim());
-            _cargos.Actualizar(cargo);
-            await _unitOfWork.GuardarCambiosAsync(ct);
+            cargos.Actualizar(cargo);
+            await unitOfWork.GuardarCambiosAsync(ct);
             return cargo.Id;
         }
         catch (DomainException ex)

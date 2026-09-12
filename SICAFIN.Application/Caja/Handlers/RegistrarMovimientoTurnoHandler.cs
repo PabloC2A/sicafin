@@ -5,18 +5,11 @@ using SICAFIN.Domain.Caja;
 
 namespace SICAFIN.Application.Caja.Handlers;
 
-internal sealed class RegistrarMovimientoTurnoHandler
+internal sealed class RegistrarMovimientoTurnoHandler(
+    ITurnoCajaRepositorio turnos,
+    IUnitOfWork unitOfWork)
     : IManejadorComando<RegistrarMovimientoTurno, Guid>
 {
-    private readonly ITurnoCajaRepositorio _turnos;
-    private readonly IUnitOfWork _unitOfWork;
-
-    public RegistrarMovimientoTurnoHandler(ITurnoCajaRepositorio turnos, IUnitOfWork unitOfWork)
-    {
-        _turnos = turnos;
-        _unitOfWork = unitOfWork;
-    }
-
     public async Task<Resultado<Guid>> Handle(RegistrarMovimientoTurno comando, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(comando.UsuarioId))
@@ -24,7 +17,7 @@ internal sealed class RegistrarMovimientoTurnoHandler
         if (!Enum.TryParse<TipoMovimientoCaja>(comando.Tipo, true, out var tipo))
             return DomainError.Invalid($"Tipo de movimiento '{comando.Tipo}' no válido (Entrada, Salida, Ajuste).");
 
-        var turno = await _turnos.ObtenerPorIdAsync(comando.TurnoId, ct);
+        var turno = await turnos.ObtenerPorIdAsync(comando.TurnoId, ct);
         if (turno is null)
             return DomainError.NotFound("Turno", comando.TurnoId);
 
@@ -32,8 +25,8 @@ internal sealed class RegistrarMovimientoTurnoHandler
         {
             turno.RegistrarMovimiento(tipo, comando.Monto, comando.UsuarioId.Trim(), comando.Descripcion);
             turno.EstablecerModificadoPor(comando.UsuarioId.Trim());
-            _turnos.Actualizar(turno);
-            await _unitOfWork.GuardarCambiosAsync(ct);
+            turnos.Actualizar(turno);
+            await unitOfWork.GuardarCambiosAsync(ct);
             return turno.Id;
         }
         catch (DomainException ex)

@@ -5,18 +5,11 @@ using SICAFIN.Domain.Clientes;
 
 namespace SICAFIN.Application.Clientes.Handlers;
 
-internal sealed class AgregarFamiliarHandler
+internal sealed class AgregarFamiliarHandler(
+    IClienteRepositorio clientes,
+    IUnitOfWork unitOfWork)
     : IManejadorComando<AgregarFamiliar, Guid>
 {
-    private readonly IClienteRepositorio _clientes;
-    private readonly IUnitOfWork _unitOfWork;
-
-    public AgregarFamiliarHandler(IClienteRepositorio clientes, IUnitOfWork unitOfWork)
-    {
-        _clientes = clientes;
-        _unitOfWork = unitOfWork;
-    }
-
     public async Task<Resultado<Guid>> Handle(AgregarFamiliar comando, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(comando.UsuarioId))
@@ -26,7 +19,7 @@ internal sealed class AgregarFamiliarHandler
 
         Genero? genero = Enum.TryParse<Genero>(comando.Genero, true, out var g) ? g : null;
 
-        var cliente = await _clientes.ObtenerPorIdAsync(comando.ClienteId, ct);
+        var cliente = await clientes.ObtenerPorIdAsync(comando.ClienteId, ct);
         if (cliente is null)
             return DomainError.NotFound("Cliente", comando.ClienteId);
 
@@ -37,8 +30,8 @@ internal sealed class AgregarFamiliarHandler
                 comando.Ocupacion, comando.Observacion);
             familiar.EstablecerCreadoPor(comando.UsuarioId.Trim());
             cliente.EstablecerModificadoPor(comando.UsuarioId.Trim());
-            _clientes.Actualizar(cliente);
-            await _unitOfWork.GuardarCambiosAsync(ct);
+            clientes.Actualizar(cliente);
+            await unitOfWork.GuardarCambiosAsync(ct);
             return familiar.Id;
         }
         catch (DomainException ex)

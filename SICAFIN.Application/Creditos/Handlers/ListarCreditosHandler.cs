@@ -5,20 +5,14 @@ using SICAFIN.Domain.Creditos;
 
 namespace SICAFIN.Application.Creditos.Handlers;
 
-internal sealed class ListarCreditosHandler
+internal sealed class ListarCreditosHandler(
+    ICreditoRepositorio creditos)
     : IManejadorConsulta<ListarCreditos, IReadOnlyList<Dtos.CreditoDto>>
 {
-    private readonly ICreditoRepositorio _creditos;
-
-    public ListarCreditosHandler(ICreditoRepositorio creditos)
-    {
-        _creditos = creditos;
-    }
-
     public async Task<Resultado<IReadOnlyList<Dtos.CreditoDto>>> Handle(
         ListarCreditos consulta, CancellationToken ct)
     {
-        var items = await _creditos.ListarPorClienteAsync(consulta.ClienteId, ct);
+        var items = await creditos.ListarPorClienteAsync(consulta.ClienteId, ct);
         return items.Select(CreditosMapper.ADto).ToList().AsReadOnly();
     }
 }

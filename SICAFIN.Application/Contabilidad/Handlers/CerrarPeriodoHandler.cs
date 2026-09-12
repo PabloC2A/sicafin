@@ -6,21 +6,14 @@ using SICAFIN.Domain.Contabilidad;
 
 namespace SICAFIN.Application.Contabilidad.Handlers;
 
-internal sealed class CerrarPeriodoHandler
+internal sealed class CerrarPeriodoHandler(
+    IPeriodoRepositorio periodos,
+    IUnitOfWork unitOfWork)
     : IManejadorComando<CerrarPeriodo, Guid>
 {
-    private readonly IPeriodoRepositorio _periodos;
-    private readonly IUnitOfWork _unitOfWork;
-
-    public CerrarPeriodoHandler(IPeriodoRepositorio periodos, IUnitOfWork unitOfWork)
-    {
-        _periodos = periodos;
-        _unitOfWork = unitOfWork;
-    }
-
     public async Task<Resultado<Guid>> Handle(CerrarPeriodo comando, CancellationToken ct)
     {
-        var periodo = await _periodos.ObtenerAsync(comando.Anio, comando.Mes, ct);
+        var periodo = await periodos.ObtenerAsync(comando.Anio, comando.Mes, ct);
         if (periodo is null)
             return DomainError.NotFound("Periodo", $"{comando.Anio}-{comando.Mes:D2}");
 
@@ -28,8 +21,8 @@ internal sealed class CerrarPeriodoHandler
         {
             periodo.Cerrar(comando.UsuarioId);
             periodo.EstablecerModificadoPor(comando.UsuarioId.Trim());
-            _periodos.Actualizar(periodo);
-            await _unitOfWork.GuardarCambiosAsync(ct);
+            periodos.Actualizar(periodo);
+            await unitOfWork.GuardarCambiosAsync(ct);
             return periodo.Id;
         }
         catch (DomainException ex)

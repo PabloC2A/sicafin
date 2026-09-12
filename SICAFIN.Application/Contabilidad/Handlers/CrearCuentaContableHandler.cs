@@ -6,18 +6,11 @@ using SICAFIN.Domain.Contabilidad;
 
 namespace SICAFIN.Application.Contabilidad.Handlers;
 
-internal sealed class CrearCuentaContableHandler
+internal sealed class CrearCuentaContableHandler(
+    ICuentaContableRepositorio cuentas,
+    IUnitOfWork unitOfWork)
     : IManejadorComando<CrearCuentaContable, Guid>
 {
-    private readonly ICuentaContableRepositorio _cuentas;
-    private readonly IUnitOfWork _unitOfWork;
-
-    public CrearCuentaContableHandler(ICuentaContableRepositorio cuentas, IUnitOfWork unitOfWork)
-    {
-        _cuentas = cuentas;
-        _unitOfWork = unitOfWork;
-    }
-
     public async Task<Resultado<Guid>> Handle(CrearCuentaContable comando, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(comando.UsuarioId))
@@ -27,7 +20,7 @@ internal sealed class CrearCuentaContableHandler
             return DomainError.Invalid("El código debe ser numérico punteado SEPS (ej: 2.1.01.35.05).");
 
         var codigo = CuentaContable.Normalizar(comando.Codigo);
-        var existente = await _cuentas.ObtenerPorCodigoAsync(codigo, ct);
+        var existente = await cuentas.ObtenerPorCodigoAsync(codigo, ct);
         if (existente is not null)
             return DomainError.Conflict($"Ya existe la cuenta '{codigo}'.");
 
@@ -37,7 +30,7 @@ internal sealed class CrearCuentaContableHandler
 
             if (cuenta.Nivel > 1)
             {
-                var padre = await _cuentas.ObtenerPorCodigoAsync(cuenta.CodigoPadre(), ct);
+                var padre = await cuentas.ObtenerPorCodigoAsync(cuenta.CodigoPadre(), ct);
                 if (padre is null)
                     return DomainError.Invalid($"La cuenta padre '{cuenta.CodigoPadre()}' no existe.");
 
@@ -49,8 +42,8 @@ internal sealed class CrearCuentaContableHandler
             }
 
             cuenta.EstablecerCreadoPor(comando.UsuarioId.Trim());
-            await _cuentas.AgregarAsync(cuenta, ct);
-            await _unitOfWork.GuardarCambiosAsync(ct);
+            await cuentas.AgregarAsync(cuenta, ct);
+            await unitOfWork.GuardarCambiosAsync(ct);
             return cuenta.Id;
         }
         catch (DomainException ex)

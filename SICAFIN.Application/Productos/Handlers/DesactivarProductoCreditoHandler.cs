@@ -5,31 +5,24 @@ using SICAFIN.Domain.Productos;
 
 namespace SICAFIN.Application.Productos.Handlers;
 
-internal sealed class DesactivarProductoCreditoHandler
+internal sealed class DesactivarProductoCreditoHandler(
+    IProductoCreditoRepositorio productos,
+    IUnitOfWork unitOfWork)
     : IManejadorComando<DesactivarProductoCredito, Guid>
 {
-    private readonly IProductoCreditoRepositorio _productos;
-    private readonly IUnitOfWork _unitOfWork;
-
-    public DesactivarProductoCreditoHandler(IProductoCreditoRepositorio productos, IUnitOfWork unitOfWork)
-    {
-        _productos = productos;
-        _unitOfWork = unitOfWork;
-    }
-
     public async Task<Resultado<Guid>> Handle(DesactivarProductoCredito comando, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(comando.UsuarioId))
             return DomainError.Invalid("El usuario es obligatorio.");
 
-        var producto = await _productos.ObtenerPorIdAsync(comando.ProductoId, ct);
+        var producto = await productos.ObtenerPorIdAsync(comando.ProductoId, ct);
         if (producto is null)
             return DomainError.NotFound("Producto de crédito", comando.ProductoId);
 
         producto.Desactivar(comando.Motivo);
         producto.EstablecerModificadoPor(comando.UsuarioId.Trim());
-        _productos.Actualizar(producto);
-        await _unitOfWork.GuardarCambiosAsync(ct);
+        productos.Actualizar(producto);
+        await unitOfWork.GuardarCambiosAsync(ct);
         return producto.Id;
     }
 }

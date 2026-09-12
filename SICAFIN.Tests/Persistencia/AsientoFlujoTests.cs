@@ -55,8 +55,7 @@ public sealed class AsientoFlujoTests : IDisposable
             new AsientoRepositorio(_context),
             new CuentaContableRepositorio(_context),
             new PeriodoRepositorio(_context),
-            uow,
-            new FechaOperativaSistema());
+            uow);
     }
 
     private static RegistrarAsientoManual Comando() => new(

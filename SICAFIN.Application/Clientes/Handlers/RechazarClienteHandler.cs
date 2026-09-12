@@ -6,18 +6,11 @@ using SICAFIN.Domain.Clientes;
 
 namespace SICAFIN.Application.Clientes.Handlers;
 
-internal sealed class RechazarClienteHandler
+internal sealed class RechazarClienteHandler(
+    IClienteRepositorio clientes,
+    IUnitOfWork unitOfWork)
     : IManejadorComando<RechazarCliente, Guid>
 {
-    private readonly IClienteRepositorio _clientes;
-    private readonly IUnitOfWork _unitOfWork;
-
-    public RechazarClienteHandler(IClienteRepositorio clientes, IUnitOfWork unitOfWork)
-    {
-        _clientes = clientes;
-        _unitOfWork = unitOfWork;
-    }
-
     public async Task<Resultado<Guid>> Handle(RechazarCliente comando, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(comando.UsuarioId))
@@ -26,7 +19,7 @@ internal sealed class RechazarClienteHandler
         if (string.IsNullOrWhiteSpace(comando.Motivo))
             return DomainError.Invalid("El motivo del rechazo es obligatorio.");
 
-        var cliente = await _clientes.ObtenerPorIdAsync(comando.ClienteId, ct);
+        var cliente = await clientes.ObtenerPorIdAsync(comando.ClienteId, ct);
         if (cliente is null)
             return DomainError.NotFound("Cliente", comando.ClienteId);
 
@@ -34,8 +27,8 @@ internal sealed class RechazarClienteHandler
         {
             cliente.Rechazar(comando.UsuarioId.Trim(), comando.Motivo.Trim());
             cliente.EstablecerModificadoPor(comando.UsuarioId.Trim());
-            _clientes.Actualizar(cliente);
-            await _unitOfWork.GuardarCambiosAsync(ct);
+            clientes.Actualizar(cliente);
+            await unitOfWork.GuardarCambiosAsync(ct);
             return cliente.Id;
         }
         catch (DomainException ex)

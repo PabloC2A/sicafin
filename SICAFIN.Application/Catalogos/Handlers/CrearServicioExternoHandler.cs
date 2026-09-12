@@ -5,18 +5,9 @@ using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Application.Catalogos.Handlers;
 
-internal sealed class CrearServicioExternoHandler
+internal sealed class CrearServicioExternoHandler(IServicioExternoRepositorio servicios, IUnitOfWork unitOfWork)
     : IManejadorComando<CrearServicioExterno, Guid>
 {
-    private readonly IServicioExternoRepositorio _servicios;
-    private readonly IUnitOfWork _unitOfWork;
-
-    public CrearServicioExternoHandler(IServicioExternoRepositorio servicios, IUnitOfWork unitOfWork)
-    {
-        _servicios = servicios;
-        _unitOfWork = unitOfWork;
-    }
-
     public async Task<Resultado<Guid>> Handle(CrearServicioExterno comando, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(comando.UsuarioId))
@@ -24,7 +15,7 @@ internal sealed class CrearServicioExternoHandler
         if (!Enum.TryParse<TipoServicioExterno>(comando.Tipo, true, out var tipo))
             return DomainError.Invalid($"Tipo '{comando.Tipo}' no válido (Almacenamiento, Mensajeria, Correo, Otro).");
 
-        var existente = await _servicios.ObtenerPorNombreAsync(comando.Nombre.Trim(), ct);
+        var existente = await servicios.ObtenerPorNombreAsync(comando.Nombre.Trim(), ct);
         if (existente is not null)
             return DomainError.Conflict($"Ya existe el servicio '{comando.Nombre}'.");
 
@@ -32,8 +23,8 @@ internal sealed class CrearServicioExternoHandler
         {
             var servicio = ServicioExterno.Crear(comando.Nombre, tipo, comando.Endpoint, comando.Parametros);
             servicio.EstablecerCreadoPor(comando.UsuarioId.Trim());
-            await _servicios.AgregarAsync(servicio, ct);
-            await _unitOfWork.GuardarCambiosAsync(ct);
+            await servicios.AgregarAsync(servicio, ct);
+            await unitOfWork.GuardarCambiosAsync(ct);
             return servicio.Id;
         }
         catch (DomainException ex)

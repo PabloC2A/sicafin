@@ -6,24 +6,17 @@ using SICAFIN.Domain.Clientes;
 
 namespace SICAFIN.Application.Clientes.Handlers;
 
-internal sealed class CerrarClienteHandler
+internal sealed class CerrarClienteHandler(
+    IClienteRepositorio clientes,
+    IUnitOfWork unitOfWork)
     : IManejadorComando<CerrarCliente, Guid>
 {
-    private readonly IClienteRepositorio _clientes;
-    private readonly IUnitOfWork _unitOfWork;
-
-    public CerrarClienteHandler(IClienteRepositorio clientes, IUnitOfWork unitOfWork)
-    {
-        _clientes = clientes;
-        _unitOfWork = unitOfWork;
-    }
-
     public async Task<Resultado<Guid>> Handle(CerrarCliente comando, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(comando.UsuarioId))
             return DomainError.Invalid("El usuario que cierra es obligatorio.");
 
-        var cliente = await _clientes.ObtenerPorIdAsync(comando.ClienteId, ct);
+        var cliente = await clientes.ObtenerPorIdAsync(comando.ClienteId, ct);
         if (cliente is null)
             return DomainError.NotFound("Cliente", comando.ClienteId);
 
@@ -31,8 +24,8 @@ internal sealed class CerrarClienteHandler
         {
             cliente.Cerrar(comando.UsuarioId.Trim(), comando.Motivo?.Trim() ?? string.Empty);
             cliente.EstablecerModificadoPor(comando.UsuarioId.Trim());
-            _clientes.Actualizar(cliente);
-            await _unitOfWork.GuardarCambiosAsync(ct);
+            clientes.Actualizar(cliente);
+            await unitOfWork.GuardarCambiosAsync(ct);
             return cliente.Id;
         }
         catch (DomainException ex)

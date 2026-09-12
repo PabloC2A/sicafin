@@ -6,31 +6,22 @@ using SICAFIN.Domain.Creditos;
 
 namespace SICAFIN.Application.Creditos.Handlers;
 
-internal sealed class AplicarCargoCreditoHandler
+internal sealed class AplicarCargoCreditoHandler(
+    ICreditoRepositorio creditos,
+    ICargoRepositorio cargos,
+    IUnitOfWork unitOfWork)
     : IManejadorComando<AplicarCargoCredito, int>
 {
-    private readonly ICreditoRepositorio _creditos;
-    private readonly ICargoRepositorio _cargos;
-    private readonly IUnitOfWork _unitOfWork;
-
-    public AplicarCargoCreditoHandler(
-        ICreditoRepositorio creditos, ICargoRepositorio cargos, IUnitOfWork unitOfWork)
-    {
-        _creditos = creditos;
-        _cargos = cargos;
-        _unitOfWork = unitOfWork;
-    }
-
     public async Task<Resultado<int>> Handle(AplicarCargoCredito comando, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(comando.UsuarioId))
             return DomainError.Invalid("El usuario es obligatorio.");
 
-        var credito = await _creditos.ObtenerPorIdAsync(comando.CreditoId, ct);
+        var credito = await creditos.ObtenerPorIdAsync(comando.CreditoId, ct);
         if (credito is null)
             return DomainError.NotFound("Crédito", comando.CreditoId);
 
-        var cargo = await _cargos.ObtenerPorIdAsync(comando.CargoId, ct);
+        var cargo = await cargos.ObtenerPorIdAsync(comando.CargoId, ct);
         if (cargo is null)
             return DomainError.NotFound("Cargo", comando.CargoId);
 
@@ -39,8 +30,8 @@ internal sealed class AplicarCargoCreditoHandler
             credito.AplicarCargo(comando.CargoId, comando.Nombre,
                 comando.Tipo, comando.Momento, comando.Monto, comando.CuotaNumero);
             credito.EstablecerModificadoPor(comando.UsuarioId.Trim());
-            _creditos.Actualizar(credito);
-            await _unitOfWork.GuardarCambiosAsync(ct);
+            creditos.Actualizar(credito);
+            await unitOfWork.GuardarCambiosAsync(ct);
             return credito.Cargos.Count - 1;
         }
         catch (DomainException ex)

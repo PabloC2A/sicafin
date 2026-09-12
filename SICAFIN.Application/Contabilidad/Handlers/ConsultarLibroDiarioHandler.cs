@@ -5,31 +5,22 @@ using SICAFIN.Domain.Contabilidad;
 
 namespace SICAFIN.Application.Contabilidad.Handlers;
 
-internal sealed class ConsultarLibroDiarioHandler
+internal sealed class ConsultarLibroDiarioHandler(
+    IAsientoRepositorio asientos,
+    ICuentaContableRepositorio cuentas)
     : IManejadorConsulta<ConsultarLibroDiario, IReadOnlyList<Dtos.LineaDiarioDto>>
 {
-    private readonly IAsientoRepositorio _asientos;
-    private readonly ICuentaContableRepositorio _cuentas;
-
-    public ConsultarLibroDiarioHandler(
-        IAsientoRepositorio asientos,
-        ICuentaContableRepositorio cuentas)
-    {
-        _asientos = asientos;
-        _cuentas = cuentas;
-    }
-
     public async Task<Resultado<IReadOnlyList<Dtos.LineaDiarioDto>>> Handle(
         ConsultarLibroDiario consulta, CancellationToken ct)
     {
         if (consulta.Hasta < consulta.Desde)
             return DomainError.Invalid("La fecha hasta debe ser mayor o igual que desde.");
 
-        var asientos = await _asientos.ListarPublicadosAsync(consulta.Desde, consulta.Hasta, ct);
-        var cuentas = await _cuentas.ListarAsync(false, ct);
-        var nombres = cuentas.ToDictionary(c => c.Codigo, c => c.Nombre);
+        var listaAsientos = await asientos.ListarPublicadosAsync(consulta.Desde, consulta.Hasta, ct);
+        var listaCuentas = await cuentas.ListarAsync(false, ct);
+        var nombres = listaCuentas.ToDictionary(c => c.Codigo, c => c.Nombre);
 
-        var lineas = asientos
+        var lineas = listaAsientos
             .OrderBy(a => a.Fecha)
             .ThenBy(a => a.Numero)
             .SelectMany(a => a.Partidas.Select(p => new Dtos.LineaDiarioDto(

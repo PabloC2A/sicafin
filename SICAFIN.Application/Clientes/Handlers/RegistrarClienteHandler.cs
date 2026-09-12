@@ -6,39 +6,25 @@ using SICAFIN.Domain.Clientes;
 
 namespace SICAFIN.Application.Clientes.Handlers;
 
-internal sealed class RegistrarClienteHandler
+internal sealed class RegistrarClienteHandler(
+    IClienteRepositorio clientes,
+    ISucursalRepositorio sucursales,
+    ISecuenciaNumeroCliente secuencias,
+    IUnitOfWork unitOfWork,
+    IFechaOperativa fecha)
     : IManejadorComando<RegistrarCliente, Guid>
 {
-    private readonly IClienteRepositorio _clientes;
-    private readonly ISucursalRepositorio _sucursales;
-    private readonly ISecuenciaNumeroCliente _secuencias;
-    private readonly IUnitOfWork _unitOfWork;
-    private readonly IFechaOperativa _fecha;
-
-    public RegistrarClienteHandler(
-        IClienteRepositorio clientes,
-        ISucursalRepositorio sucursales,
-        ISecuenciaNumeroCliente secuencias,
-        IUnitOfWork unitOfWork,
-        IFechaOperativa fecha)
-    {
-        _clientes = clientes;
-        _sucursales = sucursales;
-        _secuencias = secuencias;
-        _unitOfWork = unitOfWork;
-        _fecha = fecha;
-    }
 
     public async Task<Resultado<Guid>> Handle(RegistrarCliente comando, CancellationToken ct)
     {
-        var sucursal = await _sucursales.ObtenerPorIdAsync(comando.SucursalId, ct);
+        var sucursal = await sucursales.ObtenerPorIdAsync(comando.SucursalId, ct);
         if (sucursal is null)
             return DomainError.NotFound("Sucursal", comando.SucursalId);
 
         if (!sucursal.Activa)
             return DomainError.BusinessRule("La sucursal no está activa.");
 
-        var existente = await _clientes.ObtenerPorDocumentoAsync(comando.NumeroDocumento, ct);
+        var existente = await clientes.ObtenerPorDocumentoAsync(comando.NumeroDocumento, ct);
         if (existente is not null)
             return DomainError.Conflict($"Ya existe un cliente con el documento '{comando.NumeroDocumento}'.");
 
@@ -49,7 +35,7 @@ internal sealed class RegistrarClienteHandler
             return DomainError.Invalid($"Tipo de documento '{comando.TipoDocumento}' no válido.");
 
         // Unicidad global (Tipo, Numero): unique_identifier_key de Fineract.
-        var porIdentificador = await _clientes.ObtenerPorIdentificadorAsync(tipoDoc, comando.NumeroDocumento.Trim(), ct);
+        var porIdentificador = await clientes.ObtenerPorIdentificadorAsync(tipoDoc, comando.NumeroDocumento.Trim(), ct);
         if (porIdentificador is not null)
             return DomainError.Conflict($"Ya existe otro cliente con el identificador '{comando.TipoDocumento} {comando.NumeroDocumento}'.");
 
@@ -68,10 +54,10 @@ internal sealed class RegistrarClienteHandler
             // Secuencia persistente por sucursal: el incremento queda en el
             // ChangeTracker y se confirma junto con el cliente en un solo
             // SaveChanges. El índice UNIQUE de NumeroCliente es la red final.
-            var secuencial = await _secuencias.SiguienteAsync(sucursal.Id, ct);
+            var secuencial = await secuencias.SiguienteAsync(sucursal.Id, ct);
             var numeroCliente = GeneradorNumeroCliente.Generar(sucursal.Codigo, secuencial);
 
-            var duplicado = await _clientes.ObtenerPorNumeroClienteAsync(numeroCliente, ct);
+            var duplicado = await clientes.ObtenerPorNumeroClienteAsync(numeroCliente, ct);
             if (duplicado is not null)
                 return DomainError.Conflict($"Ya existe un cliente con el número '{numeroCliente}'.");
 
@@ -82,7 +68,7 @@ internal sealed class RegistrarClienteHandler
                 comando.Nombres,
                 comando.Apellidos,
                 comando.SucursalId,
-                _fecha.Hoy,
+                fecha.Hoy,
                 comando.UsuarioId.Trim(),
                 direccion: direccion,
                 comando.FechaNacimiento,
@@ -93,8 +79,8 @@ internal sealed class RegistrarClienteHandler
                 comando.Observaciones);
 
             cliente.EstablecerCreadoPor(comando.UsuarioId.Trim());
-            await _clientes.AgregarAsync(cliente, ct);
-            await _unitOfWork.GuardarCambiosAsync(ct);
+            await clientes.AgregarAsync(cliente, ct);
+            await unitOfWork.GuardarCambiosAsync(ct);
 
             return cliente.Id;
         }

@@ -5,20 +5,13 @@ using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Application.Catalogos.Handlers;
 
-internal sealed class ListarMediosPagoHandler
+internal sealed class ListarMediosPagoHandler(IMedioPagoRepositorio medios)
     : IManejadorConsulta<ListarMediosPago, IReadOnlyList<Dtos.MedioPagoDto>>
 {
-    private readonly IMedioPagoRepositorio _medios;
-
-    public ListarMediosPagoHandler(IMedioPagoRepositorio medios)
-    {
-        _medios = medios;
-    }
-
     public async Task<Resultado<IReadOnlyList<Dtos.MedioPagoDto>>> Handle(
         ListarMediosPago consulta, CancellationToken ct)
     {
-        var items = await _medios.ListarAsync(consulta.SoloActivos, ct);
+        var items = await medios.ListarAsync(consulta.SoloActivos, ct);
         return items.Select(CatalogosMapper.ADto).ToList().AsReadOnly();
     }
 }

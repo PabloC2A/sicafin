@@ -5,20 +5,13 @@ using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Application.Catalogos.Handlers;
 
-internal sealed class ListarConfiguracionesHandler
+internal sealed class ListarConfiguracionesHandler(IConfiguracionRepositorio configuraciones)
     : IManejadorConsulta<ListarConfiguraciones, IReadOnlyList<Dtos.ConfiguracionDto>>
 {
-    private readonly IConfiguracionRepositorio _configuraciones;
-
-    public ListarConfiguracionesHandler(IConfiguracionRepositorio configuraciones)
-    {
-        _configuraciones = configuraciones;
-    }
-
     public async Task<Resultado<IReadOnlyList<Dtos.ConfiguracionDto>>> Handle(
         ListarConfiguraciones consulta, CancellationToken ct)
     {
-        var items = await _configuraciones.ListarAsync(ct);
+        var items = await configuraciones.ListarAsync(ct);
         return items.Select(CatalogosMapper.ADto).ToList().AsReadOnly();
     }
 }

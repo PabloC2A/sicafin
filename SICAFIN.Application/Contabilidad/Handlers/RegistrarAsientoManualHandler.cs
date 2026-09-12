@@ -6,29 +6,13 @@ using SICAFIN.Domain.Contabilidad;
 
 namespace SICAFIN.Application.Contabilidad.Handlers;
 
-internal sealed class RegistrarAsientoManualHandler
+internal sealed class RegistrarAsientoManualHandler(
+    IAsientoRepositorio asientos,
+    ICuentaContableRepositorio cuentas,
+    IPeriodoRepositorio periodos,
+    IUnitOfWork unitOfWork)
     : IManejadorComando<RegistrarAsientoManual, int>
 {
-    private readonly IAsientoRepositorio _asientos;
-    private readonly ICuentaContableRepositorio _cuentas;
-    private readonly IPeriodoRepositorio _periodos;
-    private readonly IUnitOfWork _unitOfWork;
-    private readonly IFechaOperativa _fecha;
-
-    public RegistrarAsientoManualHandler(
-        IAsientoRepositorio asientos,
-        ICuentaContableRepositorio cuentas,
-        IPeriodoRepositorio periodos,
-        IUnitOfWork unitOfWork,
-        IFechaOperativa fecha)
-    {
-        _asientos = asientos;
-        _cuentas = cuentas;
-        _periodos = periodos;
-        _unitOfWork = unitOfWork;
-        _fecha = fecha;
-    }
-
     public async Task<Resultado<int>> Handle(RegistrarAsientoManual comando, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(comando.UsuarioId))
@@ -40,20 +24,20 @@ internal sealed class RegistrarAsientoManualHandler
         if (comando.Partidas.Count == 0)
             return DomainError.Invalid("El asiento debe tener al menos una partida.");
 
-        var periodo = await _periodos.ObtenerAsync(comando.Fecha.Year, comando.Fecha.Month, ct);
+        var periodo = await periodos.ObtenerAsync(comando.Fecha.Year, comando.Fecha.Month, ct);
         if (periodo is null || !periodo.Abierto)
             return DomainError.BusinessRule(
                 $"El período {comando.Fecha.Year}-{comando.Fecha.Month:D2} no está abierto.");
 
         try
         {
-            var numero = await _asientos.SiguienteNumeroAsync(ct);
+            var numero = await asientos.SiguienteNumeroAsync(ct);
             var asiento = AsientoContable.Crear(
                 numero, tipo, comando.Fecha, comando.Detalle, comando.Beneficiario);
 
             foreach (var p in comando.Partidas)
             {
-                var cuenta = await _cuentas.ObtenerPorCodigoAsync(p.CuentaCodigo, ct);
+                var cuenta = await cuentas.ObtenerPorCodigoAsync(p.CuentaCodigo, ct);
                 if (cuenta is null)
                     return DomainError.Invalid($"La cuenta '{p.CuentaCodigo}' no existe.");
 
@@ -69,8 +53,8 @@ internal sealed class RegistrarAsientoManualHandler
             asiento.Publicar();
             asiento.EstablecerCreadoPor(comando.UsuarioId.Trim());
 
-            await _asientos.AgregarAsync(asiento, ct);
-            await _unitOfWork.GuardarCambiosAsync(ct);
+            await asientos.AgregarAsync(asiento, ct);
+            await unitOfWork.GuardarCambiosAsync(ct);
             return asiento.Numero;
         }
         catch (DomainException ex)

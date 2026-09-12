@@ -5,20 +5,13 @@ using SICAFIN.Domain.Personal;
 
 namespace SICAFIN.Application.Personal.Handlers;
 
-internal sealed class ListarPersonalHandler
+internal sealed class ListarPersonalHandler(IPersonalRepositorio personal)
     : IManejadorConsulta<ListarPersonal, IReadOnlyList<Dtos.PersonalDto>>
 {
-    private readonly IPersonalRepositorio _personal;
-
-    public ListarPersonalHandler(IPersonalRepositorio personal)
-    {
-        _personal = personal;
-    }
-
     public async Task<Resultado<IReadOnlyList<Dtos.PersonalDto>>> Handle(
         ListarPersonal consulta, CancellationToken ct)
     {
-        var items = await _personal.ListarAsync(consulta.SoloActivos, consulta.SoloOficiales, ct);
+        var items = await personal.ListarAsync(consulta.SoloActivos, consulta.SoloOficiales, ct);
         return items.Select(PersonalMapper.ADto).ToList().AsReadOnly();
     }
 }

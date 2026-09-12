@@ -5,29 +5,18 @@ using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Application.Catalogos.Handlers;
 
-internal sealed class FinalizarEjecucionProcesoHandler
+internal sealed class FinalizarEjecucionProcesoHandler(
+    IEjecucionProcesoRepositorio ejecuciones,
+    IProcesoProgramadoRepositorio procesos,
+    IUnitOfWork unitOfWork)
     : IManejadorComando<FinalizarEjecucionProceso, Guid>
 {
-    private readonly IEjecucionProcesoRepositorio _ejecuciones;
-    private readonly IProcesoProgramadoRepositorio _procesos;
-    private readonly IUnitOfWork _unitOfWork;
-
-    public FinalizarEjecucionProcesoHandler(
-        IEjecucionProcesoRepositorio ejecuciones,
-        IProcesoProgramadoRepositorio procesos,
-        IUnitOfWork unitOfWork)
-    {
-        _ejecuciones = ejecuciones;
-        _procesos = procesos;
-        _unitOfWork = unitOfWork;
-    }
-
     public async Task<Resultado<Guid>> Handle(FinalizarEjecucionProceso comando, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(comando.UsuarioId))
             return DomainError.Invalid("El usuario es obligatorio.");
 
-        var ejecucion = await _ejecuciones.ObtenerPorIdAsync(comando.EjecucionId, ct);
+        var ejecucion = await ejecuciones.ObtenerPorIdAsync(comando.EjecucionId, ct);
         if (ejecucion is null)
             return DomainError.NotFound("Ejecución de proceso", comando.EjecucionId);
 
@@ -35,16 +24,16 @@ internal sealed class FinalizarEjecucionProcesoHandler
         {
             ejecucion.Finalizar(comando.Ok, comando.Error);
             ejecucion.EstablecerModificadoPor(comando.UsuarioId.Trim());
-            _ejecuciones.Actualizar(ejecucion);
+            ejecuciones.Actualizar(ejecucion);
 
-            var proceso = await _procesos.ObtenerPorIdAsync(ejecucion.ProcesoId, ct);
+            var proceso = await procesos.ObtenerPorIdAsync(ejecucion.ProcesoId, ct);
             if (proceso is not null && ejecucion.Fin.HasValue)
             {
                 proceso.RegistrarCorrida(ejecucion.Fin.Value);
-                _procesos.Actualizar(proceso);
+                procesos.Actualizar(proceso);
             }
 
-            await _unitOfWork.GuardarCambiosAsync(ct);
+            await unitOfWork.GuardarCambiosAsync(ct);
             return ejecucion.Id;
         }
         catch (DomainException ex)

@@ -5,18 +5,11 @@ using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Application.Catalogos.Handlers;
 
-internal sealed class CrearCargoHandler
+internal sealed class CrearCargoHandler(
+    ICargoRepositorio cargos,
+    IUnitOfWork unitOfWork)
     : IManejadorComando<CrearCargo, Guid>
 {
-    private readonly ICargoRepositorio _cargos;
-    private readonly IUnitOfWork _unitOfWork;
-
-    public CrearCargoHandler(ICargoRepositorio cargos, IUnitOfWork unitOfWork)
-    {
-        _cargos = cargos;
-        _unitOfWork = unitOfWork;
-    }
-
     public async Task<Resultado<Guid>> Handle(CrearCargo comando, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(comando.UsuarioId))
@@ -26,7 +19,7 @@ internal sealed class CrearCargoHandler
         if (!Enum.TryParse<MomentoCargo>(comando.Momento, true, out var momento))
             return DomainError.Invalid($"Momento '{comando.Momento}' no válido (Inscripcion, Manual, Mora).");
 
-        var existente = await _cargos.ObtenerPorNombreAsync(comando.Nombre.Trim(), ct);
+        var existente = await cargos.ObtenerPorNombreAsync(comando.Nombre.Trim(), ct);
         if (existente is not null)
             return DomainError.Conflict($"Ya existe un cargo '{comando.Nombre}'.");
 
@@ -34,8 +27,8 @@ internal sealed class CrearCargoHandler
         {
             var cargo = Cargo.Crear(comando.Nombre, comando.Monto, aplicaA, momento, comando.EsMulta, comando.Descripcion);
             cargo.EstablecerCreadoPor(comando.UsuarioId.Trim());
-            await _cargos.AgregarAsync(cargo, ct);
-            await _unitOfWork.GuardarCambiosAsync(ct);
+            await cargos.AgregarAsync(cargo, ct);
+            await unitOfWork.GuardarCambiosAsync(ct);
             return cargo.Id;
         }
         catch (DomainException ex)

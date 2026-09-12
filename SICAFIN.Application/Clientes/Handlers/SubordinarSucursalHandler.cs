@@ -5,30 +5,23 @@ using SICAFIN.Domain.Clientes;
 
 namespace SICAFIN.Application.Clientes.Handlers;
 
-internal sealed class SubordinarSucursalHandler
+internal sealed class SubordinarSucursalHandler(
+    ISucursalRepositorio sucursales,
+    IUnitOfWork unitOfWork)
     : IManejadorComando<SubordinarSucursal, Guid>
 {
-    private readonly ISucursalRepositorio _sucursales;
-    private readonly IUnitOfWork _unitOfWork;
-
-    public SubordinarSucursalHandler(ISucursalRepositorio sucursales, IUnitOfWork unitOfWork)
-    {
-        _sucursales = sucursales;
-        _unitOfWork = unitOfWork;
-    }
-
     public async Task<Resultado<Guid>> Handle(SubordinarSucursal comando, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(comando.UsuarioId))
             return DomainError.Invalid("El usuario es obligatorio.");
 
-        var sucursal = await _sucursales.ObtenerPorIdAsync(comando.SucursalId, ct);
+        var sucursal = await sucursales.ObtenerPorIdAsync(comando.SucursalId, ct);
         if (sucursal is null)
             return DomainError.NotFound("Sucursal", comando.SucursalId);
 
         if (comando.PadreId.HasValue)
         {
-            var padre = await _sucursales.ObtenerPorIdAsync(comando.PadreId.Value, ct);
+            var padre = await sucursales.ObtenerPorIdAsync(comando.PadreId.Value, ct);
             if (padre is null)
                 return DomainError.NotFound("Sucursal madre", comando.PadreId.Value);
             if (!padre.Activa)
@@ -40,7 +33,7 @@ internal sealed class SubordinarSucursalHandler
             {
                 if (ancestro.Value == sucursal.Id)
                     return DomainError.BusinessRule("La subordinación forma un ciclo en la jerarquía.");
-                var nodo = await _sucursales.ObtenerPorIdAsync(ancestro.Value, ct);
+                var nodo = await sucursales.ObtenerPorIdAsync(ancestro.Value, ct);
                 ancestro = nodo?.PadreId;
             }
         }
@@ -49,8 +42,8 @@ internal sealed class SubordinarSucursalHandler
         {
             sucursal.SubordinarA(comando.PadreId);
             sucursal.EstablecerModificadoPor(comando.UsuarioId.Trim());
-            _sucursales.Actualizar(sucursal);
-            await _unitOfWork.GuardarCambiosAsync(ct);
+            sucursales.Actualizar(sucursal);
+            await unitOfWork.GuardarCambiosAsync(ct);
             return sucursal.Id;
         }
         catch (DomainException ex)

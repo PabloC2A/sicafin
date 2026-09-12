@@ -5,24 +5,17 @@ using SICAFIN.Domain.Caja;
 
 namespace SICAFIN.Application.Caja.Handlers;
 
-internal sealed class CerrarTurnoHandler
+internal sealed class CerrarTurnoHandler(
+    ITurnoCajaRepositorio turnos,
+    IUnitOfWork unitOfWork)
     : IManejadorComando<CerrarTurno, Guid>
 {
-    private readonly ITurnoCajaRepositorio _turnos;
-    private readonly IUnitOfWork _unitOfWork;
-
-    public CerrarTurnoHandler(ITurnoCajaRepositorio turnos, IUnitOfWork unitOfWork)
-    {
-        _turnos = turnos;
-        _unitOfWork = unitOfWork;
-    }
-
     public async Task<Resultado<Guid>> Handle(CerrarTurno comando, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(comando.UsuarioId))
             return DomainError.Invalid("El usuario que cierra es obligatorio.");
 
-        var turno = await _turnos.ObtenerPorIdAsync(comando.TurnoId, ct);
+        var turno = await turnos.ObtenerPorIdAsync(comando.TurnoId, ct);
         if (turno is null)
             return DomainError.NotFound("Turno", comando.TurnoId);
 
@@ -30,8 +23,8 @@ internal sealed class CerrarTurnoHandler
         {
             turno.Cerrar(comando.SaldoConteo, comando.UsuarioId.Trim());
             turno.EstablecerModificadoPor(comando.UsuarioId.Trim());
-            _turnos.Actualizar(turno);
-            await _unitOfWork.GuardarCambiosAsync(ct);
+            turnos.Actualizar(turno);
+            await unitOfWork.GuardarCambiosAsync(ct);
             return turno.Id;
         }
         catch (DomainException ex)

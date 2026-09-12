@@ -5,18 +5,11 @@ using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Application.Catalogos.Handlers;
 
-internal sealed class ActualizarCalendarioHandler
+internal sealed class ActualizarCalendarioHandler(
+    ICalendarioRepositorio calendarios,
+    IUnitOfWork unitOfWork)
     : IManejadorComando<ActualizarCalendario, Guid>
 {
-    private readonly ICalendarioRepositorio _calendarios;
-    private readonly IUnitOfWork _unitOfWork;
-
-    public ActualizarCalendarioHandler(ICalendarioRepositorio calendarios, IUnitOfWork unitOfWork)
-    {
-        _calendarios = calendarios;
-        _unitOfWork = unitOfWork;
-    }
-
     public async Task<Resultado<Guid>> Handle(ActualizarCalendario comando, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(comando.UsuarioId))
@@ -24,14 +17,14 @@ internal sealed class ActualizarCalendarioHandler
 
         try
         {
-            var calendario = await _calendarios.ObtenerUnicoAsync(ct);
+            var calendario = await calendarios.ObtenerUnicoAsync(ct);
             if (calendario is null)
             {
                 calendario = CalendarioLaboral.Crear(
                     comando.Lunes, comando.Martes, comando.Miercoles, comando.Jueves,
                     comando.Viernes, comando.Sabado, comando.Domingo, comando.TrasladaVencimiento);
                 calendario.EstablecerCreadoPor(comando.UsuarioId.Trim());
-                await _calendarios.AgregarAsync(calendario, ct);
+                await calendarios.AgregarAsync(calendario, ct);
             }
             else
             {
@@ -39,10 +32,10 @@ internal sealed class ActualizarCalendarioHandler
                     comando.Lunes, comando.Martes, comando.Miercoles, comando.Jueves,
                     comando.Viernes, comando.Sabado, comando.Domingo, comando.TrasladaVencimiento);
                 calendario.EstablecerModificadoPor(comando.UsuarioId.Trim());
-                _calendarios.Actualizar(calendario);
+                calendarios.Actualizar(calendario);
             }
 
-            await _unitOfWork.GuardarCambiosAsync(ct);
+            await unitOfWork.GuardarCambiosAsync(ct);
             return calendario.Id;
         }
         catch (DomainException ex)

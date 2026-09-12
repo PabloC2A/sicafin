@@ -6,23 +6,12 @@ using SICAFIN.Domain.Contabilidad;
 
 namespace SICAFIN.Application.Contabilidad.Handlers;
 
-internal sealed class CrearMapeoContableHandler
+internal sealed class CrearMapeoContableHandler(
+    IMapeoContableRepositorio mapeos,
+    ICuentaContableRepositorio cuentas,
+    IUnitOfWork unitOfWork)
     : IManejadorComando<CrearMapeoContable, Guid>
 {
-    private readonly IMapeoContableRepositorio _mapeos;
-    private readonly ICuentaContableRepositorio _cuentas;
-    private readonly IUnitOfWork _unitOfWork;
-
-    public CrearMapeoContableHandler(
-        IMapeoContableRepositorio mapeos,
-        ICuentaContableRepositorio cuentas,
-        IUnitOfWork unitOfWork)
-    {
-        _mapeos = mapeos;
-        _cuentas = cuentas;
-        _unitOfWork = unitOfWork;
-    }
-
     public async Task<Resultado<Guid>> Handle(CrearMapeoContable comando, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(comando.UsuarioId))
@@ -33,7 +22,7 @@ internal sealed class CrearMapeoContableHandler
 
         foreach (var codigo in new[] { comando.CuentaDebeCodigo, comando.CuentaHaberCodigo })
         {
-            var cuenta = await _cuentas.ObtenerPorCodigoAsync(codigo, ct);
+            var cuenta = await cuentas.ObtenerPorCodigoAsync(codigo, ct);
             if (cuenta is null)
                 return DomainError.Invalid($"La cuenta '{codigo}' no existe.");
 
@@ -44,7 +33,7 @@ internal sealed class CrearMapeoContableHandler
                 return DomainError.BusinessRule($"La cuenta '{cuenta.Codigo}' no está activa.");
         }
 
-        var existente = await _mapeos.ObtenerAsync(comando.Operacion, comando.ProductoId, ct);
+        var existente = await mapeos.ObtenerAsync(comando.Operacion, comando.ProductoId, ct);
         if (existente is not null && (comando.ProductoId != Guid.Empty || existente.ProductoId == Guid.Empty))
             return DomainError.Conflict(
                 $"Ya existe un mapeo para la operación '{comando.Operacion}' en ese alcance.");
@@ -59,8 +48,8 @@ internal sealed class CrearMapeoContableHandler
                 comando.Descripcion);
             mapeo.EstablecerCreadoPor(comando.UsuarioId.Trim());
 
-            await _mapeos.AgregarAsync(mapeo, ct);
-            await _unitOfWork.GuardarCambiosAsync(ct);
+            await mapeos.AgregarAsync(mapeo, ct);
+            await unitOfWork.GuardarCambiosAsync(ct);
             return mapeo.Id;
         }
         catch (DomainException ex)

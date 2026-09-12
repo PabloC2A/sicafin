@@ -52,8 +52,7 @@ public class AsientoHandlersTests
     public async Task RegistrarAsiento_Balanceado_PublicaYRetornaNumero()
     {
         var (asientos, cuentas, periodos, uow) = Mocks();
-        var fecha = Substitute.For<IFechaOperativa>();
-        var handler = new RegistrarAsientoManualHandler(asientos, cuentas, periodos, uow, fecha);
+        var handler = new RegistrarAsientoManualHandler(asientos, cuentas, periodos, uow);
 
         var resultado = await handler.Handle(Comando(), CancellationToken.None);
 
@@ -68,8 +67,7 @@ public class AsientoHandlersTests
     public async Task RegistrarAsiento_PeriodoCerrado_BusinessRule()
     {
         var (asientos, cuentas, periodos, uow) = Mocks(periodoAbierto: false);
-        var fecha = Substitute.For<IFechaOperativa>();
-        var handler = new RegistrarAsientoManualHandler(asientos, cuentas, periodos, uow, fecha);
+        var handler = new RegistrarAsientoManualHandler(asientos, cuentas, periodos, uow);
 
         var resultado = await handler.Handle(Comando(), CancellationToken.None);
 
@@ -83,8 +81,7 @@ public class AsientoHandlersTests
     public async Task RegistrarAsiento_CuentaInexistente_Invalid()
     {
         var (asientos, cuentas, periodos, uow) = Mocks(cuentaExiste: false);
-        var fecha = Substitute.For<IFechaOperativa>();
-        var handler = new RegistrarAsientoManualHandler(asientos, cuentas, periodos, uow, fecha);
+        var handler = new RegistrarAsientoManualHandler(asientos, cuentas, periodos, uow);
 
         var resultado = await handler.Handle(Comando(), CancellationToken.None);
 

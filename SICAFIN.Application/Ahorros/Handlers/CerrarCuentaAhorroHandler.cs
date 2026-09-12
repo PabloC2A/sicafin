@@ -5,24 +5,17 @@ using SICAFIN.Domain.Common;
 
 namespace SICAFIN.Application.Ahorros.Handlers;
 
-internal sealed class CerrarCuentaAhorroHandler
+internal sealed class CerrarCuentaAhorroHandler(
+    ICuentaAhorroRepositorio cuentas,
+    IUnitOfWork unitOfWork)
     : IManejadorComando<CerrarCuentaAhorro, Guid>
 {
-    private readonly ICuentaAhorroRepositorio _cuentas;
-    private readonly IUnitOfWork _unitOfWork;
-
-    public CerrarCuentaAhorroHandler(ICuentaAhorroRepositorio cuentas, IUnitOfWork unitOfWork)
-    {
-        _cuentas = cuentas;
-        _unitOfWork = unitOfWork;
-    }
-
     public async Task<Resultado<Guid>> Handle(CerrarCuentaAhorro comando, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(comando.UsuarioId))
             return DomainError.Invalid("El usuario que cierra es obligatorio.");
 
-        var cuenta = await _cuentas.ObtenerPorIdAsync(comando.CuentaId, ct);
+        var cuenta = await cuentas.ObtenerPorIdAsync(comando.CuentaId, ct);
         if (cuenta is null)
             return DomainError.NotFound("Cuenta de ahorro", comando.CuentaId);
 
@@ -30,8 +23,8 @@ internal sealed class CerrarCuentaAhorroHandler
         {
             cuenta.Cerrar(comando.UsuarioId.Trim());
             cuenta.EstablecerModificadoPor(comando.UsuarioId.Trim());
-            _cuentas.Actualizar(cuenta);
-            await _unitOfWork.GuardarCambiosAsync(ct);
+            cuentas.Actualizar(cuenta);
+            await unitOfWork.GuardarCambiosAsync(ct);
             return cuenta.Id;
         }
         catch (DomainException ex)

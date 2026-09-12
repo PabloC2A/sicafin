@@ -5,16 +5,10 @@ using SICAFIN.Domain.Clientes;
 
 namespace SICAFIN.Application.Clientes.Handlers;
 
-internal sealed class ListarClientesHandler
+internal sealed class ListarClientesHandler(
+    IClienteRepositorio clientes)
     : IManejadorConsulta<ListarClientes, Dtos.ListaPaginada<Dtos.ClienteDto>>
 {
-    private readonly IClienteRepositorio _clientes;
-
-    public ListarClientesHandler(IClienteRepositorio clientes)
-    {
-        _clientes = clientes;
-    }
-
     public async Task<Resultado<Dtos.ListaPaginada<Dtos.ClienteDto>>> Handle(
         ListarClientes consulta, CancellationToken ct)
     {
@@ -22,7 +16,7 @@ internal sealed class ListarClientesHandler
         var pagina = Math.Max(1, consulta.Pagina);
         var tamano = Math.Clamp(consulta.TamanoPagina, 1, 100);
 
-        var (items, total) = await _clientes.ListarAsync(
+        var (items, total) = await clientes.ListarAsync(
             consulta.Busqueda,
             estado,
             pagina,
