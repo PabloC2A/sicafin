@@ -221,4 +221,215 @@ public sealed class ValidadoresTests
         resultado.ShouldHaveValidationErrorFor(x => x.Monto)
             .WithErrorMessage("El monto del retiro debe ser mayor a cero.");
     }
+
+    [Fact]
+    public void RegistrarAsientoManualValidator_AsientoCuadrado_PasaSinErrores()
+    {
+        var validator = new RegistrarAsientoManualValidator();
+        var partidas = new List<SICAFIN.Application.Contabilidad.Dtos.PartidaDto>
+        {
+            new("1.1.01", 100m, 0m),
+            new("2.1.01", 0m, 100m)
+        };
+        var comando = new RegistrarAsientoManual("Diario", DateOnly.FromDateTime(DateTime.Today), "Asiento test", null, "contador", partidas);
+
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Fact]
+    public void RegistrarAsientoManualValidator_AsientoDescuadrado_FallaConMensajeEspecifico()
+    {
+        var validator = new RegistrarAsientoManualValidator();
+        var partidas = new List<SICAFIN.Application.Contabilidad.Dtos.PartidaDto>
+        {
+            new("1.1.01", 100m, 0m),
+            new("2.1.01", 0m, 80m)
+        };
+        var comando = new RegistrarAsientoManual("Diario", DateOnly.FromDateTime(DateTime.Today), "Asiento descuadrado", null, "contador", partidas);
+
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldHaveValidationErrorFor(x => x.Partidas)
+            .WithErrorMessage("El asiento contable no está cuadrado. La suma de débitos debe ser igual a la suma de créditos.");
+    }
+
+    [Fact]
+    public void RegistrarAsientoManualValidator_MenosDeDosPartidas_Falla()
+    {
+        var validator = new RegistrarAsientoManualValidator();
+        var partidas = new List<SICAFIN.Application.Contabilidad.Dtos.PartidaDto>
+        {
+            new("1.1.01", 100m, 0m)
+        };
+        var comando = new RegistrarAsientoManual("Diario", DateOnly.FromDateTime(DateTime.Today), "Asiento incompleto", null, "contador", partidas);
+
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldHaveValidationErrorFor(x => x.Partidas)
+            .WithErrorMessage("El asiento debe tener al menos dos partidas contables.");
+    }
+
+    [Theory]
+    [InlineData(2026, 0, false)]
+    [InlineData(2026, 13, false)]
+    [InlineData(1999, 5, false)]
+    [InlineData(2105, 5, false)]
+    [InlineData(2026, 9, true)]
+    public void AbrirPeriodoValidator_RangosAnioMes(int anio, int mes, bool esperadoValido)
+    {
+        var validator = new AbrirPeriodoValidator();
+        var comando = new AbrirPeriodo(anio, mes, "contador");
+
+        var resultado = validator.TestValidate(comando);
+        if (esperadoValido)
+        {
+            resultado.ShouldNotHaveAnyValidationErrors();
+        }
+        else
+        {
+            Assert.NotEmpty(resultado.Errors);
+        }
+    }
+
+    [Fact]
+    public void ComprarCertificadosValidator_CertificadosCeroONegativo_Falla()
+    {
+        var validator = new SICAFIN.Application.Aportes.Validadores.ComprarCertificadosValidator();
+        var comando = new SICAFIN.Application.Aportes.Comandos.ComprarCertificados(
+            Guid.NewGuid(), 0, Guid.NewGuid(), "socio1");
+
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldHaveValidationErrorFor(x => x.Certificados)
+            .WithErrorMessage("La cantidad de certificados debe ser mayor a cero.");
+    }
+
+    [Fact]
+    public void ComprarCertificadosValidator_DatosCorrectos_Pasa()
+    {
+        var validator = new SICAFIN.Application.Aportes.Validadores.ComprarCertificadosValidator();
+        var comando = new SICAFIN.Application.Aportes.Comandos.ComprarCertificados(
+            Guid.NewGuid(), 5, Guid.NewGuid(), "socio1");
+
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Fact]
+    public void CrearProductoCreditoValidator_MontoMaximoMenorQueMinimo_Falla()
+    {
+        var validator = new SICAFIN.Application.Productos.Validadores.CrearProductoCreditoValidator();
+        var comando = new SICAFIN.Application.Productos.Comandos.CrearProductoCredito(
+            Nombre: "Crédito Micro",
+            TasaInteresAnual: 15.5m,
+            MontoMinimo: 1000m,
+            MontoMaximo: 500m, // Inconsistente
+            PlazoMaximoMeses: 36,
+            UsuarioId: "admin");
+
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldHaveValidationErrorFor(x => x.MontoMaximo)
+            .WithErrorMessage("El monto máximo debe ser mayor o igual al monto mínimo.");
+    }
+
+    [Fact]
+    public void CambiarClaveValidator_ClaveNuevaCorta_Falla()
+    {
+        var validator = new SICAFIN.Application.Seguridad.Validadores.CambiarClaveValidator();
+        var comando = new SICAFIN.Application.Seguridad.Comandos.CambiarClave(
+            Guid.NewGuid(), "ClaveAnterior123", "123");
+
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldHaveValidationErrorFor(x => x.ClaveNuevaPlana)
+            .WithErrorMessage("La clave nueva debe tener al menos 6 caracteres.");
+    }
+
+    [Fact]
+    public void CrearPersonalValidator_CedulaInvalida_Falla()
+    {
+        var validator = new SICAFIN.Application.Personal.Validadores.CrearPersonalValidator();
+        var comando = new SICAFIN.Application.Personal.Comandos.CrearPersonal(
+            Nombres: "Ana",
+            Apellidos: "Lopez",
+            Cedula: "1101010105", // Invalida
+            Celular: "0999999999",
+            SucursalId: Guid.NewGuid(),
+            EsOficialCredito: true,
+            UsuarioId: "admin");
+
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldHaveValidationErrorFor(x => x.Cedula)
+            .WithErrorMessage("La cédula ecuatoriana no es válida.");
+    }
+
+    [Fact]
+    public void CrearPersonalValidator_CedulaValida_Pasa()
+    {
+        var validator = new SICAFIN.Application.Personal.Validadores.CrearPersonalValidator();
+        var comando = new SICAFIN.Application.Personal.Comandos.CrearPersonal(
+            Nombres: "Ana",
+            Apellidos: "Lopez",
+            Cedula: CedulaValida,
+            Celular: "0999999999",
+            SucursalId: Guid.NewGuid(),
+            EsOficialCredito: true,
+            UsuarioId: "admin");
+
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Theory]
+    [InlineData("US", false)]
+    [InlineData("USDD", false)]
+    [InlineData("USD", true)]
+    public void CrearMonedaValidator_CodigoIsoLongitud(string codigo, bool esperadoValido)
+    {
+        var validator = new SICAFIN.Application.Catalogos.Validadores.CrearMonedaValidator();
+        var comando = new SICAFIN.Application.Catalogos.Comandos.CrearMoneda(
+            codigo, "Dólar", 2, 1m, "admin");
+
+        var resultado = validator.TestValidate(comando);
+        if (esperadoValido)
+        {
+            resultado.ShouldNotHaveValidationErrorFor(x => x.Codigo);
+        }
+        else
+        {
+            resultado.ShouldHaveValidationErrorFor(x => x.Codigo);
+        }
+    }
+
+    [Fact]
+    public void CerrarTurnoValidator_SaldoConteoNegativo_Falla()
+    {
+        var validator = new SICAFIN.Application.Caja.Validadores.CerrarTurnoValidator();
+        var comando = new SICAFIN.Application.Caja.Comandos.CerrarTurno(Guid.NewGuid(), -1m, "cajero");
+
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldHaveValidationErrorFor(x => x.SaldoConteo)
+            .WithErrorMessage("El saldo final de conteo no puede ser negativo.");
+    }
+
+    [Fact]
+    public void PagarCargoValidator_MontoCeroONegativo_Falla()
+    {
+        var validator = new SICAFIN.Application.Clientes.Validadores.PagarCargoValidator();
+        var comando = new SICAFIN.Application.Clientes.Comandos.PagarCargo(
+            Guid.NewGuid(), 0m, Guid.NewGuid(), "cajero");
+
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldHaveValidationErrorFor(x => x.Monto)
+            .WithErrorMessage("El monto del pago debe ser mayor a cero.");
+    }
+
+    [Fact]
+    public void AgregarGaranteValidator_MontoGarantiaCero_Falla()
+    {
+        var validator = new SICAFIN.Application.Creditos.Validadores.AgregarGaranteValidator();
+        var comando = new SICAFIN.Application.Creditos.Comandos.AgregarGarante(
+            Guid.NewGuid(), Guid.NewGuid(), 0m, "oficial");
+
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldHaveValidationErrorFor(x => x.MontoGarantia)
+            .WithErrorMessage("El monto de la garantía debe ser mayor a cero.");
+    }
 }

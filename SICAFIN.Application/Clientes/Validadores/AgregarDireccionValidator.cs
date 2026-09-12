@@ -1,0 +1,25 @@
+using FluentValidation;
+using SICAFIN.Application.Clientes.Comandos;
+
+namespace SICAFIN.Application.Clientes.Validadores;
+
+public sealed class AgregarDireccionValidator : AbstractValidator<AgregarDireccion>
+{
+    public AgregarDireccionValidator()
+    {
+        RuleFor(x => x.ClienteId)
+            .NotEmpty().WithMessage("El cliente es obligatorio.");
+
+        RuleFor(x => x.Tipo)
+            .NotEmpty().WithMessage("El tipo de dirección es obligatorio.");
+
+        RuleFor(x => x.Ciudad)
+            .NotEmpty().WithMessage("La ciudad es obligatoria.");
+
+        RuleFor(x => x.Provincia)
+            .NotEmpty().WithMessage("La provincia es obligatoria.");
+
+        RuleFor(x => x.UsuarioId)
+            .NotEmpty().WithMessage("El usuario que registra es obligatorio.");
+    }
+}

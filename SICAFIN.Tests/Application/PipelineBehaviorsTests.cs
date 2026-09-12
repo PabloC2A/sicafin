@@ -350,4 +350,70 @@ public sealed class PipelineBehaviorsTests
                 a.Error.Contains("La cédula ecuatoriana no es válida")),
             Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task MediatREndToEnd_AsientoManualDescuadrado_FallaEnPipelineYAudita()
+    {
+        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+        services.AddLogging();
+
+        var auditoriaMock = Substitute.For<IAuditoriaRepositorio>();
+        var fechaOperativaMock = Substitute.For<IFechaOperativa>();
+        fechaOperativaMock.Hoy.Returns(new DateOnly(2026, 6, 1));
+
+        services.AddSingleton(auditoriaMock);
+        services.AddSingleton(fechaOperativaMock);
+
+        var asientosMock = Substitute.For<SICAFIN.Domain.Contabilidad.IAsientoRepositorio>();
+        var cuentasMock = Substitute.For<SICAFIN.Domain.Contabilidad.ICuentaContableRepositorio>();
+        var periodosMock = Substitute.For<SICAFIN.Domain.Contabilidad.IPeriodoRepositorio>();
+        var uowMock = Substitute.For<IUnitOfWork>();
+
+        services.AddSingleton(asientosMock);
+        services.AddSingleton(cuentasMock);
+        services.AddSingleton(periodosMock);
+        services.AddSingleton(uowMock);
+
+        services.AddValidatorsFromAssemblyContaining<IUnitOfWork>();
+        services.AddMediatR(cfg =>
+        {
+            cfg.RegisterServicesFromAssemblyContaining<IUnitOfWork>();
+            cfg.AddOpenBehavior(typeof(AuditLoggingBehavior<,>));
+            cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
+        });
+
+        using var sp = services.BuildServiceProvider();
+        var mediator = sp.GetRequiredService<IMediator>();
+
+        var partidas = new List<SICAFIN.Application.Contabilidad.Dtos.PartidaDto>
+        {
+            new("1.1.01", 500m, 0m),
+            new("2.1.01", 0m, 450m) // Descuadrado por 50
+        };
+        var comandoInvalido = new SICAFIN.Application.Contabilidad.Comandos.RegistrarAsientoManual(
+            "Diario",
+            DateOnly.FromDateTime(DateTime.Today),
+            "Asiento descuadrado e2e",
+            null,
+            "contador_qa",
+            partidas);
+
+        var resultado = await mediator.Send(comandoInvalido);
+
+        Assert.False(resultado.EsExitoso);
+        Assert.Contains(resultado.Errores, e => e.Mensaje.Contains("El asiento contable no está cuadrado"));
+
+        // El repositorio de asientos NUNCA fue llamado
+        await asientosMock.DidNotReceive().AgregarAsync(Arg.Any<SICAFIN.Domain.Contabilidad.AsientoContable>(), Arg.Any<CancellationToken>());
+
+        // Se auditó el fallo en tiempo real
+        await auditoriaMock.Received(1).AgregarAsync(
+            Arg.Is<AuditoriaComando>(a =>
+                a.UsuarioId == "contador_qa" &&
+                a.Accion == nameof(SICAFIN.Application.Contabilidad.Comandos.RegistrarAsientoManual) &&
+                a.Exitoso == false &&
+                a.Error != null &&
+                a.Error.Contains("El asiento contable no está cuadrado")),
+            Arg.Any<CancellationToken>());
+    }
 }

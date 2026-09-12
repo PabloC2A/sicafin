@@ -1,0 +1,22 @@
+using FluentValidation;
+using SICAFIN.Application.Creditos.Comandos;
+
+namespace SICAFIN.Application.Creditos.Validadores;
+
+public sealed class AgregarGaranteValidator : AbstractValidator<AgregarGarante>
+{
+    public AgregarGaranteValidator()
+    {
+        RuleFor(x => x.CreditoId)
+            .NotEmpty().WithMessage("El crédito es obligatorio.");
+
+        RuleFor(x => x.ClienteGaranteId)
+            .NotEmpty().WithMessage("El cliente garante es obligatorio.");
+
+        RuleFor(x => x.MontoGarantia)
+            .GreaterThan(0).WithMessage("El monto de la garantía debe ser mayor a cero.");
+
+        RuleFor(x => x.UsuarioId)
+            .NotEmpty().WithMessage("El usuario que registra es obligatorio.");
+    }
+}
