@@ -1,5 +1,7 @@
-﻿using FluentValidation;
+using FluentValidation;
+using SICAFIN.Application.Common.Validaciones;
 using SICAFIN.Application.Contabilidad.Comandos;
+using SICAFIN.Domain.Contabilidad;
 
 namespace SICAFIN.Application.Contabilidad.Validadores;
 
@@ -10,7 +12,9 @@ internal sealed class RegistrarAsientoManualValidator : AbstractValidator<Regist
         RuleLevelCascadeMode = CascadeMode.Stop;
 
         RuleFor(x => x.Tipo)
-            .NotEmpty().WithMessage("El tipo de asiento es obligatorio.");
+            .NotEmpty().WithMessage("El tipo de asiento es obligatorio.")
+            .IsEnumName(typeof(TipoAsiento), caseSensitive: false)
+            .WithMessage("Tipo de asiento no válido.");
 
         RuleFor(x => x.Detalle)
             .NotEmpty().WithMessage("El detalle o glosa del asiento es obligatorio.")
@@ -32,14 +36,14 @@ internal sealed class RegistrarAsientoManualValidator : AbstractValidator<Regist
                     .NotEmpty().WithMessage("El código de cuenta es obligatorio en todas las partidas.");
 
                 partida.RuleFor(p => p.Debe)
-                    .GreaterThanOrEqualTo(0).WithMessage("El valor al debe no puede ser negativo.");
+                    .MontoNoNegativoMoneda();
 
                 partida.RuleFor(p => p.Haber)
-                    .GreaterThanOrEqualTo(0).WithMessage("El valor al haber no puede ser negativo.");
+                    .MontoNoNegativoMoneda();
 
                 partida.RuleFor(p => p)
-                    .Must(p => p.Debe + p.Haber > 0)
-                    .WithMessage("Cada partida debe contener un importe mayor a cero al debe o al haber.");
+                    .Must(p => (p.Debe > 0 && p.Haber == 0) || (p.Haber > 0 && p.Debe == 0))
+                    .WithMessage("Cada partida debe ser exclusivamente débito o crédito.");
             });
 
             RuleFor(x => x.Partidas)

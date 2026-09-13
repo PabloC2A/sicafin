@@ -1,5 +1,6 @@
 using FluentValidation;
 using SICAFIN.Application.Clientes.Comandos;
+using SICAFIN.Domain.Clientes;
 
 namespace SICAFIN.Application.Clientes.Validadores;
 
@@ -18,7 +19,8 @@ internal sealed class AgregarFamiliarValidator : AbstractValidator<AgregarFamili
 
         RuleFor(x => x.Parentesco)
             .NotEmpty().WithMessage("El parentesco es obligatorio.")
-            .MaximumLength(50).WithMessage("El parentesco no puede superar 50 caracteres.");
+            .IsEnumName(typeof(Parentesco), caseSensitive: false)
+            .WithMessage("Parentesco no válido.");
 
         RuleFor(x => x.UsuarioId)
             .NotEmpty().WithMessage("El usuario que registra es obligatorio.");
@@ -37,8 +39,9 @@ internal sealed class AgregarFamiliarValidator : AbstractValidator<AgregarFamili
 
         When(x => !string.IsNullOrWhiteSpace(x.Genero), () =>
         {
-            RuleFor(x => x.Genero)
-                .MaximumLength(20).WithMessage("El género no puede superar 20 caracteres.");
+            RuleFor(x => x.Genero!)
+                .IsEnumName(typeof(Genero), caseSensitive: false)
+                .WithMessage("Género no válido.");
         });
 
         When(x => !string.IsNullOrWhiteSpace(x.Ocupacion), () =>

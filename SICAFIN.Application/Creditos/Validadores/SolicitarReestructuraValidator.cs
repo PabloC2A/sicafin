@@ -1,4 +1,5 @@
 using FluentValidation;
+using SICAFIN.Application.Common.Validaciones;
 using SICAFIN.Application.Creditos.Comandos;
 
 namespace SICAFIN.Application.Creditos.Validadores;
@@ -11,6 +12,9 @@ internal sealed class SolicitarReestructuraValidator : AbstractValidator<Solicit
 
         RuleFor(x => x.CreditoId)
             .NotEmpty().WithMessage("El crédito es obligatorio.");
+
+        RuleFor(x => x.Tipo)
+            .IsInEnum().WithMessage("Tipo de reestructura no válido.");
 
         RuleFor(x => x.MesesExtra)
             .GreaterThanOrEqualTo(0).WithMessage("Los meses extra no pueden ser negativos.");
@@ -28,7 +32,7 @@ internal sealed class SolicitarReestructuraValidator : AbstractValidator<Solicit
         When(x => x.NuevaTasaAnual.HasValue, () =>
         {
             RuleFor(x => x.NuevaTasaAnual!.Value)
-                .GreaterThanOrEqualTo(0).WithMessage("La nueva tasa anual no puede ser negativa.");
+                .PorcentajeTasa(0, 100);
         });
     }
 }

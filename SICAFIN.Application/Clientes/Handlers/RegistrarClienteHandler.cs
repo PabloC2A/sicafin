@@ -28,10 +28,7 @@ internal sealed class RegistrarClienteHandler(
         if (existente is not null)
             return DomainError.Conflict($"Ya existe un cliente con el documento '{comando.NumeroDocumento}'.");
 
-        if (!Enum.TryParse<TipoDocumento>(comando.TipoDocumento, true, out var tipoDoc))
-            return DomainError.Invalid($"Tipo de documento '{comando.TipoDocumento}' no válido.");
-
-        // Unicidad global (Tipo, Numero): unique_identifier_key de Fineract.
+        var tipoDoc = Enum.Parse<TipoDocumento>(comando.TipoDocumento, true);
         var porIdentificador = await clientes.ObtenerPorIdentificadorAsync(tipoDoc, comando.NumeroDocumento.Trim(), ct);
         if (porIdentificador is not null)
             return DomainError.Conflict($"Ya existe otro cliente con el identificador '{comando.TipoDocumento} {comando.NumeroDocumento}'.");
@@ -40,7 +37,9 @@ internal sealed class RegistrarClienteHandler(
         if (!string.IsNullOrWhiteSpace(comando.Calle) && !string.IsNullOrWhiteSpace(comando.Ciudad))
             direccion = new Direccion(comando.Calle, comando.NumeroCalle, comando.Ciudad, comando.Provincia ?? "No especificada");
 
-        Genero? genero = Enum.TryParse<Genero>(comando.Genero, true, out var g) ? g : null;
+        Genero? genero = !string.IsNullOrWhiteSpace(comando.Genero)
+            ? Enum.Parse<Genero>(comando.Genero, true)
+            : null;
 
         try
         {

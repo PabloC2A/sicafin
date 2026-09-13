@@ -1,5 +1,6 @@
 using FluentValidation;
 using SICAFIN.Application.Clientes.Comandos;
+using SICAFIN.Application.Common.Validaciones;
 
 namespace SICAFIN.Application.Clientes.Validadores;
 
@@ -13,7 +14,7 @@ internal sealed class ExonerarCargoValidator : AbstractValidator<ExonerarCargo>
             .NotEmpty().WithMessage("El cargo del cliente es obligatorio.");
 
         RuleFor(x => x.Monto)
-            .GreaterThan(0).WithMessage("El monto a exonerar debe ser mayor a cero.");
+            .MontoPositivoMoneda();
 
         RuleFor(x => x.Motivo)
             .NotEmpty().WithMessage("El motivo de exoneración es obligatorio.")

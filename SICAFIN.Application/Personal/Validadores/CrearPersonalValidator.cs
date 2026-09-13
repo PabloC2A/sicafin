@@ -1,4 +1,5 @@
-﻿using FluentValidation;
+using FluentValidation;
+using SICAFIN.Application.Common.Validaciones;
 using SICAFIN.Application.Personal.Comandos;
 using SICAFIN.Domain.Clientes;
 
@@ -19,14 +20,7 @@ internal sealed class CrearPersonalValidator : AbstractValidator<CrearPersonal>
             .MaximumLength(100).WithMessage("Los apellidos no pueden superar 100 caracteres.");
 
         RuleFor(x => x.Cedula)
-            .NotEmpty().WithMessage("La cédula es obligatoria.");
-
-        When(x => !string.IsNullOrWhiteSpace(x.Cedula), () =>
-        {
-            RuleFor(x => x.Cedula)
-                .Must(ValidadorCedula.EsValida)
-                .WithMessage("La cédula ecuatoriana no es válida.");
-        });
+            .CedulaEcuatoriana();
 
         RuleFor(x => x.SucursalId)
             .NotEmpty().WithMessage("La sucursal es obligatoria.");

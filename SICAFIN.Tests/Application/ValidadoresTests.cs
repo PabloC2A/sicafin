@@ -19,6 +19,9 @@ using SICAFIN.Application.Productos.Comandos;
 using SICAFIN.Application.Productos.Validadores;
 using SICAFIN.Application.Seguridad.Comandos;
 using SICAFIN.Application.Seguridad.Validadores;
+using SICAFIN.Domain.Caja;
+using SICAFIN.Domain.Creditos;
+using SICAFIN.Application.Contabilidad.Dtos;
 
 namespace SICAFIN.Tests.Application;
 
@@ -551,5 +554,159 @@ public sealed class ValidadoresTests
         var comando = new MarcarNotificacionLeida(Guid.Empty, "admin");
         var resultado = validator.TestValidate(comando);
         resultado.ShouldHaveValidationErrorFor(x => x.NotificacionId);
+    }
+
+    [Fact]
+    public void DepositarAhorroValidator_MontoConMasDeDosDecimales_Falla()
+    {
+        var validator = new DepositarAhorroValidator();
+        var comando = new DepositarAhorro(Guid.NewGuid(), 100.123m, Guid.NewGuid(), "admin");
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldHaveValidationErrorFor(x => x.Monto);
+    }
+
+    [Fact]
+    public void DepositarAhorroValidator_MontoConDosDecimales_Pasa()
+    {
+        var validator = new DepositarAhorroValidator();
+        var comando = new DepositarAhorro(Guid.NewGuid(), 100.25m, Guid.NewGuid(), "admin");
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldNotHaveValidationErrorFor(x => x.Monto);
+    }
+
+    [Fact]
+    public void RetirarAhorroValidator_MontoConMasDeDosDecimales_Falla()
+    {
+        var validator = new RetirarAhorroValidator();
+        var comando = new RetirarAhorro(Guid.NewGuid(), 50.999m, Guid.NewGuid(), "admin");
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldHaveValidationErrorFor(x => x.Monto);
+    }
+
+    [Fact]
+    public void RegistrarMovimientoTurnoValidator_TipoInvalido_Falla()
+    {
+        var validator = new RegistrarMovimientoTurnoValidator();
+        var comando = new RegistrarMovimientoTurno(Guid.NewGuid(), "Invalido", 10m, "admin", "Detalle");
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldHaveValidationErrorFor(x => x.Tipo);
+    }
+
+    [Fact]
+    public void RegistrarMovimientoTurnoValidator_MontoConMasDeDosDecimales_Falla()
+    {
+        var validator = new RegistrarMovimientoTurnoValidator();
+        var comando = new RegistrarMovimientoTurno(Guid.NewGuid(), "Entrada", 10.555m, "admin", "Detalle");
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldHaveValidationErrorFor(x => x.Monto);
+    }
+
+    [Fact]
+    public void CrearCargoValidator_AplicaAInvalido_Falla()
+    {
+        var validator = new CrearCargoValidator();
+        var comando = new CrearCargo("Cargo X", 10m, "Invalido", "Apertura", "admin");
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldHaveValidationErrorFor(x => x.AplicaA);
+    }
+
+    [Fact]
+    public void CrearCargoValidator_MomentoInvalido_Falla()
+    {
+        var validator = new CrearCargoValidator();
+        var comando = new CrearCargo("Cargo X", 10m, "Ahorro", "Invalido", "admin");
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldHaveValidationErrorFor(x => x.Momento);
+    }
+
+    [Fact]
+    public void CrearServicioExternoValidator_TipoInvalido_Falla()
+    {
+        var validator = new CrearServicioExternoValidator();
+        var comando = new CrearServicioExterno("Servicio X", "Paloma", "http://x", null, "admin");
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldHaveValidationErrorFor(x => x.Tipo);
+    }
+
+    [Fact]
+    public void AgregarDireccionValidator_TipoInvalido_Falla()
+    {
+        var validator = new AgregarDireccionValidator();
+        var comando = new AgregarDireccion(Guid.NewGuid(), "Invalido", "Quito", "Pichincha", "admin");
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldHaveValidationErrorFor(x => x.Tipo);
+    }
+
+    [Fact]
+    public void AgregarFamiliarValidator_ParentescoInvalido_Falla()
+    {
+        var validator = new AgregarFamiliarValidator();
+        var comando = new AgregarFamiliar(Guid.NewGuid(), "Juan", "Invalido", "admin");
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldHaveValidationErrorFor(x => x.Parentesco);
+    }
+
+    [Fact]
+    public void CrearProductoAhorroValidator_TipoInvalido_Falla()
+    {
+        var validator = new CrearProductoAhorroValidator();
+        var comando = new CrearProductoAhorro("Prod A", "Invalido", 5m, "admin");
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldHaveValidationErrorFor(x => x.Tipo);
+    }
+
+    [Fact]
+    public void CrearRolValidator_PermisosVacios_Falla()
+    {
+        var validator = new CrearRolValidator();
+        var comando = new CrearRol("Rol Admin", "Desc", new List<string>(), "admin");
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldHaveValidationErrorFor(x => x.Permisos);
+    }
+
+    [Fact]
+    public void RegistrarAsientoManualValidator_PartidaConDebeYHaberSimultaneos_Falla()
+    {
+        var validator = new RegistrarAsientoManualValidator();
+        var comando = new RegistrarAsientoManual(
+            "Diario",
+            DateOnly.FromDateTime(DateTime.Today),
+            "Asiento manual",
+            null,
+            "admin",
+            [new PartidaDto("1.1.01", 10m, 10m), new PartidaDto("1.1.02", 0m, 20m)]);
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldHaveValidationErrorFor("Partidas[0]");
+    }
+
+    [Fact]
+    public void RegistrarAsientoManualValidator_PartidaConMasDeDosDecimales_Falla()
+    {
+        var validator = new RegistrarAsientoManualValidator();
+        var comando = new RegistrarAsientoManual(
+            "Diario",
+            DateOnly.FromDateTime(DateTime.Today),
+            "Asiento manual",
+            null,
+            "admin",
+            [new PartidaDto("1.1.01", 10.123m, 0m), new PartidaDto("1.1.02", 0m, 10.123m)]);
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldHaveValidationErrorFor("Partidas[0].Debe");
+    }
+
+    [Fact]
+    public void SolicitarReestructuraValidator_TipoInvalido_Falla()
+    {
+        var validator = new SolicitarReestructuraValidator();
+        var comando = new SolicitarReestructura(
+            Guid.NewGuid(),
+            (TipoReestructura)999,
+            0,
+            0,
+            null,
+            "Motivo de prueba",
+            "admin");
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldHaveValidationErrorFor(x => x.Tipo);
     }
 }

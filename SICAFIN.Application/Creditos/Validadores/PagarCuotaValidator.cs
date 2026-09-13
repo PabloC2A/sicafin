@@ -1,4 +1,5 @@
-﻿using FluentValidation;
+using FluentValidation;
+using SICAFIN.Application.Common.Validaciones;
 using SICAFIN.Application.Creditos.Comandos;
 
 namespace SICAFIN.Application.Creditos.Validadores;
@@ -13,7 +14,7 @@ internal sealed class PagarCuotaValidator : AbstractValidator<PagarCuota>
             .NotEmpty().WithMessage("El crédito es obligatorio.");
 
         RuleFor(x => x.Monto)
-            .GreaterThan(0).WithMessage("El monto a pagar debe ser mayor a cero.");
+            .MontoPositivoMoneda("El monto a pagar debe ser mayor a cero.");
 
         RuleFor(x => x.MedioPagoId)
             .NotEmpty().WithMessage("El medio de pago es obligatorio.");

@@ -1,5 +1,6 @@
 using FluentValidation;
 using SICAFIN.Application.Catalogos.Comandos;
+using SICAFIN.Application.Common.Validaciones;
 
 namespace SICAFIN.Application.Catalogos.Validadores;
 
@@ -25,10 +26,10 @@ internal sealed class RegistrarResumenAnualValidator : AbstractValidator<Registr
             .MaximumLength(10).WithMessage("El código de moneda no puede superar 10 caracteres.");
 
         RuleFor(x => x.Debe)
-            .GreaterThanOrEqualTo(0).WithMessage("El total debe no puede ser negativo.");
+            .MontoNoNegativoMoneda();
 
         RuleFor(x => x.Haber)
-            .GreaterThanOrEqualTo(0).WithMessage("El total haber no puede ser negativo.");
+            .MontoNoNegativoMoneda();
 
         RuleFor(x => x.UsuarioId)
             .NotEmpty().WithMessage("El usuario que registra es obligatorio.");

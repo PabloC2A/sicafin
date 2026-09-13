@@ -1,4 +1,5 @@
 using FluentValidation;
+using SICAFIN.Application.Common.Validaciones;
 using SICAFIN.Application.Productos.Comandos;
 
 namespace SICAFIN.Application.Productos.Validadores;
@@ -13,12 +14,13 @@ internal sealed class ActualizarProductoCreditoValidator : AbstractValidator<Act
             .NotEmpty().WithMessage("El producto es obligatorio.");
 
         RuleFor(x => x.TasaInteresAnual)
-            .GreaterThanOrEqualTo(0).WithMessage("La tasa de interés anual no puede ser negativa.");
+            .PorcentajeTasa(0, 100);
 
         RuleFor(x => x.MontoMinimo)
-            .GreaterThan(0).WithMessage("El monto mínimo debe ser mayor a cero.");
+            .MontoPositivoMoneda();
 
         RuleFor(x => x.MontoMaximo)
+            .MontoPositivoMoneda()
             .GreaterThanOrEqualTo(x => x.MontoMinimo)
             .WithMessage("El monto máximo debe ser mayor o igual al monto mínimo.");
 
@@ -26,7 +28,7 @@ internal sealed class ActualizarProductoCreditoValidator : AbstractValidator<Act
             .GreaterThan(0).WithMessage("El plazo máximo en meses debe ser mayor a cero.");
 
         RuleFor(x => x.TasaMoraAnual)
-            .GreaterThanOrEqualTo(0).WithMessage("La tasa de mora anual no puede ser negativa.");
+            .PorcentajeTasa(0, 100);
 
         RuleFor(x => x.UsuarioId)
             .NotEmpty().WithMessage("El usuario que actualiza es obligatorio.");

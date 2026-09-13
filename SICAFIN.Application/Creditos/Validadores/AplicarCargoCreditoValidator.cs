@@ -1,4 +1,5 @@
 using FluentValidation;
+using SICAFIN.Application.Common.Validaciones;
 using SICAFIN.Application.Creditos.Comandos;
 
 namespace SICAFIN.Application.Creditos.Validadores;
@@ -19,8 +20,14 @@ internal sealed class AplicarCargoCreditoValidator : AbstractValidator<AplicarCa
             .NotEmpty().WithMessage("El nombre del cargo es obligatorio.")
             .MaximumLength(100).WithMessage("El nombre no puede superar 100 caracteres.");
 
+        RuleFor(x => x.Tipo)
+            .IsInEnum().WithMessage("Tipo de cargo de crédito no válido.");
+
+        RuleFor(x => x.Momento)
+            .IsInEnum().WithMessage("Momento de cargo de crédito no válido.");
+
         RuleFor(x => x.Monto)
-            .GreaterThan(0).WithMessage("El monto del cargo debe ser mayor a cero.");
+            .MontoPositivoMoneda("El monto del cargo debe ser mayor a cero.");
 
         RuleFor(x => x.UsuarioId)
             .NotEmpty().WithMessage("El usuario que aplica el cargo es obligatorio.");

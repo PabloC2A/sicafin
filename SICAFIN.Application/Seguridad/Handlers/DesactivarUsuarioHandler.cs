@@ -12,9 +12,6 @@ internal sealed class DesactivarUsuarioHandler(
 {
     public async Task<Resultado<Guid>> Handle(DesactivarUsuario comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.EjecutadoPor))
-            return DomainError.Invalid("El usuario que ejecuta es obligatorio.");
-
         var usuario = await usuarios.ObtenerPorIdAsync(comando.UsuarioId, ct);
         if (usuario is null)
             return DomainError.NotFound("Usuario", comando.UsuarioId);

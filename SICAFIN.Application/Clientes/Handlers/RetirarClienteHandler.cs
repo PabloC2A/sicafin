@@ -13,9 +13,6 @@ internal sealed class RetirarClienteHandler(
 {
     public async Task<Resultado<Guid>> Handle(RetirarCliente comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario que registra el retiro es obligatorio.");
-
         var cliente = await clientes.ObtenerPorIdAsync(comando.ClienteId, ct);
         if (cliente is null)
             return DomainError.NotFound("Cliente", comando.ClienteId);

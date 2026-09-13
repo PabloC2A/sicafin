@@ -12,14 +12,8 @@ internal sealed class AgregarIdentificadorHandler(
 {
     public async Task<Resultado<Guid>> Handle(AgregarIdentificador comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario es obligatorio.");
-        if (!Enum.TryParse<TipoDocumento>(comando.TipoDocumento, true, out var tipo))
-            return DomainError.Invalid($"Tipo de documento '{comando.TipoDocumento}' no válido.");
-
-        var numero = (comando.Numero ?? string.Empty).Trim();
-        if (string.IsNullOrWhiteSpace(numero))
-            return DomainError.Invalid("El número de documento es obligatorio.");
+        var tipo = Enum.Parse<TipoDocumento>(comando.TipoDocumento, true);
+        var numero = comando.Numero.Trim();
 
         var cliente = await clientes.ObtenerPorIdAsync(comando.ClienteId, ct);
         if (cliente is null)

@@ -1,5 +1,6 @@
-﻿using FluentValidation;
+using FluentValidation;
 using SICAFIN.Application.Caja.Comandos;
+using SICAFIN.Application.Common.Validaciones;
 
 namespace SICAFIN.Application.Caja.Validadores;
 
@@ -16,7 +17,7 @@ internal sealed class AbrirTurnoValidator : AbstractValidator<AbrirTurno>
             .NotEmpty().WithMessage("El personal responsable es obligatorio.");
 
         RuleFor(x => x.SaldoInicial)
-            .GreaterThanOrEqualTo(0).WithMessage("El saldo inicial no puede ser negativo.");
+            .MontoNoNegativoMoneda("El saldo inicial no puede ser negativo.");
 
         RuleFor(x => x.UsuarioId)
             .NotEmpty().WithMessage("El usuario que abre el turno es obligatorio.");

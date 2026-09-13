@@ -13,9 +13,6 @@ internal sealed class RegistrarResumenAnualHandler(
 {
     public async Task<Resultado<Guid>> Handle(RegistrarResumenAnual comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario es obligatorio.");
-
         var moneda = await monedas.ObtenerPorCodigoAsync(comando.MonedaCodigo.Trim(), ct);
         if (moneda is null || !moneda.Activa)
             return DomainError.BusinessRule($"La moneda '{comando.MonedaCodigo}' no está habilitada.");

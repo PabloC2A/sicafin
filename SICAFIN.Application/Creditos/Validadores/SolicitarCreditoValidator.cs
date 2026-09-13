@@ -1,4 +1,5 @@
-﻿using FluentValidation;
+using FluentValidation;
+using SICAFIN.Application.Common.Validaciones;
 using SICAFIN.Application.Creditos.Comandos;
 
 namespace SICAFIN.Application.Creditos.Validadores;
@@ -16,7 +17,7 @@ internal sealed class SolicitarCreditoValidator : AbstractValidator<SolicitarCre
             .NotEmpty().WithMessage("El producto de crédito es obligatorio.");
 
         RuleFor(x => x.Monto)
-            .GreaterThan(0).WithMessage("El monto solicitado debe ser mayor a cero.");
+            .MontoPositivoMoneda("El monto solicitado debe ser mayor a cero.");
 
         RuleFor(x => x.PlazoMeses)
             .GreaterThan(0).WithMessage("El plazo en meses debe ser mayor a cero.");

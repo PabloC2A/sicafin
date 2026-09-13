@@ -15,8 +15,7 @@ internal sealed class RegistrarAsientoManualHandler(
 {
     public async Task<Resultado<int>> Handle(RegistrarAsientoManual comando, CancellationToken ct)
     {
-        if (!Enum.TryParse<TipoAsiento>(comando.Tipo, true, out var tipo))
-            return DomainError.Invalid($"Tipo de asiento '{comando.Tipo}' no válido.");
+        var tipo = Enum.Parse<TipoAsiento>(comando.Tipo, true);
 
         var periodo = await periodos.ObtenerAsync(comando.Fecha.Year, comando.Fecha.Month, ct);
         if (periodo is null || !periodo.Abierto)

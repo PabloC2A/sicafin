@@ -12,8 +12,7 @@ internal sealed class CrearProductoAhorroHandler(
 {
     public async Task<Resultado<Guid>> Handle(CrearProductoAhorro comando, CancellationToken ct)
     {
-        if (!Enum.TryParse<TipoProductoAhorro>(comando.Tipo, true, out var tipo))
-            return DomainError.Invalid($"Tipo de producto '{comando.Tipo}' no válido (Vista, PlazoFijo, Programado).");
+        var tipo = Enum.Parse<TipoProductoAhorro>(comando.Tipo, true);
 
         var existente = await productos.ObtenerPorNombreAsync(comando.Nombre.Trim(), ct);
         if (existente is not null)

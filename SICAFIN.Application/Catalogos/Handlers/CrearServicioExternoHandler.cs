@@ -10,10 +10,8 @@ internal sealed class CrearServicioExternoHandler(IServicioExternoRepositorio se
 {
     public async Task<Resultado<Guid>> Handle(CrearServicioExterno comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario es obligatorio.");
         if (!Enum.TryParse<TipoServicioExterno>(comando.Tipo, true, out var tipo))
-            return DomainError.Invalid($"Tipo '{comando.Tipo}' no válido (Almacenamiento, Mensajeria, Correo, Otro).");
+            return DomainError.Invalid($"Tipo de servicio '{comando.Tipo}' no válido.");
 
         var existente = await servicios.ObtenerPorNombreAsync(comando.Nombre.Trim(), ct);
         if (existente is not null)

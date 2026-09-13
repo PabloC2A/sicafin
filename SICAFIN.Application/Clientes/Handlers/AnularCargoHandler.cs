@@ -12,9 +12,6 @@ internal sealed class AnularCargoHandler(
 {
     public async Task<Resultado<Guid>> Handle(AnularCargo comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario es obligatorio.");
-
         var cargo = await cargos.ObtenerPorIdAsync(comando.CargoClienteId, ct);
         if (cargo is null)
             return DomainError.NotFound("Cargo del cliente", comando.CargoClienteId);

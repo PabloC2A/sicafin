@@ -17,9 +17,6 @@ internal sealed class RegistrarCierreContableHandler(
 {
     public async Task<Resultado<Guid>> Handle(RegistrarCierreContable comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario que cierra es obligatorio.");
-
         var sucursal = await sucursales.ObtenerPorIdAsync(comando.SucursalId, ct);
         if (sucursal is null)
             return DomainError.NotFound("Agencia", comando.SucursalId);

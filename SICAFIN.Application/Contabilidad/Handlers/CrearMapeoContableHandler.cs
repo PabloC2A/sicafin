@@ -14,12 +14,6 @@ internal sealed class CrearMapeoContableHandler(
 {
     public async Task<Resultado<Guid>> Handle(CrearMapeoContable comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario que crea es obligatorio.");
-
-        if (string.IsNullOrWhiteSpace(comando.Operacion))
-            return DomainError.Invalid("El código de operación es obligatorio.");
-
         foreach (var codigo in new[] { comando.CuentaDebeCodigo, comando.CuentaHaberCodigo })
         {
             var cuenta = await cuentas.ObtenerPorCodigoAsync(codigo, ct);

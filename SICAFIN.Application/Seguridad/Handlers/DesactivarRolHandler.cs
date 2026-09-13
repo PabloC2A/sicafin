@@ -13,9 +13,6 @@ internal sealed class DesactivarRolHandler(
 {
     public async Task<Resultado<Guid>> Handle(DesactivarRol comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.EjecutadoPor))
-            return DomainError.Invalid("El usuario que ejecuta es obligatorio.");
-
         var rol = await roles.ObtenerPorIdAsync(comando.RolId, ct);
         if (rol is null)
             return DomainError.NotFound("Rol", comando.RolId);

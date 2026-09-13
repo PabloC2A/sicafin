@@ -1,4 +1,5 @@
 using FluentValidation;
+using SICAFIN.Application.Common.Validaciones;
 using SICAFIN.Application.Creditos.Comandos;
 
 namespace SICAFIN.Application.Creditos.Validadores;
@@ -16,7 +17,7 @@ internal sealed class EjecutarGaranteValidator : AbstractValidator<EjecutarGaran
             .GreaterThanOrEqualTo(0).WithMessage("El índice del garante no puede ser negativo.");
 
         RuleFor(x => x.Monto)
-            .GreaterThan(0).WithMessage("El monto debe ser mayor a cero.");
+            .MontoPositivoMoneda();
 
         RuleFor(x => x.MedioPagoId)
             .NotEmpty().WithMessage("El medio de pago es obligatorio.");

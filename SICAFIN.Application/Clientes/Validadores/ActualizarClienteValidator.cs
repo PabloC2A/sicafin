@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using SICAFIN.Application.Clientes.Comandos;
 
 namespace SICAFIN.Application.Clientes.Validadores;
@@ -39,6 +39,13 @@ internal sealed class ActualizarClienteValidator : AbstractValidator<ActualizarC
         {
             RuleFor(x => x.Celular)
                 .MaximumLength(20).WithMessage("El celular no puede superar 20 caracteres.");
+        });
+
+        When(x => !string.IsNullOrWhiteSpace(x.Genero), () =>
+        {
+            RuleFor(x => x.Genero!)
+                .IsEnumName(typeof(SICAFIN.Domain.Clientes.Genero), caseSensitive: false)
+                .WithMessage("Género no válido.");
         });
     }
 }

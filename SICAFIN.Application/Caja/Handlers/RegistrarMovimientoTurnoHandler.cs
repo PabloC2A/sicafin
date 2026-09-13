@@ -12,8 +12,7 @@ internal sealed class RegistrarMovimientoTurnoHandler(
 {
     public async Task<Resultado<Guid>> Handle(RegistrarMovimientoTurno comando, CancellationToken ct)
     {
-        if (!Enum.TryParse<TipoMovimientoCaja>(comando.Tipo, true, out var tipo))
-            return DomainError.Invalid($"Tipo de movimiento '{comando.Tipo}' no válido (Entrada, Salida, Ajuste).");
+        var tipo = Enum.Parse<TipoMovimientoCaja>(comando.Tipo, true);
 
         var turno = await turnos.ObtenerPorIdAsync(comando.TurnoId, ct);
         if (turno is null)

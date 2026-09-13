@@ -12,9 +12,6 @@ internal sealed class SubordinarSucursalHandler(
 {
     public async Task<Resultado<Guid>> Handle(SubordinarSucursal comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario es obligatorio.");
-
         var sucursal = await sucursales.ObtenerPorIdAsync(comando.SucursalId, ct);
         if (sucursal is null)
             return DomainError.NotFound("Sucursal", comando.SucursalId);

@@ -1,5 +1,6 @@
 using FluentValidation;
 using SICAFIN.Application.Catalogos.Comandos;
+using SICAFIN.Application.Common.Validaciones;
 
 namespace SICAFIN.Application.Catalogos.Validadores;
 
@@ -13,7 +14,7 @@ internal sealed class ActualizarCargoValidator : AbstractValidator<ActualizarCar
             .NotEmpty().WithMessage("El cargo es obligatorio.");
 
         RuleFor(x => x.Monto)
-            .GreaterThanOrEqualTo(0).WithMessage("El monto no puede ser negativo.");
+            .MontoNoNegativoMoneda();
 
         RuleFor(x => x.UsuarioId)
             .NotEmpty().WithMessage("El usuario que actualiza es obligatorio.");

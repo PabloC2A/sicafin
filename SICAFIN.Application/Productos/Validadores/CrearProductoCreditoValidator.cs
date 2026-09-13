@@ -1,4 +1,5 @@
-﻿using FluentValidation;
+using FluentValidation;
+using SICAFIN.Application.Common.Validaciones;
 using SICAFIN.Application.Productos.Comandos;
 
 namespace SICAFIN.Application.Productos.Validadores;
@@ -14,12 +15,13 @@ internal sealed class CrearProductoCreditoValidator : AbstractValidator<CrearPro
             .MaximumLength(100).WithMessage("El nombre no puede superar 100 caracteres.");
 
         RuleFor(x => x.TasaInteresAnual)
-            .GreaterThan(0).WithMessage("La tasa de interés anual debe ser mayor a cero.");
+            .PorcentajeTasa(0.01m, 100);
 
         RuleFor(x => x.MontoMinimo)
-            .GreaterThan(0).WithMessage("El monto mínimo debe ser mayor a cero.");
+            .MontoPositivoMoneda();
 
         RuleFor(x => x.MontoMaximo)
+            .MontoPositivoMoneda()
             .GreaterThanOrEqualTo(x => x.MontoMinimo)
             .WithMessage("El monto máximo debe ser mayor o igual al monto mínimo.");
 

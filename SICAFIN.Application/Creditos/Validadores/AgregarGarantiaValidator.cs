@@ -1,4 +1,5 @@
-﻿using FluentValidation;
+using FluentValidation;
+using SICAFIN.Application.Common.Validaciones;
 using SICAFIN.Application.Creditos.Comandos;
 
 namespace SICAFIN.Application.Creditos.Validadores;
@@ -17,7 +18,7 @@ internal sealed class AgregarGarantiaValidator : AbstractValidator<AgregarGarant
             .MaximumLength(200).WithMessage("La descripción no puede superar 200 caracteres.");
 
         RuleFor(x => x.ValorDeclarado)
-            .GreaterThan(0).WithMessage("El valor declarado de la garantía debe ser mayor a cero.");
+            .MontoPositivoMoneda();
 
         RuleFor(x => x.UsuarioId)
             .NotEmpty().WithMessage("El usuario que registra es obligatorio.");

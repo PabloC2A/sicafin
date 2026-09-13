@@ -1,5 +1,7 @@
-﻿using FluentValidation;
+using FluentValidation;
+using SICAFIN.Application.Common.Validaciones;
 using SICAFIN.Application.Productos.Comandos;
+using SICAFIN.Domain.Productos;
 
 namespace SICAFIN.Application.Productos.Validadores;
 
@@ -14,13 +16,15 @@ internal sealed class CrearProductoAhorroValidator : AbstractValidator<CrearProd
             .MaximumLength(100).WithMessage("El nombre no puede superar 100 caracteres.");
 
         RuleFor(x => x.Tipo)
-            .NotEmpty().WithMessage("El tipo de producto de ahorro es obligatorio.");
+            .NotEmpty().WithMessage("El tipo de producto de ahorro es obligatorio.")
+            .IsEnumName(typeof(TipoProductoAhorro), caseSensitive: false)
+            .WithMessage("Tipo de producto no válido.");
 
         RuleFor(x => x.TasaInteresAnual)
-            .GreaterThanOrEqualTo(0).WithMessage("La tasa de interés anual no puede ser negativa.");
+            .PorcentajeTasa(0, 100);
 
         RuleFor(x => x.SaldoMinimoApertura)
-            .GreaterThanOrEqualTo(0).WithMessage("El saldo mínimo de apertura no puede ser negativo.");
+            .MontoNoNegativoMoneda();
 
         RuleFor(x => x.UsuarioId)
             .NotEmpty().WithMessage("El usuario que registra es obligatorio.");

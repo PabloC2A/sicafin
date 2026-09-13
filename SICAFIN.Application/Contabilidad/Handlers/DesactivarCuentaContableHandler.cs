@@ -14,9 +14,6 @@ internal sealed class DesactivarCuentaContableHandler(
 {
     public async Task<Resultado<Guid>> Handle(DesactivarCuentaContable comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.EjecutadoPor))
-            return DomainError.Invalid("El usuario que ejecuta es obligatorio.");
-
         var cuenta = await cuentas.ObtenerPorCodigoAsync(comando.Codigo, ct);
         if (cuenta is null)
             return DomainError.NotFound("Cuenta", comando.Codigo);

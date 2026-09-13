@@ -14,11 +14,6 @@ internal sealed class ExonerarCargoHandler(
 {
     public async Task<Resultado<Guid>> Handle(ExonerarCargo comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario es obligatorio.");
-        if (string.IsNullOrWhiteSpace(comando.Motivo))
-            return DomainError.Invalid("La exoneración exige motivo.");
-
         var cargo = await cargos.ObtenerPorIdAsync(comando.CargoClienteId, ct);
         if (cargo is null)
             return DomainError.NotFound("Cargo del cliente", comando.CargoClienteId);

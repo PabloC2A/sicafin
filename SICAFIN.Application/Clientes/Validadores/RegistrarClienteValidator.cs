@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using SICAFIN.Application.Clientes.Comandos;
 using SICAFIN.Domain.Clientes;
 
@@ -65,6 +65,13 @@ internal sealed class RegistrarClienteValidator : AbstractValidator<RegistrarCli
         {
             RuleFor(x => x.Celular)
                 .MaximumLength(20).WithMessage("El celular no puede superar 20 caracteres.");
+        });
+
+        When(x => !string.IsNullOrWhiteSpace(x.Genero), () =>
+        {
+            RuleFor(x => x.Genero!)
+                .IsEnumName(typeof(Genero), caseSensitive: false)
+                .WithMessage("Género no válido.");
         });
     }
 }

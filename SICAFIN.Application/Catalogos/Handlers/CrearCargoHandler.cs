@@ -12,10 +12,8 @@ internal sealed class CrearCargoHandler(
 {
     public async Task<Resultado<Guid>> Handle(CrearCargo comando, CancellationToken ct)
     {
-        if (!Enum.TryParse<AplicaCargoA>(comando.AplicaA, true, out var aplicaA))
-            return DomainError.Invalid($"AplicaA '{comando.AplicaA}' no válido (Cliente, Ahorro, Credito).");
-        if (!Enum.TryParse<MomentoCargo>(comando.Momento, true, out var momento))
-            return DomainError.Invalid($"Momento '{comando.Momento}' no válido (Inscripcion, Manual, Mora).");
+        var aplicaA = Enum.Parse<AplicaCargoA>(comando.AplicaA, true);
+        var momento = Enum.Parse<MomentoCargo>(comando.Momento, true);
 
         var existente = await cargos.ObtenerPorNombreAsync(comando.Nombre.Trim(), ct);
         if (existente is not null)

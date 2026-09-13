@@ -15,9 +15,6 @@ internal sealed class CrearMapeoMedioPagoHandler(
 {
     public async Task<Resultado<Guid>> Handle(CrearMapeoMedioPago comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario es obligatorio.");
-
         var medio = await medios.ObtenerPorIdAsync(comando.MedioPagoId, ct);
         if (medio is null)
             return DomainError.NotFound("Medio de pago", comando.MedioPagoId);

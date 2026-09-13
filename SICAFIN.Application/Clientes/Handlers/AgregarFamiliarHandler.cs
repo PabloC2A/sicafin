@@ -12,12 +12,10 @@ internal sealed class AgregarFamiliarHandler(
 {
     public async Task<Resultado<Guid>> Handle(AgregarFamiliar comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario es obligatorio.");
-        if (!Enum.TryParse<Parentesco>(comando.Parentesco, true, out var parentesco))
-            return DomainError.Invalid($"Parentesco '{comando.Parentesco}' no válido.");
-
-        Genero? genero = Enum.TryParse<Genero>(comando.Genero, true, out var g) ? g : null;
+        var parentesco = Enum.Parse<Parentesco>(comando.Parentesco, true);
+        Genero? genero = !string.IsNullOrWhiteSpace(comando.Genero)
+            ? Enum.Parse<Genero>(comando.Genero, true)
+            : null;
 
         var cliente = await clientes.ObtenerPorIdAsync(comando.ClienteId, ct);
         if (cliente is null)

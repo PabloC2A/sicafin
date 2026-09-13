@@ -1,5 +1,6 @@
 using FluentValidation;
 using SICAFIN.Application.Clientes.Comandos;
+using SICAFIN.Domain.Clientes;
 
 namespace SICAFIN.Application.Clientes.Validadores;
 
@@ -14,11 +15,28 @@ internal sealed class AgregarIdentificadorValidator : AbstractValidator<AgregarI
 
         RuleFor(x => x.TipoDocumento)
             .NotEmpty().WithMessage("El tipo de documento es obligatorio.")
-            .MaximumLength(50).WithMessage("El tipo de documento no puede superar 50 caracteres.");
+            .IsEnumName(typeof(TipoDocumento), caseSensitive: false)
+            .WithMessage("Tipo de documento no válido.");
 
         RuleFor(x => x.Numero)
             .NotEmpty().WithMessage("El número de documento es obligatorio.")
             .MaximumLength(50).WithMessage("El número de documento no puede superar 50 caracteres.");
+
+        When(x => !string.IsNullOrWhiteSpace(x.Numero) &&
+                  x.TipoDocumento.Equals("Cedula", StringComparison.OrdinalIgnoreCase), () =>
+        {
+            RuleFor(x => x.Numero)
+                .Must(ValidadorCedula.EsValida)
+                .WithMessage("La cédula ecuatoriana no es válida.");
+        });
+
+        When(x => !string.IsNullOrWhiteSpace(x.Numero) &&
+                  x.TipoDocumento.Equals("Ruc", StringComparison.OrdinalIgnoreCase), () =>
+        {
+            RuleFor(x => x.Numero)
+                .Must(ValidadorCedula.EsRucValido)
+                .WithMessage("El RUC ecuatoriano no es válido.");
+        });
 
         RuleFor(x => x.UsuarioId)
             .NotEmpty().WithMessage("El usuario que registra es obligatorio.");

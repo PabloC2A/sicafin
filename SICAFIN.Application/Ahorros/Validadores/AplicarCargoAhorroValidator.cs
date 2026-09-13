@@ -1,5 +1,6 @@
-﻿using FluentValidation;
+using FluentValidation;
 using SICAFIN.Application.Ahorros.Comandos;
+using SICAFIN.Application.Common.Validaciones;
 
 namespace SICAFIN.Application.Ahorros.Validadores;
 
@@ -13,7 +14,7 @@ internal sealed class AplicarCargoAhorroValidator : AbstractValidator<AplicarCar
             .NotEmpty().WithMessage("La cuenta de ahorro es obligatoria.");
 
         RuleFor(x => x.Monto)
-            .GreaterThan(0).WithMessage("El monto del cargo debe ser mayor a cero.");
+            .MontoPositivoMoneda();
 
         RuleFor(x => x.UsuarioId)
             .NotEmpty().WithMessage("El usuario que registra es obligatorio.");

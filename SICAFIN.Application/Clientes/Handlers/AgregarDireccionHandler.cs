@@ -12,8 +12,7 @@ internal sealed class AgregarDireccionHandler(
 {
     public async Task<Resultado<Guid>> Handle(AgregarDireccion comando, CancellationToken ct)
     {
-        if (!Enum.TryParse<TipoDireccion>(comando.Tipo, true, out var tipo))
-            return DomainError.Invalid($"Tipo de dirección '{comando.Tipo}' no válido.");
+        var tipo = Enum.Parse<TipoDireccion>(comando.Tipo, true);
 
         var cliente = await clientes.ObtenerPorIdAsync(comando.ClienteId, ct);
         if (cliente is null)

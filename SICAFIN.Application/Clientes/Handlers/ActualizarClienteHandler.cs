@@ -22,7 +22,9 @@ internal sealed class ActualizarClienteHandler(
         if (!string.IsNullOrWhiteSpace(comando.Calle) && !string.IsNullOrWhiteSpace(comando.Ciudad))
             direccion = new Direccion(comando.Calle, comando.NumeroCalle, comando.Ciudad, comando.Provincia ?? "No especificada");
 
-        Genero? genero = Enum.TryParse<Genero>(comando.Genero, true, out var g) ? g : null;
+        Genero? genero = !string.IsNullOrWhiteSpace(comando.Genero)
+            ? Enum.Parse<Genero>(comando.Genero, true)
+            : null;
 
         try
         {

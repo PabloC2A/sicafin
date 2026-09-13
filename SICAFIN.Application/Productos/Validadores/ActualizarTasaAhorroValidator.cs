@@ -1,4 +1,5 @@
 using FluentValidation;
+using SICAFIN.Application.Common.Validaciones;
 using SICAFIN.Application.Productos.Comandos;
 
 namespace SICAFIN.Application.Productos.Validadores;
@@ -13,7 +14,7 @@ internal sealed class ActualizarTasaAhorroValidator : AbstractValidator<Actualiz
             .NotEmpty().WithMessage("El producto es obligatorio.");
 
         RuleFor(x => x.NuevaTasa)
-            .GreaterThanOrEqualTo(0).WithMessage("La tasa de interés no puede ser negativa.");
+            .PorcentajeTasa(0, 100);
 
         RuleFor(x => x.UsuarioId)
             .NotEmpty().WithMessage("El usuario que actualiza es obligatorio.");

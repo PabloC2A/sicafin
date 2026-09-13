@@ -13,9 +13,6 @@ internal sealed class SuspenderClienteHandler(
 {
     public async Task<Resultado<Guid>> Handle(SuspenderCliente comando, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-            return DomainError.Invalid("El usuario que suspende es obligatorio.");
-
         var cliente = await clientes.ObtenerPorIdAsync(comando.ClienteId, ct);
         if (cliente is null)
             return DomainError.NotFound("Cliente", comando.ClienteId);

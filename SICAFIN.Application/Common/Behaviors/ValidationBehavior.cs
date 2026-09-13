@@ -15,6 +15,11 @@ public sealed class ValidationBehavior<TRequest, TResponse>(
     : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
 {
+    static ValidationBehavior()
+    {
+        ValidatorOptions.Global.LanguageManager = new Validaciones.SicafinLanguageManager();
+    }
+
     public async Task<TResponse> Handle(
         TRequest request,
         RequestHandlerDelegate<TResponse> next,
@@ -36,7 +41,13 @@ public sealed class ValidationBehavior<TRequest, TResponse>(
             return await next();
 
         var erroresDominio = fallos
-            .Select(f => DomainError.Invalid($"{f.PropertyName}: {f.ErrorMessage}"))
+            .Select(f =>
+            {
+                var mensaje = string.IsNullOrWhiteSpace(f.PropertyName)
+                    ? f.ErrorMessage
+                    : $"{f.PropertyName}: {f.ErrorMessage}";
+                return DomainError.Invalid(mensaje);
+            })
             .ToList();
 
         if (ResultFactory<TResponse>.EsResultado)
