@@ -4,64 +4,824 @@ Este documento establece las reglas oficiales de arquitectura, convenciones de c
 
 ---
 
-## 0. Plataforma, Runtime y Versión de C#
+## 0. Plataforma, Runtime y Guía Maestra del Lenguaje C# 14
 
-- **Target Framework**: `.NET 10.0` (`net10.0`).
-- **.NET SDK**: `10.0.400` fijado en `global.json` con `rollForward: latestPatch`.
-- **Versión del Lenguaje C#**: **C# 14** (`<LangVersion>latest</LangVersion>` en todos los `.csproj`).
-
-### Convenciones Obligatorias de C# 14 y C# Moderno
-1. **Primary Constructors en Clases y Servicios**:
-   Evitar constructores ceremoniales con asignación manual de campos privados. Usar constructores primarios directamente en la declaración de clase:
-   ```csharp
-   // Correcto en C# 14 / .NET 10:
-   internal sealed class ClienteRepositorio(SicafinDbContext context) : IClienteRepositorio
-   {
-       public async Task<Cliente?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default) =>
-           await context.Clientes.FirstOrDefaultAsync(c => c.Id == id, ct);
-   }
-   ```
-2. **Collection Expressions (`[...]`) y Operador Spread (`[..]`)**:
-   Reemplazar `new List<T>()`, `new T[] { ... }` o llamadas encadenadas a `.ToList()` / `.ToArray()` por la sintaxis unificada de colecciones:
-   ```csharp
-   string[] fondos = ["Aportes de socios", "Financiamiento externo"];
-   List<int> numeros = [1, 2, 3];
-   IReadOnlyList<CargoDto> vacio = [];
-   var todos = [.. activos, .. inactivos];
-   ```
-3. **File-Scoped Namespaces**:
-   Todos los archivos de código C# deben usar namespaces con ámbito de archivo para eliminar indentación innecesaria:
-   ```csharp
-   namespace SICAFIN.Infrastructure.Persistence.Clientes;
-   ```
-4. **Nullable Reference Types Estricto (`<Nullable>enable</Nullable>`)**:
-   - Todo tipo por referencia es no-anulable por defecto.
-   - Declarar explícitamente `string?` cuando el valor pueda ser nulo.
-   - Prohibido el operador de supresión `!` salvo en propiedades inicializadas por EF Core (`public string Codigo { get; private set; } = null!;`).
-   - Usar pattern matching para comprobar nulabilidad: `if (entidad is null)` o `if (objeto is { } val)`.
-5. **Pattern Matching y Expresiones `switch`**:
-   Preferir expresiones de coincidencia de patrones sobre árboles de `if / else if`:
-   ```csharp
-   var tasa = plazo switch
-   {
-       <= 30 => 0.05m,
-       <= 90 => 0.07m,
-       _ => 0.09m
-   };
-   ```
-6. **Native GUID v7 (`Guid.CreateVersion7()`)**:
-   Toda clave primaria autogenerada en el dominio debe crearse con `Guid.CreateVersion7()`. Esto asegura orden temporal ascendente y elimina la fragmentación de índices B-Tree en SQLite relacional.
-7. **APIs Criptográficas Modernas**:
-   Uso de métodos estáticos optimizados de la BCL: `Rfc2898DeriveBytes.Pbkdf2` con SHA-256 (100,000 iteraciones, salt 16 bytes) y `CryptographicOperations.FixedTimeEquals` para prevenir ataques de canal lateral (timing attacks).
-8. **Inmutabilidad con `sealed record`**:
-   Los DTOs, comandos, consultas y eventos de dominio deben declararse como `sealed record`:
-   ```csharp
-   public sealed record RegistrarCliente(string NumeroDocumento, string Nombres, string Apellidos) : IComando<Guid>;
-   ```
+Este apartado constituye la especificación oficial y guía de referencia del lenguaje C# 14 y la plataforma .NET 10 para todo el ecosistema de software de **SICAFIN**. Cada directriz, patrón y estructura de código aquí documentada es de cumplimiento estricto y mandatorio en todas las capas de la solución.
 
 ---
 
-## 0.1 Matriz de Paquetes NuGet y Convenciones por Capa
+### 0.1 Configuración de Plataforma y Compilador (.NET 10 & C# 14)
+
+Todos los proyectos de la solución (`SICAFIN.Domain`, `SICAFIN.Application`, `SICAFIN.Infrastructure`, `SICAFIN.Desktop`, `SICAFIN.Tests`) operan bajo la versión más reciente del runtime y el compilador de C#:
+
+- **Target Framework**: `.NET 10.0` (`net10.0`).
+- **SDK Oficial**: `10.0.400` fijado en `global.json` con política `rollForward: latestPatch`.
+- **Versión del Lenguaje**: **C# 14** habilitada mediante `<LangVersion>latest</LangVersion>`.
+- **Modo Estricto de Compilación**: `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>` activo en todos los `.csproj`. Queda terminantemente prohibido ignorar o silenciar advertencias de compilación sin justificación técnica aprobada.
+- **Tipos de Referencia Anulables**: `<Nullable>enable</Nullable>` activo globalmente para garantizar la seguridad frente a referencias nulas en tiempo de compilación.
+- **Importaciones Implícitas**: `<ImplicitUsings>enable</ImplicitUsings>` para namespaces universales de la BCL.
+
+---
+
+### 0.2 Variables, Tipos de Datos Primitivos y Literales
+
+#### Declaración y Ámbito de Variables
+Las variables deben declararse lo más cerca posible de su primer uso, acotando su ciclo de vida al bloque léxico mínimo necesario (`{ ... }`):
+
+```csharp
+// Declaración con inicialización inmediata
+decimal montoDeposito = 150.50m;
+int cuotasPactadas = 24;
+```
+
+#### Tipos Numéricos Integrales
+C# ofrece una familia completa de enteros con y sin signo. La elección del tipo responde al dominio de los datos:
+
+| Tipo | Tamaño | Rango | Uso en SICAFIN |
+| :--- | :--- | :--- | :--- |
+| `byte` / `sbyte` | 8 bits | `0` a `255` / `-128` a `127` | Búferes binarios, hashes criptográficos, salts (16 bytes). |
+| `short` / `ushort` | 16 bits | `-32,768` a `32,767` / `0` a `65,535` | Años contables, códigos de sucursal cortos, puertos de red. |
+| `int` / `uint` | 32 bits | `~ -2.14` a `~ 2.14 mil millones` | **Tipo entero por defecto**: días de gracia, plazos en meses, número de cuotas, paginación. |
+| `long` / `ulong` | 64 bits | `~ -9.22` a `~ 9.22 trillones` | Secuenciales globales de transacciones, contadores de auditoría masiva. |
+| `nint` / `nuint` | Nativo | Dependiente de arquitectura (64 bits) | Punteros nativos e interoperabilidad SQLite nativa. |
+
+Formatos de literales y separadores:
+```csharp
+int decimalLiteral = 1_000_000;          // Separador de millares '_' para legibilidad
+int hexLiteral = 0x00FF_A5C0;            // Prefijo 0x para hexadecimal
+int binaryLiteral = 0b_0001_0010_1100;   // Prefijo 0b para binario
+```
+
+#### Tipos de Coma Flotante y Precisión Financiera
+C# provee tres tipos para números fraccionarios: `float`, `double` y `decimal`.
+
+> [!CAUTION]
+> **REGLA SAGRADA DE ARQUITECTURA FINANCIERA**:
+> Queda **TERMINANTEMENTE PROHIBIDO** el uso de `float` o `double` para cálculos monetarios, saldos de cuentas, liquidación de intereses, comisiones, impuestos o amortizaciones.
+> `float` y `double` implementan la norma IEEE 754 de coma flotante binaria, la cual introduce errores de redondeo por representación fraccionaria inexacta (ejemplo: `0.1 + 0.2 != 0.3`).
+> En SICAFIN, **TODO** valor dinerario debe utilizar estrictamente el tipo `decimal` (128 bits en base 10 con 28-29 dígitos de precisión exacta).
+
+```csharp
+// CORRECTO: Precisión monetaria exacta en base 10
+decimal saldoAhorro = 1250.75m;
+decimal tasaInteres = 0.125m; // 12.5%
+
+// PROHIBIDO para finanzas (solo permitido para cálculos gráficos o telemetría):
+double factorEscala = 1.25d;
+float opacidadGrafico = 0.85f;
+```
+
+#### Caracteres (`char`)
+Representa una unidad de código UTF-16 de 16 bits:
+```csharp
+char delimitador = ';';
+char saltoLinea = '
+';
+char simboloDolar = '$'; // Carácter Unicode
+```
+
+#### Cadenas de Texto (`string`)
+`string` es un tipo por referencia inmutable. Para optimizar memoria y legibilidad:
+- Usar **interpolación de cadenas** `$"{valor}"` en lugar de concatenación con `+` o `string.Format`.
+- Usar **literales verbatim** `@"..."` para rutas de archivo o expresiones regulares.
+- Para validaciones de vacío o espacios en blanco, invocar `string.IsNullOrWhiteSpace(str)`.
+- Para comparaciones insensibles a mayúsculas/minúsculas, utilizar siempre `StringComparison.OrdinalIgnoreCase` o `StringComparison.Ordinal` para evitar inconsistencias por cultura regional del sistema operativo.
+
+```csharp
+string codigoSucursal = "SUC-01";
+int secuencial = 42;
+string numeroCliente = $"{codigoSucursal}-{secuencial:D6}"; // "SUC-01-000042"
+
+string rutaAlmacen = @"C:\sicafin\datos\contabilidad.db";
+
+bool esMismoCodigo = string.Equals(codigo1, codigo2, StringComparison.OrdinalIgnoreCase);
+```
+
+#### Cadenas sin Formato (Raw String Literals)
+Introducidas para escribir textos multilínea con comillas y caracteres especiales sin secuencias de escape. Se delimitan con un mínimo de tres comillas dobles `"""..."""`:
+
+```csharp
+// JSON institucional sin necesidad de escapar comillas:
+string jsonConfig = """
+{
+    "Moneda": "USD",
+    "Decimales": 2,
+    "CalculoInteres": "Frances360"
+}
+""";
+
+// SQL nativo para consultas de infraestructura:
+string querySql = """
+SELECT c.Id, c.Nombres, c.Apellidos, c.SaldoTotal
+FROM Clientes c
+WHERE c.Estado = 'Activo'
+ORDER BY c.Apellidos ASC
+""";
+```
+
+#### Booleanos (`bool`)
+Representa valores de verdad lógica (`true` o `false`):
+```csharp
+bool esSocioActivo = true;
+bool tieneCuentasMora = false;
+
+// Operadores lógicos de cortocircuito
+if (esSocioActivo && !tieneCuentasMora)
+{
+    // Operación crediticia autorizada
+}
+```
+
+#### Inferencia de Tipos con `var`
+`var` declara variables con tipado implícito deducido por el compilador. En SICAFIN se aplican las siguientes reglas:
+- **USAR `var`**: Cuando el tipo resultante es evidente a la derecha de la asignación (ej. constructores con `new`, llamadas a métodos de fábrica explícitos o casts directos).
+- **NO USAR `var`**: Cuando oscurece tipos primitivos (`int`, `decimal`, `bool`) o cuando el retorno de un método complejo no aclara el tipo a simple vista.
+
+```csharp
+// Permitido y recomendado (tipo evidente):
+var cliente = new Cliente(id, "Carlos", "Mora");
+var turnos = new List<TurnoCaja>();
+var nuevoId = Guid.CreateVersion7();
+
+// No recomendado (tipo no evidente a simple vista):
+Resultado<Guid> resultado = await mediador.Send(comando, ct); // Mejor que 'var resultado'
+decimal totalCalculado = calculadora.ObtenerSaldo();          // Mejor que 'var totalCalculado'
+```
+
+---
+
+### 0.3 Control de Flujo y Sentencias de Selección e Iteración
+
+#### Cláusulas de Guarda con `if` (Fail-Fast)
+Para evitar el anidamiento profundo (Arrow Anti-Pattern), validar condiciones previas al inicio del bloque y retornar tempranamente:
+
+```csharp
+public Resultado<Guid> Ejecutar(AprobarCredito comando)
+{
+    // Cláusulas de guarda tempranas
+    if (comando.CreditoId == Guid.Empty)
+        return DomainError.Validation("El ID del crédito es obligatorio.");
+
+    if (string.IsNullOrWhiteSpace(comando.UsuarioId))
+        return DomainError.Validation("El usuario aprobador es obligatorio.");
+
+    // Flujo principal plano y limpio
+    ...
+}
+```
+
+#### Expresiones `switch` Modernas y Pattern Matching
+Reemplazar sentencias `switch` imperativas por expresiones funcionales con coincidencia de patrones relacionales, lógicos y de propiedades:
+
+```csharp
+// Expresión switch con patrones relacionales y lógicos combinados:
+decimal ObtenerTasaRiesgo(int diasMora) => diasMora switch
+{
+    0 => 0.00m,
+    > 0 and <= 30 => 0.02m,
+    > 30 and <= 90 => 0.05m,
+    > 90 and <= 180 => 0.15m,
+    _ => 0.30m // Caso por defecto (descarte)
+};
+
+// Pattern matching sobre tipos y propiedades:
+string DescribirEstado(Transaccion tx) => tx switch
+{
+    { EsReversada: true } => "Transacción ANULADA",
+    { Monto: > 10000m, RequiereUAFE: true } => "Transacción SUJETA A REPORTE UAFE",
+    { Estado: EstadoTx.Confirmada } => "Transacción LIQUIDADA",
+    _ => "Transacción PENDIENTE"
+};
+```
+
+#### Bucles de Iteración (`while`, `do...while`, `for`)
+```csharp
+// while: 0 o más iteraciones (condición previa)
+while (lector.Read())
+{
+    ProcesarRegistro(lector);
+}
+
+// do...while: al menos 1 iteración garantizada (condición posterior)
+int reintentos = 0;
+do
+{
+    if (ConectarServicio()) break;
+    reintentos++;
+} while (reintentos < 3);
+
+// for: iteración determinista basada en índices
+for (int mes = 1; mes <= plazoMeses; mes++)
+{
+    GenerarCuota(mes, saldoRestante);
+}
+```
+
+#### Salto de Control (`break` y `continue`)
+- `break`: Termina inmediatamente la ejecución del bucle más interno o sentencia switch.
+- `continue`: Omite las instrucciones restantes de la iteración actual y avanza a la siguiente evaluación condicional.
+
+---
+
+### 0.4 Funciones, Métodos y Parámetros
+
+#### Miembros con Expresión de Cuerpo (Expression-Bodied Members)
+Para métodos, propiedades y constructores de una sola sentencia, utilizar la sintaxis flecha `=>`:
+
+```csharp
+public decimal CalcularInteresSimple(decimal capital, decimal tasaAnual, int dias) =>
+    decimal.Round(capital * tasaAnual * dias / 360m, 2);
+```
+
+#### Parámetros por Defecto (Argumentos Opcionales)
+Los parámetros opcionales deben colocarse siempre al final de la lista de parámetros con un valor constante en tiempo de compilación:
+
+```csharp
+public void AplicarCargo(
+    Guid clienteId,
+    decimal monto,
+    string concepto,
+    bool esExonerable = false,      // Parámetro opcional
+    string? observacion = null)     // Parámetro opcional
+{
+    ...
+}
+```
+
+#### Modificadores de Parámetros (`in`, `out`, `ref`)
+- `in`: Pasa el argumento por referencia de solo lectura. Ideal para estructuras grandes evitando copias en memoria.
+- `out`: Pasa el argumento por referencia como canal de salida. El método llamado está obligado a asignarle un valor antes de retornar.
+- `ref`: Pasa el argumento por referencia bidireccional (debe estar inicializado antes de la llamada).
+
+```csharp
+// Uso idiomático de out para parseo seguro:
+if (decimal.TryParse(textoMonto, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal montoParseado))
+{
+    RegistrarMonto(montoParseado);
+}
+```
+
+#### Parámetros Colección Modernos (`params ReadOnlySpan<T>`)
+En C# moderno, el modificador `params` admite `ReadOnlySpan<T>` e `IEnumerable<T>`, eliminando asignaciones innecesarias de arrays en el heap:
+
+```csharp
+public static decimal SumarMontos(params ReadOnlySpan<decimal> montos)
+{
+    decimal total = 0m;
+    foreach (var m in montos)
+    {
+        total += m;
+    }
+    return total;
+}
+
+// Llamada con cero asignaciones en el heap:
+decimal total = SumarMontos(10.50m, 20.00m, 35.25m);
+```
+
+---
+
+### 0.5 Arreglos, Colecciones Modernas y List Patterns
+
+#### Arreglos Unidimensionales y Multidimensionales
+Los arrays en C# tienen un tamaño fijo determinado al momento de su instanciación:
+
+```csharp
+// Unidimensional con Collection Expression
+string[] monedasPermitidas = ["USD", "EUR"];
+
+// Índices desde el final (^) y Rangos (..)
+string ultimaMoneda = monedasPermitidas[^1];        // Equivalente a [Length - 1]
+string[] subConjunto = monedasPermitidas[0..^1];    // Slice de elementos
+
+// Multidimensional rectangular (matriz contigua en memoria)
+decimal[,] matrizTasas = new decimal[3, 2]
+{
+    { 0.05m, 0.06m },
+    { 0.07m, 0.08m },
+    { 0.09m, 0.10m }
+};
+```
+
+#### Bucle `foreach`
+Iteración canónica sobre cualquier tipo que implemente `IEnumerable<T>` o exponga un método compatible `GetEnumerator()`. La variable de iteración es de solo lectura:
+
+```csharp
+foreach (var cuota in tablaAmortizacion)
+{
+    cuota.Liquidar();
+}
+```
+
+#### List Patterns (Patrones de Coincidencia en Listas)
+Permite inspeccionar secuencias, arreglos y listas comparando su longitud y contenido:
+
+```csharp
+string ClasificarPartidas(IReadOnlyList<decimal> partidas) => partidas switch
+{
+    [] => "Asiento vacío",
+    [var unico] => $"Partida única no permitida ({unico})",
+    [var debe, var haber] when debe == haber => "Asiento simple perfectamente cuadrado",
+    [_, _, ..] => "Asiento compuesto multi-partida",
+    _ => "Estructura no reconocida"
+};
+```
+
+---
+
+### 0.6 Clases, Encapsulamiento y Modelado Orientado a Objetos
+
+#### Modificadores de Acceso
+- `public`: Accesible desde cualquier ensamblado. Reservado para contratos públicos, entidades de dominio expuestas y DTOs del API.
+- `internal`: Accesible exclusivamente dentro del mismo ensamblado (`SICAFIN.Application`, `SICAFIN.Infrastructure`, etc.). **Es el nivel de visibilidad predeterminado en SICAFIN** para handlers, repositorios, configuraciones de EF y validadores.
+- `private`: Accesible únicamente dentro del cuerpo de la clase o struct.
+- `protected`: Accesible dentro de la clase y sus clases derivadas.
+
+#### Constructores Primarios (Primary Constructors)
+Constituyen la convención oficial en SICAFIN para la inyección de dependencias en clases y servicios:
+
+```csharp
+// Declaración canónica en SICAFIN:
+internal sealed class AperturarCuentaHandler(
+    ICuentaAhorroRepositorio cuentas,
+    IUnitOfWork unitOfWork,
+    IFechaOperativa fechaOperativa) : IManejadorComando<AperturarCuenta, Guid>
+{
+    public async Task<Resultado<Guid>> Handle(AperturarCuenta comando, CancellationToken ct)
+    {
+        // Los parámetros del constructor primario están en alcance en toda la clase
+        var fecha = fechaOperativa.Hoy;
+        ...
+    }
+}
+```
+
+#### Propiedades y el Modificador `init`
+Las entidades de dominio deben proteger su estado mediante encapsulamiento estricto:
+
+```csharp
+public class Cliente
+{
+    public Guid Id { get; init; } // Inmutable tras la creación
+    public string NumeroDocumento { get; private set; } = null!;
+    public decimal SaldoTotal { get; private set; }
+
+    // Mutación controlada mediante métodos de dominio con validación de invariantes
+    public void RegistrarAbono(decimal monto)
+    {
+        if (monto <= 0m) throw new DomainException("El monto debe ser positivo.");
+        SaldoTotal += monto;
+    }
+}
+```
+
+#### Constantes (`const`) vs `static readonly`
+- `const`: Evaluado en tiempo de compilación. Solo admite tipos primitivos (`int`, `decimal`, `string`, `bool`).
+- `static readonly`: Evaluado en tiempo de ejecución. Permite instanciar objetos complejos inmutables.
+
+```csharp
+public static class ParametrosSistema
+{
+    public const int MaximoCuotasCredito = 120;
+    public static readonly DateOnly FechaFundacion = new(1995, 10, 15);
+}
+```
+
+#### Indexadores
+Permiten que las instancias de una clase personalizada se indexen como si fuesen colecciones:
+
+```csharp
+public sealed class CanastaCartera
+{
+    private readonly Dictionary<string, TramoCredito> _tramos = [];
+
+    public TramoCredito this[string codigo]
+    {
+        get => _tramos[codigo];
+        set => _tramos[codigo] = value;
+    }
+}
+```
+
+---
+
+### 0.7 Miembros Estáticos y Clases de Utilidad
+
+- **Campos y Propiedades Estáticas**: Pertenecen al tipo en lugar de a instancias particulares. No deben almacenar estado mutable dependiente de peticiones o hilos para evitar condiciones de carrera (*race conditions*).
+- **Métodos Estáticos**: Funciones puras y deterministas (mismo input genera idéntico output sin efectos colaterales).
+- **Constructores Estáticos**: Se ejecutan exactamente una vez por proceso antes de que se cree cualquier instancia o se acceda a un miembro estático:
+
+```csharp
+public static class AlgoritmoValidador
+{
+    static AlgoritmoValidador()
+    {
+        // Inicialización estática segura
+    }
+
+    public static bool EsValidaCedula(string cedula) => ...;
+}
+```
+
+---
+
+### 0.8 Herencia, Polimorfismo y Jerarquías de Tipos
+
+#### Cadena de Constructores con `base()`
+Cuando una clase hereda de otra, el constructor de la clase base se ejecuta antes que el de la clase derivada:
+
+```csharp
+public abstract class EntidadBase
+{
+    public Guid Id { get; }
+    protected EntidadBase(Guid id) => Id = id;
+}
+
+public sealed class Sucursal : EntidadBase
+{
+    public string Codigo { get; }
+
+    public Sucursal(Guid id, string codigo) : base(id)
+    {
+        Codigo = codigo;
+    }
+}
+```
+
+#### Modificadores `virtual`, `override`, `new` y `sealed`
+- `virtual`: Indica que un método de la clase base puede ser sobreescrito en clases derivadas.
+- `override`: Provee una implementación especializada del método virtual.
+- `new`: Oculta un miembro de la clase base por nombre (shadowing). **Evitar su uso** en la lógica de negocio para no confundir el polimorfismo.
+- `sealed`: Impide la herencia de una clase o la sobreescritura posterior de un método `override`. **Regla SICAFIN**: Todas las clases que no actúen explícitamente como clases base abstractas deben marcarse como `sealed` para habilitar optimizaciones de devirtualización en el JIT de .NET 10.
+
+#### Conversión de Tipos y Casting Seguro
+```csharp
+// Upcasting (seguro e implícito)
+EntidadBase entidad = sucursal;
+
+// Downcasting seguro con pattern matching 'is'
+if (entidad is Sucursal suc)
+{
+    Console.WriteLine(suc.Codigo);
+}
+
+// Operador 'as' (retorna null si falla)
+Sucursal? posibleSucursal = entidad as Sucursal;
+```
+
+#### Clase Raíz `System.Object`
+Toda clase en C# deriva de `System.Object`. Toda entidad y Value Object debe considerar sobreescribir `ToString()`, `Equals()` y `GetHashCode()`.
+
+---
+
+### 0.9 Interfaces y Contratos de Abstracción
+
+Las interfaces definen contratos desacoplados de comportamiento:
+
+```csharp
+public interface ITransaccionFinanciera
+{
+    decimal Monto { get; }
+    DateTimeOffset FechaOperacion { get; }
+
+    // Default Interface Implementation (DIM):
+    bool EsReversible => DateTimeOffset.UtcNow - FechaOperacion < TimeSpan.FromHours(24);
+}
+```
+
+#### Implementación Explícita de Interfaces
+Permite que una clase implemente métodos sin exponerlos directamente en su interfaz pública, resolviendo conflictos de firmas:
+
+```csharp
+public sealed class RecursoAuditable : IAuditable, IVersionable
+{
+    void IAuditable.RegistrarAuditoria() { ... }
+    void IVersionable.IncrementarVersion() { ... }
+}
+```
+
+---
+
+### 0.10 Manejo Robusto de Excepciones y Resiliencia
+
+#### Estructura Canónica `try...catch...finally`
+```csharp
+try
+{
+    await conexion.AbrirAsync(ct);
+    await transaccion.EjecutarAsync(ct);
+}
+catch (SqliteException ex) when (ex.SqliteErrorCode == 19) // Filtro de excepción (when)
+{
+    logger.LogError(ex, "Violación de restricción de unicidad en base de datos.");
+    return DomainError.Conflict("El registro ya existe en el sistema.");
+}
+catch (Exception ex)
+{
+    logger.LogCritical(ex, "Error imprevisto en operación financiera.");
+    throw; // Preserva íntegramente la pila de llamadas original
+}
+finally
+{
+    // Limpieza garantizada de recursos no administrados
+    await conexion.CerrarAsync();
+}
+```
+
+> [!WARNING]
+> **RE-LANZAMIENTO DE EXCEPCIONES**:
+> Utilizar siempre `throw;` solitario.
+> **PROHIBIDO** hacer `throw ex;`, ya que reinicia el Stack Trace y destruye el origen exacto del fallo en producción.
+
+---
+
+### 0.11 Tipos Genéricos y Varianza
+
+#### Genéricos y Restricciones
+```csharp
+public interface IRepositorio<TEntity> where TEntity : class, IEntidadIdentificable, new()
+{
+    Task<TEntity?> ObtenerPorIdAsync(Guid id, CancellationToken ct);
+    Task AgregarAsync(TEntity entidad, CancellationToken ct);
+}
+```
+
+#### Covarianza (`out`) y Contravarianza (`in`)
+- **Covarianza (`out T`)**: Permite que un método retorne un tipo más derivado que el especificado originalmente. Solo permitida en posiciones de salida (lectura):
+  ```csharp
+  public interface IProductor<out T>
+  {
+      T Obtener();
+  }
+  ```
+- **Contravarianza (`in T`)**: Permite que un método acepte argumentos de un tipo menos derivado. Solo permitida en posiciones de entrada (escritura/consumo):
+  ```csharp
+  public interface IConsumidor<in T>
+  {
+      void Procesar(T item);
+  }
+  ```
+
+---
+
+### 0.12 Delegados, Lambdas, Funciones Anónimas y Eventos
+
+#### Delegados Estándar de la BCL
+- `Action<T1, T2, ...>`: Ejecuta una acción sin retornar valor (`void`).
+- `Func<T1, T2, ..., TResult>`: Ejecuta una función y retorna un valor `TResult`.
+- `Predicate<T>`: Evalúa una condición sobre un objeto retornando `bool`.
+
+#### Method Group Conversion
+Preferir el paso directo de grupos de métodos sobre lambdas redundantes:
+```csharp
+// CORRECTO (Method Group Conversion):
+var nombres = clientes.Select(ClienteMapper.AObtenerNombre);
+
+// EVITAR (Lambda ceremonial innecesaria):
+var nombres = clientes.Select(c => ClienteMapper.AObtenerNombre(c));
+```
+
+#### Eventos y Desuscripción Segura
+```csharp
+public sealed class MonitorCaja
+{
+    public event EventHandler<MovimientoCajaEventArgs>? MovimientoRegistrado;
+
+    public void NotificarMovimiento(MovimientoCajaEventArgs args)
+    {
+        // Invocación thread-safe con operador de navegación nula:
+        MovimientoRegistrado?.Invoke(this, args);
+    }
+}
+```
+
+---
+
+### 0.13 Namespaces, Ensamblados y Alcance
+
+- **File-Scoped Namespaces**: En SICAFIN es obligatorio declarar namespaces a nivel de archivo sin llaves de indentación:
+  ```csharp
+  namespace SICAFIN.Application.Ahorros.Comandos;
+  ```
+- **Visibilidad y Ensamblados**: Utilizar `internal` para todo componente que pertenezca a la fontanería interna de una capa.
+- **Acceso para Pruebas Unitarias**: El ensamblado de pruebas tiene acceso a los tipos internos gracias a la directiva institucional en `AssemblyInfo.cs` o el archivo `.csproj`:
+  ```xml
+  <ItemGroup>
+    <InternalsVisibleTo Include="SICAFIN.Tests" />
+  </ItemGroup>
+  ```
+
+---
+
+### 0.14 Métodos de Extensión
+
+Los métodos de extensión permiten incorporar nuevas operaciones sobre tipos existentes sin modificarlos ni derivar de ellos:
+
+```csharp
+public static class FormatoFinancieroExtensions
+{
+    public static string AFormatoMoneda(this decimal monto) =>
+        monto.ToString("C2", CultureInfo.GetCultureInfo("es-EC"));
+}
+```
+
+---
+
+### 0.15 Trabajo con Fecha, Hora e Intervalos Temporales
+
+En SICAFIN se distinguen rigurosamente los tipos temporales para evitar errores de desfase horario y ambigüedad:
+
+| Tipo | Propósito | Regla de Uso en SICAFIN |
+| :--- | :--- | :--- |
+| `DateTimeOffset` | Punto exacto e inequívoco en la línea temporal con offset UTC. | **OBLIGATORIO** para marcas de auditoría (`CreadoEl`, `ModificadoEl`), registro de transacciones financieras y logs. |
+| `DateOnly` | Fecha civil sin componente horario (día, mes, año). | **OBLIGATORIO** para fechas de nacimiento, vencimiento de cuotas, feriados bancarios y cierres contables anuales. |
+| `TimeOnly` | Hora civil del día sin fecha asociada. | **OBLIGATORIO** para horarios de apertura/cierre de turnos de ventanilla y cronogramas batch. |
+| `TimeSpan` | Duración o intervalo de tiempo. | Lapsos de gracia, timeouts de base de datos y ventanas de caducidad de tokens. |
+
+```csharp
+// Parseo estricto e invariable de fechas:
+DateOnly fechaOperacion = DateOnly.ParseExact("2026-09-12", "yyyy-MM-dd", CultureInfo.InvariantCulture);
+```
+
+---
+
+### 0.16 Tipos Avanzados: Valor vs Referencia, Nulabilidad, Tuplas y Records
+
+#### Records e Inmutabilidad Funcional
+Los `record` proporcionan igualdad basada en valores, sintaxis concisa y mutación no destructiva con la palabra clave `with`:
+
+```csharp
+// Definición concisa de DTO o Comando inmutable:
+public sealed record SolicitudCreditoDto(
+    Guid ClienteId,
+    decimal Monto,
+    int PlazoMeses);
+
+// Mutación no destructiva:
+var solicitudOriginal = new SolicitudCreditoDto(clienteId, 5000m, 12);
+var solicitudAjustada = solicitudOriginal with { PlazoMeses = 24 }; // Crea nueva instancia preservando el resto
+```
+
+#### Tuplas de Valor (`ValueTuple`)
+Estructuras ligeras asignadas en stack para retornar múltiples valores sin crear clases intermedias:
+```csharp
+public (decimal Capital, decimal Interes, decimal Seguro) DesglosarCuota(decimal cuotaTotal)
+{
+    return (cuotaTotal * 0.7m, cuotaTotal * 0.25m, cuotaTotal * 0.05m);
+}
+
+// Desconstrucción posicional:
+var (capital, interes, seguro) = DesglosarCuota(250.00m);
+```
+
+---
+
+### 0.17 Catálogo Completo de Palabras Clave de C#
+
+#### Palabras Clave Reservadas (Reserved Keywords)
+Identificadores reservados de uso exclusivo del lenguaje. No pueden emplearse como nombres de variables a menos que lleven el prefijo `@`:
+
+`abstract`, `as`, `base`, `bool`, `break`, `byte`, `case`, `catch`, `char`, `checked`, `class`, `const`, `continue`, `decimal`, `default`, `delegate`, `do`, `double`, `else`, `enum`, `event`, `explicit`, `extern`, `false`, `finally`, `fixed`, `float`, `for`, `foreach`, `goto`, `if`, `implicit`, `in`, `int`, `interface`, `internal`, `is`, `lock`, `long`, `namespace`, `new`, `null`, `object`, `operator`, `out`, `override`, `params`, `private`, `protected`, `public`, `readonly`, `ref`, `return`, `sbyte`, `sealed`, `short`, `sizeof`, `stackalloc`, `static`, `string`, `struct`, `switch`, `this`, `throw`, `true`, `try`, `typeof`, `uint`, `ulong`, `unchecked`, `unsafe`, `ushort`, `using`, `virtual`, `void`, `volatile`, `while`.
+
+#### Palabras Clave Contextuales (Contextual Keywords)
+Palabras que poseen significado especial únicamente dentro de un contexto sintáctico específico:
+
+`add`, `alias`, `allows`, `and`, `args`, `ascending`, `async`, `await`, `by`, `closed`, `descending`, `dynamic`, `equals`, `extension`, `field`, `file`, `from`, `get`, `global`, `group`, `init`, `into`, `join`, `let`, `managed`, `nameof`, `nint`, `not`, `notnull`, `nuint`, `on`, `or`, `orderby`, `partial`, `record`, `remove`, `required`, `safe`, `scoped`, `select`, `set`, `unmanaged`, `value`, `var`, `when`, `where`, `with`, `yield`.
+
+---
+
+### 0.18 Novedades Oficiales de C# 14 (.NET 10)
+
+C# 14 introduce optimizaciones y simplificaciones sustanciales para el ecosistema .NET 10:
+
+#### 0.18.1 Extension Members (Sintaxis Unificada de Bloques `extension`)
+C# 14 permite declarar propiedades de extensión, métodos estáticos de extensión y operadores sobrecargados mediante bloques explícitos:
+
+```csharp
+public static class ColeccionesExtensions
+{
+    // Miembros de extensión para instancias de IEnumerable<T>
+    extension<TSource>(IEnumerable<TSource> fuente)
+    {
+        // Propiedad de extensión de instancia:
+        public bool EstaVacia => !fuente.Any();
+    }
+
+    // Miembros de extensión a nivel de tipo (estáticos)
+    extension<TSource>(IEnumerable<TSource>)
+    {
+        // Propiedad estática de extensión sobre el tipo IEnumerable<T>:
+        public static IEnumerable<TSource> Vacio => Enumerable.Empty<TSource>();
+
+        // Operador estático de extensión:
+        public static IEnumerable<TSource> operator + (IEnumerable<TSource> izquierda, IEnumerable<TSource> derecha) =>
+            izquierda.Concat(derecha);
+    }
+}
+
+// Uso en código de aplicación:
+if (transacciones.EstaVacia) { ... }
+var combinadas = listaA + listaB;
+```
+
+#### 0.18.2 Asignación Condicional Nula (`?.` y `?[]` en LHS)
+Permite realizar asignaciones directas y compuestas en el lado izquierdo del operador de asignación. El lado derecho solo se evalúa si el lado izquierdo es no-nulo:
+
+```csharp
+// Antes de C# 14:
+if (cuenta.Cliente is not null)
+{
+    cuenta.Cliente.UltimaActividad = DateTimeOffset.UtcNow;
+}
+
+// En C# 14:
+cuenta.Cliente?.UltimaActividad = DateTimeOffset.UtcNow;
+
+// Asignación compuesta condicional nula:
+cuenta.TurnoActivo?.MontoRecaudado += transaccion.Monto;
+```
+
+#### 0.18.3 `nameof` con Tipos Genéricos Abiertos (Unbound Generics)
+Permite obtener el nombre de un tipo genérico sin necesidad de instanciarlo con parámetros de tipo arbitrarios:
+
+```csharp
+// C# 14: Directo y sin parámetros artificiales:
+string nombre1 = nameof(List<>);          // Retorna "List"
+string nombre2 = nameof(IComando<>);      // Retorna "IComando"
+string nombre3 = nameof(Dictionary<,>);   // Retorna "Dictionary"
+```
+
+#### 0.18.4 Conversiones Implícitas de `Span<T>` y `ReadOnlySpan<T>`
+Soporte de primera clase que permite conversiones implícitas naturales entre arrays `T[]` y `Span<T>` / `ReadOnlySpan<T>` sin invocar `.AsSpan()`:
+
+```csharp
+void AnalizarBytes(ReadOnlySpan<byte> buffer) { ... }
+
+byte[] datos = [0x01, 0x02, 0x03];
+// C# 14: Conversión implícita automática sin llamar a datos.AsSpan()
+AnalizarBytes(datos);
+```
+
+#### 0.18.5 Modificadores en Parámetros de Expresiones Lambda Simples
+C# 14 permite añadir modificadores (`scoped`, `ref`, `in`, `out`, `ref readonly`) a parámetros lambda sin necesidad de especificar obligatoriamente su tipo explícito:
+
+```csharp
+delegate bool ParseadorMonto<T>(string texto, out T valor);
+
+// C# 14: 'out resultado' sin declarar 'out decimal resultado':
+ParseadorMonto<decimal> parseador = (texto, out resultado) => decimal.TryParse(texto, out resultado);
+```
+
+#### 0.18.6 Propiedades con Respaldo de Campo Automático (`field` Keyword)
+La palabra clave contextual `field` elimina la necesidad de declarar campos de respaldo manuales privados `_variable`:
+
+```csharp
+public sealed class ParametroFinanciero
+{
+    // Validación directa y sanitización sin campo '_descripcion' privado:
+    public string Descripcion
+    {
+        get => field;
+        set => field = value?.Trim() ?? throw new ArgumentNullException(nameof(value));
+    }
+
+    // Inicialización perezosa (Lazy loading) limpia:
+    public SicafinConfiguracion Configuracion
+    {
+        get => field ??= CargarConfiguracionDesdeDisco();
+    }
+}
+```
+
+#### 0.18.7 Miembros Parciales Extendidos
+Soporte para constructores parciales y eventos parciales, optimizando la integración con Source Generators y código generado automáticamente:
+
+```csharp
+public partial class RepositorioCliente
+{
+    // Declaración definitoria de constructor parcial
+    public partial RepositorioCliente(SicafinDbContext dbContext);
+}
+
+public partial class RepositorioCliente
+{
+    // Declaración implementadora
+    public partial RepositorioCliente(SicafinDbContext dbContext)
+    {
+        _dbContext = dbContext;
+    }
+}
+```
+
+#### 0.18.8 Operadores de Asignación Compuesta Definidos por el Usuario
+Permite sobrecargar operadores de asignación compuesta para tipos personalizados de alto rendimiento y dominio matemático.
+
+#### 0.18.9 Directivas de Preprocesador para Aplicaciones Basadas en Archivos
+Nuevas directivas para scripts y herramientas basadas en archivos individuales facilitando automatización de tareas y scripts de mantenimiento.
+
+---
+
+## 0.19 Matriz de Paquetes NuGet y Convenciones por Capa
 
 A continuación se detalla cada componente y librería estándar de la solución con sus convenciones de diseño:
 
