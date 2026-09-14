@@ -36,7 +36,7 @@ public sealed class Direccion : ValueObject
 
     public override string ToString()
     {
-        var partes = new List<string> { Calle };
+        List<string> partes = [Calle];
         if (!string.IsNullOrEmpty(Numero))
             partes.Add(Numero);
         partes.Add(Ciudad);

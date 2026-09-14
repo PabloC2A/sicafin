@@ -80,7 +80,7 @@ public sealed class DireccionCliente : EntidadBase
 
     public override string ToString()
     {
-        var partes = new List<string>();
+        List<string> partes = [];
         if (!string.IsNullOrWhiteSpace(Calle)) partes.Add(Calle);
         if (!string.IsNullOrWhiteSpace(Linea1)) partes.Add(Linea1);
         if (!string.IsNullOrWhiteSpace(Recinto)) partes.Add(Recinto);

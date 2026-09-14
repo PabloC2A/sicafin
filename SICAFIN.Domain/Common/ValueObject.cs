@@ -15,8 +15,12 @@ public abstract class ValueObject
 
     public override int GetHashCode()
     {
-        var codigos = ObtenerPropiedades().Select(p => p?.GetHashCode() ?? 0);
-        return codigos.Any() ? codigos.Aggregate((x, y) => x ^ y) : GetType().GetHashCode();
+        var hash = new HashCode();
+        foreach (var p in ObtenerPropiedades())
+        {
+            hash.Add(p);
+        }
+        return hash.ToHashCode();
     }
 
     public static bool operator ==(ValueObject? left, ValueObject? right)
