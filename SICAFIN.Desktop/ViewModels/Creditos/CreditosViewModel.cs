@@ -1,30 +1,50 @@
-using System.Collections.ObjectModel;
+using System;
+using System.Threading;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using SICAFIN.Application.Caja.Consultas;
-using SICAFIN.Application.Catalogos.Consultas;
-using SICAFIN.Application.Catalogos.Dtos;
-using SICAFIN.Application.Creditos.Comandos;
-using SICAFIN.Application.Creditos.Consultas;
-using SICAFIN.Application.Creditos.Dtos;
+using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Reporting;
+using SICAFIN.Desktop.Navigation;
+using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Services;
 
-namespace SICAFIN.Desktop.ViewModels;
+namespace SICAFIN.Desktop.ViewModels.Creditos;
 
 /// <summary>
-/// Colocaciones: cartera vencida (cobranza) + detalle con tabla francesa.
-/// Patrón Master-Detail con dos consultas paginadas por demanda.
+/// Módulo integral de Créditos / Préstamos (Colocaciones).
+/// Estructurado con clases parciales (partial class) para mantener archivos compactos y legibles.
 /// </summary>
-public sealed partial class CreditosViewModel : ViewModelBase
+public sealed partial class CreditosViewModel : ViewModelBase, IBusyState
 {
-    private readonly IMediator _mediador;
-    private readonly SesionActual _sesion;
-    private readonly IServicioReportes _reportes;
+    private readonly IMediator _mediador = null!;
+    private readonly SesionActual _sesion = null!;
+    private readonly IServicioReportes _reportes = null!;
+    private NavigationStore? _navigationStore;
+
+    // --- Control de Modos de la Pantalla ---
+    [ObservableProperty]
+    private bool _mostrarFichaCredito = true;
 
     [ObservableProperty]
+    private bool _mostrarSolicitud;
+
+    [ObservableProperty]
+    private bool _mostrarCobranza;
+
+    [ObservableProperty]
+    private bool _mostrarAprobacion;
+
+    [ObservableProperty]
+    private bool _mostrarCarteraReestructura;
+
+    // --- Estado de Carga y Alertas (IBusyState) ---
+    [ObservableProperty]
     private bool _ocupado;
+
+    [ObservableProperty]
+    private string _mensajeCarga = "Cargando...";
 
     [ObservableProperty]
     private string? _error;
@@ -32,212 +52,79 @@ public sealed partial class CreditosViewModel : ViewModelBase
     [ObservableProperty]
     private string? _aviso;
 
-    [ObservableProperty]
-    private CreditoDto? _detalle;
+    public bool IsBusy => Ocupado;
+    public string BusyMessage => MensajeCarga;
 
-    [ObservableProperty]
-    private decimal _montoCobro;
-
-    [ObservableProperty]
-    private Guid _medioPagoId;
-
-    [ObservableProperty]
-    private Guid? _turnoId;
-
-    [ObservableProperty]
-    private bool _permitirExcedente;
-
-    public ObservableCollection<FilaCarteraDto> Vencida { get; } = [];
-    public ObservableCollection<MedioPagoDto> Medios { get; } = [];
-    public ObservableCollection<SolicitudReestructuraDto> Solicitudes { get; } = [];
-
-    [ObservableProperty]
-    private int _mesesExtra = 3;
-
-    [ObservableProperty]
-    private int _mesesGracia;
-
-    [ObservableProperty]
-    private string _motivoReestructura = string.Empty;
-    public string AvisoDetalle => Vencida.Count == 0
-        ? "Sin cartera vencida al corte. Seleccione un crédito para ver su tabla."
-        : $"{Vencida.Count} créditos vencidos. Seleccione para ver la tabla.";
-
+    // --- Constructores ---
     public CreditosViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes)
     {
         _mediador = mediador;
         _sesion = sesion;
         _reportes = reportes;
+
+        if (_mediador != null)
+        {
+            _ = InicializarCatalogosCreditoAsync(CancellationToken.None);
+        }
     }
 
-    public CreditosViewModel() : this(null!, null!, null!) { }
+    public CreditosViewModel() : this(
+        App.Servicios != null ? App.Servicios.GetService<IMediator>()! : null!,
+        App.Servicios != null ? App.Servicios.GetService<SesionActual>()! : null!,
+        App.Servicios != null ? App.Servicios.GetService<IServicioReportes>()! : null!) { }
 
-    [RelayCommand]
-    private async Task CargarVencidaAsync(CancellationToken ct)
+    public void SetNavigationStore(NavigationStore navigationStore)
     {
+        _navigationStore = navigationStore;
+    }
+
+    public void ActivarModo(int modo)
+    {
+        MostrarFichaCredito = (modo == 0);
+        MostrarSolicitud = (modo == 1);
+        MostrarCobranza = (modo == 2);
+        MostrarAprobacion = (modo == 3);
+        MostrarCarteraReestructura = (modo == 4);
+
         Error = null;
-        try
-        {
-            Ocupado = true;
-            var medios = await _mediador.Send(new ListarMediosPago(true), ct);
-            if (medios.EsExitoso)
-            {
-                Medios.Clear();
-                foreach (var m in medios.Valor) Medios.Add(m);
-                if (MedioPagoId == Guid.Empty)
-                {
-                    var ef = Medios.FirstOrDefault(m => m.EsEfectivo)?.Id ?? Medios.FirstOrDefault()?.Id;
-                    if (ef.HasValue) MedioPagoId = ef.Value;
-                }
-            }
-            var turnos = await _mediador.Send(new ListarTurnos(null, true), ct);
-            if (turnos.EsExitoso) TurnoId = turnos.Valor.FirstOrDefault(t => t.Estado == "Abierto")?.Id;
-            var r = await _mediador.Send(new ListarCarteraVencida(), ct);
-            if (!r.EsExitoso) { Error = string.Join(" ", r.Errores.Select(e => e.Mensaje)); return; }
-            Vencida.Clear();
-            foreach (var f in r.Valor) Vencida.Add(f);
-            OnPropertyChanged(nameof(AvisoDetalle));
-            Aviso = AvisoDetalle;
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex) { Error = ex.Message; }
-        finally { Ocupado = false; }
+        Aviso = null;
+    }
+
+    // --- Comandos de Navegación Rápida ---
+    [RelayCommand]
+    public void IrAConsulta() => ActivarModo(0);
+
+    [RelayCommand]
+    public void IrASolicitud()
+    {
+        ActivarModo(1);
+        _ = CargarProductosCreditoAsync(CancellationToken.None);
     }
 
     [RelayCommand]
-    private async Task VerDetalleAsync(Guid creditoId, CancellationToken ct)
+    public void IrACobranza()
     {
-        Error = null;
-        try
-        {
-            Ocupado = true;
-            var r = await _mediador.Send(new ObtenerCredito(creditoId), ct);
-            if (!r.EsExitoso) { Error = string.Join(" ", r.Errores.Select(e => e.Mensaje)); return; }
-            Detalle = r.Valor;
-            MontoCobro = r.Valor.Cuotas.FirstOrDefault(c => c.Estado == "Pendiente")?.Total ?? 0;
-            var s = await _mediador.Send(new ListarSolicitudesReestructura(creditoId), ct);
-            Solicitudes.Clear();
-            if (s.EsExitoso) foreach (var x in s.Valor) Solicitudes.Add(x);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex) { Error = ex.Message; }
-        finally { Ocupado = false; }
+        ActivarModo(2);
+        _ = PrepararCobranzaAsync(CancellationToken.None);
     }
 
     [RelayCommand]
-    private async Task PagarAsync(CancellationToken ct)
+    public void IrAAprobacion()
     {
-        Error = null; Aviso = null;
-        if (Detalle is null) { Error = "Seleccione un crédito."; return; }
-        if (MontoCobro <= 0) { Error = "El monto debe ser mayor a cero."; return; }
-        try
-        {
-            Ocupado = true;
-            var r = await _mediador.Send(new PagarCuota(
-                Detalle.Id, MontoCobro, MedioPagoId, _sesion.UsuarioId, TurnoId, null, null, PermitirExcedente), ct);
-            if (!r.EsExitoso) { Error = string.Join(" ", r.Errores.Select(e => e.Mensaje)); return; }
-            Aviso = "Pago registrado en ventanilla y contabilizado.";
-            await VerDetalleAsync(Detalle.Id, ct);
-            await CargarVencidaAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex) { Error = ex.Message; }
-        finally { Ocupado = false; }
+        ActivarModo(3);
+        _ = CargarBandejaAprobacionAsync(CancellationToken.None);
     }
 
     [RelayCommand]
-    private async Task ExportarCarteraAsync(CancellationToken ct)
+    public void IrACarteraReestructura()
     {
-        Error = null; Aviso = null;
-        try
-        {
-            Ocupado = true;
-            if (Vencida.Count == 0) await CargarVencidaAsync(ct);
-            var pdf = _reportes.CarteraVencidaPdf([.. Vencida], "Cartera vencida al corte");
-            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Sicafin", "reportes");
-            Directory.CreateDirectory(dir);
-            var ruta = Path.Combine(dir, $"cartera-{DateTime.Now:yyyyMMdd-HHmmss}.pdf");
-            await File.WriteAllBytesAsync(ruta, pdf, ct);
-            Aviso = ruta;
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex) { Error = ex.Message; }
-        finally { Ocupado = false; }
+        ActivarModo(4);
+        _ = CargarCarteraVencidaAsync(CancellationToken.None);
     }
 
-    [RelayCommand]
-    private async Task ExportarTablaAsync(CancellationToken ct)
+    private async Task InicializarCatalogosCreditoAsync(CancellationToken ct)
     {
-        Error = null; Aviso = null;
-        if (Detalle is null) { Error = "Seleccione un crédito."; return; }
-        try
-        {
-            Ocupado = true;
-            var pdf = _reportes.TablaAmortizacionPdf(Detalle);
-            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Sicafin", "reportes");
-            Directory.CreateDirectory(dir);
-            var ruta = Path.Combine(dir, $"tabla-{Detalle.NumeroCredito}-{DateTime.Now:yyyyMMdd-HHmmss}.pdf");
-            await File.WriteAllBytesAsync(ruta, pdf, ct);
-            Aviso = ruta;
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex) { Error = ex.Message; }
-        finally { Ocupado = false; }
-    }
-
-    [RelayCommand]
-    private async Task SolicitarReestructuraAsync(CancellationToken ct)
-    {
-        Error = null; Aviso = null;
-        if (Detalle is null) { Error = "Seleccione un crédito."; return; }
-        if (string.IsNullOrWhiteSpace(MotivoReestructura)) { Error = "El motivo es obligatorio."; return; }
-        try
-        {
-            Ocupado = true;
-            var r = await _mediador.Send(new SolicitarReestructura(
-                Detalle.Id, Domain.Creditos.TipoReestructura.ExtensionPlazo,
-                MesesExtra, MesesGracia, null, MotivoReestructura.Trim(), _sesion.UsuarioId), ct);
-            if (!r.EsExitoso) { Error = string.Join(" ", r.Errores.Select(e => e.Mensaje)); return; }
-            Aviso = "Solicitud enviada a gerencia (4-ojos).";
-            await VerDetalleAsync(Detalle.Id, ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex) { Error = ex.Message; }
-        finally { Ocupado = false; }
-    }
-
-    [RelayCommand]
-    private async Task AprobarReestructuraAsync(Guid solicitudId, CancellationToken ct)
-    {
-        Error = null; Aviso = null;
-        try
-        {
-            Ocupado = true;
-            var r = await _mediador.Send(new AprobarReestructura(solicitudId, _sesion.UsuarioId), ct);
-            if (!r.EsExitoso) { Error = string.Join(" ", r.Errores.Select(e => e.Mensaje)); return; }
-            Aviso = "Aprobada. Use Aplicar para regenerar la tabla.";
-            if (Detalle is not null) await VerDetalleAsync(Detalle.Id, ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex) { Error = ex.Message; }
-        finally { Ocupado = false; }
-    }
-
-    [RelayCommand]
-    private async Task AplicarReestructuraAsync(Guid solicitudId, CancellationToken ct)
-    {
-        Error = null; Aviso = null;
-        try
-        {
-            Ocupado = true;
-            var r = await _mediador.Send(new AplicarReestructura(solicitudId, _sesion.UsuarioId), ct);
-            if (!r.EsExitoso) { Error = string.Join(" ", r.Errores.Select(e => e.Mensaje)); return; }
-            Aviso = "Tabla regenerada sobre el saldo.";
-            if (Detalle is not null) await VerDetalleAsync(Detalle.Id, ct);
-            await CargarVencidaAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex) { Error = ex.Message; }
-        finally { Ocupado = false; }
+        await CargarProductosCreditoAsync(ct);
+        await CargarMediosYTurnosAsync(ct);
     }
 }

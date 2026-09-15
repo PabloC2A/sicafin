@@ -58,35 +58,40 @@ public partial class SidebarViewModel : ViewModelBase
         clientesItem.Children.Add(new NavigationItem("Actualizar cliente", "ActualizarCliente", iconKey: MaterialIconKind.AccountEditOutline));
         clientesItem.Children.Add(new NavigationItem("Ficha de cliente", "FichaCliente", iconKey: MaterialIconKind.FileDocumentOutline));
 
-        var ahorrosItem = new NavigationItem("Ahorros", "Ahorros", iconKey: MaterialIconKind.PiggyBankOutline);
+        var ahorrosItem = new NavigationItem("Ahorros", "MenuAhorros", iconKey: MaterialIconKind.PiggyBankOutline);
+        ahorrosItem.Children.Add(new NavigationItem("Consulta / Ficha", "Ahorros", iconKey: MaterialIconKind.FileDocumentOutline));
         ahorrosItem.Children.Add(new NavigationItem("Apertura", "AperturaAhorro", iconKey: MaterialIconKind.AccountPlusOutline));
         ahorrosItem.Children.Add(new NavigationItem("Depósito", "DepositoAhorro", iconKey: MaterialIconKind.CashPlus));
         ahorrosItem.Children.Add(new NavigationItem("Retiro", "RetiroAhorro", iconKey: MaterialIconKind.CashMinus));
-        ahorrosItem.Children.Add(new NavigationItem("Bloqueo", "BloqueoAhorro", iconKey: MaterialIconKind.LockOutline));
-        ahorrosItem.Children.Add(new NavigationItem("Liquidación", "LiquidacionAhorro", iconKey: MaterialIconKind.BankTransfer));
+        ahorrosItem.Children.Add(new NavigationItem("Mantenimiento y Cierre", "MantenimientoAhorro", iconKey: MaterialIconKind.PercentOutline));
 
-        var prestamosItem = new NavigationItem("Préstamos", "Prestamos", iconKey: MaterialIconKind.CreditCardOutline);
-        prestamosItem.Children.Add(new NavigationItem("Solicitud", "SolicitudCredito", iconKey: MaterialIconKind.FileDocumentEditOutline));
-        prestamosItem.Children.Add(new NavigationItem("Nuevo Crédito", "NuevoCredito", iconKey: MaterialIconKind.CreditCardPlusOutline));
-        prestamosItem.Children.Add(new NavigationItem("Cobro de Crédito", "CobroCredito", iconKey: MaterialIconKind.CashCheck));
-        prestamosItem.Children.Add(new NavigationItem("Modificación de Tasa", "ModificacionTasa", iconKey: MaterialIconKind.TrendingUp));
-        prestamosItem.Children.Add(new NavigationItem("Refinanciamiento", "Refinanciamiento", iconKey: MaterialIconKind.Finance));
-        prestamosItem.Children.Add(new NavigationItem("Reestructuración", "Restructuracion", iconKey: MaterialIconKind.FileReplaceOutline));
-        prestamosItem.Children.Add(new NavigationItem("Cobranza y Recuperación", "CobranzaRecuperacion", iconKey: MaterialIconKind.ShieldAccountOutline));
+        var aportesItem = new NavigationItem("Aportaciones", "MenuAportes", iconKey: MaterialIconKind.HandshakeOutline);
+        aportesItem.Children.Add(new NavigationItem("Consulta / Ficha", "Aportes", iconKey: MaterialIconKind.FileDocumentOutline));
+        aportesItem.Children.Add(new NavigationItem("Apertura de Cuenta", "AperturaAporte", iconKey: MaterialIconKind.AccountPlusOutline));
+        aportesItem.Children.Add(new NavigationItem("Compra Certificados", "CompraCertificados", iconKey: MaterialIconKind.CertificateOutline));
+        aportesItem.Children.Add(new NavigationItem("Liquidación y Cierre", "CierreAporte", iconKey: MaterialIconKind.CashMinus));
+        aportesItem.Children.Add(new NavigationItem("Excedentes y Dividendos", "ExcedentesAporte", iconKey: MaterialIconKind.Finance));
 
-        var dpfItem = new NavigationItem("Depósito a Plazo Fijo", "DPF", iconKey: MaterialIconKind.CertificateOutline);
+        var prestamosItem = new NavigationItem("Préstamos", "MenuPrestamos", iconKey: MaterialIconKind.CreditCardOutline);
+        prestamosItem.Children.Add(new NavigationItem("Consulta / Tabla", "Creditos", iconKey: MaterialIconKind.FileDocumentOutline));
+        prestamosItem.Children.Add(new NavigationItem("Solicitud de Crédito", "SolicitudCredito", iconKey: MaterialIconKind.CreditCardPlusOutline));
+        prestamosItem.Children.Add(new NavigationItem("Cobro en Ventanilla", "CobroCredito", iconKey: MaterialIconKind.CashCheck));
+        prestamosItem.Children.Add(new NavigationItem("Aprobación y Desembolso", "AprobacionCredito", iconKey: MaterialIconKind.CheckDecagramOutline));
+        prestamosItem.Children.Add(new NavigationItem("Cartera y Reestructura", "CarteraCredito", iconKey: MaterialIconKind.Finance));
+
+        var dpfItem = new NavigationItem("Depósito a Plazo Fijo", "MenuDPF", iconKey: MaterialIconKind.CertificateOutline);
         dpfItem.Children.Add(new NavigationItem("Depósito", "DepositoPlazoFijo", iconKey: MaterialIconKind.CashPlus));
         dpfItem.Children.Add(new NavigationItem("Pagos", "PagosPlazoFijo", iconKey: MaterialIconKind.CashMinus));
         dpfItem.Children.Add(new NavigationItem("Interés Anticipado", "InteresAnticipado", iconKey: MaterialIconKind.PercentOutline));
 
-        var ventanillaItem = new NavigationItem("Ventanilla", "Ventanilla", iconKey: MaterialIconKind.CashRegister);
+        var ventanillaItem = new NavigationItem("Ventanilla", "MenuVentanilla", iconKey: MaterialIconKind.CashRegister);
         ventanillaItem.Children.Add(new NavigationItem("Depósitos / Retiros", "DepositosRetiros", iconKey: MaterialIconKind.CashFast));
         ventanillaItem.Children.Add(new NavigationItem("Liquidación Cuenta", "LiquidacionCuenta", iconKey: MaterialIconKind.BankTransfer));
         ventanillaItem.Children.Add(new NavigationItem("Liquidación de Ctas. Inactivas", "LiquidacionCtasInactiva", iconKey: MaterialIconKind.BankTransfer));
         ventanillaItem.Children.Add(new NavigationItem("Ingreso de Cuenta Nueva", "AperturaAhorro", iconKey: MaterialIconKind.AccountPlusOutline));
         ventanillaItem.Children.Add(new NavigationItem("Cobro de Crédito", "CobroCredito", iconKey: MaterialIconKind.CashCheck));
 
-        return [clientesItem, ahorrosItem, prestamosItem, dpfItem, ventanillaItem];
+        return [clientesItem, ahorrosItem, aportesItem, prestamosItem, dpfItem, ventanillaItem];
     }
 
     private static NavigationItem[] CrearMenuContable()
@@ -99,6 +104,11 @@ public partial class SidebarViewModel : ViewModelBase
 
     private static NavigationItem[] CrearMenuConfiguracion()
     {
+        var productosItem = new NavigationItem("Catálogo de Productos", "MenuProductos", iconKey: MaterialIconKind.PackageVariantClosed);
+        productosItem.Children.Add(new NavigationItem("Líneas de Crédito", "ProductosCredito", iconKey: MaterialIconKind.CreditCardOutline));
+        productosItem.Children.Add(new NavigationItem("Productos de Ahorro", "ProductosAhorro", iconKey: MaterialIconKind.PiggyBankOutline));
+        productosItem.Children.Add(new NavigationItem("Certificados de Aporte", "ProductosAporte", iconKey: MaterialIconKind.CertificateOutline));
+
         var captacionItem = new NavigationItem("Parametros de Captacion", "ParametrosCaptacion", iconKey: MaterialIconKind.PiggyBankOutline);
         captacionItem.Children.Add(new NavigationItem("Tasas de interes captacion", "ConfigurarTasasCaptacion", iconKey: MaterialIconKind.PercentOutline));
         captacionItem.Children.Add(new NavigationItem("Tasa de ahorro a la vista", "TasaAhorroVista", iconKey: MaterialIconKind.PercentOutline));
@@ -111,6 +121,7 @@ public partial class SidebarViewModel : ViewModelBase
         return
         [
             seguridadItem,
+            productosItem,
             new NavigationItem("Parametros del Sistema", "ParametrosSistema", iconKey: MaterialIconKind.CogOutline),
             new NavigationItem("Identidad institucional", "DatosInstitucionales", iconKey: MaterialIconKind.Domain),
             new NavigationItem("Fecha de trabajo", "CambiarFechaTrabajo", iconKey: MaterialIconKind.CalendarEdit),

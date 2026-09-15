@@ -1,5 +1,7 @@
 using SICAFIN.Desktop.ViewModels;
+using SICAFIN.Desktop.ViewModels.Captaciones;
 using SICAFIN.Desktop.ViewModels.Clientes;
+using SICAFIN.Desktop.ViewModels.Creditos;
 using SICAFIN.Desktop.ViewModels.Seguridad;
 
 namespace SICAFIN.Desktop.Services;

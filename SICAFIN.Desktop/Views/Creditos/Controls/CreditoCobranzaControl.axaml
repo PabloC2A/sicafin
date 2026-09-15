@@ -1,0 +1,125 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Creditos"
+             xmlns:cat="using:SICAFIN.Application.Catalogos.Dtos"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Views.Creditos.Controls.CreditoCobranzaControl"
+             x:DataType="vm:CreditosViewModel">
+
+    <Border Classes="card" Padding="20">
+        <StackPanel Spacing="16">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" Spacing="2">
+                    <TextBlock Text="Ventanilla — Cobro de Cuota y Reversión de Pago"
+                               FontSize="16"
+                               FontWeight="Bold"
+                               Foreground="{DynamicResource PrimaryColor}" />
+                    <TextBlock Text="Imputación contable inmediata: Mora acumulada → Cargos → Intereses → Capital insoluto."
+                               FontSize="12"
+                               Foreground="{DynamicResource TextSecondaryColor}" />
+                </StackPanel>
+                <Button Grid.Column="1"
+                        Classes="table-action"
+                        Command="{Binding IrAConsultaCommand}"
+                        ToolTip.Tip="Cerrar formulario">
+                    <material:MaterialIcon Kind="Close" Width="18" Height="18" Foreground="{DynamicResource TextSecondaryColor}" />
+                </Button>
+            </Grid>
+
+            <!-- Estado del Turno de Caja -->
+            <Border Background="{DynamicResource MutedSurfaceColor}"
+                    BorderBrush="{DynamicResource BorderColor}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="12,8">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <material:MaterialIcon Kind="CashRegister" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                        <TextBlock Text="Ventanilla / Caja:" FontWeight="Bold" FontSize="12" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding TurnoActivoCobro.AbiertoPor, StringFormat='Turno Abierto ({0})', FallbackValue='Turno Abierto'}"
+                                   IsVisible="{Binding TurnoActivoCobro, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                   FontSize="12" Foreground="{DynamicResource SuccessColor}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Text="⚠️ Sin turno de caja abierto para efectivo"
+                                   IsVisible="{Binding TurnoActivoCobro, Converter={x:Static ObjectConverters.IsNull}}"
+                                   FontSize="12" Foreground="{DynamicResource ErrorColor}" FontWeight="Bold" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <TextBlock Grid.Column="2"
+                               Text="{Binding Credito.SaldoCapital, StringFormat='Saldo Capital Pendiente: ${0:N2}'}"
+                               FontWeight="Bold" FontSize="13" Foreground="{DynamicResource ErrorColor}" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+
+            <!-- Formulario de Cobro -->
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="16">
+                <!-- Monto a Cobrar -->
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Text="Monto a Cobrar ($ USD)" FontSize="12" FontWeight="SemiBold" />
+                    <NumericUpDown Value="{Binding MontoCobro}"
+                                   Minimum="0.01"
+                                   Maximum="1000000"
+                                   Increment="10"
+                                   FormatString="C2"
+                                   MinHeight="40" />
+                    <CheckBox Content="Permitir excedente a favor (sobrepago)"
+                              IsChecked="{Binding PermitirExcedente}"
+                              FontSize="11" />
+                </StackPanel>
+
+                <!-- Forma de Pago -->
+                <StackPanel Grid.Column="1" Spacing="6">
+                    <TextBlock Text="Forma de Pago" FontSize="12" FontWeight="SemiBold" />
+                    <ComboBox ItemsSource="{Binding MediosPagoCredito}"
+                              SelectedItem="{Binding MedioPagoCobro}"
+                              HorizontalAlignment="Stretch"
+                              MinHeight="40">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="cat:MedioPagoDto">
+                                <TextBlock Text="{Binding Nombre}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+
+                <!-- Datos de Transferencia / Cheque si aplica -->
+                <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding RequiereBancoYReferenciaCobro}">
+                    <TextBlock Text="Referencia / Comprobante" FontSize="12" FontWeight="SemiBold" />
+                    <TextBox Text="{Binding ReferenciaCobro}" PlaceholderText="Nº Comprobante..." MinHeight="40" />
+                </StackPanel>
+            </Grid>
+
+            <!-- Botón de Cobro -->
+            <Button Classes="primary-button"
+                    Command="{Binding EjecutarCobroCuotaCommand}"
+                    HorizontalAlignment="Right"
+                    Padding="24,10">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <material:MaterialIcon Kind="CashCheck" Width="18" Height="18" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
+                    <TextBlock Text="Cobrar e Imputar en Cartera" FontWeight="Bold" />
+                </StackPanel>
+            </Button>
+
+            <!-- Sección de Reversión del Último Pago -->
+            <Border BorderBrush="{DynamicResource BorderColor}"
+                    BorderThickness="0,1,0,0"
+                    Padding="0,14,0,0"
+                    Margin="0,8,0,0">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" VerticalAlignment="Center">
+                    <TextBox Grid.Column="0"
+                             Text="{Binding MotivoReversion}"
+                             PlaceholderText="Justificación para anular / reversar el último pago cobrado en este crédito..."
+                             MinHeight="38" />
+                    <Button Grid.Column="1"
+                            Classes="danger-button"
+                            Command="{Binding ReversarUltimoPagoCommand}"
+                            ToolTip.Tip="Anula el último movimiento y reabre las cuotas">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <material:MaterialIcon Kind="Undo" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
+                            <TextBlock Text="Reversar Último Pago" FontWeight="SemiBold" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+        </StackPanel>
+    </Border>
+</UserControl>

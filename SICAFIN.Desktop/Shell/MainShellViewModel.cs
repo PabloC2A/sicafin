@@ -9,6 +9,10 @@ using SICAFIN.Desktop.Navigation.ViewModels;
 using ViewModelBase = SICAFIN.Desktop.Navigation.ViewModelBase;
 using SeguridadViewModel = SICAFIN.Desktop.ViewModels.Seguridad.SeguridadViewModel;
 using ClientesViewModel = SICAFIN.Desktop.ViewModels.Clientes.ClientesViewModel;
+using AhorrosViewModel = SICAFIN.Desktop.ViewModels.Captaciones.AhorrosViewModel;
+using AportesViewModel = SICAFIN.Desktop.ViewModels.Captaciones.AportesViewModel;
+using CreditosViewModel = SICAFIN.Desktop.ViewModels.Creditos.CreditosViewModel;
+using ProductosViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Productos.ProductosViewModel;
 using SICAFIN.Desktop.ViewModels.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -54,11 +58,44 @@ public partial class MainShellViewModel : ViewModelBase
         _routeFactories["ActualizarCliente"] = () => ObtenerClientesViewModel(3);
         _routeFactories["FichaCliente"] = () => ObtenerClientesViewModel(2);
 
+        // Rutas del Módulo Financiero / Ahorros
+        _routeFactories["Ahorros"] = () => ObtenerAhorrosViewModel(0);
+        _routeFactories["AperturaAhorro"] = () => ObtenerAhorrosViewModel(1);
+        _routeFactories["DepositoAhorro"] = () => ObtenerAhorrosViewModel(2);
+        _routeFactories["RetiroAhorro"] = () => ObtenerAhorrosViewModel(3);
+        _routeFactories["MantenimientoAhorro"] = () => ObtenerAhorrosViewModel(4);
+        _routeFactories["LiquidacionAhorro"] = () => ObtenerAhorrosViewModel(4);
+
+        // Rutas del Módulo Financiero / Aportaciones
+        _routeFactories["Aportes"] = () => ObtenerAportesViewModel(0);
+        _routeFactories["AperturaAporte"] = () => ObtenerAportesViewModel(1);
+        _routeFactories["CompraCertificados"] = () => ObtenerAportesViewModel(2);
+        _routeFactories["CierreAporte"] = () => ObtenerAportesViewModel(3);
+        _routeFactories["LiquidacionAporte"] = () => ObtenerAportesViewModel(3);
+        _routeFactories["ExcedentesAporte"] = () => ObtenerAportesViewModel(4);
+
+        // Rutas del Módulo Financiero / Préstamos y Créditos
+        _routeFactories["Creditos"] = () => ObtenerCreditosViewModel(0);
+        _routeFactories["Prestamos"] = () => ObtenerCreditosViewModel(0);
+        _routeFactories["SolicitudCredito"] = () => ObtenerCreditosViewModel(1);
+        _routeFactories["NuevoCredito"] = () => ObtenerCreditosViewModel(1);
+        _routeFactories["CobroCredito"] = () => ObtenerCreditosViewModel(2);
+        _routeFactories["AprobacionCredito"] = () => ObtenerCreditosViewModel(3);
+        _routeFactories["CarteraCredito"] = () => ObtenerCreditosViewModel(4);
+        _routeFactories["Restructuracion"] = () => ObtenerCreditosViewModel(4);
+        _routeFactories["CobranzaRecuperacion"] = () => ObtenerCreditosViewModel(4);
+
         // Rutas del Módulo de Configuración / Seguridad
         _routeFactories["Seguridad"] = () => ObtenerSeguridadViewModel(0);
         _routeFactories["UsuariosSistema"] = () => ObtenerSeguridadViewModel(0);
         _routeFactories["RolesPermisos"] = () => ObtenerSeguridadViewModel(1);
         _routeFactories["CambiarClave"] = () => ObtenerSeguridadViewModel(2);
+
+        // Rutas del Módulo de Configuración / Catálogo de Productos
+        _routeFactories["Productos"] = () => ObtenerProductosViewModel(0);
+        _routeFactories["ProductosCredito"] = () => ObtenerProductosViewModel(0);
+        _routeFactories["ProductosAhorro"] = () => ObtenerProductosViewModel(1);
+        _routeFactories["ProductosAporte"] = () => ObtenerProductosViewModel(2);
 
         navigationStore.CurrentViewModel = _routeFactories["Dashboard"]();
 
@@ -207,6 +244,38 @@ public partial class MainShellViewModel : ViewModelBase
             vm.MostrarFichaDetalle = false;
             vm.MostrarFormularioEdicion = false;
         }
+        return vm;
+    }
+
+    private ViewModelBase ObtenerAhorrosViewModel(int modo)
+    {
+        var vm = App.Servicios.GetRequiredService<AhorrosViewModel>();
+        vm.SetNavigationStore(navigationStore);
+        vm.ActivarModo(modo);
+        return vm;
+    }
+
+    private ViewModelBase ObtenerCreditosViewModel(int modo)
+    {
+        var vm = App.Servicios.GetRequiredService<CreditosViewModel>();
+        vm.SetNavigationStore(navigationStore);
+        vm.ActivarModo(modo);
+        return vm;
+    }
+
+    private ViewModelBase ObtenerAportesViewModel(int modo)
+    {
+        var vm = App.Servicios.GetRequiredService<AportesViewModel>();
+        vm.SetNavigationStore(navigationStore);
+        vm.ActivarModo(modo);
+        return vm;
+    }
+
+    private ViewModelBase ObtenerProductosViewModel(int tabIndex)
+    {
+        var vm = App.Servicios.GetRequiredService<ProductosViewModel>();
+        vm.SetNavigationStore(navigationStore);
+        vm.ActivarTab(tabIndex);
         return vm;
     }
 }

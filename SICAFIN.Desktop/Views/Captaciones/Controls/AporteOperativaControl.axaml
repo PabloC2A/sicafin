@@ -1,0 +1,230 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Captaciones"
+             xmlns:prod="using:SICAFIN.Application.Productos.Dtos"
+             xmlns:cat="using:SICAFIN.Application.Catalogos.Dtos"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Views.Captaciones.Controls.AporteOperativaControl"
+             x:DataType="vm:AportesViewModel">
+
+    <StackPanel Spacing="16">
+        <!-- 1. FORMULARIO DE APERTURA DE CUENTA DE APORTES -->
+        <Border Classes="card" IsVisible="{Binding MostrarFormularioApertura}">
+            <StackPanel Spacing="16">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="Apertura de Cuenta de Aportaciones" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                        <TextBlock Text="Vincule al nuevo socio activo al capital social cooperativo asignándole su producto de aportación." FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="table-action" Command="{Binding IrAConsultaCommand}" ToolTip.Tip="Cerrar formulario">
+                        <material:MaterialIcon Kind="Close" Width="18" Height="18" Foreground="{DynamicResource TextSecondaryColor}" />
+                    </Button>
+                </Grid>
+
+                <!-- Selección de Socio con Modal Lupa -->
+                <Border Background="{DynamicResource MutedSurfaceColor}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1" CornerRadius="8" Padding="14,12">
+                    <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                        <StackPanel Grid.Column="0" Spacing="4">
+                            <TextBlock Text="SOCIO TITULAR" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                            <TextBlock Text="Haga clic en 'Seleccionar Socio' para buscar una persona aprobada en el padrón."
+                                       FontSize="13" Foreground="{DynamicResource TextSecondaryColor}"
+                                       IsVisible="{Binding ClienteApertura, Converter={x:Static ObjectConverters.IsNull}}" />
+                            <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding ClienteApertura, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                <TextBlock Text="{Binding ClienteApertura.NumeroDocumento}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" FontSize="14" />
+                                <TextBlock Text="—" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="{Binding ClienteApertura.NombreCompleto}" FontWeight="SemiBold" FontSize="14" />
+                                <Border Classes="badge badge-active" Margin="8,0,0,0">
+                                    <TextBlock Text="{Binding ClienteApertura.Estado}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                </Border>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <Button Grid.Column="1" Classes="secondary-button" Command="{Binding AbrirSelectorClienteAperturaModalCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <material:MaterialIcon Kind="AccountSearchOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                                <TextBlock Text="Seleccionar Socio" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </Border>
+
+                <!-- Selección de Producto de Aportaciones -->
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="Producto de Aportación" FontSize="12" FontWeight="SemiBold" />
+                        <ComboBox ItemsSource="{Binding ProductosAporte}"
+                                  SelectedItem="{Binding ProductoAporteSeleccionado}"
+                                  HorizontalAlignment="Stretch" MinHeight="40">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="prod:ProductoAporteDto">
+                                    <TextBlock Text="{Binding Nombre}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Spacing="6" IsVisible="{Binding ProductoAporteSeleccionado, Converter={x:Static ObjectConverters.IsNotNull}}">
+                        <TextBlock Text="Condiciones del Producto" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" />
+                        <Border Background="{DynamicResource MutedSurfaceColor}" CornerRadius="6" Padding="12,10">
+                            <StackPanel Orientation="Horizontal" Spacing="16">
+                                <TextBlock Text="{Binding ProductoAporteSeleccionado.ValorNominal, StringFormat='Valor Nominal: ${0:N2}'}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                <TextBlock Text="{Binding ProductoAporteSeleccionado.MinimoCertificados, StringFormat='Mínimo: {0} certificados'}" Foreground="{DynamicResource TextSecondaryColor}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+
+                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,8,0,0">
+                    <Button Classes="secondary-button" Content="Cancelar" Command="{Binding IrAConsultaCommand}" />
+                    <Button Classes="primary-button" Command="{Binding EjecutarAperturaCuentaCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <material:MaterialIcon Kind="Check" Width="18" Height="18" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
+                            <TextBlock Text="Aperturar Cuenta de Aportes" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- 2. COMPRA DE CERTIFICADOS EN VENTANILLA -->
+        <Border Classes="card" IsVisible="{Binding MostrarCompraCertificados}">
+            <StackPanel Spacing="16">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="Compra de Certificados de Aportación" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                        <TextBlock Text="Emisión y cobro en ventanilla de nuevos certificados para incrementar el capital del socio." FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="table-action" Command="{Binding IrAConsultaCommand}">
+                        <material:MaterialIcon Kind="Close" Width="18" Height="18" Foreground="{DynamicResource TextSecondaryColor}" />
+                    </Button>
+                </Grid>
+
+                <!-- Datos de la cuenta seleccionada -->
+                <Border Background="{DynamicResource MutedSurfaceColor}" CornerRadius="8" Padding="14,12"
+                        IsVisible="{Binding Cuenta, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <Grid ColumnDefinitions="*,*,*,*">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="CUENTA APORTE" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                            <TextBlock Text="{Binding Cuenta.NumeroCuenta}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock Text="SOCIO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                            <TextBlock Text="{Binding ClienteTitular.NombreCompleto, FallbackValue='Socio'}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Spacing="2">
+                            <TextBlock Text="CERTIFICADOS ACTUALES" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                            <TextBlock Text="{Binding Cuenta.Certificados}" FontWeight="Bold" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="3" Spacing="2">
+                            <TextBlock Text="VALOR NOMINAL" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                            <TextBlock Text="{Binding Cuenta.ValorNominal, StringFormat='${0:N2} c/u'}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Formulario de Compra -->
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="16">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="Cantidad a Comprar" FontSize="12" FontWeight="SemiBold" />
+                        <NumericUpDown Value="{Binding CertificadosAComprar}" Minimum="1" Maximum="1000" Increment="1" FormatString="N0" MinHeight="40" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Spacing="6">
+                        <TextBlock Text="Medio de Pago" FontSize="12" FontWeight="SemiBold" />
+                        <ComboBox ItemsSource="{Binding MediosPago}" SelectedItem="{Binding MedioPagoSeleccionado}" HorizontalAlignment="Stretch" MinHeight="40">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="cat:MedioPagoDto">
+                                    <TextBlock Text="{Binding Nombre}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Text="Total a Pagar en Caja" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" />
+                        <Border Background="{DynamicResource MutedSurfaceColor}" CornerRadius="6" Padding="14,8" MinHeight="40">
+                            <TextBlock Text="{Binding TotalCompraCalculado, StringFormat='${0:N2}'}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                        </Border>
+                    </StackPanel>
+                </Grid>
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="Banco Emisor (Opcional)" FontSize="12" FontWeight="SemiBold" />
+                        <TextBox Text="{Binding BancoCompra}" PlaceholderText="Ej: Banco Pichincha, Guayaquil..." MinHeight="38" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="6">
+                        <TextBlock Text="Nº de Referencia / Comprobante" FontSize="12" FontWeight="SemiBold" />
+                        <TextBox Text="{Binding ReferenciaCompra}" PlaceholderText="Nº depósito o transferencia..." MinHeight="38" />
+                    </StackPanel>
+                </Grid>
+
+                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,8,0,0">
+                    <Button Classes="secondary-button" Content="Cancelar" Command="{Binding IrAConsultaCommand}" />
+                    <Button Classes="primary-button" Command="{Binding EjecutarCompraCertificadosCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <material:MaterialIcon Kind="CashCheck" Width="18" Height="18" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
+                            <TextBlock Text="Confirmar Compra en Caja" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- 3. LIQUIDACIÓN Y RETIRO DE APORTES -->
+        <Border Classes="card" IsVisible="{Binding MostrarLiquidacionCierre}">
+            <StackPanel Spacing="16">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="Liquidación y Devolución de Aportaciones" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource ErrorColor}" />
+                        <TextBlock Text="Cierre formal de la cuenta de aportaciones por desvinculación voluntaria del socio y reintegro del capital aportado." FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="table-action" Command="{Binding IrAConsultaCommand}">
+                        <material:MaterialIcon Kind="Close" Width="18" Height="18" Foreground="{DynamicResource TextSecondaryColor}" />
+                    </Button>
+                </Grid>
+
+                <Border Background="{DynamicResource MutedSurfaceColor}" CornerRadius="8" Padding="14,12"
+                        IsVisible="{Binding Cuenta, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <Grid ColumnDefinitions="*,*,*">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="SOCIO A LIQUIDAR" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                            <TextBlock Text="{Binding ClienteTitular.NombreCompleto, FallbackValue='Socio'}" FontWeight="SemiBold" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock Text="CERTIFICADOS A DEVOLVER" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                            <TextBlock Text="{Binding Cuenta.Certificados}" FontWeight="Bold" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Spacing="2">
+                            <TextBlock Text="TOTAL CAPITAL A REINTEGRAR" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                            <TextBlock Text="{Binding Cuenta.Total, StringFormat='${0:N2}'}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource ErrorColor}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="Medio de Pago para Devolución" FontSize="12" FontWeight="SemiBold" />
+                        <ComboBox ItemsSource="{Binding MediosPago}" SelectedItem="{Binding MedioPagoLiquidacion}" HorizontalAlignment="Stretch" MinHeight="40">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="cat:MedioPagoDto">
+                                    <TextBlock Text="{Binding Nombre}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                </Grid>
+
+                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,8,0,0">
+                    <Button Classes="secondary-button" Content="Cancelar" Command="{Binding IrAConsultaCommand}" />
+                    <Button Classes="danger-button" Command="{Binding EjecutarLiquidacionCuentaCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <material:MaterialIcon Kind="AccountMinusOutline" Width="18" Height="18" Foreground="{DynamicResource SurfaceColor}" />
+                            <TextBlock Text="Liquidar y Cerrar Cuenta" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

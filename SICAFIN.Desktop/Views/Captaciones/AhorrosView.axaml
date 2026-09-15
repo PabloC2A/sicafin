@@ -1,43 +1,531 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:SICAFIN.Desktop.ViewModels"
-             x:Class="SICAFIN.Desktop.Views.AhorrosView"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Captaciones"
+             xmlns:dto="using:SICAFIN.Application.Ahorros.Dtos"
+             xmlns:prod="using:SICAFIN.Application.Productos.Dtos"
+             xmlns:cat="using:SICAFIN.Application.Catalogos.Dtos"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Views.Captaciones.AhorrosView"
              x:DataType="vm:AhorrosViewModel">
-    <StackPanel Spacing="8" Margin="20" MaxWidth="560">
-        <TextBlock Text="Captaciones — libreta" FontSize="18" FontWeight="Bold"/>
-        <StackPanel Orientation="Horizontal" Spacing="8">
-            <TextBox PlaceholderText="AHO-01-000001" Text="{Binding NumeroCuenta}" Width="180"/>
-            <Button Content="Buscar" Command="{Binding BuscarCommand}"/>
-        </StackPanel>
-        <TextBlock Text="{Binding Aviso}" Opacity="0.8"/>
-        <TextBlock Text="{Binding Error}" Foreground="Red"/>
-        <ComboBox ItemsSource="{Binding Medios}" SelectedValue="{Binding MedioPagoId}" SelectedValueBinding="{Binding Id}" PlaceholderText="Medio">
-            <ComboBox.ItemTemplate>
-                <DataTemplate>
-                    <TextBlock Text="{Binding Nombre}"/>
-                </DataTemplate>
-            </ComboBox.ItemTemplate>
-        </ComboBox>
-        <NumericUpDown Value="{Binding Monto}" Minimum="0" Increment="1" FormatString="N2"/>
-        <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Content="Depositar" Command="{Binding DepositarCommand}"/>
-            <Button Content="Retirar" Command="{Binding RetirarCommand}"/>
-            <Button Content="Cargo" Command="{Binding CobrarCargoCommand}"/>
-        </StackPanel>
-        <StackPanel Orientation="Horizontal" Spacing="8">
-            <NumericUpDown Value="{Binding DiasInteres}" Minimum="1" Increment="1" Width="120"/>
-            <Button Content="Capitalizar" Command="{Binding CapitalizarCommand}"/>
-        </StackPanel>
-        <ListBox ItemsSource="{Binding Cuenta.Movimientos}" MaxHeight="240">
-            <ListBox.ItemTemplate>
-                <DataTemplate>
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <TextBlock Text="{Binding Tipo}" Width="100"/>
-                        <TextBlock Text="{Binding Monto}" Width="100"/>
-                        <TextBlock Text="{Binding Fecha}" Width="170"/>
+
+    <Grid RowDefinitions="Auto,Auto,Auto,*" Margin="0,0,0,24" RowSpacing="16">
+        <!-- 1. Encabezado Institucional -->
+        <Grid Grid.Row="0">
+            <StackPanel Spacing="4">
+                <TextBlock Text="Captaciones — Cuentas de Ahorros"
+                           FontSize="22"
+                           FontWeight="Bold"
+                           Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Apertura formal de libretas, operaciones de ventanilla (depósitos y retiros) y auditoría de movimientos"
+                           FontSize="13"
+                           Foreground="{DynamicResource TextSecondaryColor}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- 2. Barra de Búsqueda de Libreta y Acceso con Lupa -->
+        <Border Grid.Row="1" Classes="card" Padding="14,12">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="12" VerticalAlignment="Center">
+                <TextBox Grid.Column="0"
+                         Text="{Binding BusquedaNumeroCuenta}"
+                         PlaceholderText="Ingrese número de libreta (ej: AHO-01-000001)..."
+                         MinHeight="40">
+                    <TextBox.KeyBindings>
+                        <KeyBinding Gesture="Enter" Command="{Binding BuscarCuentaCommand}" />
+                    </TextBox.KeyBindings>
+                </TextBox>
+
+                <!-- Botón Lupa: abre selector modal de socio -->
+                <Button Grid.Column="1"
+                        Classes="secondary-button"
+                        Command="{Binding AbrirSelectorClienteConsultaModalCommand}"
+                        ToolTip.Tip="Buscar libretas por socio en ventana modal (Lupa)"
+                        MinHeight="40"
+                        Padding="12,6">
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <material:MaterialIcon Kind="AccountSearchOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                        <TextBlock Text="Buscar por Socio" VerticalAlignment="Center" FontWeight="SemiBold" />
                     </StackPanel>
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
-    </StackPanel>
+                </Button>
+
+                <Button Grid.Column="2"
+                        Classes="primary-button"
+                        Command="{Binding BuscarCuentaCommand}"
+                        MinHeight="40"
+                        Padding="16,6">
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <material:MaterialIcon Kind="Magnify" Width="18" Height="18" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
+                        <TextBlock Text="Consultar" VerticalAlignment="Center" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Button>
+
+                <!-- Si el socio tiene múltiples cuentas, combo rápido -->
+                <ComboBox Grid.Column="3"
+                          ItemsSource="{Binding CuentasDelCliente}"
+                          SelectedItem="{Binding Cuenta}"
+                          IsVisible="{Binding CuentasDelCliente.Count}"
+                          MinHeight="40"
+                          MinWidth="170">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="dto:CuentaAhorroDto">
+                            <TextBlock Text="{Binding NumeroCuenta}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </Grid>
+        </Border>
+
+        <!-- 3. Contenedores Alternativos de Operación -->
+        <StackPanel Grid.Row="2" Spacing="16">
+
+            <!-- 3.A FORMULARIO DE APERTURA DE CUENTA -->
+            <Border Classes="card"
+                    IsVisible="{Binding MostrarFormularioApertura}">
+                <StackPanel Spacing="16">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="Apertura de Cuenta de Ahorros"
+                                       FontSize="16"
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource PrimaryColor}" />
+                            <TextBlock Text="Seleccione el socio titular aprobado y el producto de ahorro financiero regulado por la SEPS."
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextSecondaryColor}" />
+                        </StackPanel>
+                        <Button Grid.Column="1"
+                                Classes="table-action"
+                                Command="{Binding IrAConsultaCommand}"
+                                ToolTip.Tip="Cerrar formulario">
+                            <material:MaterialIcon Kind="Close" Width="18" Height="18" Foreground="{DynamicResource TextSecondaryColor}" />
+                        </Button>
+                    </Grid>
+
+                    <!-- Tarjeta de Selección de Socio Titular -->
+                    <Border Background="{DynamicResource MutedSurfaceColor}"
+                            BorderBrush="{DynamicResource BorderColor}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="14,12">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="4">
+                                <TextBlock Text="SOCIO TITULAR" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="Haga clic en 'Seleccionar Socio' para buscar un cliente activo en el padrón."
+                                           FontSize="13"
+                                           IsVisible="{Binding ClienteApertura, Converter={x:Static ObjectConverters.IsNull}}"
+                                           Foreground="{DynamicResource TextSecondaryColor}" />
+                                <StackPanel Orientation="Horizontal" Spacing="12"
+                                            IsVisible="{Binding ClienteApertura, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                    <TextBlock Text="{Binding ClienteApertura.NumeroDocumento}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" FontSize="14" />
+                                    <TextBlock Text="—" Foreground="{DynamicResource TextSecondaryColor}" />
+                                    <TextBlock Text="{Binding ClienteApertura.NombreCompleto}" FontWeight="SemiBold" FontSize="14" />
+                                    <Border Classes="badge badge-active" Margin="8,0,0,0">
+                                        <TextBlock Text="{Binding ClienteApertura.Estado}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                    </Border>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <Button Grid.Column="1"
+                                    Classes="secondary-button"
+                                    Command="{Binding AbrirSelectorClienteAperturaModalCommand}"
+                                    VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <material:MaterialIcon Kind="AccountSearchOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
+                                    <TextBlock Text="Seleccionar Socio (🔍)" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </Border>
+
+                    <!-- Parámetros de Apertura -->
+                    <Grid ColumnDefinitions="2*,1.2*" ColumnSpacing="16" RowDefinitions="Auto">
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <TextBlock Text="Producto de Ahorro SEPS *" FontSize="12" FontWeight="SemiBold" />
+                            <ComboBox ItemsSource="{Binding ProductosAhorro}"
+                                      SelectedItem="{Binding ProductoApertura}"
+                                      HorizontalAlignment="Stretch"
+                                      MinHeight="40">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="prod:ProductoAhorroDto">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Text="{Binding Nombre}" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding TasaInteresAnual, StringFormat='(Tasa: {0:N2}%)'}" Foreground="{DynamicResource TextSecondaryColor}" />
+                                            <TextBlock Text="{Binding SaldoMinimoApertura, StringFormat='- Mínimo: ${0:N2}'}" Foreground="{DynamicResource TextSecondaryColor}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Spacing="6">
+                            <TextBlock Text="Depósito Inicial (Opcional)" FontSize="12" FontWeight="SemiBold" />
+                            <TextBox Text="{Binding MontoDepositoInicial}"
+                                     PlaceholderText="0.00"
+                                     MinHeight="40" />
+                        </StackPanel>
+                    </Grid>
+
+                    <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,8,0,0">
+                        <Button Classes="secondary-button"
+                                Content="Cancelar"
+                                Command="{Binding IrAConsultaCommand}" />
+                        <Button Classes="primary-button"
+                                Command="{Binding RegistrarAperturaCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <material:MaterialIcon Kind="CheckBold" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
+                                <TextBlock Text="Confirmar Apertura de Libreta" VerticalAlignment="Center" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- 3.B OPERACIONES DE VENTANILLA (DEPÓSITO / RETIRO) -->
+            <Border Classes="card"
+                    IsVisible="{Binding MostrarOperacionVentanilla}">
+                <StackPanel Spacing="16">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="Operación de Ventanilla"
+                                       FontSize="16"
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource PrimaryColor}" />
+                            <TextBlock Text="Transacciones monetarias de libreta con afectación automática a caja y contabilidad."
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextSecondaryColor}" />
+                        </StackPanel>
+                        <Button Grid.Column="1"
+                                Classes="table-action"
+                                Command="{Binding IrAConsultaCommand}"
+                                ToolTip.Tip="Cerrar operación">
+                            <material:MaterialIcon Kind="Close" Width="18" Height="18" Foreground="{DynamicResource TextSecondaryColor}" />
+                        </Button>
+                    </Grid>
+
+                    <!-- Selector de Tipo de Operación (Depósito / Retiro) -->
+                    <Grid ColumnDefinitions="*,*">
+                        <Button Grid.Column="0"
+                                Classes="secondary-button"
+                                Command="{Binding IrADepositoCommand}"
+                                Margin="0,0,6,0"
+                                Background="{Binding EsDeposito, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                                <material:MaterialIcon Kind="CashPlus" Width="20" Height="20" Foreground="{DynamicResource SuccessColor}" />
+                                <TextBlock Text="DEPÓSITO (INGRESO)" FontWeight="Bold" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button Grid.Column="1"
+                                Classes="secondary-button"
+                                Command="{Binding IrARetiroCommand}"
+                                Margin="6,0,0,0">
+                            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                                <material:MaterialIcon Kind="CashMinus" Width="20" Height="20" Foreground="{DynamicResource ErrorColor}" />
+                                <TextBlock Text="RETIRO (EGRESO)" FontWeight="Bold" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+
+                    <!-- Alerta si no hay cuenta seleccionada -->
+                    <Border Background="{DynamicResource WarningColor}"
+                            Opacity="0.15"
+                            CornerRadius="8"
+                            Padding="12,8"
+                            IsVisible="{Binding Cuenta, Converter={x:Static ObjectConverters.IsNull}}">
+                        <TextBlock Text="⚠️ Debe consultar una cuenta primero en el buscador superior antes de operar."
+                                   Foreground="{DynamicResource TextPrimaryColor}"
+                                   FontWeight="SemiBold" />
+                    </Border>
+
+                    <!-- Formulario de Transacción -->
+                    <Grid ColumnDefinitions="1.2*,1.2*,1.2*,1.2*" ColumnSpacing="14" RowDefinitions="Auto,Auto" RowSpacing="12"
+                          IsVisible="{Binding Cuenta, Converter={x:Static ObjectConverters.IsNotNull}}">
+
+                        <StackPanel Grid.Column="0" Grid.Row="0" Spacing="6">
+                            <TextBlock Text="Monto a Transaccionar ($) *" FontSize="12" FontWeight="SemiBold" />
+                            <TextBox Text="{Binding MontoOperacion}"
+                                     PlaceholderText="0.00"
+                                     FontSize="16"
+                                     FontWeight="Bold"
+                                     MinHeight="40" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Grid.Row="0" Spacing="6">
+                            <TextBlock Text="Forma de Pago *" FontSize="12" FontWeight="SemiBold" />
+                            <ComboBox ItemsSource="{Binding MediosPago}"
+                                      SelectedItem="{Binding MedioPagoSeleccionado}"
+                                      HorizontalAlignment="Stretch"
+                                      MinHeight="40">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="cat:MedioPagoDto">
+                                        <TextBlock Text="{Binding Nombre}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2" Grid.Row="0" Spacing="6"
+                                    IsVisible="{Binding RequiereBancoYReferencia}">
+                            <TextBlock Text="Institución Bancaria" FontSize="12" FontWeight="SemiBold" />
+                            <TextBox Text="{Binding BancoOperacion}" PlaceholderText="Ej: Banco Pichincha" MinHeight="40" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="3" Grid.Row="0" Spacing="6"
+                                    IsVisible="{Binding RequiereBancoYReferencia}">
+                            <TextBlock Text="Nº Comprobante / Referencia *" FontSize="12" FontWeight="SemiBold" />
+                            <TextBox Text="{Binding ReferenciaOperacion}" PlaceholderText="Ej: Dep. 987654" MinHeight="40" />
+                        </StackPanel>
+
+                        <!-- Estado de Turno de Ventanilla -->
+                        <Border Grid.Column="0" Grid.Row="1" Grid.ColumnSpan="4"
+                                Background="{DynamicResource MutedSurfaceColor}"
+                                BorderBrush="{DynamicResource BorderColor}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="12,8">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <material:MaterialIcon Kind="CashRegister" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                                    <TextBlock Text="Ventanilla / Caja:" FontWeight="Bold" FontSize="12" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding TurnoActivo.AbiertoPor, StringFormat='Turno Activo ({0})', FallbackValue='Turno Abierto'}"
+                                               IsVisible="{Binding TurnoActivo, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                               FontSize="12" Foreground="{DynamicResource SuccessColor}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <TextBlock Text="⚠️ Sin turno de caja abierto para efectivo"
+                                               IsVisible="{Binding TurnoActivo, Converter={x:Static ObjectConverters.IsNull}}"
+                                               FontSize="12" Foreground="{DynamicResource ErrorColor}" FontWeight="Bold" VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <TextBlock Grid.Column="2"
+                                           Text="{Binding Cuenta.Saldo, StringFormat='Saldo Disponible: $ {0:N2}'}"
+                                           FontWeight="Bold"
+                                           FontSize="13"
+                                           Foreground="{DynamicResource PrimaryColor}"
+                                           VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                    </Grid>
+
+                    <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,8,0,0"
+                                IsVisible="{Binding Cuenta, Converter={x:Static ObjectConverters.IsNotNull}}">
+                        <Button Classes="secondary-button"
+                                Content="Cancelar"
+                                Command="{Binding IrAConsultaCommand}" />
+
+                        <Button Classes="primary-button"
+                                Command="{Binding EjecutarOperacionVentanillaCommand}"
+                                IsVisible="{Binding EsDeposito}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <material:MaterialIcon Kind="CashCheck" Width="18" Height="18" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
+                                <TextBlock Text="Confirmar Depósito" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button Classes="danger-button"
+                                Command="{Binding EjecutarOperacionVentanillaCommand}"
+                                IsVisible="{Binding !EsDeposito}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <material:MaterialIcon Kind="CashMinus" Width="18" Height="18" Foreground="{DynamicResource SurfaceColor}" />
+                                <TextBlock Text="Confirmar Retiro" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- 3.C MANTENIMIENTO, CAPITALIZACIÓN Y CIERRE -->
+            <Border Classes="card"
+                    IsVisible="{Binding MostrarMantenimiento}">
+                <StackPanel Spacing="16">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="Mantenimiento Financiero de la Libreta"
+                                       FontSize="16"
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource PrimaryColor}" />
+                            <TextBlock Text="Devengo de interés acumulado (base 365), retención fiscal del SRI y cierre formal de cuenta."
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextSecondaryColor}" />
+                        </StackPanel>
+                        <Button Grid.Column="1"
+                                Classes="table-action"
+                                Command="{Binding IrAConsultaCommand}"
+                                ToolTip.Tip="Cerrar panel">
+                            <material:MaterialIcon Kind="Close" Width="18" Height="18" Foreground="{DynamicResource TextSecondaryColor}" />
+                        </Button>
+                    </Grid>
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="16"
+                          IsVisible="{Binding Cuenta, Converter={x:Static ObjectConverters.IsNotNull}}">
+                        <!-- Capitalización -->
+                        <Border Classes="card" Padding="14">
+                            <StackPanel Spacing="12">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <material:MaterialIcon Kind="PercentOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                                    <TextBlock Text="Capitalización de Intereses" FontWeight="Bold" FontSize="14" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock Text="Calcula y acredita el interés diario devengado aplicando la retención fiscal según la normativa SEPS."
+                                           FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" TextWrapping="Wrap" />
+                                
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" VerticalAlignment="Center">
+                                    <TextBox Text="{Binding DiasInteres}" PlaceholderText="Días (ej: 30)" MinHeight="38" />
+                                    <Button Grid.Column="1"
+                                            Classes="primary-button"
+                                            Command="{Binding CapitalizarInteresesCommand}"
+                                            Content="Capitalizar Interés" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Cargos y Cierre -->
+                        <Border Classes="card" Padding="14">
+                            <StackPanel Spacing="12">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <material:MaterialIcon Kind="ShieldAlertOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
+                                    <TextBlock Text="Cargos y Cierre de Libreta" FontWeight="Bold" FontSize="14" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock Text="Para cerrar la cuenta, el saldo debe ser liquidado previamente hasta quedar en exactamente $ 0.00."
+                                           FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" TextWrapping="Wrap" />
+
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                    <TextBox Text="{Binding MontoCargo}" PlaceholderText="Monto de cargo..." MinHeight="38" />
+                                    <Button Grid.Column="1"
+                                            Classes="secondary-button"
+                                            Command="{Binding AplicarCargoCommand}"
+                                            Content="Aplicar Cargo" />
+                                </Grid>
+
+                                <Button Classes="danger-button"
+                                        Command="{Binding CerrarCuentaCommand}"
+                                        HorizontalAlignment="Stretch"
+                                        Content="Cerrar Libreta Formalmente" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <!-- 4. Modo Consulta / Ficha de Ahorros -->
+        <StackPanel Grid.Row="3" Spacing="16" IsVisible="{Binding MostrarFichaCuenta}">
+            <!-- 4.A Estado inicial cuando aún no se ha consultado ninguna libreta -->
+            <Border Classes="card" Padding="40"
+                    IsVisible="{Binding Cuenta, Converter={x:Static ObjectConverters.IsNull}}">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
+                    <material:MaterialIcon Kind="AccountSearchOutline" Width="56" Height="56" Foreground="{DynamicResource PrimaryColor}" HorizontalAlignment="Center" />
+                    <TextBlock Text="Consulta de Cuentas de Ahorros"
+                               FontSize="18"
+                               FontWeight="Bold"
+                               Foreground="{DynamicResource PrimaryColor}"
+                               HorizontalAlignment="Center" />
+                    <TextBlock Text="Ingrese el número de libreta en la barra superior o haga clic en 'Buscar por Socio' para consultar el saldo, titular y movimientos."
+                               FontSize="13"
+                               Foreground="{DynamicResource TextSecondaryColor}"
+                               TextWrapping="Wrap"
+                               MaxWidth="520"
+                               TextAlignment="Center"
+                               HorizontalAlignment="Center" />
+                    <Button Classes="primary-button"
+                            Command="{Binding AbrirSelectorClienteConsultaModalCommand}"
+                            HorizontalAlignment="Center"
+                            Margin="0,8,0,0">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <material:MaterialIcon Kind="AccountSearchOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
+                            <TextBlock Text="Buscar por Socio en el Padrón" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Border>
+
+            <!-- 4.B Ficha Integral de la Libreta Consultada -->
+            <Border Classes="card"
+                    IsVisible="{Binding Cuenta, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <StackPanel Spacing="14">
+                    <Grid ColumnDefinitions="*,*,*,*,Auto" ColumnSpacing="16" VerticalAlignment="Center">
+                        <StackPanel Grid.Column="0" Spacing="4">
+                            <TextBlock Text="Nº DE LIBRETA" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                            <TextBlock Text="{Binding Cuenta.NumeroCuenta}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Spacing="4">
+                            <TextBlock Text="SOCIO TITULAR" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                            <TextBlock Text="{Binding ClienteTitular.NombreCompleto, FallbackValue='Socio'}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding ClienteTitular.NumeroDocumento}" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2" Spacing="4">
+                            <TextBlock Text="SALDO DISPONIBLE" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                            <TextBlock Text="{Binding Cuenta.Saldo, StringFormat='${0:N2}'}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="3" Spacing="4">
+                            <TextBlock Text="TASA PACTADA" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                            <TextBlock Text="{Binding Cuenta.TasaPactada, StringFormat='{}{0:N2}% anual'}" FontSize="14" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding Cuenta.FechaApertura, StringFormat='Apertura: {0:dd/MM/yyyy}'}" FontSize="11" Foreground="{DynamicResource TextSecondaryColor}" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="4" Spacing="4" VerticalAlignment="Center">
+                            <TextBlock Text="ESTADO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                            <Border Classes="badge badge-active" HorizontalAlignment="Left">
+                                <TextBlock Text="{Binding Cuenta.Estado}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- 4.C Tabla de Movimientos Históricos -->
+            <Border Classes="card" Padding="0" ClipToBounds="True"
+                    IsVisible="{Binding Cuenta, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <Grid RowDefinitions="Auto,*">
+                    <Border Grid.Row="0" Background="{DynamicResource MutedSurfaceColor}" Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                        <Grid ColumnDefinitions="1.2*,1.2*,1.2*,2*,1.2*">
+                            <TextBlock Grid.Column="0" Text="FECHA / HORA" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                            <TextBlock Grid.Column="1" Text="TIPO MOVIMIENTO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                            <TextBlock Grid.Column="2" Text="MONTO ($)" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                            <TextBlock Grid.Column="3" Text="DETALLE / REFERENCIA" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                            <TextBlock Grid.Column="4" Text="OPERADOR" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                        </Grid>
+                    </Border>
+
+                    <ListBox Grid.Row="1"
+                             ItemsSource="{Binding Movimientos}"
+                             MaxHeight="320">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="dto:MovimientoAhorroDto">
+                                <Border Padding="12,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                                    <Grid ColumnDefinitions="1.2*,1.2*,1.2*,2*,1.2*">
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy HH:mm}}"
+                                                   FontSize="13"
+                                                   VerticalAlignment="Center" />
+
+                                        <Border Grid.Column="1" Classes="badge badge-active" HorizontalAlignment="Left">
+                                            <TextBlock Text="{Binding Tipo}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                        </Border>
+
+                                        <TextBlock Grid.Column="2"
+                                                   Text="{Binding Monto, StringFormat='${0:N2}'}"
+                                                   FontSize="13"
+                                                   FontWeight="Bold"
+                                                   Foreground="{DynamicResource PrimaryColor}"
+                                                   VerticalAlignment="Center" />
+
+                                        <StackPanel Grid.Column="3" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Descripcion, FallbackValue='-'}" FontSize="13" FontWeight="Medium" />
+                                            <TextBlock Text="{Binding Referencia, StringFormat='Ref: {0}'}" FontSize="11" Foreground="{DynamicResource TextSecondaryColor}"
+                                                       IsVisible="{Binding Referencia, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
+
+                                        <TextBlock Grid.Column="4"
+                                                   Text="{Binding UsuarioId}"
+                                                   FontSize="12"
+                                                   Foreground="{DynamicResource TextSecondaryColor}"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Border>
+        </StackPanel>
+    </Grid>
 </UserControl>

@@ -1,84 +1,94 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:SICAFIN.Desktop.ViewModels"
-             xmlns:dto="using:SICAFIN.Application.Creditos.Consultas"
-             xmlns:cre="using:SICAFIN.Application.Creditos.Dtos"
-             x:Class="SICAFIN.Desktop.Views.CreditosView"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Creditos"
+             xmlns:controls="using:SICAFIN.Desktop.Views.Creditos.Controls"
+             xmlns:dto="using:SICAFIN.Application.Creditos.Dtos"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Views.Creditos.CreditosView"
              x:DataType="vm:CreditosViewModel">
-    <DockPanel Margin="20">
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8">
-            <Button Content="Cargar vencida" Command="{Binding CargarVencidaCommand}"/>
-            <Button Content="Exportar PDF" Command="{Binding ExportarCarteraCommand}"/>
-            <Button Content="Tabla PDF" Command="{Binding ExportarTablaCommand}"/>
-            <TextBlock Text="{Binding AvisoDetalle}" VerticalAlignment="Center"/>
-        </StackPanel>
-        <TextBlock DockPanel.Dock="Top" Text="{Binding Error}" Foreground="Red"/>
-        <TextBlock DockPanel.Dock="Top" Text="{Binding Aviso}" Opacity="0.7"/>
-        <Grid ColumnDefinitions="*,*">
-            <ListBox Grid.Column="0" ItemsSource="{Binding Vencida}">
-                <ListBox.ItemTemplate>
-                    <DataTemplate x:DataType="dto:FilaCarteraDto">
-                        <StackPanel Orientation="Horizontal" Spacing="10">
-                            <TextBlock Text="{Binding NumeroCredito}" Width="130"/>
-                            <TextBlock Text="{Binding DiasMora}" Width="60"/>
-                            <TextBlock Text="{Binding Rango}" Width="50"/>
-                            <TextBlock Text="{Binding TotalAdeudado}"/>
-                        </StackPanel>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
-            <StackPanel Grid.Column="1" Spacing="6" Margin="10,0,0,0">
-                <ContentControl Content="{Binding Detalle}">
-                    <ContentControl.ContentTemplate>
-                        <DataTemplate x:DataType="cre:CreditoDto">
-                            <StackPanel Spacing="4">
-                                <TextBlock Text="{Binding NumeroCredito}" FontWeight="Bold"/>
-                                <TextBlock Text="{Binding Estado}"/>
-                                <ListBox ItemsSource="{Binding Cuotas}" MaxHeight="240">
-                                    <ListBox.ItemTemplate>
-                                        <DataTemplate x:DataType="cre:CuotaDto">
-                                            <StackPanel Orientation="Horizontal" Spacing="10">
-                                                <TextBlock Text="{Binding Numero}" Width="40"/>
-                                                <TextBlock Text="{Binding Vencimiento}" Width="110"/>
-                                                <TextBlock Text="{Binding Total}" Width="100"/>
-                                                <TextBlock Text="{Binding Estado}" Width="90"/>
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </ListBox.ItemTemplate>
-                                </ListBox>
-                            </StackPanel>
-                        </DataTemplate>
-                    </ContentControl.ContentTemplate>
-                </ContentControl>
-                <TextBlock Text="Cobro en ventanilla" FontWeight="Bold"/>
-                <NumericUpDown Value="{Binding MontoCobro}" Minimum="0" Increment="1"/>
-                <ComboBox ItemsSource="{Binding Medios}" SelectedValue="{Binding MedioPagoId}" SelectedValueBinding="{Binding Id}">
+
+    <Grid RowDefinitions="Auto,Auto,Auto,*" Margin="0,0,0,24" RowSpacing="16">
+        <!-- 1. Encabezado Institucional -->
+        <Grid Grid.Row="0">
+            <StackPanel Spacing="4">
+                <TextBlock Text="Colocaciones — Préstamos y Créditos"
+                           FontSize="22"
+                           FontWeight="Bold"
+                           Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Solicitudes, aprobación de préstamos, cobranza en ventanilla, tabla francesa y cartera en mora"
+                           FontSize="13"
+                           Foreground="{DynamicResource TextSecondaryColor}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- 2. Barra de Búsqueda de Crédito -->
+        <Border Grid.Row="1" Classes="card" Padding="14,12">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="12" VerticalAlignment="Center">
+                <TextBox Grid.Column="0"
+                         Text="{Binding BusquedaNumeroCredito}"
+                         PlaceholderText="Ingrese número de crédito (ej: CRE-01-000001)..."
+                         MinHeight="40">
+                    <TextBox.KeyBindings>
+                        <KeyBinding Gesture="Enter" Command="{Binding BuscarCreditoCommand}" />
+                    </TextBox.KeyBindings>
+                </TextBox>
+
+                <!-- Botón Lupa: abre selector modal de socio -->
+                <Button Grid.Column="1"
+                        Classes="secondary-button"
+                        Command="{Binding AbrirSelectorClienteConsultaModalCommand}"
+                        ToolTip.Tip="Buscar créditos por socio en ventana modal (Lupa)"
+                        MinHeight="40"
+                        Padding="12,6">
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <material:MaterialIcon Kind="AccountSearchOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                        <TextBlock Text="Buscar por Socio" VerticalAlignment="Center" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Button>
+
+                <Button Grid.Column="2"
+                        Classes="primary-button"
+                        Command="{Binding BuscarCreditoCommand}"
+                        MinHeight="40"
+                        Padding="16,6">
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <material:MaterialIcon Kind="Magnify" Width="18" Height="18" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
+                        <TextBlock Text="Consultar" VerticalAlignment="Center" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Button>
+
+                <!-- Selector si el socio tiene múltiples créditos -->
+                <ComboBox Grid.Column="3"
+                          ItemsSource="{Binding CreditosDelCliente}"
+                          SelectedItem="{Binding Credito}"
+                          IsVisible="{Binding CreditosDelCliente.Count}"
+                          MinHeight="40"
+                          MinWidth="170">
                     <ComboBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding Nombre}"/>
+                        <DataTemplate x:DataType="dto:CreditoDto">
+                            <TextBlock Text="{Binding NumeroCredito}" />
                         </DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>
-                <CheckBox Content="Permitir excedente a favor" IsChecked="{Binding PermitirExcedente}"/>
-                <Button Content="Cobrar" Command="{Binding PagarCommand}"/>
-                <TextBlock Text="Reestructura (oficial solicita, gerente aprueba y aplica)" FontWeight="Bold"/>
-                <NumericUpDown Value="{Binding MesesExtra}" Minimum="0" Increment="1"/>
-                <NumericUpDown Value="{Binding MesesGracia}" Minimum="0" Increment="1"/>
-                <TextBox PlaceholderText="Motivo" Text="{Binding MotivoReestructura}"/>
-                <Button Content="Solicitar" Command="{Binding SolicitarReestructuraCommand}"/>
-                <ListBox ItemsSource="{Binding Solicitudes}" MaxHeight="140">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="{Binding Estado}" Width="90"/>
-                                <TextBlock Text="{Binding Motivo}" Width="180"/>
-                                <Button Content="Aprobar" Command="{Binding $parent[ListBox].((vm:CreditosViewModel)DataContext).AprobarReestructuraCommand}" CommandParameter="{Binding Id}"/>
-                                <Button Content="Aplicar" Command="{Binding $parent[ListBox].((vm:CreditosViewModel)DataContext).AplicarReestructuraCommand}" CommandParameter="{Binding Id}"/>
-                            </StackPanel>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-            </StackPanel>
-        </Grid>
-    </DockPanel>
+            </Grid>
+        </Border>
+
+        <!-- 3. Controles Modulares según el Modo Activo -->
+        <StackPanel Grid.Row="2" Spacing="16">
+            <!-- Modo 1: Solicitud de Crédito -->
+            <controls:CreditoSolicitudControl IsVisible="{Binding MostrarSolicitud}" />
+
+            <!-- Modo 2: Cobranza en Ventanilla -->
+            <controls:CreditoCobranzaControl IsVisible="{Binding MostrarCobranza}" />
+
+            <!-- Modo 3: Aprobación y Desembolso -->
+            <controls:CreditoAprobacionControl IsVisible="{Binding MostrarAprobacion}" />
+
+            <!-- Modo 4: Cartera Vencida y Reestructuración -->
+            <controls:CreditoCarteraControl IsVisible="{Binding MostrarCarteraReestructura}" />
+        </StackPanel>
+
+        <!-- 4. Modo 0: Ficha Técnica y Tabla de Amortización Francesa -->
+        <controls:CreditoFichaControl Grid.Row="3" IsVisible="{Binding MostrarFichaCredito}" />
+    </Grid>
 </UserControl>

@@ -1,0 +1,177 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Creditos"
+             xmlns:prod="using:SICAFIN.Application.Productos.Dtos"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Views.Creditos.Controls.CreditoSolicitudControl"
+             x:DataType="vm:CreditosViewModel">
+
+    <Border Classes="card" Padding="20">
+        <StackPanel Spacing="16">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" Spacing="2">
+                    <TextBlock Text="Solicitud de Nuevo Crédito / Colocación"
+                               FontSize="16"
+                               FontWeight="Bold"
+                               Foreground="{DynamicResource PrimaryColor}" />
+                    <TextBlock Text="Ingreso formal de crédito con asignación de socio, producto financiero SEPS, garantes y garantías."
+                               FontSize="12"
+                               Foreground="{DynamicResource TextSecondaryColor}" />
+                </StackPanel>
+                <Button Grid.Column="1"
+                        Classes="table-action"
+                        Command="{Binding IrAConsultaCommand}"
+                        ToolTip.Tip="Cerrar formulario">
+                    <material:MaterialIcon Kind="Close" Width="18" Height="18" Foreground="{DynamicResource TextSecondaryColor}" />
+                </Button>
+            </Grid>
+
+            <!-- 1. Socio Solicitante -->
+            <Border Background="{DynamicResource MutedSurfaceColor}"
+                    BorderBrush="{DynamicResource BorderColor}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="14,12">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="4">
+                        <TextBlock Text="SOCIO SOLICITANTE" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                        <TextBlock Text="Haga clic en 'Seleccionar Socio' para buscar en el padrón activo."
+                                   FontSize="13"
+                                   IsVisible="{Binding ClienteSolicitante, Converter={x:Static ObjectConverters.IsNull}}"
+                                   Foreground="{DynamicResource TextSecondaryColor}" />
+                        <StackPanel Orientation="Horizontal" Spacing="12"
+                                    IsVisible="{Binding ClienteSolicitante, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            <TextBlock Text="{Binding ClienteSolicitante.NumeroDocumento}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" FontSize="14" />
+                            <TextBlock Text="—" Foreground="{DynamicResource TextSecondaryColor}" />
+                            <TextBlock Text="{Binding ClienteSolicitante.NombreCompleto}" FontWeight="SemiBold" FontSize="14" />
+                            <Border Classes="badge badge-active" Margin="8,0,0,0">
+                                <TextBlock Text="{Binding ClienteSolicitante.Estado}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                    <Button Grid.Column="1"
+                            Classes="secondary-button"
+                            Command="{Binding AbrirSelectorClienteSolicitudModalCommand}"
+                            VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <material:MaterialIcon Kind="AccountSearchOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
+                            <TextBlock Text="Seleccionar Socio" VerticalAlignment="Center" FontWeight="SemiBold" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+
+            <!-- 2. Producto, Monto y Plazo -->
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="16">
+                <!-- Producto -->
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Text="Línea de Crédito (Producto)" FontSize="12" FontWeight="SemiBold" />
+                    <ComboBox ItemsSource="{Binding ProductosCredito}"
+                              SelectedItem="{Binding ProductoSolicitud}"
+                              HorizontalAlignment="Stretch"
+                              MinHeight="40">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="prod:ProductoCreditoDto">
+                                <TextBlock Text="{Binding Nombre}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Text="{Binding ProductoSolicitud.TasaInteresAnual, StringFormat='Tasa: {}{0:N2}% anual'}"
+                               FontSize="11" Foreground="{DynamicResource TextSecondaryColor}" />
+                </StackPanel>
+
+                <!-- Monto -->
+                <StackPanel Grid.Column="1" Spacing="6">
+                    <TextBlock Text="Monto Solicitado ($ USD)" FontSize="12" FontWeight="SemiBold" />
+                    <NumericUpDown Value="{Binding MontoSolicitado}"
+                                   Minimum="1"
+                                   Maximum="1000000"
+                                   Increment="100"
+                                   FormatString="C2"
+                                   MinHeight="40" />
+                    <TextBlock Text="{Binding ProductoSolicitud, StringFormat='Límites: ${0.MontoMinimo:N2} - ${0.MontoMaximo:N2}'}"
+                               FontSize="11" Foreground="{DynamicResource TextSecondaryColor}" />
+                </StackPanel>
+
+                <!-- Plazo -->
+                <StackPanel Grid.Column="2" Spacing="6">
+                    <TextBlock Text="Plazo (Meses)" FontSize="12" FontWeight="SemiBold" />
+                    <NumericUpDown Value="{Binding PlazoMesesSolicitado}"
+                                   Minimum="1"
+                                   Maximum="360"
+                                   Increment="1"
+                                   MinHeight="40" />
+                    <TextBlock Text="{Binding ProductoSolicitud.PlazoMaximoMeses, StringFormat='Plazo máximo: {0} meses'}"
+                               FontSize="11" Foreground="{DynamicResource TextSecondaryColor}" />
+                </StackPanel>
+            </Grid>
+
+            <!-- 3. Garantes y Garantías -->
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                <!-- Garantes -->
+                <Border Classes="card" Padding="12">
+                    <StackPanel Spacing="10">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Text="Garantes Solidarios" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Classes="secondary-button" Command="{Binding AbrirSelectorGaranteModalCommand}" Padding="8,4">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <material:MaterialIcon Kind="AccountPlusOutline" Width="14" Height="14" Foreground="{DynamicResource PrimaryColor}" />
+                                    <TextBlock Text="+ Garante" FontSize="11" FontWeight="SemiBold" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                        <ListBox ItemsSource="{Binding GarantesSolicitud}" MaxHeight="130">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:GaranteSolicitudItem">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,2">
+                                        <TextBlock Grid.Column="0" Text="{Binding Nombres}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Monto, StringFormat='${0:N2}'}" FontSize="11" Foreground="{DynamicResource PrimaryColor}" FontWeight="Bold" Margin="8,0" VerticalAlignment="Center" />
+                                        <Button Grid.Column="2" Classes="table-action" Command="{Binding $parent[ListBox].((vm:CreditosViewModel)DataContext).QuitarGaranteCommand}" CommandParameter="{Binding}">
+                                            <material:MaterialIcon Kind="Close" Width="14" Height="14" Foreground="{DynamicResource ErrorColor}" />
+                                        </Button>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </StackPanel>
+                </Border>
+
+                <!-- Garantías -->
+                <Border Classes="card" Padding="12">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Garantías Reales" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource PrimaryColor}" />
+                        <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="8">
+                            <TextBox Grid.Column="0" Text="{Binding DescripcionGarantia}" PlaceholderText="Descripción prenda..." MinHeight="34" />
+                            <NumericUpDown Grid.Column="1" Value="{Binding ValorDeclaradoGarantia}" Minimum="0" FormatString="C2" MinHeight="34" />
+                            <Button Grid.Column="2" Classes="secondary-button" Command="{Binding AgregarGarantiaAListaCommand}" Content="+" MinHeight="34" />
+                        </Grid>
+                        <ListBox ItemsSource="{Binding GarantiasSolicitud}" MaxHeight="90">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:GarantiaSolicitudItem">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,2">
+                                        <TextBlock Grid.Column="0" Text="{Binding Descripcion}" FontSize="11" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Valor, StringFormat='${0:N2}'}" FontSize="11" FontWeight="Bold" Margin="8,0" VerticalAlignment="Center" />
+                                        <Button Grid.Column="2" Classes="table-action" Command="{Binding $parent[ListBox].((vm:CreditosViewModel)DataContext).QuitarGarantiaCommand}" CommandParameter="{Binding}">
+                                            <material:MaterialIcon Kind="Close" Width="14" Height="14" Foreground="{DynamicResource ErrorColor}" />
+                                        </Button>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- 4. Botón de Enviar Solicitud -->
+            <Button Classes="primary-button"
+                    Command="{Binding RegistrarSolicitudCreditoCommand}"
+                    HorizontalAlignment="Right"
+                    Padding="24,10">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <material:MaterialIcon Kind="Send" Width="18" Height="18" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
+                    <TextBlock Text="Ingresar Solicitud Formal" FontWeight="Bold" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
+    </Border>
+</UserControl>

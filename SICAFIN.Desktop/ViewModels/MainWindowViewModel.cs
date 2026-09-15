@@ -2,7 +2,9 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Application.Respaldo;
 using SICAFIN.Desktop.Services;
+using SICAFIN.Desktop.ViewModels.Captaciones;
 using SICAFIN.Desktop.ViewModels.Clientes;
+using SICAFIN.Desktop.ViewModels.Creditos;
 using SICAFIN.Desktop.ViewModels.Seguridad;
 
 namespace SICAFIN.Desktop.ViewModels;
