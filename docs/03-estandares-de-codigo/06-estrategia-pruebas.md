@@ -1,0 +1,98 @@
+# 03.6 — Estrategia de Pruebas Automáticas y Fitness Functions
+
+Este documento define la estrategia de pruebas unitarias, de integración y pruebas de arquitectura (*Fitness Functions*) en **`SICAFIN.Tests`**.
+
+---
+
+## 1. Pirámide y Tipos de Pruebas
+
+```text
+       ┌────────────────────────┐
+       │   Fitness Functions    │  NetArchTest.Rules (Reglas de dependencias y sellado)
+       ├────────────────────────┤
+       │ Pruebas de Integración │  EF Core SQLite en memoria, Pipeline MediatR
+       ├────────────────────────┤
+       │   Pruebas Unitarias    │  xUnit, Teorías de cálculo financiero puro, NSubstitute
+       └────────────────────────┘
+```
+
+---
+
+## 2. Pruebas Teóricas para Cálculos Financieros (`[Theory]`)
+
+Los algoritmos de amortización, interés simple, mora y verificación de cédulas/RUC deben cubrir múltiples casos de borde mediante `[Theory]` y `[InlineData]`:
+
+```csharp
+[Theory]
+[InlineData("1710034065", true)]   // Cédula válida Pichincha
+[InlineData("0923456789", false)]  // Dígito verificador inválido
+[InlineData("171003406", false)]   // Longitud menor a 10
+[InlineData("", false)]            // Cadena vacía
+public void ValidarCedula_CasosBorde_EvaluaCorrectamente(string cedula, bool esperado)
+{
+    var resultado = ValidadorIdentificacion.EsCedulaValida(cedula);
+    resultado.Should().Be(esperado);
+}
+```
+
+---
+
+## 3. Aislamiento de Persistencia en Memoria
+
+Para probar repositorios e interceptores sin afectar archivos de base de datos reales:
+
+```csharp
+var connection = new SqliteConnection("DataSource=:memory:");
+connection.Open();
+
+var options = new DbContextOptionsBuilder<SicafinDbContext>()
+    .UseSqlite(connection)
+    .Options;
+
+using var context = new SicafinDbContext(options);
+context.Database.EnsureCreated();
+```
+
+---
+
+## 4. Pruebas de Arquitectura (*Fitness Functions* con `NetArchTest.Rules`)
+
+El proyecto `SICAFIN.Tests` incluye pruebas automáticas que validan que la arquitectura no sufra degradación ni acoplamientos prohibidos con el paso del tiempo:
+
+```csharp
+[Fact]
+public void Dominio_NoDebeDependerDe_OtrasCapas()
+{
+    var resultado = Types.InAssembly(typeof(Cliente).Assembly)
+        .ShouldNot()
+        .HaveDependencyOnAny("SICAFIN.Application", "SICAFIN.Infrastructure", "SICAFIN.Desktop")
+        .GetResult();
+
+    resultado.IsSuccessful.Should().BeTrue();
+}
+
+[Fact]
+public void ComandosYConsultas_DebenSer_SealedRecords()
+{
+    var resultado = Types.InAssembly(typeof(IComando<>).Assembly)
+        .That()
+        .ImplementInterface(typeof(IComando<>))
+        .Or()
+        .ImplementInterface(typeof(IConsulta<>))
+        .Should()
+        .BeSealed()
+        .GetResult();
+
+    resultado.IsSuccessful.Should().BeTrue();
+}
+```
+
+---
+
+## 5. Regla de Oro del Desarrollador
+
+> [!IMPORTANT]
+> **REGLA DE COMPILACIÓN Y PRUEBAS**:
+> Queda terminantemente prohibido realizar un commit o integrar cambios al repositorio si:
+> 1. Existen advertencias de compilación (`<TreatWarningsAsErrors>true</TreatWarningsAsErrors>`).
+> 2. Falla cualquiera de las pruebas de la suite (`dotnet test`).
