@@ -25,6 +25,7 @@
     <ProjectReference Include="..\SICAFIN.Domain\SICAFIN.Domain.csproj" />
     <ProjectReference Include="..\SICAFIN.Application\SICAFIN.Application.csproj" />
     <ProjectReference Include="..\SICAFIN.Infrastructure\SICAFIN.Infrastructure.csproj" />
+    <ProjectReference Include="..\SICAFIN.Desktop\SICAFIN.Desktop.csproj" />
   </ItemGroup>
 
 </Project>

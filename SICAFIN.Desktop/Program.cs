@@ -1,30 +1,34 @@
-using Avalonia;
 using System;
+using Avalonia;
+using SICAFIN.Desktop.Bootstrap;
 
 namespace SICAFIN.Desktop;
 
-sealed class Program
+internal sealed class Program
 {
-    // Initialization code. Don't use any Avalonia, third-party APIs or any
-    // SynchronizationContext-reliant code before AppMain is called: things aren't initialized
-    // yet and stuff might break.
     [STAThread]
-    public static void Main(string[] args)
+    public static int Main(string[] args)
+    {
+        return EjecutarArranque(args);
+    }
+
+    internal static int EjecutarArranque(string[] args, Action<BootstrapResult>? hookContinuacionTest = null)
     {
         try
         {
-            SQLitePCL.Batteries_V2.Init();
-            BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+            using var bootstrap = Bootstrapper.Iniciar(args);
+            hookContinuacionTest?.Invoke(bootstrap);
+            return 0;
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            System.IO.File.WriteAllText("crash.log", ex.ToString());
-            Console.Error.WriteLine(ex.ToString());
-            throw;
+            Console.Error.WriteLine("SICAFIN.Desktop: error fatal durante el arranque.");
+            Console.Error.WriteLine("Código de salida: 1");
+            return 1;
         }
     }
 
-    // Avalonia configuration, don't remove; also used by visual designer.
+    // Preservado sin modificación para el futuro arranque de Avalonia, pero no se ejecuta durante Fase 1.
     public static AppBuilder BuildAvaloniaApp()
         => AppBuilder.Configure<App>()
             .UsePlatformDetect()

@@ -33,4 +33,8 @@
     <ProjectReference Include="..\SICAFIN.Application\SICAFIN.Application.csproj" />
     <ProjectReference Include="..\SICAFIN.Infrastructure\SICAFIN.Infrastructure.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SICAFIN.Tests" />
+  </ItemGroup>
 </Project>
