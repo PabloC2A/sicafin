@@ -1,0 +1,56 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:SICAFIN.Desktop.Controls.Layout"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Controls.Layout.PageHeader"
+             x:CompileBindings="False">
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+        <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=controls:PageHeader}}"
+                       FontSize="22"
+                       FontWeight="Bold"
+                       Foreground="{DynamicResource PrimaryColor}"
+                       TextWrapping="Wrap" />
+            <TextBlock x:Name="SubtitleText"
+                       Text="{Binding Subtitle, RelativeSource={RelativeSource AncestorType=controls:PageHeader}}"
+                       FontSize="13"
+                       Foreground="{DynamicResource TextSecondaryColor}"
+                       TextWrapping="Wrap" />
+        </StackPanel>
+
+        <StackPanel Grid.Column="1"
+                    Orientation="Horizontal"
+                    Spacing="10"
+                    VerticalAlignment="Center">
+            <ContentControl Content="{Binding ExtraActions, RelativeSource={RelativeSource AncestorType=controls:PageHeader}}" />
+            <Button x:Name="SecondaryButton"
+                    Classes="secondary-button"
+                    Command="{Binding SecondaryActionCommand, RelativeSource={RelativeSource AncestorType=controls:PageHeader}}"
+                    CommandParameter="{Binding SecondaryActionParameter, RelativeSource={RelativeSource AncestorType=controls:PageHeader}}"
+                    ToolTip.Tip="{Binding SecondaryActionText, RelativeSource={RelativeSource AncestorType=controls:PageHeader}}">
+                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <material:MaterialIcon Kind="{Binding SecondaryIconKind, RelativeSource={RelativeSource AncestorType=controls:PageHeader}}"
+                                           Width="18" Height="18"
+                                           Foreground="{DynamicResource PrimaryColor}" />
+                    <TextBlock Text="{Binding SecondaryActionText, RelativeSource={RelativeSource AncestorType=controls:PageHeader}}"
+                               VerticalAlignment="Center"
+                               FontWeight="SemiBold" />
+                </StackPanel>
+            </Button>
+            <Button x:Name="PrimaryButton"
+                    Classes="primary-button"
+                    Command="{Binding PrimaryActionCommand, RelativeSource={RelativeSource AncestorType=controls:PageHeader}}"
+                    CommandParameter="{Binding PrimaryActionParameter, RelativeSource={RelativeSource AncestorType=controls:PageHeader}}"
+                    ToolTip.Tip="{Binding PrimaryActionText, RelativeSource={RelativeSource AncestorType=controls:PageHeader}}">
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <material:MaterialIcon Kind="{Binding PrimaryIconKind, RelativeSource={RelativeSource AncestorType=controls:PageHeader}}"
+                                           Width="18" Height="18"
+                                           Foreground="{DynamicResource PrimaryActionForegroundColor}" />
+                    <TextBlock Text="{Binding PrimaryActionText, RelativeSource={RelativeSource AncestorType=controls:PageHeader}}"
+                               VerticalAlignment="Center"
+                               FontWeight="SemiBold" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
+    </Grid>
+</UserControl>

@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:SICAFIN.Desktop.Controls.Dialogs"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Controls.Dialogs.NotesTab"
+             x:CompileBindings="False">
+    <StackPanel Spacing="12">
+        <ItemsControl ItemsSource="{Binding Notes, RelativeSource={RelativeSource AncestorType=controls:NotesTab}}"
+                      ItemTemplate="{Binding NoteTemplate, RelativeSource={RelativeSource AncestorType=controls:NotesTab}}" />
+
+        <primitives:EmptyState x:Name="EmptyPanel"
+                               IconKind="NoteTextOutline"
+                               Title="{Binding EmptyTitle, RelativeSource={RelativeSource AncestorType=controls:NotesTab}}"
+                               Message="{Binding EmptyMessage, RelativeSource={RelativeSource AncestorType=controls:NotesTab}}"
+                               ShowAction="False" />
+
+        <Border x:Name="AddBox"
+                Background="{DynamicResource MutedSurfaceColor}"
+                BorderBrush="{DynamicResource BorderColor}"
+                BorderThickness="1"
+                CornerRadius="10"
+                Padding="12">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <TextBox x:Name="NewNoteInput"
+                         Grid.Column="0"
+                         Text="{Binding NewNoteText, RelativeSource={RelativeSource AncestorType=controls:NotesTab}, Mode=TwoWay}"
+                         PlaceholderText="{Binding NewNoteWatermark, RelativeSource={RelativeSource AncestorType=controls:NotesTab}}"
+                         MinHeight="40" />
+                <Button Grid.Column="1"
+                        Classes="primary-button"
+                        Command="{Binding AddNoteCommand, RelativeSource={RelativeSource AncestorType=controls:NotesTab}}"
+                        CommandParameter="{Binding NewNoteText, RelativeSource={RelativeSource AncestorType=controls:NotesTab}}"
+                        ToolTip.Tip="Agregar nota">
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <material:MaterialIcon Kind="Plus" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
+                        <TextBlock Text="{Binding AddButtonText, RelativeSource={RelativeSource AncestorType=controls:NotesTab}}"
+                                   VerticalAlignment="Center"
+                                   FontWeight="SemiBold" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,10 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:SICAFIN.Desktop.Controls.Layout"
+             x:Class="SICAFIN.Desktop.Controls.Layout.DetailTabs"
+             x:CompileBindings="False">
+    <Border Classes="card" Padding="20,16">
+        <TabControl ItemsSource="{Binding Tabs, RelativeSource={RelativeSource AncestorType=controls:DetailTabs}}"
+                    SelectedIndex="{Binding SelectedTabIndex, RelativeSource={RelativeSource AncestorType=controls:DetailTabs}, Mode=TwoWay}" />
+    </Border>
+</UserControl>

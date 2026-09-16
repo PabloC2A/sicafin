@@ -7,7 +7,6 @@ using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Seguridad.Comandos;
 using SICAFIN.Application.Seguridad.Dtos;
-using SICAFIN.Desktop.Navigation;
 using SICAFIN.Desktop.Services;
 
 namespace SICAFIN.Desktop.ViewModels.Seguridad;

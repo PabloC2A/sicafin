@@ -1,0 +1,82 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:SICAFIN.Desktop.Controls.Notifications"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Controls.Notifications.NotificationsTray"
+             x:CompileBindings="False">
+    <Grid>
+        <Button x:Name="BellButton"
+                Classes="icon-button"
+                Click="OnBellClick"
+                ToolTip.Tip="Notificaciones">
+            <Grid>
+                <material:MaterialIcon Kind="BellOutline"
+                                       Width="24" Height="24"
+                                       Foreground="{DynamicResource PrimaryColor}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                <Border x:Name="CountBadge"
+                        Background="{DynamicResource ErrorColor}"
+                        CornerRadius="9"
+                        MinWidth="18" MinHeight="18"
+                        Padding="4,1"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        Margin="0,-6,-6,0">
+                    <TextBlock x:Name="CountText"
+                               FontSize="10"
+                               FontWeight="Bold"
+                               Foreground="{DynamicResource SurfaceColor}"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center" />
+                </Border>
+            </Grid>
+        </Button>
+
+        <Popup x:Name="TrayPopup"
+               IsOpen="{Binding IsOpen, RelativeSource={RelativeSource AncestorType=controls:NotificationsTray}, Mode=TwoWay}"
+               PlacementTarget="{Binding #BellButton}"
+               Placement="Bottom"
+               IsLightDismissEnabled="True"
+               OverlayDismissEventPassThrough="True">
+            <Border Background="{DynamicResource SurfaceColor}"
+                    BorderBrush="{DynamicResource BorderColor}"
+                    BorderThickness="1"
+                    CornerRadius="12"
+                    BoxShadow="0 8 24 0 #33000000"
+                    Width="380"
+                    Padding="16">
+                <StackPanel Spacing="12">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBlock Grid.Column="0"
+                                   Text="{Binding Title, RelativeSource={RelativeSource AncestorType=controls:NotificationsTray}}"
+                                   FontSize="16"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource PrimaryColor}"
+                                   VerticalAlignment="Center" />
+                        <Button Grid.Column="1"
+                                Classes="table-action"
+                                Content="{Binding MarkAllReadText, RelativeSource={RelativeSource AncestorType=controls:NotificationsTray}}"
+                                Command="{Binding MarkAllReadCommand, RelativeSource={RelativeSource AncestorType=controls:NotificationsTray}}"
+                                ToolTip.Tip="Marcar todas como leídas" />
+                    </Grid>
+
+                    <ScrollViewer MaxHeight="320"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  VerticalScrollBarVisibility="Auto">
+                        <StackPanel Spacing="8">
+                            <ItemsControl ItemsSource="{Binding Notifications, RelativeSource={RelativeSource AncestorType=controls:NotificationsTray}}"
+                                          ItemTemplate="{Binding NotificationTemplate, RelativeSource={RelativeSource AncestorType=controls:NotificationsTray}}" />
+                            <primitives:EmptyState x:Name="EmptyPanel"
+                                                   IconKind="BellOffOutline"
+                                                   Title="{Binding EmptyTitle, RelativeSource={RelativeSource AncestorType=controls:NotificationsTray}}"
+                                                   Message="{Binding EmptyMessage, RelativeSource={RelativeSource AncestorType=controls:NotificationsTray}}"
+                                                   ShowAction="False" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </StackPanel>
+            </Border>
+        </Popup>
+    </Grid>
+</UserControl>

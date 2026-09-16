@@ -9,7 +9,7 @@ internal sealed class Program
     [STAThread]
     public static int Main(string[] args)
     {
-        return EjecutarArranque(args);
+        return EjecutarArranque(args, _ => BuildAvaloniaApp().StartWithClassicDesktopLifetime(args));
     }
 
     internal static int EjecutarArranque(

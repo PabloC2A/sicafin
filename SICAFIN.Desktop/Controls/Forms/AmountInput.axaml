@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:SICAFIN.Desktop.Controls.Forms"
+             x:Class="SICAFIN.Desktop.Controls.Forms.AmountInput"
+             x:CompileBindings="False">
+    <StackPanel Spacing="6">
+        <TextBlock x:Name="LabelText"
+                   Text="{Binding Label, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}"
+                   FontSize="13"
+                   FontWeight="SemiBold"
+                   Foreground="{DynamicResource TextPrimaryColor}" />
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="0">
+            <Border Grid.Column="0"
+                    Background="{DynamicResource MutedSurfaceColor}"
+                    BorderBrush="{DynamicResource BorderColor}"
+                    BorderThickness="1,1,0,1"
+                    CornerRadius="10,0,0,10"
+                    Padding="14,0"
+                    VerticalAlignment="Stretch">
+                <TextBlock Text="{Binding Symbol, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}"
+                           FontSize="14"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextSecondaryColor}"
+                           VerticalAlignment="Center" />
+            </Border>
+            <NumericUpDown Grid.Column="1"
+                           Value="{Binding Amount, RelativeSource={RelativeSource AncestorType=controls:AmountInput}, Mode=TwoWay}"
+                           Minimum="{Binding Minimum, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}"
+                           Maximum="{Binding Maximum, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}"
+                           FormatString="{Binding FormatString, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}"
+                           PlaceholderText="{Binding Watermark, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}"
+                           IsReadOnly="{Binding IsReadOnly, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}"
+                           CornerRadius="0,10,10,0"
+                           MinHeight="42" />
+        </Grid>
+    </StackPanel>
+</UserControl>

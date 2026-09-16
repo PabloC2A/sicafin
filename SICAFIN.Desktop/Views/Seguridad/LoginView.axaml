@@ -9,167 +9,232 @@
         <KeyBinding Gesture="Enter" Command="{Binding LoginCommand}" />
     </UserControl.KeyBindings>
 
-    <Grid ColumnDefinitions="1.1*,0.9*">
-        <Border Background="{DynamicResource MutedSurfaceColor}">
-            <Grid RowDefinitions="*,Auto,*">
+    <Grid ColumnDefinitions="1.5*,*">
 
-                <StackPanel Grid.Row="1"
+        <!-- Panel héroe (estilo Mifos): degradado institucional + tarjeta de vidrio -->
+        <Border Grid.Column="0">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Offset="0" Color="#1B4965" />
+                    <GradientStop Offset="1" Color="#123042" />
+                </LinearGradientBrush>
+            </Border.Background>
+
+            <Grid RowDefinitions="*,Auto">
+                <StackPanel Grid.Row="0"
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
-                            Spacing="24">
+                            MaxWidth="560"
+                            Margin="48,32">
 
-                    <Border Width="450"
-                            Height="450"
-                            HorizontalAlignment="Center">
-                        <Image Source="/Assets/Logos/sicafin.png"
-                               Stretch="Uniform" />
+                    <Border Background="#59000000"
+                            BorderBrush="#26FFFFFF"
+                            BorderThickness="1"
+                            CornerRadius="20"
+                            Padding="36,32"
+                            BoxShadow="0 4 24 0 #33000000">
+                        <StackPanel Spacing="20">
+                            <Image Source="/Assets/Logos/sicafinSidebar.png"
+                                   Height="120"
+                                   Stretch="Uniform"
+                                   HorizontalAlignment="Center" />
+
+                            <TextBlock Text="SICAFIN"
+                                       FontSize="44"
+                                       FontWeight="Bold"
+                                       Foreground="White"
+                                       HorizontalAlignment="Center" />
+
+                            <TextBlock FontSize="16"
+                                       LineHeight="26"
+                                       TextWrapping="Wrap"
+                                       TextAlignment="Center"
+                                       Foreground="#F2FFFFFF">
+                                El sistema financiero de las
+                                <Run FontWeight="SemiBold" Foreground="{DynamicResource SecondaryColor}">cajas de ahorro del Ecuador</Run>,
+                                regulado por la SEPS.
+                            </TextBlock>
+
+                            <StackPanel Spacing="10" Margin="0,4,0,0">
+                                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                                    <material:MaterialIcon Kind="ShieldCheckOutline" Width="22" Height="22" Foreground="{DynamicResource SecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Text="Seguro y confiable" FontSize="14" FontWeight="Medium" Foreground="White" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                                    <material:MaterialIcon Kind="BankOutline" Width="22" Height="22" Foreground="{DynamicResource SecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Text="Contabilidad SEPS por partida doble" FontSize="14" FontWeight="Medium" Foreground="White" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                                    <material:MaterialIcon Kind="LockOutline" Width="22" Height="22" Foreground="{DynamicResource SecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Text="Datos cifrados con AES-256" FontSize="14" FontWeight="Medium" Foreground="White" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
                     </Border>
                 </StackPanel>
 
-                <TextBlock Grid.Row="2"
+                <TextBlock Grid.Row="1"
                            Text="© 2026 SICAFIN"
                            FontSize="11"
-                           Foreground="{DynamicResource TextSecondaryColor}"
+                           Foreground="#B3FFFFFF"
                            HorizontalAlignment="Center"
                            VerticalAlignment="Bottom"
                            Margin="0,0,0,24" />
             </Grid>
         </Border>
 
+        <!-- Panel de acceso: tarjeta centrada con logo, formulario e info de versión -->
         <Border Grid.Column="1"
-                Background="{DynamicResource PrimaryColor}">
+                Background="{DynamicResource PageSurfaceColor}">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                          VerticalScrollBarVisibility="Auto">
+                <StackPanel VerticalAlignment="Center"
+                            MaxWidth="480"
+                            Margin="40,32"
+                            Spacing="16">
 
-            <Grid RowDefinitions="*,Auto,*">
+                    <Border Classes="card"
+                            Padding="36,28"
+                            BoxShadow="0 8 32 0 #22000000">
+                        <StackPanel Spacing="16">
 
-                <Border Grid.Row="1"
-                        Background="{DynamicResource SurfaceColor}"
-                        CornerRadius="20"
-                        Padding="48,40"
-                        Margin="48,0"
-                        BoxShadow="0 8 32 0 #22000000">
-
-                    <StackPanel Spacing="20">
-
-                        <StackPanel Spacing="6">
-                            <TextBlock Text="Iniciar Sesión"
-                                       FontSize="26"
-                                       FontWeight="Bold"
-                                       Foreground="{DynamicResource PrimaryColor}" />
-                            <TextBlock Text="Ingresa tus datos para acceder al sistema"
-                                       FontSize="13"
-                                       Foreground="{DynamicResource TextSecondaryColor}" />
-                        </StackPanel>
-
-                        <StackPanel Spacing="6">
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="Account" Width="16" Height="16" Foreground="{DynamicResource TextPrimaryColor}" />
-                                <TextBlock Text="Usuario"
-                                           FontSize="13"
-                                           FontWeight="SemiBold"
-                                           Foreground="{DynamicResource TextPrimaryColor}" />
+                            <!-- Logo -->
+                            <StackPanel Spacing="8">
+                                <Image Source="/Assets/Logos/sicafinSidebar.png"
+                                       Height="110"
+                                       Stretch="Uniform"
+                                       HorizontalAlignment="Center" />
+                                <TextBlock Text="SICAFIN"
+                                           FontSize="22"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource PrimaryColor}"
+                                           HorizontalAlignment="Center" />
+                                <Border Height="1"
+                                        Background="{DynamicResource BorderColor}"
+                                        Margin="0,8,0,0" />
                             </StackPanel>
-                            <TextBox Text="{Binding CodigoCajero, Mode=TwoWay}"
-                                     PlaceholderText="admin"
-                                     IsEnabled="{Binding !IsBusy}"
-                                     MinHeight="44" />
-                        </StackPanel>
 
-                        <StackPanel Spacing="6">
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="Lock" Width="16" Height="16" Foreground="{DynamicResource TextPrimaryColor}" />
-                                <TextBlock Text="Contraseña"
+                            <!-- Formulario -->
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="Iniciar Sesión"
+                                           FontSize="20"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource PrimaryColor}" />
+                                <TextBlock Text="Ingresa tus datos para acceder al sistema"
                                            FontSize="13"
-                                           FontWeight="SemiBold"
-                                           Foreground="{DynamicResource TextPrimaryColor}" />
+                                           Foreground="{DynamicResource TextSecondaryColor}" />
                             </StackPanel>
-                            <Grid ColumnDefinitions="*,Auto">
-                                <TextBox Grid.Column="0"
-                                         Text="{Binding Password, Mode=TwoWay}"
-                                         PasswordChar="•"
-                                         PlaceholderText="••••••••"
+
+                            <StackPanel Spacing="6">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <material:MaterialIcon Kind="Account" Width="16" Height="16" Foreground="{DynamicResource TextPrimaryColor}" />
+                                    <TextBlock Text="Usuario"
+                                               FontSize="13"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextPrimaryColor}" />
+                                </StackPanel>
+                                <TextBox Text="{Binding CodigoCajero, Mode=TwoWay}"
+                                         PlaceholderText="admin"
                                          IsEnabled="{Binding !IsBusy}"
-                                         MinHeight="44"
-                                         Padding="14,10,44,10"
-                                         IsVisible="{Binding !IsPasswordVisible}" />
-                                <TextBox Grid.Column="0"
-                                         Text="{Binding Password, Mode=TwoWay}"
-                                         PlaceholderText="Contraseña"
-                                         IsEnabled="{Binding !IsBusy}"
-                                         MinHeight="44"
-                                         Padding="14,10,44,10"
-                                         IsVisible="{Binding IsPasswordVisible}" />
-                                <Button Grid.Column="1"
-                                        Classes="table-action"
-                                        Width="36"
-                                        Height="36"
-                                        MinWidth="36"
-                                        MinHeight="36"
-                                        Margin="-42,4,6,4"
-                                        VerticalAlignment="Center"
-                                        Command="{Binding TogglePasswordVisibilityCommand}"
-                                        IsEnabled="{Binding !IsBusy}"
-                                        ToolTip.Tip="Mostrar u ocultar contraseña">
-                                    <Grid>
-                                        <material:MaterialIcon Kind="Eye"
-                                                               Width="18"
-                                                               Height="18"
-                                                               Foreground="{DynamicResource TextSecondaryColor}"
-                                                               IsVisible="{Binding !IsPasswordVisible}" />
-                                        <material:MaterialIcon Kind="EyeOff"
-                                                               Width="18"
-                                                               Height="18"
-                                                               Foreground="{DynamicResource TextSecondaryColor}"
-                                                               IsVisible="{Binding IsPasswordVisible}" />
-                                    </Grid>
-                                </Button>
-                            </Grid>
+                                         MinHeight="44" />
+                            </StackPanel>
+
+                            <StackPanel Spacing="6">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <material:MaterialIcon Kind="Lock" Width="16" Height="16" Foreground="{DynamicResource TextPrimaryColor}" />
+                                    <TextBlock Text="Contraseña"
+                                               FontSize="13"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextPrimaryColor}" />
+                                </StackPanel>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBox Grid.Column="0"
+                                             Text="{Binding Password, Mode=TwoWay}"
+                                             PasswordChar="•"
+                                             PlaceholderText="••••••••"
+                                             IsEnabled="{Binding !IsBusy}"
+                                             MinHeight="44"
+                                             Padding="14,10,44,10"
+                                             IsVisible="{Binding !IsPasswordVisible}" />
+                                    <TextBox Grid.Column="0"
+                                             Text="{Binding Password, Mode=TwoWay}"
+                                             PlaceholderText="Contraseña"
+                                             IsEnabled="{Binding !IsBusy}"
+                                             MinHeight="44"
+                                             Padding="14,10,44,10"
+                                             IsVisible="{Binding IsPasswordVisible}" />
+                                    <Button Grid.Column="1"
+                                            Classes="table-action"
+                                            Width="36"
+                                            Height="36"
+                                            MinWidth="36"
+                                            MinHeight="36"
+                                            Margin="-42,4,6,4"
+                                            VerticalAlignment="Center"
+                                            Command="{Binding TogglePasswordVisibilityCommand}"
+                                            IsEnabled="{Binding !IsBusy}"
+                                            ToolTip.Tip="Mostrar u ocultar contraseña">
+                                        <Grid>
+                                            <material:MaterialIcon Kind="Eye"
+                                                                   Width="18"
+                                                                   Height="18"
+                                                                   Foreground="{DynamicResource TextSecondaryColor}"
+                                                                   IsVisible="{Binding !IsPasswordVisible}" />
+                                            <material:MaterialIcon Kind="EyeOff"
+                                                                   Width="18"
+                                                                   Height="18"
+                                                                   Foreground="{DynamicResource TextSecondaryColor}"
+                                                                   IsVisible="{Binding IsPasswordVisible}" />
+                                        </Grid>
+                                    </Button>
+                                </Grid>
+                            </StackPanel>
+
+                            <ProgressBar IsIndeterminate="True"
+                                         IsVisible="{Binding IsBusy}"
+                                         MinHeight="3"
+                                         Foreground="{DynamicResource SecondaryColor}" />
+
+                            <!-- Mensaje de Error / Alerta -->
+                            <Border Background="{DynamicResource ErrorSurfaceColor}"
+                                    BorderBrush="{DynamicResource ErrorBorderColor}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="12,10"
+                                    IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                    <material:MaterialIcon Kind="AlertCircleOutline"
+                                                           Width="18"
+                                                           Height="18"
+                                                           Foreground="{DynamicResource ErrorTextColor}"
+                                                           VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding ErrorMessage}"
+                                               FontSize="13"
+                                               FontWeight="Medium"
+                                               Foreground="{DynamicResource ErrorTextColor}"
+                                               TextWrapping="Wrap"
+                                               VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+
+                            <Button Classes="primary-button"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center"
+                                    FontSize="15"
+                                    MinHeight="48"
+                                    Command="{Binding LoginCommand}"
+                                    IsEnabled="{Binding !IsBusy}"
+                                    Content="Iniciar Sesión" />
                         </StackPanel>
+                    </Border>
 
-                        <ProgressBar IsIndeterminate="True"
-                                     IsVisible="{Binding IsBusy}"
-                                     MinHeight="3"
-                                     Foreground="{DynamicResource SecondaryColor}" />
-
-                        <!-- Mensaje de Error / Alerta -->
-                        <Border Background="{DynamicResource ErrorSurfaceColor}"
-                                BorderBrush="{DynamicResource ErrorBorderColor}"
-                                BorderThickness="1"
-                                CornerRadius="8"
-                                Padding="12,10"
-                                IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                                <material:MaterialIcon Kind="AlertCircleOutline"
-                                                       Width="18"
-                                                       Height="18"
-                                                       Foreground="{DynamicResource ErrorTextColor}"
-                                                       VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="1"
-                                           Text="{Binding ErrorMessage}"
-                                           FontSize="13"
-                                           FontWeight="Medium"
-                                           Foreground="{DynamicResource ErrorTextColor}"
-                                           TextWrapping="Wrap"
-                                           VerticalAlignment="Center" />
-                            </Grid>
-                        </Border>
-
-                        <Button Classes="primary-button"
-                                HorizontalAlignment="Stretch"
-                                HorizontalContentAlignment="Center"
-                                FontSize="15"
-                                MinHeight="48"
-                                Command="{Binding LoginCommand}"
-                                IsEnabled="{Binding !IsBusy}"
-                                Content="Iniciar Sesión" />
-
-                        <TextBlock Text="© 2026 SICAFIN - Sistema de Cajas de Ahorro"
-                                   FontSize="11"
-                                   Foreground="{DynamicResource TextSecondaryColor}"
-                                   HorizontalAlignment="Center"
-                                   Margin="0,8,0,0" />
-                    </StackPanel>
-                </Border>
-            </Grid>
+                    <TextBlock Text="© 2026 SICAFIN - Sistema de Cajas de Ahorro"
+                               FontSize="11"
+                               Foreground="{DynamicResource TextSecondaryColor}"
+                               HorizontalAlignment="Center" />
+                </StackPanel>
+            </ScrollViewer>
         </Border>
 
     </Grid>

@@ -31,7 +31,6 @@ public partial class App : AvaloniaApplication
         var servicios = new ServiceCollection();
         servicios.AddLogging();
         servicios.AddSingleton<SesionActual>();
-        servicios.AddSingleton<Navegacion>();
         servicios.AddTransient<ViewModels.Seguridad.LoginViewModel>();
         servicios.AddTransient<DashboardViewModel>();
         servicios.AddTransient<ViewModels.Clientes.ClientesViewModel>();
@@ -45,7 +44,6 @@ public partial class App : AvaloniaApplication
         servicios.AddTransient<ViewModels.Ventanilla.CajaTurnoViewModel>();
         servicios.AddTransient<ViewModels.Configuracion.Cajas.ConfiguracionCajasViewModel>();
         servicios.AddTransient<ViewModels.Configuracion.Catalogos.ConfiguracionCatalogosViewModel>();
-        servicios.AddTransient<MainWindowViewModel>();
         servicios.AddSingleton<IServiceProvider>(sp => sp);
         servicios.AgregarInfraestructura(RutaBaseDatos.Predeterminada());
         Servicios = servicios.BuildServiceProvider();

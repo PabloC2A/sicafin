@@ -1,0 +1,27 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:SICAFIN.Desktop.Controls.Forms"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Controls.Forms.SearchBox"
+             x:CompileBindings="False">
+    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+        <TextBox x:Name="SearchInput"
+                 Grid.Column="0"
+                 Text="{Binding SearchText, RelativeSource={RelativeSource AncestorType=controls:SearchBox}, Mode=TwoWay}"
+                 PlaceholderText="{Binding Watermark, RelativeSource={RelativeSource AncestorType=controls:SearchBox}}" />
+        <Button Grid.Column="1"
+                Classes="icon-button"
+                ToolTip.Tip="Buscar"
+                Command="{Binding SearchCommand, RelativeSource={RelativeSource AncestorType=controls:SearchBox}}"
+                CommandParameter="{Binding SearchText, RelativeSource={RelativeSource AncestorType=controls:SearchBox}}">
+            <material:MaterialIcon Kind="Magnify" Width="20" Height="20" />
+        </Button>
+        <Button x:Name="ClearButton"
+                Grid.Column="2"
+                Classes="icon-button"
+                ToolTip.Tip="Limpiar"
+                Command="{Binding ClearCommand, RelativeSource={RelativeSource AncestorType=controls:SearchBox}}">
+            <material:MaterialIcon Kind="Close" Width="20" Height="20" />
+        </Button>
+    </Grid>
+</UserControl>

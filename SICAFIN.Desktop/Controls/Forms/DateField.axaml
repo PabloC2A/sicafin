@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:SICAFIN.Desktop.Controls.Forms"
+             x:Class="SICAFIN.Desktop.Controls.Forms.DateField"
+             x:CompileBindings="False">
+    <StackPanel Spacing="6">
+        <TextBlock x:Name="LabelText"
+                   Text="{Binding Label, RelativeSource={RelativeSource AncestorType=controls:DateField}}"
+                   FontSize="13"
+                   FontWeight="SemiBold"
+                   Foreground="{DynamicResource TextPrimaryColor}" />
+        <CalendarDatePicker SelectedDate="{Binding SelectedDate, RelativeSource={RelativeSource AncestorType=controls:DateField}, Mode=TwoWay}"
+                            PlaceholderText="{Binding Watermark, RelativeSource={RelativeSource AncestorType=controls:DateField}}"
+                            IsEnabled="{Binding IsEditable, RelativeSource={RelativeSource AncestorType=controls:DateField}}"
+                            HorizontalAlignment="Stretch" />
+    </StackPanel>
+</UserControl>

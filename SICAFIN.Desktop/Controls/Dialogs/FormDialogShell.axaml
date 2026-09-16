@@ -1,0 +1,55 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:SICAFIN.Desktop.Controls.Dialogs"
+             x:Class="SICAFIN.Desktop.Controls.Dialogs.FormDialogShell"
+             x:CompileBindings="False"
+             MinWidth="480"
+             MaxWidth="720">
+    <StackPanel Spacing="16" Margin="24">
+        <StackPanel Spacing="4">
+            <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}"
+                       Classes="dialog-title" />
+            <TextBlock x:Name="SubtitleText"
+                       Text="{Binding Subtitle, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}"
+                       Classes="dialog-message"
+                       TextWrapping="Wrap" />
+        </StackPanel>
+
+        <Border x:Name="ErrorAlert"
+                Classes="form-error-alert">
+            <TextBlock Text="{Binding ErrorMessage, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}"
+                       Classes="form-error-alert-text" />
+        </Border>
+
+        <ContentControl Content="{Binding FormContent, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}"
+                        HorizontalContentAlignment="Stretch" />
+
+        <StackPanel x:Name="BusyRow"
+                    Orientation="Horizontal"
+                    Spacing="12"
+                    VerticalAlignment="Center">
+            <ProgressBar IsIndeterminate="True"
+                         Width="140"
+                         Height="6"
+                         Foreground="{DynamicResource SecondaryColor}"
+                         VerticalAlignment="Center" />
+            <TextBlock Text="{Binding BusyMessage, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}"
+                       FontSize="13"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextPrimaryColor}"
+                       VerticalAlignment="Center" />
+        </StackPanel>
+
+        <StackPanel Classes="form-actions form-actions-right">
+            <Button x:Name="CancelButton"
+                    Classes="secondary-button"
+                    Content="{Binding CancelText, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}"
+                    Command="{Binding CancelCommand, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}" />
+            <Button x:Name="AcceptButton"
+                    Classes="primary-button"
+                    Content="{Binding AcceptText, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}"
+                    Command="{Binding AcceptCommand, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}"
+                    CommandParameter="{Binding AcceptParameter, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

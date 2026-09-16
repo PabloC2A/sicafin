@@ -1,0 +1,272 @@
+using System.Collections.Generic;
+using System.Collections.Specialized;
+using System.Windows.Input;
+using Avalonia;
+using Avalonia.Collections;
+using Avalonia.Controls;
+using CommunityToolkit.Mvvm.Input;
+
+namespace SICAFIN.Desktop.Controls.Wizard;
+
+/// <summary>
+/// Asistente lineal (equivale a client-stepper + shared/steppers de Mifos).
+/// Uso:
+/// <code>
+/// &lt;wizard:StepperWizard FinishCommand="{Binding GuardarCommand}"&gt;
+///     &lt;wizard:StepperWizard.Steps&gt;
+///         &lt;wizard:WizardStep Title="Datos generales"&gt;...&lt;/wizard:WizardStep&gt;
+///         &lt;wizard:WizardStep Title="Dirección"&gt;...&lt;/wizard:WizardStep&gt;
+///     &lt;/wizard:StepperWizard.Steps&gt;
+/// &lt;/wizard:StepperWizard&gt;
+/// </code>
+/// </summary>
+public partial class StepperWizard : UserControl
+{
+    public static readonly StyledProperty<int> CurrentStepIndexProperty =
+        AvaloniaProperty.Register<StepperWizard, int>(nameof(CurrentStepIndex), 0);
+
+    public static readonly StyledProperty<string> BackTextProperty =
+        AvaloniaProperty.Register<StepperWizard, string>(nameof(BackText), "Atrás");
+
+    public static readonly StyledProperty<string> NextTextProperty =
+        AvaloniaProperty.Register<StepperWizard, string>(nameof(NextText), "Siguiente");
+
+    public static readonly StyledProperty<string> FinishTextProperty =
+        AvaloniaProperty.Register<StepperWizard, string>(nameof(FinishText), "Finalizar");
+
+    public static readonly StyledProperty<object?> FinishParameterProperty =
+        AvaloniaProperty.Register<StepperWizard, object?>(nameof(FinishParameter));
+
+    public static readonly StyledProperty<ICommand?> FinishCommandProperty =
+        AvaloniaProperty.Register<StepperWizard, ICommand?>(nameof(FinishCommand));
+
+    public static readonly StyledProperty<string> CancelTextProperty =
+        AvaloniaProperty.Register<StepperWizard, string>(nameof(CancelText), "Cancelar");
+
+    public static readonly StyledProperty<ICommand?> CancelCommandProperty =
+        AvaloniaProperty.Register<StepperWizard, ICommand?>(nameof(CancelCommand));
+
+    public static readonly StyledProperty<bool> ShowCancelButtonProperty =
+        AvaloniaProperty.Register<StepperWizard, bool>(nameof(ShowCancelButton), true);
+
+    public static readonly StyledProperty<string> EmptyTitleProperty =
+        AvaloniaProperty.Register<StepperWizard, string>(nameof(EmptyTitle), "Sin pasos");
+
+    public static readonly StyledProperty<string> EmptyMessageProperty =
+        AvaloniaProperty.Register<StepperWizard, string>(nameof(EmptyMessage), "No se definieron pasos para este asistente.");
+
+    public static readonly DirectProperty<StepperWizard, object?> CurrentStepProperty =
+        AvaloniaProperty.RegisterDirect<StepperWizard, object?>(
+            nameof(CurrentStep), o => o.CurrentStep);
+
+    public static readonly DirectProperty<StepperWizard, string> CounterTextProperty =
+        AvaloniaProperty.RegisterDirect<StepperWizard, string>(
+            nameof(CounterText), o => o.CounterText);
+
+    public int CurrentStepIndex
+    {
+        get => GetValue(CurrentStepIndexProperty);
+        set => SetValue(CurrentStepIndexProperty, value);
+    }
+
+    public string BackText
+    {
+        get => GetValue(BackTextProperty);
+        set => SetValue(BackTextProperty, value);
+    }
+
+    public string NextText
+    {
+        get => GetValue(NextTextProperty);
+        set => SetValue(NextTextProperty, value);
+    }
+
+    public string FinishText
+    {
+        get => GetValue(FinishTextProperty);
+        set => SetValue(FinishTextProperty, value);
+    }
+
+    public object? FinishParameter
+    {
+        get => GetValue(FinishParameterProperty);
+        set => SetValue(FinishParameterProperty, value);
+    }
+
+    public ICommand? FinishCommand
+    {
+        get => GetValue(FinishCommandProperty);
+        set => SetValue(FinishCommandProperty, value);
+    }
+
+    public string CancelText
+    {
+        get => GetValue(CancelTextProperty);
+        set => SetValue(CancelTextProperty, value);
+    }
+
+    public ICommand? CancelCommand
+    {
+        get => GetValue(CancelCommandProperty);
+        set => SetValue(CancelCommandProperty, value);
+    }
+
+    public bool ShowCancelButton
+    {
+        get => GetValue(ShowCancelButtonProperty);
+        set => SetValue(ShowCancelButtonProperty, value);
+    }
+
+    public string EmptyTitle
+    {
+        get => GetValue(EmptyTitleProperty);
+        set => SetValue(EmptyTitleProperty, value);
+    }
+
+    public string EmptyMessage
+    {
+        get => GetValue(EmptyMessageProperty);
+        set => SetValue(EmptyMessageProperty, value);
+    }
+
+    public IList<object> Steps { get; } = new AvaloniaList<object>();
+
+    public AvaloniaList<WizardStepHeader> StepHeaders { get; } = new();
+
+    public ICommand GoToStepCommand { get; }
+
+    public ICommand BackCommand { get; }
+
+    public ICommand NextCommand { get; }
+
+    private object? _currentStep;
+    public object? CurrentStep
+    {
+        get => _currentStep;
+        private set => SetAndRaise(CurrentStepProperty, ref _currentStep, value);
+    }
+
+    private string _counterText = string.Empty;
+    public string CounterText
+    {
+        get => _counterText;
+        private set => SetAndRaise(CounterTextProperty, ref _counterText, value);
+    }
+
+    public StepperWizard()
+    {
+        GoToStepCommand = new RelayCommand<int>(GoToStep);
+        BackCommand = new RelayCommand(GoPrevious, () => CurrentStepIndex > 0 && Steps.Count > 0);
+        NextCommand = new RelayCommand(GoNext, () => CurrentStepIndex < Steps.Count - 1);
+
+        InitializeComponent();
+
+        if (Steps is INotifyCollectionChanged observable)
+        {
+            observable.CollectionChanged += OnStepsChanged;
+        }
+
+        RefreshWizardState();
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == CurrentStepIndexProperty || change.Property == ShowCancelButtonProperty)
+        {
+            RefreshWizardState();
+        }
+    }
+
+    private void OnStepsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (CurrentStepIndex >= Steps.Count)
+        {
+            SetCurrentValue(CurrentStepIndexProperty, System.Math.Max(0, Steps.Count - 1));
+        }
+
+        RefreshWizardState();
+    }
+
+    private void GoToStep(int index)
+    {
+        if (index >= 0 && index < Steps.Count)
+        {
+            CurrentStepIndex = index;
+        }
+    }
+
+    private void GoPrevious()
+    {
+        if (CurrentStepIndex > 0)
+        {
+            CurrentStepIndex--;
+        }
+    }
+
+    private void GoNext()
+    {
+        if (CurrentStepIndex < Steps.Count - 1)
+        {
+            CurrentStepIndex++;
+        }
+    }
+
+    private void RefreshWizardState()
+    {
+        var count = Steps.Count;
+        var index = System.Math.Clamp(CurrentStepIndex, 0, System.Math.Max(0, count - 1));
+
+        StepHeaders.Clear();
+        for (var i = 0; i < count; i++)
+        {
+            var title = Steps[i] is WizardStep step && !string.IsNullOrWhiteSpace(step.Title)
+                ? step.Title
+                : $"Paso {i + 1}";
+            StepHeaders.Add(new WizardStepHeader(
+                i,
+                title,
+                i == index,
+                i < index,
+                i < index ? "✓" : (i + 1).ToString()));
+        }
+
+        CurrentStep = count > 0 ? Steps[index] : null;
+        CounterText = count > 0 ? $"Paso {index + 1} de {count}" : string.Empty;
+
+        var empty = this.FindControl<Controls.Primitives.EmptyState>("EmptyPanel");
+        if (empty is not null)
+        {
+            empty.IsVisible = count == 0;
+        }
+
+        var back = this.FindControl<Button>("BackButton");
+        if (back is not null)
+        {
+            back.IsVisible = index > 0;
+        }
+
+        var next = this.FindControl<Button>("NextButton");
+        if (next is not null)
+        {
+            next.IsVisible = count > 0 && index < count - 1;
+        }
+
+        var finish = this.FindControl<Button>("FinishButton");
+        if (finish is not null)
+        {
+            finish.IsVisible = count > 0 && index == count - 1;
+        }
+
+        var cancel = this.FindControl<Button>("CancelButton");
+        if (cancel is not null)
+        {
+            cancel.IsVisible = ShowCancelButton;
+        }
+
+        (BackCommand as RelayCommand)?.NotifyCanExecuteChanged();
+        (NextCommand as RelayCommand)?.NotifyCanExecuteChanged();
+    }
+
+    public sealed record WizardStepHeader(int Index, string Title, bool IsCurrent, bool IsCompleted, string Badge);
+}
