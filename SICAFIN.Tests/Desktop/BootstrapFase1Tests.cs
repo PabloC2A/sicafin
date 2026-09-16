@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using SICAFIN.Desktop;
 using SICAFIN.Desktop.Bootstrap;
 using Xunit;
@@ -11,84 +12,158 @@ public sealed class BootstrapFase1Tests
     [Fact]
     public void Iniciar_ConArgumentosValidos_TransicionaABootstrappedYEntregaResultadoValido()
     {
-        // Act
-        using var result = Bootstrapper.Iniciar([]);
+        string dirLogs = CrearDirTemporal();
+        try
+        {
+            // Act
+            using var result = Bootstrapper.Iniciar([], dirLogs);
 
-        // Assert
-        Assert.NotNull(result);
-        Assert.False(result.Disposed);
+            // Assert
+            Assert.NotNull(result);
+            Assert.False(result.Disposed);
+            Assert.NotNull(result.Logger);
+        }
+        finally
+        {
+            EliminarDirTemporal(dirLogs);
+        }
     }
 
     [Fact]
     public void Dispose_InvocacionMultiple_EsIdempotenteYNoLanzaExcepcion()
     {
-        // Arrange
-        using var result = Bootstrapper.Iniciar([]);
+        string dirLogs = CrearDirTemporal();
+        try
+        {
+            // Arrange
+            using var result = Bootstrapper.Iniciar([], dirLogs);
 
-        // Act & Assert
-        result.Dispose();
-        Assert.True(result.Disposed);
+            // Act & Assert
+            result.Dispose();
+            Assert.True(result.Disposed);
 
-        // Segunda llamada no debe arrojar excepción ni modificar el estado final
-        result.Dispose();
-        Assert.True(result.Disposed);
+            // Segunda llamada no debe arrojar excepción ni modificar el estado final
+            result.Dispose();
+            Assert.True(result.Disposed);
+        }
+        finally
+        {
+            EliminarDirTemporal(dirLogs);
+        }
     }
 
     [Fact]
     public void UsingScope_AlSalirDelAmbito_GarantizaDisposicionDeterminista()
     {
-        BootstrapResult? capturado = null;
-
-        // Act
-        using (var bootstrap = Bootstrapper.Iniciar([]))
+        string dirLogs = CrearDirTemporal();
+        try
         {
-            capturado = bootstrap;
-            Assert.False(capturado.Disposed);
-        }
+            BootstrapResult? capturado = null;
 
-        // Assert - Al salir del scope del using, Dispose() debió ejecutarse
-        Assert.NotNull(capturado);
-        Assert.True(capturado.Disposed);
+            // Act
+            using (var bootstrap = Bootstrapper.Iniciar([], dirLogs))
+            {
+                capturado = bootstrap;
+                Assert.False(capturado.Disposed);
+            }
+
+            // Assert - Al salir del scope del using, Dispose() debió ejecutarse
+            Assert.NotNull(capturado);
+            Assert.True(capturado.Disposed);
+        }
+        finally
+        {
+            EliminarDirTemporal(dirLogs);
+        }
     }
 
     [Fact]
-    public void Iniciar_ConSimulacionDeFalloFatal_LanzaFatalBootstrapExceptionYNoProduceResultado()
+    public void Iniciar_ConAmbienteInvalido_LanzaFatalBootstrapExceptionYNoProduceResultado()
     {
-        // Act & Assert — Migrado F2: fallo real por ambiente inválido (antes --simulate-fatal-bootstrap).
-        Assert.Throws<FatalBootstrapException>(() =>
-            Bootstrapper.Iniciar(["--environment", "Testing"]));
+        string dirLogs = CrearDirTemporal();
+        try
+        {
+            // Act & Assert — Migrado F2: fallo real por ambiente inválido.
+            Assert.Throws<FatalBootstrapException>(() =>
+                Bootstrapper.Iniciar(["--environment", "Testing"], dirLogs));
+        }
+        finally
+        {
+            EliminarDirTemporal(dirLogs);
+        }
     }
 
     [Fact]
     public void EjecutarArranque_ConFlujoNormal_RetornaCodigoCeroYLiberaRecursos()
     {
-        BootstrapResult? capturado = null;
-
-        // Act
-        int exitCode = Program.EjecutarArranque([], b =>
+        string dirLogs = CrearDirTemporal();
+        try
         {
-            capturado = b;
-            Assert.False(b.Disposed);
-        });
+            BootstrapResult? capturado = null;
 
-        // Assert
-        Assert.Equal(0, exitCode);
-        Assert.NotNull(capturado);
-        Assert.True(capturado.Disposed);
+            // Act
+            int exitCode = Program.EjecutarArranque([], b =>
+            {
+                capturado = b;
+                Assert.False(b.Disposed);
+            }, dirLogs);
+
+            // Assert
+            Assert.Equal(0, exitCode);
+            Assert.NotNull(capturado);
+            Assert.True(capturado.Disposed);
+        }
+        finally
+        {
+            EliminarDirTemporal(dirLogs);
+        }
     }
 
     [Fact]
     public void EjecutarArranque_ConFalloFatal_RetornaCodigoUnoYNoContinuaElFlujoPosterior()
     {
-        bool hookEjecutado = false;
+        string dirLogs = CrearDirTemporal();
+        try
+        {
+            bool hookEjecutado = false;
 
-        // Act — Migrado F2: fallo real por ambiente inválido (antes --simulate-fatal-bootstrap).
-        int exitCode = Program.EjecutarArranque(
-            ["--environment", "Testing"],
-            _ => hookEjecutado = true);
+            // Act — Migrado F2: fallo real por ambiente inválido.
+            int exitCode = Program.EjecutarArranque(
+                ["--environment", "Testing"],
+                _ => hookEjecutado = true,
+                dirLogs);
 
-        // Assert
-        Assert.Equal(1, exitCode);
-        Assert.False(hookEjecutado);
+            // Assert
+            Assert.Equal(1, exitCode);
+            Assert.False(hookEjecutado);
+        }
+        finally
+        {
+            EliminarDirTemporal(dirLogs);
+        }
+    }
+
+    private static string CrearDirTemporal()
+    {
+        string path = Path.Combine(Path.GetTempPath(), "SICAFIN_F1_L_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(path);
+        return path;
+    }
+
+    private static void EliminarDirTemporal(string path)
+    {
+        try
+        {
+            if (Directory.Exists(path))
+            {
+                Directory.Delete(path, true);
+            }
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
     }
 }

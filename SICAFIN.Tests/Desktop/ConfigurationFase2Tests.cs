@@ -177,7 +177,7 @@ public sealed class ConfigurationFase2Tests
     {
         var espia = new SpyConfigurationRoot();
 
-        var resultado = new BootstrapResult(espia, "Production");
+        var resultado = new BootstrapResult(espia, "Production", Serilog.Core.Logger.None);
         Assert.False(resultado.Disposed);
         Assert.False(espia.FueDesechado);
 

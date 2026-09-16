@@ -12,19 +12,32 @@ internal sealed class Program
         return EjecutarArranque(args);
     }
 
-    internal static int EjecutarArranque(string[] args, Action<BootstrapResult>? hookContinuacionTest = null)
+    internal static int EjecutarArranque(
+        string[] args,
+        Action<BootstrapResult>? hookContinuacionTest = null,
+        string? rutaLogsOverride = null)
     {
+        BootstrapResult? bootstrap = null;
         try
         {
-            using var bootstrap = Bootstrapper.Iniciar(args);
+            bootstrap = Bootstrapper.Iniciar(args, rutaLogsOverride);
             hookContinuacionTest?.Invoke(bootstrap);
             return 0;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            // Estado B: si el logger ya fue adquirido, registrar el fallo fatal
+            bootstrap?.Logger.Fatal(ex, "Fallo crítico no recuperable durante el ciclo de vida de la aplicación.");
+
+            // Stderr seguro sin trazas sensibles ni secretos
             Console.Error.WriteLine("SICAFIN.Desktop: error fatal durante el arranque.");
             Console.Error.WriteLine("Código de salida: 1");
             return 1;
+        }
+        finally
+        {
+            // Un solo dueño del flush y de la disposición determinista en orden Logger -> Configuration
+            bootstrap?.Dispose();
         }
     }
 
