@@ -27,6 +27,10 @@ Este documento establece la lista oficial de paquetes NuGet, versiones fijadas y
 | | `CommunityToolkit.Mvvm` | `8.4.1` | MVVM con Source Generators (`[ObservableProperty]`, `[RelayCommand]`). |
 | | `Material.Icons.Avalonia` | `3.0.2` | Catálogo de iconografía vectorial para acciones y menú. |
 | | `Microsoft.Extensions.DependencyInjection` | `10.0.12` | Contenedor de inversión de control (Composition Root). |
+| | `Microsoft.Extensions.Configuration` | `10.0.12` | Carga jerárquica de configuración (Fase 2). |
+| | `Microsoft.Extensions.Configuration.Json` | `10.0.12` | Proveedor JSON (`appsettings*.json`, Fase 2). |
+| | `Microsoft.Extensions.Configuration.EnvironmentVariables` | `10.0.12` | Proveedor de variables de entorno `SICAFIN_*` (Fase 2). |
+| | `Microsoft.Extensions.Configuration.CommandLine` | `10.0.12` | Proveedor CLI de máxima precedencia (Fase 2). |
 | **`SICAFIN.Tests`** | `xUnit` | `2.9.3` | Framework de ejecución de pruebas automáticas. |
 | | `FluentAssertions` | `8.x` | Aserciones expresivas y legibles para pruebas de negocio. |
 | | `NSubstitute` | `5.x` | Mocks y dobles de prueba tipados para interfaces. |

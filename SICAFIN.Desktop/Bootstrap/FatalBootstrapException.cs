@@ -8,4 +8,9 @@ public sealed class FatalBootstrapException : Exception
         : base(message)
     {
     }
+
+    public FatalBootstrapException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
 }

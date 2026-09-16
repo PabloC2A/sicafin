@@ -28,7 +28,7 @@ internal sealed class Program
         }
     }
 
-    // Preservado sin modificación para el futuro arranque de Avalonia, pero no se ejecuta durante Fase 1.
+    // Preservado sin modificación para el futuro arranque de Avalonia; fuera del flujo de arranque técnico.
     public static AppBuilder BuildAvaloniaApp()
         => AppBuilder.Configure<App>()
             .UsePlatformDetect()

@@ -5,13 +5,14 @@ using Xunit;
 
 namespace SICAFIN.Tests.Desktop;
 
+[Collection("BootstrapLifecycle")]
 public sealed class BootstrapFase1Tests
 {
     [Fact]
     public void Iniciar_ConArgumentosValidos_TransicionaABootstrappedYEntregaResultadoValido()
     {
         // Act
-        var result = Bootstrapper.Iniciar([]);
+        using var result = Bootstrapper.Iniciar([]);
 
         // Assert
         Assert.NotNull(result);
@@ -22,7 +23,7 @@ public sealed class BootstrapFase1Tests
     public void Dispose_InvocacionMultiple_EsIdempotenteYNoLanzaExcepcion()
     {
         // Arrange
-        var result = Bootstrapper.Iniciar([]);
+        using var result = Bootstrapper.Iniciar([]);
 
         // Act & Assert
         result.Dispose();
@@ -53,9 +54,9 @@ public sealed class BootstrapFase1Tests
     [Fact]
     public void Iniciar_ConSimulacionDeFalloFatal_LanzaFatalBootstrapExceptionYNoProduceResultado()
     {
-        // Act & Assert
+        // Act & Assert — Migrado F2: fallo real por ambiente inválido (antes --simulate-fatal-bootstrap).
         Assert.Throws<FatalBootstrapException>(() =>
-            Bootstrapper.Iniciar(["--simulate-fatal-bootstrap"]));
+            Bootstrapper.Iniciar(["--environment", "Testing"]));
     }
 
     [Fact]
@@ -81,9 +82,9 @@ public sealed class BootstrapFase1Tests
     {
         bool hookEjecutado = false;
 
-        // Act
+        // Act — Migrado F2: fallo real por ambiente inválido (antes --simulate-fatal-bootstrap).
         int exitCode = Program.EjecutarArranque(
-            ["--simulate-fatal-bootstrap"],
+            ["--environment", "Testing"],
             _ => hookEjecutado = true);
 
         // Assert
