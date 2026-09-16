@@ -90,6 +90,15 @@
                     </Grid>
                 </Border>
 
+                <!-- Estado Vacío cuando no hay excedentes pendientes -->
+                <Border Grid.Row="2" Padding="36" IsVisible="{Binding !CuentasConExcedente.Count}">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+                        <material:MaterialIcon Kind="CheckCircleOutline" Width="44" Height="44" Foreground="{DynamicResource SuccessColor}" HorizontalAlignment="Center" />
+                        <TextBlock Text="No existen dividendos pendientes de cobro" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" />
+                        <TextBlock Text="Todos los excedentes distribuidos han sido cancelados o aún no se ha efectuado una distribución para el ejercicio." FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+
                 <!-- Tabla de Cuentas con Excedente -->
                 <DataGrid Grid.Row="2"
                           ItemsSource="{Binding CuentasConExcedente}"
@@ -99,12 +108,13 @@
                           CanUserSortColumns="True"
                           IsReadOnly="True"
                           MinHeight="250"
-                          MaxHeight="400">
+                          MaxHeight="400"
+                          IsVisible="{Binding CuentasConExcedente.Count}">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Nº Cuenta Aporte" Binding="{Binding NumeroCuenta}" Width="160" />
-                        <DataGridTextColumn Header="Certificados" Binding="{Binding Certificados}" Width="140" />
-                        <DataGridTextColumn Header="Excedente por Cobrar" Binding="{Binding ExcedentePorPagar, StringFormat='${0:N2}'}" Width="180" />
-                        <DataGridTemplateColumn Header="Acción" Width="*">
+                        <DataGridTextColumn Header="Nº Cuenta Aporte" Binding="{Binding NumeroCuenta}" Width="1.5*" MinWidth="160" />
+                        <DataGridTextColumn Header="Certificados" Binding="{Binding Certificados}" Width="1.2*" MinWidth="130" />
+                        <DataGridTextColumn Header="Excedente por Cobrar" Binding="{Binding ExcedentePorPagar, StringFormat='${0:N2}'}" Width="1.5*" MinWidth="180" />
+                        <DataGridTemplateColumn Header="Acción" Width="2*" MinWidth="220">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate x:DataType="apo:FilaExcedenteDto">
                                     <TextBlock Text="Haga clic en la fila para cobrar" FontSize="11" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" Margin="10,0" />

@@ -1,0 +1,102 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Ventanilla"
+             xmlns:caja="using:SICAFIN.Application.Caja.Dtos"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Views.Ventanilla.Controls.CajaMovimientoControl"
+             x:DataType="vm:CajaTurnoViewModel">
+    <StackPanel Spacing="16" Margin="0,8,0,0">
+        <!-- Resumen del turno activo -->
+        <Border Classes="card" Padding="16,12" Background="{DynamicResource MutedSurfaceColor}">
+            <Grid ColumnDefinitions="*,*,*">
+                <StackPanel Grid.Column="0" Spacing="2">
+                    <TextBlock Text="SALDO EN SISTEMA" FontSize="11" FontWeight="Bold"
+                               Foreground="{DynamicResource TextSecondaryColor}" />
+                    <TextBlock Text="{Binding TurnoAbierto.SaldoSistema, StringFormat='${0:N2}', FallbackValue='$0.00'}"
+                               FontSize="22" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="2">
+                    <TextBlock Text="FONDO INICIAL" FontSize="11" FontWeight="Bold"
+                               Foreground="{DynamicResource TextSecondaryColor}" />
+                    <TextBlock Text="{Binding TurnoAbierto.SaldoInicial, StringFormat='${0:N2}', FallbackValue='$0.00'}"
+                               FontSize="18" FontWeight="SemiBold" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="2">
+                    <TextBlock Text="CAJERO" FontSize="11" FontWeight="Bold"
+                               Foreground="{DynamicResource TextSecondaryColor}" />
+                    <TextBlock Text="{Binding TurnoAbierto.AbiertoPor, FallbackValue='—'}"
+                               FontSize="14" FontWeight="SemiBold" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Formulario de movimiento -->
+        <Border Classes="card">
+            <StackPanel Spacing="16">
+                <TextBlock Text="Registrar Movimiento de Efectivo" FontSize="15" FontWeight="Bold"
+                           Foreground="{DynamicResource PrimaryColor}" />
+
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="16">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="Tipo de Movimiento" FontSize="12" FontWeight="SemiBold" />
+                        <ComboBox SelectedItem="{Binding TipoMovimiento}" HorizontalAlignment="Stretch" MinHeight="40">
+                            <ComboBoxItem Content="Ingreso" />
+                            <ComboBoxItem Content="Egreso" />
+                            <ComboBoxItem Content="Remesa" />
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="6">
+                        <TextBlock Text="Monto ($)" FontSize="12" FontWeight="SemiBold" />
+                        <NumericUpDown Value="{Binding MontoMovimiento}" Minimum="0.01" Increment="10"
+                                       FormatString="N2" MinHeight="40" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Text="Descripción / Referencia" FontSize="12" FontWeight="SemiBold" />
+                        <TextBox Text="{Binding DescripcionMovimiento}"
+                                 PlaceholderText="Ej: Remesa a bóveda..." MinHeight="40" />
+                    </StackPanel>
+                </Grid>
+
+                <Button Classes="primary-button" Command="{Binding RegistrarMovimientoCommand}"
+                        HorizontalAlignment="Left" MinHeight="42">
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <material:MaterialIcon Kind="CashCheck" Width="18" Height="18"
+                                               Foreground="{DynamicResource PrimaryActionForegroundColor}" />
+                        <TextBlock Text="Registrar Movimiento" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Border>
+
+        <!-- Movimientos del turno actual -->
+        <Border Classes="card" Padding="0" ClipToBounds="True"
+                IsVisible="{Binding TurnoAbierto.Movimientos.Count}">
+            <Grid RowDefinitions="Auto,*">
+                <Border Grid.Row="0" Background="{DynamicResource MutedSurfaceColor}" Padding="16,10"
+                        BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                    <TextBlock Text="Movimientos del Turno Actual" FontWeight="Bold" FontSize="13"
+                               Foreground="{DynamicResource PrimaryColor}" />
+                </Border>
+                <ListBox Grid.Row="1" ItemsSource="{Binding TurnoAbierto.Movimientos}" MaxHeight="220">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="caja:MovimientoCajaDto">
+                            <Grid ColumnDefinitions="1.2*,1.2*,1*,2*" Margin="4,6">
+                                <TextBlock Grid.Column="0" Text="{Binding Fecha, StringFormat={}{0:dd/MM HH:mm}}"
+                                           FontSize="12" VerticalAlignment="Center" />
+                                <Border Grid.Column="1" Classes="badge badge-active" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Tipo}" FontSize="11" FontWeight="Bold"
+                                               Foreground="{DynamicResource PrimaryColor}" />
+                                </Border>
+                                <TextBlock Grid.Column="2" Text="{Binding Monto, StringFormat='${0:N2}'}"
+                                           FontWeight="Bold" FontSize="13" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="3" Text="{Binding Descripcion, FallbackValue='—'}"
+                                           FontSize="12" Foreground="{DynamicResource TextSecondaryColor}"
+                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </Border>
+    </StackPanel>
+</UserControl>

@@ -13,6 +13,9 @@ using AhorrosViewModel = SICAFIN.Desktop.ViewModels.Captaciones.AhorrosViewModel
 using AportesViewModel = SICAFIN.Desktop.ViewModels.Captaciones.AportesViewModel;
 using CreditosViewModel = SICAFIN.Desktop.ViewModels.Creditos.CreditosViewModel;
 using ProductosViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Productos.ProductosViewModel;
+using CajaTurnoViewModel = SICAFIN.Desktop.ViewModels.Ventanilla.CajaTurnoViewModel;
+using ConfiguracionCajasViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Cajas.ConfiguracionCajasViewModel;
+using ConfiguracionCatalogosViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Catalogos.ConfiguracionCatalogosViewModel;
 using SICAFIN.Desktop.ViewModels.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -96,6 +99,20 @@ public partial class MainShellViewModel : ViewModelBase
         _routeFactories["ProductosCredito"] = () => ObtenerProductosViewModel(0);
         _routeFactories["ProductosAhorro"] = () => ObtenerProductosViewModel(1);
         _routeFactories["ProductosAporte"] = () => ObtenerProductosViewModel(2);
+
+        // Rutas del Módulo Financiero / Ventanilla — Turno de Caja
+        _routeFactories["TurnoCaja"] = () => ObtenerCajaTurnoViewModel(0);
+        _routeFactories["ArqueoCaja"] = () => ObtenerCajaTurnoViewModel(2);
+        _routeFactories["HistorialTurnos"] = () => ObtenerCajaTurnoViewModel(3);
+
+        // Rutas del Módulo de Configuración / Terminales de Caja
+        _routeFactories["TerminalesCaja"] = () => ObtenerConfigCajasViewModel();
+
+        // Rutas del Módulo de Configuración / Catálogos del Sistema
+        _routeFactories["CatalogosMediosPago"] = () => ObtenerConfigCatalogosViewModel(0);
+        _routeFactories["CatalogosCalendario"] = () => ObtenerConfigCatalogosViewModel(1);
+        _routeFactories["CatalogosRiesgo"] = () => ObtenerConfigCatalogosViewModel(2);
+        _routeFactories["CatalogosProcesos"] = () => ObtenerConfigCatalogosViewModel(3);
 
         navigationStore.CurrentViewModel = _routeFactories["Dashboard"]();
 
@@ -274,6 +291,29 @@ public partial class MainShellViewModel : ViewModelBase
     private ViewModelBase ObtenerProductosViewModel(int tabIndex)
     {
         var vm = App.Servicios.GetRequiredService<ProductosViewModel>();
+        vm.SetNavigationStore(navigationStore);
+        vm.ActivarTab(tabIndex);
+        return vm;
+    }
+
+    private ViewModelBase ObtenerCajaTurnoViewModel(int tabIndex)
+    {
+        var vm = App.Servicios.GetRequiredService<CajaTurnoViewModel>();
+        vm.SetNavigationStore(navigationStore);
+        vm.ActivarTab(tabIndex);
+        return vm;
+    }
+
+    private ViewModelBase ObtenerConfigCajasViewModel()
+    {
+        var vm = App.Servicios.GetRequiredService<ConfiguracionCajasViewModel>();
+        vm.SetNavigationStore(navigationStore);
+        return vm;
+    }
+
+    private ViewModelBase ObtenerConfigCatalogosViewModel(int tabIndex)
+    {
+        var vm = App.Servicios.GetRequiredService<ConfiguracionCatalogosViewModel>();
         vm.SetNavigationStore(navigationStore);
         vm.ActivarTab(tabIndex);
         return vm;

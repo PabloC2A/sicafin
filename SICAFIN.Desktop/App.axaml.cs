@@ -42,6 +42,9 @@ public partial class App : AvaloniaApplication
         servicios.AddTransient<ContabilidadViewModel>();
         servicios.AddTransient<ViewModels.Seguridad.SeguridadViewModel>();
         servicios.AddTransient<TurnoViewModel>();
+        servicios.AddTransient<ViewModels.Ventanilla.CajaTurnoViewModel>();
+        servicios.AddTransient<ViewModels.Configuracion.Cajas.ConfiguracionCajasViewModel>();
+        servicios.AddTransient<ViewModels.Configuracion.Catalogos.ConfiguracionCatalogosViewModel>();
         servicios.AddTransient<MainWindowViewModel>();
         servicios.AddSingleton<IServiceProvider>(sp => sp);
         servicios.AgregarInfraestructura(RutaBaseDatos.Predeterminada());

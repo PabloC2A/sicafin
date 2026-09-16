@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Creditos"
              xmlns:dto="using:SICAFIN.Application.Creditos.Consultas"
@@ -36,19 +36,29 @@
                     </StackPanel>
                 </Grid>
 
+                <!-- Estado Vacío cuando no hay mora -->
+                <Border Padding="32" IsVisible="{Binding !CarteraVencida.Count}">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+                        <material:MaterialIcon Kind="ShieldCheckOutline" Width="40" Height="40" Foreground="{DynamicResource SuccessColor}" HorizontalAlignment="Center" />
+                        <TextBlock Text="Cartera al día: no se registran créditos en mora" FontWeight="SemiBold" FontSize="14" HorizontalAlignment="Center" />
+                        <TextBlock Text="No existen operaciones de crédito vencidas al corte de fecha actual." FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+
                 <DataGrid ItemsSource="{Binding CarteraVencida}"
                           AutoGenerateColumns="False"
                           IsReadOnly="True"
                           GridLinesVisibility="Horizontal"
                           HeadersVisibility="Column"
                           MinHeight="180"
-                          MaxHeight="260">
+                          MaxHeight="260"
+                          IsVisible="{Binding CarteraVencida.Count}">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Nº Crédito" Binding="{Binding NumeroCredito}" Width="140" />
-                        <DataGridTextColumn Header="Saldo Capital" Binding="{Binding SaldoCapital, StringFormat='${0:N2}'}" Width="130" />
-                        <DataGridTextColumn Header="Días Mora" Binding="{Binding DiasMora}" Width="90" />
-                        <DataGridTextColumn Header="Rango" Binding="{Binding Rango}" Width="80" />
-                        <DataGridTextColumn Header="Total Exigible" Binding="{Binding TotalAdeudado, StringFormat='${0:N2}'}" Width="130" />
+                        <DataGridTextColumn Header="Nº Crédito" Binding="{Binding NumeroCredito}" Width="1.5*" MinWidth="140" />
+                        <DataGridTextColumn Header="Saldo Capital" Binding="{Binding SaldoCapital, StringFormat='${0:N2}'}" Width="1.3*" MinWidth="130" />
+                        <DataGridTextColumn Header="Días Mora" Binding="{Binding DiasMora}" Width="1.1*" MinWidth="110" />
+                        <DataGridTextColumn Header="Rango" Binding="{Binding Rango}" Width="1.1*" MinWidth="100" />
+                        <DataGridTextColumn Header="Total Exigible" Binding="{Binding TotalAdeudado, StringFormat='${0:N2}'}" Width="1.3*" MinWidth="130" />
                     </DataGrid.Columns>
                 </DataGrid>
             </StackPanel>

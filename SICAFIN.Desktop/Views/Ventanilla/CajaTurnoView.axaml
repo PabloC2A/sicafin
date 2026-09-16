@@ -1,0 +1,62 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Ventanilla"
+             xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:controls="using:SICAFIN.Desktop.Views.Ventanilla.Controls"
+             x:Class="SICAFIN.Desktop.Views.Ventanilla.CajaTurnoView"
+             x:DataType="vm:CajaTurnoViewModel">
+
+    <Grid RowDefinitions="Auto,Auto,*">
+        <!-- Encabezado de sección -->
+        <Border Grid.Row="0" Classes="card" Margin="0,0,0,8">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" Spacing="2">
+                    <TextBlock Text="Ventanilla de Caja" FontSize="20" FontWeight="Bold"
+                               Foreground="{DynamicResource PrimaryColor}" />
+                    <TextBlock Text="{Binding Aviso, FallbackValue='Cargando estado del turno...'}"
+                               FontSize="13" Foreground="{DynamicResource TextSecondaryColor}" />
+                </StackPanel>
+                <!-- Badge de estado de turno -->
+                <Border Grid.Column="1" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Border Classes="badge badge-active" IsVisible="{Binding HayTurnoAbierto}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <material:MaterialIcon Kind="CashRegister" Width="16" Height="16"
+                                                       Foreground="{DynamicResource PrimaryColor}" />
+                                <TextBlock Text="TURNO ABIERTO" FontSize="12" FontWeight="Bold"
+                                           Foreground="{DynamicResource PrimaryColor}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="badge" IsVisible="{Binding NoHayTurnoAbierto}"
+                                Background="{DynamicResource MutedSurfaceColor}">
+                            <TextBlock Text="SIN TURNO" FontSize="12" FontWeight="Bold"
+                                       Foreground="{DynamicResource TextSecondaryColor}" />
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- Alerta de error -->
+        <Border Grid.Row="1" Background="{DynamicResource ErrorColor}" CornerRadius="8" Padding="12,8"
+                Margin="0,0,0,8" IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Text="{Binding Error}" Foreground="White" FontWeight="SemiBold" />
+        </Border>
+
+        <!-- Tabs de operaciones -->
+        <TabControl Grid.Row="2" SelectedIndex="{Binding SelectedTabIndex}">
+            <TabItem Header="Apertura de Turno" IsEnabled="{Binding NoHayTurnoAbierto}">
+                <controls:CajaAperturaControl />
+            </TabItem>
+            <TabItem Header="Movimientos" IsEnabled="{Binding HayTurnoAbierto}">
+                <controls:CajaMovimientoControl />
+            </TabItem>
+            <TabItem Header="Arqueo y Cierre" IsEnabled="{Binding HayTurnoAbierto}">
+                <controls:CajaArqueoControl />
+            </TabItem>
+            <TabItem Header="Historial de Turnos">
+                <controls:CajaHistorialControl />
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>

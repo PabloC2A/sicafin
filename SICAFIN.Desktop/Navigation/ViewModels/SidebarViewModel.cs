@@ -90,6 +90,8 @@ public partial class SidebarViewModel : ViewModelBase
         ventanillaItem.Children.Add(new NavigationItem("Liquidación de Ctas. Inactivas", "LiquidacionCtasInactiva", iconKey: MaterialIconKind.BankTransfer));
         ventanillaItem.Children.Add(new NavigationItem("Ingreso de Cuenta Nueva", "AperturaAhorro", iconKey: MaterialIconKind.AccountPlusOutline));
         ventanillaItem.Children.Add(new NavigationItem("Cobro de Crédito", "CobroCredito", iconKey: MaterialIconKind.CashCheck));
+        ventanillaItem.Children.Add(new NavigationItem("Turno de Caja", "TurnoCaja", iconKey: MaterialIconKind.CashRegister));
+        ventanillaItem.Children.Add(new NavigationItem("Arqueo y Cierre", "ArqueoCaja", iconKey: MaterialIconKind.Calculator));
 
         return [clientesItem, ahorrosItem, aportesItem, prestamosItem, dpfItem, ventanillaItem];
     }
@@ -118,10 +120,21 @@ public partial class SidebarViewModel : ViewModelBase
         seguridadItem.Children.Add(new NavigationItem("Roles y Permisos", "RolesPermisos", iconKey: MaterialIconKind.Security));
         seguridadItem.Children.Add(new NavigationItem("Cambiar mi Clave", "CambiarClave", iconKey: MaterialIconKind.KeyOutline));
 
+        var cajasItem = new NavigationItem("Puntos de Caja", "MenuPuntosCaja", iconKey: MaterialIconKind.CashRegister);
+        cajasItem.Children.Add(new NavigationItem("Terminales de Caja", "TerminalesCaja", iconKey: MaterialIconKind.DesktopClassic));
+
+        var catalogosItem = new NavigationItem("Catálogos del Sistema", "MenuCatalogos", iconKey: MaterialIconKind.BookCogOutline);
+        catalogosItem.Children.Add(new NavigationItem("Medios de Pago y Cargos", "CatalogosMediosPago", iconKey: MaterialIconKind.CreditCardMultipleOutline));
+        catalogosItem.Children.Add(new NavigationItem("Calendario y Feriados", "CatalogosCalendario", iconKey: MaterialIconKind.CalendarMonthOutline));
+        catalogosItem.Children.Add(new NavigationItem("Riesgo y Mora", "CatalogosRiesgo", iconKey: MaterialIconKind.ShieldAlertOutline));
+        catalogosItem.Children.Add(new NavigationItem("Procesos Programados", "CatalogosProcesos", iconKey: MaterialIconKind.CogOutline));
+
         return
         [
             seguridadItem,
             productosItem,
+            cajasItem,
+            catalogosItem,
             new NavigationItem("Parametros del Sistema", "ParametrosSistema", iconKey: MaterialIconKind.CogOutline),
             new NavigationItem("Identidad institucional", "DatosInstitucionales", iconKey: MaterialIconKind.Domain),
             new NavigationItem("Fecha de trabajo", "CambiarFechaTrabajo", iconKey: MaterialIconKind.CalendarEdit),

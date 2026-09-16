@@ -1,0 +1,80 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Catalogos"
+             xmlns:dto="using:SICAFIN.Application.Catalogos.Dtos"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Views.Configuracion.Controls.CatalogosCalendarioControl"
+             x:DataType="vm:ConfiguracionCatalogosViewModel">
+    <StackPanel Spacing="16" Margin="0,8,0,0">
+        <Border Background="{DynamicResource SuccessColor}" CornerRadius="8" Padding="12,8"
+                IsVisible="{Binding Aviso, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Text="{Binding Aviso}" Foreground="White" FontWeight="SemiBold" />
+        </Border>
+
+        <!-- Formulario nuevo feriado -->
+        <Border Classes="card" IsVisible="{Binding MostrarFormFeriado}">
+            <StackPanel Spacing="14">
+                <TextBlock Text="Registrar Feriado" FontWeight="Bold" FontSize="14"
+                           Foreground="{DynamicResource PrimaryColor}" />
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="16">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="Nombre" FontSize="12" FontWeight="SemiBold" />
+                        <TextBox Text="{Binding NombreFeriado}" PlaceholderText="Ej: Navidad" MinHeight="38" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="6">
+                        <TextBlock Text="Fecha Desde" FontSize="12" FontWeight="SemiBold" />
+                        <DatePicker SelectedDate="{Binding FechaFeriadoDesde}" MinHeight="38" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Text="Fecha Hasta" FontSize="12" FontWeight="SemiBold" />
+                        <DatePicker SelectedDate="{Binding FechaFeriadoHasta}" MinHeight="38" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                    <Button Classes="secondary-button" Content="Cancelar" Command="{Binding CerrarFormFeriadoCommand}" />
+                    <Button Classes="primary-button" Content="Guardar" Command="{Binding CrearFeriadoCommand}" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Tabla feriados -->
+        <Border Classes="card" Padding="0" ClipToBounds="True">
+            <Grid RowDefinitions="Auto,Auto,*">
+                <Border Grid.Row="0" Background="{DynamicResource MutedSurfaceColor}" Padding="16,10"
+                        BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0" Text="Feriados y Días No Laborables" FontWeight="Bold"
+                                   Foreground="{DynamicResource PrimaryColor}" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                            <Button Classes="secondary-button" Command="{Binding CargarFeriadosCommand}" Padding="8,4">
+                                <material:MaterialIcon Kind="Refresh" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
+                            </Button>
+                            <Button Classes="primary-button" Command="{Binding AbrirFormFeriadoCommand}" Padding="10,4">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <material:MaterialIcon Kind="Plus" Width="14" Height="14"
+                                                           Foreground="{DynamicResource PrimaryActionForegroundColor}" />
+                                    <TextBlock Text="Agregar" FontSize="12" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <Border Grid.Row="1" Padding="28" IsVisible="{Binding !Feriados.Count}">
+                    <TextBlock Text="No hay feriados registrados." HorizontalAlignment="Center"
+                               Foreground="{DynamicResource TextSecondaryColor}" />
+                </Border>
+                <DataGrid Grid.Row="2" ItemsSource="{Binding Feriados}" SelectedItem="{Binding FeriadoSeleccionado}"
+                          AutoGenerateColumns="False" IsReadOnly="True" GridLinesVisibility="Horizontal"
+                          MinHeight="120" IsVisible="{Binding Feriados.Count}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Nombre" Binding="{Binding Nombre}" Width="2*" MinWidth="160" />
+                        <DataGridTextColumn Header="Desde" Binding="{Binding Desde}" Width="1.2*" MinWidth="110" />
+                        <DataGridTextColumn Header="Hasta" Binding="{Binding Hasta}" Width="1.2*" MinWidth="110" />
+                        <DataGridTextColumn Header="Traslada a" Binding="{Binding TrasladaVencimientoA}" Width="1.2*" MinWidth="110" />
+                        <DataGridCheckBoxColumn Header="Activo" Binding="{Binding Activo}" Width="0.8*" MinWidth="70" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
+        </Border>
+    </StackPanel>
+</UserControl>
