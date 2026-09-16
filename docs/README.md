@@ -14,7 +14,8 @@ docs/
 │   ├── README.md                        # Visión global, límites del sistema y diagrama de capas
 │   ├── 01-principios-y-patrones.md      # Principios universales (KISS, DRY, SOLID) y patrones oficiales
 │   ├── 02-responsabilidades-por-capa.md # Responsabilidades detalladas (Domain, App, Infra, Desktop, Tests)
-│   └── 03-servicios-transversales.md    # Seguridad, Auditoría de comandos, Inmutabilidad e Interceptores
+│   ├── 03-servicios-transversales.md    # Seguridad, Auditoría de comandos, Inmutabilidad e Interceptores
+│   └── 04-contrato-startup-y-ciclo-vida.md # Contrato arquitectónico de startup, estados y ciclo de vida
 │
 ├── 📁 02-plataforma-y-lenguaje/         # Especificación del Lenguaje C# 14 y .NET 10
 │   ├── README.md                        # Configuración de plataforma, global.json y compilador estricto

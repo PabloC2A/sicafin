@@ -77,3 +77,4 @@ SICAFIN.Tests          ──▶  Todas las capas bajo prueba unitaria y de arqu
 - [01. Principios Universales y Patrones Oficiales de Diseño](file:///c:/Users/Pablo/Desktop/dev_sicafin/SICAFIN/docs/01-arquitectura/01-principios-y-patrones.md)
 - [02. Responsabilidades Detalladas por Capa](file:///c:/Users/Pablo/Desktop/dev_sicafin/SICAFIN/docs/01-arquitectura/02-responsabilidades-por-capa.md)
 - [03. Servicios Transversales, Seguridad e Inmutabilidad](file:///c:/Users/Pablo/Desktop/dev_sicafin/SICAFIN/docs/01-arquitectura/03-servicios-transversales.md)
+- [04. Contrato Arquitectónico de Startup y Ciclo de Vida](file:///c:/Users/Pablo/Desktop/dev_sicafin/SICAFIN/docs/01-arquitectura/04-contrato-startup-y-ciclo-vida.md)
