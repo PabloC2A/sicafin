@@ -37,7 +37,7 @@ internal sealed class EjecutarInteresMensualHandler(
         if (procesos is not null && ejecuciones is not null)
             bitacora = await Catalogos.BitacoraProceso.IniciarAsync(
                 procesos, ejecuciones, "INTERES-AHORRO-MENSUAL", c.UsuarioId.Trim(),
-                $"{{\"dias\":{c.Dias}}}", ct);
+                $"{{\"dias\":{c.Dias}}}", ct, uow);
 
         try
         {

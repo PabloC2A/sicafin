@@ -88,7 +88,8 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase, IBusyState
 
     public bool PuedeLiquidarDpf => Cuenta != null
         && Cuenta.Estado == "Activa"
-        && Cuenta.FechaVencimiento.HasValue;
+        && Cuenta.FechaVencimiento.HasValue
+        && Cuenta.FechaVencimiento.Value <= DateOnly.FromDateTime(DateTime.Today);
 
     public AhorroFichaViewModel(IMediator mediador, SesionActual sesion)
     {
@@ -225,6 +226,12 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase, IBusyState
             return;
 
         var vencimiento = Cuenta.FechaVencimiento.Value.ToString("dd/MM/yyyy");
+        if (Cuenta.FechaVencimiento.Value > DateOnly.FromDateTime(DateTime.Today))
+        {
+            _navigationStore?.ShowError($"El DPF aún no vence. Vence el {vencimiento}.");
+            return;
+        }
+
         _navigationStore?.ShowConfirmation(
             "Liquidar DPF",
             $"Capitaliza el interés pendiente, entrega el total y cierra la cuenta. Vence el {vencimiento}.",

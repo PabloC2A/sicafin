@@ -34,7 +34,7 @@ internal sealed class CalificarMoraDiariaHandler(
         Catalogos.BitacoraProceso.Apertura? bitacora = null;
         if (procesos is not null && ejecuciones is not null)
             bitacora = await Catalogos.BitacoraProceso.IniciarAsync(
-                procesos, ejecuciones, "MORA-DIARIA", comando.UsuarioId.Trim(), null, ct);
+                procesos, ejecuciones, "MORA-DIARIA", comando.UsuarioId.Trim(), null, ct, unitOfWork);
 
         try
         {
@@ -53,8 +53,16 @@ internal sealed class CalificarMoraDiariaHandler(
             Catalogos.BitacoraProceso.CerrarFallo(bitacora, comando.UsuarioId.Trim(), ex.Message);
             procesos!.Actualizar(bitacora.Proceso);
             ejecuciones!.Actualizar(bitacora.Ejecucion);
-            await unitOfWork.GuardarCambiosAsync(ct);
-            return DomainError.BusinessRule($"MORA-DIARIA falló y quedó en bitácora: {ex.Message}");
+            try
+            {
+                await unitOfWork.GuardarCambiosAsync(ct);
+            }
+            catch
+            {
+                // Bitácora best-effort: se conserva el error original.
+            }
+
+            return DomainError.BusinessRule($"MORA-DIARIA falló: {ex.Message}");
         }
     }
 

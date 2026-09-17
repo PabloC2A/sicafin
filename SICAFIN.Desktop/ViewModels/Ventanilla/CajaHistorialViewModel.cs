@@ -124,7 +124,7 @@ public sealed partial class CajaHistorialViewModel : ViewModelBase, IBusyState
         try
         {
             Ocupado = true;
-            var r = await _mediador.Send(new ListarTurnos(CajaFiltroId, false), ct);
+            var r = await _mediador.Send(new ListarTurnos(CajaFiltroId, null), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));

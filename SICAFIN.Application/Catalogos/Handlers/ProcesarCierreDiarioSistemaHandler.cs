@@ -24,7 +24,7 @@ internal sealed class ProcesarCierreDiarioSistemaHandler(
         BitacoraProceso.Apertura? bitacora = null;
         if (procesos is not null && ejecuciones is not null)
             bitacora = await BitacoraProceso.IniciarAsync(
-                procesos, ejecuciones, "CIERRE-DIARIO", usuarioId, null, ct);
+                procesos, ejecuciones, "CIERRE-DIARIO", usuarioId, null, ct, unitOfWork);
 
         try
         {
@@ -86,8 +86,19 @@ internal sealed class ProcesarCierreDiarioSistemaHandler(
             procesos!.Actualizar(bitacora.Proceso);
             ejecuciones!.Actualizar(bitacora.Ejecucion);
             if (unitOfWork is not null)
-                await unitOfWork.GuardarCambiosAsync(ct);
+            {
+                try
+                {
+                    await unitOfWork.GuardarCambiosAsync(ct);
+                }
+                catch
+                {
+                    // Bitácora best-effort: si el guardado falla (ej. la ejecución
+                    // aún no se insertó), se conserva el error original.
+                }
+            }
         }
-        return DomainError.BusinessRule($"CIERRE-DIARIO falló y quedó en bitácora: {error}");
+
+        return DomainError.BusinessRule($"CIERRE-DIARIO falló: {error}");
     }
 }

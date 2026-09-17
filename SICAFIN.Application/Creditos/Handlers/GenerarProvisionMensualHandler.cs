@@ -38,7 +38,7 @@ internal sealed class GenerarProvisionMensualHandler(
         if (procesos is not null && ejecuciones is not null)
             bitacora = await Catalogos.BitacoraProceso.IniciarAsync(
                 procesos, ejecuciones, "PROVISION-MENSUAL", comando.UsuarioId.Trim(),
-                $"{{\"anio\":{comando.Anio},\"mes\":{comando.Mes}}}", ct);
+                $"{{\"anio\":{comando.Anio},\"mes\":{comando.Mes}}}", ct, unitOfWork);
 
         try
         {

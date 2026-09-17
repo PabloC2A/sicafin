@@ -74,6 +74,10 @@ public partial class MainShellViewModel : ViewModelBase
         _routeFactories["RetiroAhorro"] = () => CrearAhorroOperacionViewModel(false);
         _routeFactories["MantenimientoAhorro"] = CrearAhorroMantenimientoViewModel;
         _routeFactories["LiquidacionAhorro"] = CrearAhorroMantenimientoViewModel;
+        // DPF (sidebar): reutilizan pantallas de ahorros existentes
+        _routeFactories["DepositoPlazoFijo"] = CrearAhorroAperturaViewModel;
+        _routeFactories["PagosPlazoFijo"] = CrearAhorroFichaViewModel;
+        _routeFactories["InteresAnticipado"] = CrearAhorroMantenimientoViewModel;
 
         // Rutas de Aportes (migrado a componentes)
         _routeFactories["Aportes"] = CrearAporteFichaViewModel;
