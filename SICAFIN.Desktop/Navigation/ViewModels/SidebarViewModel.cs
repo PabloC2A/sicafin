@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Linq;
+using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Material.Icons;
@@ -10,8 +12,9 @@ using SICAFIN.Desktop.Navigation.Models;
 namespace SICAFIN.Desktop.Navigation.ViewModels;
 
 /// <summary>
-/// Menú lateral único estilo Mifos: todas las secciones en un solo sidenav,
-/// sin selector de módulos. Paleta SICAFIN intacta (vista sin cambios).
+/// Menú lateral único estilo Mifos: todas las secciones en un solo sidenav.
+/// El grupo visible sigue al módulo activo de la topbar (SetModuloActivo).
+/// Paleta SICAFIN intacta (vista sin cambios).
 /// </summary>
 public partial class SidebarViewModel : ViewModelBase
 {
@@ -189,6 +192,53 @@ public partial class SidebarViewModel : ViewModelBase
     public void SelectItem(string routeKey)
     {
         DeselectAllAndSelect(FlatItems.OfType<NavigationItem>(), routeKey);
+    }
+
+    /// <summary>
+    /// Acordeón contextual: expande los grupos de la sección del módulo activo
+    /// (topbar) y contrae el resto. Con módulo nulo no toca nada.
+    /// </summary>
+    public void SetModuloActivo(string? modulo)
+    {
+        if (string.IsNullOrWhiteSpace(modulo))
+            return;
+
+        string? seccionActual = null;
+        foreach (var entry in FlatItems)
+        {
+            if (entry is NavigationSection seccion)
+            {
+                seccionActual = seccion.Title;
+                continue;
+            }
+
+            if (entry is NavigationItem item && item.HasChildren)
+                item.IsExpanded = EsSeccionDelModulo(seccionActual, modulo);
+        }
+    }
+
+    private static bool EsSeccionDelModulo(string? seccion, string modulo)
+    {
+        if (string.IsNullOrWhiteSpace(seccion))
+            return false;
+
+        if (modulo.Equals("Admin", StringComparison.OrdinalIgnoreCase))
+            return seccion.Equals("Configuración", StringComparison.OrdinalIgnoreCase);
+
+        return Normalizar(seccion).Equals(Normalizar(modulo), StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string Normalizar(string texto)
+    {
+        var descompuesto = texto.Normalize(NormalizationForm.FormD);
+        var sb = new StringBuilder(descompuesto.Length);
+        foreach (var c in descompuesto)
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+                sb.Append(c);
+        }
+
+        return sb.ToString();
     }
 
     private NavigationItem? FindItem(IEnumerable<NavigationItem> items, string routeKey)

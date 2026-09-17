@@ -222,6 +222,11 @@ public partial class MainShellViewModel : ViewModelBase
     public bool EsModuloContabilidad => ModuloActual == "Contabilidad";
     public bool EsModuloAdmin => ModuloActual == "Admin";
 
+    partial void OnModuloActualChanged(string? value)
+    {
+        SidebarViewModel.SetModuloActivo(value);
+    }
+
     private static readonly Dictionary<string, string> ModulosPorRuta = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Socios"] = "Socios",
