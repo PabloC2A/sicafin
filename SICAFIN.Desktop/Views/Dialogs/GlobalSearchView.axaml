@@ -1,0 +1,77 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Dialogs"
+             xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Views.Dialogs.GlobalSearchView"
+             x:DataType="vm:GlobalSearchViewModel"
+             Width="560" MaxHeight="480">
+
+    <StackPanel Spacing="12">
+        <TextBlock Text="Búsqueda global"
+                   FontSize="17"
+                   FontWeight="Bold"
+                   Foreground="{DynamicResource PrimaryColor}" />
+
+        <forms:SearchBox SearchText="{Binding Busqueda, Mode=TwoWay}"
+                         Watermark="Socios, pantallas y acciones..."
+                         SearchCommand="{Binding BuscarCommand}" />
+
+        <ScrollViewer MaxHeight="320">
+            <ItemsControl ItemsSource="{Binding Resultados}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ResultadoBusqueda">
+                        <Button Command="{Binding $parent[UserControl].((vm:GlobalSearchViewModel)DataContext).ElegirCommand}"
+                                CommandParameter="{Binding}"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Padding="0"
+                                Margin="0,0,0,4"
+                                Cursor="Hand"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Stretch">
+                            <Border Background="{DynamicResource MutedSurfaceColor}"
+                                    BorderBrush="{DynamicResource BorderColor}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="12,10">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                    <material:MaterialIcon Grid.Column="0"
+                                                           Kind="{Binding Icono}"
+                                                           Width="22" Height="22"
+                                                           Foreground="{DynamicResource PrimaryColor}"
+                                                           VerticalAlignment="Center" />
+                                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Titulo}"
+                                                   FontSize="14"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource PrimaryColor}" />
+                                        <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryColor}">
+                                            <Run Text="{Binding Grupo}" /><Run Text=" · " /><Run Text="{Binding Detalle}" />
+                                        </TextBlock>
+                                    </StackPanel>
+                                    <material:MaterialIcon Grid.Column="2"
+                                                           Kind="ArrowRight"
+                                                           Width="18" Height="18"
+                                                           Foreground="{DynamicResource TextSecondaryColor}"
+                                                           VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <TextBlock Text="Sin resultados. Pruebe con otro texto."
+                   FontSize="13"
+                   Foreground="{DynamicResource TextSecondaryColor}"
+                   IsVisible="{Binding SinResultados}" />
+
+        <Button Classes="secondary-button"
+                Command="{Binding CerrarCommand}"
+                HorizontalAlignment="Right">
+            <TextBlock Text="Cerrar" FontWeight="SemiBold" />
+        </Button>
+    </StackPanel>
+</UserControl>

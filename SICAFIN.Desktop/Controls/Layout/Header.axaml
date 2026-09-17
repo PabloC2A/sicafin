@@ -350,8 +350,13 @@
                     <TextBlock Text="En línea" FontSize="13" Foreground="{DynamicResource OnPrimaryColor}" FontWeight="SemiBold" VerticalAlignment="Center" />
                 </StackPanel>
 
-                <notifications:NotificationsTray Notifications="{Binding Notificaciones}"
-                                                 UnreadCount="{Binding UnreadCount}"
+                <Button Classes="toolbar-icon"
+                        Command="{Binding AbrirBusquedaCommand}"
+                        ToolTip.Tip="Búsqueda global">
+                    <material:MaterialIcon Kind="Magnify" Width="22" Height="22" />
+                </Button>
+
+                <notifications:NotificationsTray Notifications="{Binding Notificaciones}"                                                 UnreadCount="{Binding UnreadCount}"
                                                  MarkAllReadCommand="{Binding MarkAllReadCommand}"
                                                  VerticalAlignment="Center">
                     <notifications:NotificationsTray.IconForeground>

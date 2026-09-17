@@ -381,6 +381,13 @@ public partial class MainShellViewModel : ViewModelBase
         NavegarA(routeKey);
     }
 
+    [RelayCommand]
+    private void AbrirBusqueda()
+    {
+        var mediador = App.Servicios.GetRequiredService<MediatR.IMediator>();
+        navigationStore.ShowModal(new ViewModels.Dialogs.GlobalSearchViewModel(mediador, navigationStore));
+    }
+
     private ViewModelBase CrearLanding<TLanding>()
         where TLanding : ViewModels.Navigation.ModuleLandingViewModel
     {
