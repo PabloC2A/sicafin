@@ -184,6 +184,13 @@
                                                                 ToolTip.Tip="Desactivar">
                                                             <material:MaterialIcon Kind="ArchiveOffOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
                                                         </Button>
+                                                        <Button Classes="table-action"
+                                                                Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).ReactivarFeriadoCommand}"
+                                                                CommandParameter="{Binding Id}"
+                                                                IsVisible="{Binding !Activo}"
+                                                                ToolTip.Tip="Reactivar">
+                                                            <material:MaterialIcon Kind="ArchiveRefreshOutline" Width="18" Height="18" Foreground="{DynamicResource SuccessColor}" />
+                                                        </Button>
                                                     </StackPanel>
                                                 </Grid>
                                             </Border>
@@ -272,6 +279,14 @@
                         </StackPanel>
                     </TabItem.Header>
                     <StackPanel Spacing="12" Margin="0,8,0,0">
+                        <Button Classes="secondary-button"
+                                HorizontalAlignment="Left"
+                                Command="{Binding EjecutarCierreCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <material:MaterialIcon Kind="MoonWaningCrescent" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
+                                <TextBlock Text="Ejecutar cierre de hoy" VerticalAlignment="Center" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Button>
                         <controls:StandardTable>
                             <controls:StandardTable.Header>
                                 <Grid ColumnDefinitions="*,220,150,110" Margin="16,0">

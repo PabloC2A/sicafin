@@ -22,4 +22,6 @@ public sealed record CuentaAhorroDto(
     string Estado,
     DateOnly FechaApertura,
     DateOnly FechaUltimoInteres,
+    int? PlazoDias,
+    DateOnly? FechaVencimiento,
     IReadOnlyList<MovimientoAhorroDto> Movimientos);

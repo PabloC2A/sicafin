@@ -86,6 +86,10 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase, IBusyState
 
     public bool PuedeOperar => Cuenta != null && Cuenta.Estado == "Activa";
 
+    public bool PuedeLiquidarDpf => Cuenta != null
+        && Cuenta.Estado == "Activa"
+        && Cuenta.FechaVencimiento.HasValue;
+
     public AhorroFichaViewModel(IMediator mediador, SesionActual sesion)
     {
         _mediador = mediador;
@@ -107,6 +111,7 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase, IBusyState
         OnPropertyChanged(nameof(EncabezadoInfo));
         OnPropertyChanged(nameof(BadgeKind));
         OnPropertyChanged(nameof(PuedeOperar));
+        OnPropertyChanged(nameof(PuedeLiquidarDpf));
     }
 
     partial void OnClienteTitularChanged(ClienteDto? value)
@@ -211,6 +216,71 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase, IBusyState
         }
 
         _navigationStore?.SolicitarNavegacion("MantenimientoAhorro", Cuenta.NumeroCuenta);
+    }
+
+    [RelayCommand]
+    private void LiquidarDpf()
+    {
+        if (Cuenta is null || !Cuenta.FechaVencimiento.HasValue)
+            return;
+
+        var vencimiento = Cuenta.FechaVencimiento.Value.ToString("dd/MM/yyyy");
+        _navigationStore?.ShowConfirmation(
+            "Liquidar DPF",
+            $"Capitaliza el interés pendiente, entrega el total y cierra la cuenta. Vence el {vencimiento}.",
+            "Liquidar",
+            new AsyncRelayCommand(async ct => await EjecutarLiquidarDpfAsync(ct)));
+    }
+
+    private async Task EjecutarLiquidarDpfAsync(CancellationToken ct)
+    {
+        if (Cuenta is null)
+            return;
+
+        try
+        {
+            Ocupado = true;
+            BusyMessage = "Liquidando DPF...";
+            var usuarioId = _sesion?.UsuarioId ?? "admin";
+
+            var turnos = await _mediador.Send(
+                new SICAFIN.Application.Caja.Consultas.ListarTurnos(SoloAbiertos: true), ct);
+            var turnoId = turnos.EsExitoso
+                ? turnos.Valor.FirstOrDefault(x => x.Estado == "Abierto")?.Id
+                : null;
+
+            var medios = await _mediador.Send(
+                new SICAFIN.Application.Catalogos.Consultas.ListarMediosPago(SoloActivos: true), ct);
+            var medioId = medios.EsExitoso
+                ? medios.Valor.FirstOrDefault(m => m.EsEfectivo)?.Id ?? medios.Valor.FirstOrDefault()?.Id ?? Guid.Empty
+                : Guid.Empty;
+            if (medioId == Guid.Empty)
+            {
+                _navigationStore?.ShowError("No hay medios de pago activos.");
+                return;
+            }
+
+            var r = await _mediador.Send(new SICAFIN.Application.Ahorros.Comandos.LiquidarDpf(
+                Cuenta.Id, medioId, turnoId, usuarioId), ct);
+            if (!r.EsExitoso)
+            {
+                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                return;
+            }
+
+            _navigationStore?.CloseModal();
+            _navigationStore?.ShowSuccess($"DPF liquidado por $ {r.Valor:N2}.", "Liquidación exitosa");
+            await BuscarAsync(ct);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            _navigationStore?.ShowError(ex.Message);
+        }
+        finally
+        {
+            Ocupado = false;
+        }
     }
 
     private async Task CargarCuentasDeSocioAsync(Guid clienteId, CancellationToken ct)

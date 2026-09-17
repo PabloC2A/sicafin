@@ -17,6 +17,12 @@ public sealed class CuentaAhorro : AgregadoRaiz
     public EstadoCuentaAhorro Estado { get; private set; }
     public DateOnly FechaApertura { get; private set; }
     public DateOnly FechaUltimoInteres { get; private set; }
+    /// <summary>
+    /// Solo DPF: plazo pactado en días y vencimiento calculado.
+    /// Las libretas a la vista lo dejan en null.
+    /// </summary>
+    public int? PlazoDias { get; private set; }
+    public DateOnly? FechaVencimiento { get; private set; }
     private readonly List<MovimientoAhorro> _movimientos = [];
 
     public IReadOnlyList<MovimientoAhorro> Movimientos => _movimientos.AsReadOnly();
@@ -29,7 +35,8 @@ public sealed class CuentaAhorro : AgregadoRaiz
         Guid productoAhorroId,
         Guid sucursalId,
         decimal tasaPactada,
-        DateOnly fechaApertura)
+        DateOnly fechaApertura,
+        int? plazoDias = null)
     {
         if (string.IsNullOrWhiteSpace(numeroCuenta) || !GeneradorNumeroCuenta.EsValido(numeroCuenta.Trim(), "AHO"))
             throw new DomainException("El número de cuenta no tiene un formato válido (AHO-01-000001).");
@@ -41,6 +48,8 @@ public sealed class CuentaAhorro : AgregadoRaiz
             throw new DomainException("La sucursal es obligatoria.");
         if (tasaPactada < 0 || tasaPactada > 100)
             throw new DomainException("La tasa pactada debe estar entre 0 y 100%.");
+        if (plazoDias.HasValue && plazoDias.Value <= 0)
+            throw new DomainException("El plazo del depósito debe ser mayor a cero días.");
 
         var cuenta = new CuentaAhorro
         {
@@ -52,12 +61,18 @@ public sealed class CuentaAhorro : AgregadoRaiz
             Saldo = 0,
             Estado = EstadoCuentaAhorro.Activa,
             FechaApertura = fechaApertura,
-            FechaUltimoInteres = fechaApertura
+            FechaUltimoInteres = fechaApertura,
+            PlazoDias = plazoDias,
+            FechaVencimiento = plazoDias.HasValue ? fechaApertura.AddDays(plazoDias.Value) : null
         };
 
         cuenta.AgregarEvento(new Eventos.CuentaAhorroAbierta(cuenta.Id, cuenta.NumeroCuenta, cuenta.ClienteId));
         return cuenta;
     }
+
+    public bool EsPlazoFijo => FechaVencimiento.HasValue;
+
+    public bool EstaVencida(DateOnly hoy) => EsPlazoFijo && hoy >= FechaVencimiento!.Value;
 
     public bool EstaActiva => Estado == EstadoCuentaAhorro.Activa;
 
@@ -76,9 +91,15 @@ public sealed class CuentaAhorro : AgregadoRaiz
         ModificadoEn = DateTime.UtcNow;
     }
 
-    public void Retirar(decimal monto, string usuarioId, Guid? turnoId = null, Guid? medioPagoId = null, string? referencia = null, string? banco = null, DateOnly? fechaValor = null)
+    public void Retirar(decimal monto, string usuarioId, Guid? turnoId = null, Guid? medioPagoId = null, string? referencia = null, string? banco = null, DateOnly? fechaValor = null, DateOnly? fechaHoy = null)
     {
         ExigirActiva();
+        if (EsPlazoFijo)
+        {
+            var hoy = fechaHoy ?? DateOnly.FromDateTime(DateTime.UtcNow.Date);
+            if (hoy < FechaVencimiento!.Value)
+                throw new DomainException($"El depósito a plazo vence el {FechaVencimiento:dd/MM/yyyy}; no admite retiros anticipados.");
+        }
         if (monto > Saldo)
             throw new DomainException($"Saldo insuficiente ({Saldo:N2}).");
 

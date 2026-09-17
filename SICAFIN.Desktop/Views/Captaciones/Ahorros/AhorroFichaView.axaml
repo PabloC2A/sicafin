@@ -75,6 +75,15 @@
                             </StackPanel>
                         </Button>
                         <Button Classes="secondary-button"
+                                Command="{Binding LiquidarDpfCommand}"
+                                IsVisible="{Binding PuedeLiquidarDpf}"
+                                ToolTip.Tip="Capitaliza interés, entrega el total y cierra">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <material:MaterialIcon Kind="CalendarCheckOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
+                                <TextBlock Text="Liquidar DPF" VerticalAlignment="Center" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="secondary-button"
                                 Command="{Binding IrMantenimientoCommand}"
                                 ToolTip.Tip="Capitalización, cargos y cierre">
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">

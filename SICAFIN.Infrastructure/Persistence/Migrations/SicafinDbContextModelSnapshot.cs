@@ -43,6 +43,9 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly>("FechaUltimoInteres")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateOnly?>("FechaVencimiento")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime?>("ModificadoEn")
                         .HasColumnType("TEXT");
 
@@ -53,6 +56,9 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(16)
                         .HasColumnType("TEXT");
+
+                    b.Property<int?>("PlazoDias")
+                        .HasColumnType("INTEGER");
 
                     b.Property<Guid>("ProductoAhorroId")
                         .HasColumnType("TEXT");
@@ -2505,7 +2511,7 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                     b.ToTable("Usuarios");
                 });
 
-            modelBuilder.Entity("SICAFIN.Infrastructure.Accounting.SecuenciaAsiento", b =>
+            modelBuilder.Entity("SICAFIN.Infrastructure.Persistence.Contabilidad.SecuenciaAsiento", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()

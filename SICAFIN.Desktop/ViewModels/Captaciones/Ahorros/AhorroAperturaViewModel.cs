@@ -51,9 +51,23 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase, IBusyState
     private decimal? _depositoInicial;
 
     [ObservableProperty]
+    private int? _plazoDias;
+
+    [ObservableProperty]
     private TurnoCajaDto? _turnoActivo;
 
     public ObservableCollection<ProductoAhorroDto> Productos { get; } = [];
+
+    public ProductoAhorroDto? ProductoSeleccionado =>
+        Productos.FirstOrDefault(p => p.Id == ProductoId);
+
+    public bool EsPlazoFijo => ProductoSeleccionado?.Tipo == "PlazoFijo";
+
+    public int PlazoSugerido => (ProductoSeleccionado?.PlazoMeses ?? 0) * 30;
+
+    public string VencimientoTexto => !EsPlazoFijo || PlazoDias is null or <= 0
+        ? string.Empty
+        : $"Vence el {DateTime.Today.AddDays(PlazoDias.Value):dd/MM/yyyy} ({PlazoDias} días)";
 
     public string TurnoTexto => TurnoActivo is null
         ? "Sin turno abierto (el depósito inicial quedará pendiente de medio efectivo)"
@@ -79,6 +93,18 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase, IBusyState
     }
 
     partial void OnTurnoActivoChanged(TurnoCajaDto? value) => OnPropertyChanged(nameof(TurnoTexto));
+
+    partial void OnProductoIdChanged(Guid value)
+    {
+        OnPropertyChanged(nameof(ProductoSeleccionado));
+        OnPropertyChanged(nameof(EsPlazoFijo));
+        OnPropertyChanged(nameof(PlazoSugerido));
+        OnPropertyChanged(nameof(VencimientoTexto));
+        if (EsPlazoFijo && PlazoDias is null && PlazoSugerido > 0)
+            PlazoDias = PlazoSugerido;
+    }
+
+    partial void OnPlazoDiasChanged(int? value) => OnPropertyChanged(nameof(VencimientoTexto));
 
     [RelayCommand]
     private void AbrirSelectorSocio()
@@ -129,6 +155,12 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase, IBusyState
         {
             Ocupado = true;
             var usuarioId = _sesion?.UsuarioId ?? "admin";
+            if (EsPlazoFijo)
+            {
+                await RegistrarDpfAsync(usuarioId, ct);
+                return;
+            }
+
             var r = await _mediador.Send(new AbrirCuentaAhorro(Cliente.Id, ProductoId, usuarioId), ct);
             if (!r.EsExitoso)
             {
@@ -181,6 +213,56 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase, IBusyState
     private void Cancelar()
     {
         _navigationStore?.SolicitarNavegacion("Ahorros");
+    }
+
+    private async Task RegistrarDpfAsync(string usuarioId, CancellationToken ct)
+    {
+        if (DepositoInicial is null or <= 0)
+        {
+            _navigationStore?.ShowError("El DPF exige un monto mayor a cero.");
+            return;
+        }
+
+        if (PlazoDias is null or <= 0)
+        {
+            _navigationStore?.ShowError("El DPF exige el plazo en días.");
+            return;
+        }
+
+        await CargarTurnoAsync(ct);
+        var medios = await _mediador.Send(new ListarMediosPago(SoloActivos: true), ct);
+        var medioEfectivo = medios.EsExitoso
+            ? medios.Valor.FirstOrDefault(m => m.EsEfectivo)?.Id ?? medios.Valor.FirstOrDefault()?.Id ?? Guid.Empty
+            : Guid.Empty;
+        if (medioEfectivo == Guid.Empty)
+        {
+            _navigationStore?.ShowError("No hay medios de pago activos.");
+            return;
+        }
+
+        var r = await _mediador.Send(new ConstituirDpf(
+            Cliente!.Id, ProductoId, DepositoInicial.Value, PlazoDias.Value,
+            medioEfectivo, TurnoActivo?.Id, usuarioId), ct);
+        if (!r.EsExitoso)
+        {
+            _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+            return;
+        }
+
+        _navigationStore?.ShowSuccess(
+            $"DPF constituido a {PlazoDias} días. {VencimientoTexto}", "DPF constituido");
+
+        var cuentas = await _mediador.Send(new ListarCuentasAhorro(Cliente.Id), ct);
+        var nueva = cuentas.EsExitoso
+            ? cuentas.Valor.FirstOrDefault(c => c.Id == r.Valor) ?? cuentas.Valor.LastOrDefault()
+            : null;
+        if (nueva is null)
+        {
+            _navigationStore?.SolicitarNavegacion("Ahorros");
+            return;
+        }
+
+        _navigationStore?.SolicitarNavegacion("Ahorros", nueva.NumeroCuenta);
     }
 
     private async Task CargarCatalogosAsync(CancellationToken ct)

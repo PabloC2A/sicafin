@@ -22,7 +22,8 @@ internal sealed class CalificarMoraDiariaHandler(
     IFechaOperativa fecha,
     INotificacionRepositorio? buzon = null,
     IProcesoProgramadoRepositorio? procesos = null,
-    IEjecucionProcesoRepositorio? ejecuciones = null)
+    IEjecucionProcesoRepositorio? ejecuciones = null,
+    IConfiguracionRepositorio? configuraciones = null)
     : IManejadorComando<CalificarMoraDiaria, int>
 {
     public async Task<Resultado<int>> Handle(CalificarMoraDiaria comando, CancellationToken ct)
@@ -60,6 +61,9 @@ internal sealed class CalificarMoraDiariaHandler(
     private async Task<int> CalificarAsync(string usuarioId, CancellationToken ct)
     {
         var hoy = fecha.Hoy;
+        // Gracia global (DIAS_GRACIA_MORA) + tolerancia del proceso
+        // MORA-DIARIA: bajo el umbral el crédito sigue al día.
+        var umbral = await LeerUmbralGraciaAsync(ct);
         var activos = await creditos.ListarActivosAsync(ct);
         var rangosLista = await rangos.ListarAsync(ct);
         var mapeos = await mapas.ListarAsync(ct);
@@ -73,6 +77,9 @@ internal sealed class CalificarMoraDiariaHandler(
                 continue;
 
             var dias = credito.DiasMora(hoy);
+            if (dias <= umbral)
+                continue;
+
             var canastaId = mapeos?.FirstOrDefault(m => m.ProductoCreditoId == credito.ProductoCreditoId)?.CanastaId;
             var rango = ResolverRango(rangosLista, dias, canastaId);
             if (rango is null)
@@ -110,6 +117,25 @@ internal sealed class CalificarMoraDiariaHandler(
         }
 
         return calificados;
+    }
+
+    private async Task<int> LeerUmbralGraciaAsync(CancellationToken ct)
+    {
+        var gracia = 0;
+        if (configuraciones is not null)
+        {
+            var cfg = await configuraciones.ObtenerPorClaveAsync("DIAS_GRACIA_MORA", ct);
+            int.TryParse(cfg?.Valor, out gracia);
+        }
+
+        var tolerancia = 0;
+        if (procesos is not null)
+        {
+            var proceso = await procesos.ObtenerPorNombreAsync("MORA-DIARIA", ct);
+            int.TryParse(proceso?.ValorParametro("TOLERANCIA"), out tolerancia);
+        }
+
+        return Math.Max(0, gracia + tolerancia);
     }
 
     private static RangoMora? ResolverRango(IReadOnlyList<RangoMora> rangos, int dias, Guid? canastaId)

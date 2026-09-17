@@ -112,4 +112,35 @@ public sealed partial class ConfiguracionCatalogosViewModel
         catch (Exception ex) { _navigationStore?.ShowError(ex.Message); }
         finally { Ocupado = false; }
     }
+
+    [RelayCommand]
+    private void ReactivarFeriado(Guid id)
+    {
+        _navigationStore?.ShowConfirmation(
+            "Reactivar feriado",
+            "El día volverá a considerarse no laborable.",
+            "Reactivar",
+            new AsyncRelayCommand(async ct => await EjecutarReactivarFeriadoAsync(id, ct)));
+    }
+
+    private async Task EjecutarReactivarFeriadoAsync(Guid id, CancellationToken ct)
+    {
+        try
+        {
+            Ocupado = true;
+            var r = await _mediador.Send(new ReactivarFeriado(id, _sesion.UsuarioId), ct);
+            if (!r.EsExitoso)
+            {
+                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                return;
+            }
+
+            _navigationStore?.CloseModal();
+            _navigationStore?.ShowSuccess("Feriado reactivado.");
+            await CargarFeriadosAsync(ct);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { _navigationStore?.ShowError(ex.Message); }
+        finally { Ocupado = false; }
+    }
 }

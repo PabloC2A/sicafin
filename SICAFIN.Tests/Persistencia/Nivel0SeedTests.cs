@@ -46,7 +46,7 @@ public sealed class Nivel0SeedTests : IDisposable
         Assert.Equal(9, await _context.RangosMora.CountAsync());
         Assert.Equal(1, await _context.Calendario.CountAsync());
         Assert.Equal(3, await _context.ServiciosExternos.CountAsync());
-        Assert.Equal(4, await _context.ProcesosProgramados.CountAsync());
+        Assert.Equal(5, await _context.ProcesosProgramados.CountAsync());
         Assert.Equal(0, await _context.ResumenesAnuales.CountAsync());
 
         var iva = await _context.GruposImpuestos.FirstAsync(g => g.Nombre == "IVA");
@@ -73,7 +73,7 @@ public sealed class Nivel0SeedTests : IDisposable
 
         Assert.Equal(1, await _context.Monedas.CountAsync());
         Assert.Equal(9, await _context.RangosMora.CountAsync());
-        Assert.Equal(4, await _context.ProcesosProgramados.CountAsync());
+        Assert.Equal(5, await _context.ProcesosProgramados.CountAsync());
     }
 
     [Fact]

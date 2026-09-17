@@ -112,6 +112,7 @@ internal static class SeedCatalogos
             ("INTERES-AHORRO-MENSUAL", "0 22 30 * *", "Capitaliza interés el día 30"),
             ("BALANCE-DIARIO", "0 23 * * *", "Deja cuadrado el balance cada noche"),
             ("PROVISION-MENSUAL", "0 23 28 * *", "Provisión de cartera gasto vs. acumulada"),
+            ("CIERRE-DIARIO", "0 23 * * *", "Orquesta mora diaria + interés del día de cierre"),
         ];
         foreach (var (nombre, cron, descripcion) in procesos)
         {

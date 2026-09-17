@@ -1,0 +1,93 @@
+using MediatR;
+using SICAFIN.Application.Ahorros.Comandos;
+using SICAFIN.Application.Catalogos.Comandos;
+using SICAFIN.Application.Common;
+using SICAFIN.Domain.Catalogos;
+using SICAFIN.Domain.Common;
+
+namespace SICAFIN.Application.Catalogos.Handlers;
+
+internal sealed class ProcesarCierreDiarioSistemaHandler(
+    ISender mediador,
+    IFechaOperativa fecha,
+    IProcesoProgramadoRepositorio? procesos = null,
+    IEjecucionProcesoRepositorio? ejecuciones = null,
+    IUnitOfWork? unitOfWork = null)
+    : IManejadorComando<ProcesarCierreDiarioSistema, ResumenCierreDiario>
+{
+    public async Task<Resultado<ResumenCierreDiario>> Handle(ProcesarCierreDiarioSistema comando, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(comando.UsuarioId))
+            return DomainError.Invalid("El usuario es obligatorio.");
+
+        var usuarioId = comando.UsuarioId.Trim();
+        BitacoraProceso.Apertura? bitacora = null;
+        if (procesos is not null && ejecuciones is not null)
+            bitacora = await BitacoraProceso.IniciarAsync(
+                procesos, ejecuciones, "CIERRE-DIARIO", usuarioId, null, ct);
+
+        try
+        {
+            var mora = await mediador.Send(new Creditos.Comandos.CalificarMoraDiaria(usuarioId), ct);
+            if (!mora.EsExitoso)
+                return await FalloAsync(bitacora, usuarioId,
+                    $"MORA-DIARIA falló: {string.Join(" ", mora.Errores.Select(e => e.Mensaje))}", ct);
+
+            var interesEjecutado = false;
+            var cuentasConInteres = 0;
+            if (await EsDiaDeCierreAsync(ct))
+            {
+                var interes = await mediador.Send(
+                    new EjecutarInteresMensual(fecha.Hoy.Day, usuarioId), ct);
+                if (!interes.EsExitoso)
+                    return await FalloAsync(bitacora, usuarioId,
+                        $"INTERES-AHORRO-MENSUAL falló: {string.Join(" ", interes.Errores.Select(e => e.Mensaje))}", ct);
+
+                interesEjecutado = true;
+                cuentasConInteres = interes.Valor;
+            }
+
+            var resumen = new ResumenCierreDiario(fecha.Hoy, mora.Valor, interesEjecutado, cuentasConInteres);
+            if (bitacora is not null)
+            {
+                BitacoraProceso.CerrarOk(bitacora, usuarioId);
+                procesos!.Actualizar(bitacora.Proceso);
+                ejecuciones!.Actualizar(bitacora.Ejecucion);
+                if (unitOfWork is not null)
+                    await unitOfWork.GuardarCambiosAsync(ct);
+            }
+            return resumen;
+        }
+        catch (Exception ex) when (bitacora is not null)
+        {
+            return await FalloAsync(bitacora, usuarioId, ex.Message, ct);
+        }
+    }
+
+    private async Task<bool> EsDiaDeCierreAsync(CancellationToken ct)
+    {
+        var diaCierre = 30;
+        if (procesos is not null)
+        {
+            var proceso = await procesos.ObtenerPorNombreAsync("INTERES-AHORRO-MENSUAL", ct);
+            if (proceso is not null && int.TryParse(proceso.ValorParametro("FECHA_CIERRE"), out var leido))
+                diaCierre = leido;
+        }
+
+        return fecha.Hoy.Day >= diaCierre;
+    }
+
+    private async Task<Resultado<ResumenCierreDiario>> FalloAsync(
+        BitacoraProceso.Apertura? bitacora, string usuarioId, string error, CancellationToken ct)
+    {
+        if (bitacora is not null)
+        {
+            BitacoraProceso.CerrarFallo(bitacora, usuarioId, error);
+            procesos!.Actualizar(bitacora.Proceso);
+            ejecuciones!.Actualizar(bitacora.Ejecucion);
+            if (unitOfWork is not null)
+                await unitOfWork.GuardarCambiosAsync(ct);
+        }
+        return DomainError.BusinessRule($"CIERRE-DIARIO falló y quedó en bitácora: {error}");
+    }
+}
