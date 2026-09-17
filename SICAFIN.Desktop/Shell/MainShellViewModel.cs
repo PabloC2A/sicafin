@@ -134,6 +134,21 @@ public partial class MainShellViewModel : ViewModelBase
         // Agencias y sucursales
         _routeFactories["Sucursales"] = CrearSucursalesViewModel;
 
+        // Portadas por módulo (estilo Accounting): resuelven los grupos Menu*
+        // del sidebar que no tienen pantalla propia.
+        _routeFactories["MenuSocios"] = () => CrearLanding<ViewModels.Navigation.SociosLandingViewModel>();
+        _routeFactories["MenuPrestamos"] = () => CrearLanding<ViewModels.Navigation.CreditosLandingViewModel>();
+        _routeFactories["MenuAhorros"] = () => CrearLanding<ViewModels.Navigation.CaptacionesLandingViewModel>();
+        _routeFactories["MenuAportes"] = () => CrearLanding<ViewModels.Navigation.CaptacionesLandingViewModel>();
+        _routeFactories["MenuDPF"] = () => CrearLanding<ViewModels.Navigation.CaptacionesLandingViewModel>();
+        _routeFactories["MenuVentanilla"] = () => CrearLanding<ViewModels.Navigation.CajaLandingViewModel>();
+        _routeFactories["MenuProductos"] = () => CrearLanding<ViewModels.Navigation.AdminLandingViewModel>();
+        _routeFactories["MenuPuntosCaja"] = () => CrearLanding<ViewModels.Navigation.AdminLandingViewModel>();
+        _routeFactories["MenuCatalogos"] = () => CrearLanding<ViewModels.Navigation.AdminLandingViewModel>();
+        _routeFactories["Caja"] = () => CrearLanding<ViewModels.Navigation.CajaLandingViewModel>();
+        _routeFactories["Contabilidad"] = () => CrearLanding<ViewModels.Navigation.ContabilidadLandingViewModel>();
+        _routeFactories["Administracion"] = () => CrearLanding<ViewModels.Navigation.AdminLandingViewModel>();
+
         // Rutas del Módulo de Configuración / Catálogos del Sistema
         _routeFactories["CatalogosMediosPago"] = () => ObtenerConfigCatalogosViewModel(0);
         _routeFactories["CatalogosCalendario"] = () => ObtenerConfigCatalogosViewModel(1);
@@ -264,6 +279,18 @@ public partial class MainShellViewModel : ViewModelBase
         ["CierreAporte"] = "Captaciones",
         ["LiquidacionAporte"] = "Captaciones",
         ["ExcedentesAporte"] = "Captaciones",
+        ["MenuSocios"] = "Socios",
+        ["MenuPrestamos"] = "Creditos",
+        ["MenuAhorros"] = "Captaciones",
+        ["MenuAportes"] = "Captaciones",
+        ["MenuDPF"] = "Captaciones",
+        ["MenuVentanilla"] = "Caja",
+        ["MenuProductos"] = "Admin",
+        ["MenuPuntosCaja"] = "Admin",
+        ["MenuCatalogos"] = "Admin",
+        ["Caja"] = "Caja",
+        ["Contabilidad"] = "Contabilidad",
+        ["Administracion"] = "Admin",
         ["TurnoCaja"] = "Caja",
         ["AperturaTurno"] = "Caja",
         ["ArqueoCaja"] = "Caja",
@@ -352,6 +379,14 @@ public partial class MainShellViewModel : ViewModelBase
     private void NavigateTo(string routeKey)
     {
         NavegarA(routeKey);
+    }
+
+    private ViewModelBase CrearLanding<TLanding>()
+        where TLanding : ViewModels.Navigation.ModuleLandingViewModel
+    {
+        var vm = App.Servicios.GetRequiredService<TLanding>();
+        vm.SetNavigationStore(navigationStore);
+        return vm;
     }
 
     private ViewModelBase CrearHomeViewModel()

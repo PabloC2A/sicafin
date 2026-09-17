@@ -1,0 +1,81 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:nav="using:SICAFIN.Desktop.ViewModels.Navigation"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Controls.Navigation.ModuleLanding"
+             x:DataType="nav:ModuleLandingViewModel">
+
+    <StackPanel Spacing="16" Margin="0,0,0,24">
+        <StackPanel Spacing="4">
+            <TextBlock Text="{Binding Titulo}"
+                       FontSize="24"
+                       FontWeight="Bold"
+                       Foreground="{DynamicResource PrimaryColor}" />
+            <TextBlock Text="{Binding Subtitulo}"
+                       FontSize="13"
+                       Foreground="{DynamicResource TextSecondaryColor}" />
+        </StackPanel>
+
+        <ItemsControl ItemsSource="{Binding Grupos}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="nav:LandingGroup">
+                    <StackPanel Spacing="8" Margin="0,0,0,8">
+                        <TextBlock Text="{Binding Titulo}"
+                                   FontSize="14"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource PrimaryColor}" />
+                        <ItemsControl ItemsSource="{Binding Links}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="2" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="nav:LandingLink">
+                                    <Button Command="{Binding $parent[UserControl].((nav:ModuleLandingViewModel)DataContext).NavegarCommand}"
+                                            CommandParameter="{Binding RouteKey}"
+                                            Background="Transparent"
+                                            BorderThickness="0"
+                                            Padding="0"
+                                            Margin="0,0,12,12"
+                                            Cursor="Hand"
+                                            HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch">
+                                        <Border Background="{DynamicResource MutedSurfaceColor}"
+                                                BorderBrush="{DynamicResource BorderColor}"
+                                                BorderThickness="1"
+                                                CornerRadius="8"
+                                                Padding="14,12">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                                <material:MaterialIcon Grid.Column="0"
+                                                                       Kind="{Binding Icono}"
+                                                                       Width="24" Height="24"
+                                                                       Foreground="{DynamicResource PrimaryColor}"
+                                                                       VerticalAlignment="Center" />
+                                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Titulo}"
+                                                               FontSize="14"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource PrimaryColor}" />
+                                                    <TextBlock Text="{Binding Descripcion}"
+                                                               FontSize="12"
+                                                               Foreground="{DynamicResource TextSecondaryColor}"
+                                                               TextWrapping="Wrap" />
+                                                </StackPanel>
+                                                <material:MaterialIcon Grid.Column="2"
+                                                                       Kind="ChevronDown"
+                                                                       Width="20" Height="20"
+                                                                       Foreground="{DynamicResource TextSecondaryColor}"
+                                                                       VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Border>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>
