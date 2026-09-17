@@ -20,6 +20,12 @@
         <Style Selector="Button.toolbar-link:pointerover /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="#26FFFFFF" />
         </Style>
+        <!-- Tab activo por módulo (EsModuloX del shell) -->
+        <Style Selector="Button.toolbar-link.activo">
+            <Setter Property="Background" Value="#26FFFFFF" />
+            <Setter Property="BorderThickness" Value="0,0,0,3" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SecondaryColor}" />
+        </Style>
         <Style Selector="Button.toolbar-icon">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Foreground" Value="{DynamicResource OnPrimaryColor}" />
@@ -55,44 +61,250 @@
                         Background="#33FFFFFF"
                         VerticalAlignment="Center" Margin="8,0" />
 
-                <Button Classes="toolbar-link"
-                        Command="{Binding NavigateToCommand}"
-                        CommandParameter="Socios">
+                <Button Classes="toolbar-link tab-socios" Classes.activo="{Binding EsModuloSocios}"
+                        ToolTip.Tip="Socios">
+                    <Button.Flyout>
+                        <MenuFlyout Placement="Bottom">
+                            <MenuItem Header="Padrón de socios"
+                                      Command="{Binding NavigateToCommand}" CommandParameter="Socios">
+                                <MenuItem.Icon>
+                                    <material:MaterialIcon Kind="AccountMultipleOutline" Width="18" Height="18" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Registrar socio"
+                                      Command="{Binding NavigateToCommand}" CommandParameter="RegistrarSocio">
+                                <MenuItem.Icon>
+                                    <material:MaterialIcon Kind="AccountPlusOutline" Width="18" Height="18" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Ficha del socio"
+                                      Command="{Binding NavigateToCommand}" CommandParameter="FichaSocio">
+                                <MenuItem.Icon>
+                                    <material:MaterialIcon Kind="AccountDetailsOutline" Width="18" Height="18" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                        </MenuFlyout>
+                    </Button.Flyout>
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <material:MaterialIcon Kind="AccountGroupOutline" Width="20" Height="20" Foreground="{DynamicResource SecondaryColor}" />
                         <TextBlock Text="Socios" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
-                <Button Classes="toolbar-link"
-                        Command="{Binding NavigateToCommand}"
-                        CommandParameter="Creditos">
+                <Button Classes="toolbar-link tab-creditos" Classes.activo="{Binding EsModuloCreditos}"
+                        ToolTip.Tip="Créditos">
+                    <Button.Flyout>
+                        <MenuFlyout Placement="Bottom">
+                            <MenuItem Header="Consulta de créditos"
+                                      Command="{Binding NavigateToCommand}" CommandParameter="Creditos">
+                                <MenuItem.Icon>
+                                    <material:MaterialIcon Kind="CreditCardSearchOutline" Width="18" Height="18" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Solicitud de crédito"
+                                      Command="{Binding NavigateToCommand}" CommandParameter="SolicitudCredito">
+                                <MenuItem.Icon>
+                                    <material:MaterialIcon Kind="FileDocumentEditOutline" Width="18" Height="18" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Cobro de cuota"
+                                      Command="{Binding NavigateToCommand}" CommandParameter="CobroCredito">
+                                <MenuItem.Icon>
+                                    <material:MaterialIcon Kind="CashCheck" Width="18" Height="18" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Aprobación"
+                                      Command="{Binding NavigateToCommand}" CommandParameter="AprobacionCredito">
+                                <MenuItem.Icon>
+                                    <material:MaterialIcon Kind="CheckDecagramOutline" Width="18" Height="18" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Cartera y cobranza"
+                                      Command="{Binding NavigateToCommand}" CommandParameter="CarteraCredito">
+                                <MenuItem.Icon>
+                                    <material:MaterialIcon Kind="BriefcaseOutline" Width="18" Height="18" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                        </MenuFlyout>
+                    </Button.Flyout>
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <material:MaterialIcon Kind="CreditCardOutline" Width="20" Height="20" Foreground="{DynamicResource SecondaryColor}" />
                         <TextBlock Text="Créditos" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
-                <Button Classes="toolbar-link"
-                        Command="{Binding NavigateToCommand}"
-                        CommandParameter="TurnoCaja">
+                <Button Classes="toolbar-link tab-captaciones" Classes.activo="{Binding EsModuloCaptaciones}"
+                        ToolTip.Tip="Captaciones">
+                    <Button.Flyout>
+                        <MenuFlyout Placement="Bottom">
+                            <MenuItem Header="Libretas de ahorro"
+                                      Command="{Binding NavigateToCommand}" CommandParameter="Ahorros">
+                                <MenuItem.Icon>
+                                    <material:MaterialIcon Kind="PiggyBankOutline" Width="18" Height="18" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Apertura de libreta"
+                                      Command="{Binding NavigateToCommand}" CommandParameter="AperturaAhorro">
+                                <MenuItem.Icon>
+                                    <material:MaterialIcon Kind="BookPlusOutline" Width="18" Height="18" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Depósito"
+                                      Command="{Binding NavigateToCommand}" CommandParameter="DepositoAhorro">
+                                <MenuItem.Icon>
+                                    <material:MaterialIcon Kind="CashPlus" Width="18" Height="18" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Retiro"
+                                      Command="{Binding NavigateToCommand}" CommandParameter="RetiroAhorro">
+                                <MenuItem.Icon>
+                                    <material:MaterialIcon Kind="CashMinus" Width="18" Height="18" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Aportaciones"
+                                      Command="{Binding NavigateToCommand}" CommandParameter="Aportes">
+                                <MenuItem.Icon>
+                                    <material:MaterialIcon Kind="HandshakeOutline" Width="18" Height="18" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Depósito a plazo fijo"
+                                      Command="{Binding NavigateToCommand}" CommandParameter="DepositoPlazoFijo">
+                                <MenuItem.Icon>
+                                    <material:MaterialIcon Kind="CertificateOutline" Width="18" Height="18" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                        </MenuFlyout>
+                    </Button.Flyout>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <material:MaterialIcon Kind="PiggyBankOutline" Width="20" Height="20" Foreground="{DynamicResource SecondaryColor}" />
+                        <TextBlock Text="Captaciones" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="toolbar-link tab-caja" Classes.activo="{Binding EsModuloCaja}"
+                        ToolTip.Tip="Caja">
+                    <Button.Flyout>
+                        <MenuFlyout Placement="Bottom">
+                            <MenuItem Header="Turno de ventanilla"
+                                      Command="{Binding NavigateToCommand}" CommandParameter="TurnoCaja">
+                                <MenuItem.Icon>
+                                    <material:MaterialIcon Kind="CashRegister" Width="18" Height="18" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Arqueo de caja"
+                                      Command="{Binding NavigateToCommand}" CommandParameter="ArqueoCaja">
+                                <MenuItem.Icon>
+                                    <material:MaterialIcon Kind="CalculatorVariantOutline" Width="18" Height="18" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Historial de turnos"
+                                      Command="{Binding NavigateToCommand}" CommandParameter="HistorialTurnos">
+                                <MenuItem.Icon>
+                                    <material:MaterialIcon Kind="History" Width="18" Height="18" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                        </MenuFlyout>
+                    </Button.Flyout>
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <material:MaterialIcon Kind="CashRegister" Width="20" Height="20" Foreground="{DynamicResource SecondaryColor}" />
                         <TextBlock Text="Caja" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
-                <Button Classes="toolbar-link"
-                        Command="{Binding NavigateToCommand}"
-                        CommandParameter="PeriodoContable">
+                <Button Classes="toolbar-link tab-contabilidad" Classes.activo="{Binding EsModuloContabilidad}"
+                        ToolTip.Tip="Contabilidad">
+                    <Button.Flyout>
+                        <MenuFlyout Placement="Bottom">
+                            <MenuItem Header="Libro diario"
+                                      Command="{Binding NavigateToCommand}" CommandParameter="LibroDiario">
+                                <MenuItem.Icon>
+                                    <material:MaterialIcon Kind="BookSearchOutline" Width="18" Height="18" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Asiento manual"
+                                      Command="{Binding NavigateToCommand}" CommandParameter="AsientoManual">
+                                <MenuItem.Icon>
+                                    <material:MaterialIcon Kind="BookPlusOutline" Width="18" Height="18" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Balance de comprobación"
+                                      Command="{Binding NavigateToCommand}" CommandParameter="Balance">
+                                <MenuItem.Icon>
+                                    <material:MaterialIcon Kind="ScaleBalance" Width="18" Height="18" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Plan de cuentas"
+                                      Command="{Binding NavigateToCommand}" CommandParameter="PlanCuentas">
+                                <MenuItem.Icon>
+                                    <material:MaterialIcon Kind="FileTreeOutline" Width="18" Height="18" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Período contable"
+                                      Command="{Binding NavigateToCommand}" CommandParameter="PeriodoContable">
+                                <MenuItem.Icon>
+                                    <material:MaterialIcon Kind="CalendarLockOutline" Width="18" Height="18" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                        </MenuFlyout>
+                    </Button.Flyout>
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <material:MaterialIcon Kind="Calculator" Width="20" Height="20" Foreground="{DynamicResource SecondaryColor}" />
                         <TextBlock Text="Contabilidad" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
-                <Button Classes="toolbar-link"
-                        Command="{Binding NavigateToCommand}"
-                        CommandParameter="Seguridad">
+                <Button Classes="toolbar-link tab-admin" Classes.activo="{Binding EsModuloAdmin}"
+                        ToolTip.Tip="Administración">
+                    <Button.Flyout>
+                        <MenuFlyout Placement="Bottom">
+                            <MenuItem Header="Usuarios del sistema"
+                                      Command="{Binding NavigateToCommand}" CommandParameter="UsuariosSistema">
+                                <MenuItem.Icon>
+                                    <material:MaterialIcon Kind="AccountCogOutline" Width="18" Height="18" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Roles y permisos"
+                                      Command="{Binding NavigateToCommand}" CommandParameter="RolesPermisos">
+                                <MenuItem.Icon>
+                                    <material:MaterialIcon Kind="ShieldKeyOutline" Width="18" Height="18" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Personal"
+                                      Command="{Binding NavigateToCommand}" CommandParameter="Personal">
+                                <MenuItem.Icon>
+                                    <material:MaterialIcon Kind="AccountTieOutline" Width="18" Height="18" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Sucursales"
+                                      Command="{Binding NavigateToCommand}" CommandParameter="Sucursales">
+                                <MenuItem.Icon>
+                                    <material:MaterialIcon Kind="OfficeBuildingOutline" Width="18" Height="18" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Productos"
+                                      Command="{Binding NavigateToCommand}" CommandParameter="Productos">
+                                <MenuItem.Icon>
+                                    <material:MaterialIcon Kind="PackageVariantClosed" Width="18" Height="18" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Catálogos del sistema"
+                                      Command="{Binding NavigateToCommand}" CommandParameter="CatalogosMediosPago">
+                                <MenuItem.Icon>
+                                    <material:MaterialIcon Kind="CogOutline" Width="18" Height="18" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Terminales de caja"
+                                      Command="{Binding NavigateToCommand}" CommandParameter="TerminalesCaja">
+                                <MenuItem.Icon>
+                                    <material:MaterialIcon Kind="DesktopClassic" Width="18" Height="18" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Cambiar clave"
+                                      Command="{Binding NavigateToCommand}" CommandParameter="CambiarClave">
+                                <MenuItem.Icon>
+                                    <material:MaterialIcon Kind="KeyOutline" Width="18" Height="18" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                        </MenuFlyout>
+                    </Button.Flyout>
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <material:MaterialIcon Kind="CogOutline" Width="20" Height="20" Foreground="{DynamicResource SecondaryColor}" />
-                        <TextBlock Text="Configuración" VerticalAlignment="Center" />
+                        <TextBlock Text="Admin" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
             </StackPanel>
