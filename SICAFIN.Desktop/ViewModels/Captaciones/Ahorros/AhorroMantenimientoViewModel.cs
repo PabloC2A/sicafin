@@ -147,6 +147,56 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase, IBusyS
     }
 
     [RelayCommand]
+    private async Task CapitalizarAlCorteAsync(CancellationToken ct)
+    {
+        if (Cuenta is null)
+        {
+            _navigationStore?.ShowError("Consulte una libreta primero.");
+            return;
+        }
+
+        var cuentaId = Cuenta.Id;
+        var numero = Cuenta.NumeroCuenta;
+        _navigationStore?.ShowConfirmation(
+            title: "Capitalizar al corte",
+            message: $"¿Capitaliza el interés acumulado desde el último corte de la libreta {numero} (prorrateo diario, sin retención manual)?",
+            confirmText: "Capitalizar",
+            confirmCommand: new AsyncRelayCommand(async token => await EjecutarCapitalizacionCorteAsync(cuentaId, token)),
+            isDanger: false);
+        await Task.CompletedTask;
+    }
+
+    private async Task EjecutarCapitalizacionCorteAsync(Guid cuentaId, CancellationToken ct)
+    {
+        _navigationStore?.CloseModal();
+
+        try
+        {
+            Ocupado = true;
+            BusyMessage = "Capitalizando interés al corte...";
+            var r = await _mediador.Send(new CapitalizarInteres(
+                cuentaId, _sesion?.UsuarioId ?? "admin"), ct);
+            if (!r.EsExitoso)
+            {
+                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                return;
+            }
+
+            _navigationStore?.ShowSuccess("Interés al corte capitalizado (si el cálculo dio cero, no hubo cambios).");
+            await RecargarCuentaAsync(ct);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            _navigationStore?.ShowError(ex.Message);
+        }
+        finally
+        {
+            Ocupado = false;
+        }
+    }
+
+    [RelayCommand]
     private async Task AplicarCargoAsync(CancellationToken ct)
     {
         if (Cuenta is null)

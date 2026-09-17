@@ -1,0 +1,138 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Sucursales"
+             xmlns:suc="using:SICAFIN.Application.Clientes.Dtos"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+             xmlns:controls="using:SICAFIN.Desktop.Controls"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Views.Configuracion.Sucursales.SucursalesView"
+             x:DataType="vm:SucursalesViewModel">
+
+    <StackPanel Spacing="16" Margin="0,0,0,24">
+        <layout:PageHeader Title="Agencias y sucursales"
+                           Subtitle="Estructura organizacional: matriz y subordinadas" />
+
+        <Border Classes="card">
+            <StackPanel Spacing="12">
+                <TextBlock Text="Nueva agencia" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="Nombre *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding NuevaNombre}" PlaceholderText="Agencia Norte" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="6">
+                        <TextBlock Text="Código *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding NuevaCodigo}" PlaceholderText="02" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Text="Subordinada a (opcional)" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <ComboBox ItemsSource="{Binding Sucursales}"
+                                  SelectedValue="{Binding NuevaPadreId}"
+                                  SelectedValueBinding="{Binding Sucursal.Id}"
+                                  HorizontalAlignment="Stretch"
+                                  PlaceholderText="Matriz (sin padre)">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:FilaSucursal">
+                                    <TextBlock Text="{Binding Sucursal.Nombre}" FontSize="13" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="Calle" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding NuevaCalle}" PlaceholderText="Opcional..." />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="6">
+                        <TextBlock Text="Ciudad" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding NuevaCiudad}" PlaceholderText="Opcional..." />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Text="Provincia" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding NuevaProvincia}" PlaceholderText="Opcional..." />
+                    </StackPanel>
+                </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
+                    <Button Classes="primary-button"
+                            Command="{Binding CrearCommand}"
+                            Content="Crear agencia" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Classes="card">
+            <StackPanel Spacing="12">
+                <TextBlock Text="Cambiar jerarquía" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Mueve una agencia bajo otra matriz, o déjala sin padre para volverla matriz." FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="Agencia *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <ComboBox ItemsSource="{Binding Sucursales}"
+                                  SelectedValue="{Binding SubordinarSucursalId}"
+                                  SelectedValueBinding="{Binding Sucursal.Id}"
+                                  HorizontalAlignment="Stretch"
+                                  PlaceholderText="Seleccione agencia">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:FilaSucursal">
+                                    <TextBlock Text="{Binding Sucursal.Nombre}" FontSize="13" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="6">
+                        <TextBlock Text="Nueva matriz (vacío = matriz)" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <ComboBox ItemsSource="{Binding Sucursales}"
+                                  SelectedValue="{Binding SubordinarPadreId}"
+                                  SelectedValueBinding="{Binding Sucursal.Id}"
+                                  HorizontalAlignment="Stretch"
+                                  PlaceholderText="Sin padre (matriz)">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:FilaSucursal">
+                                    <TextBlock Text="{Binding Sucursal.Nombre}" FontSize="13" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                    <Button Grid.Column="2"
+                            Classes="primary-button"
+                            Command="{Binding SubordinarCommand}"
+                            VerticalAlignment="Bottom"
+                            Content="Aplicar" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <controls:StandardTable>
+            <controls:StandardTable.Header>
+                <Grid ColumnDefinitions="80,*,*,150,120" Margin="16,0">
+                    <TextBlock Grid.Column="0" Text="CÓDIGO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="NOMBRE" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Text="UBICACIÓN" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="3" Text="JERARQUÍA" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="4" Text="ESTADO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                </Grid>
+            </controls:StandardTable.Header>
+            <controls:StandardTable.Rows>
+                <ListBox ItemsSource="{Binding Sucursales}" MaxHeight="420">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FilaSucursal">
+                            <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                                <Grid ColumnDefinitions="80,*,*,150,120">
+                                    <TextBlock Grid.Column="0" Text="{Binding Sucursal.Codigo}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Sucursal.Nombre}" FontSize="13" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Sucursal.Ciudad, FallbackValue='—'}" FontSize="13" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="3" Text="{Binding Jerarquia}" FontSize="13" VerticalAlignment="Center" />
+                                    <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="Activa" FontSize="13" IsVisible="{Binding Sucursal.Activa}" />
+                                        <TextBlock Text="Inactiva" FontSize="13" Foreground="{DynamicResource TextSecondaryColor}" IsVisible="{Binding !Sucursal.Activa}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </controls:StandardTable.Rows>
+        </controls:StandardTable>
+    </StackPanel>
+</UserControl>

@@ -50,6 +50,7 @@ public partial class App : AvaloniaApplication
         servicios.AddTransient<ViewModels.Captaciones.Aportes.AporteCompraViewModel>();
         servicios.AddTransient<ViewModels.Captaciones.Aportes.AporteMantenimientoViewModel>();
         servicios.AddTransient<ViewModels.Configuracion.Productos.ProductosViewModel>();
+        servicios.AddTransient<ViewModels.Configuracion.Sucursales.SucursalesViewModel>();
         servicios.AddTransient<ViewModels.Contabilidad.LibroDiarioViewModel>();
         servicios.AddTransient<ViewModels.Contabilidad.BalanceViewModel>();
         servicios.AddTransient<ViewModels.Contabilidad.AsientoManualViewModel>();

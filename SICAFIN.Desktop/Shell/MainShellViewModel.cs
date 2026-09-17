@@ -125,6 +125,9 @@ public partial class MainShellViewModel : ViewModelBase
         // Personal de la caja
         _routeFactories["Personal"] = CrearPersonalViewModel;
 
+        // Agencias y sucursales
+        _routeFactories["Sucursales"] = CrearSucursalesViewModel;
+
         // Rutas del Módulo de Configuración / Catálogos del Sistema
         _routeFactories["CatalogosMediosPago"] = () => ObtenerConfigCatalogosViewModel(0);
         _routeFactories["CatalogosCalendario"] = () => ObtenerConfigCatalogosViewModel(1);
@@ -337,6 +340,13 @@ public partial class MainShellViewModel : ViewModelBase
     private ViewModelBase CrearPersonalViewModel()
     {
         var vm = App.Servicios.GetRequiredService<PersonalViewModel>();
+        vm.SetNavigationStore(navigationStore);
+        return vm;
+    }
+
+    private ViewModelBase CrearSucursalesViewModel()
+    {
+        var vm = App.Servicios.GetRequiredService<ViewModels.Configuracion.Sucursales.SucursalesViewModel>();
         vm.SetNavigationStore(navigationStore);
         return vm;
     }

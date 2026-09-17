@@ -3,6 +3,8 @@
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Creditos"
              xmlns:cart="using:SICAFIN.Application.Creditos.Consultas"
              xmlns:cred="using:SICAFIN.Application.Creditos.Dtos"
+             xmlns:catalog="using:SICAFIN.Application.Catalogos.Dtos"
+             xmlns:personal="using:SICAFIN.Application.Personal.Dtos"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:controls="using:SICAFIN.Desktop.Controls"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
@@ -159,6 +161,292 @@
                             Command="{Binding EjecutarGaranteCommand}"
                             VerticalAlignment="Bottom"
                             Content="Ejecutar" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <Border Classes="card" IsVisible="{Binding PuedeReestructurar}">
+            <StackPanel Spacing="12">
+                <TextBlock Text="Cargos del crédito" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="Cargo del catálogo *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <ComboBox ItemsSource="{Binding CargosCatalogo}"
+                                  SelectedValue="{Binding CargoCreditoCatalogoId}"
+                                  SelectedValueBinding="{Binding Id}"
+                                  HorizontalAlignment="Stretch"
+                                  PlaceholderText="Seleccione cargo">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="catalog:CargoDto">
+                                    <TextBlock FontSize="13">
+                                        <Run Text="{Binding Nombre}" /><Run Text=" — $" /><Run Text="{Binding Monto}" />
+                                    </TextBlock>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="6">
+                        <TextBlock Text="Tipo *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <ComboBox ItemsSource="{Binding TiposCargoCredito}" SelectedItem="{Binding CargoCreditoTipo}" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Text="Momento *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <ComboBox ItemsSource="{Binding MomentosCargoCredito}" SelectedItem="{Binding CargoCreditoMomento}" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="3" Spacing="6">
+                        <TextBlock Text="N.° cuota (si es por cuota)" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <NumericUpDown Value="{Binding CargoCreditoCuota, Mode=TwoWay}" Minimum="0" Maximum="360" Increment="1" FormatString="N0" />
+                    </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <forms:AmountInput Grid.Column="0" Label="Monto del cargo *" Symbol="$" Amount="{Binding CargoCreditoMonto, Mode=TwoWay}" />
+                    <Button Grid.Column="1"
+                            Classes="primary-button"
+                            Command="{Binding AplicarCargoCreditoCommand}"
+                            VerticalAlignment="Bottom"
+                            Content="Aplicar cargo" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding Gestion.Cargos}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="cred:CargoCreditoDto">
+                            <Border Background="{DynamicResource MutedSurfaceColor}"
+                                    BorderBrush="{DynamicResource BorderColor}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="12,10"
+                                    Margin="0,0,0,8">
+                                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="16">
+                                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Nombre}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                        <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryColor}">
+                                            <Run Text="{Binding Tipo}" /><Run Text=" · " /><Run Text="{Binding Estado}" />
+                                        </TextBlock>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Spacing="2">
+                                        <TextBlock Text="MONTO" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                        <TextBlock Text="{Binding Monto, StringFormat={}{0:N2}}" FontSize="13" FontWeight="SemiBold" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="2">
+                                        <TextBlock Text="SALDO" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                        <TextBlock Text="{Binding Saldo, StringFormat={}{0:N2}}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ErrorColor}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                        <Button Classes="table-action"
+                                                Command="{Binding $parent[UserControl].((vm:CreditoCarteraViewModel)DataContext).ExonerarCargoCreditoCommand}"
+                                                CommandParameter="{Binding Indice}"
+                                                ToolTip.Tip="Exonerar cargo">
+                                            <material:MaterialIcon Kind="FileDocumentRemoveOutline" Width="18" Height="18" Foreground="{DynamicResource WarningColor}" />
+                                        </Button>
+                                        <Button Classes="table-action"
+                                                Command="{Binding $parent[UserControl].((vm:CreditoCarteraViewModel)DataContext).AnularCargoCreditoCommand}"
+                                                CommandParameter="{Binding Indice}"
+                                                ToolTip.Tip="Anular cargo">
+                                            <material:MaterialIcon Kind="CloseCircleOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+
+        <Border Classes="card" IsVisible="{Binding PuedeReestructurar}">
+            <StackPanel Spacing="12">
+                <TextBlock Text="Pausa de mora" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Mientras cubre la fecha operativa, el proceso diario no sube el peldaño de mora." FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="12">
+                    <forms:DateField Grid.Column="0" Label="Desde *" SelectedDate="{Binding PausaDesdeFecha, Mode=TwoWay}" />
+                    <forms:DateField Grid.Column="1" Label="Hasta *" SelectedDate="{Binding PausaHastaFecha, Mode=TwoWay}" />
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Text="Motivo *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding MotivoPausa}" PlaceholderText="Demanda, calamidad, arreglo formal..." />
+                    </StackPanel>
+                    <Button Grid.Column="3"
+                            Classes="primary-button"
+                            Command="{Binding RegistrarPausaCommand}"
+                            VerticalAlignment="Bottom"
+                            Content="Registrar pausa" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding Gestion.PausasVigentes}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="cred:PausaMoraDto">
+                            <Border Background="{DynamicResource MutedSurfaceColor}"
+                                    BorderBrush="{DynamicResource BorderColor}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="12,10"
+                                    Margin="0,0,0,8">
+                                <StackPanel Spacing="2">
+                                    <TextBlock FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}">
+                                        <Run Text="{Binding Desde, StringFormat={}{0:dd/MM/yyyy}}" /><Run Text=" — " /><Run Text="{Binding Hasta, StringFormat={}{0:dd/MM/yyyy}}" />
+                                    </TextBlock>
+                                    <TextBlock Text="{Binding Motivo}" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+
+        <Border Classes="card" IsVisible="{Binding PuedeReestructurar}">
+            <StackPanel Spacing="12">
+                <TextBlock Text="Verificación de buró" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Score bajo el mínimo exige garante adicional o doble aprobación." FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="Fuente *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding BuroFuente}" PlaceholderText="Central de riesgos..." />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="6">
+                        <TextBlock Text="Score (0-1000)" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <NumericUpDown Value="{Binding BuroScore, Mode=TwoWay}" Minimum="0" Maximum="1000" Increment="10" FormatString="N0" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Text="Score mínimo" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <NumericUpDown Value="{Binding BuroScoreMinimo, Mode=TwoWay}" Minimum="0" Maximum="1000" Increment="10" FormatString="N0" />
+                    </StackPanel>
+                    <Button Grid.Column="3"
+                            Classes="primary-button"
+                            Command="{Binding RegistrarBuroCommand}"
+                            VerticalAlignment="Bottom"
+                            Content="Registrar" />
+                </Grid>
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Respuesta / observaciones" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                    <TextBox Text="{Binding BuroRespuesta}" PlaceholderText="Opcional..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding Gestion.VerificacionesBuro}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="cred:VerificacionBuroDto">
+                            <Border Background="{DynamicResource MutedSurfaceColor}"
+                                    BorderBrush="{DynamicResource BorderColor}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="12,10"
+                                    Margin="0,0,0,8">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="16">
+                                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Fuente}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                        <TextBlock Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy}}" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Spacing="2">
+                                        <TextBlock Text="SCORE" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                        <TextBlock Text="{Binding Score}" FontSize="13" FontWeight="SemiBold" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="2">
+                                        <TextBlock Text="GARANTE ADIC." FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Sí" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ErrorColor}" IsVisible="{Binding ExigeGaranteAdicional}" />
+                                            <TextBlock Text="No" FontSize="13" IsVisible="{Binding !ExigeGaranteAdicional}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+
+        <Border Classes="card" IsVisible="{Binding PuedeReestructurar}">
+            <StackPanel Spacing="12">
+                <TextBlock FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}">
+                    <Run Text="Oficial de cartera · " /><Run Text="{Binding OficialActualTexto}" />
+                </TextBlock>
+                <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="Nuevo oficial *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <ComboBox ItemsSource="{Binding Oficiales}"
+                                  SelectedValue="{Binding NuevoOficialId}"
+                                  SelectedValueBinding="{Binding Id}"
+                                  HorizontalAlignment="Stretch"
+                                  PlaceholderText="Seleccione oficial">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="personal:PersonalDto">
+                                    <TextBlock Text="{Binding NombreCompleto}" FontSize="13" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="6">
+                        <TextBlock Text="Motivo *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding MotivoReasignacion}" PlaceholderText="Motivo del cambio..." />
+                    </StackPanel>
+                    <Button Grid.Column="2"
+                            Classes="primary-button"
+                            Command="{Binding ReasignarOficialCommand}"
+                            VerticalAlignment="Bottom"
+                            Content="Reasignar" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding Gestion.HistorialOficial}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="cred:HistorialOficialDto">
+                            <Border Background="{DynamicResource MutedSurfaceColor}"
+                                    BorderBrush="{DynamicResource BorderColor}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="12,10"
+                                    Margin="0,0,0,8">
+                                <StackPanel Spacing="2">
+                                    <TextBlock FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}">
+                                        <Run Text="{Binding NombreAnterior, FallbackValue='—'}" /><Run Text=" → " /><Run Text="{Binding NombreNuevo, FallbackValue='—'}" />
+                                    </TextBlock>
+                                    <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryColor}">
+                                        <Run Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy}}" /><Run Text=" · " /><Run Text="{Binding Motivo}" />
+                                    </TextBlock>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+
+        <Border Classes="card">
+            <StackPanel Spacing="12">
+                <TextBlock Text="Traspaso de cartera entre oficiales" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Mueve todos los créditos activos del oficial origen al destino." FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="Oficial origen *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <ComboBox ItemsSource="{Binding Oficiales}"
+                                  SelectedValue="{Binding CarteraOrigenId}"
+                                  SelectedValueBinding="{Binding Id}"
+                                  HorizontalAlignment="Stretch"
+                                  PlaceholderText="Origen">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="personal:PersonalDto">
+                                    <TextBlock Text="{Binding NombreCompleto}" FontSize="13" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="6">
+                        <TextBlock Text="Oficial destino *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <ComboBox ItemsSource="{Binding Oficiales}"
+                                  SelectedValue="{Binding CarteraDestinoId}"
+                                  SelectedValueBinding="{Binding Id}"
+                                  HorizontalAlignment="Stretch"
+                                  PlaceholderText="Destino">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="personal:PersonalDto">
+                                    <TextBlock Text="{Binding NombreCompleto}" FontSize="13" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Text="Motivo *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding MotivoReasignacionCartera}" PlaceholderText="Motivo del traspaso..." />
+                    </StackPanel>
+                    <Button Grid.Column="3"
+                            Classes="danger-button"
+                            Command="{Binding ReasignarCarteraCommand}"
+                            VerticalAlignment="Bottom"
+                            Content="Traspasar" />
                 </Grid>
             </StackPanel>
         </Border>
