@@ -9,15 +9,13 @@ using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Navigation.ViewModels;
 using ViewModelBase = SICAFIN.Desktop.Navigation.ViewModelBase;
 using SeguridadViewModel = SICAFIN.Desktop.ViewModels.Seguridad.SeguridadViewModel;
-using AhorrosViewModel = SICAFIN.Desktop.ViewModels.Captaciones.AhorrosViewModel;
-using AportesViewModel = SICAFIN.Desktop.ViewModels.Captaciones.AportesViewModel;
-using CreditosViewModel = SICAFIN.Desktop.ViewModels.Creditos.CreditosViewModel;
 using ProductosViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Productos.ProductosViewModel;
 using CajaTurnoViewModel = SICAFIN.Desktop.ViewModels.Ventanilla.CajaTurnoViewModel;
 using ConfiguracionCajasViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Cajas.ConfiguracionCajasViewModel;
 using ConfiguracionCatalogosViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Catalogos.ConfiguracionCatalogosViewModel;
 using SICAFIN.Desktop.ViewModels.Navigation;
 using SICAFIN.Desktop.ViewModels.Socios;
+using SICAFIN.Desktop.ViewModels.Personal;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Material.Icons;
@@ -71,32 +69,32 @@ public partial class MainShellViewModel : ViewModelBase
         _routeFactories["ActualizarCliente"] = CrearSocioFichaViewModel;
         _routeFactories["FichaCliente"] = CrearSocioFichaViewModel;
 
-        // Rutas del Módulo Financiero / Ahorros
-        _routeFactories["Ahorros"] = () => ObtenerAhorrosViewModel(0);
-        _routeFactories["AperturaAhorro"] = () => ObtenerAhorrosViewModel(1);
-        _routeFactories["DepositoAhorro"] = () => ObtenerAhorrosViewModel(2);
-        _routeFactories["RetiroAhorro"] = () => ObtenerAhorrosViewModel(3);
-        _routeFactories["MantenimientoAhorro"] = () => ObtenerAhorrosViewModel(4);
-        _routeFactories["LiquidacionAhorro"] = () => ObtenerAhorrosViewModel(4);
+        // Rutas de Ahorros (migrado a componentes)
+        _routeFactories["Ahorros"] = CrearAhorroFichaViewModel;
+        _routeFactories["AperturaAhorro"] = CrearAhorroAperturaViewModel;
+        _routeFactories["DepositoAhorro"] = () => CrearAhorroOperacionViewModel(true);
+        _routeFactories["RetiroAhorro"] = () => CrearAhorroOperacionViewModel(false);
+        _routeFactories["MantenimientoAhorro"] = CrearAhorroMantenimientoViewModel;
+        _routeFactories["LiquidacionAhorro"] = CrearAhorroMantenimientoViewModel;
 
-        // Rutas del Módulo Financiero / Aportaciones
-        _routeFactories["Aportes"] = () => ObtenerAportesViewModel(0);
-        _routeFactories["AperturaAporte"] = () => ObtenerAportesViewModel(1);
-        _routeFactories["CompraCertificados"] = () => ObtenerAportesViewModel(2);
-        _routeFactories["CierreAporte"] = () => ObtenerAportesViewModel(3);
-        _routeFactories["LiquidacionAporte"] = () => ObtenerAportesViewModel(3);
-        _routeFactories["ExcedentesAporte"] = () => ObtenerAportesViewModel(4);
+        // Rutas de Aportes (migrado a componentes)
+        _routeFactories["Aportes"] = CrearAporteFichaViewModel;
+        _routeFactories["AperturaAporte"] = CrearAporteAperturaViewModel;
+        _routeFactories["CompraCertificados"] = CrearAporteCompraViewModel;
+        _routeFactories["CierreAporte"] = CrearAporteMantenimientoViewModel;
+        _routeFactories["LiquidacionAporte"] = CrearAporteMantenimientoViewModel;
+        _routeFactories["ExcedentesAporte"] = CrearAporteMantenimientoViewModel;
 
-        // Rutas del Módulo Financiero / Préstamos y Créditos
-        _routeFactories["Creditos"] = () => ObtenerCreditosViewModel(0);
-        _routeFactories["Prestamos"] = () => ObtenerCreditosViewModel(0);
-        _routeFactories["SolicitudCredito"] = () => ObtenerCreditosViewModel(1);
-        _routeFactories["NuevoCredito"] = () => ObtenerCreditosViewModel(1);
-        _routeFactories["CobroCredito"] = () => ObtenerCreditosViewModel(2);
-        _routeFactories["AprobacionCredito"] = () => ObtenerCreditosViewModel(3);
-        _routeFactories["CarteraCredito"] = () => ObtenerCreditosViewModel(4);
-        _routeFactories["Restructuracion"] = () => ObtenerCreditosViewModel(4);
-        _routeFactories["CobranzaRecuperacion"] = () => ObtenerCreditosViewModel(4);
+        // Rutas de Créditos (migrado a componentes)
+        _routeFactories["Creditos"] = CrearCreditoFichaViewModel;
+        _routeFactories["Prestamos"] = CrearCreditoFichaViewModel;
+        _routeFactories["SolicitudCredito"] = CrearCreditoSolicitudViewModel;
+        _routeFactories["NuevoCredito"] = CrearCreditoSolicitudViewModel;
+        _routeFactories["CobroCredito"] = CrearCreditoCobranzaViewModel;
+        _routeFactories["AprobacionCredito"] = CrearCreditoAprobacionViewModel;
+        _routeFactories["CarteraCredito"] = CrearCreditoCarteraViewModel;
+        _routeFactories["Restructuracion"] = CrearCreditoCarteraViewModel;
+        _routeFactories["CobranzaRecuperacion"] = CrearCreditoCarteraViewModel;
 
         // Rutas del Módulo de Configuración / Seguridad
         _routeFactories["Seguridad"] = () => ObtenerSeguridadViewModel(0);
@@ -117,6 +115,9 @@ public partial class MainShellViewModel : ViewModelBase
 
         // Rutas del Módulo de Configuración / Terminales de Caja
         _routeFactories["TerminalesCaja"] = () => ObtenerConfigCajasViewModel();
+
+        // Personal de la caja
+        _routeFactories["Personal"] = CrearPersonalViewModel;
 
         // Rutas del Módulo de Configuración / Catálogos del Sistema
         _routeFactories["CatalogosMediosPago"] = () => ObtenerConfigCatalogosViewModel(0);
@@ -313,27 +314,155 @@ public partial class MainShellViewModel : ViewModelBase
         return vm;
     }
 
-    private ViewModelBase ObtenerAhorrosViewModel(int modo)
+    private ViewModelBase CrearPersonalViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<AhorrosViewModel>();
+        var vm = App.Servicios.GetRequiredService<PersonalViewModel>();
         vm.SetNavigationStore(navigationStore);
-        vm.ActivarModo(modo);
         return vm;
     }
 
-    private ViewModelBase ObtenerCreditosViewModel(int modo)
+    private ViewModelBase CrearCreditoFichaViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<CreditosViewModel>();
+        var vm = App.Servicios.GetRequiredService<ViewModels.Creditos.CreditoFichaViewModel>();
         vm.SetNavigationStore(navigationStore);
-        vm.ActivarModo(modo);
+        switch (_parametroNavegacion)
+        {
+            case ViewModels.Creditos.CreditoParams p:
+                vm.CargarPorId(p.CreditoId);
+                break;
+            case Guid clienteId:
+                vm.CargarPorSocio(clienteId);
+                break;
+        }
+
         return vm;
     }
 
-    private ViewModelBase ObtenerAportesViewModel(int modo)
+    private ViewModelBase CrearCreditoSolicitudViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<AportesViewModel>();
+        var vm = App.Servicios.GetRequiredService<ViewModels.Creditos.CreditoSolicitudViewModel>();
         vm.SetNavigationStore(navigationStore);
-        vm.ActivarModo(modo);
+        return vm;
+    }
+
+    private ViewModelBase CrearCreditoCobranzaViewModel()
+    {
+        var vm = App.Servicios.GetRequiredService<ViewModels.Creditos.CreditoCobranzaViewModel>();
+        vm.SetNavigationStore(navigationStore);
+        if (_parametroNavegacion is ViewModels.Creditos.CreditoParams p)
+        {
+            vm.Inicializar(p);
+        }
+
+        return vm;
+    }
+
+    private ViewModelBase CrearCreditoAprobacionViewModel()
+    {
+        var vm = App.Servicios.GetRequiredService<ViewModels.Creditos.CreditoAprobacionViewModel>();
+        vm.SetNavigationStore(navigationStore);
+        vm.Inicializar(_parametroNavegacion as ViewModels.Creditos.CreditoParams);
+        return vm;
+    }
+
+    private ViewModelBase CrearCreditoCarteraViewModel()
+    {
+        var vm = App.Servicios.GetRequiredService<ViewModels.Creditos.CreditoCarteraViewModel>();
+        vm.SetNavigationStore(navigationStore);
+        vm.Inicializar(_parametroNavegacion as ViewModels.Creditos.CreditoParams);
+        return vm;
+    }
+
+    private ViewModelBase CrearAporteFichaViewModel()
+    {
+        var vm = App.Servicios.GetRequiredService<ViewModels.Captaciones.Aportes.AporteFichaViewModel>();
+        vm.SetNavigationStore(navigationStore);
+        switch (_parametroNavegacion)
+        {
+            case Guid clienteId:
+                vm.CargarPorSocio(clienteId);
+                break;
+            case string numero:
+                vm.CargarPorNumero(numero);
+                break;
+        }
+
+        return vm;
+    }
+
+    private ViewModelBase CrearAporteAperturaViewModel()
+    {
+        var vm = App.Servicios.GetRequiredService<ViewModels.Captaciones.Aportes.AporteAperturaViewModel>();
+        vm.SetNavigationStore(navigationStore);
+        return vm;
+    }
+
+    private ViewModelBase CrearAporteCompraViewModel()
+    {
+        var vm = App.Servicios.GetRequiredService<ViewModels.Captaciones.Aportes.AporteCompraViewModel>();
+        vm.SetNavigationStore(navigationStore);
+        if (_parametroNavegacion is ViewModels.Captaciones.Aportes.AporteCuentaParams p)
+        {
+            vm.Inicializar(p);
+        }
+
+        return vm;
+    }
+
+    private ViewModelBase CrearAporteMantenimientoViewModel()
+    {
+        var vm = App.Servicios.GetRequiredService<ViewModels.Captaciones.Aportes.AporteMantenimientoViewModel>();
+        vm.SetNavigationStore(navigationStore);
+        vm.Inicializar(_parametroNavegacion as ViewModels.Captaciones.Aportes.AporteCuentaParams);
+        return vm;
+    }
+
+    private ViewModelBase CrearAhorroFichaViewModel()
+    {
+        var vm = App.Servicios.GetRequiredService<ViewModels.Captaciones.Ahorros.AhorroFichaViewModel>();
+        vm.SetNavigationStore(navigationStore);
+        if (_parametroNavegacion is string numero)
+        {
+            vm.CargarPorNumero(numero);
+        }
+
+        return vm;
+    }
+
+    private ViewModelBase CrearAhorroAperturaViewModel()
+    {
+        var vm = App.Servicios.GetRequiredService<ViewModels.Captaciones.Ahorros.AhorroAperturaViewModel>();
+        vm.SetNavigationStore(navigationStore);
+        return vm;
+    }
+
+    private ViewModelBase CrearAhorroOperacionViewModel(bool esDeposito)
+    {
+        var vm = App.Servicios.GetRequiredService<ViewModels.Captaciones.Ahorros.AhorroOperacionViewModel>();
+        vm.SetNavigationStore(navigationStore);
+        var parametros = _parametroNavegacion switch
+        {
+            ViewModels.Captaciones.Ahorros.AhorroOperacionParams p => p,
+            string numero => new ViewModels.Captaciones.Ahorros.AhorroOperacionParams(numero, esDeposito),
+            _ => null,
+        };
+        if (parametros is not null)
+        {
+            vm.Inicializar(parametros);
+        }
+
+        return vm;
+    }
+
+    private ViewModelBase CrearAhorroMantenimientoViewModel()
+    {
+        var vm = App.Servicios.GetRequiredService<ViewModels.Captaciones.Ahorros.AhorroMantenimientoViewModel>();
+        vm.SetNavigationStore(navigationStore);
+        if (_parametroNavegacion is string numero)
+        {
+            vm.CargarPorNumero(numero);
+        }
+
         return vm;
     }
 

@@ -1,0 +1,65 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Captaciones.Aportes"
+             xmlns:prod="using:SICAFIN.Application.Productos.Dtos"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Views.Captaciones.Aportes.AporteAperturaView"
+             x:DataType="vm:AporteAperturaViewModel">
+
+    <StackPanel Spacing="16" Margin="0,0,0,24">
+        <layout:PageHeader Title="Apertura de cuenta de aportes"
+                           Subtitle="Nueva cuenta de certificados vinculada a socio y producto" />
+
+        <Border Classes="card">
+            <StackPanel Spacing="14">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="4">
+                        <TextBlock Text="SOCIO TITULAR" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                        <TextBlock Text="{Binding Cliente.NombreCompleto, FallbackValue='Sin seleccionar'}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                        <TextBlock Text="{Binding Cliente.NumeroDocumento, FallbackValue=''}" FontSize="13" Foreground="{DynamicResource TextSecondaryColor}" />
+                    </StackPanel>
+                    <Button Grid.Column="1"
+                            Classes="secondary-button"
+                            Command="{Binding AbrirSelectorSocioCommand}"
+                            VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <material:MaterialIcon Kind="Magnify" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                            <TextBlock Text="Buscar socio" VerticalAlignment="Center" FontWeight="SemiBold" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Producto de aportación *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                    <ComboBox ItemsSource="{Binding Productos}"
+                              SelectedValue="{Binding ProductoId}"
+                              SelectedValueBinding="{Binding Id}"
+                              HorizontalAlignment="Stretch"
+                              PlaceholderText="Seleccione producto">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="prod:ProductoAporteDto">
+                                <TextBlock FontSize="13">
+                                    <Run Text="{Binding Nombre}" /><Run Text=" ($ " /><Run Text="{Binding ValorNominal, StringFormat={}{0:N2}}" /><Run Text=")" />
+                                </TextBlock>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,6,0,0">
+                    <Button Classes="secondary-button"
+                            Content="Cancelar"
+                            Command="{Binding CancelarCommand}" />
+                    <Button Classes="primary-button"
+                            Command="{Binding RegistrarCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <material:MaterialIcon Kind="CertificateOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
+                            <TextBlock Text="Abrir cuenta" VerticalAlignment="Center" FontWeight="SemiBold" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

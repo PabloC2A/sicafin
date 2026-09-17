@@ -1,0 +1,157 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Creditos"
+             xmlns:cart="using:SICAFIN.Application.Creditos.Consultas"
+             xmlns:cred="using:SICAFIN.Application.Creditos.Dtos"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+             xmlns:controls="using:SICAFIN.Desktop.Controls"
+             xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Views.Creditos.CreditoCarteraView"
+             x:DataType="vm:CreditoCarteraViewModel">
+
+    <StackPanel Spacing="16" Margin="0,0,0,24">
+        <layout:PageHeader Title="Cartera y recuperación"
+                           Subtitle="Mora, reestructuración y ejecución de garantes"
+                           PrimaryActionText="Volver al crédito"
+                           PrimaryActionCommand="{Binding VolverCommand}" />
+
+        <Border Classes="card">
+            <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <TextBlock Grid.Column="0" Text="Cartera vencida por mora" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                    <Button Grid.Column="1"
+                            Classes="secondary-button"
+                            Command="{Binding ExportarCarteraPdfCommand}"
+                            ToolTip.Tip="Exportar reporte en PDF">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <material:MaterialIcon Kind="FilePdfBox" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
+                            <TextBlock Text="PDF" VerticalAlignment="Center" FontWeight="SemiBold" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+                <controls:StandardTable>
+                    <controls:StandardTable.Header>
+                        <Grid ColumnDefinitions="*,130,110,150,150" Margin="16,0">
+                            <TextBlock Grid.Column="0" Text="OPERACIÓN" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="SALDO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="2" Text="DÍAS MORA" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="3" Text="RANGO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="4" Text="TOTAL ADEUDADO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                        </Grid>
+                    </controls:StandardTable.Header>
+                    <controls:StandardTable.Rows>
+                        <ListBox ItemsSource="{Binding CarteraVencida}" MaxHeight="300">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="cart:FilaCarteraDto">
+                                    <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                                        <Grid ColumnDefinitions="*,130,110,150,150">
+                                            <TextBlock Grid.Column="0" Text="{Binding NumeroCredito}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{Binding SaldoCapital, StringFormat={}$ {0:N2}}" FontSize="13" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Text="{Binding DiasMora}" FontSize="13" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="3" Text="{Binding Rango}" FontSize="13" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="4" Text="{Binding TotalAdeudado, StringFormat={}$ {0:N2}}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </controls:StandardTable.Rows>
+                </controls:StandardTable>
+            </StackPanel>
+        </Border>
+
+        <Border Classes="card" IsVisible="{Binding PuedeReestructurar}">
+            <StackPanel Spacing="12">
+                <TextBlock Text="Solicitar reestructuración" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="{Binding Credito.NumeroCredito, StringFormat={}Operación {0}}" FontSize="13" Foreground="{DynamicResource TextSecondaryColor}" />
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="Meses extra" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <NumericUpDown Value="{Binding MesesExtra, Mode=TwoWay}" Minimum="1" Maximum="120" Increment="1" FormatString="N0" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="6">
+                        <TextBlock Text="Meses de gracia" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <NumericUpDown Value="{Binding MesesGracia, Mode=TwoWay}" Minimum="0" Maximum="24" Increment="1" FormatString="N0" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Text="Justificación *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding MotivoReestructura}" PlaceholderText="Motivo técnico..." />
+                    </StackPanel>
+                </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
+                    <Button Classes="primary-button"
+                            Command="{Binding SolicitarReestructuraCommand}"
+                            Content="Enviar a gerencia" />
+                </StackPanel>
+
+                <TextBlock Text="Solicitudes del crédito (cuatro ojos)" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" Margin="0,6,0,0" />
+                <ItemsControl ItemsSource="{Binding Solicitudes}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="cart:SolicitudReestructuraDto">
+                            <Border Background="{DynamicResource MutedSurfaceColor}"
+                                    BorderBrush="{DynamicResource BorderColor}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="12,10"
+                                    Margin="0,0,0,8">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}">
+                                            <Run Text="{Binding Tipo}" /><Run Text=" · +" /><Run Text="{Binding MesesExtra}" /><Run Text=" meses" />
+                                        </TextBlock>
+                                        <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryColor}">
+                                            <Run Text="{Binding Estado}" /><Run Text=" · " /><Run Text="{Binding Motivo}" />
+                                        </TextBlock>
+                                    </StackPanel>
+                                    <Button Grid.Column="1"
+                                            Classes="secondary-button"
+                                            Command="{Binding $parent[UserControl].((vm:CreditoCarteraViewModel)DataContext).AprobarSolicitudCommand}"
+                                            CommandParameter="{Binding Id}"
+                                            Padding="10,6"
+                                            VerticalAlignment="Center">
+                                        <TextBlock Text="Aprobar" FontWeight="SemiBold" />
+                                    </Button>
+                                    <Button Grid.Column="2"
+                                            Classes="primary-button"
+                                            Command="{Binding $parent[UserControl].((vm:CreditoCarteraViewModel)DataContext).AplicarSolicitudCommand}"
+                                            CommandParameter="{Binding Id}"
+                                            Padding="10,6"
+                                            VerticalAlignment="Center">
+                                        <TextBlock Text="Aplicar" FontWeight="SemiBold" />
+                                    </Button>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+
+        <Border Classes="card" IsVisible="{Binding TieneGarantes}">
+            <StackPanel Spacing="12">
+                <TextBlock Text="Ejecución de garante solidario" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="Garante" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <ComboBox ItemsSource="{Binding Credito.Garantes}"
+                                  SelectedIndex="{Binding IndiceGarante}"
+                                  HorizontalAlignment="Stretch">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="cred:GaranteDto">
+                                    <TextBlock Text="{Binding Nombres}" FontSize="13" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                    <forms:AmountInput Grid.Column="1" Label="Monto a ejecutar" Symbol="$" Amount="{Binding MontoEjecucionGarante, Mode=TwoWay}" />
+                    <Button Grid.Column="2"
+                            Classes="danger-button"
+                            Command="{Binding EjecutarGaranteCommand}"
+                            VerticalAlignment="Bottom"
+                            Content="Ejecutar" />
+                </Grid>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

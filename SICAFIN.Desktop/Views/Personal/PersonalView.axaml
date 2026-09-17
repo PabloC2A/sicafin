@@ -1,0 +1,91 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Personal"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+             xmlns:controls="using:SICAFIN.Desktop.Controls"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Views.Personal.PersonalView"
+             x:DataType="vm:PersonalViewModel">
+
+    <StackPanel Spacing="16" Margin="0,0,0,24">
+        <layout:PageHeader Title="Personal"
+                           Subtitle="Nómina de la caja: cajeros, oficiales de crédito y administrativos"
+                           PrimaryActionText="Nuevo integrante"
+                           PrimaryActionCommand="{Binding AbrirNuevoCommand}"
+                           SecondaryActionText="Recargar"
+                           ShowSecondaryAction="True"
+                           SecondaryActionCommand="{Binding CargarCommand}" />
+
+        <Border Classes="card" Padding="14,12">
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <CheckBox Content="Mostrar inactivos"
+                          IsChecked="{Binding MostrarInactivos, Mode=TwoWay}" />
+                <Button Classes="secondary-button"
+                        Command="{Binding CargarCommand}"
+                        Padding="10,6" MinHeight="34">
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <material:MaterialIcon Kind="FilterVariant" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
+                        <TextBlock Text="Aplicar" VerticalAlignment="Center" FontSize="13" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Border>
+
+        <controls:StandardTable>
+            <controls:StandardTable.Header>
+                <Grid ColumnDefinitions="*,130,120,*,110,110,90" Margin="16,0">
+                    <TextBlock Grid.Column="0" Text="NOMBRES Y APELLIDOS" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="CÉDULA" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Text="CELULAR" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="3" Text="SUCURSAL" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="4" Text="ROL" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="5" Text="ESTADO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="6" Text="ACCIONES" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Grid>
+            </controls:StandardTable.Header>
+            <controls:StandardTable.Rows>
+                <ListBox ItemsSource="{Binding Filas}" MaxHeight="480">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PersonalFila">
+                            <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                                <Grid ColumnDefinitions="*,130,120,*,110,110,90">
+                                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding NombreCompleto}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                        <TextBlock Text="{Binding Puesto, FallbackValue=''}" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="{Binding Cedula}" FontSize="13" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Celular}" FontSize="13" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="3" Text="{Binding Sucursal}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <primitives:StatusBadge Text="Oficial" Kind="info" IsVisible="{Binding EsOficial}" />
+                                        <TextBlock Text="—" FontSize="13" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" IsVisible="{Binding !EsOficial}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <primitives:StatusBadge Text="Activo" Kind="active" IsVisible="{Binding Activo}" />
+                                        <primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="6" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Button Classes="table-action"
+                                                Command="{Binding $parent[UserControl].((vm:PersonalViewModel)DataContext).DesactivarCommand}"
+                                                CommandParameter="{Binding Id}"
+                                                IsVisible="{Binding Activo}"
+                                                ToolTip.Tip="Desactivar">
+                                            <material:MaterialIcon Kind="ArchiveOffOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </controls:StandardTable.Rows>
+        </controls:StandardTable>
+
+        <primitives:EmptyState IsVisible="{Binding MostrarVacio}"
+                               IconKind="AccountGroupOutline"
+                               Title="Sin personal"
+                               Message="Registre al primer integrante de la caja."
+                               ShowAction="False" />
+    </StackPanel>
+</UserControl>

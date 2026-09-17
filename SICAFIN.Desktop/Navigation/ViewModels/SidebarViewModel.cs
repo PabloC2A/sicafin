@@ -159,7 +159,8 @@ public partial class SidebarViewModel : ViewModelBase
         seguridadItem.Children.Add(new NavigationItem("Roles y Permisos", "RolesPermisos", iconKey: MaterialIconKind.Security));
         seguridadItem.Children.Add(new NavigationItem("Cambiar mi Clave", "CambiarClave", iconKey: MaterialIconKind.KeyOutline));
 
-        return [productosItem, cajasItem, catalogosItem, seguridadItem];
+        return [productosItem, cajasItem, catalogosItem, seguridadItem,
+            new NavigationItem("Personal", "Personal", iconKey: MaterialIconKind.AccountTieOutline)];
     }
 
     private void AddSection(NavigationSection section)

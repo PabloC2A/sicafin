@@ -1,0 +1,89 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Creditos"
+             xmlns:medio="using:SICAFIN.Application.Catalogos.Dtos"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+             xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Views.Creditos.CreditoCobranzaView"
+             x:DataType="vm:CreditoCobranzaViewModel">
+
+    <StackPanel Spacing="16" Margin="0,0,0,24">
+        <layout:PageHeader Title="Cobro de cuota"
+                           Subtitle="Ventanilla con validación de caja y reversión"
+                           PrimaryActionText="Volver al crédito"
+                           PrimaryActionCommand="{Binding VolverCommand}" />
+
+        <layout:AccountHeaderCard DisplayName="{Binding Credito.NumeroCredito}"
+                                  AccountCode="{Binding Credito.NumeroCredito}"
+                                  AccountCodeLabel="N° Operación"
+                                  DocumentInfo="{Binding ProximaCuotaTexto}"
+                                  Initials="CR"
+                                  BadgeText="{Binding Credito.Estado}"
+                                  BadgeKind="success" />
+
+        <Border Classes="card">
+            <StackPanel Spacing="14">
+                <forms:AmountInput Label="Monto a cobrar *"
+                                   Symbol="$"
+                                   Amount="{Binding MontoCobro, Mode=TwoWay}" />
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="Medio de pago *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <ComboBox ItemsSource="{Binding MediosPago}"
+                                  SelectedValue="{Binding MedioPagoId}"
+                                  SelectedValueBinding="{Binding Id}"
+                                  HorizontalAlignment="Stretch"
+                                  PlaceholderText="Seleccione medio">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="medio:MedioPagoDto">
+                                    <TextBlock Text="{Binding Nombre}" FontSize="13" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBlock Text="{Binding TurnoTexto}" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="6" IsVisible="{Binding RequiereBancoYReferencia}">
+                        <TextBlock Text="Banco" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding Banco}" PlaceholderText="Banco emisor" />
+                    </StackPanel>
+                </Grid>
+
+                <StackPanel Spacing="6" IsVisible="{Binding RequiereBancoYReferencia}">
+                    <TextBlock Text="Referencia / comprobante *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                    <TextBox Text="{Binding Referencia}" PlaceholderText="Número de referencia" />
+                </StackPanel>
+
+                <CheckBox Content="Permitir excedente (abono mayor a la cuota)"
+                          IsChecked="{Binding PermitirExcedente}" />
+
+                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,6,0,0">
+                    <Button Classes="primary-button"
+                            Command="{Binding ConfirmarCobroCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <material:MaterialIcon Kind="CashCheck" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
+                            <TextBlock Text="Cobrar cuota" VerticalAlignment="Center" FontWeight="SemiBold" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Classes="card">
+            <StackPanel Spacing="12">
+                <TextBlock Text="Reversión del último pago" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Requiere turno de caja abierto. Reabre las cuotas y crea el asiento espejo." FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Motivo formal *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                    <TextBox Text="{Binding MotivoReversion}" PlaceholderText="Justificación de la reversión..." />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
+                    <Button Classes="danger-button"
+                            Command="{Binding ReversarCommand}"
+                            Content="Reversar último pago" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

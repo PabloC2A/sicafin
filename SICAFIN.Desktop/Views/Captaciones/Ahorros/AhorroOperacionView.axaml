@@ -1,0 +1,72 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Captaciones.Ahorros"
+             xmlns:medio="using:SICAFIN.Application.Catalogos.Dtos"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+             xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Views.Captaciones.Ahorros.AhorroOperacionView"
+             x:DataType="vm:AhorroOperacionViewModel">
+
+    <StackPanel Spacing="16" Margin="0,0,0,24">
+        <layout:PageHeader Title="{Binding Titulo}"
+                           Subtitle="Operación de ventanilla con validación de caja"
+                           PrimaryActionText="Volver a la libreta"
+                           PrimaryActionCommand="{Binding VolverCommand}" />
+
+        <layout:AccountHeaderCard DisplayName="{Binding Cuenta.NumeroCuenta}"
+                                  AccountCode="{Binding Cuenta.NumeroCuenta}"
+                                  AccountCodeLabel="N° Libreta"
+                                  DocumentInfo="{Binding TurnoTexto}"
+                                  Initials="AH"
+                                  BadgeText="{Binding Cuenta.Estado}"
+                                  BadgeKind="success" />
+
+        <Border Classes="card">
+            <StackPanel Spacing="14">
+                <forms:AmountInput Label="Monto de la operación *"
+                                   Symbol="$"
+                                   Amount="{Binding MontoOperacion, Mode=TwoWay}" />
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="Medio de pago *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <ComboBox ItemsSource="{Binding MediosPago}"
+                                  SelectedValue="{Binding MedioPagoId}"
+                                  SelectedValueBinding="{Binding Id}"
+                                  HorizontalAlignment="Stretch"
+                                  PlaceholderText="Seleccione medio">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="medio:MedioPagoDto">
+                                    <TextBlock Text="{Binding Nombre}" FontSize="13" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="6" IsVisible="{Binding RequiereBancoYReferencia}">
+                        <TextBlock Text="Banco" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding Banco}" PlaceholderText="Banco emisor" />
+                    </StackPanel>
+                </Grid>
+
+                <StackPanel Spacing="6" IsVisible="{Binding RequiereBancoYReferencia}">
+                    <TextBlock Text="Referencia / comprobante *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                    <TextBox Text="{Binding Referencia}" PlaceholderText="Número de referencia" />
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,6,0,0">
+                    <Button Classes="secondary-button"
+                            Content="Cancelar"
+                            Command="{Binding VolverCommand}" />
+                    <Button Classes="primary-button"
+                            Command="{Binding ConfirmarCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <material:MaterialIcon Kind="CashCheck" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
+                            <TextBlock Text="Confirmar operación" VerticalAlignment="Center" FontWeight="SemiBold" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,71 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Personal"
+             xmlns:suc="using:SICAFIN.Application.Clientes.Dtos"
+             xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs"
+             xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
+             x:Class="SICAFIN.Desktop.Views.Personal.PersonalDialogView"
+             x:DataType="vm:PersonalDialogViewModel">
+
+    <dialogs:FormDialogShell Title="{Binding Titulo}"
+                             Subtitle="{Binding Subtitulo}"
+                             AcceptText="{Binding TextoAceptar}"
+                             AcceptCommand="{Binding ConfirmarCommand}"
+                             CancelCommand="{Binding CancelarCommand}">
+        <dialogs:FormDialogShell.FormContent>
+            <StackPanel Spacing="12" MinWidth="440">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="Nombres *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding Padre.Nombres}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="6">
+                        <TextBlock Text="Apellidos *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding Padre.Apellidos}" />
+                    </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="Cédula *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding Padre.Cedula}" PlaceholderText="10 dígitos" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="6">
+                        <TextBlock Text="Celular *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding Padre.Celular}" />
+                    </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="Sucursal *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <ComboBox ItemsSource="{Binding Padre.Sucursales}"
+                                  SelectedValue="{Binding Padre.SucursalId}"
+                                  SelectedValueBinding="{Binding Id}"
+                                  HorizontalAlignment="Stretch"
+                                  PlaceholderText="Seleccione sucursal">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="suc:SucursalDto">
+                                    <TextBlock Text="{Binding Nombre}" FontSize="13" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="6">
+                        <TextBlock Text="Puesto" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding Padre.Puesto}" PlaceholderText="Ej: Cajero" />
+                    </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="Correo" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding Padre.Email}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="6">
+                        <forms:DateField Label="Fecha de ingreso" SelectedDate="{Binding Padre.FechaIngresoFecha, Mode=TwoWay}" />
+                    </StackPanel>
+                </Grid>
+                <CheckBox Content="Es oficial de crédito"
+                          IsChecked="{Binding Padre.EsOficialCredito, Mode=TwoWay}" />
+            </StackPanel>
+        </dialogs:FormDialogShell.FormContent>
+    </dialogs:FormDialogShell>
+</UserControl>

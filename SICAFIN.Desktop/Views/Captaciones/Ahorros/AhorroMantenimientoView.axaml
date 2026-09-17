@@ -1,0 +1,95 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Captaciones.Ahorros"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+             xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Views.Captaciones.Ahorros.AhorroMantenimientoView"
+             x:DataType="vm:AhorroMantenimientoViewModel">
+
+    <StackPanel Spacing="16" Margin="0,0,0,24">
+        <layout:PageHeader Title="Mantenimiento de libreta"
+                           Subtitle="Capitalización de intereses, cargos, cierre e interés mensual" />
+
+        <Border Classes="card" Padding="14,12">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                <TextBlock Grid.Column="0" Text="Libreta:" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                <TextBox Grid.Column="1"
+                         Text="{Binding BusquedaNumeroCuenta, Mode=TwoWay}"
+                         PlaceholderText="Ingrese número de libreta..."
+                         MinHeight="40" />
+                <Button Grid.Column="2"
+                        Classes="primary-button"
+                        Command="{Binding BuscarCommand}"
+                        MinHeight="40"
+                        Content="Consultar" />
+            </Grid>
+        </Border>
+
+        <StackPanel Spacing="16" IsVisible="{Binding TieneCuenta}">
+            <Border Classes="toolbar-card" Padding="14,10">
+                <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Cuenta.NumeroCuenta}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                    <TextBlock FontSize="13" VerticalAlignment="Center">
+                        <Run Text="Saldo $ " /><Run Text="{Binding Cuenta.Saldo, StringFormat={}{0:N2}}" FontWeight="SemiBold" />
+                    </TextBlock>
+                    <TextBlock Text="{Binding Cuenta.Estado}" FontSize="13" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+
+            <Border Classes="card">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Capitalizar intereses" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <TextBlock Text="Días a liquidar" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <NumericUpDown Value="{Binding DiasInteres, Mode=TwoWay}" Minimum="1" Maximum="3650" Increment="1" FormatString="N0" />
+                        </StackPanel>
+                        <Button Grid.Column="1"
+                                Classes="primary-button"
+                                Command="{Binding CapitalizarCommand}"
+                                VerticalAlignment="Bottom"
+                                Content="Capitalizar" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="card">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Aplicar cargo administrativo" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                    <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
+                        <forms:AmountInput Grid.Column="0" Label="Monto" Symbol="$" Amount="{Binding MontoCargo, Mode=TwoWay}" />
+                        <StackPanel Grid.Column="1" Spacing="6">
+                            <TextBlock Text="Concepto" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBox Text="{Binding ConceptoCargo}" MinHeight="42" />
+                        </StackPanel>
+                        <Button Grid.Column="2"
+                                Classes="secondary-button"
+                                Command="{Binding AplicarCargoCommand}"
+                                VerticalAlignment="Bottom"
+                                Content="Aplicar" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="card">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Cierre e interés masivo" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Button Classes="danger-button"
+                                Command="{Binding CerrarCommand}"
+                                Content="Cerrar libreta" />
+                        <Button Classes="secondary-button"
+                                Command="{Binding InteresMensualCommand}"
+                                ToolTip.Tip="Liquida interés a todas las libretas activas">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <material:MaterialIcon Kind="PercentOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
+                                <TextBlock Text="Interés mensual masivo" VerticalAlignment="Center" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </StackPanel>
+</UserControl>
