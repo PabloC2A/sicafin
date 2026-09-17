@@ -1,0 +1,120 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Ventanilla"
+             xmlns:mov="using:SICAFIN.Application.Caja.Dtos"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+             xmlns:controls="using:SICAFIN.Desktop.Controls"
+             xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Views.Ventanilla.VentanillaView"
+             x:DataType="vm:VentanillaViewModel">
+
+    <StackPanel Spacing="16" Margin="0,0,0,24">
+        <layout:PageHeader Title="Turno de caja"
+                           Subtitle="Ventanilla: estado, movimientos y efectivo del día"
+                           PrimaryActionText="Historial"
+                           PrimaryActionCommand="{Binding IrHistorialCommand}" />
+
+        <Border Classes="toolbar-card" Padding="14,10">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                <TextBlock Grid.Column="0"
+                           Text="{Binding EstadoTexto}"
+                           FontSize="14"
+                           FontWeight="Bold"
+                           Foreground="{DynamicResource PrimaryColor}"
+                           VerticalAlignment="Center" />
+                <Button Grid.Column="1"
+                        Classes="primary-button"
+                        Command="{Binding IrAperturaCommand}"
+                        IsVisible="{Binding !HayTurnoAbierto}"
+                        Content="Abrir turno" />
+                <Button Grid.Column="2"
+                        Classes="secondary-button"
+                        Command="{Binding IrArqueoCommand}"
+                        IsVisible="{Binding HayTurnoAbierto}"
+                        Content="Arqueo y cierre" />
+            </Grid>
+        </Border>
+
+        <primitives:EmptyState IsVisible="{Binding !HayTurnoAbierto}"
+                               IconKind="CashRegister"
+                               Title="Ventanilla cerrada"
+                               Message="Abra un turno con fondo inicial para comenzar operaciones."
+                               ActionText="Abrir turno"
+                               ActionCommand="{Binding IrAperturaCommand}"
+                               ShowAction="True" />
+
+        <StackPanel Spacing="16" IsVisible="{Binding HayTurnoAbierto}">
+            <Border Classes="card">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Registrar movimiento de efectivo" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <TextBlock Text="Tipo *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <ComboBox ItemsSource="{Binding TiposMovimiento}"
+                                      SelectedItem="{Binding TipoMovimiento}"
+                                      HorizontalAlignment="Stretch" />
+                        </StackPanel>
+                        <forms:AmountInput Grid.Column="1" Label="Monto *" Symbol="$" Amount="{Binding MontoMovimiento, Mode=TwoWay}" />
+                        <StackPanel Grid.Column="2" Spacing="6">
+                            <TextBlock Text="Descripción" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBox Text="{Binding DescripcionMovimiento}" PlaceholderText="Obligatoria en ajustes..." />
+                        </StackPanel>
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
+                        <Button Classes="primary-button"
+                                Command="{Binding RegistrarMovimientoCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <material:MaterialIcon Kind="CashPlus" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
+                                <TextBlock Text="Registrar" VerticalAlignment="Center" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="card">
+                <StackPanel Spacing="12">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <TextBlock Grid.Column="0" Text="Movimientos del turno" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                        <Button Grid.Column="1"
+                                Classes="table-action"
+                                Command="{Binding RefrescarCommand}"
+                                ToolTip.Tip="Refrescar">
+                            <material:MaterialIcon Kind="Refresh" Width="16" Height="16" />
+                        </Button>
+                    </Grid>
+                    <controls:StandardTable>
+                        <controls:StandardTable.Header>
+                            <Grid ColumnDefinitions="150,120,130,130,*" Margin="16,0">
+                                <TextBlock Grid.Column="0" Text="FECHA" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="TIPO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="2" Text="MONTO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="3" Text="EFECTO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="4" Text="DESCRIPCIÓN" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            </Grid>
+                        </controls:StandardTable.Header>
+                        <controls:StandardTable.Rows>
+                            <ListBox ItemsSource="{Binding Movimientos}" MaxHeight="380">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="mov:MovimientoCajaDto">
+                                        <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                                            <Grid ColumnDefinitions="150,120,130,130,*">
+                                                <TextBlock Grid.Column="0" Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy HH:mm}}" FontSize="13" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Tipo}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="2" Text="{Binding Monto, StringFormat={}$ {0:N2}}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="3" Text="{Binding Efecto, StringFormat={}$ {0:N2}}" FontSize="13" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="4" Text="{Binding Descripcion, FallbackValue='-'}" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </controls:StandardTable.Rows>
+                    </controls:StandardTable>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

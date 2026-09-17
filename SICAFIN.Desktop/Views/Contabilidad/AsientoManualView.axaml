@@ -1,0 +1,52 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Contabilidad"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+             xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
+             xmlns:accounting="using:SICAFIN.Desktop.Controls.Accounting"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Views.Contabilidad.AsientoManualView"
+             x:DataType="vm:AsientoManualViewModel">
+
+    <StackPanel Spacing="16" Margin="0,0,0,24">
+        <layout:PageHeader Title="Asiento manual"
+                           Subtitle="Partida doble con balanceo automático"
+                           PrimaryActionText="Volver al diario"
+                           PrimaryActionCommand="{Binding VolverCommand}" />
+
+        <Border Classes="card">
+            <StackPanel Spacing="14">
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="14">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="Tipo *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <ComboBox ItemsSource="{Binding TiposAsiento}"
+                                  SelectedItem="{Binding TipoAsiento}"
+                                  HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                    <forms:DateField Grid.Column="1" Label="Fecha *" SelectedDate="{Binding Fecha, Mode=TwoWay}" />
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Text="Beneficiario" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding Beneficiario}" PlaceholderText="Opcional..." />
+                    </StackPanel>
+                </Grid>
+
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Detalle *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                    <TextBox Text="{Binding Detalle}" PlaceholderText="Concepto del asiento..." />
+                </StackPanel>
+
+                <accounting:JournalEntryTable Lines="{Binding Lineas}" />
+
+                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,6,0,0">
+                    <Button Classes="primary-button"
+                            Command="{Binding RegistrarCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <material:MaterialIcon Kind="BookPlusOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
+                            <TextBlock Text="Registrar asiento" VerticalAlignment="Center" FontWeight="SemiBold" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

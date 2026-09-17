@@ -1,0 +1,68 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Contabilidad"
+             xmlns:suc="using:SICAFIN.Application.Clientes.Dtos"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+             xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
+             x:Class="SICAFIN.Desktop.Views.Contabilidad.PeriodoContableView"
+             x:DataType="vm:PeriodoContableViewModel">
+
+    <StackPanel Spacing="16" Margin="0,0,0,24">
+        <layout:PageHeader Title="Periodo contable"
+                           Subtitle="Cierre mensual y candado por agencia" />
+
+        <Border Classes="card">
+            <StackPanel Spacing="12">
+                <TextBlock Text="Cierre de período mensual" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Al cerrar no se podrán registrar movimientos en ese mes." FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="Año" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <NumericUpDown Value="{Binding Anio, Mode=TwoWay}" Minimum="2000" Maximum="2100" Increment="1" FormatString="N0" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="6">
+                        <TextBlock Text="Mes" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <NumericUpDown Value="{Binding Mes, Mode=TwoWay}" Minimum="1" Maximum="12" Increment="1" FormatString="N0" />
+                    </StackPanel>
+                    <Button Grid.Column="2"
+                            Classes="danger-button"
+                            Command="{Binding CerrarPeriodoCommand}"
+                            VerticalAlignment="Bottom"
+                            Content="Cerrar período" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <Border Classes="card">
+            <StackPanel Spacing="12">
+                <TextBlock Text="Candado por agencia" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="Agencia *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <ComboBox ItemsSource="{Binding Sucursales}"
+                                  SelectedValue="{Binding SucursalId}"
+                                  SelectedValueBinding="{Binding Id}"
+                                  HorizontalAlignment="Stretch"
+                                  PlaceholderText="Seleccione agencia">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="suc:SucursalDto">
+                                    <TextBlock Text="{Binding Nombre}" FontSize="13" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                    <forms:DateField Grid.Column="1" Label="Fecha del candado *" SelectedDate="{Binding FechaCierre, Mode=TwoWay}" />
+                </Grid>
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Comentario" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                    <TextBox Text="{Binding ComentarioCierre}" PlaceholderText="Opcional..." />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
+                    <Button Classes="primary-button"
+                            Command="{Binding CerrarAgenciaCommand}"
+                            Content="Registrar candado" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,59 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Ventanilla"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+             xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             x:Class="SICAFIN.Desktop.Views.Ventanilla.CajaArqueoView"
+             x:DataType="vm:CajaArqueoViewModel">
+
+    <StackPanel Spacing="16" Margin="0,0,0,24">
+        <layout:PageHeader Title="Arqueo y cierre"
+                           Subtitle="Conteo físico contra saldo del sistema"
+                           PrimaryActionText="Volver a ventanilla"
+                           PrimaryActionCommand="{Binding VolverCommand}" />
+
+        <primitives:EmptyState IsVisible="{Binding !HayTurnoAbierto}"
+                               IconKind="Calculator"
+                               Title="Sin turno abierto"
+                               Message="No hay turno que arquear. Abra la ventanilla primero."
+                               ShowAction="False" />
+
+        <StackPanel Spacing="16" IsVisible="{Binding HayTurnoAbierto}">
+            <Border Classes="toolbar-card" Padding="14,10">
+                <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                    <TextBlock FontSize="14" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center">
+                        <Run Text="Turno del " /><Run Text="{Binding TurnoAbierto.AperturaEn, StringFormat={}{0:dd/MM/yyyy HH:mm}}" />
+                    </TextBlock>
+                    <TextBlock FontSize="13" VerticalAlignment="Center">
+                        <Run Text="Abierto por " /><Run Text="{Binding TurnoAbierto.AbiertoPor}" />
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="card">
+                <StackPanel Spacing="14">
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="14">
+                        <StackPanel Grid.Column="0" Spacing="4">
+                            <TextBlock Text="SALDO SISTEMA" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                            <TextBlock Text="{Binding TurnoAbierto.SaldoSistema, StringFormat={}$ {0:N2}}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                        </StackPanel>
+                        <forms:AmountInput Grid.Column="1" Label="Conteo físico *" Symbol="$" Amount="{Binding ConteoFisico, Mode=TwoWay}" />
+                        <StackPanel Grid.Column="2" Spacing="4">
+                            <TextBlock Text="DIFERENCIA" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                            <TextBlock Text="{Binding Diferencia, StringFormat={}$ {0:N2}}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <TextBlock Text="{Binding DiferenciaTexto}" FontSize="13" Foreground="{DynamicResource TextSecondaryColor}" />
+
+                    <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,6,0,0">
+                        <Button Classes="danger-button"
+                                Command="{Binding CerrarCommand}"
+                                Content="Cerrar turno" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

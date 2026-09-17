@@ -1,0 +1,133 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Seguridad"
+             xmlns:seg="using:SICAFIN.Application.Seguridad.Dtos"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Views.Seguridad.RolesView"
+             x:DataType="vm:RolesViewModel">
+
+    <StackPanel Spacing="16" Margin="0,0,0,24">
+        <layout:PageHeader Title="Roles y permisos"
+                           Subtitle="Perfiles con matriz de permisos del sistema"
+                           PrimaryActionText="Nuevo rol"
+                           PrimaryActionCommand="{Binding AlternarFormularioCommand}" />
+
+        <Grid ColumnDefinitions="380,*" ColumnSpacing="16">
+            <StackPanel Grid.Column="0" Spacing="14">
+                <Border Classes="card" IsVisible="{Binding MostrarFormulario}">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="Crear nuevo rol" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Nombre *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBox Text="{Binding NombreRol}" PlaceholderText="Ej: Oficial de Crédito" />
+                        </StackPanel>
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Descripción" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBox Text="{Binding DescripcionRol}" PlaceholderText="Ej: Análisis y aprobación" />
+                        </StackPanel>
+                        <TextBlock Text="Marque los permisos en el panel derecho antes de guardar." FontSize="11" Foreground="{DynamicResource TextSecondaryColor}" TextWrapping="Wrap" />
+                        <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+                            <Button Classes="secondary-button" Content="Cancelar" Command="{Binding AlternarFormularioCommand}" />
+                            <Button Classes="primary-button" Content="Crear rol" Command="{Binding CrearRolCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="card" Padding="8">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Perfiles registrados" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" Margin="8,4,8,0" />
+                        <ListBox ItemsSource="{Binding Roles}"
+                                 SelectedItem="{Binding RolSeleccionado}"
+                                 MinHeight="250"
+                                 MaxHeight="440">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="seg:RolDto">
+                                    <Grid ColumnDefinitions="*,Auto" Margin="8,6" ColumnSpacing="8">
+                                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Nombre}" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource TextPrimaryColor}" />
+                                            <TextBlock Text="{Binding Descripcion}" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <primitives:StatusBadge Grid.Column="1"
+                                                                Text="Activo"
+                                                                Kind="success"
+                                                                IsVisible="{Binding Activo}"
+                                                                VerticalAlignment="Center" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <Button Classes="secondary-button"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center"
+                                Command="{Binding DesactivarRolCommand}"
+                                IsEnabled="{Binding RolSeleccionado, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                Margin="8,0,8,4">
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <material:MaterialIcon Kind="Cancel" Width="16" Height="16" />
+                                <TextBlock Text="Desactivar rol" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Spacing="14">
+                <Border Classes="card">
+                    <StackPanel Spacing="12">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Matriz de permisos" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                            <TextBlock Text="Marque los permisos que concederá al crear un nuevo rol" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                        </StackPanel>
+                        <ItemsControl ItemsSource="{Binding Permisos}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:PermisoOpcion">
+                                    <Border Background="{DynamicResource MutedSurfaceColor}"
+                                            BorderBrush="{DynamicResource BorderColor}"
+                                            BorderThickness="1"
+                                            CornerRadius="6"
+                                            Padding="10,6"
+                                            Margin="4"
+                                            MinWidth="200">
+                                        <CheckBox Content="{Binding Nombre}"
+                                                  IsChecked="{Binding Seleccionado}"
+                                                  FontSize="13" />
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="card" IsVisible="{Binding RolSeleccionado, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="{Binding RolSeleccionado.Nombre, StringFormat={}Permisos de {0}}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                        <ItemsControl ItemsSource="{Binding PermisosDelSeleccionado}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{DynamicResource MutedSurfaceColor}"
+                                            BorderBrush="{DynamicResource BorderColor}"
+                                            BorderThickness="1"
+                                            CornerRadius="6"
+                                            Padding="10,6"
+                                            Margin="0,0,0,6">
+                                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                            <material:MaterialIcon Kind="Check" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
+                                            <TextBlock Text="{Binding}" FontSize="13" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+    </StackPanel>
+</UserControl>

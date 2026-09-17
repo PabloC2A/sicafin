@@ -134,6 +134,9 @@ public partial class SidebarViewModel : ViewModelBase
     {
         return
         [
+            new NavigationItem("Libro diario", "LibroDiario", iconKey: MaterialIconKind.BookOpenPageVariantOutline),
+            new NavigationItem("Balance de comprobación", "Balance", iconKey: MaterialIconKind.ScaleBalance),
+            new NavigationItem("Asiento manual", "AsientoManual", iconKey: MaterialIconKind.BookPlusOutline),
             new NavigationItem("Periodo contable", "PeriodoContable", iconKey: MaterialIconKind.CalendarMonthOutline)
         ];
     }

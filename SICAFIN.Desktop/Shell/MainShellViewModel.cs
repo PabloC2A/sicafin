@@ -8,9 +8,7 @@ using SICAFIN.Desktop.Navigation;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Navigation.ViewModels;
 using ViewModelBase = SICAFIN.Desktop.Navigation.ViewModelBase;
-using SeguridadViewModel = SICAFIN.Desktop.ViewModels.Seguridad.SeguridadViewModel;
 using ProductosViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Productos.ProductosViewModel;
-using CajaTurnoViewModel = SICAFIN.Desktop.ViewModels.Ventanilla.CajaTurnoViewModel;
 using ConfiguracionCajasViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Cajas.ConfiguracionCajasViewModel;
 using ConfiguracionCatalogosViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Catalogos.ConfiguracionCatalogosViewModel;
 using SICAFIN.Desktop.ViewModels.Navigation;
@@ -96,11 +94,17 @@ public partial class MainShellViewModel : ViewModelBase
         _routeFactories["Restructuracion"] = CrearCreditoCarteraViewModel;
         _routeFactories["CobranzaRecuperacion"] = CrearCreditoCarteraViewModel;
 
-        // Rutas del Módulo de Configuración / Seguridad
-        _routeFactories["Seguridad"] = () => ObtenerSeguridadViewModel(0);
-        _routeFactories["UsuariosSistema"] = () => ObtenerSeguridadViewModel(0);
-        _routeFactories["RolesPermisos"] = () => ObtenerSeguridadViewModel(1);
-        _routeFactories["CambiarClave"] = () => ObtenerSeguridadViewModel(2);
+        // Rutas de Contabilidad (migrado a componentes)
+        _routeFactories["LibroDiario"] = CrearLibroDiarioViewModel;
+        _routeFactories["Balance"] = CrearBalanceViewModel;
+        _routeFactories["AsientoManual"] = CrearAsientoManualViewModel;
+        _routeFactories["PeriodoContable"] = CrearPeriodoContableViewModel;
+
+        // Rutas de Seguridad (migrado a componentes)
+        _routeFactories["Seguridad"] = CrearUsuariosViewModel;
+        _routeFactories["UsuariosSistema"] = CrearUsuariosViewModel;
+        _routeFactories["RolesPermisos"] = CrearRolesViewModel;
+        _routeFactories["CambiarClave"] = CrearClaveViewModel;
 
         // Rutas del Módulo de Configuración / Catálogo de Productos
         _routeFactories["Productos"] = () => ObtenerProductosViewModel(0);
@@ -108,10 +112,11 @@ public partial class MainShellViewModel : ViewModelBase
         _routeFactories["ProductosAhorro"] = () => ObtenerProductosViewModel(1);
         _routeFactories["ProductosAporte"] = () => ObtenerProductosViewModel(2);
 
-        // Rutas del Módulo Financiero / Ventanilla — Turno de Caja
-        _routeFactories["TurnoCaja"] = () => ObtenerCajaTurnoViewModel(0);
-        _routeFactories["ArqueoCaja"] = () => ObtenerCajaTurnoViewModel(2);
-        _routeFactories["HistorialTurnos"] = () => ObtenerCajaTurnoViewModel(3);
+        // Rutas de Ventanilla (migrado a componentes)
+        _routeFactories["TurnoCaja"] = CrearVentanillaViewModel;
+        _routeFactories["AperturaTurno"] = CrearCajaAperturaViewModel;
+        _routeFactories["ArqueoCaja"] = CrearCajaArqueoViewModel;
+        _routeFactories["HistorialTurnos"] = CrearCajaHistorialViewModel;
 
         // Rutas del Módulo de Configuración / Terminales de Caja
         _routeFactories["TerminalesCaja"] = () => ObtenerConfigCajasViewModel();
@@ -271,10 +276,24 @@ public partial class MainShellViewModel : ViewModelBase
         UnreadCount = 0;
     }
 
-    private static ViewModelBase ObtenerSeguridadViewModel(int tabIndex)
+    private ViewModelBase CrearUsuariosViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<SeguridadViewModel>();
-        vm.SelectedTabIndex = tabIndex;
+        var vm = App.Servicios.GetRequiredService<ViewModels.Seguridad.UsuariosViewModel>();
+        vm.SetNavigationStore(navigationStore);
+        return vm;
+    }
+
+    private ViewModelBase CrearRolesViewModel()
+    {
+        var vm = App.Servicios.GetRequiredService<ViewModels.Seguridad.RolesViewModel>();
+        vm.SetNavigationStore(navigationStore);
+        return vm;
+    }
+
+    private ViewModelBase CrearClaveViewModel()
+    {
+        var vm = App.Servicios.GetRequiredService<ViewModels.Seguridad.ClaveViewModel>();
+        vm.SetNavigationStore(navigationStore);
         return vm;
     }
 
@@ -474,11 +493,59 @@ public partial class MainShellViewModel : ViewModelBase
         return vm;
     }
 
-    private ViewModelBase ObtenerCajaTurnoViewModel(int tabIndex)
+    private ViewModelBase CrearVentanillaViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<CajaTurnoViewModel>();
+        var vm = App.Servicios.GetRequiredService<ViewModels.Ventanilla.VentanillaViewModel>();
         vm.SetNavigationStore(navigationStore);
-        vm.ActivarTab(tabIndex);
+        return vm;
+    }
+
+    private ViewModelBase CrearCajaAperturaViewModel()
+    {
+        var vm = App.Servicios.GetRequiredService<ViewModels.Ventanilla.CajaAperturaViewModel>();
+        vm.SetNavigationStore(navigationStore);
+        return vm;
+    }
+
+    private ViewModelBase CrearCajaArqueoViewModel()
+    {
+        var vm = App.Servicios.GetRequiredService<ViewModels.Ventanilla.CajaArqueoViewModel>();
+        vm.SetNavigationStore(navigationStore);
+        return vm;
+    }
+
+    private ViewModelBase CrearCajaHistorialViewModel()
+    {
+        var vm = App.Servicios.GetRequiredService<ViewModels.Ventanilla.CajaHistorialViewModel>();
+        vm.SetNavigationStore(navigationStore);
+        return vm;
+    }
+
+    private ViewModelBase CrearLibroDiarioViewModel()
+    {
+        var vm = App.Servicios.GetRequiredService<ViewModels.Contabilidad.LibroDiarioViewModel>();
+        vm.SetNavigationStore(navigationStore);
+        return vm;
+    }
+
+    private ViewModelBase CrearBalanceViewModel()
+    {
+        var vm = App.Servicios.GetRequiredService<ViewModels.Contabilidad.BalanceViewModel>();
+        vm.SetNavigationStore(navigationStore);
+        return vm;
+    }
+
+    private ViewModelBase CrearAsientoManualViewModel()
+    {
+        var vm = App.Servicios.GetRequiredService<ViewModels.Contabilidad.AsientoManualViewModel>();
+        vm.SetNavigationStore(navigationStore);
+        return vm;
+    }
+
+    private ViewModelBase CrearPeriodoContableViewModel()
+    {
+        var vm = App.Servicios.GetRequiredService<ViewModels.Contabilidad.PeriodoContableViewModel>();
+        vm.SetNavigationStore(navigationStore);
         return vm;
     }
 

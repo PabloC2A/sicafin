@@ -1,0 +1,70 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Ventanilla"
+             xmlns:caja="using:SICAFIN.Application.Caja.Dtos"
+             xmlns:per="using:SICAFIN.Application.Personal.Dtos"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+             xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Views.Ventanilla.CajaAperturaView"
+             x:DataType="vm:CajaAperturaViewModel">
+
+    <StackPanel Spacing="16" Margin="0,0,0,24">
+        <layout:PageHeader Title="Apertura de turno"
+                           Subtitle="Fondo inicial y responsable de la ventanilla"
+                           PrimaryActionText="Volver a ventanilla"
+                           PrimaryActionCommand="{Binding VolverCommand}" />
+
+        <Border Classes="card">
+            <StackPanel Spacing="14">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="Terminal de caja *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <ComboBox ItemsSource="{Binding Cajas}"
+                                  SelectedValue="{Binding CajaId}"
+                                  SelectedValueBinding="{Binding Id}"
+                                  HorizontalAlignment="Stretch"
+                                  PlaceholderText="Seleccione terminal">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="caja:CajaDto">
+                                    <TextBlock Text="{Binding Nombre}" FontSize="13" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="6">
+                        <TextBlock Text="Cajero responsable *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <ComboBox ItemsSource="{Binding Cajeros}"
+                                  SelectedValue="{Binding CajeroId}"
+                                  SelectedValueBinding="{Binding Id}"
+                                  HorizontalAlignment="Stretch"
+                                  PlaceholderText="Seleccione cajero">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="per:PersonalDto">
+                                    <TextBlock Text="{Binding NombreCompleto}" FontSize="13" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                </Grid>
+
+                <forms:AmountInput Label="Fondo inicial"
+                                   Symbol="$"
+                                   Amount="{Binding FondoInicial, Mode=TwoWay}" />
+
+                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,6,0,0">
+                    <Button Classes="secondary-button"
+                            Content="Cancelar"
+                            Command="{Binding VolverCommand}" />
+                    <Button Classes="primary-button"
+                            Command="{Binding AbrirCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <material:MaterialIcon Kind="CashRegister" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
+                            <TextBlock Text="Abrir turno" VerticalAlignment="Center" FontWeight="SemiBold" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,100 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Ventanilla"
+             xmlns:caja="using:SICAFIN.Application.Caja.Dtos"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+             xmlns:controls="using:SICAFIN.Desktop.Controls"
+             x:Class="SICAFIN.Desktop.Views.Ventanilla.CajaHistorialView"
+             x:DataType="vm:CajaHistorialViewModel">
+
+    <StackPanel Spacing="16" Margin="0,0,0,24">
+        <layout:PageHeader Title="Historial de turnos"
+                           Subtitle="Turnos cerrados con arqueo auditado"
+                           PrimaryActionText="Volver a ventanilla"
+                           PrimaryActionCommand="{Binding VolverCommand}" />
+
+        <Border Classes="card" Padding="14,12">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                <ComboBox Grid.Column="0"
+                          ItemsSource="{Binding Cajas}"
+                          SelectedValue="{Binding CajaFiltroId}"
+                          SelectedValueBinding="{Binding Id}"
+                          HorizontalAlignment="Stretch"
+                          PlaceholderText="Todas las terminales">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="caja:CajaDto">
+                            <TextBlock Text="{Binding Nombre}" FontSize="13" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button Grid.Column="1"
+                        Classes="primary-button"
+                        Command="{Binding FiltrarCommand}"
+                        MinHeight="40"
+                        Content="Filtrar" />
+                <Button Grid.Column="2"
+                        Classes="secondary-button"
+                        Command="{Binding LimpiarFiltroCommand}"
+                        MinHeight="40"
+                        Content="Limpiar" />
+            </Grid>
+        </Border>
+
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+            <Border Grid.Column="0" Classes="card">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Turnos" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                    <ListBox ItemsSource="{Binding Turnos}"
+                             SelectedItem="{Binding TurnoSeleccionado}"
+                             MaxHeight="480">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="caja:TurnoCajaDto">
+                                <Border Padding="12,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="{Binding AperturaEn, StringFormat={}{0:dd/MM/yyyy HH:mm}}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                        <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryColor}">
+                                            <Run Text="{Binding Estado}" /><Run Text=" · Sistema $ " /><Run Text="{Binding SaldoSistema, StringFormat={}{0:N2}}" />
+                                        </TextBlock>
+                                        <TextBlock Text="{Binding AbiertoPor, StringFormat={}Abierto por {0}}" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="1" Classes="card">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Movimientos del turno" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                    <controls:StandardTable>
+                        <controls:StandardTable.Header>
+                            <Grid ColumnDefinitions="120,90,110,*" Margin="16,0">
+                                <TextBlock Grid.Column="0" Text="FECHA" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="TIPO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="2" Text="MONTO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="3" Text="DESCRIPCIÓN" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            </Grid>
+                        </controls:StandardTable.Header>
+                        <controls:StandardTable.Rows>
+                            <ListBox ItemsSource="{Binding Movimientos}" MaxHeight="420">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="caja:MovimientoCajaDto">
+                                        <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                                            <Grid ColumnDefinitions="120,90,110,*">
+                                                <TextBlock Grid.Column="0" Text="{Binding Fecha, StringFormat={}{0:dd/MM HH:mm}}" FontSize="13" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Tipo}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="2" Text="{Binding Monto, StringFormat={}$ {0:N2}}" FontSize="13" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="3" Text="{Binding Descripcion, FallbackValue='-'}" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </controls:StandardTable.Rows>
+                    </controls:StandardTable>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </StackPanel>
+</UserControl>

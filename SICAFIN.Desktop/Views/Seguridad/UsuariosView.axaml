@@ -1,0 +1,143 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Seguridad"
+             xmlns:seg="using:SICAFIN.Application.Seguridad.Dtos"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+             xmlns:controls="using:SICAFIN.Desktop.Controls"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Views.Seguridad.UsuariosView"
+             x:DataType="vm:UsuariosViewModel">
+
+    <StackPanel Spacing="16" Margin="0,0,0,24">
+        <layout:PageHeader Title="Usuarios del sistema"
+                           Subtitle="Credenciales, bloqueo y asignación de roles"
+                           PrimaryActionText="Nuevo usuario"
+                           PrimaryActionCommand="{Binding AlternarFormularioCommand}" />
+
+        <Border Classes="card" IsVisible="{Binding MostrarFormulario}">
+            <StackPanel Spacing="14">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="Registrar nuevo usuario" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                        <TextBlock Text="Complete los datos para conceder credenciales de acceso" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                    </StackPanel>
+                    <Button Grid.Column="1"
+                            Classes="table-action"
+                            Command="{Binding AlternarFormularioCommand}"
+                            ToolTip.Tip="Cerrar formulario"
+                            VerticalAlignment="Top">
+                        <material:MaterialIcon Kind="Close" Width="18" Height="18" />
+                    </Button>
+                </Grid>
+                <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="14">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="Código *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding Codigo}" PlaceholderText="Ej: jlopez" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="6">
+                        <TextBlock Text="Nombres *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding Nombres}" PlaceholderText="Ej: Juan López" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Text="Clave inicial *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding Clave}" PasswordChar="•" PlaceholderText="Mínimo 6" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="3" Spacing="6">
+                        <TextBlock Text="Rol *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <ComboBox ItemsSource="{Binding Roles}"
+                                  SelectedValue="{Binding RolId}"
+                                  SelectedValueBinding="{Binding Id}"
+                                  HorizontalAlignment="Stretch"
+                                  PlaceholderText="Seleccione rol">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="seg:RolDto">
+                                    <TextBlock Text="{Binding Nombre}" FontSize="13" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
+                    <Button Classes="primary-button"
+                            Command="{Binding RegistrarCommand}"
+                            Content="Guardar usuario" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Classes="card">
+            <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <TextBlock Grid.Column="0" Text="Cuentas registradas" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" IsEnabled="{Binding PuedeGestionar}">
+                        <Button Classes="secondary-button" Command="{Binding BloquearCommand}" ToolTip.Tip="Bloquear temporalmente">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <material:MaterialIcon Kind="LockOutline" Width="16" Height="16" />
+                                <TextBlock Text="Bloquear" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="secondary-button" Command="{Binding DesbloquearCommand}" ToolTip.Tip="Desbloquear acceso">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <material:MaterialIcon Kind="LockOpenOutline" Width="16" Height="16" />
+                                <TextBlock Text="Desbloquear" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="danger-button" Command="{Binding DesactivarCommand}" ToolTip.Tip="Dar de baja">
+                            <TextBlock Text="Desactivar" VerticalAlignment="Center" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+                <controls:StandardTable>
+                    <controls:StandardTable.Header>
+                        <Grid ColumnDefinitions="130,*,170,160,140" Margin="16,0">
+                            <TextBlock Grid.Column="0" Text="CÓDIGO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="NOMBRES" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="2" Text="ROL" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="3" Text="ÚLTIMO ACCESO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="4" Text="ESTADO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                        </Grid>
+                    </controls:StandardTable.Header>
+                    <controls:StandardTable.Rows>
+                        <ListBox ItemsSource="{Binding Usuarios}"
+                                 SelectedItem="{Binding UsuarioSeleccionado}"
+                                 MaxHeight="420">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="seg:UsuarioDto">
+                                    <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                                        <Grid ColumnDefinitions="130,*,170,160,140">
+                                            <TextBlock Grid.Column="0" Text="{Binding Codigo}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Nombres}" FontSize="13" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                            <TextBlock Grid.Column="2" Text="{Binding Rol}" FontSize="13" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="3" Text="{Binding UltimoAcceso, StringFormat={}{0:dd/MM/yyyy HH:mm}}" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                            <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <primitives:StatusBadge Text="Bloqueado"
+                                                                        Kind="cancelled"
+                                                                        IsVisible="{Binding Bloqueado}" />
+                                                <primitives:StatusBadge Text="Activo"
+                                                                        Kind="success"
+                                                                        IsVisible="{Binding Activo}" />
+                                                <primitives:StatusBadge Text="Inactivo"
+                                                                        Kind="active"
+                                                                        IsVisible="{Binding !Activo}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </controls:StandardTable.Rows>
+                </controls:StandardTable>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <TextBlock Text="Asignar rol al seleccionado:" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                        <Button Classes="secondary-button"
+                                Command="{Binding AsignarRolCommand}"
+                                IsEnabled="{Binding PuedeGestionar}"
+                                Content="Asignar rol" />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

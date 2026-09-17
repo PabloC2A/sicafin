@@ -1,0 +1,51 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Seguridad"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Views.Seguridad.ClaveView"
+             x:DataType="vm:ClaveViewModel">
+
+    <StackPanel Spacing="16" Margin="0,0,0,24">
+        <layout:PageHeader Title="Mi contraseña"
+                           Subtitle="Actualice su clave de acceso" />
+
+        <Border Classes="card"
+                MaxWidth="500"
+                HorizontalAlignment="Left">
+            <StackPanel Spacing="14">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Contraseña actual *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                    <TextBox Text="{Binding ClaveActual}"
+                             PasswordChar="•"
+                             PlaceholderText="Ingrese su contraseña actual"
+                             MinHeight="42" />
+                </StackPanel>
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Nueva contraseña *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                    <TextBox Text="{Binding ClaveNueva}"
+                             PasswordChar="•"
+                             PlaceholderText="Mínimo 6 caracteres"
+                             MinHeight="42" />
+                </StackPanel>
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Confirmar nueva *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                    <TextBox Text="{Binding Confirmacion}"
+                             PasswordChar="•"
+                             PlaceholderText="Repita la nueva contraseña"
+                             MinHeight="42" />
+                </StackPanel>
+                <Button Classes="primary-button"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        MinHeight="44"
+                        Command="{Binding CambiarClaveCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <material:MaterialIcon Kind="LockCheck" Width="18" Height="18" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
+                        <TextBlock Text="Actualizar contraseña" VerticalAlignment="Center" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

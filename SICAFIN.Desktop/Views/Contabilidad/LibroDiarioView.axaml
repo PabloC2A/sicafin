@@ -1,0 +1,97 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Contabilidad"
+             xmlns:cont="using:SICAFIN.Application.Contabilidad.Dtos"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+             xmlns:controls="using:SICAFIN.Desktop.Controls"
+             xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Views.Contabilidad.LibroDiarioView"
+             x:DataType="vm:LibroDiarioViewModel">
+
+    <StackPanel Spacing="16" Margin="0,0,0,24">
+        <layout:PageHeader Title="Libro diario"
+                           Subtitle="Movimientos por rango con reverso de asientos"
+                           PrimaryActionText="Exportar PDF"
+                           PrimaryActionCommand="{Binding ExportarPdfCommand}" />
+
+        <Border Classes="card" Padding="14,12">
+            <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
+                <forms:DateField Grid.Column="0" Label="Desde" SelectedDate="{Binding Desde, Mode=TwoWay}" />
+                <forms:DateField Grid.Column="1" Label="Hasta" SelectedDate="{Binding Hasta, Mode=TwoWay}" />
+                <Button Grid.Column="2"
+                        Classes="primary-button"
+                        Command="{Binding ConsultarCommand}"
+                        VerticalAlignment="Bottom"
+                        MinHeight="40"
+                        Content="Consultar" />
+            </Grid>
+        </Border>
+
+        <Border Classes="card">
+            <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="16" VerticalAlignment="Center">
+                    <TextBlock Grid.Column="0" Text="Movimientos" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" FontSize="13" VerticalAlignment="Center">
+                        <Run Text="Debe $ " /><Run Text="{Binding TotalDebe, StringFormat={}{0:N2}}" FontWeight="Bold" />
+                    </TextBlock>
+                    <TextBlock Grid.Column="2" FontSize="13" VerticalAlignment="Center">
+                        <Run Text="Haber $ " /><Run Text="{Binding TotalHaber, StringFormat={}{0:N2}}" FontWeight="Bold" />
+                    </TextBlock>
+                </Grid>
+                <controls:StandardTable>
+                    <controls:StandardTable.Header>
+                        <Grid ColumnDefinitions="110,70,90,*,150,130,130" Margin="16,0">
+                            <TextBlock Grid.Column="0" Text="FECHA" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="N°" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="2" Text="TIPO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="3" Text="DETALLE" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="4" Text="CUENTA" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="5" Text="DEBE" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="6" Text="HABER" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                        </Grid>
+                    </controls:StandardTable.Header>
+                    <controls:StandardTable.Rows>
+                        <ListBox ItemsSource="{Binding Diario}"
+                                 SelectedItem="{Binding Seleccionada}"
+                                 MaxHeight="420">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="cont:LineaDiarioDto">
+                                    <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                                        <Grid ColumnDefinitions="110,70,90,*,150,130,130">
+                                            <TextBlock Grid.Column="0" Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy}}" FontSize="13" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Numero}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Text="{Binding Tipo}" FontSize="13" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="3" Text="{Binding Detalle}" FontSize="13" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                            <TextBlock Grid.Column="4" Text="{Binding CuentaCodigo}" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="5" Text="{Binding Debe, StringFormat={}$ {0:N2}}" FontSize="13" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="6" Text="{Binding Haber, StringFormat={}$ {0:N2}}" FontSize="13" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </controls:StandardTable.Rows>
+                </controls:StandardTable>
+            </StackPanel>
+        </Border>
+
+        <Border Classes="card">
+            <StackPanel Spacing="12">
+                <TextBlock Text="Reverso de asiento" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Seleccione una línea del diario. Se publica el asiento espejo." FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="Motivo del reverso *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding MotivoReverso}" PlaceholderText="Justificación del reverso..." />
+                    </StackPanel>
+                    <Button Grid.Column="1"
+                            Classes="danger-button"
+                            Command="{Binding ReversarCommand}"
+                            VerticalAlignment="Bottom"
+                            Content="Reversar" />
+                </Grid>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>
