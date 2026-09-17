@@ -8,6 +8,7 @@ using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Caja.Consultas;
 using SICAFIN.Application.Caja.Dtos;
+using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Creditos.Consultas;
 using SICAFIN.Desktop.Navigation;
 using SICAFIN.Desktop.Navigation.Services;
@@ -49,6 +50,9 @@ public sealed partial class HomeViewModel : ViewModelBase, IBusyState
     [ObservableProperty]
     private int _creditosEnMora;
 
+    [ObservableProperty]
+    private int _totalSocios;
+
     public string Saludo => string.IsNullOrWhiteSpace(NombreUsuario)
         ? "Bienvenido a SICAFIN"
         : $"Bienvenido, {NombreUsuario}";
@@ -58,6 +62,12 @@ public sealed partial class HomeViewModel : ViewModelBase, IBusyState
         : $"Turno abierto · {TurnoActivo.AbiertoPor}";
 
     public string TurnoBadgeKind => TurnoActivo is null ? "active" : "success";
+
+    public string TurnoKpi => TurnoActivo is null ? "Cerrado" : "Abierto";
+
+    public string TurnoKpiDetalle => TurnoActivo is null
+        ? "Abra un turno para operar"
+        : $"{TurnoActivo.AbiertoPor}";
 
     public string MoraTexto => CreditosEnMora == 0
         ? "Cartera al día, sin mora registrada"
@@ -118,6 +128,12 @@ public sealed partial class HomeViewModel : ViewModelBase, IBusyState
     private void IrAperturaAhorro() => _navigationStore?.SolicitarNavegacion("AperturaAhorro");
 
     [RelayCommand]
+    private void IrReportes() => _navigationStore?.SolicitarNavegacion("Reportes");
+
+    [RelayCommand]
+    private void IrCartera() => _navigationStore?.SolicitarNavegacion("CarteraCredito");
+
+    [RelayCommand]
     private async Task RecargarAsync(CancellationToken ct)
     {
         await CargarAsync(ct);
@@ -135,6 +151,10 @@ public sealed partial class HomeViewModel : ViewModelBase, IBusyState
             var mora = await _mediador.Send(new ListarCarteraVencida(), ct);
             if (mora.EsExitoso)
                 CreditosEnMora = mora.Valor.Count;
+
+            var socios = await _mediador.Send(new ListarClientes(TamanoPagina: 1), ct);
+            if (socios.EsExitoso)
+                TotalSocios = socios.Valor.Total;
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)

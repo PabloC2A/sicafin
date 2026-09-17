@@ -7,10 +7,8 @@
              x:DataType="vm:HomeViewModel">
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <!-- Tarjeta de bienvenida -->
-        <Border Background="{DynamicResource MutedSurfaceColor}"
-                BorderBrush="{DynamicResource BorderColor}"
-                BorderThickness="1"
+        <!-- Héroe de bienvenida -->
+        <Border Background="{DynamicResource PrimaryColor}"
                 CornerRadius="12"
                 Padding="24,20">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
@@ -18,8 +16,8 @@
                     <TextBlock Text="{Binding Saludo}"
                                FontSize="26"
                                FontWeight="Bold"
-                               Foreground="{DynamicResource PrimaryColor}" />
-                    <TextBlock FontSize="13" Foreground="{DynamicResource TextSecondaryColor}">
+                               Foreground="White" />
+                    <TextBlock FontSize="13" Foreground="#A9BCC8">
                         <Run Text="{Binding RolUsuario}" /><Run Text=" · " /><Run Text="{Binding FechaActual}" />
                     </TextBlock>
                     <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
@@ -40,18 +38,71 @@
             </Grid>
         </Border>
 
+        <!-- Indicadores -->
+        <UniformGrid Columns="4" HorizontalAlignment="Stretch">
+            <Border Background="{DynamicResource MutedSurfaceColor}"
+                    BorderBrush="{DynamicResource BorderColor}"
+                    BorderThickness="1" CornerRadius="8"
+                    Padding="14,12" Margin="0,0,12,0">
+                <StackPanel Spacing="4">
+                    <material:MaterialIcon Kind="AccountGroupOutline" Width="24" Height="24"
+                                           Foreground="{DynamicResource SecondaryColor}" />
+                    <TextBlock Text="{Binding TotalSocios}" FontSize="22" FontWeight="Bold"
+                               Foreground="{DynamicResource PrimaryColor}" />
+                    <TextBlock Text="Socios registrados" FontSize="12"
+                               Foreground="{DynamicResource TextSecondaryColor}" />
+                </StackPanel>
+            </Border>
+            <Border Background="{DynamicResource MutedSurfaceColor}"
+                    BorderBrush="{DynamicResource BorderColor}"
+                    BorderThickness="1" CornerRadius="8"
+                    Padding="14,12" Margin="0,0,12,0">
+                <StackPanel Spacing="4">
+                    <material:MaterialIcon Kind="Finance" Width="24" Height="24"
+                                           Foreground="{DynamicResource SecondaryColor}" />
+                    <TextBlock Text="{Binding CreditosEnMora}" FontSize="22" FontWeight="Bold"
+                               Foreground="{DynamicResource PrimaryColor}" />
+                    <TextBlock Text="Créditos en mora" FontSize="12"
+                               Foreground="{DynamicResource TextSecondaryColor}" />
+                </StackPanel>
+            </Border>
+            <Border Background="{DynamicResource MutedSurfaceColor}"
+                    BorderBrush="{DynamicResource BorderColor}"
+                    BorderThickness="1" CornerRadius="8"
+                    Padding="14,12" Margin="0,0,12,0">
+                <StackPanel Spacing="4">
+                    <material:MaterialIcon Kind="CashRegister" Width="24" Height="24"
+                                           Foreground="{DynamicResource SecondaryColor}" />
+                    <TextBlock Text="{Binding TurnoKpi}" FontSize="22" FontWeight="Bold"
+                               Foreground="{DynamicResource PrimaryColor}" />
+                    <TextBlock Text="{Binding TurnoKpiDetalle}" FontSize="12"
+                               Foreground="{DynamicResource TextSecondaryColor}" />
+                </StackPanel>
+            </Border>
+            <Border Background="{DynamicResource MutedSurfaceColor}"
+                    BorderBrush="{DynamicResource BorderColor}"
+                    BorderThickness="1" CornerRadius="8"
+                    Padding="14,12">
+                <StackPanel Spacing="4">
+                    <material:MaterialIcon Kind="CalendarMonthOutline" Width="24" Height="24"
+                                           Foreground="{DynamicResource SecondaryColor}" />
+                    <TextBlock Text="{Binding FechaActual}" FontSize="15" FontWeight="Bold"
+                               Foreground="{DynamicResource PrimaryColor}" TextWrapping="Wrap" />
+                    <TextBlock Text="Día operativo" FontSize="12"
+                               Foreground="{DynamicResource TextSecondaryColor}" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
         <!-- Accesos rápidos -->
         <TextBlock Text="Accesos rápidos"
                    FontSize="15"
                    FontWeight="Bold"
                    Foreground="{DynamicResource PrimaryColor}" />
-        <UniformGrid Columns="4" HorizontalAlignment="Stretch">
-            <Button Classes="secondary-button"
-                    Command="{Binding IrVentanillaCommand}"
-                    Margin="0,0,12,0"
-                    Padding="12"
-                    HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Center">
+        <UniformGrid Columns="3" HorizontalAlignment="Stretch">
+            <Button Classes="secondary-button" Command="{Binding IrVentanillaCommand}"
+                    Margin="0,0,12,12" Padding="12"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
                 <StackPanel Spacing="6" HorizontalAlignment="Center">
                     <material:MaterialIcon Kind="CashRegister" Width="28" Height="28"
                                            HorizontalAlignment="Center"
@@ -60,12 +111,9 @@
                                TextWrapping="Wrap" TextAlignment="Center" />
                 </StackPanel>
             </Button>
-            <Button Classes="secondary-button"
-                    Command="{Binding IrCobroCommand}"
-                    Margin="0,0,12,0"
-                    Padding="12"
-                    HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Center">
+            <Button Classes="secondary-button" Command="{Binding IrCobroCommand}"
+                    Margin="0,0,12,12" Padding="12"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
                 <StackPanel Spacing="6" HorizontalAlignment="Center">
                     <material:MaterialIcon Kind="CashCheck" Width="28" Height="28"
                                            HorizontalAlignment="Center"
@@ -74,30 +122,47 @@
                                TextWrapping="Wrap" TextAlignment="Center" />
                 </StackPanel>
             </Button>
-            <Button Classes="secondary-button"
-                    Command="{Binding IrSolicitudCommand}"
-                    Margin="0,0,12,0"
-                    Padding="12"
-                    HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Center">
+            <Button Classes="secondary-button" Command="{Binding IrSolicitudCommand}"
+                    Margin="0,0,0,12" Padding="12"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
                 <StackPanel Spacing="6" HorizontalAlignment="Center">
                     <material:MaterialIcon Kind="FileDocumentEditOutline" Width="28" Height="28"
                                            HorizontalAlignment="Center"
                                            Foreground="{DynamicResource SecondaryColor}" />
-                    <TextBlock Text="Solicitud" HorizontalAlignment="Center" FontWeight="SemiBold"
+                    <TextBlock Text="Solicitud de crédito" HorizontalAlignment="Center" FontWeight="SemiBold"
                                TextWrapping="Wrap" TextAlignment="Center" />
                 </StackPanel>
             </Button>
-            <Button Classes="secondary-button"
-                    Command="{Binding IrAperturaAhorroCommand}"
-                    Padding="12"
-                    HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Center">
+            <Button Classes="secondary-button" Command="{Binding IrAperturaAhorroCommand}"
+                    Margin="0,0,12,0" Padding="12"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
                 <StackPanel Spacing="6" HorizontalAlignment="Center">
                     <material:MaterialIcon Kind="BookPlusOutline" Width="28" Height="28"
                                            HorizontalAlignment="Center"
                                            Foreground="{DynamicResource SecondaryColor}" />
-                    <TextBlock Text="Apertura" HorizontalAlignment="Center" FontWeight="SemiBold"
+                    <TextBlock Text="Apertura de libreta" HorizontalAlignment="Center" FontWeight="SemiBold"
+                               TextWrapping="Wrap" TextAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <Button Classes="secondary-button" Command="{Binding IrCarteraCommand}"
+                    Margin="0,0,12,0" Padding="12"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+                <StackPanel Spacing="6" HorizontalAlignment="Center">
+                    <material:MaterialIcon Kind="Finance" Width="28" Height="28"
+                                           HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource SecondaryColor}" />
+                    <TextBlock Text="Cartera y cobranza" HorizontalAlignment="Center" FontWeight="SemiBold"
+                               TextWrapping="Wrap" TextAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <Button Classes="secondary-button" Command="{Binding IrReportesCommand}"
+                    Margin="0,0,0,0" Padding="12"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+                <StackPanel Spacing="6" HorizontalAlignment="Center">
+                    <material:MaterialIcon Kind="FileChartOutline" Width="28" Height="28"
+                                           HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource SecondaryColor}" />
+                    <TextBlock Text="Reportes" HorizontalAlignment="Center" FontWeight="SemiBold"
                                TextWrapping="Wrap" TextAlignment="Center" />
                 </StackPanel>
             </Button>
