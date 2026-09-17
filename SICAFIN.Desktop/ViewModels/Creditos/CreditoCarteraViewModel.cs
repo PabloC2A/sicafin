@@ -55,6 +55,9 @@ public sealed partial class CreditoCarteraViewModel : ViewModelBase, IBusyState
     private string _motivoReestructura = string.Empty;
 
     [ObservableProperty]
+    private string _motivoRechazo = string.Empty;
+
+    [ObservableProperty]
     private decimal? _montoEjecucionGarante;
 
     [ObservableProperty]
@@ -208,6 +211,60 @@ public sealed partial class CreditoCarteraViewModel : ViewModelBase, IBusyState
             _navigationStore?.ShowSuccess("Solicitud aprobada. Ahora puede presionar 'Aplicar' para recalcular las cuotas sobre el saldo.");
             await CargarSolicitudesAsync(CancellationToken.None);
         }
+        catch (Exception ex)
+        {
+            _navigationStore?.ShowError(ex.Message);
+        }
+        finally
+        {
+            Ocupado = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task RechazarSolicitudAsync(Guid solicitudId)
+    {
+        if (string.IsNullOrWhiteSpace(MotivoRechazo))
+        {
+            _navigationStore?.ShowError("Escriba el motivo del rechazo antes de rechazar la solicitud.");
+            return;
+        }
+
+        var motivo = MotivoRechazo.Trim();
+        _navigationStore?.ShowConfirmation(
+            title: "Rechazar reestructura",
+            message: "¿Confirma rechazar la solicitud de reestructuración? Esta decisión es definitiva.",
+            confirmText: "Rechazar",
+            confirmCommand: new AsyncRelayCommand(async token => await EjecutarRechazoAsync(solicitudId, motivo, token)),
+            isDanger: true,
+            details:
+            [
+                ("Motivo:", motivo),
+            ]);
+        await Task.CompletedTask;
+    }
+
+    private async Task EjecutarRechazoAsync(Guid solicitudId, string motivo, CancellationToken ct)
+    {
+        _navigationStore?.CloseModal();
+
+        try
+        {
+            Ocupado = true;
+            BusyMessage = "Rechazando solicitud de reestructura...";
+            var usuarioId = _sesion?.UsuarioId ?? "admin";
+            var r = await _mediador.Send(new RechazarReestructura(solicitudId, motivo, usuarioId), ct);
+            if (!r.EsExitoso)
+            {
+                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                return;
+            }
+
+            _navigationStore?.ShowSuccess("Solicitud de reestructuración rechazada.");
+            MotivoRechazo = string.Empty;
+            await CargarSolicitudesAsync(ct);
+        }
+        catch (OperationCanceledException) { }
         catch (Exception ex)
         {
             _navigationStore?.ShowError(ex.Message);

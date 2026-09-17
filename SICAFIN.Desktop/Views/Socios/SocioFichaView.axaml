@@ -321,7 +321,7 @@
                                     <TextBlock Text="Aplicar cargo" VerticalAlignment="Center" FontWeight="SemiBold" />
                                 </StackPanel>
                             </Button>
-                            <TextBlock Text="El cobro y exoneración de cargos se realiza en Ventanilla."
+                            <TextBlock Text="Solo los cargos pendientes admiten cobro, exoneración o anulación."
                                        FontSize="12"
                                        Foreground="{DynamicResource TextSecondaryColor}" />
                             <ItemsControl ItemsSource="{Binding Cargos}">
@@ -333,7 +333,7 @@
                                                 CornerRadius="8"
                                                 Padding="12,10"
                                                 Margin="0,0,0,8">
-                                            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="16">
+                                            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="16">
                                                 <StackPanel Grid.Column="0" Spacing="2">
                                                     <TextBlock Text="{Binding Nombre}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                                                     <TextBlock Text="{Binding Estado}" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
@@ -349,6 +349,26 @@
                                                 <StackPanel Grid.Column="3" Spacing="2">
                                                     <TextBlock Text="SALDO" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
                                                     <TextBlock Text="{Binding SaldoPendiente, StringFormat={}{0:N2}}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ErrorColor}" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                                    <Button Classes="table-action"
+                                                            Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).AbrirCobroCargoCommand}"
+                                                            CommandParameter="{Binding Id}"
+                                                            ToolTip.Tip="Cobrar cargo">
+                                                        <material:MaterialIcon Kind="CashRegister" Width="18" Height="18" Foreground="{DynamicResource SuccessColor}" />
+                                                    </Button>
+                                                    <Button Classes="table-action"
+                                                            Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).AbrirExonerarCargoCommand}"
+                                                            CommandParameter="{Binding Id}"
+                                                            ToolTip.Tip="Exonerar cargo">
+                                                        <material:MaterialIcon Kind="FileDocumentRemoveOutline" Width="18" Height="18" Foreground="{DynamicResource WarningColor}" />
+                                                    </Button>
+                                                    <Button Classes="table-action"
+                                                            Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).AbrirAnularCargoCommand}"
+                                                            CommandParameter="{Binding Id}"
+                                                            ToolTip.Tip="Anular cargo">
+                                                        <material:MaterialIcon Kind="CloseCircleOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
+                                                    </Button>
                                                 </StackPanel>
                                             </Grid>
                                         </Border>

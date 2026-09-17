@@ -99,6 +99,7 @@ public partial class MainShellViewModel : ViewModelBase
         _routeFactories["Balance"] = CrearBalanceViewModel;
         _routeFactories["AsientoManual"] = CrearAsientoManualViewModel;
         _routeFactories["PeriodoContable"] = CrearPeriodoContableViewModel;
+        _routeFactories["PlanCuentas"] = CrearPlanCuentasViewModel;
 
         // Rutas de Seguridad (migrado a componentes)
         _routeFactories["Seguridad"] = CrearUsuariosViewModel;
@@ -545,6 +546,13 @@ public partial class MainShellViewModel : ViewModelBase
     private ViewModelBase CrearPeriodoContableViewModel()
     {
         var vm = App.Servicios.GetRequiredService<ViewModels.Contabilidad.PeriodoContableViewModel>();
+        vm.SetNavigationStore(navigationStore);
+        return vm;
+    }
+
+    private ViewModelBase CrearPlanCuentasViewModel()
+    {
+        var vm = App.Servicios.GetRequiredService<ViewModels.Contabilidad.PlanCuentasViewModel>();
         vm.SetNavigationStore(navigationStore);
         return vm;
     }

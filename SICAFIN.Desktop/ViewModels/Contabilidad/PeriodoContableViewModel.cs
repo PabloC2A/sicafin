@@ -166,6 +166,59 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase, IBusyState
         }
     }
 
+    [RelayCommand]
+    private async Task AbrirPeriodoAsync(CancellationToken ct)
+    {
+        if (Anio < 2000 || Anio > 2100 || Mes < 1 || Mes > 12)
+        {
+            _navigationStore?.ShowError("Año o mes inválido para reabrir.");
+            return;
+        }
+
+        var anio = Anio;
+        var mes = Mes;
+        _navigationStore?.ShowConfirmation(
+            title: "Reabrir período",
+            message: $"¿Confirma reabrir el período {anio}-{mes:D2}? Se podrán registrar movimientos en ese mes nuevamente.",
+            confirmText: "Reabrir período",
+            confirmCommand: new AsyncRelayCommand(async token => await EjecutarAperturaPeriodoAsync(anio, mes, token)),
+            isDanger: false,
+            details:
+            [
+                ("Período:", $"{anio}-{mes:D2}"),
+            ]);
+        await Task.CompletedTask;
+    }
+
+    private async Task EjecutarAperturaPeriodoAsync(int anio, int mes, CancellationToken ct)
+    {
+        _navigationStore?.CloseModal();
+
+        try
+        {
+            Ocupado = true;
+            BusyMessage = "Reabriendo período...";
+            var usuarioId = _sesion?.UsuarioId ?? "admin";
+            var r = await _mediador.Send(new AbrirPeriodo(anio, mes, usuarioId), ct);
+            if (!r.EsExitoso)
+            {
+                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                return;
+            }
+
+            _navigationStore?.ShowSuccess($"Período {anio}-{mes:D2} reabierto.");
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            _navigationStore?.ShowError(ex.Message);
+        }
+        finally
+        {
+            Ocupado = false;
+        }
+    }
+
     private async Task EjecutarCierrePeriodoAsync(int anio, int mes, CancellationToken ct)
     {
         _navigationStore?.CloseModal();

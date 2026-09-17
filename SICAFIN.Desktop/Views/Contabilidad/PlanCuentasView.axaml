@@ -1,0 +1,235 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Contabilidad"
+             xmlns:cont="using:SICAFIN.Application.Contabilidad.Dtos"
+             xmlns:catalog="using:SICAFIN.Application.Catalogos.Dtos"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+             xmlns:controls="using:SICAFIN.Desktop.Controls"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Views.Contabilidad.PlanCuentasView"
+             x:DataType="vm:PlanCuentasViewModel">
+
+    <StackPanel Spacing="16" Margin="0,0,0,24">
+        <layout:PageHeader Title="Plan de cuentas"
+                           Subtitle="Cuentas SEPS y amarres contables de operaciones y medios de pago" />
+
+        <layout:DetailTabs SelectedTabIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
+            <layout:DetailTabs.Tabs>
+
+                <TabItem>
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <material:MaterialIcon Kind="BookOpenPageVariantOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                            <TextBlock Text="Plan de cuentas" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </TabItem.Header>
+                    <StackPanel Spacing="12" Margin="0,8,0,0">
+                        <Border Classes="card">
+                            <StackPanel Spacing="12">
+                                <TextBlock Text="Nueva cuenta" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                <TextBlock Text="Código numérico punteado SEPS (ej: 2.1.01.35.05). Las agrupadoras crean hijos; las posteables reciben movimientos."
+                                           FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" TextWrapping="Wrap" />
+                                <Grid ColumnDefinitions="*,*,Auto,Auto" ColumnSpacing="12">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Text="Código *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                                        <TextBox Text="{Binding NuevaCuentaCodigo}" PlaceholderText="2.1.01.35.05" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Spacing="6">
+                                        <TextBlock Text="Nombre *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                                        <TextBox Text="{Binding NuevaCuentaNombre}" PlaceholderText="Nombre de la cuenta" />
+                                    </StackPanel>
+                                    <CheckBox Grid.Column="2" Content="Posteable" IsChecked="{Binding NuevaCuentaPosteable}" VerticalAlignment="Bottom" />
+                                    <Button Grid.Column="3"
+                                            Classes="primary-button"
+                                            Command="{Binding CrearCuentaCommand}"
+                                            VerticalAlignment="Bottom"
+                                            Content="Crear cuenta" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                        <controls:StandardTable>
+                            <controls:StandardTable.Header>
+                                <Grid ColumnDefinitions="130,*,80,70,110,70" Margin="16,0">
+                                    <TextBlock Grid.Column="0" Text="CÓDIGO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="NOMBRE" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Text="TIPO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="3" Text="NIVEL" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="4" Text="POSTEABLE" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="5" Text="ACCIÓN" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Grid>
+                            </controls:StandardTable.Header>
+                            <controls:StandardTable.Rows>
+                                <ListBox ItemsSource="{Binding Cuentas}" MaxHeight="420">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="cont:CuentaDto">
+                                            <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                                                <Grid ColumnDefinitions="130,*,80,70,110,70">
+                                                    <TextBlock Grid.Column="0" Text="{Binding Codigo}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Nombre}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding Tipo}" FontSize="13" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="3" Text="{Binding Nivel}" FontSize="13" VerticalAlignment="Center" />
+                                                    <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <TextBlock Text="Sí" FontSize="13" IsVisible="{Binding Posteable}" />
+                                                        <TextBlock Text="No" FontSize="13" IsVisible="{Binding !Posteable}" />
+                                                    </StackPanel>
+                                                    <Button Grid.Column="5"
+                                                            Classes="table-action"
+                                                            Command="{Binding $parent[UserControl].((vm:PlanCuentasViewModel)DataContext).DesactivarCuentaCommand}"
+                                                            CommandParameter="{Binding Codigo}"
+                                                            ToolTip.Tip="Desactivar cuenta"
+                                                            HorizontalAlignment="Center"
+                                                            VerticalAlignment="Center">
+                                                        <material:MaterialIcon Kind="ArchiveOffOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
+                                                    </Button>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </controls:StandardTable.Rows>
+                        </controls:StandardTable>
+                    </StackPanel>
+                </TabItem>
+
+                <TabItem>
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <material:MaterialIcon Kind="SwapHorizontal" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                            <TextBlock Text="Mapeos de operación" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </TabItem.Header>
+                    <StackPanel Spacing="12" Margin="0,8,0,0">
+                        <Border Classes="card">
+                            <StackPanel Spacing="12">
+                                <TextBlock Text="Nuevo mapeo" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                <TextBlock Text="Traduce una operación (ej: PGCA pago de cargo, CGCR ejecución de garante) a cuentas debe/haber. Producto vacío = mapeo global."
+                                           FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" TextWrapping="Wrap" />
+                                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Text="Operación *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                                        <TextBox Text="{Binding NuevoMapeoOperacion}" PlaceholderText="PGCA" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Spacing="6">
+                                        <TextBlock Text="Cuenta debe *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                                        <TextBox Text="{Binding NuevoMapeoDebe}" PlaceholderText="1.1.01.01" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6">
+                                        <TextBlock Text="Cuenta haber *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                                        <TextBox Text="{Binding NuevoMapeoHaber}" PlaceholderText="4.1.01.01" />
+                                    </StackPanel>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Text="Id de producto (opcional, vacío = global)" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                                        <TextBox Text="{Binding NuevoMapeoProductoId}" PlaceholderText="Guid del producto o vacío" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Spacing="6">
+                                        <TextBlock Text="Descripción" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                                        <TextBox Text="{Binding NuevoMapeoDescripcion}" PlaceholderText="Opcional..." />
+                                    </StackPanel>
+                                </Grid>
+                                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
+                                    <Button Classes="primary-button"
+                                            Command="{Binding CrearMapeoCommand}"
+                                            Content="Crear mapeo" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                        <controls:StandardTable>
+                            <controls:StandardTable.Header>
+                                <Grid ColumnDefinitions="120,*,130,130" Margin="16,0">
+                                    <TextBlock Grid.Column="0" Text="OPERACIÓN" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="DESCRIPCIÓN" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Text="DEBE" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="3" Text="HABER" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                </Grid>
+                            </controls:StandardTable.Header>
+                            <controls:StandardTable.Rows>
+                                <ListBox ItemsSource="{Binding Mapeos}" MaxHeight="420">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="cont:MapeoContableDto">
+                                            <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                                                <Grid ColumnDefinitions="120,*,130,130">
+                                                    <TextBlock Grid.Column="0" Text="{Binding Operacion}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Descripcion, FallbackValue='—'}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding CuentaDebeCodigo}" FontSize="13" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="3" Text="{Binding CuentaHaberCodigo}" FontSize="13" VerticalAlignment="Center" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </controls:StandardTable.Rows>
+                        </controls:StandardTable>
+                    </StackPanel>
+                </TabItem>
+
+                <TabItem>
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <material:MaterialIcon Kind="CashMultiple" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                            <TextBlock Text="Medios de pago" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </TabItem.Header>
+                    <StackPanel Spacing="12" Margin="0,8,0,0">
+                        <Border Classes="card">
+                            <StackPanel Spacing="12">
+                                <TextBlock Text="Asignar cuenta a medio de pago" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                <TextBlock Text="Cada medio de cobro debe amarrarse a una cuenta posteable: el efectivo cuadra contra ventanilla, transferencias y cheques contra bancos."
+                                           FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" TextWrapping="Wrap" />
+                                <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Text="Medio de pago *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                                        <ComboBox ItemsSource="{Binding MediosPago}"
+                                                  SelectedValue="{Binding NuevoMapeoMedioId}"
+                                                  SelectedValueBinding="{Binding Id}"
+                                                  HorizontalAlignment="Stretch"
+                                                  PlaceholderText="Seleccione medio">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="catalog:MedioPagoDto">
+                                                    <TextBlock Text="{Binding Nombre}" FontSize="13" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Spacing="6">
+                                        <TextBlock Text="Cuenta contable *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                                        <TextBox Text="{Binding NuevoMapeoCuenta}" PlaceholderText="1.1.01.01" />
+                                    </StackPanel>
+                                    <Button Grid.Column="2"
+                                            Classes="primary-button"
+                                            Command="{Binding CrearMapeoMedioCommand}"
+                                            VerticalAlignment="Bottom"
+                                            Content="Asignar" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                        <controls:StandardTable>
+                            <controls:StandardTable.Header>
+                                <Grid ColumnDefinitions="*,180" Margin="16,0">
+                                    <TextBlock Grid.Column="0" Text="MEDIO DE PAGO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="CUENTA" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                </Grid>
+                            </controls:StandardTable.Header>
+                            <controls:StandardTable.Rows>
+                                <ListBox ItemsSource="{Binding MapeosMedios}" MaxHeight="420">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="cont:MapeoMedioPagoDto">
+                                            <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                                                <Grid ColumnDefinitions="*,180">
+                                                    <TextBlock Grid.Column="0" Text="{Binding NombreMedio}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding CuentaCodigo}" FontSize="13" VerticalAlignment="Center" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </controls:StandardTable.Rows>
+                        </controls:StandardTable>
+                    </StackPanel>
+                </TabItem>
+
+            </layout:DetailTabs.Tabs>
+        </layout:DetailTabs>
+    </StackPanel>
+</UserControl>

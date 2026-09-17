@@ -32,7 +32,6 @@ public partial class App : AvaloniaApplication
         servicios.AddLogging();
         servicios.AddSingleton<SesionActual>();
         servicios.AddTransient<ViewModels.Seguridad.LoginViewModel>();
-        servicios.AddTransient<DashboardViewModel>();
         servicios.AddTransient<ViewModels.Socios.SociosListViewModel>();
         servicios.AddTransient<ViewModels.Socios.SocioFichaViewModel>();
         servicios.AddTransient<ViewModels.Socios.SocioRegistroViewModel>();
@@ -55,6 +54,7 @@ public partial class App : AvaloniaApplication
         servicios.AddTransient<ViewModels.Contabilidad.BalanceViewModel>();
         servicios.AddTransient<ViewModels.Contabilidad.AsientoManualViewModel>();
         servicios.AddTransient<ViewModels.Contabilidad.PeriodoContableViewModel>();
+        servicios.AddTransient<ViewModels.Contabilidad.PlanCuentasViewModel>();
         servicios.AddTransient<ViewModels.Seguridad.UsuariosViewModel>();
         servicios.AddTransient<ViewModels.Seguridad.RolesViewModel>();
         servicios.AddTransient<ViewModels.Seguridad.ClaveViewModel>();

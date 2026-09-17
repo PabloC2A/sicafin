@@ -148,6 +148,67 @@
                     <forms:DateField Label="Fecha de vencimiento (opcional)" SelectedDate="{Binding Padre.DlgCargoVencimientoFecha, Mode=TwoWay}" />
                 </StackPanel>
 
+                <!-- Cobro de cargo -->
+                <StackPanel Spacing="12" IsVisible="{Binding EsCobroCargo}">
+                    <TextBlock Text="{Binding Padre.TurnoCobroTexto}" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                    <forms:AmountInput Label="Monto a cobrar *"
+                                       Symbol="$"
+                                       Amount="{Binding Padre.DlgCobroMonto, Mode=TwoWay}" />
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Forma de pago *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <ComboBox ItemsSource="{Binding Padre.MediosPagoCobro}"
+                                  SelectedValue="{Binding Padre.DlgCobroMedioId}"
+                                  SelectedValueBinding="{Binding Id}"
+                                  HorizontalAlignment="Stretch">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="catalog:MedioPagoDto">
+                                    <TextBlock Text="{Binding Nombre}" FontSize="13" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Spacing="6" IsVisible="{Binding Padre.CobroRequiereBancoYReferencia}">
+                        <TextBlock Text="Referencia / comprobante *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding Padre.DlgCobroReferencia}" />
+                        <TextBlock Text="Banco" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding Padre.DlgCobroBanco}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Exoneración de cargo -->
+                <StackPanel Spacing="12" IsVisible="{Binding EsExonerarCargo}">
+                    <forms:AmountInput Label="Monto a exonerar *"
+                                       Symbol="$"
+                                       Amount="{Binding Padre.DlgCobroMonto, Mode=TwoWay}" />
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Forma de pago asociada *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <ComboBox ItemsSource="{Binding Padre.MediosPagoCobro}"
+                                  SelectedValue="{Binding Padre.DlgCobroMedioId}"
+                                  SelectedValueBinding="{Binding Id}"
+                                  HorizontalAlignment="Stretch">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="catalog:MedioPagoDto">
+                                    <TextBlock Text="{Binding Nombre}" FontSize="13" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Motivo (auditoría) *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding Padre.DlgCobroMotivo}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Anulación de cargo -->
+                <StackPanel Spacing="12" IsVisible="{Binding EsAnularCargo}">
+                    <TextBlock Text="Solo cargos intactos (sin pagos ni exoneraciones) pueden anularse."
+                               FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" TextWrapping="Wrap" />
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Motivo *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding Padre.DlgCobroMotivo}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" />
+                    </StackPanel>
+                </StackPanel>
+
                 <!-- Oficial -->
                 <StackPanel Spacing="12" IsVisible="{Binding EsOficial}">
                     <StackPanel Spacing="6">

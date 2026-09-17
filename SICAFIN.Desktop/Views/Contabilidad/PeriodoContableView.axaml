@@ -14,8 +14,8 @@
         <Border Classes="card">
             <StackPanel Spacing="12">
                 <TextBlock Text="Cierre de período mensual" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                <TextBlock Text="Al cerrar no se podrán registrar movimientos en ese mes." FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
-                <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
+                <TextBlock Text="Al cerrar no se podrán registrar movimientos en ese mes. Si un cierre fue erróneo, reabra el período." FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                <Grid ColumnDefinitions="*,*,Auto,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Año" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <NumericUpDown Value="{Binding Anio, Mode=TwoWay}" Minimum="2000" Maximum="2100" Increment="1" FormatString="N0" />
@@ -25,6 +25,11 @@
                         <NumericUpDown Value="{Binding Mes, Mode=TwoWay}" Minimum="1" Maximum="12" Increment="1" FormatString="N0" />
                     </StackPanel>
                     <Button Grid.Column="2"
+                            Classes="secondary-button"
+                            Command="{Binding AbrirPeriodoCommand}"
+                            VerticalAlignment="Bottom"
+                            Content="Reabrir" />
+                    <Button Grid.Column="3"
                             Classes="danger-button"
                             Command="{Binding CerrarPeriodoCommand}"
                             VerticalAlignment="Bottom"

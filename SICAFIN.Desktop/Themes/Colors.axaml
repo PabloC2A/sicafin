@@ -45,7 +45,5 @@
         <SolidColorBrush x:Key="SidebarBackgroundColor" Color="#FFFFFF" />
         <SolidColorBrush x:Key="SidebarForegroundColor" Color="#123042" />
         <SolidColorBrush x:Key="SidebarAccentColor" Color="#5DC1B9" />
-        <SolidColorBrush x:Key="ShellFooterBackgroundColor" Color="#1B4965" />
-        <SolidColorBrush x:Key="ShellFooterForegroundColor" Color="#FFFFFF" />
     </Styles.Resources>
 </Styles>

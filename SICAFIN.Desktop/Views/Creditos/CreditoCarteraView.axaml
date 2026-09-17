@@ -86,6 +86,7 @@
                 </StackPanel>
 
                 <TextBlock Text="Solicitudes del crédito (cuatro ojos)" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" Margin="0,6,0,0" />
+                <TextBox Text="{Binding MotivoRechazo}" PlaceholderText="Motivo del rechazo (obligatorio para rechazar)..." />
                 <ItemsControl ItemsSource="{Binding Solicitudes}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="cart:SolicitudReestructuraDto">
@@ -95,7 +96,7 @@
                                     CornerRadius="8"
                                     Padding="12,10"
                                     Margin="0,0,0,8">
-                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="12">
                                     <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
                                         <TextBlock FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}">
                                             <Run Text="{Binding Tipo}" /><Run Text=" · +" /><Run Text="{Binding MesesExtra}" /><Run Text=" meses" />
@@ -119,6 +120,14 @@
                                             Padding="10,6"
                                             VerticalAlignment="Center">
                                         <TextBlock Text="Aplicar" FontWeight="SemiBold" />
+                                    </Button>
+                                    <Button Grid.Column="3"
+                                            Classes="table-action"
+                                            Command="{Binding $parent[UserControl].((vm:CreditoCarteraViewModel)DataContext).RechazarSolicitudCommand}"
+                                            CommandParameter="{Binding Id}"
+                                            ToolTip.Tip="Rechazar solicitud"
+                                            VerticalAlignment="Center">
+                                        <material:MaterialIcon Kind="CloseCircleOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
                                     </Button>
                                 </Grid>
                             </Border>
