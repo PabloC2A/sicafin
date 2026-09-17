@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Desktop.Navigation;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Navigation.ViewModels;
+using SICAFIN.Desktop.Services;
 using ViewModelBase = SICAFIN.Desktop.Navigation.ViewModelBase;
 using ProductosViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Productos.ProductosViewModel;
 using ConfiguracionCajasViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Cajas.ConfiguracionCajasViewModel;
@@ -167,6 +168,8 @@ public partial class MainShellViewModel : ViewModelBase
 
         SystemVersionDisplay = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0";
 
+        _ = CargarNotificacionesAsync();
+
         this.navigationStore.PropertyChanged += (_, args) =>
         {
             if (args.PropertyName == nameof(NavigationStore.CurrentViewModel))
@@ -322,7 +325,7 @@ public partial class MainShellViewModel : ViewModelBase
     public MaterialIconKind SidebarChevronKind =>
         SidebarViewModel.IsCollapsed ? MaterialIconKind.ChevronRight : MaterialIconKind.ChevronLeft;
 
-    public ObservableCollection<object> Notificaciones { get; } = new();
+    public ObservableCollection<SICAFIN.Application.Notificaciones.NotificacionDto> Notificaciones { get; } = new();
 
     [ObservableProperty]
     private int _unreadCount;
@@ -426,8 +429,62 @@ public partial class MainShellViewModel : ViewModelBase
     [RelayCommand]
     private void MarkAllRead()
     {
-        Notificaciones.Clear();
-        UnreadCount = 0;
+        _ = MarcarLeidasAsync();
+    }
+
+    private async Task MarcarLeidasAsync()
+    {
+        try
+        {
+            var mediador = App.Servicios.GetRequiredService<MediatR.IMediator>();
+            var sesion = App.Servicios.GetRequiredService<SesionActual>();
+            foreach (var n in Notificaciones.ToList())
+            {
+                await mediador.Send(
+                    new SICAFIN.Application.Notificaciones.MarcarNotificacionLeida(n.Id, sesion.UsuarioId),
+                    CancellationToken.None);
+            }
+        }
+        catch
+        {
+        }
+        finally
+        {
+            Notificaciones.Clear();
+            UnreadCount = 0;
+        }
+    }
+
+    /// <summary>
+    /// Buzón de avisos (mora y sistema): carga los pendientes de la sucursal
+    /// matriz al iniciar el shell. Sin pendientes, la campanita queda vacía.
+    /// </summary>
+    private async Task CargarNotificacionesAsync()
+    {
+        try
+        {
+            var mediador = App.Servicios.GetRequiredService<MediatR.IMediator>();
+            var ct = CancellationToken.None;
+            var sucs = await mediador.Send(new SICAFIN.Application.Clientes.Consultas.ListarSucursales(), ct);
+            var matriz = sucs.EsExitoso
+                ? sucs.Valor.FirstOrDefault(s => s.EsMatriz)?.Id ?? sucs.Valor.FirstOrDefault()?.Id
+                : null;
+            if (matriz is null)
+                return;
+
+            var pendientes = await mediador.Send(
+                new SICAFIN.Application.Notificaciones.ListarPendientes(matriz.Value), ct);
+            if (!pendientes.EsExitoso)
+                return;
+
+            Notificaciones.Clear();
+            foreach (var n in pendientes.Valor)
+                Notificaciones.Add(n);
+            UnreadCount = Notificaciones.Count;
+        }
+        catch
+        {
+        }
     }
 
     private ViewModelBase CrearUsuariosViewModel()
