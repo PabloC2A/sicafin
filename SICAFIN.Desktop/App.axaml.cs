@@ -33,6 +33,7 @@ public partial class App : AvaloniaApplication
         servicios.AddSingleton<SesionActual>();
         servicios.AddTransient<ViewModels.Seguridad.LoginViewModel>();
         servicios.AddTransient<ViewModels.Home.HomeViewModel>();
+        servicios.AddTransient<ViewModels.Reportes.ReportesViewModel>();
         servicios.AddTransient<ViewModels.Navigation.SociosLandingViewModel>();
         servicios.AddTransient<ViewModels.Navigation.CreditosLandingViewModel>();
         servicios.AddTransient<ViewModels.Navigation.CaptacionesLandingViewModel>();

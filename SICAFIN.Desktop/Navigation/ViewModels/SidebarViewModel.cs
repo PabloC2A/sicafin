@@ -41,6 +41,7 @@ public partial class SidebarViewModel : ViewModelBase
             new NavigationItem("Libro diario", "LibroDiario", iconKey: MaterialIconKind.BookOpenPageVariantOutline),
             new NavigationItem("Asiento manual", "AsientoManual", iconKey: MaterialIconKind.BookPlusOutline),
             new NavigationItem("Plan de cuentas", "PlanCuentas", iconKey: MaterialIconKind.FormatListNumbered),
+            new NavigationItem("Reportes", "Reportes", iconKey: MaterialIconKind.FileChartOutline),
             new NavigationItem("Usuarios", "UsuariosSistema", iconKey: MaterialIconKind.AccountGroupOutline),
             new NavigationItem("Personal", "Personal", iconKey: MaterialIconKind.AccountTieOutline),
         }));

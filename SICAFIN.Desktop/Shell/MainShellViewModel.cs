@@ -100,6 +100,9 @@ public partial class MainShellViewModel : ViewModelBase
         _routeFactories["Restructuracion"] = CrearCreditoCarteraViewModel;
         _routeFactories["CobranzaRecuperacion"] = CrearCreditoCarteraViewModel;
 
+        // Rutas de Reportes (catálogo SEPS en PDF/Excel)
+        _routeFactories["Reportes"] = CrearReportesViewModel;
+
         // Rutas de Contabilidad (migrado a componentes)
         _routeFactories["LibroDiario"] = CrearLibroDiarioViewModel;
         _routeFactories["Balance"] = CrearBalanceViewModel;
@@ -236,6 +239,7 @@ public partial class MainShellViewModel : ViewModelBase
     public bool EsModuloCreditos => ModuloActual == "Creditos";
     public bool EsModuloCaptaciones => ModuloActual == "Captaciones";
     public bool EsModuloCaja => ModuloActual == "Caja";
+    public bool EsModuloReportes => ModuloActual == "Reportes";
     public bool EsModuloContabilidad => ModuloActual == "Contabilidad";
     public bool EsModuloAdmin => ModuloActual == "Admin";
 
@@ -284,6 +288,7 @@ public partial class MainShellViewModel : ViewModelBase
         ["MenuPuntosCaja"] = "Admin",
         ["MenuCatalogos"] = "Admin",
         ["Caja"] = "Caja",
+        ["Reportes"] = "Reportes",
         ["Contabilidad"] = "Contabilidad",
         ["Administracion"] = "Admin",
         ["TurnoCaja"] = "Caja",
@@ -387,6 +392,13 @@ public partial class MainShellViewModel : ViewModelBase
         where TLanding : ViewModels.Navigation.ModuleLandingViewModel
     {
         var vm = App.Servicios.GetRequiredService<TLanding>();
+        vm.SetNavigationStore(navigationStore);
+        return vm;
+    }
+
+    private ViewModelBase CrearReportesViewModel()
+    {
+        var vm = App.Servicios.GetRequiredService<ViewModels.Reportes.ReportesViewModel>();
         vm.SetNavigationStore(navigationStore);
         return vm;
     }
