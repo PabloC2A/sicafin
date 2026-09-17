@@ -11,6 +11,7 @@
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Socios"
+                           Breadcrumb="Inicio › Socios › Padrón"
                            Subtitle="Padrón general de socios, solicitudes pendientes y administración de fichas"
                            PrimaryActionText="Registrar socio"
                            PrimaryActionCommand="{Binding NuevoSocioCommand}"

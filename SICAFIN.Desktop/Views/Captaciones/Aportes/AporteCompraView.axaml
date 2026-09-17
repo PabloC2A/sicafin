@@ -9,6 +9,7 @@
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Compra de certificados"
+                           Breadcrumb="Inicio › Captaciones › Compra"
                            Subtitle="Emisión de certificados en ventanilla con validación de caja"
                            PrimaryActionText="Volver a la cuenta"
                            PrimaryActionCommand="{Binding VolverCommand}" />

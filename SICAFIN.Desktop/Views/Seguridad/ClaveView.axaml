@@ -8,6 +8,7 @@
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Mi contraseña"
+                           Breadcrumb="Inicio › Admin › Mi clave"
                            Subtitle="Actualice su clave de acceso" />
 
         <Border Classes="card"

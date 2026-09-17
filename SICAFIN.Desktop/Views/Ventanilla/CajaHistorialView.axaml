@@ -9,6 +9,7 @@
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Historial de turnos"
+                           Breadcrumb="Inicio › Caja › Historial"
                            Subtitle="Turnos cerrados con arqueo auditado"
                            PrimaryActionText="Volver a ventanilla"
                            PrimaryActionCommand="{Binding VolverCommand}" />

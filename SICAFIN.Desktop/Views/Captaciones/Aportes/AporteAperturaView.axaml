@@ -9,6 +9,7 @@
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Apertura de cuenta de aportes"
+                           Breadcrumb="Inicio › Captaciones › Apertura aporte"
                            Subtitle="Nueva cuenta de certificados vinculada a socio y producto" />
 
         <Border Classes="card">

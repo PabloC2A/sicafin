@@ -6,11 +6,26 @@
              x:CompileBindings="False">
     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
         <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
-            <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=controls:PageHeader}}"
-                       FontSize="22"
-                       FontWeight="Bold"
-                       Foreground="{DynamicResource PrimaryColor}"
+            <TextBlock x:Name="BreadcrumbText"
+                       Text="{Binding Breadcrumb, RelativeSource={RelativeSource AncestorType=controls:PageHeader}}"
+                       FontSize="12"
+                       Foreground="{DynamicResource TextSecondaryColor}"
                        TextWrapping="Wrap" />
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                <Border Grid.Column="0"
+                        Width="3"
+                        CornerRadius="2"
+                        Background="{DynamicResource SecondaryColor}"
+                        VerticalAlignment="Stretch"
+                        Margin="0,2" />
+                <TextBlock Grid.Column="1"
+                           Text="{Binding Title, RelativeSource={RelativeSource AncestorType=controls:PageHeader}}"
+                           FontSize="22"
+                           FontWeight="Bold"
+                           Foreground="{DynamicResource PrimaryColor}"
+                           TextWrapping="Wrap"
+                           VerticalAlignment="Center" />
+            </Grid>
             <TextBlock x:Name="SubtitleText"
                        Text="{Binding Subtitle, RelativeSource={RelativeSource AncestorType=controls:PageHeader}}"
                        FontSize="13"

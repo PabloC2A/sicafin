@@ -10,6 +10,7 @@
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Cobro de cuota"
+                           Breadcrumb="Inicio › Créditos › Cobro"
                            Subtitle="Ventanilla con validación de caja y reversión"
                            PrimaryActionText="Volver al crédito"
                            PrimaryActionCommand="{Binding VolverCommand}" />

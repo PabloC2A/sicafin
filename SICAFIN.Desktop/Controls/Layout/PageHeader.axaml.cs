@@ -14,6 +14,9 @@ public partial class PageHeader : UserControl
     public static readonly StyledProperty<string> TitleProperty =
         AvaloniaProperty.Register<PageHeader, string>(nameof(Title), string.Empty);
 
+    public static readonly StyledProperty<string> BreadcrumbProperty =
+        AvaloniaProperty.Register<PageHeader, string>(nameof(Breadcrumb), string.Empty);
+
     public static readonly StyledProperty<string> SubtitleProperty =
         AvaloniaProperty.Register<PageHeader, string>(nameof(Subtitle), string.Empty);
 
@@ -54,6 +57,15 @@ public partial class PageHeader : UserControl
     {
         get => GetValue(TitleProperty);
         set => SetValue(TitleProperty, value);
+    }
+
+    /// <summary>
+    /// Ruta de ubicación (ej. "Inicio › Créditos › Cartera"). Vacío = se oculta.
+    /// </summary>
+    public string Breadcrumb
+    {
+        get => GetValue(BreadcrumbProperty);
+        set => SetValue(BreadcrumbProperty, value);
     }
 
     public string Subtitle
@@ -141,7 +153,8 @@ public partial class PageHeader : UserControl
             || change.Property == PrimaryActionTextProperty
             || change.Property == ShowSecondaryActionProperty
             || change.Property == SecondaryActionTextProperty
-            || change.Property == SubtitleProperty)
+            || change.Property == SubtitleProperty
+            || change.Property == BreadcrumbProperty)
         {
             UpdateVisibility();
         }
@@ -165,6 +178,12 @@ public partial class PageHeader : UserControl
         if (subtitle is not null)
         {
             subtitle.IsVisible = !string.IsNullOrWhiteSpace(Subtitle);
+        }
+
+        var breadcrumb = this.FindControl<TextBlock>("BreadcrumbText");
+        if (breadcrumb is not null)
+        {
+            breadcrumb.IsVisible = !string.IsNullOrWhiteSpace(Breadcrumb);
         }
     }
 }

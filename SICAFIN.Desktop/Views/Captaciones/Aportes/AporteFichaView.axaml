@@ -11,6 +11,7 @@
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Certificados de aportación"
+                           Breadcrumb="Inicio › Captaciones › Aportes"
                            Subtitle="Capital social, movimientos y operaciones del socio" />
 
         <Border Classes="card" Padding="14,12">

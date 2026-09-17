@@ -9,6 +9,7 @@
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Balance de comprobación"
+                           Breadcrumb="Inicio › Contabilidad › Balance"
                            Subtitle="Saldos deudores y acreedores por período"
                            PrimaryActionText="Exportar Excel"
                            PrimaryActionCommand="{Binding ExportarExcelCommand}" />

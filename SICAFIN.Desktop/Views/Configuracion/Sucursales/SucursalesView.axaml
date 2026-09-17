@@ -10,6 +10,7 @@
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Agencias y sucursales"
+                           Breadcrumb="Inicio › Admin › Sucursales"
                            Subtitle="Estructura organizacional: matriz y subordinadas" />
 
         <Border Classes="card">

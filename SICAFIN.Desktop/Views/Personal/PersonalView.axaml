@@ -10,6 +10,7 @@
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Personal"
+                           Breadcrumb="Inicio › Admin › Personal"
                            Subtitle="Nómina de la caja: cajeros, oficiales de crédito y administrativos"
                            PrimaryActionText="Nuevo integrante"
                            PrimaryActionCommand="{Binding AbrirNuevoCommand}"

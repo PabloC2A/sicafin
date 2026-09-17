@@ -10,6 +10,7 @@
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Solicitud de crédito"
+                           Breadcrumb="Inicio › Créditos › Solicitud"
                            Subtitle="Registro formal con garante solidario y garantías" />
 
         <Border Classes="card">

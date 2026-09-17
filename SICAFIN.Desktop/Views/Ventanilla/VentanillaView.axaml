@@ -12,6 +12,7 @@
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Turno de caja"
+                           Breadcrumb="Inicio › Caja › Turno"
                            Subtitle="Ventanilla: estado, movimientos y efectivo del día"
                            PrimaryActionText="Historial"
                            PrimaryActionCommand="{Binding IrHistorialCommand}" />

@@ -11,6 +11,7 @@
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Ficha del socio"
+                           Breadcrumb="Inicio › Socios › Ficha"
                            Subtitle="Información integral, cargos e historial del socio"
                            PrimaryActionText="Volver al padrón"
                            PrimaryActionCommand="{Binding VolverCommand}"

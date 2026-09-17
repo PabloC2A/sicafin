@@ -11,6 +11,7 @@
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Operación de crédito"
+                           Breadcrumb="Inicio › Créditos › Consulta"
                            Subtitle="Tabla francesa, transacciones, garantes y cobranza"
                            PrimaryActionText="Nueva solicitud"
                            PrimaryActionCommand="{Binding IrSolicitudCommand}" />

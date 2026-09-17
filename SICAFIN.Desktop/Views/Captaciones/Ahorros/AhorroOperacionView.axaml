@@ -10,6 +10,7 @@
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="{Binding Titulo}"
+                           Breadcrumb="Inicio › Captaciones › Operación"
                            Subtitle="Operación de ventanilla con validación de caja"
                            PrimaryActionText="Volver a la libreta"
                            PrimaryActionCommand="{Binding VolverCommand}" />

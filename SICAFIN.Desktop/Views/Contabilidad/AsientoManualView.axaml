@@ -10,6 +10,7 @@
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Asiento manual"
+                           Breadcrumb="Inicio › Contabilidad › Asiento"
                            Subtitle="Partida doble con balanceo automático"
                            PrimaryActionText="Volver al diario"
                            PrimaryActionCommand="{Binding VolverCommand}" />

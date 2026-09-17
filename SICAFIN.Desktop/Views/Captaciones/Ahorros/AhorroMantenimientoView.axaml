@@ -9,6 +9,7 @@
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Mantenimiento de libreta"
+                           Breadcrumb="Inicio › Captaciones › Mantenimiento"
                            Subtitle="Capitalización de intereses, cargos, cierre e interés mensual" />
 
         <Border Classes="card" Padding="14,12">

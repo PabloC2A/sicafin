@@ -9,6 +9,7 @@
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Editar socio"
+                           Breadcrumb="Inicio › Socios › Editar"
                            Subtitle="Actualice la información de contacto y personal del socio"
                            PrimaryActionText="Guardar cambios"
                            PrimaryActionCommand="{Binding GuardarCommand}"
