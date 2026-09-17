@@ -118,10 +118,8 @@ public sealed partial class BalanceViewModel : ViewModelBase, IBusyState
             Ocupado = true;
             BusyMessage = "Generando balance en Excel...";
             var xls = _reportes.BalanceExcel([.. Balance]);
-            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Sicafin", "reportes");
-            Directory.CreateDirectory(dir);
-            var ruta = Path.Combine(dir, $"balance-{Anio}{Mes:D2}-{DateTime.Now:HHmmss}.xlsx");
-            await File.WriteAllBytesAsync(ruta, xls, ct);
+            var ruta = await GuardadorReportes.GuardarYAbrirAsync(
+                xls, $"balance-{Anio}{Mes:D2}-{DateTime.Now:HHmmss}.xlsx", ct);
             _navigationStore?.ShowSuccess($"Balance exportado en:\n{ruta}", "Reporte Generado");
         }
         catch (Exception ex)

@@ -165,10 +165,8 @@ public sealed partial class LibroDiarioViewModel : ViewModelBase, IBusyState
             BusyMessage = "Generando libro diario en PDF...";
             var pdf = _reportes.LibroDiarioPdf(
                 [.. Diario], $"Libro diario {Desde:yyyy-MM-dd} a {Hasta:yyyy-MM-dd}");
-            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Sicafin", "reportes");
-            Directory.CreateDirectory(dir);
-            var ruta = Path.Combine(dir, $"libro-{DateTime.Now:yyyyMMdd-HHmmss}.pdf");
-            await File.WriteAllBytesAsync(ruta, pdf, ct);
+            var ruta = await GuardadorReportes.GuardarYAbrirAsync(
+                pdf, $"libro-{DateTime.Now:yyyyMMdd-HHmmss}.pdf", ct);
             _navigationStore?.ShowSuccess($"Libro diario exportado en:\n{ruta}", "Reporte Generado");
         }
         catch (Exception ex)

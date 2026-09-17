@@ -129,7 +129,8 @@ public partial class SidebarViewModel : ViewModelBase
     [RelayCommand]
     private void Navigate(string routeKey)
     {
-        var clickedItem = FindItem(FlatItems.OfType<NavigationItem>(), routeKey);
+        var clickedItem = FindItem(FlatItems.OfType<NavigationItem>(), routeKey)
+            ?? AccesosRapidos.FirstOrDefault(a => a.RouteKey.Equals(routeKey, StringComparison.OrdinalIgnoreCase));
         if (clickedItem is null)
             return;
 

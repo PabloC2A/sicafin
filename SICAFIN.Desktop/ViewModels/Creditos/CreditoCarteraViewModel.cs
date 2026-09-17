@@ -178,10 +178,8 @@ public sealed partial class CreditoCarteraViewModel : ViewModelBase, IBusyState
             }
 
             var pdf = _reportes.CarteraVencidaPdf([.. CarteraVencida], "Reporte de Cartera Vencida al Corte");
-            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Sicafin", "reportes");
-            Directory.CreateDirectory(dir);
-            var ruta = Path.Combine(dir, $"cartera-vencida-{DateTime.Now:yyyyMMdd-HHmmss}.pdf");
-            await File.WriteAllBytesAsync(ruta, pdf, ct);
+            var ruta = await GuardadorReportes.GuardarYAbrirAsync(
+                pdf, $"cartera-vencida-{DateTime.Now:yyyyMMdd-HHmmss}.pdf", ct);
             _navigationStore?.ShowSuccess($"Reporte de cartera vencida exportado en:\n{ruta}", "Reporte Generado");
         }
         catch (Exception ex)

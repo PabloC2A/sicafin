@@ -152,10 +152,4 @@ public sealed partial class GlobalSearchViewModel : ViewModelBase, IBusyState
         _navigationStore.CloseModal();
         _navigationStore.SolicitarNavegacion(resultado.RouteKey, resultado.Parametro);
     }
-
-    [RelayCommand]
-    private void Cerrar()
-    {
-        _navigationStore.CloseModal();
-    }
 }

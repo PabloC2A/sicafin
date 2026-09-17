@@ -297,10 +297,8 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase, IBusyState
             Ocupado = true;
             BusyMessage = "Generando tabla de amortización en PDF...";
             var pdf = _reportes.TablaAmortizacionPdf(Credito);
-            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Sicafin", "reportes");
-            Directory.CreateDirectory(dir);
-            var ruta = Path.Combine(dir, $"tabla-{Credito.NumeroCredito}-{DateTime.Now:yyyyMMdd-HHmmss}.pdf");
-            await File.WriteAllBytesAsync(ruta, pdf, ct);
+            var ruta = await GuardadorReportes.GuardarYAbrirAsync(
+                pdf, $"tabla-{Credito.NumeroCredito}-{DateTime.Now:yyyyMMdd-HHmmss}.pdf", ct);
             _navigationStore?.ShowSuccess($"Tabla de amortización exportada en:\n{ruta}", "Reporte Generado");
         }
         catch (Exception ex)
