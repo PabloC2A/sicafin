@@ -1,0 +1,106 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Home"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Views.Home.HomeView"
+             x:DataType="vm:HomeViewModel">
+
+    <StackPanel Spacing="16" Margin="0,0,0,24">
+        <!-- Tarjeta de bienvenida -->
+        <Border Background="{DynamicResource MutedSurfaceColor}"
+                BorderBrush="{DynamicResource BorderColor}"
+                BorderThickness="1"
+                CornerRadius="12"
+                Padding="24,20">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <StackPanel Grid.Column="0" Spacing="6" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Saludo}"
+                               FontSize="26"
+                               FontWeight="Bold"
+                               Foreground="{DynamicResource PrimaryColor}" />
+                    <TextBlock FontSize="13" Foreground="{DynamicResource TextSecondaryColor}">
+                        <Run Text="{Binding RolUsuario}" /><Run Text=" · " /><Run Text="{Binding FechaActual}" />
+                    </TextBlock>
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
+                        <primitives:StatusBadge Text="{Binding TurnoTexto}" Kind="{Binding TurnoBadgeKind}" />
+                        <primitives:StatusBadge Text="{Binding MoraTexto}" Kind="{Binding MoraBadgeKind}" />
+                    </StackPanel>
+                </StackPanel>
+                <Button Grid.Column="1"
+                        Classes="secondary-button"
+                        Command="{Binding RecargarCommand}"
+                        VerticalAlignment="Center"
+                        ToolTip.Tip="Actualizar estado">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <material:MaterialIcon Kind="Refresh" Width="18" Height="18" />
+                        <TextBlock Text="Actualizar" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- Accesos rápidos -->
+        <TextBlock Text="Accesos rápidos"
+                   FontSize="15"
+                   FontWeight="Bold"
+                   Foreground="{DynamicResource PrimaryColor}" />
+        <UniformGrid Columns="4" HorizontalAlignment="Stretch">
+            <Button Classes="secondary-button"
+                    Command="{Binding IrVentanillaCommand}"
+                    Margin="0,0,12,0"
+                    Padding="12"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center">
+                <StackPanel Spacing="6" HorizontalAlignment="Center">
+                    <material:MaterialIcon Kind="CashRegister" Width="28" Height="28"
+                                           HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource SecondaryColor}" />
+                    <TextBlock Text="Ventanilla" HorizontalAlignment="Center" FontWeight="SemiBold"
+                               TextWrapping="Wrap" TextAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <Button Classes="secondary-button"
+                    Command="{Binding IrCobroCommand}"
+                    Margin="0,0,12,0"
+                    Padding="12"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center">
+                <StackPanel Spacing="6" HorizontalAlignment="Center">
+                    <material:MaterialIcon Kind="CashCheck" Width="28" Height="28"
+                                           HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource SecondaryColor}" />
+                    <TextBlock Text="Cobrar cuota" HorizontalAlignment="Center" FontWeight="SemiBold"
+                               TextWrapping="Wrap" TextAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <Button Classes="secondary-button"
+                    Command="{Binding IrSolicitudCommand}"
+                    Margin="0,0,12,0"
+                    Padding="12"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center">
+                <StackPanel Spacing="6" HorizontalAlignment="Center">
+                    <material:MaterialIcon Kind="FileDocumentEditOutline" Width="28" Height="28"
+                                           HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource SecondaryColor}" />
+                    <TextBlock Text="Solicitud" HorizontalAlignment="Center" FontWeight="SemiBold"
+                               TextWrapping="Wrap" TextAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <Button Classes="secondary-button"
+                    Command="{Binding IrAperturaAhorroCommand}"
+                    Padding="12"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center">
+                <StackPanel Spacing="6" HorizontalAlignment="Center">
+                    <material:MaterialIcon Kind="BookPlusOutline" Width="28" Height="28"
+                                           HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource SecondaryColor}" />
+                    <TextBlock Text="Apertura" HorizontalAlignment="Center" FontWeight="SemiBold"
+                               TextWrapping="Wrap" TextAlignment="Center" />
+                </StackPanel>
+            </Button>
+        </UniformGrid>
+    </StackPanel>
+</UserControl>

@@ -29,10 +29,14 @@ public partial class MainShellViewModel : ViewModelBase
     /// </summary>
     private readonly Dictionary<string, Func<ViewModelBase>> _routeFactories;
     private object? _parametroNavegacion;
+    private readonly string _userName;
+    private readonly string _userRole;
 
     public MainShellViewModel(NavigationStore navigationStore, string userName, string userRole = "Administrador")
     {
         this.navigationStore = navigationStore;
+        _userName = userName;
+        _userRole = userRole;
         SidebarViewModel = new SidebarViewModel(userName, userRole);
         SidebarViewModel.ItemSelected += OnSidebarItemSelected;
         SidebarViewModel.LogoutRequested += Logout;
@@ -51,9 +55,7 @@ public partial class MainShellViewModel : ViewModelBase
         _routeFactories = new Dictionary<string, Func<ViewModelBase>>();
 
         // Dashboard inicial por defecto
-        _routeFactories["Dashboard"] = () => new SimpleModuleDashboardViewModel(
-            ModuleName,
-            "Bienvenido al sistema SICAFIN. Seleccione una opción disponible del menú lateral para continuar.");
+        _routeFactories["Dashboard"] = CrearHomeViewModel;
 
         // Socios (migrado a componentes)
         _routeFactories["Socios"] = CrearSociosListViewModel;
@@ -350,6 +352,14 @@ public partial class MainShellViewModel : ViewModelBase
     private void NavigateTo(string routeKey)
     {
         NavegarA(routeKey);
+    }
+
+    private ViewModelBase CrearHomeViewModel()
+    {
+        var vm = App.Servicios.GetRequiredService<ViewModels.Home.HomeViewModel>();
+        vm.SetNavigationStore(navigationStore);
+        vm.Inicializar(_userName, _userRole);
+        return vm;
     }
 
     [RelayCommand]
