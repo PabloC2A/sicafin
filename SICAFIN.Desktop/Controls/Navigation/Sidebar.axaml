@@ -10,7 +10,7 @@
              Width="{Binding SidebarWidth}">
 
     <Border Background="{DynamicResource SidebarBackgroundColor}">
-        <Grid RowDefinitions="Auto,Auto,*,Auto,Auto">
+        <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto">
 
             <!-- HEADER: Logo + Texto -->
             <StackPanel Grid.Row="0"
@@ -37,8 +37,47 @@
                     Margin="20,0"
                     Background="{DynamicResource SidebarSeparatorColor}" />
 
+            <!-- ACCESOS FRECUENTES -->
+            <StackPanel Grid.Row="2"
+                        Margin="20,12,20,0"
+                        Spacing="8">
+                <TextBlock Text="Accesos frecuentes"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextSecondaryColor}"
+                           IsVisible="{Binding IsExpanded}" />
+                <StackPanel Orientation="Horizontal"
+                            Spacing="8"
+                            HorizontalAlignment="Center">
+                    <ItemsControl ItemsSource="{Binding AccesosRapidos}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" Spacing="8" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="models:NavigationItem">
+                                <Button Command="{Binding $parent[components:Sidebar].((vm:SidebarViewModel)DataContext).NavigateCommand}"
+                                        CommandParameter="{Binding RouteKey}"
+                                        ToolTip.Tip="{Binding Title}"
+                                        Background="{DynamicResource MutedSurfaceColor}"
+                                        BorderBrush="{DynamicResource SidebarSeparatorColor}"
+                                        BorderThickness="1"
+                                        CornerRadius="8"
+                                        Padding="10"
+                                        Cursor="Hand">
+                                    <material:MaterialIcon Kind="{Binding IconKey}"
+                                                           Width="20" Height="20"
+                                                           Foreground="{DynamicResource PrimaryColor}" />
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
+
             <!-- NAVEGACION -->
-            <ScrollViewer Grid.Row="2"
+            <ScrollViewer Grid.Row="3"
                           Margin="0,8,0,0"
                           HorizontalScrollBarVisibility="Disabled"
                           VerticalScrollBarVisibility="Auto">
@@ -183,13 +222,13 @@
             </ScrollViewer>
 
             <!-- Separador footer -->
-            <Border Grid.Row="3"
+            <Border Grid.Row="4"
                     Height="1"
                     Margin="20,0"
                     Background="{DynamicResource SidebarSeparatorColor}" />
 
             <!-- FOOTER: Usuario -->
-            <Grid Grid.Row="4" Margin="20,14,16,18" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+            <Grid Grid.Row="5" Margin="20,14,16,18" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
                 <Border Grid.Column="0"
                         Width="38" Height="38"
                         CornerRadius="19"
@@ -216,8 +255,20 @@
                                Foreground="{DynamicResource SidebarSubtextColor}" />
                 </StackPanel>
 
-                <!-- Salir Button -->
+                <!-- Configuración Button -->
                 <Button Grid.Column="2"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Padding="4,8"
+                        Cursor="Hand"
+                        ToolTip.Tip="Cambiar mi clave"
+                        Command="{Binding NavigateCommand}"
+                        CommandParameter="CambiarClave">
+                    <material:MaterialIcon Kind="CogOutline" Width="18" Height="18" Foreground="{DynamicResource SidebarForegroundColor}"/>
+                </Button>
+
+                <!-- Salir Button -->
+                <Button Grid.Column="3"
                         Background="Transparent"
                         BorderThickness="0"
                         Padding="4,8"
