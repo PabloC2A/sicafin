@@ -78,7 +78,6 @@
         <Setter Property="MinHeight" Value="42" />
         <Setter Property="Padding" Value="14,8" />
         <Setter Property="PlaceholderText" Value="dd/mm/aaaa" />
-        <Setter Property="Watermark" Value="dd/mm/aaaa" />
     </Style>
 
     <Style Selector="CalendarDatePicker:pointerover">

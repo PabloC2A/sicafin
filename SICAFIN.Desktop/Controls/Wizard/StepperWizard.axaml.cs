@@ -59,6 +59,10 @@ public partial class StepperWizard : UserControl
         AvaloniaProperty.RegisterDirect<StepperWizard, object?>(
             nameof(CurrentStep), o => o.CurrentStep);
 
+    public static readonly DirectProperty<StepperWizard, object?> CurrentStepContentProperty =
+        AvaloniaProperty.RegisterDirect<StepperWizard, object?>(
+            nameof(CurrentStepContent), o => o.CurrentStepContent);
+
     public static readonly DirectProperty<StepperWizard, string> CounterTextProperty =
         AvaloniaProperty.RegisterDirect<StepperWizard, string>(
             nameof(CounterText), o => o.CounterText);
@@ -146,6 +150,13 @@ public partial class StepperWizard : UserControl
         private set => SetAndRaise(CurrentStepProperty, ref _currentStep, value);
     }
 
+    private object? _currentStepContent;
+    public object? CurrentStepContent
+    {
+        get => _currentStepContent;
+        private set => SetAndRaise(CurrentStepContentProperty, ref _currentStepContent, value);
+    }
+
     private string _counterText = string.Empty;
     public string CounterText
     {
@@ -180,12 +191,45 @@ public partial class StepperWizard : UserControl
 
     private void OnStepsChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
+        if (e.NewItems is not null)
+        {
+            foreach (var item in e.NewItems)
+            {
+                if (item is AvaloniaObject ao)
+                {
+                    ao.PropertyChanged -= OnStepPropertyChanged;
+                    ao.PropertyChanged += OnStepPropertyChanged;
+                }
+            }
+        }
+
+        if (e.OldItems is not null)
+        {
+            foreach (var item in e.OldItems)
+            {
+                if (item is AvaloniaObject ao)
+                {
+                    ao.PropertyChanged -= OnStepPropertyChanged;
+                }
+            }
+        }
+
         if (CurrentStepIndex >= Steps.Count)
         {
             SetCurrentValue(CurrentStepIndexProperty, System.Math.Max(0, Steps.Count - 1));
         }
 
         RefreshWizardState();
+    }
+
+    private void OnStepPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        // XAML asigna Title/Content después de agregar el paso a Steps:
+        // refrescar para tomar los valores finales.
+        if (e.Property == WizardStep.TitleProperty || e.Property == ContentControl.ContentProperty)
+        {
+            RefreshWizardState();
+        }
     }
 
     private void GoToStep(int index)
@@ -232,6 +276,7 @@ public partial class StepperWizard : UserControl
         }
 
         CurrentStep = count > 0 ? Steps[index] : null;
+        CurrentStepContent = CurrentStep is WizardStep current ? current.Content : CurrentStep;
         CounterText = count > 0 ? $"Paso {index + 1} de {count}" : string.Empty;
 
         var empty = this.FindControl<Controls.Primitives.EmptyState>("EmptyPanel");

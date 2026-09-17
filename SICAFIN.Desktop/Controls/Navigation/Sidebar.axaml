@@ -7,7 +7,7 @@
              x:DataType="vm:SidebarViewModel"
              x:Class="SICAFIN.Desktop.Controls.Navigation.Sidebar"
              x:Name="root"
-             Width="260">
+             Width="{Binding SidebarWidth}">
 
     <Border Background="{DynamicResource SidebarBackgroundColor}">
         <Grid RowDefinitions="Auto,Auto,*,Auto,Auto">
@@ -19,15 +19,11 @@
                         Spacing="14"
                         Margin="20,0"
                         VerticalAlignment="Center">
-                <Border Width="52" Height="52"
-                        CornerRadius="14"
-                        Background="{DynamicResource SurfaceColor}"
-                        ClipToBounds="True">
-                    <Image Source="/Assets/Logos/sicafinSidebar.png"
-                           Width="40" Height="40"
-                           Stretch="Uniform" />
-                </Border>
-                <StackPanel VerticalAlignment="Center" Spacing="2">
+                <Image Source="/Assets/Logos/sicafinSidebar.png"
+                       Width="52" Height="52"
+                       Stretch="Uniform" />
+                <StackPanel VerticalAlignment="Center" Spacing="2"
+                            IsVisible="{Binding IsExpanded}">
                     <TextBlock Text="SICAFIN"
                                FontSize="{DynamicResource SectionTitleFontSize}"
                                FontWeight="Bold"
@@ -55,7 +51,8 @@
                                            FontSize="12"
                                            FontWeight="SemiBold"
                                            Foreground="{DynamicResource TextSecondaryColor}"
-                                           Margin="20,0,20,4" />
+                                           Margin="20,0,20,4"
+                                           IsVisible="{Binding $parent[components:Sidebar].((vm:SidebarViewModel)DataContext).IsExpanded}" />
                             </StackPanel>
                         </DataTemplate>
                         
@@ -63,35 +60,48 @@
                         <DataTemplate DataType="models:NavigationItem">
                             <StackPanel>
                                 <Button Classes="sidebar-item"
-                                        Classes.selected="{Binding IsSelected}"
-                                        Command="{Binding $parent[components:Sidebar].((vm:SidebarViewModel)DataContext).NavigateCommand}"
-                                        CommandParameter="{Binding RouteKey}"
-                                        Tag="{Binding RouteKey}">
-                                    <Grid ColumnDefinitions="Auto,*,Auto">
-                                        <material:MaterialIcon Grid.Column="0"
-                                                               Kind="{Binding IconKey}"
-                                                               Width="20" Height="20"
-                                                               Margin="0,0,14,0"
-                                                               Foreground="{Binding $parent[Button].Foreground}" />
-                                        <TextBlock Grid.Column="1"
-                                                   Text="{Binding Title}"
-                                                   VerticalAlignment="Center"
-                                                   FontSize="{DynamicResource BodyTextFontSize}"
-                                                   FontWeight="Medium" />
-                                        <material:MaterialIcon Grid.Column="2"
-                                                               Kind="{Binding ChevronIcon}"
-                                                               IsVisible="{Binding HasChildren}"
-                                                               Width="16" Height="16"
-                                                               VerticalAlignment="Center"
-                                                               Opacity="0.5"
-                                                               Foreground="{Binding $parent[Button].Foreground}" />
-                                    </Grid>
-                                </Button>
+                                         Classes.selected="{Binding IsSelected}"
+                                         Command="{Binding $parent[components:Sidebar].((vm:SidebarViewModel)DataContext).NavigateCommand}"
+                                         CommandParameter="{Binding RouteKey}"
+                                         Tag="{Binding RouteKey}"
+                                         ToolTip.Tip="{Binding Title}">
+                                     <Grid ColumnDefinitions="Auto,*,Auto">
+                                         <material:MaterialIcon Grid.Column="0"
+                                                                Kind="{Binding IconKey}"
+                                                                Width="20" Height="20"
+                                                                Margin="0,0,14,0"
+                                                                Foreground="{Binding $parent[Button].Foreground}" />
+                                         <TextBlock Grid.Column="1"
+                                                    Text="{Binding Title}"
+                                                    VerticalAlignment="Center"
+                                                    FontSize="{DynamicResource BodyTextFontSize}"
+                                                    FontWeight="Medium"
+                                                    IsVisible="{Binding $parent[components:Sidebar].((vm:SidebarViewModel)DataContext).IsExpanded}" />
+                                         <material:MaterialIcon Grid.Column="2"
+                                                                Kind="{Binding ChevronIcon}"
+                                                                Width="16" Height="16"
+                                                                VerticalAlignment="Center"
+                                                                Opacity="0.5"
+                                                                Foreground="{Binding $parent[Button].Foreground}">
+                                             <material:MaterialIcon.IsVisible>
+                                                 <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                     <Binding Path="HasChildren" />
+                                                     <Binding Path="$parent[components:Sidebar].((vm:SidebarViewModel)DataContext).IsExpanded" />
+                                                 </MultiBinding>
+                                             </material:MaterialIcon.IsVisible>
+                                         </material:MaterialIcon>
+                                     </Grid>
+                                 </Button>
                                 
-                                <!-- Sub-items (Acordeon) -->
-                                <ItemsControl ItemsSource="{Binding Children}" 
-                                              IsVisible="{Binding IsExpanded}"
-                                              Margin="34,0,0,0">
+                                 <!-- Sub-items (Acordeon) -->
+                                 <ItemsControl ItemsSource="{Binding Children}"
+                                               Margin="34,0,0,0">
+                                     <ItemsControl.IsVisible>
+                                         <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                             <Binding Path="IsExpanded" />
+                                             <Binding Path="$parent[components:Sidebar].((vm:SidebarViewModel)DataContext).IsExpanded" />
+                                         </MultiBinding>
+                                     </ItemsControl.IsVisible>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate DataType="models:NavigationItem">
                                             <Grid>
@@ -187,12 +197,13 @@
                     <TextBlock Text="{Binding UserInitial}"
                                FontSize="{DynamicResource CardTitleFontSize}"
                                FontWeight="Bold"
-                               Foreground="{DynamicResource SidebarBackgroundColor}"
+                               Foreground="{DynamicResource PrimaryColor}"
                                HorizontalAlignment="Center"
                                VerticalAlignment="Center" />
                 </Border>
 
-                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1"
+                            IsVisible="{Binding IsExpanded}">
                     <TextBlock Text="{Binding UserName}"
                                ToolTip.Tip="{Binding UserName}"
                                TextTrimming="CharacterEllipsis"
@@ -215,7 +226,8 @@
                         Command="{Binding LogoutCommand}">
                     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                         <material:MaterialIcon Kind="Logout" Width="18" Height="18" Foreground="{DynamicResource SidebarForegroundColor}"/>
-                        <TextBlock Text="Salir" FontSize="13" Foreground="{DynamicResource SidebarForegroundColor}" FontWeight="Bold" VerticalAlignment="Center" />
+                        <TextBlock Text="Salir" FontSize="13" Foreground="{DynamicResource SidebarForegroundColor}" FontWeight="Bold" VerticalAlignment="Center"
+                                   IsVisible="{Binding IsExpanded}" />
                     </StackPanel>
                 </Button>
             </Grid>

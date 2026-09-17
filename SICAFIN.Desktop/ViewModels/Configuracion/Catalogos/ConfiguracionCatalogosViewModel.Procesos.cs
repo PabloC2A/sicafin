@@ -11,19 +11,18 @@ public sealed partial class ConfiguracionCatalogosViewModel
     [RelayCommand]
     private async Task CargarProcesosAsync(CancellationToken ct)
     {
-        Error = null;
         try
         {
             Ocupado = true;
             MensajeCarga = "Cargando tablero de procesos...";
             var r = await _mediador.Send(new TableroProcesos(), ct);
-            if (!r.EsExitoso) { Error = string.Join(" ", r.Errores.Select(e => e.Mensaje)); return; }
+            if (!r.EsExitoso) { _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje))); return; }
             Procesos.Clear();
             var detalle = await _mediador.Send(new ListarProcesosProgramados(), ct);
             if (detalle.EsExitoso) { foreach (var p in detalle.Valor) Procesos.Add(p); }
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) { Error = ex.Message; }
+        catch (Exception ex) { _navigationStore?.ShowError(ex.Message); }
         finally { Ocupado = false; }
     }
 }

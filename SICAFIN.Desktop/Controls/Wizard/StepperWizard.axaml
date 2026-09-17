@@ -4,7 +4,7 @@
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Controls.Wizard.StepperWizard"
-             x:CompileBindings="False">
+             x:DataType="wizard:StepperWizard">
     <UserControl.Styles>
         <Style Selector="Button.wizard-step">
             <Setter Property="Background" Value="Transparent" />
@@ -87,7 +87,7 @@
             </Grid>
         </Border>
 
-        <ContentControl Content="{Binding CurrentStep, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}"
+        <ContentControl Content="{Binding CurrentStepContent, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}"
                         HorizontalContentAlignment="Stretch" />
 
         <primitives:EmptyState x:Name="EmptyPanel"

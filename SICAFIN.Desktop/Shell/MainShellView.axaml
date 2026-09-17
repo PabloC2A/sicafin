@@ -9,7 +9,7 @@
              Background="{DynamicResource BackgroundColor}">
     <Grid>
         <!-- Layout Principal -->
-        <Grid ColumnDefinitions="260,*">
+        <Grid ColumnDefinitions="Auto,*">
             <controls:Sidebar Grid.Column="0"
                               DataContext="{Binding SidebarViewModel}" />
 

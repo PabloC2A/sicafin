@@ -67,15 +67,6 @@ public sealed partial class ProductosViewModel : ViewModelBase, IBusyState
         Aviso = null;
     }
 
-    [RelayCommand]
-    public void IrACreditos() => ActivarTab(0);
-
-    [RelayCommand]
-    public void IrAAhorros() => ActivarTab(1);
-
-    [RelayCommand]
-    public void IrAAportes() => ActivarTab(2);
-
     private async Task InicializarCatalogosProductosAsync(CancellationToken ct)
     {
         await CargarProductosCreditoAsync(ct);

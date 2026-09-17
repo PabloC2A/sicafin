@@ -13,16 +13,10 @@ namespace SICAFIN.Desktop.ViewModels.Configuracion.Productos;
 
 public sealed partial class ProductosViewModel
 {
-    // --- Colección y Selección de Ahorro ---
+    // --- Colección de Ahorro ---
     public ObservableCollection<ProductoAhorroDto> ProductosAhorro { get; } = [];
 
-    [ObservableProperty]
-    private ProductoAhorroDto? _productoAhorroSeleccionado;
-
-    // --- Formulario de Ahorro ---
-    [ObservableProperty]
-    private bool _mostrarFormularioAhorro;
-
+    // --- Formulario de Ahorro (vive en diálogo modal) ---
     [ObservableProperty]
     private bool _esEdicionAhorro;
 
@@ -38,10 +32,10 @@ public sealed partial class ProductosViewModel
     private string _nuevoAhorroTipo = "Vista";
 
     [ObservableProperty]
-    private decimal _nuevoAhorroTasaInteres = 3.50m;
+    private decimal? _nuevoAhorroTasaInteres = 3.50m;
 
     [ObservableProperty]
-    private decimal _nuevoAhorroSaldoMinimo = 5.00m;
+    private decimal? _nuevoAhorroSaldoMinimo = 5.00m;
 
     [ObservableProperty]
     private int? _nuevoAhorroPlazoMeses;
@@ -90,7 +84,9 @@ public sealed partial class ProductosViewModel
         NuevoAhorroTasaInteres = 3.50m;
         NuevoAhorroSaldoMinimo = 5.00m;
         NuevoAhorroPlazoMeses = null;
-        MostrarFormularioAhorro = true;
+        _navigationStore?.ShowModal(new ProductoDialogViewModel(
+            this, "Nuevo producto de ahorro", "Parámetros del producto de ahorro.",
+            "Ahorro", GuardarProductoAhorroCommand, CancelarDialogoCommand, "Crear"));
     }
 
     [RelayCommand]
@@ -105,13 +101,9 @@ public sealed partial class ProductosViewModel
         NuevoAhorroTasaInteres = item.TasaInteresAnual;
         NuevoAhorroSaldoMinimo = item.SaldoMinimoApertura;
         NuevoAhorroPlazoMeses = item.PlazoMeses;
-        MostrarFormularioAhorro = true;
-    }
-
-    [RelayCommand]
-    public void CancelarFormularioAhorro()
-    {
-        MostrarFormularioAhorro = false;
+        _navigationStore?.ShowModal(new ProductoDialogViewModel(
+            this, "Editar producto de ahorro", "Solo la tasa de interés es editable.",
+            "Ahorro", GuardarProductoAhorroCommand, CancelarDialogoCommand, "Guardar"));
     }
 
     [RelayCommand]
@@ -123,7 +115,7 @@ public sealed partial class ProductosViewModel
             return;
         }
 
-        if (NuevoAhorroTasaInteres < 0)
+        if (NuevoAhorroTasaInteres is null or < 0)
         {
             _navigationStore?.ShowError("La tasa de interés no puede ser negativa.");
             return;
@@ -136,7 +128,7 @@ public sealed partial class ProductosViewModel
 
             if (EsEdicionAhorro)
             {
-                var comando = new ActualizarTasaAhorro(_ahorroIdEdicion, NuevoAhorroTasaInteres, _sesion.UsuarioId);
+                var comando = new ActualizarTasaAhorro(_ahorroIdEdicion, NuevoAhorroTasaInteres.Value, _sesion.UsuarioId);
                 var r = await _mediador.Send(comando, ct);
                 if (!r.EsExitoso)
                 {
@@ -151,9 +143,9 @@ public sealed partial class ProductosViewModel
                 var comando = new CrearProductoAhorro(
                     NuevoAhorroNombre.Trim(),
                     NuevoAhorroTipo,
-                    NuevoAhorroTasaInteres,
+                    NuevoAhorroTasaInteres.Value,
                     _sesion.UsuarioId,
-                    NuevoAhorroSaldoMinimo,
+                    NuevoAhorroSaldoMinimo ?? 0,
                     NuevoAhorroPlazoMeses,
                     NuevoAhorroDescripcion?.Trim());
 
@@ -167,7 +159,7 @@ public sealed partial class ProductosViewModel
                 _navigationStore?.ShowSuccess("Producto de ahorro creado exitosamente.");
             }
 
-            MostrarFormularioAhorro = false;
+            _navigationStore?.CloseModal();
             await CargarProductosAhorroAsync(ct);
         }
         catch (OperationCanceledException) { }
@@ -182,22 +174,34 @@ public sealed partial class ProductosViewModel
     }
 
     [RelayCommand]
-    public async Task DesactivarProductoAhorroAsync(Guid id)
+    public void DesactivarProductoAhorro(Guid id)
+    {
+        _navigationStore?.ShowConfirmation(
+            "Desactivar producto",
+            "El producto de ahorro quedará inactivo y no podrá usarse en nuevas aperturas.",
+            "Desactivar",
+            new AsyncRelayCommand(async ct => await EjecutarDesactivarAhorroAsync(id, ct)),
+            isDanger: true);
+    }
+
+    private async Task EjecutarDesactivarAhorroAsync(Guid id, CancellationToken ct)
     {
         try
         {
             Ocupado = true;
             MensajeCarga = "Desactivando producto de ahorro...";
-            var r = await _mediador.Send(new DesactivarProductoAhorro(id, _sesion.UsuarioId));
+            var r = await _mediador.Send(new DesactivarProductoAhorro(id, _sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
+            _navigationStore?.CloseModal();
             _navigationStore?.ShowSuccess("Producto de ahorro desactivado.");
-            await CargarProductosAhorroAsync(CancellationToken.None);
+            await CargarProductosAhorroAsync(ct);
         }
+        catch (OperationCanceledException) { }
         catch (Exception ex)
         {
             _navigationStore?.ShowError(ex.Message);

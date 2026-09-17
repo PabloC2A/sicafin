@@ -54,11 +54,12 @@ public partial class StatusBadge : UserControl
 
         var mapped = Kind.Trim().ToLowerInvariant() switch
         {
-            "active" or "approved" or "info" => "badge badge-active",
-            "paid" or "success" => "badge badge-paid",
-            "pending" or "warning" => "badge badge-pending",
-            "expired" or "rejected" or "error" => "badge badge-rejected",
-            "cancelled" or "inactive" => "badge badge-cancelled",
+            "active" or "approved" or "info" or "activo" or "aprobado" => "badge badge-active",
+            "paid" or "success" or "pagado" => "badge badge-paid",
+            "pending" or "warning" or "pendiente" => "badge badge-pending",
+            "expired" or "rejected" or "error" or "rechazado" => "badge badge-rejected",
+            "cancelled" or "inactive" or "cancelado" or "inactivo" or "cerrado" or "retirado" => "badge badge-cancelled",
+            "suspendido" => "badge badge-pending",
             _ => "badge badge-active",
         };
 

@@ -14,7 +14,7 @@
                 <TextBlock Text="{Binding Initials, RelativeSource={RelativeSource AncestorType=controls:AccountHeaderCard}}"
                            FontSize="20"
                            FontWeight="Bold"
-                           Foreground="{DynamicResource SidebarBackgroundColor}"
+                           Foreground="{DynamicResource PrimaryColor}"
                            HorizontalAlignment="Center"
                            VerticalAlignment="Center" />
             </Border>

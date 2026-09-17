@@ -4,7 +4,7 @@
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Controls.Accounting.JournalEntryTable"
-             x:CompileBindings="False">
+             x:DataType="accounting:JournalEntryTable">
     <StackPanel Spacing="12">
         <Border Classes="card" Padding="0" ClipToBounds="True">
             <DataGrid x:Name="EntryGrid"
@@ -32,7 +32,7 @@
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate DataType="accounting:JournalEntryLine">
                                 <Button Classes="table-action"
-                                        Click="OnRemoveLineClick"
+                                        Command="{Binding $parent[accounting:JournalEntryTable].RemoveLineCommand}"
                                         CommandParameter="{Binding}"
                                         ToolTip.Tip="Quitar línea">
                                     <material:MaterialIcon Kind="DeleteOutline"
@@ -49,7 +49,7 @@
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16" VerticalAlignment="Center">
             <Button Grid.Column="0"
                     Classes="secondary-button"
-                    Click="OnAddLineClick"
+                    Command="{Binding AddLineCommand, RelativeSource={RelativeSource AncestorType=accounting:JournalEntryTable}}"
                     ToolTip.Tip="Agregar línea al asiento">
                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                     <material:MaterialIcon Kind="Plus" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />

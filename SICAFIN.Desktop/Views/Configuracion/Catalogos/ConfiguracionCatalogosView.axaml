@@ -1,36 +1,313 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Catalogos"
-             xmlns:controls="using:SICAFIN.Desktop.Views.Configuracion.Controls"
+             xmlns:catalog="using:SICAFIN.Application.Catalogos.Dtos"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+             xmlns:controls="using:SICAFIN.Desktop.Controls"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Configuracion.Catalogos.ConfiguracionCatalogosView"
              x:DataType="vm:ConfiguracionCatalogosViewModel">
-    <Grid RowDefinitions="Auto,Auto,*">
-        <Border Grid.Row="0" Classes="card" Margin="0,0,0,8">
-            <StackPanel Spacing="2">
-                <TextBlock Text="Catálogos del Sistema" FontSize="20" FontWeight="Bold"
-                           Foreground="{DynamicResource PrimaryColor}" />
-                <TextBlock Text="Parametrización institucional y regulatoria del núcleo financiero."
-                           FontSize="13" Foreground="{DynamicResource TextSecondaryColor}" />
-            </StackPanel>
-        </Border>
-        <Border Grid.Row="1" Background="{DynamicResource ErrorColor}" CornerRadius="8" Padding="12,8"
-                Margin="0,0,0,8" IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-            <TextBlock Text="{Binding Error}" Foreground="White" FontWeight="SemiBold" />
-        </Border>
-        <TabControl Grid.Row="2" SelectedIndex="{Binding SelectedTabIndex}">
-            <TabItem Header="Medios de Pago y Cargos">
-                <controls:CatalogosMediosPagoControl />
-            </TabItem>
-            <TabItem Header="Calendario y Feriados">
-                <controls:CatalogosCalendarioControl />
-            </TabItem>
-            <TabItem Header="Riesgo y Mora">
-                <controls:CatalogosRiesgoControl />
-            </TabItem>
-            <TabItem Header="Procesos Programados">
-                <controls:CatalogosProcesosControl />
-            </TabItem>
-        </TabControl>
-    </Grid>
+
+    <StackPanel Spacing="16" Margin="0,0,0,24">
+        <layout:PageHeader Title="Catálogos del sistema"
+                           Subtitle="Medios de pago, cargos, calendario, mora y procesos programados" />
+
+        <layout:DetailTabs SelectedTabIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
+            <layout:DetailTabs.Tabs>
+
+                <TabItem>
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <material:MaterialIcon Kind="CreditCardMultipleOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                            <TextBlock Text="Medios de Pago y Cargos" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </TabItem.Header>
+                    <StackPanel Spacing="16" Margin="0,8,0,0">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Medios de pago" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                            <Button Classes="secondary-button"
+                                    HorizontalAlignment="Left"
+                                    Command="{Binding AbrirMedioCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <material:MaterialIcon Kind="Plus" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
+                                    <TextBlock Text="Nuevo medio" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                </StackPanel>
+                            </Button>
+                            <controls:StandardTable>
+                                <controls:StandardTable.Header>
+                                    <Grid ColumnDefinitions="*,160,110,110" Margin="16,0">
+                                        <TextBlock Grid.Column="0" Text="NOMBRE" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="TIPO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" Text="ESTADO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="3" Text="ACCIONES" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Grid>
+                                </controls:StandardTable.Header>
+                                <controls:StandardTable.Rows>
+                                    <ListBox ItemsSource="{Binding MediosPago}" MaxHeight="260">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate x:DataType="catalog:MedioPagoDto">
+                                                <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                                                    <Grid ColumnDefinitions="*,160,110,110">
+                                                        <TextBlock Grid.Column="0" Text="{Binding Nombre}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <primitives:StatusBadge Text="Efectivo" Kind="info" IsVisible="{Binding EsEfectivo}" />
+                                                            <TextBlock Text="No efectivo" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" IsVisible="{Binding !EsEfectivo}" />
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <primitives:StatusBadge Text="Activo" Kind="active" IsVisible="{Binding Activo}" />
+                                                            <primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}" />
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                            <Button Classes="table-action"
+                                                                    Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).DesactivarMedioPagoCommand}"
+                                                                    CommandParameter="{Binding Id}"
+                                                                    IsVisible="{Binding Activo}"
+                                                                    ToolTip.Tip="Desactivar">
+                                                                <material:MaterialIcon Kind="ArchiveOffOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
+                                                            </Button>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </controls:StandardTable.Rows>
+                            </controls:StandardTable>
+                        </StackPanel>
+
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Cargos" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                            <Button Classes="secondary-button"
+                                    HorizontalAlignment="Left"
+                                    Command="{Binding AbrirCargoCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <material:MaterialIcon Kind="Plus" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
+                                    <TextBlock Text="Nuevo cargo" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                </StackPanel>
+                            </Button>
+                            <controls:StandardTable>
+                                <controls:StandardTable.Header>
+                                    <Grid ColumnDefinitions="*,110,120,130,110,110" Margin="16,0">
+                                        <TextBlock Grid.Column="0" Text="NOMBRE" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="MONTO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" Text="APLICA A" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="3" Text="MOMENTO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="4" Text="ESTADO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="5" Text="ACCIONES" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Grid>
+                                </controls:StandardTable.Header>
+                                <controls:StandardTable.Rows>
+                                    <ListBox ItemsSource="{Binding Cargos}" MaxHeight="260">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate x:DataType="catalog:CargoDto">
+                                                <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                                                    <Grid ColumnDefinitions="*,110,120,130,110,110">
+                                                        <TextBlock Grid.Column="0" Text="{Binding Nombre}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding Monto, StringFormat={}$ {0:N2}}" FontSize="13" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="2" Text="{Binding AplicaA}" FontSize="13" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="3" Text="{Binding Momento}" FontSize="13" VerticalAlignment="Center" />
+                                                        <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <primitives:StatusBadge Text="Activo" Kind="active" IsVisible="{Binding Activo}" />
+                                                            <primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}" />
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                            <Button Classes="table-action"
+                                                                    Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).EditarCargoCommand}"
+                                                                    CommandParameter="{Binding}"
+                                                                    ToolTip.Tip="Editar">
+                                                                <material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                                                            </Button>
+                                                            <Button Classes="table-action"
+                                                                    Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).DesactivarCargoCommand}"
+                                                                    CommandParameter="{Binding Id}"
+                                                                    IsVisible="{Binding Activo}"
+                                                                    ToolTip.Tip="Desactivar">
+                                                                <material:MaterialIcon Kind="ArchiveOffOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
+                                                            </Button>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </controls:StandardTable.Rows>
+                            </controls:StandardTable>
+                        </StackPanel>
+                    </StackPanel>
+                </TabItem>
+
+                <TabItem>
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <material:MaterialIcon Kind="CalendarMonthOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                            <TextBlock Text="Calendario y Feriados" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </TabItem.Header>
+                    <StackPanel Spacing="12" Margin="0,8,0,0">
+                        <Button Classes="secondary-button"
+                                HorizontalAlignment="Left"
+                                Command="{Binding AbrirFeriadoCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <material:MaterialIcon Kind="Plus" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
+                                <TextBlock Text="Nuevo feriado" VerticalAlignment="Center" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Button>
+                        <controls:StandardTable>
+                            <controls:StandardTable.Header>
+                                <Grid ColumnDefinitions="*,130,130,110,110" Margin="16,0">
+                                    <TextBlock Grid.Column="0" Text="NOMBRE" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="DESDE" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Text="HASTA" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="3" Text="ESTADO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="4" Text="ACCIONES" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Grid>
+                            </controls:StandardTable.Header>
+                            <controls:StandardTable.Rows>
+                                <ListBox ItemsSource="{Binding Feriados}" MaxHeight="420">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="catalog:FeriadoDto">
+                                            <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                                                <Grid ColumnDefinitions="*,130,130,110,110">
+                                                    <TextBlock Grid.Column="0" Text="{Binding Nombre}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Desde}" FontSize="13" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding Hasta}" FontSize="13" VerticalAlignment="Center" />
+                                                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <primitives:StatusBadge Text="Activo" Kind="active" IsVisible="{Binding Activo}" />
+                                                        <primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Button Classes="table-action"
+                                                                Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).DesactivarFeriadoCommand}"
+                                                                CommandParameter="{Binding Id}"
+                                                                IsVisible="{Binding Activo}"
+                                                                ToolTip.Tip="Desactivar">
+                                                            <material:MaterialIcon Kind="ArchiveOffOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
+                                                        </Button>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </controls:StandardTable.Rows>
+                        </controls:StandardTable>
+                    </StackPanel>
+                </TabItem>
+
+                <TabItem>
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <material:MaterialIcon Kind="ShieldAlertOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                            <TextBlock Text="Riesgo y Mora" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </TabItem.Header>
+                    <StackPanel Spacing="16" Margin="0,8,0,0">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Canastas de mora SEPS" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                            <controls:StandardTable>
+                                <controls:StandardTable.Header>
+                                    <Grid ColumnDefinitions="120,*,90" Margin="16,0">
+                                        <TextBlock Grid.Column="0" Text="CÓDIGO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="NOMBRE" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" Text="ORDEN" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    </Grid>
+                                </controls:StandardTable.Header>
+                                <controls:StandardTable.Rows>
+                                    <ListBox ItemsSource="{Binding CanastasMora}" MaxHeight="220">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate x:DataType="catalog:CanastaMoraDto">
+                                                <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                                                    <Grid ColumnDefinitions="120,*,90">
+                                                        <TextBlock Grid.Column="0" Text="{Binding Codigo}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding Nombre}" FontSize="13" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="2" Text="{Binding Orden}" FontSize="13" VerticalAlignment="Center" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </controls:StandardTable.Rows>
+                            </controls:StandardTable>
+                        </StackPanel>
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Rangos de mora y provisión" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                            <controls:StandardTable>
+                                <controls:StandardTable.Header>
+                                    <Grid ColumnDefinitions="90,*,130,120" Margin="16,0">
+                                        <TextBlock Grid.Column="0" Text="CÓDIGO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="RANGO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" Text="DÍAS" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="3" Text="PROVISIÓN %" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    </Grid>
+                                </controls:StandardTable.Header>
+                                <controls:StandardTable.Rows>
+                                    <ListBox ItemsSource="{Binding RangosMora}" MaxHeight="260">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate x:DataType="catalog:RangoMoraDto">
+                                                <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                                                    <Grid ColumnDefinitions="90,*,130,120">
+                                                        <TextBlock Grid.Column="0" Text="{Binding Codigo}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding Nombre}" FontSize="13" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="2" FontSize="13" VerticalAlignment="Center">
+                                                            <Run Text="{Binding DiasDesde}" /><Run Text=" - " /><Run Text="{Binding DiasHasta}" />
+                                                        </TextBlock>
+                                                        <TextBlock Grid.Column="3" Text="{Binding ProvisionPorcentaje, StringFormat={}{0:N2} %}" FontSize="13" VerticalAlignment="Center" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </controls:StandardTable.Rows>
+                            </controls:StandardTable>
+                        </StackPanel>
+                    </StackPanel>
+                </TabItem>
+
+                <TabItem>
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <material:MaterialIcon Kind="CogOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                            <TextBlock Text="Procesos Programados" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </TabItem.Header>
+                    <StackPanel Spacing="12" Margin="0,8,0,0">
+                        <controls:StandardTable>
+                            <controls:StandardTable.Header>
+                                <Grid ColumnDefinitions="*,220,150,110" Margin="16,0">
+                                    <TextBlock Grid.Column="0" Text="PROCESO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="CRON" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Text="PRÓXIMA EJECUCIÓN" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="3" Text="ESTADO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                </Grid>
+                            </controls:StandardTable.Header>
+                            <controls:StandardTable.Rows>
+                                <ListBox ItemsSource="{Binding Procesos}" MaxHeight="420">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="catalog:ProcesoProgramadoDto">
+                                            <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                                                <Grid ColumnDefinitions="*,220,150,110">
+                                                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Nombre}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                                        <TextBlock Text="{Binding Descripcion, FallbackValue=''}" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="1" Text="{Binding ExpresionCron}" FontSize="12" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding ProximaEjecucion}" FontSize="12" VerticalAlignment="Center" />
+                                                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <primitives:StatusBadge Text="Activo" Kind="active" IsVisible="{Binding Activo}" />
+                                                        <primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </controls:StandardTable.Rows>
+                        </controls:StandardTable>
+                    </StackPanel>
+                </TabItem>
+
+            </layout:DetailTabs.Tabs>
+        </layout:DetailTabs>
+    </StackPanel>
 </UserControl>

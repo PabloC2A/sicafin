@@ -13,16 +13,10 @@ namespace SICAFIN.Desktop.ViewModels.Configuracion.Productos;
 
 public sealed partial class ProductosViewModel
 {
-    // --- Colección y Selección de Aporte ---
+    // --- Colección de Aporte ---
     public ObservableCollection<ProductoAporteDto> ProductosAporte { get; } = [];
 
-    [ObservableProperty]
-    private ProductoAporteDto? _productoAporteSeleccionado;
-
-    // --- Formulario de Aporte ---
-    [ObservableProperty]
-    private bool _mostrarFormularioAporte;
-
+    // --- Formulario de Aporte (vive en diálogo modal) ---
     [ObservableProperty]
     private bool _esEdicionAporte;
 
@@ -35,10 +29,10 @@ public sealed partial class ProductosViewModel
     private string? _nuevoAporteDescripcion;
 
     [ObservableProperty]
-    private decimal _nuevoAporteValorNominal = 10.00m;
+    private decimal? _nuevoAporteValorNominal = 10.00m;
 
     [ObservableProperty]
-    private int _nuevoAporteMinimoCertificados = 1;
+    private int? _nuevoAporteMinimoCertificados = 1;
 
     [RelayCommand]
     public async Task CargarProductosAporteAsync(CancellationToken ct)
@@ -80,7 +74,9 @@ public sealed partial class ProductosViewModel
         NuevoAporteDescripcion = string.Empty;
         NuevoAporteValorNominal = 10.00m;
         NuevoAporteMinimoCertificados = 1;
-        MostrarFormularioAporte = true;
+        _navigationStore?.ShowModal(new ProductoDialogViewModel(
+            this, "Nuevo certificado de aporte", "Valor nominal y mínimo de certificados.",
+            "Aporte", GuardarProductoAporteCommand, CancelarDialogoCommand, "Crear"));
     }
 
     [RelayCommand]
@@ -93,13 +89,9 @@ public sealed partial class ProductosViewModel
         NuevoAporteDescripcion = item.Descripcion;
         NuevoAporteValorNominal = item.ValorNominal;
         NuevoAporteMinimoCertificados = item.MinimoCertificados;
-        MostrarFormularioAporte = true;
-    }
-
-    [RelayCommand]
-    public void CancelarFormularioAporte()
-    {
-        MostrarFormularioAporte = false;
+        _navigationStore?.ShowModal(new ProductoDialogViewModel(
+            this, "Editar certificado de aporte", "Solo el valor nominal es editable.",
+            "Aporte", GuardarProductoAporteCommand, CancelarDialogoCommand, "Guardar"));
     }
 
     [RelayCommand]
@@ -111,9 +103,15 @@ public sealed partial class ProductosViewModel
             return;
         }
 
-        if (NuevoAporteValorNominal <= 0)
+        if (NuevoAporteValorNominal is null or <= 0)
         {
             _navigationStore?.ShowError("El valor nominal unitario debe ser mayor a $ 0.00.");
+            return;
+        }
+
+        if (NuevoAporteMinimoCertificados is null or <= 0)
+        {
+            _navigationStore?.ShowError("El mínimo de certificados debe ser mayor a 0.");
             return;
         }
 
@@ -124,7 +122,7 @@ public sealed partial class ProductosViewModel
 
             if (EsEdicionAporte)
             {
-                var comando = new ActualizarValorAporte(_aporteIdEdicion, NuevoAporteValorNominal, _sesion.UsuarioId);
+                var comando = new ActualizarValorAporte(_aporteIdEdicion, NuevoAporteValorNominal.Value, _sesion.UsuarioId);
                 var r = await _mediador.Send(comando, ct);
                 if (!r.EsExitoso)
                 {
@@ -138,9 +136,9 @@ public sealed partial class ProductosViewModel
             {
                 var comando = new CrearProductoAporte(
                     NuevoAporteNombre.Trim(),
-                    NuevoAporteValorNominal,
+                    NuevoAporteValorNominal.Value,
                     _sesion.UsuarioId,
-                    NuevoAporteMinimoCertificados,
+                    NuevoAporteMinimoCertificados.Value,
                     NuevoAporteDescripcion?.Trim());
 
                 var r = await _mediador.Send(comando, ct);
@@ -153,7 +151,7 @@ public sealed partial class ProductosViewModel
                 _navigationStore?.ShowSuccess("Producto de aportación creado exitosamente.");
             }
 
-            MostrarFormularioAporte = false;
+            _navigationStore?.CloseModal();
             await CargarProductosAporteAsync(ct);
         }
         catch (OperationCanceledException) { }
@@ -168,22 +166,34 @@ public sealed partial class ProductosViewModel
     }
 
     [RelayCommand]
-    public async Task DesactivarProductoAporteAsync(Guid id)
+    public void DesactivarProductoAporte(Guid id)
+    {
+        _navigationStore?.ShowConfirmation(
+            "Desactivar producto",
+            "El certificado de aporte quedará inactivo.",
+            "Desactivar",
+            new AsyncRelayCommand(async ct => await EjecutarDesactivarAporteAsync(id, ct)),
+            isDanger: true);
+    }
+
+    private async Task EjecutarDesactivarAporteAsync(Guid id, CancellationToken ct)
     {
         try
         {
             Ocupado = true;
             MensajeCarga = "Desactivando producto de aportaciones...";
-            var r = await _mediador.Send(new DesactivarProductoAporte(id, _sesion.UsuarioId));
+            var r = await _mediador.Send(new DesactivarProductoAporte(id, _sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
+            _navigationStore?.CloseModal();
             _navigationStore?.ShowSuccess("Producto de aportaciones desactivado.");
-            await CargarProductosAporteAsync(CancellationToken.None);
+            await CargarProductosAporteAsync(ct);
         }
+        catch (OperationCanceledException) { }
         catch (Exception ex)
         {
             _navigationStore?.ShowError(ex.Message);

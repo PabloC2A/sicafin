@@ -1,0 +1,389 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Socios"
+             xmlns:dto="using:SICAFIN.Application.Clientes.Dtos"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+             xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Views.Socios.SocioFichaView"
+             x:DataType="vm:SocioFichaViewModel">
+
+    <StackPanel Spacing="16" Margin="0,0,0,24">
+        <layout:PageHeader Title="Ficha del socio"
+                           Subtitle="Información integral, cargos e historial del socio"
+                           PrimaryActionText="Volver al padrón"
+                           PrimaryActionCommand="{Binding VolverCommand}"
+                           SecondaryActionText="Editar"
+                           ShowSecondaryAction="True"
+                           SecondaryActionCommand="{Binding EditarCommand}" />
+
+        <!-- Buscador de ficha -->
+        <Border Classes="card" Padding="14,12">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                <TextBlock Grid.Column="0" Text="Socio:" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                <TextBox Grid.Column="1"
+                         Text="{Binding BusquedaSocio, Mode=TwoWay}"
+                         PlaceholderText="Ingrese número de socio, cédula o apellidos..."
+                         MinHeight="40" />
+                <Button Grid.Column="2"
+                        Classes="primary-button"
+                        Command="{Binding ConsultarCommand}"
+                        MinHeight="40">
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <material:MaterialIcon Kind="FileSearchOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
+                        <TextBlock Text="Consultar" VerticalAlignment="Center" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+
+        <primitives:EmptyState IsVisible="{Binding Detalle, Converter={x:Static ObjectConverters.IsNull}}"
+                               IconKind="AccountSearchOutline"
+                               Title="Ningún socio seleccionado"
+                               Message="Busque un socio arriba o ábralo desde el padrón."
+                               ShowAction="False" />
+
+        <StackPanel Spacing="16" IsVisible="{Binding Detalle, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <layout:AccountHeaderCard DisplayName="{Binding Detalle.NombreCompleto}"
+                                      AccountCode="{Binding Detalle.NumeroCliente}"
+                                      AccountCodeLabel="N° Socio"
+                                      DocumentInfo="{Binding DocumentoFicha}"
+                                      Initials="{Binding Iniciales}"
+                                      BadgeText="{Binding Detalle.Estado}"
+                                      BadgeKind="{Binding BadgeKind}">
+                <layout:AccountHeaderCard.Actions>
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Button Classes="secondary-button"
+                                Command="{Binding EditarCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <material:MaterialIcon Kind="AccountEditOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
+                                <TextBlock Text="Editar" VerticalAlignment="Center" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="primary-button"
+                                Command="{Binding AprobarCommand}"
+                                IsVisible="{Binding PuedeAprobar}">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <material:MaterialIcon Kind="CheckBold" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
+                                <TextBlock Text="Aprobar" VerticalAlignment="Center" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="secondary-button"
+                                Command="{Binding SuspenderCommand}"
+                                IsVisible="{Binding PuedeSuspender}"
+                                ToolTip.Tip="Suspender temporalmente">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <material:MaterialIcon Kind="Pause" Width="16" Height="16" Foreground="{DynamicResource WarningColor}" />
+                                <TextBlock Text="Suspender" VerticalAlignment="Center" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="secondary-button"
+                                Command="{Binding ReactivarCommand}"
+                                IsVisible="{Binding PuedeReactivar}"
+                                ToolTip.Tip="Volver a estado Aprobado">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <material:MaterialIcon Kind="Play" Width="16" Height="16" Foreground="{DynamicResource SuccessColor}" />
+                                <TextBlock Text="Reactivar" VerticalAlignment="Center" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="danger-button"
+                                Command="{Binding CerrarCommand}"
+                                IsVisible="{Binding PuedeCerrar}"
+                                ToolTip.Tip="Cerrar la ficha del socio">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <material:MaterialIcon Kind="CloseOctagonOutline" Width="16" Height="16" />
+                                <TextBlock Text="Cerrar" VerticalAlignment="Center" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="secondary-button"
+                                Command="{Binding RetirarCommand}"
+                                IsVisible="{Binding PuedeRetirar}"
+                                ToolTip.Tip="Marcar como retirado">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <material:MaterialIcon Kind="AccountRemoveOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
+                                <TextBlock Text="Retirar" VerticalAlignment="Center" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </layout:AccountHeaderCard.Actions>
+            </layout:AccountHeaderCard>
+
+            <!-- Rechazo con motivo (solo pendientes) -->
+            <Border Classes="card" Padding="14,12" IsVisible="{Binding PuedeAprobar}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <TextBox Grid.Column="0"
+                             Text="{Binding Motivo, Mode=TwoWay}"
+                             PlaceholderText="Motivo de rechazo..."
+                             MinHeight="40" />
+                    <Button Grid.Column="1"
+                            Classes="danger-button"
+                            Command="{Binding RechazarCommand}"
+                            Content="Rechazar solicitud"
+                            MinHeight="40" />
+                </Grid>
+            </Border>
+
+            <layout:DetailTabs SelectedTabIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
+                <layout:DetailTabs.Tabs>
+                    <TabItem Header="General">
+                        <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="16" RowDefinitions="Auto,Auto,Auto" RowSpacing="12" Margin="0,8,0,0">
+                            <StackPanel Grid.Column="0" Grid.Row="0" Spacing="4">
+                                <TextBlock Text="DOCUMENTO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="{Binding Detalle.NumeroDocumento}" FontSize="14" FontWeight="SemiBold" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Grid.Row="0" Spacing="4">
+                                <TextBlock Text="CELULAR" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="{Binding Detalle.Celular, FallbackValue='-'}" FontSize="13" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Grid.Row="0" Spacing="4">
+                                <TextBlock Text="CORREO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="{Binding Detalle.Email, FallbackValue='-'}" FontSize="13" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="3" Grid.Row="0" Spacing="4">
+                                <TextBlock Text="CIUDAD" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="{Binding Detalle.Ciudad, FallbackValue='-'}" FontSize="13" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="0" Grid.Row="1" Spacing="4">
+                                <TextBlock Text="DIRECCIÓN" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="{Binding Detalle.Calle, FallbackValue='-'}" FontSize="13" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Grid.Row="1" Spacing="4">
+                                <TextBlock Text="FECHA NACIMIENTO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="{Binding Detalle.FechaNacimiento}" FontSize="13" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Grid.Row="1" Spacing="4">
+                                <TextBlock Text="FECHA INGRESO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="{Binding Detalle.FechaIngreso}" FontSize="13" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="3" Grid.Row="1" Spacing="4">
+                                <TextBlock Text="GÉNERO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="{Binding Detalle.Genero, FallbackValue='-'}" FontSize="13" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="0" Grid.Row="2" Spacing="4">
+                                <TextBlock Text="OFICIAL ENCARGADO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Text="{Binding NombreOficial}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <Button Classes="table-action"
+                                            Command="{Binding AbrirAsignarOficialCommand}"
+                                            ToolTip.Tip="Asignar o cambiar oficial">
+                                        <material:MaterialIcon Kind="AccountSwitchOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
+                                    </Button>
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Grid.Row="2" Grid.ColumnSpan="3" Spacing="4">
+                                <TextBlock Text="OBSERVACIONES" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="{Binding Detalle.Observaciones, FallbackValue='Sin observaciones'}" FontSize="13" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Grid>
+                    </TabItem>
+
+                    <TabItem Header="Direcciones">
+                        <StackPanel Spacing="8" Margin="0,8,0,0">
+                        <Button Classes="secondary-button"
+                                HorizontalAlignment="Left"
+                                Command="{Binding AbrirDireccionCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <material:MaterialIcon Kind="Plus" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
+                                <TextBlock Text="Agregar dirección" VerticalAlignment="Center" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Button>
+                        <ItemsControl ItemsSource="{Binding Detalle.Direcciones}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="dto:DireccionClienteDto">
+                                    <Border Background="{DynamicResource MutedSurfaceColor}"
+                                            BorderBrush="{DynamicResource BorderColor}"
+                                            BorderThickness="1"
+                                            CornerRadius="8"
+                                            Padding="12,10"
+                                            Margin="0,0,0,8">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                            <StackPanel Grid.Column="0" Spacing="4">
+                                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                                    <TextBlock Text="{Binding Tipo}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                                    <primitives:StatusBadge Text="Activa" Kind="active" IsVisible="{Binding EsActiva}" />
+                                                    <primitives:StatusBadge Text="Inactiva" Kind="cancelled" IsVisible="{Binding !EsActiva}" />
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding Calle, FallbackValue=''}" FontSize="13" />
+                                                <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryColor}">
+                                                    <Run Text="{Binding Ciudad}" /><Run Text=", " /><Run Text="{Binding Provincia}" />
+                                                </TextBlock>
+                                            </StackPanel>
+                                            <Button Grid.Column="1"
+                                                    Classes="table-action"
+                                                    Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).DesactivarDireccionCommand}"
+                                                    CommandParameter="{Binding Id}"
+                                                    IsVisible="{Binding EsActiva}"
+                                                    ToolTip.Tip="Desactivar dirección"
+                                                    VerticalAlignment="Center">
+                                                <material:MaterialIcon Kind="ArchiveOffOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        </StackPanel>
+                    </TabItem>
+
+                    <TabItem Header="Familiares">
+                        <StackPanel Spacing="8" Margin="0,8,0,0">
+                        <Button Classes="secondary-button"
+                                HorizontalAlignment="Left"
+                                Command="{Binding AbrirFamiliarCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <material:MaterialIcon Kind="Plus" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
+                                <TextBlock Text="Agregar familiar" VerticalAlignment="Center" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Button>
+                        <ItemsControl ItemsSource="{Binding Detalle.Familiares}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="dto:FamiliarDto">
+                                    <Border Background="{DynamicResource MutedSurfaceColor}"
+                                            BorderBrush="{DynamicResource BorderColor}"
+                                            BorderThickness="1"
+                                            CornerRadius="8"
+                                            Padding="12,10"
+                                            Margin="0,0,0,8">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                            <StackPanel Grid.Column="0" Spacing="4">
+                                                <TextBlock Text="{Binding NombreCompleto}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                                <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryColor}">
+                                                    <Run Text="{Binding Parentesco}" /><Run Text=" · " /><Run Text="{Binding Telefono, FallbackValue='Sin teléfono'}" />
+                                                </TextBlock>
+                                            </StackPanel>
+                                            <Button Grid.Column="1"
+                                                    Classes="table-action"
+                                                    Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).EliminarFamiliarCommand}"
+                                                    CommandParameter="{Binding Id}"
+                                                    ToolTip.Tip="Eliminar familiar"
+                                                    VerticalAlignment="Center">
+                                                <material:MaterialIcon Kind="DeleteOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        </StackPanel>
+                    </TabItem>
+
+                    <TabItem Header="Identificadores">
+                        <StackPanel Spacing="8" Margin="0,8,0,0">
+                        <Button Classes="secondary-button"
+                                HorizontalAlignment="Left"
+                                Command="{Binding AbrirIdentificadorCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <material:MaterialIcon Kind="Plus" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
+                                <TextBlock Text="Agregar identificador" VerticalAlignment="Center" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Button>
+                        <ItemsControl ItemsSource="{Binding Detalle.Identificadores}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="dto:IdentificadorDto">
+                                    <Border Background="{DynamicResource MutedSurfaceColor}"
+                                            BorderBrush="{DynamicResource BorderColor}"
+                                            BorderThickness="1"
+                                            CornerRadius="8"
+                                            Padding="12,10"
+                                            Margin="0,0,0,8">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                            <StackPanel Grid.Column="0" Spacing="4">
+                                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                                    <TextBlock Text="{Binding TipoDocumento}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                                    <TextBlock Text="{Binding Estado}" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding Numero}" FontSize="14" FontWeight="SemiBold" />
+                                            </StackPanel>
+                                            <Button Grid.Column="1"
+                                                    Classes="table-action"
+                                                    Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).DesactivarIdentificadorCommand}"
+                                                    CommandParameter="{Binding Id}"
+                                                    ToolTip.Tip="Desactivar identificador"
+                                                    VerticalAlignment="Center">
+                                                <material:MaterialIcon Kind="ArchiveOffOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        </StackPanel>
+                    </TabItem>
+
+                    <TabItem Header="Cargos">
+                        <StackPanel Spacing="8" Margin="0,8,0,0">
+                            <Button Classes="secondary-button"
+                                    HorizontalAlignment="Left"
+                                    Command="{Binding AbrirAplicarCargoCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <material:MaterialIcon Kind="Plus" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
+                                    <TextBlock Text="Aplicar cargo" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                </StackPanel>
+                            </Button>
+                            <TextBlock Text="El cobro y exoneración de cargos se realiza en Ventanilla."
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextSecondaryColor}" />
+                            <ItemsControl ItemsSource="{Binding Cargos}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="dto:CargoClienteDto">
+                                        <Border Background="{DynamicResource MutedSurfaceColor}"
+                                                BorderBrush="{DynamicResource BorderColor}"
+                                                BorderThickness="1"
+                                                CornerRadius="8"
+                                                Padding="12,10"
+                                                Margin="0,0,0,8">
+                                            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="16">
+                                                <StackPanel Grid.Column="0" Spacing="2">
+                                                    <TextBlock Text="{Binding Nombre}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                                    <TextBlock Text="{Binding Estado}" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" Spacing="2">
+                                                    <TextBlock Text="MONTO" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                                    <TextBlock Text="{Binding Monto, StringFormat={}{0:N2}}" FontSize="13" FontWeight="SemiBold" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" Spacing="2">
+                                                    <TextBlock Text="PAGADO" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                                    <TextBlock Text="{Binding MontoPagado, StringFormat={}{0:N2}}" FontSize="13" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="3" Spacing="2">
+                                                    <TextBlock Text="SALDO" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                                    <TextBlock Text="{Binding SaldoPendiente, StringFormat={}{0:N2}}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ErrorColor}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </TabItem>
+
+                    <TabItem Header="Historial">
+                        <dialogs:AuditTab Entries="{Binding Detalle.Historial}" Margin="0,8,0,0">
+                            <dialogs:AuditTab.EntryTemplate>
+                                <DataTemplate x:DataType="dto:CambioEstadoDto">
+                                    <Border Background="{DynamicResource MutedSurfaceColor}"
+                                            BorderBrush="{DynamicResource BorderColor}"
+                                            BorderThickness="1"
+                                            CornerRadius="8"
+                                            Padding="12,10"
+                                            Margin="0,0,0,8">
+                                        <StackPanel Spacing="4">
+                                            <TextBlock FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}">
+                                                <Run Text="{Binding EstadoAnterior}" /><Run Text=" → " /><Run Text="{Binding EstadoNuevo}" />
+                                            </TextBlock>
+                                            <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryColor}">
+                                                <Run Text="{Binding FechaCambio}" /><Run Text=" · " /><Run Text="{Binding UsuarioId}" />
+                                            </TextBlock>
+                                            <TextBlock Text="{Binding Motivo, FallbackValue=''}" FontSize="12" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </dialogs:AuditTab.EntryTemplate>
+                        </dialogs:AuditTab>
+                    </TabItem>
+                </layout:DetailTabs.Tabs>
+            </layout:DetailTabs>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

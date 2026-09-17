@@ -1,14 +1,14 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Reflection;
+using System.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Desktop.Navigation;
-using SICAFIN.Desktop.Navigation.Models;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Navigation.ViewModels;
 using ViewModelBase = SICAFIN.Desktop.Navigation.ViewModelBase;
 using SeguridadViewModel = SICAFIN.Desktop.ViewModels.Seguridad.SeguridadViewModel;
-using ClientesViewModel = SICAFIN.Desktop.ViewModels.Clientes.ClientesViewModel;
 using AhorrosViewModel = SICAFIN.Desktop.ViewModels.Captaciones.AhorrosViewModel;
 using AportesViewModel = SICAFIN.Desktop.ViewModels.Captaciones.AportesViewModel;
 using CreditosViewModel = SICAFIN.Desktop.ViewModels.Creditos.CreditosViewModel;
@@ -17,8 +17,10 @@ using CajaTurnoViewModel = SICAFIN.Desktop.ViewModels.Ventanilla.CajaTurnoViewMo
 using ConfiguracionCajasViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Cajas.ConfiguracionCajasViewModel;
 using ConfiguracionCatalogosViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Catalogos.ConfiguracionCatalogosViewModel;
 using SICAFIN.Desktop.ViewModels.Navigation;
+using SICAFIN.Desktop.ViewModels.Socios;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Material.Icons;
 
 namespace SICAFIN.Desktop.Shell;
 
@@ -30,36 +32,44 @@ public partial class MainShellViewModel : ViewModelBase
     /// Agregar nuevas rutas aquí conforme se migran las pantallas.
     /// </summary>
     private readonly Dictionary<string, Func<ViewModelBase>> _routeFactories;
+    private object? _parametroNavegacion;
 
-    public MainShellViewModel(NavigationStore navigationStore, ModuleType moduleType, string userName, string userRole = "Administrador")
+    public MainShellViewModel(NavigationStore navigationStore, string userName, string userRole = "Administrador")
     {
         this.navigationStore = navigationStore;
-        SidebarViewModel = new SidebarViewModel(moduleType, userName, userRole);
+        SidebarViewModel = new SidebarViewModel(userName, userRole);
         SidebarViewModel.ItemSelected += OnSidebarItemSelected;
         SidebarViewModel.LogoutRequested += Logout;
-
-        ModuleName = moduleType switch
+        SidebarViewModel.PropertyChanged += (_, args) =>
         {
-            ModuleType.Financiero => "Módulo Financiero",
-            ModuleType.Contable => "Módulo Contable",
-            ModuleType.Reporteria => "Módulo de Reportes",
-            ModuleType.Configuracion => "Módulo de Configuración",
-            _ => "Módulo"
+            if (args.PropertyName == nameof(SidebarViewModel.IsCollapsed))
+            {
+                OnPropertyChanged(nameof(SidebarCollapsed));
+                OnPropertyChanged(nameof(SidebarChevronKind));
+            }
         };
+        navigationStore.NavegacionSolicitada += OnNavegacionSolicitada;
+
+        ModuleName = "SICAFIN";
 
         _routeFactories = new Dictionary<string, Func<ViewModelBase>>();
 
-        // Dashboard inicial por defecto del módulo
+        // Dashboard inicial por defecto
         _routeFactories["Dashboard"] = () => new SimpleModuleDashboardViewModel(
             ModuleName,
             "Bienvenido al sistema SICAFIN. Seleccione una opción disponible del menú lateral para continuar.");
 
-        // Rutas del Módulo Financiero / Clientes
-        _routeFactories["Clientes"] = () => ObtenerClientesViewModel(0);
-        _routeFactories["PadronClientes"] = () => ObtenerClientesViewModel(0);
-        _routeFactories["RegistrarCliente"] = () => ObtenerClientesViewModel(1);
-        _routeFactories["ActualizarCliente"] = () => ObtenerClientesViewModel(3);
-        _routeFactories["FichaCliente"] = () => ObtenerClientesViewModel(2);
+        // Socios (migrado a componentes)
+        _routeFactories["Socios"] = CrearSociosListViewModel;
+        _routeFactories["RegistrarSocio"] = CrearSocioRegistroViewModel;
+        _routeFactories["FichaSocio"] = CrearSocioFichaViewModel;
+        _routeFactories["EditarSocio"] = CrearSocioEditarViewModel;
+        // Aliases de rutas anteriores
+        _routeFactories["Clientes"] = CrearSociosListViewModel;
+        _routeFactories["PadronClientes"] = CrearSociosListViewModel;
+        _routeFactories["RegistrarCliente"] = CrearSocioRegistroViewModel;
+        _routeFactories["ActualizarCliente"] = CrearSocioFichaViewModel;
+        _routeFactories["FichaCliente"] = CrearSocioFichaViewModel;
 
         // Rutas del Módulo Financiero / Ahorros
         _routeFactories["Ahorros"] = () => ObtenerAhorrosViewModel(0);
@@ -167,7 +177,6 @@ public partial class MainShellViewModel : ViewModelBase
 
     public ViewModelBase? CurrentViewModel => navigationStore.CurrentViewModel;
     public ViewModelBase? CurrentModalViewModel => navigationStore.CurrentModalViewModel;
-    
     public bool IsModalOpen => navigationStore.IsModalOpen;
     public bool IsBusy => navigationStore.IsBusy;
     public bool IsNotificationOpen => navigationStore.IsNotificationOpen;
@@ -179,20 +188,42 @@ public partial class MainShellViewModel : ViewModelBase
     public SidebarViewModel SidebarViewModel { get; }
     public string ModuleName { get; }
 
+    public bool SidebarCollapsed => SidebarViewModel.IsCollapsed;
+
+    public MaterialIconKind SidebarChevronKind =>
+        SidebarViewModel.IsCollapsed ? MaterialIconKind.ChevronRight : MaterialIconKind.ChevronLeft;
+
+    public ObservableCollection<object> Notificaciones { get; } = new();
+
+    [ObservableProperty]
+    private int _unreadCount;
+
     [ObservableProperty]
     private string currentDateTimeDisplay = string.Empty;
 
     [ObservableProperty]
     private string systemVersionDisplay = string.Empty;
 
-    public event Action? NavigateToModulesRequested;
     public event Action? LogoutRequested;
 
     private void OnSidebarItemSelected(string routeKey)
     {
+        NavegarA(routeKey);
+    }
+
+    private void OnNavegacionSolicitada(string routeKey, object? parametro)
+    {
+        _parametroNavegacion = parametro;
+        NavegarA(routeKey);
+        _parametroNavegacion = null;
+    }
+
+    private void NavegarA(string routeKey)
+    {
         if (_routeFactories.TryGetValue(routeKey, out var factory))
         {
             navigationStore.CurrentViewModel = factory();
+            SidebarViewModel.SelectItem(routeKey);
         }
         else
         {
@@ -203,15 +234,21 @@ public partial class MainShellViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void NavigateToModules()
-    {
-        NavigateToModulesRequested?.Invoke();
-    }
-
-    [RelayCommand]
     private void Logout()
     {
         LogoutRequested?.Invoke();
+    }
+
+    [RelayCommand]
+    private void ToggleSidebar()
+    {
+        SidebarViewModel.IsCollapsed = !SidebarViewModel.IsCollapsed;
+    }
+
+    [RelayCommand]
+    private void NavigateTo(string routeKey)
+    {
+        NavegarA(routeKey);
     }
 
     [RelayCommand]
@@ -226,6 +263,13 @@ public partial class MainShellViewModel : ViewModelBase
         navigationStore.ClearNotification();
     }
 
+    [RelayCommand]
+    private void MarkAllRead()
+    {
+        Notificaciones.Clear();
+        UnreadCount = 0;
+    }
+
     private static ViewModelBase ObtenerSeguridadViewModel(int tabIndex)
     {
         var vm = App.Servicios.GetRequiredService<SeguridadViewModel>();
@@ -233,33 +277,38 @@ public partial class MainShellViewModel : ViewModelBase
         return vm;
     }
 
-    private ViewModelBase ObtenerClientesViewModel(int modo)
+    private ViewModelBase CrearSociosListViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<ClientesViewModel>();
+        var vm = App.Servicios.GetRequiredService<SociosListViewModel>();
         vm.SetNavigationStore(navigationStore);
-        if (modo == 1)
+        return vm;
+    }
+
+    private ViewModelBase CrearSocioRegistroViewModel()
+    {
+        var vm = App.Servicios.GetRequiredService<SocioRegistroViewModel>();
+        vm.SetNavigationStore(navigationStore);
+        return vm;
+    }
+
+    private ViewModelBase CrearSocioFichaViewModel()
+    {
+        var vm = App.Servicios.GetRequiredService<SocioFichaViewModel>();
+        vm.SetNavigationStore(navigationStore);
+        if (_parametroNavegacion is Guid clienteId)
         {
-            vm.MostrarFormularioRegistro = true;
-            vm.MostrarFichaDetalle = false;
-            vm.MostrarFormularioEdicion = false;
+            vm.CargarAsync(clienteId, CancellationToken.None);
         }
-        else if (modo == 2)
+        return vm;
+    }
+
+    private ViewModelBase CrearSocioEditarViewModel()
+    {
+        var vm = App.Servicios.GetRequiredService<SocioEditarViewModel>();
+        vm.SetNavigationStore(navigationStore);
+        if (_parametroNavegacion is Guid clienteId)
         {
-            vm.MostrarFichaDetalle = true;
-            vm.MostrarFormularioRegistro = false;
-            vm.MostrarFormularioEdicion = false;
-        }
-        else if (modo == 3)
-        {
-            vm.MostrarFormularioEdicion = true;
-            vm.MostrarFormularioRegistro = false;
-            vm.MostrarFichaDetalle = false;
-        }
-        else
-        {
-            vm.MostrarFormularioRegistro = false;
-            vm.MostrarFichaDetalle = false;
-            vm.MostrarFormularioEdicion = false;
+            vm.CargarAsync(clienteId, CancellationToken.None);
         }
         return vm;
     }

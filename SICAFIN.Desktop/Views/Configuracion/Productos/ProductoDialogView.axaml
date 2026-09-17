@@ -1,0 +1,96 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Productos"
+             xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs"
+             xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
+             x:Class="SICAFIN.Desktop.Views.Configuracion.Productos.ProductoDialogView"
+             x:DataType="vm:ProductoDialogViewModel">
+
+    <dialogs:FormDialogShell Title="{Binding Titulo}"
+                             Subtitle="{Binding Subtitulo}"
+                             AcceptText="{Binding TextoAceptar}"
+                             AcceptCommand="{Binding ConfirmarCommand}"
+                             CancelCommand="{Binding CancelarCommand}">
+        <dialogs:FormDialogShell.FormContent>
+            <StackPanel Spacing="12" MinWidth="440">
+
+                <!-- Crédito -->
+                <StackPanel Spacing="12" IsVisible="{Binding EsCredito}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Nombre *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding Padre.NuevoCreditoNombre}" PlaceholderText="Ej: Microcrédito urbano" />
+                    </StackPanel>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Descripción" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding Padre.NuevoCreditoDescripcion}" />
+                    </StackPanel>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <forms:AmountInput Grid.Column="0" Label="Tasa interés anual *" Symbol="%" Watermark="15.00" Amount="{Binding Padre.NuevoCreditoTasaInteres, Mode=TwoWay}" />
+                        <forms:AmountInput Grid.Column="1" Label="Tasa mora anual" Symbol="%" Watermark="3.00" Amount="{Binding Padre.NuevoCreditoTasaMora, Mode=TwoWay}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <forms:AmountInput Grid.Column="0" Label="Monto mínimo *" Symbol="$" Amount="{Binding Padre.NuevoCreditoMontoMinimo, Mode=TwoWay}" />
+                        <forms:AmountInput Grid.Column="1" Label="Monto máximo *" Symbol="$" Amount="{Binding Padre.NuevoCreditoMontoMaximo, Mode=TwoWay}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <TextBlock Text="Plazo máximo (meses) *" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <NumericUpDown Value="{Binding Padre.NuevoCreditoPlazoMaximo, Mode=TwoWay}" Minimum="1" Maximum="360" Increment="1" FormatString="N0" />
+                        </StackPanel>
+                        <CheckBox Grid.Column="1"
+                                  Content="Requiere garante"
+                                  IsChecked="{Binding Padre.NuevoCreditoRequiereGarante, Mode=TwoWay}"
+                                  IsVisible="{Binding !Padre.EsEdicionCredito}"
+                                  VerticalAlignment="Bottom" />
+                    </Grid>
+                </StackPanel>
+
+                <!-- Ahorro -->
+                <StackPanel Spacing="12" IsVisible="{Binding EsAhorro}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Nombre *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding Padre.NuevoAhorroNombre}" PlaceholderText="Ej: Ahorro a la vista" />
+                    </StackPanel>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <TextBlock Text="Tipo *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <ComboBox ItemsSource="{Binding Padre.TiposAhorro}" SelectedItem="{Binding Padre.NuevoAhorroTipo}" HorizontalAlignment="Stretch" />
+                        </StackPanel>
+                        <forms:AmountInput Grid.Column="1" Label="Tasa interés anual *" Symbol="%" Watermark="3.50" Amount="{Binding Padre.NuevoAhorroTasaInteres, Mode=TwoWay}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <forms:AmountInput Grid.Column="0" Label="Saldo mínimo apertura" Symbol="$" Watermark="5.00" Amount="{Binding Padre.NuevoAhorroSaldoMinimo, Mode=TwoWay}" />
+                        <StackPanel Grid.Column="1" Spacing="6">
+                            <TextBlock Text="Plazo (meses)" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <NumericUpDown Value="{Binding Padre.NuevoAhorroPlazoMeses, Mode=TwoWay}" Minimum="1" Maximum="360" Increment="1" FormatString="N0" PlaceholderText="Sin plazo" />
+                        </StackPanel>
+                    </Grid>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Descripción" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding Padre.NuevoAhorroDescripcion}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Aporte -->
+                <StackPanel Spacing="12" IsVisible="{Binding EsAporte}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Nombre *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding Padre.NuevoAporteNombre}" PlaceholderText="Ej: Certificado de aportación" />
+                    </StackPanel>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <forms:AmountInput Grid.Column="0" Label="Valor nominal *" Symbol="$" Watermark="10.00" Amount="{Binding Padre.NuevoAporteValorNominal, Mode=TwoWay}" />
+                        <StackPanel Grid.Column="1" Spacing="6">
+                            <TextBlock Text="Mínimo certificados *" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <NumericUpDown Value="{Binding Padre.NuevoAporteMinimoCertificados, Mode=TwoWay}" Minimum="1" Maximum="10000" Increment="1" FormatString="N0" />
+                        </StackPanel>
+                    </Grid>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Descripción" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding Padre.NuevoAporteDescripcion}" />
+                    </StackPanel>
+                </StackPanel>
+
+            </StackPanel>
+        </dialogs:FormDialogShell.FormContent>
+    </dialogs:FormDialogShell>
+</UserControl>

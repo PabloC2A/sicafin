@@ -35,15 +35,15 @@
         <SolidColorBrush x:Key="OverlayScrimColor" Color="#80000000" />
         <SolidColorBrush x:Key="OverlayLightScrimColor" Color="#4D000000" />
 
-        <!-- Sidebar overlays -->
-        <SolidColorBrush x:Key="SidebarSeparatorColor" Color="#33FFFFFF" />
-        <SolidColorBrush x:Key="SidebarHoverColor" Color="#22FFFFFF" />
-        <SolidColorBrush x:Key="SidebarPressedColor" Color="#33FFFFFF" />
-        <SolidColorBrush x:Key="SidebarSubtextColor" Color="#99FFFFFF" />
+        <!-- Sidebar claro estilo Mifos -->
+        <SolidColorBrush x:Key="SidebarSeparatorColor" Color="#D7E1E8" />
+        <SolidColorBrush x:Key="SidebarHoverColor" Color="#E9EFF4" />
+        <SolidColorBrush x:Key="SidebarPressedColor" Color="#EAF5F4" />
+        <SolidColorBrush x:Key="SidebarSubtextColor" Color="#5E7480" />
         <SolidColorBrush x:Key="PrimaryActionColor" Color="#1B4965" />
         <SolidColorBrush x:Key="PrimaryActionForegroundColor" Color="#FFFFFF" />
-        <SolidColorBrush x:Key="SidebarBackgroundColor" Color="#1B4965" />
-        <SolidColorBrush x:Key="SidebarForegroundColor" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="SidebarBackgroundColor" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="SidebarForegroundColor" Color="#123042" />
         <SolidColorBrush x:Key="SidebarAccentColor" Color="#5DC1B9" />
         <SolidColorBrush x:Key="ShellFooterBackgroundColor" Color="#1B4965" />
         <SolidColorBrush x:Key="ShellFooterForegroundColor" Color="#FFFFFF" />

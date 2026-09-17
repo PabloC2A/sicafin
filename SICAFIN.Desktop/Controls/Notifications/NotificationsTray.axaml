@@ -7,13 +7,18 @@
              x:CompileBindings="False">
     <Grid>
         <Button x:Name="BellButton"
-                Classes="icon-button"
+                Background="Transparent"
+                BorderThickness="0"
+                Padding="8"
+                MinWidth="0"
+                MinHeight="0"
+                Cursor="Hand"
                 Click="OnBellClick"
                 ToolTip.Tip="Notificaciones">
             <Grid>
                 <material:MaterialIcon Kind="BellOutline"
                                        Width="24" Height="24"
-                                       Foreground="{DynamicResource PrimaryColor}"
+                                       Foreground="{Binding IconForeground, RelativeSource={RelativeSource AncestorType=controls:NotificationsTray}}"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center" />
                 <Border x:Name="CountBadge"

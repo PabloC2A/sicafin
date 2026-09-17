@@ -2,10 +2,11 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Windows.Input;
 using Avalonia;
 using Avalonia.Collections;
 using Avalonia.Controls;
-using Avalonia.Interactivity;
+using CommunityToolkit.Mvvm.Input;
 
 namespace SICAFIN.Desktop.Controls.Accounting;
 
@@ -94,9 +95,15 @@ public partial class JournalEntryTable : UserControl
 
     public JournalEntryTable()
     {
+        AddLineCommand = new RelayCommand(AddLine);
+        RemoveLineCommand = new RelayCommand<JournalEntryLine>(RemoveLine);
         InitializeComponent();
         Recalculate();
     }
+
+    public ICommand AddLineCommand { get; }
+
+    public ICommand RemoveLineCommand { get; }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
@@ -109,7 +116,7 @@ public partial class JournalEntryTable : UserControl
         }
     }
 
-    private void OnAddLineClick(object? sender, RoutedEventArgs e)
+    private void AddLine()
     {
         if (Lines is null)
         {
@@ -121,9 +128,9 @@ public partial class JournalEntryTable : UserControl
         Recalculate();
     }
 
-    private void OnRemoveLineClick(object? sender, RoutedEventArgs e)
+    private void RemoveLine(JournalEntryLine? line)
     {
-        if (sender is Button { CommandParameter: JournalEntryLine line } && Lines?.Contains(line) == true)
+        if (line is not null && Lines?.Contains(line) == true)
         {
             line.PropertyChanged -= OnLineChanged;
             Lines.Remove(line);

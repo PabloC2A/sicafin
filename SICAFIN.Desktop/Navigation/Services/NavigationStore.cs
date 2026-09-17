@@ -48,6 +48,17 @@ public sealed partial class NavigationStore : ObservableObject
         CurrentViewModel = viewModel;
     }
 
+    /// <summary>
+    /// Solicitud de navegación por ruta (el Shell la resuelve).
+    /// Permite a cualquier ViewModel navegar sin conocer al Shell.
+    /// </summary>
+    public event Action<string, object?>? NavegacionSolicitada;
+
+    public void SolicitarNavegacion(string routeKey, object? parametro = null)
+    {
+        NavegacionSolicitada?.Invoke(routeKey, parametro);
+    }
+
     private ViewModelBase? currentModalViewModel;
 
     public ViewModelBase? CurrentModalViewModel

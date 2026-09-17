@@ -1,4 +1,5 @@
-﻿using System.Collections.ObjectModel;
+﻿using System;
+using System.Collections.ObjectModel;
 using System.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -21,35 +22,37 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase, IBu
     [ObservableProperty] private int _selectedTabIndex;
     [ObservableProperty] private bool _ocupado;
     [ObservableProperty] private string _mensajeCarga = "Cargando catalogo...";
-    [ObservableProperty] private string? _error;
-    [ObservableProperty] private string? _aviso;
     public bool IsBusy => Ocupado;
     public string BusyMessage => MensajeCarga;
 
     // ---- Medios de Pago ----
     public ObservableCollection<MedioPagoDto> MediosPago { get; } = [];
-    [ObservableProperty] private MedioPagoDto? _medioPagoSeleccionado;
     [ObservableProperty] private string _nombreMedioPago = string.Empty;
     [ObservableProperty] private string? _descripcionMedioPago;
     [ObservableProperty] private bool _esEfectivo;
-    [ObservableProperty] private bool _mostrarFormMedio;
 
     // ---- Cargos ----
     public ObservableCollection<CargoDto> Cargos { get; } = [];
-    [ObservableProperty] private CargoDto? _cargoSeleccionado;
+    [ObservableProperty] private bool _esEdicionCargo;
+    private Guid _cargoIdEdicion;
+    [ObservableProperty] private string _nombreCargo = string.Empty;
+    [ObservableProperty] private string? _descripcionCargo;
+    [ObservableProperty] private decimal? _montoCargo;
+    [ObservableProperty] private string _aplicaCargoA = "Cliente";
+    [ObservableProperty] private string _momentoCargo = "Manual";
+    [ObservableProperty] private bool _esMultaCargo;
+    public string[] AplicaCargoOpciones { get; } = ["Cliente", "Ahorro", "Credito"];
+    public string[] MomentoCargoOpciones { get; } = ["Inscripcion", "Manual", "Mora"];
 
     // ---- Feriados ----
     public ObservableCollection<FeriadoDto> Feriados { get; } = [];
-    [ObservableProperty] private FeriadoDto? _feriadoSeleccionado;
     [ObservableProperty] private string _nombreFeriado = string.Empty;
-    [ObservableProperty] private DateTimeOffset _fechaFeriadoDesde = DateTimeOffset.Now;
-    [ObservableProperty] private DateTimeOffset _fechaFeriadoHasta = DateTimeOffset.Now;
-    [ObservableProperty] private bool _mostrarFormFeriado;
+    [ObservableProperty] private DateTime? _fechaFeriadoDesde = DateTime.Today;
+    [ObservableProperty] private DateTime? _fechaFeriadoHasta = DateTime.Today;
 
     // ---- Canastas/Rangos de Mora ----
     public ObservableCollection<CanastaMoraDto> CanastasMora { get; } = [];
     public ObservableCollection<RangoMoraDto> RangosMora { get; } = [];
-    [ObservableProperty] private CanastaMoraDto? _canastaSeleccionada;
 
     // ---- Procesos Programados ----
     public ObservableCollection<ProcesoProgramadoDto> Procesos { get; } = [];
@@ -68,12 +71,10 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase, IBu
 
     public void SetNavigationStore(NavigationStore ns) => _navigationStore = ns;
 
-    public void ActivarTab(int tab) { SelectedTabIndex = tab; Error = null; Aviso = null; }
+    public void ActivarTab(int tab) => SelectedTabIndex = tab;
 
-    [RelayCommand] public void IrAMediosCargos() => ActivarTab(0);
-    [RelayCommand] public void IrACalendario() => ActivarTab(1);
-    [RelayCommand] public void IrARiesgo() => ActivarTab(2);
-    [RelayCommand] public void IrAProcesos() => ActivarTab(3);
+    [RelayCommand]
+    public void CancelarDialogo() => _navigationStore?.CloseModal();
 
     private async Task InicializarTodosAsync(CancellationToken ct)
     {

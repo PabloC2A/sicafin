@@ -4,7 +4,7 @@
              x:Class="SICAFIN.Desktop.Controls.Layout.DetailTabs"
              x:CompileBindings="False">
     <Border Classes="card" Padding="20,16">
-        <TabControl ItemsSource="{Binding Tabs, RelativeSource={RelativeSource AncestorType=controls:DetailTabs}}"
-                    SelectedIndex="{Binding SelectedTabIndex, RelativeSource={RelativeSource AncestorType=controls:DetailTabs}, Mode=TwoWay}" />
+        <TabControl x:Name="InnerTabs"
+                    ItemsSource="{Binding Tabs, RelativeSource={RelativeSource AncestorType=controls:DetailTabs}}" />
     </Border>
 </UserControl>

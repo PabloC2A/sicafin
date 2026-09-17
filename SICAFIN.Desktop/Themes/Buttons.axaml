@@ -142,7 +142,7 @@
 
     <Style Selector="Button.sidebar-item">
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{DynamicResource SurfaceColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource SidebarForegroundColor}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="CornerRadius" Value="12" />
         <Setter Property="Padding" Value="16,12" />
@@ -154,26 +154,26 @@
 
     <Style Selector="Button.sidebar-item:pointerover /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource SidebarHoverColor}" />
-        <Setter Property="Foreground" Value="{DynamicResource SurfaceColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource SidebarForegroundColor}" />
     </Style>
 
     <Style Selector="Button.sidebar-item:pressed /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource SidebarPressedColor}" />
-        <Setter Property="Foreground" Value="{DynamicResource SurfaceColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource SidebarForegroundColor}" />
     </Style>
 
     <Style Selector="Button.sidebar-item.selected">
-        <Setter Property="Background" Value="{DynamicResource SidebarHoverColor}" />
-        <Setter Property="Foreground" Value="{DynamicResource SecondaryColor}" />
+        <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}" />
     </Style>
 
     <Style Selector="Button.sidebar-item.selected /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource SidebarHoverColor}" />
-        <Setter Property="Foreground" Value="{DynamicResource SecondaryColor}" />
+        <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}" />
     </Style>
 
     <Style Selector="Button.sidebar-item.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource SidebarPressedColor}" />
-        <Setter Property="Foreground" Value="{DynamicResource SecondaryColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}" />
     </Style>
 </Styles>

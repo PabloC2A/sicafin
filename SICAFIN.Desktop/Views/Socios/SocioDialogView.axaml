@@ -1,0 +1,171 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Socios"
+             xmlns:catalog="using:SICAFIN.Application.Catalogos.Dtos"
+             xmlns:personal="using:SICAFIN.Application.Personal.Dtos"
+             xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs"
+             xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
+             x:Class="SICAFIN.Desktop.Views.Socios.SocioDialogView"
+             x:DataType="vm:SocioDialogViewModel">
+
+    <dialogs:FormDialogShell Title="{Binding Titulo}"
+                             Subtitle="{Binding Subtitulo}"
+                             AcceptText="{Binding TextoAceptar}"
+                             AcceptCommand="{Binding ConfirmarCommand}"
+                             CancelCommand="{Binding CancelarCommand}">
+        <dialogs:FormDialogShell.FormContent>
+            <StackPanel Spacing="12" MinWidth="420">
+
+                <!-- Dirección -->
+                <StackPanel Spacing="12" IsVisible="{Binding EsDireccion}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Tipo *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <ComboBox ItemsSource="{Binding Padre.TiposDireccion}" SelectedItem="{Binding Padre.DlgDirTipo}" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <TextBlock Text="Ciudad *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBox Text="{Binding Padre.DlgDirCiudad}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="6">
+                            <TextBlock Text="Provincia *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBox Text="{Binding Padre.DlgDirProvincia}" />
+                        </StackPanel>
+                    </Grid>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Calle" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding Padre.DlgDirCalle}" />
+                    </StackPanel>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <TextBlock Text="Recinto" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBox Text="{Binding Padre.DlgDirRecinto}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="6">
+                            <TextBlock Text="País" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBox Text="{Binding Padre.DlgDirPais}" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <TextBlock Text="Código postal" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBox Text="{Binding Padre.DlgDirPostal}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="6">
+                            <TextBlock Text="Observación" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBox Text="{Binding Padre.DlgDirObservacion}" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+
+                <!-- Familiar -->
+                <StackPanel Spacing="12" IsVisible="{Binding EsFamiliar}">
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <TextBlock Text="Nombres *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBox Text="{Binding Padre.DlgFamNombres}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="6">
+                            <TextBlock Text="Apellidos" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBox Text="{Binding Padre.DlgFamApellidos}" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <TextBlock Text="Parentesco *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <ComboBox ItemsSource="{Binding Padre.Parentescos}" SelectedItem="{Binding Padre.DlgFamParentesco}" HorizontalAlignment="Stretch" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="6">
+                            <TextBlock Text="Teléfono" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBox Text="{Binding Padre.DlgFamTelefono}" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <forms:DateField Label="Fecha de nacimiento" SelectedDate="{Binding Padre.DlgFamFechaNacFecha, Mode=TwoWay}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="6">
+                            <TextBlock Text="Género" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <ComboBox ItemsSource="{Binding Padre.GenerosDisponibles}" SelectedItem="{Binding Padre.DlgFamGenero}" HorizontalAlignment="Stretch" PlaceholderText="Seleccione" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <TextBlock Text="Ocupación" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBox Text="{Binding Padre.DlgFamOcupacion}" />
+                        </StackPanel>
+                        <CheckBox Grid.Column="1"
+                                  Content="Es dependiente"
+                                  IsChecked="{Binding Padre.DlgFamEsDependiente, Mode=TwoWay}"
+                                  VerticalAlignment="Bottom" />
+                    </Grid>
+                </StackPanel>
+
+                <!-- Identificador -->
+                <StackPanel Spacing="12" IsVisible="{Binding EsIdentificador}">
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <TextBlock Text="Tipo *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <ComboBox ItemsSource="{Binding Padre.TiposIdentificador}" SelectedItem="{Binding Padre.DlgIdTipo}" HorizontalAlignment="Stretch" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="6">
+                            <TextBlock Text="Número *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBox Text="{Binding Padre.DlgIdNumero}" />
+                        </StackPanel>
+                    </Grid>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Descripción" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox Text="{Binding Padre.DlgIdDescripcion}" />
+                    </StackPanel>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <forms:DateField Label="Fecha de emisión" SelectedDate="{Binding Padre.DlgIdEmisionFecha, Mode=TwoWay}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="6">
+                            <forms:DateField Label="Fecha de vencimiento" SelectedDate="{Binding Padre.DlgIdVencimientoFecha, Mode=TwoWay}" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+
+                <!-- Cargo -->
+                <StackPanel Spacing="12" IsVisible="{Binding EsCargo}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Cargo del catálogo *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <ComboBox ItemsSource="{Binding Padre.CargosCatalogo}"
+                                  SelectedValue="{Binding Padre.DlgCargoId}"
+                                  SelectedValueBinding="{Binding Id}"
+                                  HorizontalAlignment="Stretch"
+                                  PlaceholderText="Seleccione cargo">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="catalog:CargoDto">
+                                    <TextBlock FontSize="13">
+                                        <Run Text="{Binding Nombre}" /><Run Text=" — $" /><Run Text="{Binding Monto}" />
+                                    </TextBlock>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                    <forms:DateField Label="Fecha de vencimiento (opcional)" SelectedDate="{Binding Padre.DlgCargoVencimientoFecha, Mode=TwoWay}" />
+                </StackPanel>
+
+                <!-- Oficial -->
+                <StackPanel Spacing="12" IsVisible="{Binding EsOficial}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Oficial encargado" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <ComboBox ItemsSource="{Binding Padre.Personales}"
+                                  SelectedValue="{Binding Padre.DlgOficialId}"
+                                  SelectedValueBinding="{Binding Id}"
+                                  HorizontalAlignment="Stretch">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="personal:PersonalDto">
+                                    <TextBlock Text="{Binding NombreCompleto}" FontSize="13" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                </StackPanel>
+
+            </StackPanel>
+        </dialogs:FormDialogShell.FormContent>
+    </dialogs:FormDialogShell>
+</UserControl>

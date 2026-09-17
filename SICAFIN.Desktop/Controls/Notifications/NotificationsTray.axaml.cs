@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 
 namespace SICAFIN.Desktop.Controls.Notifications;
 
@@ -49,6 +50,13 @@ public partial class NotificationsTray : UserControl
 
     public static readonly StyledProperty<bool> MarkReadOnCloseProperty =
         AvaloniaProperty.Register<NotificationsTray, bool>(nameof(MarkReadOnClose), false);
+
+    /// <summary>
+    /// Color del icono de campana. Null = hereda del contenedor
+    /// (útil sobre barras oscuras pasando un brush claro).
+    /// </summary>
+    public static readonly StyledProperty<IBrush?> IconForegroundProperty =
+        AvaloniaProperty.Register<NotificationsTray, IBrush?>(nameof(IconForeground));
 
     public string Title
     {
@@ -114,6 +122,12 @@ public partial class NotificationsTray : UserControl
     {
         get => GetValue(MarkReadOnCloseProperty);
         set => SetValue(MarkReadOnCloseProperty, value);
+    }
+
+    public IBrush? IconForeground
+    {
+        get => GetValue(IconForegroundProperty);
+        set => SetValue(IconForegroundProperty, value);
     }
 
     public NotificationsTray()

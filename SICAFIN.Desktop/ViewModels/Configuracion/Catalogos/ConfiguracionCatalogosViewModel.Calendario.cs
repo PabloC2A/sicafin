@@ -1,4 +1,5 @@
-﻿using System.Linq;
+﻿using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
@@ -12,65 +13,103 @@ public sealed partial class ConfiguracionCatalogosViewModel
     [RelayCommand]
     private async Task CargarFeriadosAsync(CancellationToken ct)
     {
-        Error = null;
         try
         {
             Ocupado = true;
             MensajeCarga = "Cargando feriados...";
             var r = await _mediador.Send(new ListarFeriados(), ct);
-            if (!r.EsExitoso) { Error = string.Join(" ", r.Errores.Select(e => e.Mensaje)); return; }
+            if (!r.EsExitoso)
+            {
+                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                return;
+            }
+
             Feriados.Clear();
             foreach (var f in r.Valor) Feriados.Add(f);
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) { Error = ex.Message; }
+        catch (Exception ex) { _navigationStore?.ShowError(ex.Message); }
         finally { Ocupado = false; }
     }
 
     [RelayCommand]
-    private void AbrirFormFeriado() { NombreFeriado = string.Empty; FechaFeriadoDesde = DateTimeOffset.Now; FechaFeriadoHasta = DateTimeOffset.Now; Error = null; MostrarFormFeriado = true; }
-
-    [RelayCommand]
-    private void CerrarFormFeriado() { MostrarFormFeriado = false; Error = null; }
-
-    [RelayCommand]
-    private async Task CrearFeriadoAsync(CancellationToken ct)
+    private void AbrirFeriado()
     {
-        Error = null; Aviso = null;
-        if (string.IsNullOrWhiteSpace(NombreFeriado)) { Error = "El nombre del feriado es obligatorio."; return; }
+        NombreFeriado = string.Empty;
+        FechaFeriadoDesde = DateTime.Today;
+        FechaFeriadoHasta = DateTime.Today;
+        _navigationStore?.ShowModal(new CatalogoDialogViewModel(
+            this, "Nuevo feriado", "Día no laborable para el calendario.",
+            "Feriado", ConfirmarFeriadoCommand, CancelarDialogoCommand, "Crear"));
+    }
+
+    [RelayCommand]
+    private async Task ConfirmarFeriadoAsync(CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(NombreFeriado))
+        {
+            _navigationStore?.ShowError("El nombre del feriado es obligatorio.");
+            return;
+        }
+
+        if (FechaFeriadoDesde is null || FechaFeriadoHasta is null
+            || FechaFeriadoHasta < FechaFeriadoDesde)
+        {
+            _navigationStore?.ShowError("Revise el rango de fechas del feriado.");
+            return;
+        }
+
         try
         {
             Ocupado = true;
             MensajeCarga = "Guardando feriado...";
-            var desde = DateOnly.FromDateTime(FechaFeriadoDesde.DateTime);
-            var hasta = DateOnly.FromDateTime(FechaFeriadoHasta.DateTime);
-            var r = await _mediador.Send(new CrearFeriado(NombreFeriado, desde, hasta, _sesion.UsuarioId, null, null), ct);
-            if (!r.EsExitoso) { Error = string.Join(" ", r.Errores.Select(e => e.Mensaje)); return; }
-            Aviso = "Feriado registrado correctamente.";
-            MostrarFormFeriado = false;
+            var desde = DateOnly.FromDateTime(FechaFeriadoDesde.Value.Date);
+            var hasta = DateOnly.FromDateTime(FechaFeriadoHasta.Value.Date);
+            var r = await _mediador.Send(new CrearFeriado(NombreFeriado.Trim(), desde, hasta, _sesion.UsuarioId, null, null), ct);
+            if (!r.EsExitoso)
+            {
+                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                return;
+            }
+
+            _navigationStore?.CloseModal();
+            _navigationStore?.ShowSuccess("Feriado registrado correctamente.");
             await CargarFeriadosAsync(ct);
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) { Error = ex.Message; }
+        catch (Exception ex) { _navigationStore?.ShowError(ex.Message); }
         finally { Ocupado = false; }
     }
 
     [RelayCommand]
-    private async Task DesactivarFeriadoAsync(CancellationToken ct)
+    private void DesactivarFeriado(Guid id)
     {
-        Error = null; Aviso = null;
-        if (FeriadoSeleccionado is null) { Error = "Seleccione un feriado para desactivar."; return; }
+        _navigationStore?.ShowConfirmation(
+            "Desactivar feriado",
+            "El día volverá a considerarse laborable.",
+            "Desactivar",
+            new AsyncRelayCommand(async ct => await EjecutarDesactivarFeriadoAsync(id, ct)),
+            isDanger: true);
+    }
+
+    private async Task EjecutarDesactivarFeriadoAsync(Guid id, CancellationToken ct)
+    {
         try
         {
             Ocupado = true;
-            var r = await _mediador.Send(new DesactivarFeriado(FeriadoSeleccionado.Id, _sesion.UsuarioId), ct);
-            if (!r.EsExitoso) { Error = string.Join(" ", r.Errores.Select(e => e.Mensaje)); return; }
-            Aviso = "Feriado desactivado.";
-            FeriadoSeleccionado = null;
+            var r = await _mediador.Send(new DesactivarFeriado(id, _sesion.UsuarioId), ct);
+            if (!r.EsExitoso)
+            {
+                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                return;
+            }
+
+            _navigationStore?.CloseModal();
+            _navigationStore?.ShowSuccess("Feriado desactivado.");
             await CargarFeriadosAsync(ct);
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) { Error = ex.Message; }
+        catch (Exception ex) { _navigationStore?.ShowError(ex.Message); }
         finally { Ocupado = false; }
     }
 }

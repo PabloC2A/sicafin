@@ -2,73 +2,158 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:shell="using:SICAFIN.Desktop.Shell"
              xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:notifications="using:SICAFIN.Desktop.Controls.Notifications"
              x:DataType="shell:MainShellViewModel"
              x:Class="SICAFIN.Desktop.Controls.Layout.Header">
-    <Border Background="{DynamicResource SurfaceColor}"
-            BorderBrush="{DynamicResource BorderColor}"
-            BorderThickness="0,0,0,1"
-            Padding="32,0"
+    <UserControl.Styles>
+        <Style Selector="Button.toolbar-link">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource OnPrimaryColor}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.toolbar-link:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#26FFFFFF" />
+        </Style>
+        <Style Selector="Button.toolbar-icon">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource OnPrimaryColor}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="8" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.toolbar-icon:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#26FFFFFF" />
+        </Style>
+    </UserControl.Styles>
+
+    <Border Background="{DynamicResource PrimaryColor}"
+            Padding="16,0"
             Height="84">
         <Grid ColumnDefinitions="Auto,*,Auto">
-            
-            <!-- Left: Module Name -->
-            <TextBlock Grid.Column="0"
-                       Text="{Binding ModuleName}"
-                       FontSize="26"
-                       FontWeight="Bold"
-                       Foreground="{DynamicResource PrimaryColor}"
-                       VerticalAlignment="Center" />
 
-            <!-- Right: Actions -->
+            <!-- Izquierda: colapsar + accesos a secciones (estilo toolbar Mifos) -->
+            <StackPanel Grid.Column="0"
+                        Orientation="Horizontal"
+                        Spacing="4"
+                        VerticalAlignment="Center">
+                <Button Classes="toolbar-icon"
+                        Command="{Binding ToggleSidebarCommand}"
+                        ToolTip.Tip="Contraer / expandir menú">
+                    <material:MaterialIcon Kind="{Binding SidebarChevronKind}" Width="24" Height="24" />
+                </Button>
+
+                <Border Width="1" Height="28"
+                        Background="#33FFFFFF"
+                        VerticalAlignment="Center" Margin="8,0" />
+
+                <Button Classes="toolbar-link"
+                        Command="{Binding NavigateToCommand}"
+                        CommandParameter="Socios">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <material:MaterialIcon Kind="AccountGroupOutline" Width="20" Height="20" Foreground="{DynamicResource SecondaryColor}" />
+                        <TextBlock Text="Socios" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="toolbar-link"
+                        Command="{Binding NavigateToCommand}"
+                        CommandParameter="Creditos">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <material:MaterialIcon Kind="CreditCardOutline" Width="20" Height="20" Foreground="{DynamicResource SecondaryColor}" />
+                        <TextBlock Text="Créditos" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="toolbar-link"
+                        Command="{Binding NavigateToCommand}"
+                        CommandParameter="TurnoCaja">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <material:MaterialIcon Kind="CashRegister" Width="20" Height="20" Foreground="{DynamicResource SecondaryColor}" />
+                        <TextBlock Text="Caja" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="toolbar-link"
+                        Command="{Binding NavigateToCommand}"
+                        CommandParameter="PeriodoContable">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <material:MaterialIcon Kind="Calculator" Width="20" Height="20" Foreground="{DynamicResource SecondaryColor}" />
+                        <TextBlock Text="Contabilidad" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="toolbar-link"
+                        Command="{Binding NavigateToCommand}"
+                        CommandParameter="Seguridad">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <material:MaterialIcon Kind="CogOutline" Width="20" Height="20" Foreground="{DynamicResource SecondaryColor}" />
+                        <TextBlock Text="Configuración" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+
+            <!-- Derecha: fecha, estado, notificaciones, usuario -->
             <StackPanel Grid.Column="2"
                         Orientation="Horizontal"
-                        Spacing="24"
+                        Spacing="16"
                         VerticalAlignment="Center">
-                
-                <!-- Date -->
+
                 <TextBlock Text="{Binding CurrentDateTimeDisplay}"
-                           Foreground="{DynamicResource TextSecondaryColor}"
+                           Foreground="#A9BCC8"
                            VerticalAlignment="Center"
                            FontSize="14"
                            FontWeight="Medium" />
 
-                <!-- Separator -->
                 <Border Width="1"
                         Height="28"
-                        Background="{DynamicResource BorderColor}"
+                        Background="#33FFFFFF"
                         VerticalAlignment="Center" />
 
-                <!-- En línea indicator -->
                 <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <Ellipse Width="10" Height="10"
                              Fill="{DynamicResource SuccessColor}" />
-                    <TextBlock Text="En línea" FontSize="13" Foreground="{DynamicResource PrimaryColor}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <TextBlock Text="En línea" FontSize="13" Foreground="{DynamicResource OnPrimaryColor}" FontWeight="SemiBold" VerticalAlignment="Center" />
                 </StackPanel>
 
-                <!-- Bell Icon -->
-                <material:MaterialIcon Kind="BellOutline"
-                                       Width="24" Height="24"
-                                       Foreground="{DynamicResource PrimaryColor}"
-                                       VerticalAlignment="Center" Margin="8,0,0,0" />
+                <notifications:NotificationsTray Notifications="{Binding Notificaciones}"
+                                                 UnreadCount="{Binding UnreadCount}"
+                                                 MarkAllReadCommand="{Binding MarkAllReadCommand}"
+                                                 VerticalAlignment="Center">
+                    <notifications:NotificationsTray.IconForeground>
+                        <SolidColorBrush Color="#FFFFFF" />
+                    </notifications:NotificationsTray.IconForeground>
+                </notifications:NotificationsTray>
 
-                <!-- Bot Icon -->
-                <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-                    <material:MaterialIcon Kind="RobotOutline"
-                                           Width="24" Height="24"
-                                           Foreground="{DynamicResource PrimaryColor}" />
-                    <TextBlock Text="IA" FontSize="12" Foreground="{DynamicResource PrimaryColor}" FontWeight="Bold" VerticalAlignment="Bottom" Margin="0,0,0,2"/>
-                </StackPanel>
-
-                <!-- Módulos Button -->
                 <Button Background="Transparent"
                         BorderThickness="0"
-                        Padding="8,4"
+                        Padding="4"
                         Cursor="Hand"
-                        Command="{Binding NavigateToModulesCommand}">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <material:MaterialIcon Kind="SwapVertical" Width="18" Height="18" Foreground="{DynamicResource SecondaryColor}"/>
-                        <TextBlock Text="Módulos" Foreground="{DynamicResource PrimaryColor}" FontWeight="SemiBold" VerticalAlignment="Center" FontSize="14" />
-                    </StackPanel>
+                        ToolTip.Tip="Mi cuenta">
+                    <Button.Flyout>
+                        <MenuFlyout>
+                            <MenuItem Header="Cerrar sesión"
+                                      Command="{Binding LogoutCommand}">
+                                <MenuItem.Icon>
+                                    <material:MaterialIcon Kind="Logout" Width="18" Height="18" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                        </MenuFlyout>
+                    </Button.Flyout>
+                    <Border Width="40" Height="40"
+                            CornerRadius="20"
+                            Background="{DynamicResource SidebarAccentColor}">
+                        <TextBlock Text="{Binding SidebarViewModel.UserInitial}"
+                                   FontSize="17"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource PrimaryColor}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                    </Border>
                 </Button>
 
             </StackPanel>
