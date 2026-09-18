@@ -50,9 +50,9 @@ public sealed class CompositionRootFase4Tests
             Assert.Same(sesion1, sesion2);
             Assert.False(sesion1.Autenticado);
 
-            // 5. Ausencia total de MediatR / ISender en Fase 4
-            Assert.Null(bootstrap.Services.GetService(Type.GetType("MediatR.IMediator, MediatR") ?? typeof(object)));
-            Assert.Null(bootstrap.Services.GetService(Type.GetType("MediatR.ISender, MediatR") ?? typeof(object)));
+            // 5. Presencia de MediatR / ISender en Fase 5 (incorporado mediante infraestructura)
+            Assert.NotNull(bootstrap.Services.GetService(Type.GetType("MediatR.IMediator, MediatR") ?? typeof(object)));
+            Assert.NotNull(bootstrap.Services.GetService(Type.GetType("MediatR.ISender, MediatR") ?? typeof(object)));
         }
         finally
         {

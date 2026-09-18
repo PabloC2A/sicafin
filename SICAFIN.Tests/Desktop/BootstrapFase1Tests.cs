@@ -16,7 +16,7 @@ public sealed class BootstrapFase1Tests
         try
         {
             // Act
-            using var result = Bootstrapper.Iniciar([], dirLogs);
+            using var result = Bootstrapper.Iniciar(["--environment", "Development"], dirLogs);
 
             // Assert
             Assert.NotNull(result);
@@ -36,7 +36,7 @@ public sealed class BootstrapFase1Tests
         try
         {
             // Arrange
-            using var result = Bootstrapper.Iniciar([], dirLogs);
+            using var result = Bootstrapper.Iniciar(["--environment", "Development"], dirLogs);
 
             // Act & Assert
             result.Dispose();
@@ -61,7 +61,7 @@ public sealed class BootstrapFase1Tests
             BootstrapResult? capturado = null;
 
             // Act
-            using (var bootstrap = Bootstrapper.Iniciar([], dirLogs))
+            using (var bootstrap = Bootstrapper.Iniciar(["--environment", "Development"], dirLogs))
             {
                 capturado = bootstrap;
                 Assert.False(capturado.Disposed);
@@ -102,7 +102,7 @@ public sealed class BootstrapFase1Tests
             BootstrapResult? capturado = null;
 
             // Act
-            int exitCode = Program.EjecutarArranque([], b =>
+            int exitCode = Program.EjecutarArranque(["--environment", "Development"], b =>
             {
                 capturado = b;
                 Assert.False(b.Disposed);

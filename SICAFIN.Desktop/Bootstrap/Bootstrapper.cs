@@ -10,8 +10,12 @@ public static class Bootstrapper
     public static BootstrapResult Iniciar(
         string[] args,
         string? rutaLogsOverride = null,
-        Action<IServiceCollection>? configureServicesOverride = null)
+        Action<IServiceCollection>? configureServicesOverride = null,
+        string? rutaDbOverride = null,
+        string? claveDbOverride = null)
     {
+        ArgumentNullException.ThrowIfNull(args);
+
         string environment = EnvironmentDetector.Detectar(args);
         IConfigurationRoot configuration = ConfigurationLoader.Cargar(environment, args, AppContext.BaseDirectory);
         Serilog.ILogger logger = LoggingConfigurator.Configurar(configuration, rutaLogsOverride);
@@ -21,14 +25,32 @@ public static class Bootstrapper
         IServiceProvider services;
         try
         {
-            services = DependencyInjectionConfigurator.Configurar(configuration, logger, configureServicesOverride);
+            services = DependencyInjectionConfigurator.Configurar(
+                configuration,
+                environment,
+                args,
+                logger,
+                configureServicesOverride,
+                rutaDbOverride,
+                claveDbOverride);
+        }
+        catch (FatalBootstrapException)
+        {
+            try { (logger as IDisposable)?.Dispose(); } catch { }
+            try { (configuration as IDisposable)?.Dispose(); } catch { }
+            throw;
         }
         catch (Exception ex)
         {
             logger.Fatal(ex, "Fallo crítico no recuperable al configurar el contenedor de dependencias.");
             try { (logger as IDisposable)?.Dispose(); } catch { }
             try { (configuration as IDisposable)?.Dispose(); } catch { }
-            throw new FatalBootstrapException("Error crítico al construir el contenedor de inyección de dependencias.", ex);
+
+            Exception causa = (ex is AggregateException agg && agg.InnerExceptions.Count == 1)
+                ? agg.InnerExceptions[0]
+                : ex;
+
+            throw new FatalBootstrapException("Error crítico al construir el contenedor de inyección de dependencias.", causa);
         }
 
         logger.Information("Contenedor de dependencias inicializado y validado con éxito.");
