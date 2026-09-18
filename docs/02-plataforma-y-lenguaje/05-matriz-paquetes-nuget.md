@@ -34,6 +34,7 @@ Este documento establece la lista oficial de paquetes NuGet, versiones fijadas y
 | | `Serilog` | `4.4.0` | Framework de logging estructurado (Fase 3). |
 | | `Serilog.Sinks.File` | `7.0.0` | Sink de archivo rotativo diagnóstico con retención (Fase 3). |
 | | `Serilog.Sinks.Console` | `6.1.1` | Sink de consola formateada para diagnósticos (Fase 3). |
+| | `Serilog.Extensions.Logging` | `10.0.0` | Adaptador puente Microsoft.Extensions.Logging hacia Serilog (Fase 4). |
 | **`SICAFIN.Tests`** | `xUnit` | `2.9.3` | Framework de ejecución de pruebas automáticas. |
 | | `FluentAssertions` | `8.x` | Aserciones expresivas y legibles para pruebas de negocio. |
 | | `NSubstitute` | `5.x` | Mocks y dobles de prueba tipados para interfaces. |

@@ -177,7 +177,7 @@ public sealed class ConfigurationFase2Tests
     {
         var espia = new SpyConfigurationRoot();
 
-        var resultado = new BootstrapResult(espia, "Production", Serilog.Core.Logger.None);
+        var resultado = new BootstrapResult(espia, "Production", Serilog.Core.Logger.None, new DummyServiceProvider());
         Assert.False(resultado.Disposed);
         Assert.False(espia.FueDesechado);
 
@@ -187,6 +187,11 @@ public sealed class ConfigurationFase2Tests
 
         resultado.Dispose();
         Assert.True(resultado.Disposed);
+    }
+
+    private sealed class DummyServiceProvider : IServiceProvider
+    {
+        public object? GetService(Type serviceType) => null;
     }
 
     private static void ConVariablesEntorno(IReadOnlyDictionary<string, string?> valores, Action accion)

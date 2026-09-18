@@ -9,9 +9,13 @@ internal sealed class Program
     [STAThread]
     public static int Main(string[] args)
     {
-        return EjecutarArranque(args, _ => BuildAvaloniaApp().StartWithClassicDesktopLifetime(args));
+        // Prohibido pasar hook aquí: hookContinuacionTest es exclusivo de pruebas.
+        // El lifetime de Avalonia lo integra Fase 8; Main nunca lo inicia.
+        return EjecutarArranque(args);
     }
 
+    // hookContinuacionTest: seam EXCLUSIVO de pruebas automatizadas para observar
+    // el BootstrapResult y verificar fail-fast. Nunca usar fuera de tests.
     internal static int EjecutarArranque(
         string[] args,
         Action<BootstrapResult>? hookContinuacionTest = null,
@@ -36,7 +40,7 @@ internal sealed class Program
         }
         finally
         {
-            // Un solo dueño del flush y de la disposición determinista en orden Logger -> Configuration
+            // Un solo dueño del flush y de la disposición determinista en orden Services -> Logger -> Configuration
             bootstrap?.Dispose();
         }
     }

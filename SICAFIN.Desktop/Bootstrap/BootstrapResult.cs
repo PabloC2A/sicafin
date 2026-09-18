@@ -9,15 +9,21 @@ public sealed class BootstrapResult : IDisposable
     public IConfigurationRoot Configuration { get; }
     public string EnvironmentName { get; }
     public Serilog.ILogger Logger { get; }
+    public IServiceProvider Services { get; }
     internal bool Disposed { get; private set; }
 
-    public BootstrapResult(IConfigurationRoot configuration, string environmentName, Serilog.ILogger logger)
+    public BootstrapResult(
+        IConfigurationRoot configuration,
+        string environmentName,
+        Serilog.ILogger logger,
+        IServiceProvider services)
     {
         Configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
         EnvironmentName = string.IsNullOrWhiteSpace(environmentName)
             ? throw new ArgumentException("El nombre del entorno no puede ser nulo ni vacío.", nameof(environmentName))
             : environmentName;
         Logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        Services = services ?? throw new ArgumentNullException(nameof(services));
     }
 
     public void Dispose()
@@ -27,13 +33,44 @@ public sealed class BootstrapResult : IDisposable
             return;
         }
 
-        // Orden de disposición estrictamente inverso a la adquisición:
-        // 1. Logger (flush determinista de buffers y cierre de archivo de log).
-        (Logger as IDisposable)?.Dispose();
+        Disposed = true; // Marca inmediata: el intento de liberación queda marcado como iniciado e idempotente
 
-        // 2. Configuration (liberación de proveedores).
-        (Configuration as IDisposable)?.Dispose();
+        Exception? primeraExcepcion = null;
 
-        Disposed = true;
+        // 1. Contenedor de servicios: libera los servicios desechables que el contenedor raíz posee,
+        //    manteniendo disponible el logger mientras se liberan los servicios del contenedor.
+        try
+        {
+            (Services as IDisposable)?.Dispose();
+        }
+        catch (Exception ex)
+        {
+            primeraExcepcion = ex;
+        }
+
+        // 2. Logger: flush determinista de buffers y cierre seguro de descriptores de archivo.
+        try
+        {
+            (Logger as IDisposable)?.Dispose();
+        }
+        catch (Exception ex)
+        {
+            primeraExcepcion ??= ex;
+        }
+
+        // 3. Configuration: liberación de proveedores de configuración.
+        try
+        {
+            (Configuration as IDisposable)?.Dispose();
+        }
+        catch (Exception ex)
+        {
+            primeraExcepcion ??= ex;
+        }
+
+        if (primeraExcepcion is not null)
+        {
+            throw primeraExcepcion;
+        }
     }
 }
