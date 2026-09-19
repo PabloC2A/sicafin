@@ -1,5 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -73,7 +74,7 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase, IBusyState
             }
 
             var ap = ClienteTitular?.Apellidos;
-            return nombre[..1].ToUpper() + (string.IsNullOrWhiteSpace(ap) ? string.Empty : ap[..1].ToUpper());
+            return nombre[..1].ToUpperInvariant() + (string.IsNullOrWhiteSpace(ap) ? string.Empty : ap[..1].ToUpperInvariant());
         }
     }
 
@@ -225,7 +226,7 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase, IBusyState
         if (Cuenta is null || !Cuenta.FechaVencimiento.HasValue)
             return;
 
-        var vencimiento = Cuenta.FechaVencimiento.Value.ToString("dd/MM/yyyy");
+        var vencimiento = Cuenta.FechaVencimiento.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
         if (Cuenta.FechaVencimiento.Value > DateOnly.FromDateTime(DateTime.Today))
         {
             _navigationStore?.ShowError($"El DPF aún no vence. Vence el {vencimiento}.");
@@ -259,7 +260,8 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase, IBusyState
             var medios = await _mediador.Send(
                 new SICAFIN.Application.Catalogos.Consultas.ListarMediosPago(SoloActivos: true), ct);
             var medioId = medios.EsExitoso
-                ? medios.Valor.FirstOrDefault(m => m.EsEfectivo)?.Id ?? medios.Valor.FirstOrDefault()?.Id ?? Guid.Empty
+                ? medios.Valor.FirstOrDefault(m => m.EsEfectivo)?.Id
+                    ?? (medios.Valor.Count > 0 ? medios.Valor[0].Id : Guid.Empty)
                 : Guid.Empty;
             if (medioId == Guid.Empty)
             {

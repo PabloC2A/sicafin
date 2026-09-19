@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using SICAFIN.Domain.Clientes;
 
@@ -46,6 +47,9 @@ internal sealed class ClienteRepositorio(SicafinDbContext context) : Repositorio
                  s.Estado != EstadoCliente.Rechazado &&
                  s.Estado != EstadoCliente.Retirado, ct);
 
+    [SuppressMessage("Globalization", "CA1304:Especifique CultureInfo", Justification = "Expresión LINQ traducida a SQL por EF Core; nunca se ejecuta como código .NET.")]
+    [SuppressMessage("Globalization", "CA1311:Especifique una referencia de referencia cultural", Justification = "Expresión LINQ traducida a SQL por EF Core; nunca se ejecuta como código .NET.")]
+    [SuppressMessage("Performance", "CA1862:Usar StringComparison", Justification = "Expresión LINQ traducida a SQL por EF Core; el proveedor Sqlite no soporta la sobrecarga con StringComparison en la traducción.")]
     public async Task<(IReadOnlyList<Cliente> Items, int Total)> ListarAsync(
         string? busqueda = null,
         EstadoCliente? estado = null,

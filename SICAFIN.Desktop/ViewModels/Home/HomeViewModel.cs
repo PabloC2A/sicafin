@@ -81,7 +81,7 @@ public sealed partial class HomeViewModel : ViewModelBase, IBusyState
         var cultura = new System.Globalization.CultureInfo("es-ES");
         var hoy = DateTime.Now.ToString("dd 'de' MMMM, yyyy", cultura);
         var mes = DateTime.Now.ToString("MMMM", cultura);
-        FechaActual = hoy.Replace(mes, char.ToUpper(mes[0]) + mes.Substring(1));
+        FechaActual = hoy.Replace(mes, char.ToUpperInvariant(mes[0]) + mes.Substring(1), StringComparison.Ordinal);
         if (_mediador != null)
         {
             _ = CargarAsync(CancellationToken.None);

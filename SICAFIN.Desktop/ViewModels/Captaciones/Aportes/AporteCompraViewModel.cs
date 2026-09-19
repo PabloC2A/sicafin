@@ -1,5 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -148,7 +149,7 @@ public sealed partial class AporteCompraViewModel : ViewModelBase, IBusyState
             details:
             [
                 ("Cuenta:", numero),
-                ("Certificados:", cantidad.ToString()),
+                ("Certificados:", cantidad.ToString(CultureInfo.InvariantCulture)),
                 ("Total:", $"$ {total:N2}"),
                 ("Medio de pago:", medio.Nombre),
                 ("Turno de caja:", TurnoActivo != null ? "Abierto" : "N/A"),
@@ -182,7 +183,7 @@ public sealed partial class AporteCompraViewModel : ViewModelBase, IBusyState
 
             Cuenta = r.Valor.FirstOrDefault(c => c.NumeroCuenta.Equals(parametros.NumeroCuenta, StringComparison.OrdinalIgnoreCase))
                 ?? r.Valor.FirstOrDefault(c => c.Estado == "Activa")
-                ?? r.Valor.FirstOrDefault();
+                ?? (r.Valor.Count > 0 ? r.Valor[0] : null);
             if (Cuenta is null)
             {
                 _navigationStore?.ShowError("El socio no posee cuentas de aportación registradas.");

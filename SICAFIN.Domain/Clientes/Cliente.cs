@@ -487,7 +487,7 @@ public sealed class Cliente : AgregadoRaiz
     /// </summary>
     public CambioEstadoCliente? ObtenerUltimoCambioEstado()
     {
-        return HistorialEstados.LastOrDefault();
+        return _historialEstados.Count > 0 ? _historialEstados[^1] : null;
     }
 
     /// <summary>

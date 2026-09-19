@@ -22,7 +22,7 @@ public sealed record LandingGroup(string Titulo, ObservableCollection<LandingLin
 /// </summary>
 public partial class ModuleLandingViewModel : ViewModelBase
 {
-    protected NavigationStore? Store;
+    protected NavigationStore? Store { get; private set; }
 
     public string Titulo { get; protected set; } = string.Empty;
     public string Subtitulo { get; protected set; } = string.Empty;

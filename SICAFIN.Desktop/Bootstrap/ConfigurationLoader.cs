@@ -12,10 +12,7 @@ internal static class ConfigurationLoader
             throw new ArgumentException("El nombre del entorno no puede ser nulo ni vacío.", nameof(environmentName));
         }
 
-        if (args is null)
-        {
-            throw new ArgumentNullException(nameof(args));
-        }
+        ArgumentNullException.ThrowIfNull(args);
 
         if (string.IsNullOrWhiteSpace(basePath))
         {

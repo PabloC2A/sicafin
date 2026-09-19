@@ -31,7 +31,7 @@ public static class GeneradorNumeroCuenta
 
         var partes = numero.Trim().Split('-');
         return partes.Length == 3 &&
-               partes[0] == prefijo.Trim().ToUpperInvariant() &&
+               partes[0].Equals(prefijo.Trim(), StringComparison.OrdinalIgnoreCase) &&
                partes[1].Length == 2 &&
                int.TryParse(partes[1], out var sucursal) &&
                sucursal >= 1 && sucursal <= 99 &&

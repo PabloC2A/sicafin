@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using CommunityToolkit.Mvvm.ComponentModel;
 using SICAFIN.Application.Seguridad.Dtos;
 
@@ -15,6 +16,8 @@ public sealed partial class SesionActual : ObservableObject
     public bool Autenticado => Sesion is not null;
     public string UsuarioId => Sesion?.Codigo ?? string.Empty;
     public Guid Id => Sesion?.UsuarioId ?? Guid.Empty;
+    [SuppressMessage("Performance", "CA1822:Marcar miembros como static",
+        Justification = "Se mantiene como propiedad de instancia para soportar multi-caja a futuro (binding directo desde XAML).")]
     public string NombreCaja => "01 Matriz";
 
     public bool Tiene(string permiso)

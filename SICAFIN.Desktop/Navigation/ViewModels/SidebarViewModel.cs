@@ -23,7 +23,7 @@ public partial class SidebarViewModel : ViewModelBase
     {
         UserName = userName;
         UserRole = string.IsNullOrEmpty(userRole) ? "Usuario" : userRole;
-        UserInitial = string.IsNullOrEmpty(userName) ? "?" : userName[..1].ToUpper();
+        UserInitial = string.IsNullOrEmpty(userName) ? "?" : userName[..1].ToUpperInvariant();
 
         AccesosRapidos.Add(new NavigationItem("Ventanilla", "TurnoCaja", iconKey: MaterialIconKind.CashRegister));
         AccesosRapidos.Add(new NavigationItem("Cobro de cuota", "CobroCredito", iconKey: MaterialIconKind.CashCheck));
@@ -94,7 +94,7 @@ public partial class SidebarViewModel : ViewModelBase
         }
     }
 
-    private void DeselectAllAndSelect(IEnumerable<NavigationItem> items, string routeKey)
+    private static void DeselectAllAndSelect(IEnumerable<NavigationItem> items, string routeKey)
     {
         foreach (var item in items)
         {
@@ -108,7 +108,7 @@ public partial class SidebarViewModel : ViewModelBase
         DeselectAllAndSelect(FlatItems.OfType<NavigationItem>(), routeKey);
     }
 
-    private NavigationItem? FindItem(IEnumerable<NavigationItem> items, string routeKey)
+    private static NavigationItem? FindItem(IEnumerable<NavigationItem> items, string routeKey)
     {
         foreach (var item in items)
         {

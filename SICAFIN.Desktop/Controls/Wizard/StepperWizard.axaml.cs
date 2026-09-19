@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Collections.Specialized;
+using System.Globalization;
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Collections;
@@ -272,7 +273,7 @@ public partial class StepperWizard : UserControl
                 title,
                 i == index,
                 i < index,
-                i < index ? "✓" : (i + 1).ToString()));
+                i < index ? "✓" : (i + 1).ToString(CultureInfo.InvariantCulture)));
         }
 
         CurrentStep = count > 0 ? Steps[index] : null;

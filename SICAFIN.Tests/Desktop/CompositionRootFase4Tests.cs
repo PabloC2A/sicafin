@@ -17,6 +17,8 @@ namespace SICAFIN.Tests.Desktop;
 [Collection("BootstrapLifecycle")]
 public sealed class CompositionRootFase4Tests
 {
+    private static readonly string[] OrdenEsperadoLiberacion = ["Services", "Logger", "Configuration"];
+
     [Fact]
     public void T1_Contenedor_ServiciosTransversales_RegistraDobleIdentidadYResuelveSesionActual()
     {
@@ -113,7 +115,7 @@ public sealed class CompositionRootFase4Tests
         resultado.Dispose();
 
         // Assert: orden estrictamente inverso [Services, Logger, Configuration]
-        Assert.Equal(new[] { "Services", "Logger", "Configuration" }, eventosLiberacion);
+        Assert.Equal(OrdenEsperadoLiberacion, eventosLiberacion);
         Assert.True(resultado.Disposed);
 
         // Idempotencia: segunda llamada es no-op garantizado

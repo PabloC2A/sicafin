@@ -32,13 +32,19 @@ public sealed class Resultado<T>
         EsExitoso = false;
     }
 
+    [SuppressMessage("Design", "CA1000:No declarar miembros estáticos en tipos genéricos",
+        Justification = "Fábricas del patrón Result<T>; el consumo como Resultado<T>.Exitoso(...) es intencional.")]
     public static Resultado<T> Exitoso(T valor) => new(valor);
 
+    [SuppressMessage("Design", "CA1000:No declarar miembros estáticos en tipos genéricos",
+        Justification = "Fábricas del patrón Result<T>; el consumo como Resultado<T>.Fallido(...) es intencional.")]
     public static Resultado<T> Fallido(params DomainError[] errores) =>
         errores is null || errores.Length == 0
             ? throw new DomainException("El resultado fallido exige al menos un error.")
             : new(errores);
 
+    [SuppressMessage("Design", "CA1000:No declarar miembros estáticos en tipos genéricos",
+        Justification = "Fábricas del patrón Result<T>; el consumo como Resultado<T>.Fallido(...) es intencional.")]
     public static Resultado<T> Fallido(IReadOnlyList<DomainError> errores) =>
         errores is null || errores.Count == 0
             ? throw new DomainException("El resultado fallido exige al menos un error.")

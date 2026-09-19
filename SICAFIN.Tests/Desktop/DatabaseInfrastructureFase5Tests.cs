@@ -40,6 +40,8 @@ namespace SICAFIN.Tests.Desktop;
 [Collection("BootstrapLifecycle")]
 public sealed class DatabaseInfrastructureFase5Tests
 {
+    private static readonly string[] OrdenEsperadoLiberacion = ["Services", "Logger", "Configuration"];
+
     [Fact]
     public void T1_Infraestructura_RegistradaEnContenedor_ResuelveServiciosCompletos()
     {
@@ -266,7 +268,7 @@ public sealed class DatabaseInfrastructureFase5Tests
         resultado.Dispose();
 
         // Assert: orden estrictamente inverso [Services, Logger, Configuration]
-        Assert.Equal(new[] { "Services", "Logger", "Configuration" }, eventosLiberacion);
+        Assert.Equal(OrdenEsperadoLiberacion, eventosLiberacion);
         Assert.True(resultado.Disposed);
 
         // Idempotencia: segunda llamada es no-op garantizado

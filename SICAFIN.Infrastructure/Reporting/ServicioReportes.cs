@@ -1,3 +1,4 @@
+using System.Globalization;
 using ClosedXML.Excel;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -43,12 +44,12 @@ public sealed class ServicioReportes : IServicioReportes
                     });
                     foreach (var l in lineas)
                     {
-                        t.Cell().Text(l.Fecha.ToString("yyyy-MM-dd"));
-                        t.Cell().Text(l.Numero.ToString());
+                        t.Cell().Text(l.Fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+                        t.Cell().Text(l.Numero.ToString(CultureInfo.InvariantCulture));
                         t.Cell().Text(l.Detalle);
                         t.Cell().Text(l.CuentaCodigo);
-                        t.Cell().Text(l.Debe.ToString("N2"));
-                        t.Cell().Text(l.Haber.ToString("N2"));
+                        t.Cell().Text(l.Debe.ToString("N2", CultureInfo.InvariantCulture));
+                        t.Cell().Text(l.Haber.ToString("N2", CultureInfo.InvariantCulture));
                     }
                 });
                 p.Footer().AlignRight().Text(x => x.CurrentPageNumber());
@@ -81,8 +82,8 @@ public sealed class ServicioReportes : IServicioReportes
                     {
                         t.Cell().Text(l.CuentaCodigo);
                         t.Cell().Text(l.CuentaNombre);
-                        t.Cell().Text(l.SaldoDeudor.ToString("N2"));
-                        t.Cell().Text(l.SaldoAcreedor.ToString("N2"));
+                        t.Cell().Text(l.SaldoDeudor.ToString("N2", CultureInfo.InvariantCulture));
+                        t.Cell().Text(l.SaldoAcreedor.ToString("N2", CultureInfo.InvariantCulture));
                     }
                 });
                 p.Footer().AlignRight().Text(x => x.CurrentPageNumber());
@@ -115,9 +116,9 @@ public sealed class ServicioReportes : IServicioReportes
                     foreach (var f in filas)
                     {
                         t.Cell().Text(f.NumeroCredito);
-                        t.Cell().Text(f.SaldoCapital.ToString("N2"));
-                        t.Cell().Text(f.TotalAdeudado.ToString("N2"));
-                        t.Cell().Text(f.DiasMora.ToString());
+                        t.Cell().Text(f.SaldoCapital.ToString("N2", CultureInfo.InvariantCulture));
+                        t.Cell().Text(f.TotalAdeudado.ToString("N2", CultureInfo.InvariantCulture));
+                        t.Cell().Text(f.DiasMora.ToString(CultureInfo.InvariantCulture));
                         t.Cell().Text(f.Rango);
                     }
                 });
@@ -136,7 +137,7 @@ public sealed class ServicioReportes : IServicioReportes
         var fila = 2;
         foreach (var l in lineas)
         {
-            hoja.Cell(fila, 1).Value = l.Fecha.ToString("yyyy-MM-dd");
+            hoja.Cell(fila, 1).Value = l.Fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             hoja.Cell(fila, 2).Value = l.Numero;
             hoja.Cell(fila, 3).Value = l.Detalle;
             hoja.Cell(fila, 4).Value = l.CuentaCodigo;
@@ -198,11 +199,11 @@ public sealed class ServicioReportes : IServicioReportes
                     });
                     foreach (var q in credito.Cuotas)
                     {
-                        t.Cell().Text(q.Numero.ToString());
-                        t.Cell().Text(q.Vencimiento.ToString("yyyy-MM-dd"));
-                        t.Cell().Text(q.Capital.ToString("N2"));
-                        t.Cell().Text(q.Interes.ToString("N2"));
-                        t.Cell().Text(q.Total.ToString("N2"));
+                        t.Cell().Text(q.Numero.ToString(CultureInfo.InvariantCulture));
+                        t.Cell().Text(q.Vencimiento.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+                        t.Cell().Text(q.Capital.ToString("N2", CultureInfo.InvariantCulture));
+                        t.Cell().Text(q.Interes.ToString("N2", CultureInfo.InvariantCulture));
+                        t.Cell().Text(q.Total.ToString("N2", CultureInfo.InvariantCulture));
                         t.Cell().Text(q.Estado);
                     }
                 });

@@ -267,7 +267,7 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase, IBusyS
                 {
                     Cuenta = r.Valor.FirstOrDefault(c => c.NumeroCuenta.Equals(parametros.NumeroCuenta, StringComparison.OrdinalIgnoreCase))
                         ?? r.Valor.FirstOrDefault(c => c.Estado == "Activa")
-                        ?? r.Valor.FirstOrDefault();
+                        ?? (r.Valor.Count > 0 ? r.Valor[0] : null);
                 }
             }
 

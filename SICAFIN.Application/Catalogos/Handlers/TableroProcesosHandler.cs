@@ -17,7 +17,8 @@ internal sealed class TableroProcesosHandler(
         foreach (var p in lista)
         {
             ct.ThrowIfCancellationRequested();
-            var ultima = (await ejecuciones.ListarPorProcesoAsync(p.Id, 1, ct)).FirstOrDefault();
+            var ultimasEjecuciones = await ejecuciones.ListarPorProcesoAsync(p.Id, 1, ct);
+            var ultima = ultimasEjecuciones.Count > 0 ? ultimasEjecuciones[0] : null;
             filas.Add(new FilaTableroProcesoDto(p.Id, p.Nombre, p.Activo,
                 p.UltimaEjecucion, ultima?.Estado.ToString(), ultima?.Error));
         }

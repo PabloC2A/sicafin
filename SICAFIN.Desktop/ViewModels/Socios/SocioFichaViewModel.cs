@@ -65,8 +65,8 @@ public sealed partial class SocioFichaViewModel : ViewModelBase, IBusyState
                 return "--";
             }
 
-            var n = string.IsNullOrWhiteSpace(Detalle.Nombres) ? "?" : Detalle.Nombres[..1].ToUpper();
-            var a = string.IsNullOrWhiteSpace(Detalle.Apellidos) ? string.Empty : Detalle.Apellidos[..1].ToUpper();
+            var n = string.IsNullOrWhiteSpace(Detalle.Nombres) ? "?" : Detalle.Nombres[..1].ToUpperInvariant();
+            var a = string.IsNullOrWhiteSpace(Detalle.Apellidos) ? string.Empty : Detalle.Apellidos[..1].ToUpperInvariant();
             return n + a;
         }
     }

@@ -26,7 +26,7 @@ public sealed class ValidationBehavior<TRequest, TResponse>(
         CancellationToken cancellationToken)
     {
         if (!validators.Any())
-            return await next();
+            return await next(cancellationToken);
 
         var context = new ValidationContext<TRequest>(request);
         var validationResults = await Task.WhenAll(
@@ -38,7 +38,7 @@ public sealed class ValidationBehavior<TRequest, TResponse>(
             .ToList();
 
         if (fallos.Count == 0)
-            return await next();
+            return await next(cancellationToken);
 
         var erroresDominio = fallos
             .Select(f =>

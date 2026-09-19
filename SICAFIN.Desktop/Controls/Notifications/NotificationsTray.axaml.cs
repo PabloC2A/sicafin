@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Globalization;
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
@@ -184,7 +185,7 @@ public partial class NotificationsTray : UserControl
         }
 
         badge.IsVisible = UnreadCount > 0;
-        text.Text = UnreadCount > 9 ? "9+" : UnreadCount.ToString();
+        text.Text = UnreadCount > 9 ? "9+" : UnreadCount.ToString(CultureInfo.InvariantCulture);
     }
 
     private void UpdateEmptyVisibility()

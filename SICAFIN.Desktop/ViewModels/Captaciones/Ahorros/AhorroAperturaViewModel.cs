@@ -175,7 +175,8 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase, IBusyState
                 await CargarTurnoAsync(ct);
                 var medios = await _mediador.Send(new ListarMediosPago(SoloActivos: true), ct);
                 var medioEfectivo = medios.EsExitoso
-                    ? medios.Valor.FirstOrDefault(m => m.EsEfectivo)?.Id ?? medios.Valor.FirstOrDefault()?.Id ?? Guid.Empty
+                    ? medios.Valor.FirstOrDefault(m => m.EsEfectivo)?.Id
+                        ?? (medios.Valor.Count > 0 ? medios.Valor[0].Id : Guid.Empty)
                     : Guid.Empty;
                 if (medioEfectivo != Guid.Empty)
                 {
@@ -188,7 +189,8 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase, IBusyState
 
             var cuentas = await _mediador.Send(new ListarCuentasAhorro(Cliente.Id), ct);
             var nueva = cuentas.EsExitoso
-                ? cuentas.Valor.FirstOrDefault(c => c.Id == nuevaCuentaId) ?? cuentas.Valor.LastOrDefault()
+                ? cuentas.Valor.FirstOrDefault(c => c.Id == nuevaCuentaId)
+                    ?? (cuentas.Valor.Count > 0 ? cuentas.Valor[^1] : null)
                 : null;
             if (nueva is null)
             {
@@ -232,7 +234,8 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase, IBusyState
         await CargarTurnoAsync(ct);
         var medios = await _mediador.Send(new ListarMediosPago(SoloActivos: true), ct);
         var medioEfectivo = medios.EsExitoso
-            ? medios.Valor.FirstOrDefault(m => m.EsEfectivo)?.Id ?? medios.Valor.FirstOrDefault()?.Id ?? Guid.Empty
+            ? medios.Valor.FirstOrDefault(m => m.EsEfectivo)?.Id
+                ?? (medios.Valor.Count > 0 ? medios.Valor[0].Id : Guid.Empty)
             : Guid.Empty;
         if (medioEfectivo == Guid.Empty)
         {
@@ -254,7 +257,8 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase, IBusyState
 
         var cuentas = await _mediador.Send(new ListarCuentasAhorro(Cliente.Id), ct);
         var nueva = cuentas.EsExitoso
-            ? cuentas.Valor.FirstOrDefault(c => c.Id == r.Valor) ?? cuentas.Valor.LastOrDefault()
+            ? cuentas.Valor.FirstOrDefault(c => c.Id == r.Valor)
+                ?? (cuentas.Valor.Count > 0 ? cuentas.Valor[^1] : null)
             : null;
         if (nueva is null)
         {

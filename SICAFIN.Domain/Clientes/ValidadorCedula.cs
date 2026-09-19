@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace SICAFIN.Domain.Clientes;
 
 public static class ValidadorCedula
@@ -10,7 +12,7 @@ public static class ValidadorCedula
         if (!cedula.All(char.IsDigit))
             return false;
 
-        var provincia = int.Parse(cedula[..2]);
+        var provincia = int.Parse(cedula[..2], CultureInfo.InvariantCulture);
         if (!EsProvincia(provincia))
             return false;
 
@@ -43,7 +45,7 @@ public static class ValidadorCedula
         if (!ruc.All(char.IsDigit))
             return false;
 
-        if (!EsProvincia(int.Parse(ruc[..2])))
+        if (!EsProvincia(int.Parse(ruc[..2], CultureInfo.InvariantCulture)))
             return false;
 
         return (ruc[2] - '0') switch
@@ -59,11 +61,11 @@ public static class ValidadorCedula
         (provincia >= 1 && provincia <= 24) || provincia == 30;
 
     private static bool EsRucNatural(string ruc) =>
-        ruc.EndsWith("001") && EsValida(ruc[..10]);
+        ruc.EndsWith("001", StringComparison.Ordinal) && EsValida(ruc[..10]);
 
     private static bool EsRucPrivado(string ruc)
     {
-        if (!ruc.EndsWith("001"))
+        if (!ruc.EndsWith("001", StringComparison.Ordinal))
             return false;
 
         ReadOnlySpan<int> coeficientes = [4, 3, 2, 7, 6, 5, 4, 3, 2];
@@ -82,7 +84,7 @@ public static class ValidadorCedula
 
     private static bool EsRucPublico(string ruc)
     {
-        if (!ruc.EndsWith("0001"))
+        if (!ruc.EndsWith("0001", StringComparison.Ordinal))
             return false;
 
         ReadOnlySpan<int> coeficientes = [3, 2, 7, 6, 5, 4, 3, 2];

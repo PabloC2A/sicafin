@@ -53,27 +53,23 @@ public sealed class AuditLoggingBehavior<TRequest, TResponse>(
         // Solo los comandos auditan mutaciones; las consultas (IConsulta) se omiten
         if (!EsComando)
         {
-            return await next();
+            return await next(cancellationToken);
         }
 
         var stopwatch = Stopwatch.StartNew();
         var usuarioId = ExtraerUsuarioId(request);
 
-        logger.LogInformation(
-            "Iniciando comando {Comando} por usuario '{UsuarioId}'",
-            NombreComando, usuarioId);
+        Log.IniciandoComando(logger, NombreComando, usuarioId);
 
         TResponse response;
         try
         {
-            response = await next();
+            response = await next(cancellationToken);
         }
         catch (Exception ex)
         {
             stopwatch.Stop();
-            logger.LogError(ex,
-                "Error al procesar comando {Comando} tras {ElapsedMs}ms",
-                NombreComando, stopwatch.ElapsedMilliseconds);
+            Log.ErrorAlProcesar(logger, NombreComando, stopwatch.ElapsedMilliseconds, ex);
 
             await RegistrarAuditoriaAsync(
                 usuarioId,
@@ -93,15 +89,11 @@ public sealed class AuditLoggingBehavior<TRequest, TResponse>(
 
         if (exitoso)
         {
-            logger.LogInformation(
-                "Comando {Comando} completado con éxito en {ElapsedMs}ms",
-                NombreComando, stopwatch.ElapsedMilliseconds);
+            Log.ComandoCompletado(logger, NombreComando, stopwatch.ElapsedMilliseconds);
         }
         else
         {
-            logger.LogWarning(
-                "Comando {Comando} rechazado por regla de negocio: {Error} en {ElapsedMs}ms",
-                NombreComando, errorMensaje, stopwatch.ElapsedMilliseconds);
+            Log.ComandoRechazado(logger, NombreComando, errorMensaje, stopwatch.ElapsedMilliseconds);
         }
 
         await RegistrarAuditoriaAsync(
@@ -153,7 +145,7 @@ public sealed class AuditLoggingBehavior<TRequest, TResponse>(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Fallo al registrar entrada en AuditoriaComando para {Comando}", accion);
+            Log.FalloAlRegistrar(logger, accion, ex);
         }
     }
 
@@ -192,5 +184,53 @@ public sealed class AuditLoggingBehavior<TRequest, TResponse>(
         }
 
         return (true, null);
+    }
+
+    private static class Log
+    {
+        private static readonly Action<ILogger, string, string, Exception?> _iniciandoComando =
+            LoggerMessage.Define<string, string>(
+                LogLevel.Information,
+                new EventId(1, nameof(IniciandoComando)),
+                "Iniciando comando {Comando} por usuario '{UsuarioId}'");
+
+        private static readonly Action<ILogger, string, long, Exception?> _errorAlProcesar =
+            LoggerMessage.Define<string, long>(
+                LogLevel.Error,
+                new EventId(2, nameof(ErrorAlProcesar)),
+                "Error al procesar comando {Comando} tras {ElapsedMs}ms");
+
+        private static readonly Action<ILogger, string, long, Exception?> _comandoCompletado =
+            LoggerMessage.Define<string, long>(
+                LogLevel.Information,
+                new EventId(3, nameof(ComandoCompletado)),
+                "Comando {Comando} completado con éxito en {ElapsedMs}ms");
+
+        private static readonly Action<ILogger, string, string?, long, Exception?> _comandoRechazado =
+            LoggerMessage.Define<string, string?, long>(
+                LogLevel.Warning,
+                new EventId(4, nameof(ComandoRechazado)),
+                "Comando {Comando} rechazado por regla de negocio: {Error} en {ElapsedMs}ms");
+
+        private static readonly Action<ILogger, string, Exception?> _falloAlRegistrar =
+            LoggerMessage.Define<string>(
+                LogLevel.Error,
+                new EventId(5, nameof(FalloAlRegistrar)),
+                "Fallo al registrar entrada en AuditoriaComando para {Comando}");
+
+        public static void IniciandoComando(ILogger logger, string comando, string usuarioId) =>
+            _iniciandoComando(logger, comando, usuarioId, null);
+
+        public static void ErrorAlProcesar(ILogger logger, string comando, long elapsedMs, Exception ex) =>
+            _errorAlProcesar(logger, comando, elapsedMs, ex);
+
+        public static void ComandoCompletado(ILogger logger, string comando, long elapsedMs) =>
+            _comandoCompletado(logger, comando, elapsedMs, null);
+
+        public static void ComandoRechazado(ILogger logger, string comando, string? error, long elapsedMs) =>
+            _comandoRechazado(logger, comando, error, elapsedMs, null);
+
+        public static void FalloAlRegistrar(ILogger logger, string comando, Exception ex) =>
+            _falloAlRegistrar(logger, comando, ex);
     }
 }

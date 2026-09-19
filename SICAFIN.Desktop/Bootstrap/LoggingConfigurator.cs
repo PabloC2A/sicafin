@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using Microsoft.Extensions.Configuration;
 using Serilog;
@@ -17,10 +18,7 @@ internal static class LoggingConfigurator
         IConfigurationRoot configuration,
         string? rutaDirectorioLogs = null)
     {
-        if (configuration is null)
-        {
-            throw new ArgumentNullException(nameof(configuration));
-        }
+        ArgumentNullException.ThrowIfNull(configuration);
 
         // 1. Resolver nivel de log: JSON gobierna exclusivamente el nivel
         string? nivelTexto = configuration["Serilog:MinimumLevel:Default"];
@@ -58,14 +56,15 @@ internal static class LoggingConfigurator
         {
             return new LoggerConfiguration()
                 .MinimumLevel.Is(nivel)
-                .WriteTo.Console(outputTemplate: DefaultConsoleTemplate)
+                .WriteTo.Console(outputTemplate: DefaultConsoleTemplate, formatProvider: CultureInfo.InvariantCulture)
                 .WriteTo.File(
                     path: rutaArchivoLog,
                     rollingInterval: RollingInterval.Day,
                     retainedFileCountLimit: 30,
                     fileSizeLimitBytes: 10_485_760,
                     shared: true,
-                    outputTemplate: DefaultLogTemplate)
+                    outputTemplate: DefaultLogTemplate,
+                    formatProvider: CultureInfo.InvariantCulture)
                 .CreateLogger();
         }
         catch (Exception ex)

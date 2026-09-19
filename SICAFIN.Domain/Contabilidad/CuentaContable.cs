@@ -1,3 +1,4 @@
+using System.Globalization;
 using SICAFIN.Domain.Common;
 
 namespace SICAFIN.Domain.Contabilidad;
@@ -30,7 +31,7 @@ public sealed class CuentaContable : EntidadBase
         {
             Codigo = codigo,
             Nombre = nombre.Trim(),
-            Tipo = (TipoCuenta)int.Parse(segmentos[0]),
+            Tipo = (TipoCuenta)int.Parse(segmentos[0], CultureInfo.InvariantCulture),
             Nivel = segmentos.Length,
             Posteable = posteable,
             Descripcion = string.IsNullOrWhiteSpace(descripcion) ? null : descripcion.Trim(),
@@ -55,7 +56,7 @@ public sealed class CuentaContable : EntidadBase
                 return false;
         }
 
-        return int.Parse(segmentos[0]) is >= 1 and <= 7;
+        return int.Parse(segmentos[0], CultureInfo.InvariantCulture) is >= 1 and <= 7;
     }
 
     public string CodigoPadre()

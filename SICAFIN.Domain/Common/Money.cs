@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace SICAFIN.Domain.Common;
 
 public sealed class Money : ValueObject, IComparable<Money>
@@ -6,6 +8,8 @@ public sealed class Money : ValueObject, IComparable<Money>
 
     public decimal Monto { get; }
 
+    [SuppressMessage("Performance", "CA1822:Marcar miembros como static",
+        Justification = "Moneda se mantiene como propiedad de instancia para soportar multi-moneda a futuro.")]
     public string Moneda => "USD";
 
     private const int Decimales = 2;
@@ -75,6 +79,26 @@ public sealed class Money : ValueObject, IComparable<Money>
         if (other is null) return 1;
         return Monto.CompareTo(other.Monto);
     }
+
+    public override bool Equals(object? obj) => base.Equals(obj);
+
+    public override int GetHashCode() => base.GetHashCode();
+
+    public static bool operator ==(Money? left, Money? right) => Equals(left, right);
+
+    public static bool operator !=(Money? left, Money? right) => !Equals(left, right);
+
+    public static bool operator <(Money? left, Money? right) =>
+        left is null ? right is not null : left.CompareTo(right) < 0;
+
+    public static bool operator <=(Money? left, Money? right) =>
+        left is null || left.CompareTo(right) <= 0;
+
+    public static bool operator >(Money? left, Money? right) =>
+        left is not null && left.CompareTo(right) > 0;
+
+    public static bool operator >=(Money? left, Money? right) =>
+        left is null ? right is null : left.CompareTo(right) >= 0;
 
     public override string ToString() => $"{Moneda} {Monto:N2}";
 }

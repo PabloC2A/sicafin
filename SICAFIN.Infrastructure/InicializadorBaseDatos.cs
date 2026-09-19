@@ -21,8 +21,8 @@ public static class InicializadorBaseDatos
     public static async Task InicializarAsync(
         SicafinDbContext context,
         string claveAdmin,
-        CancellationToken ct = default,
-        ICifradorClaves? cifrador = null)
+        ICifradorClaves? cifrador = null,
+        CancellationToken ct = default)
     {
         // Esquema versionado: migraciones en producción, EnsureCreated solo
         // cuando no hay migraciones (tests / primer arranque sin diseño).

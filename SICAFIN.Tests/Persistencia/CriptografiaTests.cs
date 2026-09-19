@@ -212,7 +212,7 @@ public sealed class CriptografiaTests
 
         var cifrador = new CifradorClavesPbkdf2();
         await using var ctx = new SicafinDbContext(options);
-        await InicializadorBaseDatos.InicializarAsync(ctx, "admin123", default, cifrador);
+        await InicializadorBaseDatos.InicializarAsync(ctx, "admin123", cifrador);
 
         var repo = new UsuarioRepositorio(ctx);
         var admin = await repo.ObtenerPorCodigoAsync("admin");

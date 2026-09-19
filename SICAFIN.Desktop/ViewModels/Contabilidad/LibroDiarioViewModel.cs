@@ -1,5 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -143,7 +144,7 @@ public sealed partial class LibroDiarioViewModel : ViewModelBase, IBusyState
             isDanger: true,
             details:
             [
-                ("Asiento N°:", Seleccionada.Numero.ToString()),
+                ("Asiento N°:", Seleccionada.Numero.ToString(CultureInfo.InvariantCulture)),
                 ("Detalle:", Seleccionada.Detalle),
                 ("Motivo:", motivo),
             ]);

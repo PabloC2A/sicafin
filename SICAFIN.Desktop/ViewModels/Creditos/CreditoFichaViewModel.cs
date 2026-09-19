@@ -84,7 +84,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase, IBusyState
             }
 
             var ap = ClienteTitular?.Apellidos;
-            return nombre[..1].ToUpper() + (string.IsNullOrWhiteSpace(ap) ? string.Empty : ap[..1].ToUpper());
+            return nombre[..1].ToUpperInvariant() + (string.IsNullOrWhiteSpace(ap) ? string.Empty : ap[..1].ToUpperInvariant());
         }
     }
 

@@ -82,7 +82,7 @@ public partial class App : AvaloniaApplication
         {
             using var scope = Servicios.CreateScope();
             var ctx = scope.ServiceProvider.GetRequiredService<SicafinDbContext>();
-            InicializadorBaseDatos.InicializarAsync(ctx, "admin123", default,
+            InicializadorBaseDatos.InicializarAsync(ctx, "admin123",
                 Servicios.GetRequiredService<ICifradorClaves>()).GetAwaiter().GetResult();
         }
         catch { /* El login mostrará el error de fondo */ }
