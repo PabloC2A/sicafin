@@ -12,6 +12,10 @@ TestResults/
 *.coveragexml
 coverage*/
 
+# ---------- SonarQube/SonarCloud scanner ----------
+.sonarqube/
+.scannerwork/
+
 # ---------- Visual Studio / Rider ----------
 .vs/
 .idea/

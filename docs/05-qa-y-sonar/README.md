@@ -1,0 +1,75 @@
+# QA y SonarQube local — SICAFIN
+
+Puerta de calidad del proyecto: **Roslyn en build + tests + SonarQube local**.
+Nada se sube a `master` con el build en rojo, tests en rojo o el Quality Gate en rojo.
+
+## 1. Roslyn (análisis en compilación, sin instalar nada)
+
+Reglas estrictas para los 5 proyectos vía `Directory.Build.props` en la raíz:
+
+- `TreatWarningsAsErrors=true` — cualquier warning rompe el build.
+- `AnalysisMode=Recommended` — analizadores .NET/CA activos.
+- `EnforceCodeStyleInBuild=true` — el estilo del `.editorconfig` también rompe el build.
+
+Excepciones documentadas en `.editorconfig`:
+
+- `**/Migrations/*.cs` = código generado por EF, fuera del análisis.
+- `SICAFIN.Tests` = sin CA1707 (nombres `Metodo_Escenario_Resultado`) ni CA1848.
+- Supresiones puntuales con `Justification`: LINQ traducido a SQL (EF),
+  `Money.Moneda` como instancia (multi-moneda futuro) y fábricas `Resultado<T>`.
+
+Verificación: `dotnet build SICAFIN.sln` → 0 advertencias, 0 errores.
+
+## 2. SonarQube local (métricas y Quality Gate)
+
+Servidor en Docker (dashboard en `http://localhost:9000`):
+
+```powershell
+docker run -d --name sonarqube -p 9000:9000 `
+  -v sonarqube_data:/opt/sonarqube/data `
+  -v sonarqube_extensions:/opt/sonarqube/extensions `
+  -v sonarqube_logs:/opt/sonarqube/logs `
+  sonarqube:community
+```
+
+Scanner .NET (una sola vez por máquina):
+
+```powershell
+dotnet tool install --global dotnet-sonarscanner
+```
+
+Token (una sola vez, manual en el dashboard): `http://localhost:9000`
+proyecto `SICAFIN` → generar token → guardarlo **solo como variable de entorno**,
+nunca en código:
+
+```powershell
+$env:SONAR_TOKEN = "sqp_xxxxx"
+```
+
+Análisis completo (build + tests con cobertura OpenCover + envío):
+
+```powershell
+.\scripts\run-sonar-local.ps1
+```
+
+Resultado: `http://localhost:9000/dashboard?id=SICAFIN`
+(artefactos `.sonarqube/` y `.scannerwork/` están en `.gitignore`, no se suben).
+
+## 3. Tests y cobertura
+
+```powershell
+dotnet test SICAFIN.Tests/SICAFIN.Tests.csproj --nologo -v q
+dotnet test SICAFIN.Tests/SICAFIN.Tests.csproj --collect:"XPlat Code Coverage" --results-directory ./TestResults
+```
+
+`coverlet.runsettings` fija el formato OpenCover que consume Sonar.
+`TestResults/` está en `.gitignore`, no se sube.
+
+## 4. Variables de entorno para QA
+
+| Variable | Uso |
+|---|---|
+| `SONAR_TOKEN` | Token del proyecto SICAFIN (secreto, solo local) |
+| `SONAR_HOST_URL` | Opcional, por defecto `http://localhost:9000` |
+| `SICAFIN_ENVIRONMENT` / `DOTNET_ENVIRONMENT` | Entorno (`QA`, `Production`…); ver `EnvironmentDetector` |
+| `SICAFIN_DB_KEY` | Clave de la BD cifrada (secreto, solo local) |
