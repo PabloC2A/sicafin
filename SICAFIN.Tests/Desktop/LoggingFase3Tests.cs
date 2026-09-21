@@ -100,7 +100,8 @@ public sealed class LoggingFase3Tests
         string dirLogs = CrearDirTemporal();
         try
         {
-            using (var bootstrap = Bootstrapper.Iniciar(["--environment", "Development"], dirLogs))
+            string dbPath = Path.Combine(dirLogs, "sicafin-f3-t4.db");
+            using (var bootstrap = Bootstrapper.Iniciar(["--environment", "Development"], dirLogs, rutaDbOverride: dbPath))
             {
                 Assert.NotNull(bootstrap.Logger);
                 Assert.Equal("Development", bootstrap.EnvironmentName);
@@ -126,7 +127,8 @@ public sealed class LoggingFase3Tests
         {
             Environment.SetEnvironmentVariable("SICAFIN_Database__Password", secretoPlantado);
 
-            using (var bootstrap = Bootstrapper.Iniciar(["--environment", "Development"], dirLogs))
+            string dbPath = Path.Combine(dirLogs, "sicafin-f3-secret.db");
+            using (var bootstrap = Bootstrapper.Iniciar(["--environment", "Development"], dirLogs, rutaDbOverride: dbPath))
             {
                 Assert.NotNull(bootstrap.Logger);
             }
@@ -154,9 +156,11 @@ public sealed class LoggingFase3Tests
 
         try
         {
+            string dbPath = Path.Combine(dirLogs, "sicafin-f3-estadob.db");
+
             // Act: Estado B donde el logger ya fue adquirido pero falla el flujo operativo posterior
             int exitCode = Program.EjecutarArranque(
-                ["--environment", "Development"],
+                ["--environment", "Development", "--Database:Path", dbPath],
                 _ => throw new InvalidOperationException(mensajeErrorOperativo),
                 dirLogs);
 
