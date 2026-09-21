@@ -13,10 +13,11 @@ public sealed class BootstrapFase1Tests
     public void Iniciar_ConArgumentosValidos_TransicionaABootstrappedYEntregaResultadoValido()
     {
         string dirLogs = CrearDirTemporal();
+        string dbPath = Path.Combine(dirLogs, "sicafin-isolated.db");
         try
         {
             // Act
-            using var result = Bootstrapper.Iniciar(["--environment", "Development"], dirLogs);
+            using var result = Bootstrapper.Iniciar(["--environment", "Development"], dirLogs, rutaDbOverride: dbPath);
 
             // Assert
             Assert.NotNull(result);
@@ -25,6 +26,7 @@ public sealed class BootstrapFase1Tests
         }
         finally
         {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             EliminarDirTemporal(dirLogs);
         }
     }
@@ -33,10 +35,11 @@ public sealed class BootstrapFase1Tests
     public void Dispose_InvocacionMultiple_EsIdempotenteYNoLanzaExcepcion()
     {
         string dirLogs = CrearDirTemporal();
+        string dbPath = Path.Combine(dirLogs, "sicafin-isolated.db");
         try
         {
             // Arrange
-            using var result = Bootstrapper.Iniciar(["--environment", "Development"], dirLogs);
+            using var result = Bootstrapper.Iniciar(["--environment", "Development"], dirLogs, rutaDbOverride: dbPath);
 
             // Act & Assert
             result.Dispose();
@@ -48,6 +51,7 @@ public sealed class BootstrapFase1Tests
         }
         finally
         {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             EliminarDirTemporal(dirLogs);
         }
     }
@@ -56,12 +60,13 @@ public sealed class BootstrapFase1Tests
     public void UsingScope_AlSalirDelAmbito_GarantizaDisposicionDeterminista()
     {
         string dirLogs = CrearDirTemporal();
+        string dbPath = Path.Combine(dirLogs, "sicafin-isolated.db");
         try
         {
             BootstrapResult? capturado = null;
 
             // Act
-            using (var bootstrap = Bootstrapper.Iniciar(["--environment", "Development"], dirLogs))
+            using (var bootstrap = Bootstrapper.Iniciar(["--environment", "Development"], dirLogs, rutaDbOverride: dbPath))
             {
                 capturado = bootstrap;
                 Assert.False(capturado.Disposed);
@@ -73,6 +78,7 @@ public sealed class BootstrapFase1Tests
         }
         finally
         {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             EliminarDirTemporal(dirLogs);
         }
     }
@@ -97,12 +103,13 @@ public sealed class BootstrapFase1Tests
     public void EjecutarArranque_ConFlujoNormal_RetornaCodigoCeroYLiberaRecursos()
     {
         string dirLogs = CrearDirTemporal();
+        string dbPath = Path.Combine(dirLogs, "sicafin-isolated.db");
         try
         {
             BootstrapResult? capturado = null;
 
             // Act
-            int exitCode = Program.EjecutarArranque(["--environment", "Development"], b =>
+            int exitCode = Program.EjecutarArranque(["--environment", "Development", "--Database:Path", dbPath], b =>
             {
                 capturado = b;
                 Assert.False(b.Disposed);
@@ -115,6 +122,7 @@ public sealed class BootstrapFase1Tests
         }
         finally
         {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             EliminarDirTemporal(dirLogs);
         }
     }

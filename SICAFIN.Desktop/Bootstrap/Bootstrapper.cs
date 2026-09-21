@@ -54,6 +54,35 @@ public static class Bootstrapper
         }
 
         logger.Information("Contenedor de dependencias inicializado y validado con éxito.");
-        return new BootstrapResult(configuration, environment, logger, services);
+
+        // Fase 6: Inicialización y verificación de persistencia (DATABASE READY)
+        try
+        {
+            using var scope = services.CreateScope();
+            var initializer = scope.ServiceProvider.GetRequiredService<DatabaseReadinessInitializer>();
+            initializer.Initialize();
+        }
+        catch (FatalBootstrapException)
+        {
+            try { (services as IDisposable)?.Dispose(); } catch { }
+            try { (logger as IDisposable)?.Dispose(); } catch { }
+            try { (configuration as IDisposable)?.Dispose(); } catch { }
+            throw;
+        }
+        catch (Exception ex)
+        {
+            logger.Fatal(ex, "Fallo crítico no recuperable al inicializar la base de datos.");
+            try { (services as IDisposable)?.Dispose(); } catch { }
+            try { (logger as IDisposable)?.Dispose(); } catch { }
+            try { (configuration as IDisposable)?.Dispose(); } catch { }
+
+            Exception causa = (ex is AggregateException agg && agg.InnerExceptions.Count == 1)
+                ? agg.InnerExceptions[0]
+                : ex;
+
+            throw new FatalBootstrapException("Error crítico al inicializar la persistencia y base de datos.", causa, exitCode: 1);
+        }
+
+        return new BootstrapResult(configuration, environment, logger, services, databaseReady: true);
     }
 }

@@ -193,6 +193,7 @@ public sealed class CriptografiaTests
             .Options;
 
         await using var ctx = new SicafinDbContext(options);
+        await ctx.Database.MigrateAsync();
         var repo = new UsuarioRepositorio(ctx);
         var usuario = await repo.ObtenerPorCodigoAsync("admin");
 

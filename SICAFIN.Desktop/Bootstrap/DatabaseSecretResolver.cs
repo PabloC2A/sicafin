@@ -26,7 +26,8 @@ internal static class DatabaseSecretResolver
         {
             DataSource = rutaDb,
             Password = claveCifrado,
-            Mode = SqliteOpenMode.ReadWriteCreate
+            Mode = SqliteOpenMode.ReadWriteCreate,
+            ForeignKeys = true
         };
 
         return builder.ConnectionString;

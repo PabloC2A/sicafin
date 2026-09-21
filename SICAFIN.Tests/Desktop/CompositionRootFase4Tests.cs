@@ -23,9 +23,10 @@ public sealed class CompositionRootFase4Tests
     public void T1_Contenedor_ServiciosTransversales_RegistraDobleIdentidadYResuelveSesionActual()
     {
         string dirLogs = CrearDirTemporal();
+        string dbPath = Path.Combine(dirLogs, "sicafin-isolated.db");
         try
         {
-            using var bootstrap = Bootstrapper.Iniciar(["--environment", "Development"], dirLogs);
+            using var bootstrap = Bootstrapper.Iniciar(["--environment", "Development"], dirLogs, rutaDbOverride: dbPath);
 
             Assert.NotNull(bootstrap.Services);
 
@@ -58,6 +59,7 @@ public sealed class CompositionRootFase4Tests
         }
         finally
         {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             EliminarDirTemporal(dirLogs);
         }
     }
@@ -127,11 +129,12 @@ public sealed class CompositionRootFase4Tests
     public void T5_IntegracionLogging_MicrosoftExtensionsLogging_CanalizaTrazasHaciaSerilog()
     {
         string dirLogs = CrearDirTemporal();
+        string dbPath = Path.Combine(dirLogs, "sicafin-isolated.db");
         const string mensajeDiagnostico = "Traza emitida a través de ILogger<T> de Microsoft.Extensions.Logging";
 
         try
         {
-            using (var bootstrap = Bootstrapper.Iniciar(["--environment", "Development"], dirLogs))
+            using (var bootstrap = Bootstrapper.Iniciar(["--environment", "Development"], dirLogs, rutaDbOverride: dbPath))
             {
                 var loggerGenerico = bootstrap.Services.GetRequiredService<ILogger<CompositionRootFase4Tests>>();
                 loggerGenerico.LogInformation(mensajeDiagnostico);
@@ -142,6 +145,7 @@ public sealed class CompositionRootFase4Tests
         }
         finally
         {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             EliminarDirTemporal(dirLogs);
         }
     }
@@ -150,9 +154,10 @@ public sealed class CompositionRootFase4Tests
     public void T6_AntiServiceLocator_ContenedorNoPublicadoGlobalmente_AppServiciosPermaneceDormido()
     {
         string dirLogs = CrearDirTemporal();
+        string dbPath = Path.Combine(dirLogs, "sicafin-isolated.db");
         try
         {
-            using var bootstrap = Bootstrapper.Iniciar(["--environment", "Development"], dirLogs);
+            using var bootstrap = Bootstrapper.Iniciar(["--environment", "Development"], dirLogs, rutaDbOverride: dbPath);
 
             // El contenedor reside exclusivamente en BootstrapResult
             Assert.NotNull(bootstrap.Services);
@@ -162,6 +167,7 @@ public sealed class CompositionRootFase4Tests
         }
         finally
         {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             EliminarDirTemporal(dirLogs);
         }
     }
