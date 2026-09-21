@@ -71,5 +71,35 @@ dotnet test SICAFIN.Tests/SICAFIN.Tests.csproj --collect:"XPlat Code Coverage" -
 |---|---|
 | `SONAR_TOKEN` | Token del proyecto SICAFIN (secreto, solo local) |
 | `SONAR_HOST_URL` | Opcional, por defecto `http://localhost:9000` |
-| `SICAFIN_ENVIRONMENT` / `DOTNET_ENVIRONMENT` | Entorno (`QA`, `Production`…); ver `EnvironmentDetector` |
-| `SICAFIN_DB_KEY` | Clave de la BD cifrada (secreto, solo local) |
+| `SICAFIN_ENVIRONMENT` / `DOTNET_ENVIRONMENT` | Entorno: `Development` (predeterminado), `QA`, `Staging`, `Production` |
+| `SICAFIN_DB_KEY` | Clave de la BD cifrada (secreto, solo local). Obligatoria fuera de `Development`, sin fallback |
+
+### Qué hace `QA` en la práctica
+
+`RutaBaseDatos` (usado por la app real en `App.axaml.cs`) lee `SICAFIN_ENVIRONMENT` /
+`DOTNET_ENVIRONMENT` y separa la base de datos por entorno, siempre en
+`%AppData%/Sicafin/`:
+
+| Entorno | Archivo | Clave sin `SICAFIN_DB_KEY` |
+|---|---|---|
+| `Development` (o sin definir) | `sicafin.db` | usa `ClaveRespaldoDesarrollo` |
+| `QA` | `sicafin-qa.db` | **falla** — exige `SICAFIN_DB_KEY` |
+| `Staging` | `sicafin-staging.db` | **falla** — exige `SICAFIN_DB_KEY` |
+| `Production` | `sicafin.db` | **falla** — exige `SICAFIN_DB_KEY` |
+
+Para correr SICAFIN.Desktop en modo QA con su propia base de pruebas:
+
+```powershell
+$env:SICAFIN_ENVIRONMENT = "QA"
+$env:SICAFIN_DB_KEY = "una-clave-de-al-menos-8-caracteres"
+```
+
+**Nota de arquitectura:** existe un composition root separado y más estricto
+(`Bootstrapper.Iniciar` + `EnvironmentDetector` + `DatabaseSecretResolver` +
+`ConfigurationLoader`, con soporte de `appsettings.QA.json`), pero hoy **solo lo
+usan los tests** — `App.axaml.cs` (la app real) no pasa por ahí, arranca su propio
+`ServiceCollection` a mano y solo usa `RutaBaseDatos` para la conexión a datos.
+Ambos caminos ya reconocen `QA` como entorno válido, pero la app real solo
+respeta hoy la separación de base de datos, no el resto de la configuración por
+entorno (`appsettings.QA.json` la consume `Bootstrapper`, no `App.axaml.cs`).
+Unificarlos es un refactor aparte, más grande, pendiente de decidir.

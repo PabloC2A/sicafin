@@ -68,6 +68,11 @@ internal static class EnvironmentDetector
             return "Development";
         }
 
+        if (recortado.Equals("QA", StringComparison.OrdinalIgnoreCase))
+        {
+            return "QA";
+        }
+
         if (recortado.Equals("Staging", StringComparison.OrdinalIgnoreCase))
         {
             return "Staging";
@@ -79,6 +84,6 @@ internal static class EnvironmentDetector
         }
 
         throw new FatalBootstrapException(
-            $"Entorno no reconocido: '{valor}'. Valores válidos: Development, Staging, Production.");
+            $"Entorno no reconocido: '{valor}'. Valores válidos: Development, QA, Staging, Production.");
     }
 }

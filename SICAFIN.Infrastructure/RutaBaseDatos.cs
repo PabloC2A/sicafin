@@ -3,9 +3,11 @@ using Microsoft.Data.Sqlite;
 namespace SICAFIN.Infrastructure;
 
 /// <summary>
-/// Ruta operativa del libro SQLite cifrado con SQLCipher: AppData/Sicafin/sicafin.db.
-/// La clave de cifrado proviene de la variable de entorno SICAFIN_DB_KEY
-/// (obligatoria en producción; en desarrollo/diseño DEBUG se usa una clave de respaldo).
+/// Ruta operativa del libro SQLite cifrado con SQLCipher: AppData/Sicafin/{archivo}.db,
+/// donde {archivo} depende del entorno (SICAFIN_ENVIRONMENT / DOTNET_ENVIRONMENT) para
+/// que QA/Staging nunca compartan datos con Development ni con Production.
+/// La clave de cifrado proviene de la variable de entorno SICAFIN_DB_KEY (obligatoria
+/// fuera de Development; en Development se acepta una clave de respaldo conocida).
 /// </summary>
 public static class RutaBaseDatos
 {
@@ -20,10 +22,12 @@ public static class RutaBaseDatos
 
     public static string Predeterminada()
     {
+        var entorno = EntornoActual();
+
         var baseDir = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
         var dir = Path.Combine(baseDir, "Sicafin");
         Directory.CreateDirectory(dir);
-        var db = Path.Combine(dir, "sicafin.db");
+        var db = Path.Combine(dir, NombreArchivo(entorno));
 
         // Si existe un archivo anterior sin cifrar de desarrollo, eliminarlo para recrearlo limpio con SQLCipher
         LimpiarBaseDatosSinCifrarSiExiste(db);
@@ -31,11 +35,43 @@ public static class RutaBaseDatos
         var builder = new SqliteConnectionStringBuilder
         {
             DataSource = db,
-            Password = ClaveCifrado()
+            Password = ClaveCifrado(entorno)
         };
 
         return builder.ConnectionString;
     }
+
+    /// <summary>
+    /// Entorno actual leído directamente de variables de entorno (sin CLI: este método
+    /// lo usa código que no recibe argv, como el arranque real de SICAFIN.Desktop).
+    /// Precedencia: SICAFIN_ENVIRONMENT &gt; DOTNET_ENVIRONMENT &gt; "Development".
+    /// Un valor no reconocido se trata como "Development" (no rompe el arranque).
+    /// </summary>
+    public static string EntornoActual()
+    {
+        var valor = Environment.GetEnvironmentVariable("SICAFIN_ENVIRONMENT")
+            ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT");
+
+        if (string.IsNullOrWhiteSpace(valor))
+            return "Development";
+
+        var recortado = valor.Trim();
+        return recortado.ToUpperInvariant() switch
+        {
+            "QA" => "QA",
+            "STAGING" => "Staging",
+            "PRODUCTION" => "Production",
+            "DEVELOPMENT" => "Development",
+            _ => "Development"
+        };
+    }
+
+    private static string NombreArchivo(string entorno) => entorno switch
+    {
+        "QA" => "sicafin-qa.db",
+        "Staging" => "sicafin-staging.db",
+        _ => "sicafin.db"
+    };
 
     private static void LimpiarBaseDatosSinCifrarSiExiste(string rutaDb)
     {
@@ -64,17 +100,18 @@ public static class RutaBaseDatos
         }
     }
 
-    public static string ClaveCifrado()
+    public static string ClaveCifrado() => ClaveCifrado(EntornoActual());
+
+    public static string ClaveCifrado(string entorno)
     {
         var clave = Environment.GetEnvironmentVariable("SICAFIN_DB_KEY");
         if (!string.IsNullOrWhiteSpace(clave) && clave.Length >= 8)
             return clave;
 
-#if DEBUG
-        return ClaveRespaldoDesarrollo;
-#else
+        if (string.Equals(entorno, "Development", StringComparison.OrdinalIgnoreCase))
+            return ClaveRespaldoDesarrollo;
+
         throw new InvalidOperationException(
-            "La variable de entorno SICAFIN_DB_KEY es obligatoria en producción y debe tener al menos 8 caracteres.");
-#endif
+            $"La variable de entorno SICAFIN_DB_KEY es obligatoria en el entorno '{entorno}' y debe tener al menos 8 caracteres.");
     }
 }
