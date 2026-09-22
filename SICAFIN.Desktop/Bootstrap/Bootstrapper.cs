@@ -12,7 +12,8 @@ public static class Bootstrapper
         string? rutaLogsOverride = null,
         Action<IServiceCollection>? configureServicesOverride = null,
         string? rutaDbOverride = null,
-        string? claveDbOverride = null)
+        string? claveDbOverride = null,
+        string? claveAdminOverride = null)
     {
         ArgumentNullException.ThrowIfNull(args);
 
@@ -55,12 +56,14 @@ public static class Bootstrapper
 
         logger.Information("Contenedor de dependencias inicializado y validado con éxito.");
 
-        // Fase 6: Inicialización y verificación de persistencia (DATABASE READY)
+        // Ámbito efímero único para inicialización técnica e identidad
+        using var scope = services.CreateScope();
+
+        // 1. Fase 6: Inicialización y verificación de persistencia (DATABASE READY)
         try
         {
-            using var scope = services.CreateScope();
-            var initializer = scope.ServiceProvider.GetRequiredService<DatabaseReadinessInitializer>();
-            initializer.Initialize();
+            var dbInitializer = scope.ServiceProvider.GetRequiredService<DatabaseReadinessInitializer>();
+            dbInitializer.Initialize();
         }
         catch (FatalBootstrapException)
         {
@@ -83,6 +86,34 @@ public static class Bootstrapper
             throw new FatalBootstrapException("Error crítico al inicializar la persistencia y base de datos.", causa, exitCode: 1);
         }
 
-        return new BootstrapResult(configuration, environment, logger, services, databaseReady: true);
+        // 2. Fase 7: Aprovisionamiento y verificación de identidad (IDENTITY READY)
+        try
+        {
+            var identityInitializer = scope.ServiceProvider.GetRequiredService<IdentityProvisioningInitializer>();
+            identityInitializer.ProvisionIdentity(environment, args, claveAdminOverride);
+        }
+        catch (FatalBootstrapException ex)
+        {
+            logger.Fatal(ex, "Fallo fatal en aprovisionamiento de identidad (Fase 7): {Mensaje}", ex.Message);
+            try { (services as IDisposable)?.Dispose(); } catch { }
+            try { (logger as IDisposable)?.Dispose(); } catch { }
+            try { (configuration as IDisposable)?.Dispose(); } catch { }
+            throw;
+        }
+        catch (Exception ex)
+        {
+            logger.Fatal(ex, "Fallo crítico no recuperable al aprovisionar la identidad del sistema (Fase 7).");
+            try { (services as IDisposable)?.Dispose(); } catch { }
+            try { (logger as IDisposable)?.Dispose(); } catch { }
+            try { (configuration as IDisposable)?.Dispose(); } catch { }
+
+            Exception causa = (ex is AggregateException agg && agg.InnerExceptions.Count == 1)
+                ? agg.InnerExceptions[0]
+                : ex;
+
+            throw new FatalBootstrapException("Error crítico al aprovisionar la identidad del sistema (Fase 7).", causa, exitCode: 1);
+        }
+
+        return new BootstrapResult(configuration, environment, logger, services, databaseReady: true, identityReady: true);
     }
 }

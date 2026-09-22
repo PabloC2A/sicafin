@@ -325,7 +325,7 @@ public sealed class DatabaseInitializationFase6Tests
     }
 
     [Fact]
-    public void T7_FronteraEstricta_Fase6VsFase7_EsquemaExistePeroSinDatosDeIdentidad()
+    public void T7_FronteraFase6VsFase7_IdentidadCreadaPeroSinDatosDeNegocio()
     {
         string dirTemp = CrearDirTemporal();
         string dirLogs = Path.Combine(dirTemp, "logs");
@@ -336,15 +336,20 @@ public sealed class DatabaseInitializationFase6Tests
             using var bootstrap = Bootstrapper.Iniciar(["--environment", "Development"], dirLogs, rutaDbOverride: dbPath);
 
             Assert.True(bootstrap.DatabaseReady);
+            Assert.True(bootstrap.IdentityReady);
 
             using var scope = bootstrap.Services.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<SicafinDbContext>();
 
-            // Verifica que F6 solo preparó la persistencia física sin sembrar datos administrativos ni de identidad
-            Assert.Equal(0, context.Usuarios.Count());
-            Assert.Equal(0, context.Roles.Count());
-            Assert.Equal(0, context.Sucursales.Count());
+            // Verifica que F7 aprovisionó exclusivamente la identidad base inicial
+            Assert.Equal(1, context.Usuarios.Count());
+            Assert.Equal(4, context.Roles.Count());
+            Assert.Equal(1, context.Sucursales.Count());
+
+            // Verifica la frontera estricta: F6+F7 no sembraron políticas de contabilidad ni datos operativos de negocio
             Assert.Equal(0, context.Clientes.Count());
+            Assert.Equal(0, context.CuentasContables.Count());
+            Assert.Equal(0, context.AsientosContables.Count());
         }
         finally
         {

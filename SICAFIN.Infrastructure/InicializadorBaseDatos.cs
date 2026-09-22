@@ -55,13 +55,8 @@ public static class InicializadorBaseDatos
                 throw new InvalidOperationException(
                     "Debe proveer una clave inicial de al menos 6 caracteres para el usuario admin.");
 
-            var rolAdmin = await context.Roles.FirstOrDefaultAsync(r => r.Nombre == "Administrador", ct);
-            if (rolAdmin is null)
-            {
-                rolAdmin = Rol.Crear("Administrador", Permisos.Todos(), "Acceso total al sistema");
-                await context.Roles.AddAsync(rolAdmin, ct);
-                await context.SaveChangesAsync(ct);
-            }
+            var rolAdmin = await context.Roles.FirstOrDefaultAsync(r => r.Nombre == "Administrador", ct)
+                ?? throw new InvalidOperationException("El rol 'Administrador' debe existir previamente.");
 
             cifrador ??= new CifradorClavesPbkdf2();
             var (hash, salt) = cifrador.CrearHash(claveAdmin);

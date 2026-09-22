@@ -49,6 +49,7 @@ internal static class DependencyInjectionConfigurator
         // 4. Registro del Grafo de Infraestructura de Persistencia y Dominio
         services.AgregarInfraestructura(connectionString);
         services.AddScoped<DatabaseReadinessInitializer>();
+        services.AddScoped<IdentityProvisioningInitializer>();
 
         logger.Information("Infraestructura de persistencia configurada en {DatabasePath}", rutaDb);
 

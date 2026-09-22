@@ -11,6 +11,7 @@ public sealed class BootstrapResult : IDisposable
     public Serilog.ILogger Logger { get; }
     public IServiceProvider Services { get; }
     public bool DatabaseReady { get; }
+    public bool IdentityReady { get; }
     internal bool Disposed { get; private set; }
 
     public BootstrapResult(
@@ -18,7 +19,8 @@ public sealed class BootstrapResult : IDisposable
         string environmentName,
         Serilog.ILogger logger,
         IServiceProvider services,
-        bool databaseReady = false)
+        bool databaseReady = false,
+        bool identityReady = false)
     {
         Configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
         EnvironmentName = string.IsNullOrWhiteSpace(environmentName)
@@ -27,6 +29,7 @@ public sealed class BootstrapResult : IDisposable
         Logger = logger ?? throw new ArgumentNullException(nameof(logger));
         Services = services ?? throw new ArgumentNullException(nameof(services));
         DatabaseReady = databaseReady;
+        IdentityReady = identityReady;
     }
 
     public void Dispose()

@@ -5,14 +5,14 @@ using SICAFIN.Infrastructure.Persistence;
 namespace SICAFIN.Infrastructure.Seeds;
 
 /// <summary>
-/// Roles iniciales equivalentes a user_level del legacy:
-/// Gerente, Contador, Cajero. El Administrador se crea en el primer arranque
-/// (ver InicializadorBaseDatos) porque requiere clave inicial.
+/// Roles estructurales iniciales del sistema (Administrador, Gerente, Contador, Cajero).
+/// Catálogo canónico único utilizado por la infraestructura de inicialización y el bootstrap.
 /// </summary>
-internal static class SeedRoles
+public static class SeedRoles
 {
     public static readonly (string Nombre, string Descripcion, string[] Permisos)[] Roles =
     [
+        ("Administrador", "Acceso total al sistema", [.. Permisos.Todos()]),
         ("Gerente", "Acceso total operativo excepto administración de usuarios",
         [
             Permisos.ClientesCrear, Permisos.ClientesEditar, Permisos.ClientesAprobar,
