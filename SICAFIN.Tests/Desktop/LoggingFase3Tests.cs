@@ -149,6 +149,38 @@ public sealed class LoggingFase3Tests
     }
 
     [Fact]
+    public void CrashReporting_FatalBootstrapExceptionEnDi_PersisteDetalleEnLogAntesDeDispose()
+    {
+        string dirLogs = CrearDirTemporal();
+        var originalDbKey = Environment.GetEnvironmentVariable("SICAFIN_DB_KEY");
+
+        try
+        {
+            Environment.SetEnvironmentVariable("SICAFIN_DB_KEY", null);
+
+            // Act: Production sin clave → FatalBootstrapException después de crear el logger
+            int exitCode = Program.EjecutarArranque(
+                ["--environment", "Production"],
+                _ => { },
+                dirLogs);
+
+            // Assert
+            Assert.Equal(1, exitCode);
+
+            string contenido = LeerContenidoLogs(dirLogs);
+            Assert.NotEmpty(contenido);
+            Assert.Contains("[FTL]", contenido);
+            Assert.Contains("Fallo fatal en la configuración del arranque.", contenido);
+            Assert.Contains("La clave de base de datos es obligatoria para el entorno 'Production'", contenido);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("SICAFIN_DB_KEY", originalDbKey);
+            EliminarDirTemporal(dirLogs);
+        }
+    }
+
+    [Fact]
     public void CrashReporting_EstadoB_FalloPostLogger_RegistraEventoFatalYLiberaArchivo()
     {
         string dirLogs = CrearDirTemporal();

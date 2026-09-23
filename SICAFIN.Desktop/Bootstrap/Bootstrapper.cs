@@ -35,8 +35,11 @@ public static class Bootstrapper
                 rutaDbOverride,
                 claveDbOverride);
         }
-        catch (FatalBootstrapException)
+        catch (FatalBootstrapException ex)
         {
+            // El detalle del fail-fast debe quedar en el log ANTES de liberar el sink:
+            // Program aún no tiene BootstrapResult (bootstrap == null) y no podrá loguear.
+            try { logger.Fatal(ex, "Fallo fatal en la configuración del arranque."); } catch { }
             try { (logger as IDisposable)?.Dispose(); } catch { }
             try { (configuration as IDisposable)?.Dispose(); } catch { }
             throw;
@@ -65,8 +68,9 @@ public static class Bootstrapper
             var dbInitializer = scope.ServiceProvider.GetRequiredService<DatabaseReadinessInitializer>();
             dbInitializer.Initialize();
         }
-        catch (FatalBootstrapException)
+        catch (FatalBootstrapException ex)
         {
+            try { logger.Fatal(ex, "Fallo fatal al inicializar la base de datos."); } catch { }
             try { (services as IDisposable)?.Dispose(); } catch { }
             try { (logger as IDisposable)?.Dispose(); } catch { }
             try { (configuration as IDisposable)?.Dispose(); } catch { }

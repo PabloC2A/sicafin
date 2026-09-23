@@ -71,7 +71,7 @@ dotnet test SICAFIN.Tests/SICAFIN.Tests.csproj --collect:"XPlat Code Coverage" -
 |---|---|
 | `SONAR_TOKEN` | Token del proyecto SICAFIN (secreto, solo local) |
 | `SONAR_HOST_URL` | Opcional, por defecto `http://localhost:9000` |
-| `SICAFIN_ENVIRONMENT` / `DOTNET_ENVIRONMENT` | Entorno: `Development` (predeterminado), `QA`, `Staging`, `Production` |
+| `SICAFIN_ENVIRONMENT` / `DOTNET_ENVIRONMENT` | Entorno: `Development`, `QA`, `Staging`, `Production`. Sin definir, **`EnvironmentDetector` (Bootstrapper) usa `Production`**. |
 | `SICAFIN_DB_KEY` | Clave de la BD cifrada (secreto, solo local). Obligatoria fuera de `Development`, sin fallback |
 
 ### Qué hace `QA` en la práctica
@@ -82,10 +82,17 @@ dotnet test SICAFIN.Tests/SICAFIN.Tests.csproj --collect:"XPlat Code Coverage" -
 
 | Entorno | Archivo | Clave sin `SICAFIN_DB_KEY` |
 |---|---|---|
-| `Development` (o sin definir) | `sicafin.db` | usa `ClaveRespaldoDesarrollo` |
+| `Development` | `sicafin.db` | usa `ClaveRespaldoDesarrollo` |
 | `QA` | `sicafin-qa.db` | **falla** — exige `SICAFIN_DB_KEY` |
 | `Staging` | `sicafin-staging.db` | **falla** — exige `SICAFIN_DB_KEY` |
-| `Production` | `sicafin.db` | **falla** — exige `SICAFIN_DB_KEY` |
+| `Production` (default del Bootstrapper) | `sicafin.db` | **falla** — exige `SICAFIN_DB_KEY` |
+
+Para desarrollo local (sin clave):
+
+```powershell
+$env:SICAFIN_ENVIRONMENT = "Development"
+# o: dotnet run --project SICAFIN.Desktop -- --environment Development
+```
 
 Para correr SICAFIN.Desktop en modo QA con su propia base de pruebas:
 

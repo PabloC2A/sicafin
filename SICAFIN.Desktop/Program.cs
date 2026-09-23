@@ -38,6 +38,14 @@ internal sealed class Program
             App.AsignarServicios(bootstrap.Services);
             return iniciarAvaliaLifetime(bootstrap.Services, args);
         }
+        catch (FatalBootstrapException ex)
+        {
+            // Mensaje del operador (sin secretos): clave faltante, entorno inválido, etc.
+            Console.Error.WriteLine($"SICAFIN.Desktop: {ex.Message}");
+            Console.Error.WriteLine("SICAFIN.Desktop: error fatal durante el arranque.");
+            Console.Error.WriteLine($"Código de salida: {ex.ExitCode}");
+            return ex.ExitCode;
+        }
         catch (Exception ex)
         {
             // Estado B: si el logger ya fue adquirido, registrar el fallo fatal
