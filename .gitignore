@@ -53,5 +53,10 @@ Desktop.ini
 *.orig
 *.log
 
+# ---------- Variables de entorno locales (secretos) ----------
+.env
+.env.*
+!.env.example
+
 # ---------- Referencia Mifos (solo local, no es parte del build) ----------
 src/

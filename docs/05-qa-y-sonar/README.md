@@ -67,38 +67,65 @@ dotnet test SICAFIN.Tests/SICAFIN.Tests.csproj --collect:"XPlat Code Coverage" -
 
 ## 4. Variables de entorno para QA
 
-| Variable | Uso |
-|---|---|
-| `SONAR_TOKEN` | Token del proyecto SICAFIN (secreto, solo local) |
-| `SONAR_HOST_URL` | Opcional, por defecto `http://localhost:9000` |
-| `SICAFIN_ENVIRONMENT` / `DOTNET_ENVIRONMENT` | Entorno: `Development`, `QA`, `Staging`, `Production`. Sin definir, **`EnvironmentDetector` (Bootstrapper) usa `Production`**. |
-| `SICAFIN_DB_KEY` | Clave de la BD cifrada (secreto, solo local). Obligatoria fuera de `Development`, sin fallback |
+### 4.1 Inventario completo
 
-### Qué hace `QA` en la práctica
+| Variable | Requerida | Uso |
+|---|---|---|
+| `SICAFIN_ENVIRONMENT` | Recomendada | Entorno de la app: `Development`, `QA`, `Staging`, `Production`. **Precedencia**: CLI `--environment` > esta > `DOTNET_ENVIRONMENT` > `Production` (`EnvironmentDetector`). |
+| `DOTNET_ENVIRONMENT` | Alternativa | Fallback si no hay `SICAFIN_ENVIRONMENT` ni CLI. |
+| `SICAFIN_DB_KEY` | **Fuera de Development** | Clave SQLCipher de la BD (≥8 chars). Sin fallback fuera de Development. CLI: `--Database:Key`. |
+| `SICAFIN_ADMIN_KEY` | **Fuera de Development*** | Contraseña del usuario `admin` en el primer arranque (≥8 chars). CLI: `--Admin:Password`. *Solo si aún no existe el admin en la BD. |
+| `SICAFIN_ADMIN_PASSWORD` | Alias | Compatibilidad de `SICAFIN_ADMIN_KEY` (se usa si la canónica está vacía). |
+| `SICAFIN_*` (prefijo) | Opcional | Cualquier `SICAFIN_` mapea a `IConfiguration` (`:` → `__`). Ej. `SICAFIN_Database__Path`, `SICAFIN_Serilog__MinimumLevel__Default`. |
+| `SONAR_TOKEN` | Sonar | Token del proyecto SICAFIN (secreto, solo local). |
+| `SONAR_HOST_URL` | Sonar | Opcional, por defecto `http://localhost:9000`. |
+
+Plantilla sin secretos: [`.env.example`](../../.env.example) (copia a `.env`, ignorado por git).
+
+### 4.2 Cargar en la sesión de PowerShell
+
+```powershell
+# Development (default del script; sin claves; fallbacks locales)
+.\scripts\set-env.ps1
+
+# QA con claves explícitas
+.\scripts\set-env.ps1 -Environment QA -DbKey 'clave-qa-local-2026' -AdminKey 'admin-qa-local-2026'
+
+# Desde .env (tras copiar .env.example → .env)
+.\scripts\set-env.ps1 -FromEnvFile
+```
+
+El script **solo afecta a la sesión actual** de PowerShell (no persiste en el SO).
+
+### 4.3 Qué hace cada entorno en la práctica
 
 `RutaBaseDatos` (usado por la app real en `App.axaml.cs`) lee `SICAFIN_ENVIRONMENT` /
 `DOTNET_ENVIRONMENT` y separa la base de datos por entorno, siempre en
 `%AppData%/Sicafin/`:
 
-| Entorno | Archivo | Clave sin `SICAFIN_DB_KEY` |
-|---|---|---|
-| `Development` | `sicafin.db` | usa `ClaveRespaldoDesarrollo` |
-| `QA` | `sicafin-qa.db` | **falla** — exige `SICAFIN_DB_KEY` |
-| `Staging` | `sicafin-staging.db` | **falla** — exige `SICAFIN_DB_KEY` |
-| `Production` (default del Bootstrapper) | `sicafin.db` | **falla** — exige `SICAFIN_DB_KEY` |
+| Entorno | Archivo | Clave sin `SICAFIN_DB_KEY` | Admin sin `SICAFIN_ADMIN_KEY` |
+|---|---|---|---|
+| `Development` | `sicafin.db` | usa `ClaveRespaldoDesarrollo` | usa `admin123` (solo 1er arranque) |
+| `QA` | `sicafin-qa.db` | **falla** — exige `SICAFIN_DB_KEY` | **falla** si falta el admin y la clave |
+| `Staging` | `sicafin-staging.db` | **falla** — exige `SICAFIN_DB_KEY` | **falla** si falta el admin y la clave |
+| `Production` (default del Bootstrapper) | `sicafin.db` | **falla** — exige `SICAFIN_DB_KEY` | **falla** si falta el admin y la clave |
 
 Para desarrollo local (sin clave):
 
 ```powershell
-$env:SICAFIN_ENVIRONMENT = "Development"
+.\scripts\set-env.ps1
+# o: $env:SICAFIN_ENVIRONMENT = "Development"
 # o: dotnet run --project SICAFIN.Desktop -- --environment Development
 ```
 
 Para correr SICAFIN.Desktop en modo QA con su propia base de pruebas:
 
 ```powershell
+.\scripts\set-env.ps1 -Environment QA -DbKey 'una-clave-de-al-menos-8-caracteres' -AdminKey 'admin-qa-de-al-menos-8'
+# o manual:
 $env:SICAFIN_ENVIRONMENT = "QA"
 $env:SICAFIN_DB_KEY = "una-clave-de-al-menos-8-caracteres"
+$env:SICAFIN_ADMIN_KEY = "admin-qa-de-al-menos-8"
 ```
 
 **Nota de arquitectura (F8, unificado):** el Composition Root es único:
