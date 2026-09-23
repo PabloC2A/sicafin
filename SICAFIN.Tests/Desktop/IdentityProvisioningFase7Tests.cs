@@ -360,8 +360,9 @@ public sealed class IdentityProvisioningFase7Tests
             using var scope = bootstrap.Services.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<SicafinDbContext>();
 
-            // Frontera estricta del Policy Hub de Contabilidad y Clientes
-            Assert.Equal(0, context.CuentasContables.Count());
+            // Frontera F7: no crea clientes ni asientos. El plan contable (63)
+            // y catálogos los siembra F6 como precondición (PRE-F8).
+            Assert.Equal(63, context.CuentasContables.Count());
             Assert.Equal(0, context.AsientosContables.Count());
             Assert.Equal(0, context.Clientes.Count());
 

@@ -98,8 +98,8 @@ public sealed partial class AporteFichaViewModel : ViewModelBase, IBusyState
     }
 
     public AporteFichaViewModel() : this(
-        App.Servicios != null ? App.Servicios.GetService<IMediator>()! : null!,
-        App.Servicios != null ? App.Servicios.GetService<SesionActual>()! : null!) { }
+        null!,
+        null!) { }
 
     public void SetNavigationStore(NavigationStore navigationStore)
     {

@@ -72,8 +72,8 @@ public sealed partial class RolesViewModel : ViewModelBase, IBusyState
     }
 
     public RolesViewModel() : this(
-        App.Servicios != null ? App.Servicios.GetService<IMediator>()! : null!,
-        App.Servicios != null ? App.Servicios.GetService<SesionActual>()! : null!) { }
+        null!,
+        null!) { }
 
     public void SetNavigationStore(NavigationStore navigationStore)
     {

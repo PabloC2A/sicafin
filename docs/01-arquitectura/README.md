@@ -58,7 +58,7 @@ En estricto cumplimiento con Clean Architecture y el principio de inversión de 
 
 ```text
 SICAFIN.Desktop        ──▶  SICAFIN.Application
-SICAFIN.Desktop        ──▶  SICAFIN.Infrastructure  (Composition Root exclusivo en App.axaml.cs)
+SICAFIN.Desktop        ──▶  SICAFIN.Infrastructure  (Composition Root exclusivo en Bootstrapper/DependencyInjectionConfigurator)
 SICAFIN.Application    ──▶  SICAFIN.Domain
 SICAFIN.Infrastructure ──▶  SICAFIN.Application  +  SICAFIN.Domain
 SICAFIN.Domain         ──▶  (Cero dependencias externas ni de otros proyectos)
@@ -68,7 +68,7 @@ SICAFIN.Tests          ──▶  Todas las capas bajo prueba unitaria y de arqu
 1. **El Dominio es el Núcleo Absoluto**: No depende de bases de datos, librerías de UI, frameworks ORM ni utilidades externas. Posee 0 paquetes NuGet y 0 referencias de proyecto.
 2. **La Aplicación solo conoce al Dominio**: Los casos de uso orquestan entidades e invocan métodos verbo a través de interfaces definidas en el dominio.
 3. **La Infraestructura es un Detalle Concreto**: Implementa las interfaces del dominio (`IClienteRepositorio`, `ICreditoRepositorio`, etc.) mediante EF Core 10 y SQLite.
-4. **La Presentación Desktop como Composition Root**: Avalonia UI solo despacha comandos y consultas a través de `IMediator`. Su única referencia a `Infrastructure` está restringida al método de arranque (`App.axaml.cs`) para ensamblar el contenedor de inyección de dependencias.
+4. **Composition Root único en Bootstrap**: `Bootstrapper.Iniciar` (orquestado por `Program.EjecutarArranque`) construye el único `ServiceProvider` vía `DependencyInjectionConfigurator`. `App.axaml.cs` es solo un adaptador Avalonia: consume el puente temporal `App.Servicios` (asignado por `Program` durante el lifetime) y arma la ventana + `RootNavigator`; no construye contenedores ni siembra BD.
 
 ---
 

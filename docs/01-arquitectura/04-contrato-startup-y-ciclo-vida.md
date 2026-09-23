@@ -175,9 +175,10 @@ Program.Main(string[] args)
   `BootstrapResult` representa el resultado del proceso de bootstrap y mantiene la propiedad de los recursos adquiridos durante dicho proceso que deban sobrevivir hasta la siguiente etapa del ciclo de vida.
 - **Propiedad y Disposición Determinista**:
   - `BootstrapResult` implementa `IDisposable`.
-  - El ámbito principal (`Program.Main`) es el **único poseedor** de la instancia de `BootstrapResult`.
-  - Debe gestionarse mediante un bloque de posesión explícito (`using`).
-  - `BootstrapResult` será responsable de liberar los recursos que posea, respetando un orden de disposición inverso al de adquisición cuando exista dependencia entre ellos.
+  - El ámbito principal (`Program.EjecutarArranque`) es el **único poseedor** de la instancia de `BootstrapResult` (el `finally` hace `App.RestablecerServicios` → `bootstrap?.Dispose()`).
+  - Debe gestionarse mediante un bloque de posesión explícito (`using`) cuando se use fuera de `Program` (tests).
+  - `BootstrapResult` libera en orden determinista: contenedor de servicios → logger → configuration.
+  - `RootNavigator` **no** es dueño de `BootstrapResult` (solo de `LoginScope`/`SessionScope`).
   - La estructura interna concreta de `BootstrapResult` no se define en Fase 0; crecerá ordenadamente conforme las fases posteriores añadan capacidades.
 - **Contrato de Código de Salida**:
   - `0`: Ejecución completada satisfactoriamente.
@@ -222,8 +223,8 @@ Para preservar Clean Architecture y evitar dependencias circulares:
    - **Acceso Técnico ≠ Autoridad de Dominio**: El hecho de que el proceso de arranque tenga acceso técnico a la persistencia no le concede autoridad funcional sobre los datos pertenecientes a otros bounded contexts o Policy Hubs. El arranque técnico tiene estrictamente prohibido inicializar o alterar políticas de negocio.
 
 ### 6.2 Regla Arquitectónica Anti-Service-Locator
-> **Restricción Arquitectónica**:
-> Las dependencias de presentación deberán ser explícitas y proporcionadas por la composición de la aplicación, evitando la resolución imperativa mediante Service Locator (como consultas globales a `App.Servicios`). La implementación concreta de esta regla corresponde a las fases posteriores (Fase 4 y Fase 8).
+> **Restricción Arquitectónica** (implementada y verificada en F8):
+> Las dependencias de presentación son explícitas y proporcionadas por la composición de la aplicación (ctor DI + `IViewModelFactory` del scope activo). Queda prohibida la resolución imperativa mediante Service Locator (consultas globales a `App.Servicios` en ViewModels/Shell). `App.Servicios` permanece solo como puente temporal nullable asignado por `Program.EjecutarArranque` durante el lifetime de escritorio y limpiado en `finally`. La fitness function T-ARCH-1/T-ARCH-3/T-ARCH-4 (`FitnessFunctionsFase8Tests`) falla el build si la regla se degrada. El allowlist de `IServiceProvider` es: `DependencyInjectionConfigurator`, `Bootstrapper`, `BootstrapResult`, `ScopeViewModelFactory`/`IViewModelFactory`, `RootNavigator`, `App`, `Program`.
 
 ---
 

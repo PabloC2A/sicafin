@@ -99,8 +99,8 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase, IBusyState
     }
 
     public AhorroFichaViewModel() : this(
-        App.Servicios != null ? App.Servicios.GetService<IMediator>()! : null!,
-        App.Servicios != null ? App.Servicios.GetService<SesionActual>()! : null!) { }
+        null!,
+        null!) { }
 
     public void SetNavigationStore(NavigationStore navigationStore)
     {

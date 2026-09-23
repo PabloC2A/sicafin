@@ -89,7 +89,7 @@ public sealed partial class HomeViewModel : ViewModelBase, IBusyState
     }
 
     public HomeViewModel() : this(
-        App.Servicios != null ? App.Servicios.GetService<IMediator>()! : null!) { }
+        null!) { }
 
     public void SetNavigationStore(NavigationStore navigationStore)
     {

@@ -73,8 +73,9 @@ Interfaz gráfica de usuario multiplataforma construida para ejecutarse en termi
 - **Avalonia UI 12**: Sistema moderno de ventanas multiplataforma con FluentAvalonia y tipografía Inter.
 - **Compiled Bindings**: Activado obligatoriamente (`x:DataType="vm:MiViewModel"`) para comprobación estricta de tipos XAML en compilación.
 - **CommunityToolkit.Mvvm**: Propiedades observables (`[ObservableProperty]`) y comandos (`[RelayCommand]`).
-- **Composition Root**: El archivo `App.axaml.cs` es el único punto donde se ensamblan las dependencias hacia `Infrastructure` al iniciar el proceso.
-- **Regla Estricta**: Cero lógica de negocio ni acceso a bases de datos en code-behind (`.axaml.cs`).
+- **Composition Root**: El único ensamblaje del contenedor vive en `Bootstrapper` → `DependencyInjectionConfigurator` (llamado por `Program.EjecutarArranque`). `App.axaml.cs` es un adaptador Avalonia sin segundo `ServiceCollection`: consume `App.Servicios` (puente temporal del lifetime) y arma ventana + `RootNavigator`.
+- **Navegación de sesión**: `RootNavigator` es dueño de `LoginScope` y `SessionScope` (`IServiceScope`); `NavigationStore` y `MainShellViewModel` son Scoped; los VMs de pantalla son Transient resueltos vía `IViewModelFactory` del scope activo.
+- **Regla Estricta**: Cero lógica de negocio ni acceso a bases de datos en code-behind (`.axaml.cs`). Cero Service Locator en ViewModels/Shell (fitness T-ARCH-1/T-ARCH-3).
 
 ---
 

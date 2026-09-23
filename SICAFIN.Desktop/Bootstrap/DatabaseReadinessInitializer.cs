@@ -5,7 +5,9 @@ using System.Globalization;
 using System.Linq;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using SICAFIN.Infrastructure;
 using SICAFIN.Infrastructure.Persistence;
+// InicializadorBaseDatos vive en SICAFIN.Infrastructure (mismo using de arriba).
 
 namespace SICAFIN.Desktop.Bootstrap;
 
@@ -27,7 +29,21 @@ internal sealed partial class DatabaseReadinessInitializer
         var connection = OpenConnection();
         ConfigureConnection(connection);
         Migrate();
+        AsegurarSemillasOperativas();
         VerifyReadiness();
+    }
+
+    /// <summary>
+    /// PRE-F8: F6 garantiza las semillas operativas (catálogos + plan contable +
+    /// período) como precondición de negocio. F7 solo aprovisiona identidad.
+    /// Idempotente; un fallo detiene el arranque antes de DATABASE READY.
+    /// </summary>
+    private void AsegurarSemillasOperativas()
+    {
+        InicializadorBaseDatos
+            .AsegurarSemillasOperativasAsync(_db)
+            .GetAwaiter()
+            .GetResult();
     }
 
     internal DbConnection OpenConnection()

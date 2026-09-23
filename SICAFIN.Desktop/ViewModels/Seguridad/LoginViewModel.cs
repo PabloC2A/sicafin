@@ -4,7 +4,6 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Seguridad.Comandos;
 using SICAFIN.Application.Seguridad.Dtos;
 using SICAFIN.Desktop.Services;
@@ -16,6 +15,7 @@ public partial class LoginViewModel : ViewModelBase
     public event Action<SesionDto>? LoginSucceeded;
 
     private readonly ISender _sender;
+    private readonly SesionActual _sesion;
 
     [ObservableProperty]
     private string _codigoCajero = "admin";
@@ -32,9 +32,18 @@ public partial class LoginViewModel : ViewModelBase
     [ObservableProperty]
     private bool _isPasswordVisible;
 
-    public LoginViewModel(ISender sender) => _sender = sender;
+    // Diseño Avalonia (previewer): sin contenedor. Runtime usa el ctor de 2 args (DI).
+    public LoginViewModel()
+    {
+        _sender = null!;
+        _sesion = null!;
+    }
 
-    public LoginViewModel() : this(App.Servicios != null ? App.Servicios.GetRequiredService<ISender>() : null!) { }
+    public LoginViewModel(ISender sender, SesionActual sesion)
+    {
+        _sender = sender ?? throw new ArgumentNullException(nameof(sender));
+        _sesion = sesion ?? throw new ArgumentNullException(nameof(sesion));
+    }
 
     private bool _isResettingPassword;
 
@@ -85,8 +94,7 @@ public partial class LoginViewModel : ViewModelBase
                 return;
             }
 
-            var sesionActual = App.Servicios.GetService<SesionActual>();
-            sesionActual?.Iniciar(r.Valor);
+            _sesion.Iniciar(r.Valor);
 
             LoginSucceeded?.Invoke(r.Valor);
         }

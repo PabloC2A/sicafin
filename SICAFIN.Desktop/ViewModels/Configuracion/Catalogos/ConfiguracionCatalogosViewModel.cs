@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.ObjectModel;
 using System.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -66,8 +66,8 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase, IBu
     }
 
     public ConfiguracionCatalogosViewModel() : this(
-        App.Servicios?.GetService<IMediator>()!,
-        App.Servicios?.GetService<SesionActual>()!) { }
+        null!,
+        null!) { }
 
     public void SetNavigationStore(NavigationStore ns) => _navigationStore = ns;
 

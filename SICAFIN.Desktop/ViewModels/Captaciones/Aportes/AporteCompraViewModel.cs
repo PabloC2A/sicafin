@@ -75,8 +75,8 @@ public sealed partial class AporteCompraViewModel : ViewModelBase, IBusyState
     }
 
     public AporteCompraViewModel() : this(
-        App.Servicios != null ? App.Servicios.GetService<IMediator>()! : null!,
-        App.Servicios != null ? App.Servicios.GetService<SesionActual>()! : null!) { }
+        null!,
+        null!) { }
 
     public void SetNavigationStore(NavigationStore navigationStore)
     {

@@ -84,8 +84,8 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase, IBusyState
     }
 
     public AhorroAperturaViewModel() : this(
-        App.Servicios != null ? App.Servicios.GetService<IMediator>()! : null!,
-        App.Servicios != null ? App.Servicios.GetService<SesionActual>()! : null!) { }
+        null!,
+        null!) { }
 
     public void SetNavigationStore(NavigationStore navigationStore)
     {

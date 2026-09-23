@@ -56,9 +56,9 @@ public sealed partial class BalanceViewModel : ViewModelBase, IBusyState
     }
 
     public BalanceViewModel() : this(
-        App.Servicios != null ? App.Servicios.GetService<IMediator>()! : null!,
-        App.Servicios != null ? App.Servicios.GetService<SesionActual>()! : null!,
-        App.Servicios != null ? App.Servicios.GetService<IServicioReportes>()! : null!) { }
+        null!,
+        null!,
+        null!) { }
 
     public void SetNavigationStore(NavigationStore navigationStore)
     {

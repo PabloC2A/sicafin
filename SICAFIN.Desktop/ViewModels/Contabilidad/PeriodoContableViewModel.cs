@@ -59,8 +59,8 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase, IBusyState
     }
 
     public PeriodoContableViewModel() : this(
-        App.Servicios != null ? App.Servicios.GetService<IMediator>()! : null!,
-        App.Servicios != null ? App.Servicios.GetService<SesionActual>()! : null!) { }
+        null!,
+        null!) { }
 
     public void SetNavigationStore(NavigationStore navigationStore)
     {

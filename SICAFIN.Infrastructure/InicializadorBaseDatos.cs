@@ -43,9 +43,7 @@ public static class InicializadorBaseDatos
         }
 
         await SeedRoles.AsegurarAsync(context, ct);
-        await SeedCatalogos.AsegurarAsync(context, ct);
-        await SeedPlanContable.AsegurarAsync(context, ct);
-        await SeedPlanContable.AsegurarPeriodoActualAsync(context, ct);
+        await AsegurarSemillasOperativasAsync(context, ct);
 
         var admin = await context.Usuarios
             .FirstOrDefaultAsync(u => u.Codigo == CodigoAdmin, ct);
@@ -64,5 +62,21 @@ public static class InicializadorBaseDatos
                 Usuario.Crear(CodigoAdmin, "Administrador del sistema", hash, salt, rolAdmin.Id), ct);
             await context.SaveChangesAsync(ct);
         }
+    }
+
+    /// <summary>
+    /// Semillas operativas idempotentes (catálogos Nivel 0 + plan contable SEPS
+    /// + período contable actual). Usadas por F6 (precondición de negocio) y por
+    /// <see cref="InicializarAsync"/> (legacy tests / primer arranque completo).
+    /// </summary>
+    public static async Task AsegurarSemillasOperativasAsync(
+        SicafinDbContext context,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        await SeedCatalogos.AsegurarAsync(context, ct);
+        await SeedPlanContable.AsegurarAsync(context, ct);
+        await SeedPlanContable.AsegurarPeriodoActualAsync(context, ct);
     }
 }

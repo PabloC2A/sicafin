@@ -1,0 +1,68 @@
+using System;
+using System.IO;
+using System.Threading;
+using Avalonia;
+using Avalonia.Headless;
+
+namespace SICAFIN.Tests.Desktop;
+
+/// <summary>
+/// Aplicación headless neutra (NO SICAFIN.Desktop.App): evita exigir
+/// App.Servicios en el previewer/lifetime de pruebas de UI.
+/// </summary>
+public sealed class TestApp : Avalonia.Application
+{
+    public override void Initialize()
+    {
+    }
+}
+
+/// <summary>
+/// Setup único de Avalonia headless para tests de navegación (T3+).
+/// Compatible con xunit v2 (el paquete Avalonia.Headless.XUnit trae v3).
+/// </summary>
+internal static class HeadlessAvalonia
+{
+    private static readonly object Gate = new();
+    private static bool _inicializado;
+
+    public static void Setup()
+    {
+        if (Volatile.Read(ref _inicializado))
+        {
+            return;
+        }
+
+        lock (Gate)
+        {
+            if (_inicializado)
+            {
+                return;
+            }
+
+            AppBuilder.Configure<TestApp>()
+                .UseHeadless(new AvaloniaHeadlessPlatformOptions())
+                .SetupWithoutStarting();
+
+            Volatile.Write(ref _inicializado, true);
+        }
+    }
+}
+
+internal static class RepoRoot
+{
+    public static string Encontrar()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "SICAFIN.sln")))
+            {
+                return dir.FullName;
+            }
+            dir = dir.Parent;
+        }
+
+        throw new InvalidOperationException("No se encontró SICAFIN.sln desde " + AppContext.BaseDirectory);
+    }
+}

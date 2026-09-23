@@ -61,8 +61,8 @@ public sealed partial class AsientoManualViewModel : ViewModelBase, IBusyState
     }
 
     public AsientoManualViewModel() : this(
-        App.Servicios != null ? App.Servicios.GetService<IMediator>()! : null!,
-        App.Servicios != null ? App.Servicios.GetService<SesionActual>()! : null!) { }
+        null!,
+        null!) { }
 
     public void SetNavigationStore(NavigationStore navigationStore)
     {

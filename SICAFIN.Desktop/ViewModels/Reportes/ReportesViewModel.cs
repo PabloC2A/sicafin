@@ -54,8 +54,8 @@ public sealed partial class ReportesViewModel : ViewModelBase, IBusyState
     }
 
     public ReportesViewModel() : this(
-        App.Servicios != null ? App.Servicios.GetService<IMediator>()! : null!,
-        App.Servicios != null ? App.Servicios.GetService<IServicioReportes>()! : null!) { }
+        null!,
+        null!) { }
 
     public void SetNavigationStore(NavigationStore navigationStore)
     {

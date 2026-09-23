@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -44,8 +44,8 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase, IBusySt
     }
 
     public ConfiguracionCajasViewModel() : this(
-        App.Servicios?.GetService<IMediator>()!,
-        App.Servicios?.GetService<SesionActual>()!) { }
+        null!,
+        null!) { }
 
     public void SetNavigationStore(NavigationStore ns) => _navigationStore = ns;
 

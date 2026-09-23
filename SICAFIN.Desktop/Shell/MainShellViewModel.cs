@@ -1,9 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Reflection;
 using System.Threading;
-using Microsoft.Extensions.DependencyInjection;
+using SICAFIN.Desktop.Bootstrap;
 using SICAFIN.Desktop.Navigation;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Navigation.ViewModels;
@@ -18,12 +19,21 @@ using SICAFIN.Desktop.ViewModels.Personal;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Material.Icons;
+using MediatR;
 
 namespace SICAFIN.Desktop.Shell;
 
-public partial class MainShellViewModel : ViewModelBase
+/// <summary>
+/// Shell de sesión. Ctor primario de DI (sin Service Locator, sin factory):
+/// NavigationStore + IMediator + SesionActual + IViewModelFactory (scope activo).
+/// Se registra Scoped en SessionScope; RootNavigator es dueño del dispose.
+/// </summary>
+public sealed partial class MainShellViewModel : ViewModelBase, IDisposable
 {
     private readonly NavigationStore navigationStore;
+    private readonly IMediator _mediator;
+    private readonly SesionActual _sesion;
+    private readonly IViewModelFactory _viewModelFactory;
     /// <summary>
     /// Registro de rutas: cada routeKey se asocia a una fábrica de ViewModel.
     /// Agregar nuevas rutas aquí conforme se migran las pantallas.
@@ -32,23 +42,25 @@ public partial class MainShellViewModel : ViewModelBase
     private object? _parametroNavegacion;
     private readonly string _userName;
     private readonly string _userRole;
+    private bool _disposed;
 
-    public MainShellViewModel(NavigationStore navigationStore, string userName, string userRole = "Administrador")
+    public MainShellViewModel(
+        NavigationStore navigationStore,
+        IMediator mediator,
+        SesionActual sesion,
+        IViewModelFactory viewModelFactory)
     {
-        this.navigationStore = navigationStore;
-        _userName = userName;
-        _userRole = userRole;
-        SidebarViewModel = new SidebarViewModel(userName, userRole);
+        this.navigationStore = navigationStore ?? throw new ArgumentNullException(nameof(navigationStore));
+        _mediator = mediator ?? throw new ArgumentNullException(nameof(mediator));
+        _sesion = sesion ?? throw new ArgumentNullException(nameof(sesion));
+        _viewModelFactory = viewModelFactory ?? throw new ArgumentNullException(nameof(viewModelFactory));
+
+        _userName = sesion.Sesion?.Nombres ?? string.Empty;
+        _userRole = sesion.Sesion?.Rol ?? "Administrador";
+        SidebarViewModel = new SidebarViewModel(_userName, _userRole);
         SidebarViewModel.ItemSelected += OnSidebarItemSelected;
         SidebarViewModel.LogoutRequested += Logout;
-        SidebarViewModel.PropertyChanged += (_, args) =>
-        {
-            if (args.PropertyName == nameof(SidebarViewModel.IsCollapsed))
-            {
-                OnPropertyChanged(nameof(SidebarCollapsed));
-                OnPropertyChanged(nameof(SidebarChevronKind));
-            }
-        };
+        SidebarViewModel.PropertyChanged += OnSidebarPropertyChanged;
         navigationStore.NavegacionSolicitada += OnNavegacionSolicitada;
 
         ModuleName = "SICAFIN";
@@ -170,46 +182,74 @@ public partial class MainShellViewModel : ViewModelBase
 
         _ = CargarNotificacionesAsync();
 
-        this.navigationStore.PropertyChanged += (_, args) =>
+        navigationStore.PropertyChanged += OnNavigationStorePropertyChanged;
+    }
+
+    private void OnSidebarPropertyChanged(object? sender, PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName == nameof(SidebarViewModel.IsCollapsed))
         {
-            if (args.PropertyName == nameof(NavigationStore.CurrentViewModel))
-            {
-                OnPropertyChanged(nameof(CurrentViewModel));
-            }
-            else if (args.PropertyName == nameof(NavigationStore.CurrentModalViewModel))
-            {
-                OnPropertyChanged(nameof(CurrentModalViewModel));
-            }
-            else if (args.PropertyName == nameof(NavigationStore.IsModalOpen))
-            {
-                OnPropertyChanged(nameof(IsModalOpen));
-            }
-            else if (args.PropertyName == nameof(NavigationStore.IsBusy))
-            {
-                OnPropertyChanged(nameof(IsBusy));
-            }
-            else if (args.PropertyName == nameof(NavigationStore.BusyMessage))
-            {
-                OnPropertyChanged(nameof(BusyMessage));
-            }
-            else if (args.PropertyName == nameof(NavigationStore.IsNotificationOpen))
-            {
-                OnPropertyChanged(nameof(IsNotificationOpen));
-                OnPropertyChanged(nameof(IsSuccessNotification));
-            }
-            else if (args.PropertyName == nameof(NavigationStore.IsSuccessNotification))
-            {
-                OnPropertyChanged(nameof(IsSuccessNotification));
-            }
-            else if (args.PropertyName == nameof(NavigationStore.NotificationTitle))
-            {
-                OnPropertyChanged(nameof(NotificationTitle));
-            }
-            else if (args.PropertyName == nameof(NavigationStore.NotificationMessage))
-            {
-                OnPropertyChanged(nameof(NotificationMessage));
-            }
-        };
+            OnPropertyChanged(nameof(SidebarCollapsed));
+            OnPropertyChanged(nameof(SidebarChevronKind));
+        }
+    }
+
+    private void OnNavigationStorePropertyChanged(object? sender, PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName == nameof(NavigationStore.CurrentViewModel))
+        {
+            OnPropertyChanged(nameof(CurrentViewModel));
+        }
+        else if (args.PropertyName == nameof(NavigationStore.CurrentModalViewModel))
+        {
+            OnPropertyChanged(nameof(CurrentModalViewModel));
+        }
+        else if (args.PropertyName == nameof(NavigationStore.IsModalOpen))
+        {
+            OnPropertyChanged(nameof(IsModalOpen));
+        }
+        else if (args.PropertyName == nameof(NavigationStore.IsBusy))
+        {
+            OnPropertyChanged(nameof(IsBusy));
+        }
+        else if (args.PropertyName == nameof(NavigationStore.BusyMessage))
+        {
+            OnPropertyChanged(nameof(BusyMessage));
+        }
+        else if (args.PropertyName == nameof(NavigationStore.IsNotificationOpen))
+        {
+            OnPropertyChanged(nameof(IsNotificationOpen));
+            OnPropertyChanged(nameof(IsSuccessNotification));
+        }
+        else if (args.PropertyName == nameof(NavigationStore.IsSuccessNotification))
+        {
+            OnPropertyChanged(nameof(IsSuccessNotification));
+        }
+        else if (args.PropertyName == nameof(NavigationStore.NotificationTitle))
+        {
+            OnPropertyChanged(nameof(NotificationTitle));
+        }
+        else if (args.PropertyName == nameof(NavigationStore.NotificationMessage))
+        {
+            OnPropertyChanged(nameof(NotificationMessage));
+        }
+    }
+
+    /// <summary>
+    /// Desuscripción de eventos de sesión (evita fuga de handlers entre logins).
+    /// Idempotente; lo invoca RootNavigator.Dispose / Logout.
+    /// </summary>
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+
+        navigationStore.NavegacionSolicitada -= OnNavegacionSolicitada;
+        navigationStore.PropertyChanged -= OnNavigationStorePropertyChanged;
+        SidebarViewModel.ItemSelected -= OnSidebarItemSelected;
+        SidebarViewModel.LogoutRequested -= Logout;
+        SidebarViewModel.PropertyChanged -= OnSidebarPropertyChanged;
+        LogoutRequested = null;
     }
 
     public ViewModelBase? CurrentViewModel => navigationStore.CurrentViewModel;
@@ -387,28 +427,27 @@ public partial class MainShellViewModel : ViewModelBase
     [RelayCommand]
     private void AbrirBusqueda()
     {
-        var mediador = App.Servicios.GetRequiredService<MediatR.IMediator>();
-        navigationStore.ShowModal(new ViewModels.Dialogs.GlobalSearchViewModel(mediador, navigationStore));
+        navigationStore.ShowModal(new ViewModels.Dialogs.GlobalSearchViewModel(_mediator, navigationStore));
     }
 
     private ViewModelBase CrearLanding<TLanding>()
         where TLanding : ViewModels.Navigation.ModuleLandingViewModel
     {
-        var vm = App.Servicios.GetRequiredService<TLanding>();
+        var vm = _viewModelFactory.Crear<TLanding>();
         vm.SetNavigationStore(navigationStore);
         return vm;
     }
 
     private ViewModels.Reportes.ReportesViewModel CrearReportesViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<ViewModels.Reportes.ReportesViewModel>();
+        var vm = _viewModelFactory.Crear<ViewModels.Reportes.ReportesViewModel>();
         vm.SetNavigationStore(navigationStore);
         return vm;
     }
 
     private ViewModels.Home.HomeViewModel CrearHomeViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<ViewModels.Home.HomeViewModel>();
+        var vm = _viewModelFactory.Crear<ViewModels.Home.HomeViewModel>();
         vm.SetNavigationStore(navigationStore);
         vm.Inicializar(_userName, _userRole);
         return vm;
@@ -436,13 +475,12 @@ public partial class MainShellViewModel : ViewModelBase
     {
         try
         {
-            var mediador = App.Servicios.GetRequiredService<MediatR.IMediator>();
-            var sesion = App.Servicios.GetRequiredService<SesionActual>();
+            var ct = CancellationToken.None;
             foreach (var n in Notificaciones.ToList())
             {
-                await mediador.Send(
-                    new SICAFIN.Application.Notificaciones.MarcarNotificacionLeida(n.Id, sesion.UsuarioId),
-                    CancellationToken.None);
+                await _mediator.Send(
+                    new SICAFIN.Application.Notificaciones.MarcarNotificacionLeida(n.Id, _sesion.UsuarioId),
+                    ct);
             }
         }
         catch
@@ -463,9 +501,8 @@ public partial class MainShellViewModel : ViewModelBase
     {
         try
         {
-            var mediador = App.Servicios.GetRequiredService<MediatR.IMediator>();
             var ct = CancellationToken.None;
-            var sucs = await mediador.Send(new SICAFIN.Application.Clientes.Consultas.ListarSucursales(), ct);
+            var sucs = await _mediator.Send(new SICAFIN.Application.Clientes.Consultas.ListarSucursales(), ct);
             var matriz = sucs.EsExitoso
                 ? sucs.Valor.FirstOrDefault(s => s.EsMatriz)?.Id
                     ?? (sucs.Valor.Count > 0 ? sucs.Valor[0].Id : null)
@@ -473,7 +510,7 @@ public partial class MainShellViewModel : ViewModelBase
             if (matriz is null)
                 return;
 
-            var pendientes = await mediador.Send(
+            var pendientes = await _mediator.Send(
                 new SICAFIN.Application.Notificaciones.ListarPendientes(matriz.Value), ct);
             if (!pendientes.EsExitoso)
                 return;
@@ -490,42 +527,42 @@ public partial class MainShellViewModel : ViewModelBase
 
     private ViewModels.Seguridad.UsuariosViewModel CrearUsuariosViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<ViewModels.Seguridad.UsuariosViewModel>();
+        var vm = _viewModelFactory.Crear<ViewModels.Seguridad.UsuariosViewModel>();
         vm.SetNavigationStore(navigationStore);
         return vm;
     }
 
     private ViewModels.Seguridad.RolesViewModel CrearRolesViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<ViewModels.Seguridad.RolesViewModel>();
+        var vm = _viewModelFactory.Crear<ViewModels.Seguridad.RolesViewModel>();
         vm.SetNavigationStore(navigationStore);
         return vm;
     }
 
     private ViewModels.Seguridad.ClaveViewModel CrearClaveViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<ViewModels.Seguridad.ClaveViewModel>();
+        var vm = _viewModelFactory.Crear<ViewModels.Seguridad.ClaveViewModel>();
         vm.SetNavigationStore(navigationStore);
         return vm;
     }
 
     private SociosListViewModel CrearSociosListViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<SociosListViewModel>();
+        var vm = _viewModelFactory.Crear<SociosListViewModel>();
         vm.SetNavigationStore(navigationStore);
         return vm;
     }
 
     private SocioRegistroViewModel CrearSocioRegistroViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<SocioRegistroViewModel>();
+        var vm = _viewModelFactory.Crear<SocioRegistroViewModel>();
         vm.SetNavigationStore(navigationStore);
         return vm;
     }
 
     private SocioFichaViewModel CrearSocioFichaViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<SocioFichaViewModel>();
+        var vm = _viewModelFactory.Crear<SocioFichaViewModel>();
         vm.SetNavigationStore(navigationStore);
         if (_parametroNavegacion is Guid clienteId)
         {
@@ -536,7 +573,7 @@ public partial class MainShellViewModel : ViewModelBase
 
     private SocioEditarViewModel CrearSocioEditarViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<SocioEditarViewModel>();
+        var vm = _viewModelFactory.Crear<SocioEditarViewModel>();
         vm.SetNavigationStore(navigationStore);
         if (_parametroNavegacion is Guid clienteId)
         {
@@ -547,21 +584,21 @@ public partial class MainShellViewModel : ViewModelBase
 
     private PersonalViewModel CrearPersonalViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<PersonalViewModel>();
+        var vm = _viewModelFactory.Crear<PersonalViewModel>();
         vm.SetNavigationStore(navigationStore);
         return vm;
     }
 
     private ViewModels.Configuracion.Sucursales.SucursalesViewModel CrearSucursalesViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<ViewModels.Configuracion.Sucursales.SucursalesViewModel>();
+        var vm = _viewModelFactory.Crear<ViewModels.Configuracion.Sucursales.SucursalesViewModel>();
         vm.SetNavigationStore(navigationStore);
         return vm;
     }
 
     private ViewModels.Creditos.CreditoFichaViewModel CrearCreditoFichaViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<ViewModels.Creditos.CreditoFichaViewModel>();
+        var vm = _viewModelFactory.Crear<ViewModels.Creditos.CreditoFichaViewModel>();
         vm.SetNavigationStore(navigationStore);
         switch (_parametroNavegacion)
         {
@@ -578,14 +615,14 @@ public partial class MainShellViewModel : ViewModelBase
 
     private ViewModels.Creditos.CreditoSolicitudViewModel CrearCreditoSolicitudViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<ViewModels.Creditos.CreditoSolicitudViewModel>();
+        var vm = _viewModelFactory.Crear<ViewModels.Creditos.CreditoSolicitudViewModel>();
         vm.SetNavigationStore(navigationStore);
         return vm;
     }
 
     private ViewModels.Creditos.CreditoCobranzaViewModel CrearCreditoCobranzaViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<ViewModels.Creditos.CreditoCobranzaViewModel>();
+        var vm = _viewModelFactory.Crear<ViewModels.Creditos.CreditoCobranzaViewModel>();
         vm.SetNavigationStore(navigationStore);
         if (_parametroNavegacion is ViewModels.Creditos.CreditoParams p)
         {
@@ -597,7 +634,7 @@ public partial class MainShellViewModel : ViewModelBase
 
     private ViewModels.Creditos.CreditoAprobacionViewModel CrearCreditoAprobacionViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<ViewModels.Creditos.CreditoAprobacionViewModel>();
+        var vm = _viewModelFactory.Crear<ViewModels.Creditos.CreditoAprobacionViewModel>();
         vm.SetNavigationStore(navigationStore);
         vm.Inicializar(_parametroNavegacion as ViewModels.Creditos.CreditoParams);
         return vm;
@@ -605,7 +642,7 @@ public partial class MainShellViewModel : ViewModelBase
 
     private ViewModels.Creditos.CreditoCarteraViewModel CrearCreditoCarteraViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<ViewModels.Creditos.CreditoCarteraViewModel>();
+        var vm = _viewModelFactory.Crear<ViewModels.Creditos.CreditoCarteraViewModel>();
         vm.SetNavigationStore(navigationStore);
         vm.Inicializar(_parametroNavegacion as ViewModels.Creditos.CreditoParams);
         return vm;
@@ -613,7 +650,7 @@ public partial class MainShellViewModel : ViewModelBase
 
     private ViewModels.Captaciones.Aportes.AporteFichaViewModel CrearAporteFichaViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<ViewModels.Captaciones.Aportes.AporteFichaViewModel>();
+        var vm = _viewModelFactory.Crear<ViewModels.Captaciones.Aportes.AporteFichaViewModel>();
         vm.SetNavigationStore(navigationStore);
         switch (_parametroNavegacion)
         {
@@ -630,14 +667,14 @@ public partial class MainShellViewModel : ViewModelBase
 
     private ViewModels.Captaciones.Aportes.AporteAperturaViewModel CrearAporteAperturaViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<ViewModels.Captaciones.Aportes.AporteAperturaViewModel>();
+        var vm = _viewModelFactory.Crear<ViewModels.Captaciones.Aportes.AporteAperturaViewModel>();
         vm.SetNavigationStore(navigationStore);
         return vm;
     }
 
     private ViewModels.Captaciones.Aportes.AporteCompraViewModel CrearAporteCompraViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<ViewModels.Captaciones.Aportes.AporteCompraViewModel>();
+        var vm = _viewModelFactory.Crear<ViewModels.Captaciones.Aportes.AporteCompraViewModel>();
         vm.SetNavigationStore(navigationStore);
         if (_parametroNavegacion is ViewModels.Captaciones.Aportes.AporteCuentaParams p)
         {
@@ -649,7 +686,7 @@ public partial class MainShellViewModel : ViewModelBase
 
     private ViewModels.Captaciones.Aportes.AporteMantenimientoViewModel CrearAporteMantenimientoViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<ViewModels.Captaciones.Aportes.AporteMantenimientoViewModel>();
+        var vm = _viewModelFactory.Crear<ViewModels.Captaciones.Aportes.AporteMantenimientoViewModel>();
         vm.SetNavigationStore(navigationStore);
         vm.Inicializar(_parametroNavegacion as ViewModels.Captaciones.Aportes.AporteCuentaParams);
         return vm;
@@ -657,7 +694,7 @@ public partial class MainShellViewModel : ViewModelBase
 
     private ViewModels.Captaciones.Ahorros.AhorroFichaViewModel CrearAhorroFichaViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<ViewModels.Captaciones.Ahorros.AhorroFichaViewModel>();
+        var vm = _viewModelFactory.Crear<ViewModels.Captaciones.Ahorros.AhorroFichaViewModel>();
         vm.SetNavigationStore(navigationStore);
         if (_parametroNavegacion is string numero)
         {
@@ -669,14 +706,14 @@ public partial class MainShellViewModel : ViewModelBase
 
     private ViewModels.Captaciones.Ahorros.AhorroAperturaViewModel CrearAhorroAperturaViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<ViewModels.Captaciones.Ahorros.AhorroAperturaViewModel>();
+        var vm = _viewModelFactory.Crear<ViewModels.Captaciones.Ahorros.AhorroAperturaViewModel>();
         vm.SetNavigationStore(navigationStore);
         return vm;
     }
 
     private ViewModels.Captaciones.Ahorros.AhorroOperacionViewModel CrearAhorroOperacionViewModel(bool esDeposito)
     {
-        var vm = App.Servicios.GetRequiredService<ViewModels.Captaciones.Ahorros.AhorroOperacionViewModel>();
+        var vm = _viewModelFactory.Crear<ViewModels.Captaciones.Ahorros.AhorroOperacionViewModel>();
         vm.SetNavigationStore(navigationStore);
         var parametros = _parametroNavegacion switch
         {
@@ -694,7 +731,7 @@ public partial class MainShellViewModel : ViewModelBase
 
     private ViewModels.Captaciones.Ahorros.AhorroMantenimientoViewModel CrearAhorroMantenimientoViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<ViewModels.Captaciones.Ahorros.AhorroMantenimientoViewModel>();
+        var vm = _viewModelFactory.Crear<ViewModels.Captaciones.Ahorros.AhorroMantenimientoViewModel>();
         vm.SetNavigationStore(navigationStore);
         if (_parametroNavegacion is string numero)
         {
@@ -706,7 +743,7 @@ public partial class MainShellViewModel : ViewModelBase
 
     private ProductosViewModel ObtenerProductosViewModel(int tabIndex)
     {
-        var vm = App.Servicios.GetRequiredService<ProductosViewModel>();
+        var vm = _viewModelFactory.Crear<ProductosViewModel>();
         vm.SetNavigationStore(navigationStore);
         vm.ActivarTab(tabIndex);
         return vm;
@@ -714,77 +751,77 @@ public partial class MainShellViewModel : ViewModelBase
 
     private ViewModels.Ventanilla.VentanillaViewModel CrearVentanillaViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<ViewModels.Ventanilla.VentanillaViewModel>();
+        var vm = _viewModelFactory.Crear<ViewModels.Ventanilla.VentanillaViewModel>();
         vm.SetNavigationStore(navigationStore);
         return vm;
     }
 
     private ViewModels.Ventanilla.CajaAperturaViewModel CrearCajaAperturaViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<ViewModels.Ventanilla.CajaAperturaViewModel>();
+        var vm = _viewModelFactory.Crear<ViewModels.Ventanilla.CajaAperturaViewModel>();
         vm.SetNavigationStore(navigationStore);
         return vm;
     }
 
     private ViewModels.Ventanilla.CajaArqueoViewModel CrearCajaArqueoViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<ViewModels.Ventanilla.CajaArqueoViewModel>();
+        var vm = _viewModelFactory.Crear<ViewModels.Ventanilla.CajaArqueoViewModel>();
         vm.SetNavigationStore(navigationStore);
         return vm;
     }
 
     private ViewModels.Ventanilla.CajaHistorialViewModel CrearCajaHistorialViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<ViewModels.Ventanilla.CajaHistorialViewModel>();
+        var vm = _viewModelFactory.Crear<ViewModels.Ventanilla.CajaHistorialViewModel>();
         vm.SetNavigationStore(navigationStore);
         return vm;
     }
 
     private ViewModels.Contabilidad.LibroDiarioViewModel CrearLibroDiarioViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<ViewModels.Contabilidad.LibroDiarioViewModel>();
+        var vm = _viewModelFactory.Crear<ViewModels.Contabilidad.LibroDiarioViewModel>();
         vm.SetNavigationStore(navigationStore);
         return vm;
     }
 
     private ViewModels.Contabilidad.BalanceViewModel CrearBalanceViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<ViewModels.Contabilidad.BalanceViewModel>();
+        var vm = _viewModelFactory.Crear<ViewModels.Contabilidad.BalanceViewModel>();
         vm.SetNavigationStore(navigationStore);
         return vm;
     }
 
     private ViewModels.Contabilidad.AsientoManualViewModel CrearAsientoManualViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<ViewModels.Contabilidad.AsientoManualViewModel>();
+        var vm = _viewModelFactory.Crear<ViewModels.Contabilidad.AsientoManualViewModel>();
         vm.SetNavigationStore(navigationStore);
         return vm;
     }
 
     private ViewModels.Contabilidad.PeriodoContableViewModel CrearPeriodoContableViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<ViewModels.Contabilidad.PeriodoContableViewModel>();
+        var vm = _viewModelFactory.Crear<ViewModels.Contabilidad.PeriodoContableViewModel>();
         vm.SetNavigationStore(navigationStore);
         return vm;
     }
 
     private ViewModels.Contabilidad.PlanCuentasViewModel CrearPlanCuentasViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<ViewModels.Contabilidad.PlanCuentasViewModel>();
+        var vm = _viewModelFactory.Crear<ViewModels.Contabilidad.PlanCuentasViewModel>();
         vm.SetNavigationStore(navigationStore);
         return vm;
     }
 
     private ConfiguracionCajasViewModel ObtenerConfigCajasViewModel()
     {
-        var vm = App.Servicios.GetRequiredService<ConfiguracionCajasViewModel>();
+        var vm = _viewModelFactory.Crear<ConfiguracionCajasViewModel>();
         vm.SetNavigationStore(navigationStore);
         return vm;
     }
 
     private ConfiguracionCatalogosViewModel ObtenerConfigCatalogosViewModel(int tabIndex)
     {
-        var vm = App.Servicios.GetRequiredService<ConfiguracionCatalogosViewModel>();
+        var vm = _viewModelFactory.Crear<ConfiguracionCatalogosViewModel>();
         vm.SetNavigationStore(navigationStore);
         vm.ActivarTab(tabIndex);
         return vm;

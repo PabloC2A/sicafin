@@ -38,7 +38,8 @@ Este documento establece la lista oficial de paquetes NuGet, versiones fijadas y
 | **`SICAFIN.Tests`** | `xUnit` | `2.9.3` | Framework de ejecución de pruebas automáticas. |
 | | `FluentAssertions` | `8.x` | Aserciones expresivas y legibles para pruebas de negocio. |
 | | `NSubstitute` | `5.x` | Mocks y dobles de prueba tipados para interfaces. |
-| | `NetArchTest.Rules` | `1.3.2` | Pruebas automáticas de arquitectura (*Fitness Functions*). |
+| | `NetArchTest.Rules` | `1.3.2` | Pruebas automáticas de arquitectura (*Fitness Functions* F8: T-ARCH-1..4, fronteras de capas). |
+| | `Avalonia.Headless` | `12.0.4` | Setup headless de Avalonia para tests de navegación/ventana (T3 RootNavigator). *No* usar `Avalonia.Headless.XUnit` (trae xUnit v3 e incompatibilidad con v2.9.3). |
 
 ---
 

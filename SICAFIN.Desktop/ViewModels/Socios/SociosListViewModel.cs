@@ -83,8 +83,8 @@ public sealed partial class SociosListViewModel : ViewModelBase, IBusyState
     }
 
     public SociosListViewModel() : this(
-        App.Servicios != null ? App.Servicios.GetService<IMediator>()! : null!,
-        App.Servicios != null ? App.Servicios.GetService<SesionActual>()! : null!) { }
+        null!,
+        null!) { }
 
     public void SetNavigationStore(NavigationStore navigationStore)
     {

@@ -56,7 +56,14 @@ internal static class DependencyInjectionConfigurator
         // 5. Servicios Productivos de Presentación/Sesión Permitidos en F4
         services.AddSingleton<SesionActual>();
 
-        // 6. Seam de pruebas: después de registrar dependencias base y antes de BuildServiceProvider
+        // 6. Presentación (P3): único Composition Root de ViewModels + Shell.
+        //    NavigationStore es scoped: una instancia por SessionScope.
+        services.AddScoped<Navigation.Services.NavigationStore>();
+        services.AddScoped<IViewModelFactory, ScopeViewModelFactory>();
+        services.AddScoped<Shell.MainShellViewModel>();
+        RegistrarPresentacion(services);
+
+        // 7. Seam de pruebas: después de registrar dependencias base y antes de BuildServiceProvider
         configureServicesOverride?.Invoke(services);
 
         var options = new ServiceProviderOptions
@@ -67,5 +74,58 @@ internal static class DependencyInjectionConfigurator
 
         // Compilación con validación temprana del grafo registrable y detección de captive dependencies
         return services.BuildServiceProvider(options);
+    }
+
+    /// <summary>
+    /// Registra todos los ViewModels de pantallas y diálogos (migrado desde
+    /// App.axaml.cs en F8 para eliminar el segundo root).
+    /// </summary>
+    private static void RegistrarPresentacion(IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.AddTransient<ViewModels.Seguridad.LoginViewModel>();
+        services.AddTransient<ViewModels.Home.HomeViewModel>();
+        services.AddTransient<ViewModels.Reportes.ReportesViewModel>();
+        services.AddTransient<ViewModels.Navigation.SociosLandingViewModel>();
+        services.AddTransient<ViewModels.Navigation.CreditosLandingViewModel>();
+        services.AddTransient<ViewModels.Navigation.CaptacionesLandingViewModel>();
+        services.AddTransient<ViewModels.Navigation.CajaLandingViewModel>();
+        services.AddTransient<ViewModels.Navigation.ContabilidadLandingViewModel>();
+        services.AddTransient<ViewModels.Navigation.AdminLandingViewModel>();
+        services.AddTransient<ViewModels.Socios.SociosListViewModel>();
+        services.AddTransient<ViewModels.Socios.SocioFichaViewModel>();
+        services.AddTransient<ViewModels.Socios.SocioRegistroViewModel>();
+        services.AddTransient<ViewModels.Socios.SocioEditarViewModel>();
+        services.AddTransient<ViewModels.Personal.PersonalViewModel>();
+        services.AddTransient<ViewModels.Creditos.CreditoFichaViewModel>();
+        services.AddTransient<ViewModels.Creditos.CreditoSolicitudViewModel>();
+        services.AddTransient<ViewModels.Creditos.CreditoCobranzaViewModel>();
+        services.AddTransient<ViewModels.Creditos.CreditoAprobacionViewModel>();
+        services.AddTransient<ViewModels.Creditos.CreditoCarteraViewModel>();
+        services.AddTransient<ViewModels.Captaciones.Ahorros.AhorroFichaViewModel>();
+        services.AddTransient<ViewModels.Captaciones.Ahorros.AhorroAperturaViewModel>();
+        services.AddTransient<ViewModels.Captaciones.Ahorros.AhorroOperacionViewModel>();
+        services.AddTransient<ViewModels.Captaciones.Ahorros.AhorroMantenimientoViewModel>();
+        services.AddTransient<ViewModels.Captaciones.Aportes.AporteFichaViewModel>();
+        services.AddTransient<ViewModels.Captaciones.Aportes.AporteAperturaViewModel>();
+        services.AddTransient<ViewModels.Captaciones.Aportes.AporteCompraViewModel>();
+        services.AddTransient<ViewModels.Captaciones.Aportes.AporteMantenimientoViewModel>();
+        services.AddTransient<ViewModels.Configuracion.Productos.ProductosViewModel>();
+        services.AddTransient<ViewModels.Configuracion.Sucursales.SucursalesViewModel>();
+        services.AddTransient<ViewModels.Contabilidad.LibroDiarioViewModel>();
+        services.AddTransient<ViewModels.Contabilidad.BalanceViewModel>();
+        services.AddTransient<ViewModels.Contabilidad.AsientoManualViewModel>();
+        services.AddTransient<ViewModels.Contabilidad.PeriodoContableViewModel>();
+        services.AddTransient<ViewModels.Contabilidad.PlanCuentasViewModel>();
+        services.AddTransient<ViewModels.Seguridad.UsuariosViewModel>();
+        services.AddTransient<ViewModels.Seguridad.RolesViewModel>();
+        services.AddTransient<ViewModels.Seguridad.ClaveViewModel>();
+        services.AddTransient<ViewModels.Ventanilla.VentanillaViewModel>();
+        services.AddTransient<ViewModels.Ventanilla.CajaAperturaViewModel>();
+        services.AddTransient<ViewModels.Ventanilla.CajaArqueoViewModel>();
+        services.AddTransient<ViewModels.Ventanilla.CajaHistorialViewModel>();
+        services.AddTransient<ViewModels.Configuracion.Cajas.ConfiguracionCajasViewModel>();
+        services.AddTransient<ViewModels.Configuracion.Catalogos.ConfiguracionCatalogosViewModel>();
     }
 }

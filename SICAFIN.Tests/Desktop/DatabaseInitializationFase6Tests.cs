@@ -341,14 +341,18 @@ public sealed class DatabaseInitializationFase6Tests
             using var scope = bootstrap.Services.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<SicafinDbContext>();
 
-            // Verifica que F7 aprovisionó exclusivamente la identidad base inicial
+            // Verifica identidad base (F7) + semillas operativas (F6, PRE-F8)
             Assert.Equal(1, context.Usuarios.Count());
             Assert.Equal(4, context.Roles.Count());
             Assert.Equal(1, context.Sucursales.Count());
 
-            // Verifica la frontera estricta: F6+F7 no sembraron políticas de contabilidad ni datos operativos de negocio
+            // F6 siembra catálogos + plan contable + período; frontera de negocio intacta
+            Assert.Equal(4, context.Configuraciones.Count());
+            Assert.Equal(1, context.Monedas.Count());
+            Assert.Equal(63, context.CuentasContables.Count());
+            Assert.Equal(22, context.MapeosContables.Count());
+            Assert.True(context.PeriodosContables.Any());
             Assert.Equal(0, context.Clientes.Count());
-            Assert.Equal(0, context.CuentasContables.Count());
             Assert.Equal(0, context.AsientosContables.Count());
         }
         finally

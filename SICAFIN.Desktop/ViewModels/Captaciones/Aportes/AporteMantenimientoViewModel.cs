@@ -78,8 +78,8 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase, IBusyS
     }
 
     public AporteMantenimientoViewModel() : this(
-        App.Servicios != null ? App.Servicios.GetService<IMediator>()! : null!,
-        App.Servicios != null ? App.Servicios.GetService<SesionActual>()! : null!) { }
+        null!,
+        null!) { }
 
     public void SetNavigationStore(NavigationStore navigationStore)
     {

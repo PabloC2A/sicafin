@@ -113,9 +113,9 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase, IBusyState
     }
 
     public CreditoFichaViewModel() : this(
-        App.Servicios != null ? App.Servicios.GetService<IMediator>()! : null!,
-        App.Servicios != null ? App.Servicios.GetService<SesionActual>()! : null!,
-        App.Servicios != null ? App.Servicios.GetService<IServicioReportes>()! : null!) { }
+        null!,
+        null!,
+        null!) { }
 
     public void SetNavigationStore(NavigationStore navigationStore)
     {

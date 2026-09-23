@@ -94,12 +94,13 @@ $env:SICAFIN_ENVIRONMENT = "QA"
 $env:SICAFIN_DB_KEY = "una-clave-de-al-menos-8-caracteres"
 ```
 
-**Nota de arquitectura:** existe un composition root separado y más estricto
-(`Bootstrapper.Iniciar` + `EnvironmentDetector` + `DatabaseSecretResolver` +
-`ConfigurationLoader`, con soporte de `appsettings.QA.json`), pero hoy **solo lo
-usan los tests** — `App.axaml.cs` (la app real) no pasa por ahí, arranca su propio
-`ServiceCollection` a mano y solo usa `RutaBaseDatos` para la conexión a datos.
-Ambos caminos ya reconocen `QA` como entorno válido, pero la app real solo
-respeta hoy la separación de base de datos, no el resto de la configuración por
-entorno (`appsettings.QA.json` la consume `Bootstrapper`, no `App.axaml.cs`).
-Unificarlos es un refactor aparte, más grande, pendiente de decidir.
+**Nota de arquitectura (F8, unificado):** el Composition Root es único:
+`Program.EjecutarArranque` → `Bootstrapper.Iniciar` (`EnvironmentDetector` +
+`ConfigurationLoader` + `DatabaseSecretResolver` + `DependencyInjectionConfigurator`).
+La app real (`App.axaml.cs`) **no** construye un `ServiceCollection` propio: es un
+adaptador Avalonia que consume el puente temporal `App.Servicios` (asignado por
+`Program` durante el lifetime y limpiado en `finally`) y arma la ventana +
+`RootNavigator`. Ambos caminos reconocen `QA` como entorno válido y consumen
+`appsettings.QA.json` a través de `Bootstrapper`. Las fitness functions
+(`FitnessFunctionsFase8Tests`) validan continuousamente que no reaparezca un
+segundo root ni Service Locator en ViewModels/Shell.

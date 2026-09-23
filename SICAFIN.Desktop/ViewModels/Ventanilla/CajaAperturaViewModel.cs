@@ -56,8 +56,8 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase, IBusyState
     }
 
     public CajaAperturaViewModel() : this(
-        App.Servicios != null ? App.Servicios.GetService<IMediator>()! : null!,
-        App.Servicios != null ? App.Servicios.GetService<SesionActual>()! : null!) { }
+        null!,
+        null!) { }
 
     public void SetNavigationStore(NavigationStore navigationStore)
     {

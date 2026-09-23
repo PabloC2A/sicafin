@@ -51,8 +51,8 @@ public sealed partial class CajaHistorialViewModel : ViewModelBase, IBusyState
     }
 
     public CajaHistorialViewModel() : this(
-        App.Servicios != null ? App.Servicios.GetService<IMediator>()! : null!,
-        App.Servicios != null ? App.Servicios.GetService<SesionActual>()! : null!) { }
+        null!,
+        null!) { }
 
     public void SetNavigationStore(NavigationStore navigationStore)
     {

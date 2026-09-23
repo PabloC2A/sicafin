@@ -79,6 +79,8 @@ public void ComandosYConsultas_DebenSer_SealedRecords()
         .ImplementInterface(typeof(IComando<>))
         .Or()
         .ImplementInterface(typeof(IConsulta<>))
+        .And()
+        .AreClasses() // excluye las interfaces IComando/IConsulta mismas
         .Should()
         .BeSealed()
         .GetResult();
@@ -86,6 +88,19 @@ public void ComandosYConsultas_DebenSer_SealedRecords()
     resultado.IsSuccessful.Should().BeTrue();
 }
 ```
+
+### 4.1 Fitness Functions de Fase 8 (Application Lifecycle)
+
+`FitnessFunctionsFase8Tests` y `ApplicationLifecycleFase8Tests` (colección
+`BootstrapLifecycle`) validan de forma continua el refactor F8:
+
+| ID | Regla |
+| :--- | :--- |
+| **T-ARCH-1** | Ningún ViewModel ni Shell referencia `App.Servicios`. |
+| **T-ARCH-2** | Un único `BuildServiceProvider`/`new ServiceCollection` en `DependencyInjectionConfigurator.cs`. |
+| **T-ARCH-3** | Ningún ViewModel usa `GetRequiredService`/`GetService`. |
+| **T-ARCH-4** | `IServiceProvider`/`GetRequiredService` solo en el allowlist: `DependencyInjectionConfigurator`, `Bootstrapper`, `BootstrapResult`, `IViewModelFactory`, `RootNavigator`, `App`, `Program`. |
+| **T1–T9** | Composition Root único, lifetime seam, scopes, `NavigationStore.Clear`, `MainShell.Dispose`, `IViewModelFactory`, `BootstrapResult` ownership. |
 
 ---
 

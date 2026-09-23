@@ -1,17 +1,17 @@
 using System;
+using System.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using SICAFIN.Desktop.Navigation;
-using CommunityToolkit.Mvvm.ComponentModel;
-using System.ComponentModel;
 using System.Windows.Input;
 using SICAFIN.Desktop.ViewModels.Dialogs;
 
 namespace SICAFIN.Desktop.Navigation.Services;
 
-public sealed partial class NavigationStore : ObservableObject
+public sealed partial class NavigationStore : ObservableObject, IDisposable
 {
     public const string UnexpectedErrorMessage =
         "No se pudo completar la operación. Verifique los datos e intente nuevamente.";
@@ -22,6 +22,9 @@ public sealed partial class NavigationStore : ObservableObject
     private string notificationTitle = string.Empty;
     private string notificationMessage = string.Empty;
     private CancellationTokenSource? notificationAutoCloseCts;
+    private ViewModelBase? currentModalViewModel;
+    private bool isSuccessNotification;
+    private bool disposed;
 
     public ViewModelBase? CurrentViewModel
     {
@@ -59,8 +62,6 @@ public sealed partial class NavigationStore : ObservableObject
         NavegacionSolicitada?.Invoke(routeKey, parametro);
     }
 
-    private ViewModelBase? currentModalViewModel;
-
     public ViewModelBase? CurrentModalViewModel
     {
         get => currentModalViewModel;
@@ -81,6 +82,8 @@ public sealed partial class NavigationStore : ObservableObject
     public string BusyMessage => CurrentViewModel is IBusyState state
         ? state.BusyMessage
         : "Procesando...";
+
+    public bool IsSuccessNotification => isSuccessNotification;
 
     public void ShowModal(ViewModelBase modalViewModel)
     {
@@ -110,11 +113,9 @@ public sealed partial class NavigationStore : ObservableObject
         CurrentModalViewModel = null;
     }
 
-    private bool isSuccessNotification;
-    public bool IsSuccessNotification => isSuccessNotification;
-
     public void ShowSuccess(string message, string title = "Operación exitosa")
     {
+        ThrowIfDisposed();
         notificationAutoCloseCts?.Cancel();
         SetProperty(ref isSuccessNotification, true, nameof(IsSuccessNotification));
 
@@ -133,6 +134,7 @@ public sealed partial class NavigationStore : ObservableObject
 
     public void ShowError(string message = UnexpectedErrorMessage, string title = "No se pudo completar")
     {
+        ThrowIfDisposed();
         notificationAutoCloseCts?.Cancel();
         SetProperty(ref isSuccessNotification, false, nameof(IsSuccessNotification));
 
@@ -164,6 +166,16 @@ public sealed partial class NavigationStore : ObservableObject
         {
             OnPropertyChanged(nameof(IsNotificationOpen));
         }
+    }
+
+    /// <summary>
+    /// Limpieza de sesión: VM actual, modal y notificación (logout / cierre de ventana).
+    /// </summary>
+    public void Clear()
+    {
+        SetCurrentViewModel(null);
+        CloseModal();
+        ClearNotification();
     }
 
     private void OnCurrentViewModelPropertyChanged(object? sender, PropertyChangedEventArgs args)
@@ -206,11 +218,36 @@ public sealed partial class NavigationStore : ObservableObject
             await Task.Delay(NotificationAutoCloseDelay, cancellationToken);
             if (!cancellationToken.IsCancellationRequested)
             {
-                Dispatcher.UIThread.Post(ClearNotification);
+                await Dispatcher.UIThread.InvokeAsync(ClearNotification);
             }
         }
         catch (TaskCanceledException)
         {
         }
+        catch (ObjectDisposedException)
+        {
+        }
+    }
+
+    /// <summary>
+    /// Dueño del ciclo de vida del store (scoped por sesión).
+    /// Cancela el CTS de auto-close y limpia VM/modal/notificación.
+    /// </summary>
+    public void Dispose()
+    {
+        if (disposed) return;
+        disposed = true;
+
+        notificationAutoCloseCts?.Cancel();
+        notificationAutoCloseCts?.Dispose();
+        notificationAutoCloseCts = null;
+
+        Clear();
+        NavegacionSolicitada = null;
+    }
+
+    private void ThrowIfDisposed()
+    {
+        ObjectDisposedException.ThrowIf(disposed, this);
     }
 }

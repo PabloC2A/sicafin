@@ -8,25 +8,35 @@ internal sealed class Program
 {
     [STAThread]
     public static int Main(string[] args)
-    {
-        // Prohibido pasar hook aquí: hookContinuacionTest es exclusivo de pruebas.
-        // El lifetime de Avalonia lo integra Fase 8; Main nunca lo inicia.
-        return EjecutarArranque(args);
-    }
+        => EjecutarArranque(args, iniciarAvaliaLifetime: static (services, a) =>
+        {
+            App.AsignarServicios(services);
+            return BuildAvaloniaApp().StartWithClassicDesktopLifetime(a);
+        });
 
     // hookContinuacionTest: seam EXCLUSIVO de pruebas automatizadas para observar
     // el BootstrapResult y verificar fail-fast. Nunca usar fuera de tests.
+    // iniciarAvaliaLifetime: seam de lifetime (P3). null en tests → return 0 sin UI.
     internal static int EjecutarArranque(
         string[] args,
         Action<BootstrapResult>? hookContinuacionTest = null,
-        string? rutaLogsOverride = null)
+        string? rutaLogsOverride = null,
+        Func<IServiceProvider, string[], int>? iniciarAvaliaLifetime = null)
     {
         BootstrapResult? bootstrap = null;
         try
         {
             bootstrap = Bootstrapper.Iniciar(args, rutaLogsOverride);
             hookContinuacionTest?.Invoke(bootstrap);
-            return 0;
+
+            if (iniciarAvaliaLifetime is null)
+            {
+                return 0;
+            }
+
+            // Puente temporal: App (adaptador Avalonia) consume el único root.
+            App.AsignarServicios(bootstrap.Services);
+            return iniciarAvaliaLifetime(bootstrap.Services, args);
         }
         catch (Exception ex)
         {
@@ -40,12 +50,13 @@ internal sealed class Program
         }
         finally
         {
-            // Un solo dueño del flush y de la disposición determinista en orden Services -> Logger -> Configuration
+            // Un solo dueño: lifetime regresó (o nunca existió) → quitar puente y
+            // liberar Services → Logger → Configuration en orden determinista.
+            App.RestablecerServicios();
             bootstrap?.Dispose();
         }
     }
 
-    // Preservado sin modificación para el futuro arranque de Avalonia; fuera del flujo de arranque técnico.
     public static AppBuilder BuildAvaloniaApp()
         => AppBuilder.Configure<App>()
             .UsePlatformDetect()

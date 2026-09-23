@@ -68,3 +68,8 @@ Este documento establece las directrices de ingeniería de software, principios 
    - Abstracción que simula una colección en memoria para la recuperación y almacenamiento de agregados completos.
 5. **Unit of Work (Unidad de Trabajo)**:
    - Garantiza que todas las modificaciones sobre múltiples agregados se confirmen en una única transacción atómica de base de datos.
+6. **Composition Root & Scope Ownership (F8)**:
+   - Un único `ServiceProvider` se construye en `DependencyInjectionConfigurator` (invocado por `Bootstrapper`/`Program`). `App.axaml.cs` no construye contenedores: consume el puente temporal `App.Servicios` solo durante el lifetime de escritorio.
+   - **Ownership de scopes**: `Program` es dueño de `BootstrapResult`; `RootNavigator` es dueño de `LoginScope` y `SessionScope` (`IDisposable` idempotente, suscrito a `Window.Closed`); `NavigationStore` es Scoped por sesión y se limpia con `Clear()` en logout.
+   - **Cadena de disposición**: en logout `Clear → SesionActual.Cerrar → SessionScope.Dispose → ShowLogin`; en shutdown `App.RestablecerServicios → BootstrapResult.Dispose` (orden determinista: contenedor → logger → configuration).
+   - **Anti-Service-Locator (§6.2 del contrato F0)**: ViewModels y Shell reciben sus dependencias por ctor DI; la resolución imperativa (`GetRequiredService`) solo está permitida en los tipos del allowlist de fitness (`DependencyInjectionConfigurator`, `Bootstrapper`, `ScopeViewModelFactory`, `RootNavigator`, `Program`, `App`).

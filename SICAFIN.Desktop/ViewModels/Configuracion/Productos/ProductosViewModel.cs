@@ -52,8 +52,8 @@ public sealed partial class ProductosViewModel : ViewModelBase, IBusyState
     }
 
     public ProductosViewModel() : this(
-        App.Servicios != null ? App.Servicios.GetService<IMediator>()! : null!,
-        App.Servicios != null ? App.Servicios.GetService<SesionActual>()! : null!) { }
+        null!,
+        null!) { }
 
     public void SetNavigationStore(NavigationStore navigationStore)
     {

@@ -86,8 +86,8 @@ public sealed partial class PersonalViewModel : ViewModelBase, IBusyState
     }
 
     public PersonalViewModel() : this(
-        App.Servicios != null ? App.Servicios.GetService<IMediator>()! : null!,
-        App.Servicios != null ? App.Servicios.GetService<SesionActual>()! : null!) { }
+        null!,
+        null!) { }
 
     public void SetNavigationStore(NavigationStore navigationStore)
     {

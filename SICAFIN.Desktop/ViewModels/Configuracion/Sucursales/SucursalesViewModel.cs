@@ -54,8 +54,8 @@ public sealed partial class SucursalesViewModel : ViewModelBase, IBusyState
     }
 
     public SucursalesViewModel() : this(
-        App.Servicios != null ? App.Servicios.GetService<IMediator>()! : null!,
-        App.Servicios != null ? App.Servicios.GetService<SesionActual>()! : null!) { }
+        null!,
+        null!) { }
 
     public void SetNavigationStore(NavigationStore navigationStore)
     {

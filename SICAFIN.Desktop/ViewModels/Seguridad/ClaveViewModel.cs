@@ -46,8 +46,8 @@ public sealed partial class ClaveViewModel : ViewModelBase, IBusyState
     }
 
     public ClaveViewModel() : this(
-        App.Servicios != null ? App.Servicios.GetService<IMediator>()! : null!,
-        App.Servicios != null ? App.Servicios.GetService<SesionActual>()! : null!) { }
+        null!,
+        null!) { }
 
     public void SetNavigationStore(NavigationStore navigationStore)
     {

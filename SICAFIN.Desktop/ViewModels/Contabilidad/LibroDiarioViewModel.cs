@@ -64,9 +64,9 @@ public sealed partial class LibroDiarioViewModel : ViewModelBase, IBusyState
     }
 
     public LibroDiarioViewModel() : this(
-        App.Servicios != null ? App.Servicios.GetService<IMediator>()! : null!,
-        App.Servicios != null ? App.Servicios.GetService<SesionActual>()! : null!,
-        App.Servicios != null ? App.Servicios.GetService<IServicioReportes>()! : null!) { }
+        null!,
+        null!,
+        null!) { }
 
     public void SetNavigationStore(NavigationStore navigationStore)
     {
