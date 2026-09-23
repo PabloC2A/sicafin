@@ -19,7 +19,7 @@ internal static class DatabaseSecretResolver
         ArgumentNullException.ThrowIfNull(environmentName);
         ArgumentNullException.ThrowIfNull(args);
 
-        string rutaDb = ResolverRutaBaseDatos(configuration, rutaDbOverride);
+        string rutaDb = ResolverRutaBaseDatos(configuration, rutaDbOverride, environmentName);
         string claveCifrado = ResolverClaveCifrado(environmentName, args, claveDbOverride);
 
         var builder = new SqliteConnectionStringBuilder
@@ -35,7 +35,8 @@ internal static class DatabaseSecretResolver
 
     internal static string ResolverRutaBaseDatos(
         IConfigurationRoot configuration,
-        string? rutaDbOverride = null)
+        string? rutaDbOverride = null,
+        string? environmentName = null)
     {
         string? ruta = string.IsNullOrWhiteSpace(rutaDbOverride) ? null : rutaDbOverride.Trim();
 
@@ -50,8 +51,13 @@ internal static class DatabaseSecretResolver
 
         if (string.IsNullOrEmpty(ruta))
         {
-            string baseDir = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-            ruta = Path.Combine(baseDir, "Sicafin", "sicafin.db");
+            // Sin override ni configuración explícita: separar por entorno igual que
+            // RutaBaseDatos, para que el arranque Bootstrapper nunca mezcle datos
+            // de QA/Staging con Development/Production.
+            string entorno = string.IsNullOrWhiteSpace(environmentName)
+                ? RutaBaseDatos.EntornoActual()
+                : environmentName.Trim();
+            ruta = RutaBaseDatos.RutaArchivoParaEntorno(entorno);
         }
 
         string? dir = Path.GetDirectoryName(ruta);

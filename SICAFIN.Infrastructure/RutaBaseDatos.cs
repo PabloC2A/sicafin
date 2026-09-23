@@ -23,11 +23,7 @@ public static class RutaBaseDatos
     public static string Predeterminada()
     {
         var entorno = EntornoActual();
-
-        var baseDir = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        var dir = Path.Combine(baseDir, "Sicafin");
-        Directory.CreateDirectory(dir);
-        var db = Path.Combine(dir, NombreArchivo(entorno));
+        var db = RutaArchivoParaEntorno(entorno);
 
         // Si existe un archivo anterior sin cifrar de desarrollo, eliminarlo para recrearlo limpio con SQLCipher
         LimpiarBaseDatosSinCifrarSiExiste(db);
@@ -72,6 +68,20 @@ public static class RutaBaseDatos
         "Staging" => "sicafin-staging.db",
         _ => "sicafin.db"
     };
+
+    /// <summary>
+    /// Ruta del archivo SQLite para un entorno dado, creando el directorio si falta.
+    /// Punto único de verdad para el nombre por entorno: la usa <see cref="Predeterminada"/>
+    /// y el arranque Bootstrapper (vía DatabaseSecretResolver) para que ambos caminos
+    /// separen la base de datos igual.
+    /// </summary>
+    public static string RutaArchivoParaEntorno(string entorno)
+    {
+        var baseDir = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        var dir = Path.Combine(baseDir, "Sicafin");
+        Directory.CreateDirectory(dir);
+        return Path.Combine(dir, NombreArchivo(entorno));
+    }
 
     private static void LimpiarBaseDatosSinCifrarSiExiste(string rutaDb)
     {
