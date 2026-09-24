@@ -13,11 +13,11 @@ using ConfiguracionCatalogosViewModel = SICAFIN.Desktop.ViewModels.Configuracion
 namespace SICAFIN.Desktop.Shell;
 
 /// <summary>
-/// Fábricas de ViewModel por pantalla, resueltas vía IViewModelFactory
-/// (scope activo) y, cuando aplica, inicializadas con el parámetro de
+/// Fábricas de ViewModel por pantalla del ShellNavigator, resueltas vía
+/// IViewModelFactory (scope activo) e inicializadas con el parámetro de
 /// navegación recibido (_parametroNavegacion).
 /// </summary>
-public sealed partial class MainShellViewModel
+public sealed partial class ShellNavigator
 {
     private ViewModelBase CrearLanding<TLanding>()
         where TLanding : ViewModels.Navigation.ModuleLandingViewModel

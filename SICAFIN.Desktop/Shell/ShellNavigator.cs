@@ -1,0 +1,78 @@
+using System;
+using System.Collections.Generic;
+using SICAFIN.Desktop.Navigation;
+using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Navigation.ViewModels;
+using SICAFIN.Desktop.Bootstrap;
+using ViewModelBase = SICAFIN.Desktop.Navigation.ViewModelBase;
+
+namespace SICAFIN.Desktop.Shell;
+
+/// <summary>
+/// Motor de ruteo del Shell: tabla de rutas, fábricas de pantalla y
+/// sincronización con el sidebar. MainShellViewModel conserva el cromo
+/// (módulo activo, notificaciones, sidebar, dispose) y delega aquí la
+/// navegación. Dividido en partials: Rutas (tabla + módulos) y
+/// Fabricas (creación de pantallas).
+/// </summary>
+public sealed partial class ShellNavigator
+{
+    private readonly NavigationStore _navigationStore;
+    private readonly SidebarViewModel _sidebar;
+    private readonly IViewModelFactory _viewModelFactory;
+    private readonly string _userName;
+    private readonly string _userRole;
+
+    /// <summary>
+    /// Registro de rutas: cada routeKey se asocia a una fábrica de ViewModel.
+    /// Poblado por RegistrarRutas() (ver ShellNavigator.Rutas.cs).
+    /// </summary>
+    private readonly Dictionary<string, Func<ViewModelBase>> _routeFactories = new(StringComparer.Ordinal);
+    private object? _parametroNavegacion;
+
+    public ShellNavigator(
+        NavigationStore navigationStore,
+        SidebarViewModel sidebar,
+        IViewModelFactory viewModelFactory,
+        string userName,
+        string userRole)
+    {
+        _navigationStore = navigationStore ?? throw new ArgumentNullException(nameof(navigationStore));
+        _sidebar = sidebar ?? throw new ArgumentNullException(nameof(sidebar));
+        _viewModelFactory = viewModelFactory ?? throw new ArgumentNullException(nameof(viewModelFactory));
+        _userName = userName;
+        _userRole = userRole;
+
+        RegistrarRutas();
+    }
+
+    /// <summary>
+    /// Navega a la ruta indicada con el parámetro dado. Devuelve true si la
+    /// ruta existe; <paramref name="modulo"/> es el módulo de topbar de la
+    /// ruta (nulo si no pertenece a ninguno o la ruta no existe).
+    /// </summary>
+    public bool NavegarA(string routeKey, object? parametro, out string? modulo)
+    {
+        _parametroNavegacion = parametro;
+        try
+        {
+            if (!_routeFactories.TryGetValue(routeKey, out var factory))
+            {
+                modulo = null;
+                _navigationStore.CurrentViewModel = new ViewModels.Navigation.SimpleModuleDashboardViewModel(
+                    routeKey,
+                    $"Sección '{routeKey}'. La pantalla se conectará con el nuevo backend en la siguiente fase de migración.");
+                return false;
+            }
+
+            _navigationStore.CurrentViewModel = factory();
+            _sidebar.SelectItem(routeKey);
+            modulo = ModulosPorRuta.TryGetValue(routeKey, out var m) ? m : null;
+            return true;
+        }
+        finally
+        {
+            _parametroNavegacion = null;
+        }
+    }
+}

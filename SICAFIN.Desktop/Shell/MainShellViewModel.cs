@@ -1,15 +1,11 @@
 using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Reflection;
-using System.Threading;
 using SICAFIN.Desktop.Bootstrap;
-using SICAFIN.Desktop.Navigation;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Navigation.ViewModels;
 using SICAFIN.Desktop.Services;
-using SICAFIN.Desktop.ViewModels.Navigation;
 using ViewModelBase = SICAFIN.Desktop.Navigation.ViewModelBase;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -22,20 +18,16 @@ namespace SICAFIN.Desktop.Shell;
 /// Shell de sesión. Ctor primario de DI (sin Service Locator, sin factory):
 /// NavigationStore + IMediator + SesionActual + IViewModelFactory (scope activo).
 /// Se registra Scoped en SessionScope; RootNavigator es dueño del dispose.
-/// Dividido en partials por responsabilidad: Rutas (tabla de navegación),
-/// Fabricas (factories de pantalla) y Notificaciones (buzón de avisos).
+/// El ruteo vive en ShellNavigator; este tipo conserva el cromo (módulo
+/// activo, notificaciones, sidebar, dispose). Ver MainShellViewModel.Rutas.cs
+/// (módulo) y MainShellViewModel.Notificaciones.cs (buzón).
 /// </summary>
 public sealed partial class MainShellViewModel : ViewModelBase, IDisposable
 {
     private readonly NavigationStore navigationStore;
     private readonly IMediator _mediator;
     private readonly SesionActual _sesion;
-    private readonly IViewModelFactory _viewModelFactory;
-    /// <summary>
-    /// Registro de rutas: cada routeKey se asocia a una fábrica de ViewModel.
-    /// Poblado por RegistrarRutas() (ver MainShellViewModel.Rutas.cs).
-    /// </summary>
-    private readonly Dictionary<string, Func<ViewModelBase>> _routeFactories;
+    private readonly ShellNavigator _navigator;
     private object? _parametroNavegacion;
     private readonly string _userName;
     private readonly string _userRole;
@@ -50,7 +42,7 @@ public sealed partial class MainShellViewModel : ViewModelBase, IDisposable
         this.navigationStore = navigationStore ?? throw new ArgumentNullException(nameof(navigationStore));
         _mediator = mediator ?? throw new ArgumentNullException(nameof(mediator));
         _sesion = sesion ?? throw new ArgumentNullException(nameof(sesion));
-        _viewModelFactory = viewModelFactory ?? throw new ArgumentNullException(nameof(viewModelFactory));
+        ArgumentNullException.ThrowIfNull(viewModelFactory);
 
         _userName = sesion.Sesion?.Nombres ?? string.Empty;
         _userRole = sesion.Sesion?.Rol ?? "Administrador";
@@ -62,10 +54,10 @@ public sealed partial class MainShellViewModel : ViewModelBase, IDisposable
 
         ModuleName = "SICAFIN";
 
-        _routeFactories = new Dictionary<string, Func<ViewModelBase>>();
-        RegistrarRutas();
+        _navigator = new ShellNavigator(
+            navigationStore, SidebarViewModel, viewModelFactory, _userName, _userRole);
 
-        navigationStore.CurrentViewModel = _routeFactories["Dashboard"]();
+        _navigator.NavegarA("Dashboard", null, out _);
 
         var culture = new System.Globalization.CultureInfo("es-ES");
         CurrentDateTimeDisplay = DateTime.Now.ToString("dd 'de' MMMM, yyyy", culture);
@@ -180,23 +172,21 @@ public sealed partial class MainShellViewModel : ViewModelBase, IDisposable
     private void OnNavegacionSolicitada(string routeKey, object? parametro)
     {
         _parametroNavegacion = parametro;
-        NavegarA(routeKey);
-        _parametroNavegacion = null;
+        try
+        {
+            NavegarA(routeKey);
+        }
+        finally
+        {
+            _parametroNavegacion = null;
+        }
     }
 
     private void NavegarA(string routeKey)
     {
-        if (_routeFactories.TryGetValue(routeKey, out var factory))
+        if (_navigator.NavegarA(routeKey, _parametroNavegacion, out string? modulo))
         {
-            navigationStore.CurrentViewModel = factory();
-            SidebarViewModel.SelectItem(routeKey);
-            ModuloActual = ModulosPorRuta.TryGetValue(routeKey, out var modulo) ? modulo : null;
-        }
-        else
-        {
-            navigationStore.CurrentViewModel = new SimpleModuleDashboardViewModel(
-                routeKey,
-                $"Sección '{routeKey}'. La pantalla se conectará con el nuevo backend en la siguiente fase de migración.");
+            ModuloActual = modulo;
         }
     }
 
