@@ -24,7 +24,7 @@ public sealed partial class SocioEditarViewModel : ViewModelBase
     private readonly NavigationStore _navigationStore = null!;
 
     [ObservableProperty]
-    private Guid? _clienteId;
+    private Guid? _socioId;
 
     [ObservableProperty]
     private string _numeroSocio = string.Empty;
@@ -91,15 +91,15 @@ public sealed partial class SocioEditarViewModel : ViewModelBase
         OnPropertyChanged(nameof(FechaNacimientoFecha));
     }
 
-    public void CargarAsync(Guid clienteId, CancellationToken ct)
+    public void CargarAsync(Guid socioId, CancellationToken ct)
     {
-        _ = CargarParaEdicionAsync(clienteId, ct);
+        _ = CargarParaEdicionAsync(socioId, ct);
     }
 
     [RelayCommand]
     private async Task GuardarAsync(CancellationToken ct)
     {
-        if (ClienteId is null || ClienteId == Guid.Empty)
+        if (SocioId is null || SocioId == Guid.Empty)
         {
             _navigationStore.ShowError("No hay socio cargado para actualizar.");
             return;
@@ -115,7 +115,7 @@ public sealed partial class SocioEditarViewModel : ViewModelBase
         {
             var usuarioId = _sesion?.UsuarioId ?? "admin";
             var r = await _mediador.Send(new ActualizarCliente(
-                ClienteId: ClienteId.Value,
+                ClienteId: SocioId.Value,
                 UsuarioId: usuarioId,
                 Nombres: Nombres.Trim(),
                 Apellidos: Apellidos.Trim(),
@@ -136,16 +136,16 @@ public sealed partial class SocioEditarViewModel : ViewModelBase
             }
 
             _navigationStore.ShowSuccess($"Socio {NumeroSocio} actualizado correctamente.");
-            _navigationStore.SolicitarNavegacion("FichaSocio", ClienteId.Value);
+            _navigationStore.SolicitarNavegacion("FichaSocio", SocioId.Value);
         }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     [RelayCommand]
     private void Cancelar()
     {
-        if (ClienteId.HasValue)
+        if (SocioId.HasValue)
         {
-            _navigationStore.SolicitarNavegacion("FichaSocio", ClienteId.Value);
+            _navigationStore.SolicitarNavegacion("FichaSocio", SocioId.Value);
         }
         else
         {
@@ -153,11 +153,11 @@ public sealed partial class SocioEditarViewModel : ViewModelBase
         }
     }
 
-    private async Task CargarParaEdicionAsync(Guid clienteId, CancellationToken ct)
+    private async Task CargarParaEdicionAsync(Guid socioId, CancellationToken ct)
     {
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ConsultarCliente(clienteId), ct);
+            var r = await _mediador.Send(new ConsultarCliente(socioId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
@@ -165,7 +165,7 @@ public sealed partial class SocioEditarViewModel : ViewModelBase
             }
 
             var c = r.Valor;
-            ClienteId = c.Id;
+            SocioId = c.Id;
             NumeroSocio = c.NumeroCliente;
             Documento = $"{c.TipoDocumento}: {c.NumeroDocumento}";
             Nombres = c.Nombres;

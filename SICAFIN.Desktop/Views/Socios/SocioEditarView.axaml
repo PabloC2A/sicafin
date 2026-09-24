@@ -17,13 +17,13 @@
                            ShowSecondaryAction="True"
                            SecondaryActionCommand="{Binding CancelarCommand}" />
 
-        <primitives:EmptyState IsVisible="{Binding ClienteId, Converter={x:Static ObjectConverters.IsNull}}"
+        <primitives:EmptyState IsVisible="{Binding SocioId, Converter={x:Static ObjectConverters.IsNull}}"
                                IconKind="AccountSearchOutline"
                                Title="Sin socio cargado"
                                Message="Abra la edición desde la ficha del socio."
                                ShowAction="False" />
 
-        <Border Classes="card" IsVisible="{Binding ClienteId, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <Border Classes="card" IsVisible="{Binding SocioId, Converter={x:Static ObjectConverters.IsNotNull}}">
             <StackPanel Spacing="14">
                 <Border Background="{DynamicResource MutedSurfaceColor}"
                         BorderBrush="{DynamicResource BorderColor}"

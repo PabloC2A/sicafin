@@ -23,7 +23,7 @@ namespace SICAFIN.Desktop.ViewModels.Captaciones.Aportes;
 /// <summary>
 /// Parámetro de navegación hacia compra/cierre con la cuenta ya identificada.
 /// </summary>
-public sealed record AporteCuentaParams(string NumeroCuenta, Guid ClienteId);
+public sealed record AporteCuentaParams(string NumeroCuenta, Guid SocioId);
 
 /// <summary>
 /// Ficha de cuenta de aportaciones: buscador, cabecera, movimientos y
@@ -42,7 +42,7 @@ public sealed partial class AporteFichaViewModel : ViewModelBase
     private CuentaAporteDto? _cuenta;
 
     [ObservableProperty]
-    private ClienteDto? _clienteTitular;
+    private ClienteDto? _socioTitular;
 
     [ObservableProperty]
     private ProductoAporteDto? _productoCuenta;
@@ -50,11 +50,11 @@ public sealed partial class AporteFichaViewModel : ViewModelBase
     [ObservableProperty]
     private int _selectedTabIndex;
 
-    public ObservableCollection<CuentaAporteDto> CuentasDelCliente { get; } = [];
+    public ObservableCollection<CuentaAporteDto> CuentasDelSocio { get; } = [];
     public ObservableCollection<MovimientoAporteDto> Movimientos { get; } = [];
     public ObservableCollection<ProductoAporteDto> ProductosAporte { get; } = [];
 
-    public string EncabezadoNombre => ClienteTitular?.NombreCompleto ?? (Cuenta is null ? string.Empty : $"Cuenta {Cuenta.NumeroCuenta}");
+    public string EncabezadoNombre => SocioTitular?.NombreCompleto ?? (Cuenta is null ? string.Empty : $"Cuenta {Cuenta.NumeroCuenta}");
     public string EncabezadoInfo => Cuenta is null
         ? string.Empty
         : $"{ProductoCuenta?.Nombre ?? "Aportaciones"} · {Cuenta.Certificados} cert. · Total $ {Cuenta.Total:N2}";
@@ -62,13 +62,13 @@ public sealed partial class AporteFichaViewModel : ViewModelBase
     {
         get
         {
-            var nombre = ClienteTitular?.Nombres;
+            var nombre = SocioTitular?.Nombres;
             if (string.IsNullOrWhiteSpace(nombre))
             {
                 return "AP";
             }
 
-            var ap = ClienteTitular?.Apellidos;
+            var ap = SocioTitular?.Apellidos;
             return nombre[..1].ToUpperInvariant() + (string.IsNullOrWhiteSpace(ap) ? string.Empty : ap[..1].ToUpperInvariant());
         }
     }
@@ -112,7 +112,7 @@ public sealed partial class AporteFichaViewModel : ViewModelBase
         OnPropertyChanged(nameof(PuedeOperar));
     }
 
-    partial void OnClienteTitularChanged(ClienteDto? value)
+    partial void OnSocioTitularChanged(ClienteDto? value)
     {
         OnPropertyChanged(nameof(EncabezadoNombre));
         OnPropertyChanged(nameof(Iniciales));
@@ -123,9 +123,9 @@ public sealed partial class AporteFichaViewModel : ViewModelBase
         OnPropertyChanged(nameof(EncabezadoInfo));
     }
 
-    public void CargarPorSocio(Guid clienteId)
+    public void CargarPorSocio(Guid socioId)
     {
-        _ = CargarCuentasDeSocioAsync(clienteId, CancellationToken.None);
+        _ = CargarCuentasDeSocioAsync(socioId, CancellationToken.None);
     }
 
     public void CargarPorNumero(string numeroCuenta)
@@ -146,7 +146,7 @@ public sealed partial class AporteFichaViewModel : ViewModelBase
         await EjecutarOperacionAsync(async () =>
         {
             var numero = BusquedaNumeroCuenta.Trim();
-            var existente = CuentasDelCliente.FirstOrDefault(c => c.NumeroCuenta.Equals(numero, StringComparison.OrdinalIgnoreCase));
+            var existente = CuentasDelSocio.FirstOrDefault(c => c.NumeroCuenta.Equals(numero, StringComparison.OrdinalIgnoreCase));
             if (existente != null)
             {
                 await CargarDatosCompletosAsync(existente, ct);
@@ -165,11 +165,11 @@ public sealed partial class AporteFichaViewModel : ViewModelBase
             return;
         }
 
-        _navigationStore.ShowModal(new ClienteSelectorDialogViewModel(
+        _navigationStore.ShowModal(new SocioSelectorDialogViewModel(
             _mediador,
             _navigationStore,
-            async cliente => await CargarCuentasDeSocioAsync(cliente.Id, CancellationToken.None),
-            ClienteTitular?.NumeroDocumento ?? string.Empty));
+            async socio => await CargarCuentasDeSocioAsync(socio.Id, CancellationToken.None),
+            SocioTitular?.NumeroDocumento ?? string.Empty));
     }
 
     [RelayCommand]
@@ -207,21 +207,21 @@ public sealed partial class AporteFichaViewModel : ViewModelBase
         _navigationStore.SolicitarNavegacion("ExcedentesAporte");
     }
 
-    private async Task CargarCuentasDeSocioAsync(Guid clienteId, CancellationToken ct)
+    private async Task CargarCuentasDeSocioAsync(Guid socioId, CancellationToken ct)
     {
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ListarCuentasAporte(clienteId), ct);
+            var r = await _mediador.Send(new ListarCuentasAporte(socioId), ct);
             if (!r.EsExitoso || r.Valor.Count == 0)
             {
                 _navigationStore.ShowError("El socio seleccionado no posee cuentas de aportación registradas.");
                 return;
             }
 
-            CuentasDelCliente.Clear();
+            CuentasDelSocio.Clear();
             foreach (var c in r.Valor)
             {
-                CuentasDelCliente.Add(c);
+                CuentasDelSocio.Add(c);
             }
 
             var primera = r.Valor.FirstOrDefault(c => c.Estado == "Activa") ?? r.Valor[0];
@@ -236,10 +236,10 @@ public sealed partial class AporteFichaViewModel : ViewModelBase
 
         try
         {
-            var rCliente = await _mediador.Send(new ConsultarCliente(dto.ClienteId), ct);
-            if (rCliente.EsExitoso)
+            var rSocio = await _mediador.Send(new ConsultarCliente(dto.ClienteId), ct);
+            if (rSocio.EsExitoso)
             {
-                ClienteTitular = rCliente.Valor;
+                SocioTitular = rSocio.Valor;
             }
 
             if (ProductosAporte.Count == 0)

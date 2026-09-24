@@ -5,7 +5,6 @@ using SICAFIN.Desktop.Navigation;
 using SICAFIN.Desktop.ViewModels.Navigation;
 using SICAFIN.Desktop.ViewModels.Socios;
 using SICAFIN.Desktop.ViewModels.Personal;
-using ViewModelBase = SICAFIN.Desktop.Navigation.ViewModelBase;
 using ProductosViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Productos.ProductosViewModel;
 using ConfiguracionCajasViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Cajas.ConfiguracionCajasViewModel;
 using ConfiguracionCatalogosViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Catalogos.ConfiguracionCatalogosViewModel;
@@ -19,7 +18,7 @@ namespace SICAFIN.Desktop.Shell;
 /// </summary>
 public sealed partial class ShellNavigator
 {
-    private ViewModelBase CrearLanding<TLanding>()
+    private ObservableViewModel CrearLanding<TLanding>()
         where TLanding : ViewModels.Navigation.ModuleLandingViewModel
     {
         var vm = _viewModelFactory.Crear<TLanding>();
@@ -72,9 +71,9 @@ public sealed partial class ShellNavigator
     private SocioFichaViewModel CrearSocioFichaViewModel()
     {
         var vm = _viewModelFactory.Crear<SocioFichaViewModel>();
-        if (_parametroNavegacion is Guid clienteId)
+        if (_parametroNavegacion is Guid socioId)
         {
-            vm.CargarAsync(clienteId, CancellationToken.None);
+            vm.CargarAsync(socioId, CancellationToken.None);
         }
         return vm;
     }
@@ -82,9 +81,9 @@ public sealed partial class ShellNavigator
     private SocioEditarViewModel CrearSocioEditarViewModel()
     {
         var vm = _viewModelFactory.Crear<SocioEditarViewModel>();
-        if (_parametroNavegacion is Guid clienteId)
+        if (_parametroNavegacion is Guid socioId)
         {
-            vm.CargarAsync(clienteId, CancellationToken.None);
+            vm.CargarAsync(socioId, CancellationToken.None);
         }
         return vm;
     }
@@ -109,8 +108,8 @@ public sealed partial class ShellNavigator
             case ViewModels.Creditos.CreditoParams p:
                 vm.CargarPorId(p.CreditoId);
                 break;
-            case Guid clienteId:
-                vm.CargarPorSocio(clienteId);
+            case Guid socioId:
+                vm.CargarPorSocio(socioId);
                 break;
         }
 
@@ -153,8 +152,8 @@ public sealed partial class ShellNavigator
         var vm = _viewModelFactory.Crear<ViewModels.Captaciones.Aportes.AporteFichaViewModel>();
         switch (_parametroNavegacion)
         {
-            case Guid clienteId:
-                vm.CargarPorSocio(clienteId);
+            case Guid socioId:
+                vm.CargarPorSocio(socioId);
                 break;
             case string numero:
                 vm.CargarPorNumero(numero);

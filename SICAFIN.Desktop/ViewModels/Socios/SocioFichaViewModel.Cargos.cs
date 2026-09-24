@@ -66,7 +66,7 @@ public sealed partial class SocioFichaViewModel
         DlgCargoVencimiento = null;
         _navigationStore.ShowModal(new SocioDialogViewModel(
             this, "Aplicar cargo", "Cargo al socio. El cobro se realiza en Ventanilla.",
-            "Cargo", ConfirmarAplicarCargoCommand, CancelarDialogoCommand));
+            ModoDialogoSocio.Cargo, ConfirmarAplicarCargoCommand, CancelarDialogoCommand));
     }
 
     [RelayCommand]
@@ -101,9 +101,9 @@ public sealed partial class SocioFichaViewModel
 
     // ── Cobro / exoneración / anulación de cargos ────────────
     [RelayCommand]
-    private async Task AbrirCobroCargoAsync(Guid cargoClienteId, CancellationToken ct)
+    private async Task AbrirCobroCargoAsync(Guid cargoId, CancellationToken ct)
     {
-        var cargo = Cargos.FirstOrDefault(c => c.Id == cargoClienteId);
+        var cargo = Cargos.FirstOrDefault(c => c.Id == cargoId);
         if (cargo is null || cargo.Estado != "Pendiente" || cargo.SaldoPendiente <= 0)
         {
             _navigationStore.ShowError("El cargo no admite cobros.");
@@ -120,7 +120,7 @@ public sealed partial class SocioFichaViewModel
         DlgCobroMotivo = string.Empty;
         _navigationStore.ShowModal(new SocioDialogViewModel(
             this, "Cobrar cargo", $"$ {cargo.SaldoPendiente:N2} pendientes · {cargo.Nombre}",
-            "CobroCargo", ConfirmarCobroCargoCommand, CancelarDialogoCommand, "Cobrar"));
+            ModoDialogoSocio.CobroCargo, ConfirmarCobroCargoCommand, CancelarDialogoCommand, "Cobrar"));
     }
 
     [RelayCommand]
@@ -182,9 +182,9 @@ public sealed partial class SocioFichaViewModel
     }
 
     [RelayCommand]
-    private async Task AbrirExonerarCargoAsync(Guid cargoClienteId, CancellationToken ct)
+    private async Task AbrirExonerarCargoAsync(Guid cargoId, CancellationToken ct)
     {
-        var cargo = Cargos.FirstOrDefault(c => c.Id == cargoClienteId);
+        var cargo = Cargos.FirstOrDefault(c => c.Id == cargoId);
         if (cargo is null || cargo.Estado != "Pendiente" || cargo.SaldoPendiente <= 0)
         {
             _navigationStore.ShowError("El cargo no admite exoneración.");
@@ -199,7 +199,7 @@ public sealed partial class SocioFichaViewModel
         DlgCobroMotivo = string.Empty;
         _navigationStore.ShowModal(new SocioDialogViewModel(
             this, "Exonerar cargo", $"$ {cargo.SaldoPendiente:N2} pendientes · {cargo.Nombre}",
-            "ExonerarCargo", ConfirmarExonerarCargoCommand, CancelarDialogoCommand, "Exonerar"));
+            ModoDialogoSocio.ExonerarCargo, ConfirmarExonerarCargoCommand, CancelarDialogoCommand, "Exonerar"));
     }
 
     [RelayCommand]
@@ -252,9 +252,9 @@ public sealed partial class SocioFichaViewModel
     }
 
     [RelayCommand]
-    private void AbrirAnularCargo(Guid cargoClienteId)
+    private void AbrirAnularCargo(Guid cargoId)
     {
-        var cargo = Cargos.FirstOrDefault(c => c.Id == cargoClienteId);
+        var cargo = Cargos.FirstOrDefault(c => c.Id == cargoId);
         if (cargo is null || cargo.Estado != "Pendiente")
         {
             _navigationStore.ShowError("El cargo no se puede anular.");
@@ -273,7 +273,7 @@ public sealed partial class SocioFichaViewModel
         DlgCobroMotivo = string.Empty;
         _navigationStore.ShowModal(new SocioDialogViewModel(
             this, "Anular cargo", cargo.Nombre,
-            "AnularCargo", ConfirmarAnularCargoCommand, CancelarDialogoCommand, "Anular"));
+            ModoDialogoSocio.AnularCargo, ConfirmarAnularCargoCommand, CancelarDialogoCommand, "Anular"));
     }
 
     [RelayCommand]

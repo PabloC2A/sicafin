@@ -133,7 +133,7 @@
                         <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="16" RowDefinitions="Auto,Auto" RowSpacing="12" Margin="0,8,0,0">
                             <StackPanel Grid.Column="0" Grid.Row="0" Spacing="4">
                                 <TextBlock Text="TITULAR" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
-                                <TextBlock Text="{Binding ClienteTitular.NombreCompleto, FallbackValue='-'}" FontSize="14" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding SocioTitular.NombreCompleto, FallbackValue='-'}" FontSize="14" FontWeight="SemiBold" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Grid.Row="0" Spacing="4">
                                 <TextBlock Text="PRODUCTO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
@@ -163,7 +163,7 @@
                     </TabItem>
 
                     <TabItem Header="Libretas del socio">
-                        <ItemsControl ItemsSource="{Binding CuentasDelCliente}" Margin="0,8,0,0">
+                        <ItemsControl ItemsSource="{Binding CuentasDelSocio}" Margin="0,8,0,0">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="ahorro:CuentaAhorroDto">
                                     <Border Background="{DynamicResource MutedSurfaceColor}"

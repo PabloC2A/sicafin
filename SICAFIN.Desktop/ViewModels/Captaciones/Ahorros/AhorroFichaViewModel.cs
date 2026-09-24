@@ -38,7 +38,7 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase
     private CuentaAhorroDto? _cuenta;
 
     [ObservableProperty]
-    private ClienteDto? _clienteTitular;
+    private ClienteDto? _socioTitular;
 
     [ObservableProperty]
     private ProductoAhorroDto? _productoCuenta;
@@ -46,11 +46,11 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase
     [ObservableProperty]
     private int _selectedTabIndex;
 
-    public ObservableCollection<CuentaAhorroDto> CuentasDelCliente { get; } = [];
+    public ObservableCollection<CuentaAhorroDto> CuentasDelSocio { get; } = [];
     public ObservableCollection<MovimientoAhorroDto> Movimientos { get; } = [];
     public ObservableCollection<ProductoAhorroDto> ProductosAhorro { get; } = [];
 
-    public string EncabezadoNombre => ClienteTitular?.NombreCompleto ?? (Cuenta is null ? string.Empty : $"Libreta {Cuenta.NumeroCuenta}");
+    public string EncabezadoNombre => SocioTitular?.NombreCompleto ?? (Cuenta is null ? string.Empty : $"Libreta {Cuenta.NumeroCuenta}");
     public string EncabezadoInfo => Cuenta is null
         ? string.Empty
         : $"{ProductoCuenta?.Nombre ?? "Ahorro"} · Saldo $ {Cuenta.Saldo:N2}";
@@ -58,13 +58,13 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase
     {
         get
         {
-            var nombre = ClienteTitular?.Nombres;
+            var nombre = SocioTitular?.Nombres;
             if (string.IsNullOrWhiteSpace(nombre))
             {
                 return "AH";
             }
 
-            var ap = ClienteTitular?.Apellidos;
+            var ap = SocioTitular?.Apellidos;
             return nombre[..1].ToUpperInvariant() + (string.IsNullOrWhiteSpace(ap) ? string.Empty : ap[..1].ToUpperInvariant());
         }
     }
@@ -105,7 +105,7 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase
         OnPropertyChanged(nameof(PuedeLiquidarDpf));
     }
 
-    partial void OnClienteTitularChanged(ClienteDto? value)
+    partial void OnSocioTitularChanged(ClienteDto? value)
     {
         OnPropertyChanged(nameof(EncabezadoNombre));
         OnPropertyChanged(nameof(Iniciales));
@@ -152,11 +152,11 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase
             return;
         }
 
-        _navigationStore.ShowModal(new ClienteSelectorDialogViewModel(
+        _navigationStore.ShowModal(new SocioSelectorDialogViewModel(
             _mediador,
             _navigationStore,
-            async cliente => await CargarCuentasDeSocioAsync(cliente.Id, ct: CancellationToken.None),
-            ClienteTitular?.NumeroDocumento ?? string.Empty));
+            async socio => await CargarCuentasDeSocioAsync(socio.Id, ct: CancellationToken.None),
+            SocioTitular?.NumeroDocumento ?? string.Empty));
     }
 
     [RelayCommand]
@@ -260,21 +260,21 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase
         }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Liquidando DPF...");
     }
 
-    private async Task CargarCuentasDeSocioAsync(Guid clienteId, CancellationToken ct)
+    private async Task CargarCuentasDeSocioAsync(Guid socioId, CancellationToken ct)
     {
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ListarCuentasAhorro(clienteId), ct);
+            var r = await _mediador.Send(new ListarCuentasAhorro(socioId), ct);
             if (!r.EsExitoso || r.Valor.Count == 0)
             {
                 _navigationStore.ShowError("El socio seleccionado no posee libretas de ahorro registradas.");
                 return;
             }
 
-            CuentasDelCliente.Clear();
+            CuentasDelSocio.Clear();
             foreach (var c in r.Valor)
             {
-                CuentasDelCliente.Add(c);
+                CuentasDelSocio.Add(c);
             }
 
             var primera = r.Valor.FirstOrDefault(c => c.Estado == "Activa") ?? r.Valor[0];
@@ -295,10 +295,10 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase
 
         try
         {
-            var rCliente = await _mediador.Send(new ConsultarCliente(dto.ClienteId), ct);
-            if (rCliente.EsExitoso)
+            var rSocio = await _mediador.Send(new ConsultarCliente(dto.ClienteId), ct);
+            if (rSocio.EsExitoso)
             {
-                ClienteTitular = rCliente.Valor;
+                SocioTitular = rSocio.Valor;
             }
 
             if (ProductosAhorro.Count == 0)

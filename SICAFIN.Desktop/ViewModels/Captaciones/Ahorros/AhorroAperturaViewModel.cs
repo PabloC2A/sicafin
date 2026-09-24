@@ -33,7 +33,7 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
     private readonly NavigationStore _navigationStore = null!;
 
     [ObservableProperty]
-    private ClienteDto? _cliente;
+    private ClienteDto? _socio;
 
     [ObservableProperty]
     private Guid _productoId;
@@ -103,18 +103,18 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
             return;
         }
 
-        _navigationStore.ShowModal(new ClienteSelectorDialogViewModel(
+        _navigationStore.ShowModal(new SocioSelectorDialogViewModel(
             _mediador,
             _navigationStore,
-            cliente =>
+            socio =>
             {
-                if (cliente.Estado != "Aprobado" && cliente.Estado != "Activo")
+                if (socio.Estado != "Aprobado" && socio.Estado != "Activo")
                 {
-                    _navigationStore.ShowError($"El socio está en estado '{cliente.Estado}'. Solo socios aprobados.");
+                    _navigationStore.ShowError($"El socio está en estado '{socio.Estado}'. Solo socios aprobados.");
                     return;
                 }
 
-                Cliente = cliente;
+                Socio = socio;
             },
             string.Empty));
     }
@@ -122,7 +122,7 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
     [RelayCommand]
     private async Task RegistrarAsync(CancellationToken ct)
     {
-        if (Cliente is null)
+        if (Socio is null)
         {
             _navigationStore.ShowError("Debe seleccionar un socio aprobado.");
             return;
@@ -149,7 +149,7 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
                 return;
             }
 
-            var r = await _mediador.Send(new AbrirCuentaAhorro(Cliente.Id, ProductoId, usuarioId), ct);
+            var r = await _mediador.Send(new AbrirCuentaAhorro(Socio.Id, ProductoId, usuarioId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
@@ -175,7 +175,7 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
 
             _navigationStore.ShowSuccess("Libreta de ahorro creada exitosamente.", "Apertura exitosa");
 
-            var cuentas = await _mediador.Send(new ListarCuentasAhorro(Cliente.Id), ct);
+            var cuentas = await _mediador.Send(new ListarCuentasAhorro(Socio.Id), ct);
             var nueva = cuentas.EsExitoso
                 ? cuentas.Valor.FirstOrDefault(c => c.Id == nuevaCuentaId)
                     ?? (cuentas.Valor.Count > 0 ? cuentas.Valor[^1] : null)
@@ -223,7 +223,7 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
         }
 
         var r = await _mediador.Send(new ConstituirDpf(
-            Cliente!.Id, ProductoId, DepositoInicial.Value, PlazoDias.Value,
+            Socio!.Id, ProductoId, DepositoInicial.Value, PlazoDias.Value,
             medioEfectivo, TurnoActivo?.Id, usuarioId), ct);
         if (!r.EsExitoso)
         {
@@ -234,7 +234,7 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
         _navigationStore.ShowSuccess(
             $"DPF constituido a {PlazoDias} días. {VencimientoTexto}", "DPF constituido");
 
-        var cuentas = await _mediador.Send(new ListarCuentasAhorro(Cliente.Id), ct);
+        var cuentas = await _mediador.Send(new ListarCuentasAhorro(Socio.Id), ct);
         var nueva = cuentas.EsExitoso
             ? cuentas.Valor.FirstOrDefault(c => c.Id == r.Valor)
                 ?? (cuentas.Valor.Count > 0 ? cuentas.Valor[^1] : null)

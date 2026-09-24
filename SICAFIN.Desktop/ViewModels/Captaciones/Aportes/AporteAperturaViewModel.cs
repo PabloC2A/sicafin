@@ -28,7 +28,7 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase
     private readonly NavigationStore _navigationStore = null!;
 
     [ObservableProperty]
-    private ClienteDto? _cliente;
+    private ClienteDto? _socio;
 
     [ObservableProperty]
     private Guid _productoId;
@@ -57,17 +57,17 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase
             return;
         }
 
-        _navigationStore.ShowModal(new ClienteSelectorDialogViewModel(
+        _navigationStore.ShowModal(new SocioSelectorDialogViewModel(
             _mediador,
             _navigationStore,
-            cliente => Cliente = cliente,
-            Cliente?.NumeroDocumento ?? string.Empty));
+            socio => Socio = socio,
+            Socio?.NumeroDocumento ?? string.Empty));
     }
 
     [RelayCommand]
     private async Task RegistrarAsync(CancellationToken ct)
     {
-        if (Cliente is null)
+        if (Socio is null)
         {
             _navigationStore.ShowError("Debe seleccionar un socio titular del padrón.");
             return;
@@ -82,7 +82,7 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = _sesion?.UsuarioId ?? "admin";
-            var r = await _mediador.Send(new AbrirCuentaAporte(Cliente.Id, ProductoId, usuarioId), ct);
+            var r = await _mediador.Send(new AbrirCuentaAporte(Socio.Id, ProductoId, usuarioId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
@@ -90,7 +90,7 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase
             }
 
             _navigationStore.ShowSuccess("¡Cuenta de aportaciones aperturada exitosamente!");
-            _navigationStore.SolicitarNavegacion("Aportes", Cliente.Id);
+            _navigationStore.SolicitarNavegacion("Aportes", Socio.Id);
         }, ex => _navigationStore.ShowError(ex.Message));
     }
 

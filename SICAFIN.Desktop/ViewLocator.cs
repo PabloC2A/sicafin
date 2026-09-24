@@ -33,6 +33,6 @@ public class ViewLocator : IDataTemplate
     public bool Match(object? data)
     {
         return data is SICAFIN.Desktop.ViewModels.ViewModelBase
-            || data is SICAFIN.Desktop.Navigation.ViewModelBase;
+            || data is SICAFIN.Desktop.Navigation.ObservableViewModel;
     }
 }

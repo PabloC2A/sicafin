@@ -81,7 +81,7 @@ public sealed partial class ProductosViewModel
         NuevoCreditoRequiereGarante = true;
         _navigationStore.ShowModal(new ProductoDialogViewModel(
             this, "Nueva línea de crédito", "Parámetros del producto crediticio.",
-            "Credito", GuardarProductoCreditoCommand, CancelarDialogoCommand, "Crear"));
+            ModoDialogoProducto.Credito, GuardarProductoCreditoCommand, CancelarDialogoCommand, "Crear"));
     }
 
     [RelayCommand]
@@ -100,7 +100,7 @@ public sealed partial class ProductosViewModel
         NuevoCreditoRequiereGarante = item.RequiereGarante;
         _navigationStore.ShowModal(new ProductoDialogViewModel(
             this, "Editar línea de crédito", "Solo tasas, montos y plazo son editables.",
-            "Credito", GuardarProductoCreditoCommand, CancelarDialogoCommand, "Guardar"));
+            ModoDialogoProducto.Credito, GuardarProductoCreditoCommand, CancelarDialogoCommand, "Guardar"));
     }
 
     [RelayCommand]

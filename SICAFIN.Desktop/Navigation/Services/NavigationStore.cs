@@ -18,15 +18,15 @@ public sealed partial class NavigationStore : ObservableObject, IDisposable
 
     private static readonly TimeSpan NotificationAutoCloseDelay = TimeSpan.FromSeconds(5);
 
-    private ViewModelBase? currentViewModel;
+    private ObservableViewModel? currentViewModel;
     private string notificationTitle = string.Empty;
     private string notificationMessage = string.Empty;
     private CancellationTokenSource? notificationAutoCloseCts;
-    private ViewModelBase? currentModalViewModel;
+    private ObservableViewModel? currentModalViewModel;
     private bool isSuccessNotification;
     private bool disposed;
 
-    public ViewModelBase? CurrentViewModel
+    public ObservableViewModel? CurrentViewModel
     {
         get => currentViewModel;
         set
@@ -46,7 +46,7 @@ public sealed partial class NavigationStore : ObservableObject, IDisposable
         }
     }
 
-    public void SetCurrentViewModel(ViewModelBase? viewModel)
+    public void SetCurrentViewModel(ObservableViewModel? viewModel)
     {
         CurrentViewModel = viewModel;
     }
@@ -62,7 +62,7 @@ public sealed partial class NavigationStore : ObservableObject, IDisposable
         NavegacionSolicitada?.Invoke(routeKey, parametro);
     }
 
-    public ViewModelBase? CurrentModalViewModel
+    public ObservableViewModel? CurrentModalViewModel
     {
         get => currentModalViewModel;
         set
@@ -85,7 +85,7 @@ public sealed partial class NavigationStore : ObservableObject, IDisposable
 
     public bool IsSuccessNotification => isSuccessNotification;
 
-    public void ShowModal(ViewModelBase modalViewModel)
+    public void ShowModal(ObservableViewModel modalViewModel)
     {
         CurrentModalViewModel = modalViewModel;
     }

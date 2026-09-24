@@ -65,7 +65,7 @@ public sealed partial class ProductosViewModel
         NuevoAporteMinimoCertificados = 1;
         _navigationStore.ShowModal(new ProductoDialogViewModel(
             this, "Nuevo certificado de aporte", "Valor nominal y mínimo de certificados.",
-            "Aporte", GuardarProductoAporteCommand, CancelarDialogoCommand, "Crear"));
+            ModoDialogoProducto.Aporte, GuardarProductoAporteCommand, CancelarDialogoCommand, "Crear"));
     }
 
     [RelayCommand]
@@ -80,7 +80,7 @@ public sealed partial class ProductosViewModel
         NuevoAporteMinimoCertificados = item.MinimoCertificados;
         _navigationStore.ShowModal(new ProductoDialogViewModel(
             this, "Editar certificado de aporte", "Solo el valor nominal es editable.",
-            "Aporte", GuardarProductoAporteCommand, CancelarDialogoCommand, "Guardar"));
+            ModoDialogoProducto.Aporte, GuardarProductoAporteCommand, CancelarDialogoCommand, "Guardar"));
     }
 
     [RelayCommand]

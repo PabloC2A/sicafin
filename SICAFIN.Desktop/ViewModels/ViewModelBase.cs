@@ -9,7 +9,7 @@ namespace SICAFIN.Desktop.ViewModels;
 /// Base común de ViewModels de pantalla: centraliza IBusyState (Ocupado/IsBusy/BusyMessage)
 /// para que cada pantalla no lo reimplemente por separado.
 /// </summary>
-public abstract partial class ViewModelBase : SICAFIN.Desktop.Navigation.ViewModelBase, IBusyState
+public abstract partial class ViewModelBase : SICAFIN.Desktop.Navigation.ObservableViewModel, IBusyState
 {
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsBusy))]

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using SICAFIN.Desktop.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
-using ViewModelBase = SICAFIN.Desktop.Navigation.ViewModelBase;
 using ProductosViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Productos.ProductosViewModel;
 using ConfiguracionCajasViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Cajas.ConfiguracionCajasViewModel;
 using ConfiguracionCatalogosViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Catalogos.ConfiguracionCatalogosViewModel;

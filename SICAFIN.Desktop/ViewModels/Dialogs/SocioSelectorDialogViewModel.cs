@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -14,45 +15,45 @@ using SICAFIN.Desktop.Navigation.Services;
 namespace SICAFIN.Desktop.ViewModels.Dialogs;
 
 /// <summary>
-/// Diálogo modal corporativo para buscar y seleccionar clientes desde cualquier módulo.
+/// Diálogo modal corporativo para buscar y seleccionar socios desde cualquier módulo.
 /// </summary>
-public sealed partial class ClienteSelectorDialogViewModel : PagedViewModelBase<ClienteDto>
+public sealed partial class SocioSelectorDialogViewModel : PagedViewModelBase<ClienteDto>
 {
     private readonly IMediator _mediador;
     private readonly NavigationStore _navigationStore;
     private readonly Action<ClienteDto> _onSelected;
-    private readonly ObservableCollection<ClienteDto> _allClientes = [];
+    private readonly ObservableCollection<ClienteDto> _socios = [];
 
     [ObservableProperty]
-    private ClienteDto? _selectedCliente;
+    private ClienteDto? _selectedSocio;
 
     [ObservableProperty]
     private string _errorMessage = string.Empty;
 
-    public ClienteSelectorDialogViewModel(
+    public SocioSelectorDialogViewModel(
         IMediator mediador,
         NavigationStore navigationStore,
         Action<ClienteDto> onSelected,
         string? initialSearch = null)
     {
-        BusyMessage = "Cargando clientes...";
+        BusyMessage = "Cargando socios...";
         _mediador = mediador;
         _navigationStore = navigationStore;
         _onSelected = onSelected;
         SearchText = initialSearch?.Trim() ?? string.Empty;
         ItemsPerPage = 6;
-        _ = CargarAsync();
+        _ = CargarAsync(CancellationToken.None);
     }
 
     protected override IEnumerable<ClienteDto> FilterItems(string search)
     {
         if (string.IsNullOrWhiteSpace(search))
         {
-            return _allClientes;
+            return _socios;
         }
 
         var filtro = search.Trim();
-        return _allClientes.Where(c =>
+        return _socios.Where(c =>
             c.NumeroCliente.Contains(filtro, StringComparison.OrdinalIgnoreCase) ||
             c.NumeroDocumento.Contains(filtro, StringComparison.OrdinalIgnoreCase) ||
             c.Nombres.Contains(filtro, StringComparison.OrdinalIgnoreCase) ||
@@ -61,7 +62,7 @@ public sealed partial class ClienteSelectorDialogViewModel : PagedViewModelBase<
     }
 
     [RelayCommand]
-    private async Task CargarAsync()
+    private async Task CargarAsync(CancellationToken ct)
     {
         if (IsBusy) return;
 
@@ -69,17 +70,17 @@ public sealed partial class ClienteSelectorDialogViewModel : PagedViewModelBase<
         {
             ErrorMessage = string.Empty;
 
-            var r = await _mediador.Send(new ListarClientes(Busqueda: null, Estado: null, Pagina: 1, TamanoPagina: 200));
+            var r = await _mediador.Send(new ListarClientes(Busqueda: null, Estado: null, Pagina: 1, TamanoPagina: 200), ct);
             if (!r.EsExitoso)
             {
                 ErrorMessage = string.Join(" ", r.Errores.Select(e => e.Mensaje));
                 return;
             }
 
-            _allClientes.Clear();
+            _socios.Clear();
             foreach (var item in r.Valor.Items)
             {
-                _allClientes.Add(item);
+                _socios.Add(item);
             }
 
             UpdatePagination();
@@ -87,9 +88,9 @@ public sealed partial class ClienteSelectorDialogViewModel : PagedViewModelBase<
     }
 
     [RelayCommand]
-    private void Seleccionar(ClienteDto? cliente)
+    private void Seleccionar(ClienteDto? socio)
     {
-        var elegido = cliente ?? SelectedCliente;
+        var elegido = socio ?? SelectedSocio;
         if (elegido is null) return;
 
         _onSelected(elegido);

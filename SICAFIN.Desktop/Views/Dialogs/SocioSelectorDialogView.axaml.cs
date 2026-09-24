@@ -2,9 +2,9 @@
 
 namespace SICAFIN.Desktop.Views.Dialogs;
 
-public partial class ClienteSelectorDialogView : UserControl
+public partial class SocioSelectorDialogView : UserControl
 {
-    public ClienteSelectorDialogView()
+    public SocioSelectorDialogView()
     {
         InitializeComponent();
     }

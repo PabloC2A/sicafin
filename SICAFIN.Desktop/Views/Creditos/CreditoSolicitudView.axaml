@@ -18,8 +18,8 @@
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="4">
                         <TextBlock Text="SOCIO SOLICITANTE" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
-                        <TextBlock Text="{Binding ClienteSolicitante.NombreCompleto, FallbackValue='Sin seleccionar'}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                        <TextBlock Text="{Binding ClienteSolicitante.NumeroDocumento, FallbackValue=''}" FontSize="13" Foreground="{DynamicResource TextSecondaryColor}" />
+                        <TextBlock Text="{Binding SocioSolicitante.NombreCompleto, FallbackValue='Sin seleccionar'}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                        <TextBlock Text="{Binding SocioSolicitante.NumeroDocumento, FallbackValue=''}" FontSize="13" Foreground="{DynamicResource TextSecondaryColor}" />
                     </StackPanel>
                     <Button Grid.Column="1"
                             Classes="secondary-button"

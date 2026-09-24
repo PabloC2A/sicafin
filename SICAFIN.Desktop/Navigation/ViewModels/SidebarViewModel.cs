@@ -14,7 +14,7 @@ namespace SICAFIN.Desktop.Navigation.ViewModels;
 /// solo los módulos de SICAFIN. El detalle vive en la topbar y las portadas.
 /// Paleta SICAFIN intacta (vista con bloque de accesos + lista plana).
 /// </summary>
-public partial class SidebarViewModel : ViewModelBase
+public partial class SidebarViewModel : ObservableViewModel
 {
     public event Action<string>? ItemSelected;
     public event Action? LogoutRequested;

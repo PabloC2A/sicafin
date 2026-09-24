@@ -219,7 +219,7 @@ public sealed class ApplicationLifecycleFase8Tests
     {
         Assert.Null(App.Servicios);
 
-        var sender = Substitute.For<ISender>();
+        var sender = Substitute.For<IMediator>();
         var sesion = new SesionActual();
 
         var vm = new LoginViewModel(sender, sesion);
@@ -361,7 +361,7 @@ public sealed class ApplicationLifecycleFase8Tests
         Array.Empty<string>(),
         DateTime.UtcNow);
 
-    private sealed class SimpleModuleStub : SICAFIN.Desktop.Navigation.ViewModelBase
+    private sealed class SimpleModuleStub : SICAFIN.Desktop.Navigation.ObservableViewModel
     {
     }
 }

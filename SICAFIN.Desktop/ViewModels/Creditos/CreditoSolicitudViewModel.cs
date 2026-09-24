@@ -18,7 +18,7 @@ using SICAFIN.Desktop.ViewModels.Dialogs;
 
 namespace SICAFIN.Desktop.ViewModels.Creditos;
 
-public sealed record GaranteSolicitudItem(Guid ClienteId, string Nombres, string Cedula, decimal Monto);
+public sealed record GaranteSolicitudItem(Guid SocioId, string Nombres, string Cedula, decimal Monto);
 public sealed record GarantiaSolicitudItem(string Descripcion, decimal Valor);
 
 /// <summary>
@@ -31,7 +31,7 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
     private readonly NavigationStore _navigationStore = null!;
 
     [ObservableProperty]
-    private ClienteDto? _clienteSolicitante;
+    private ClienteDto? _socioSolicitante;
 
     [ObservableProperty]
     private Guid _productoId;
@@ -78,18 +78,18 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
             return;
         }
 
-        _navigationStore.ShowModal(new ClienteSelectorDialogViewModel(
+        _navigationStore.ShowModal(new SocioSelectorDialogViewModel(
             _mediador,
             _navigationStore,
-            cliente =>
+            socio =>
             {
-                if (cliente.Estado != "Aprobado" && cliente.Estado != "Activo")
+                if (socio.Estado != "Aprobado" && socio.Estado != "Activo")
                 {
-                    _navigationStore.ShowError($"El socio '{cliente.NombreCompleto}' se encuentra en estado '{cliente.Estado}'. Solo se admiten socios activos o aprobados.");
+                    _navigationStore.ShowError($"El socio '{socio.NombreCompleto}' se encuentra en estado '{socio.Estado}'. Solo se admiten socios activos o aprobados.");
                     return;
                 }
 
-                ClienteSolicitante = cliente;
+                SocioSolicitante = socio;
             },
             string.Empty));
     }
@@ -102,18 +102,18 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
             return;
         }
 
-        _navigationStore.ShowModal(new ClienteSelectorDialogViewModel(
+        _navigationStore.ShowModal(new SocioSelectorDialogViewModel(
             _mediador,
             _navigationStore,
             garante =>
             {
-                if (garante.Id == ClienteSolicitante?.Id)
+                if (garante.Id == SocioSolicitante?.Id)
                 {
                     _navigationStore.ShowError("El solicitante no puede ser su propio garante solidario.");
                     return;
                 }
 
-                if (Garantes.Any(g => g.ClienteId == garante.Id))
+                if (Garantes.Any(g => g.SocioId == garante.Id))
                 {
                     _navigationStore.ShowError("Este socio ya está agregado como garante a la solicitud.");
                     return;
@@ -169,7 +169,7 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
     [RelayCommand]
     private async Task RegistrarAsync(CancellationToken ct)
     {
-        if (ClienteSolicitante is null)
+        if (SocioSolicitante is null)
         {
             _navigationStore.ShowError("Debe seleccionar un socio solicitante.");
             return;
@@ -204,7 +204,7 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
         {
             var usuarioId = _sesion?.UsuarioId ?? "admin";
             var r = await _mediador.Send(new SolicitarCredito(
-                ClienteSolicitante.Id, producto.Id, MontoSolicitado, PlazoMeses, usuarioId), ct);
+                SocioSolicitante.Id, producto.Id, MontoSolicitado, PlazoMeses, usuarioId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
@@ -214,7 +214,7 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
             var nuevoCreditoId = r.Valor;
             foreach (var g in Garantes)
             {
-                await _mediador.Send(new AgregarGarante(nuevoCreditoId, g.ClienteId, g.Monto, usuarioId), ct);
+                await _mediador.Send(new AgregarGarante(nuevoCreditoId, g.SocioId, g.Monto, usuarioId), ct);
             }
 
             foreach (var gar in Garantias)

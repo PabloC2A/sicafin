@@ -51,7 +51,7 @@ public sealed partial class SocioFichaViewModel
         DlgIdVencimiento = null;
         _navigationStore.ShowModal(new SocioDialogViewModel(
             this, "Agregar identificador", "Documento adicional del socio.",
-            "Identificador", ConfirmarIdentificadorCommand, CancelarDialogoCommand));
+            ModoDialogoSocio.Identificador, ConfirmarIdentificadorCommand, CancelarDialogoCommand));
     }
 
     [RelayCommand]

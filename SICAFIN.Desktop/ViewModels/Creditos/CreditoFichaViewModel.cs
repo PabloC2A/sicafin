@@ -45,7 +45,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
     private CreditoDto? _credito;
 
     [ObservableProperty]
-    private ClienteDto? _clienteTitular;
+    private ClienteDto? _socioTitular;
 
     [ObservableProperty]
     private ProductoCreditoDto? _productoCredito;
@@ -53,14 +53,14 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
     [ObservableProperty]
     private int _selectedTabIndex;
 
-    public ObservableCollection<CreditoDto> CreditosDelCliente { get; } = [];
+    public ObservableCollection<CreditoDto> CreditosDelSocio { get; } = [];
     public ObservableCollection<CuotaDto> Cuotas { get; } = [];
     public ObservableCollection<GaranteDto> Garantes { get; } = [];
     public ObservableCollection<GarantiaDto> Garantias { get; } = [];
     public ObservableCollection<TransaccionDto> Transacciones { get; } = [];
     public ObservableCollection<ProductoCreditoDto> ProductosCredito { get; } = [];
 
-    public string EncabezadoNombre => ClienteTitular?.NombreCompleto ?? (Credito is null ? string.Empty : $"Crédito {Credito.NumeroCredito}");
+    public string EncabezadoNombre => SocioTitular?.NombreCompleto ?? (Credito is null ? string.Empty : $"Crédito {Credito.NumeroCredito}");
     public string EncabezadoInfo => Credito is null
         ? string.Empty
         : $"{ProductoCredito?.Nombre ?? "Crédito"} · Aprobado $ {Credito.MontoAprobado:N2} · Saldo $ {Credito.SaldoCapital:N2}";
@@ -68,13 +68,13 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
     {
         get
         {
-            var nombre = ClienteTitular?.Nombres;
+            var nombre = SocioTitular?.Nombres;
             if (string.IsNullOrWhiteSpace(nombre))
             {
                 return "CR";
             }
 
-            var ap = ClienteTitular?.Apellidos;
+            var ap = SocioTitular?.Apellidos;
             return nombre[..1].ToUpperInvariant() + (string.IsNullOrWhiteSpace(ap) ? string.Empty : ap[..1].ToUpperInvariant());
         }
     }
@@ -150,7 +150,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
         OnPropertyChanged(nameof(ProximaCuota));
     }
 
-    partial void OnClienteTitularChanged(ClienteDto? value)
+    partial void OnSocioTitularChanged(ClienteDto? value)
     {
         OnPropertyChanged(nameof(EncabezadoNombre));
         OnPropertyChanged(nameof(Iniciales));
@@ -166,9 +166,9 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
         _ = CargarDatosCompletosAsync(creditoId, CancellationToken.None);
     }
 
-    public void CargarPorSocio(Guid clienteId)
+    public void CargarPorSocio(Guid socioId)
     {
-        _ = CargarCreditosDeClienteAsync(clienteId, CancellationToken.None);
+        _ = CargarCreditosDeSocioAsync(socioId, CancellationToken.None);
     }
 
     [RelayCommand]
@@ -189,7 +189,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
                 return;
             }
 
-            var existente = CreditosDelCliente.FirstOrDefault(c => c.NumeroCredito.Equals(numero, StringComparison.OrdinalIgnoreCase));
+            var existente = CreditosDelSocio.FirstOrDefault(c => c.NumeroCredito.Equals(numero, StringComparison.OrdinalIgnoreCase));
             if (existente != null)
             {
                 await CargarDatosCompletosAsync(existente.Id, ct);
@@ -208,11 +208,11 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
             return;
         }
 
-        _navigationStore.ShowModal(new ClienteSelectorDialogViewModel(
+        _navigationStore.ShowModal(new SocioSelectorDialogViewModel(
             _mediador,
             _navigationStore,
-            async cliente => await CargarCreditosDeClienteAsync(cliente.Id, CancellationToken.None),
-            ClienteTitular?.NumeroDocumento ?? string.Empty));
+            async socio => await CargarCreditosDeSocioAsync(socio.Id, CancellationToken.None),
+            SocioTitular?.NumeroDocumento ?? string.Empty));
     }
 
     [RelayCommand]
@@ -280,21 +280,21 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
         }, ex => _navigationStore.ShowError($"Error al exportar PDF: {ex.Message}"), mensaje: "Generando tabla de amortización en PDF...", tragarCancelacion: false);
     }
 
-    private async Task CargarCreditosDeClienteAsync(Guid clienteId, CancellationToken ct)
+    private async Task CargarCreditosDeSocioAsync(Guid socioId, CancellationToken ct)
     {
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ListarCreditos(clienteId), ct);
+            var r = await _mediador.Send(new ListarCreditos(socioId), ct);
             if (!r.EsExitoso || r.Valor.Count == 0)
             {
                 _navigationStore.ShowError("El socio seleccionado no posee operaciones de crédito registradas.");
                 return;
             }
 
-            CreditosDelCliente.Clear();
+            CreditosDelSocio.Clear();
             foreach (var c in r.Valor)
             {
-                CreditosDelCliente.Add(c);
+                CreditosDelSocio.Add(c);
             }
 
             var principal = r.Valor.FirstOrDefault(c => c.Estado == "Activo") ?? r.Valor[0];
@@ -316,10 +316,10 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
             Credito = r.Valor;
             BusquedaNumeroCredito = Credito.NumeroCredito;
 
-            var rCliente = await _mediador.Send(new ConsultarCliente(Credito.ClienteId), ct);
-            if (rCliente.EsExitoso)
+            var rSocio = await _mediador.Send(new ConsultarCliente(Credito.ClienteId), ct);
+            if (rSocio.EsExitoso)
             {
-                ClienteTitular = rCliente.Valor;
+                SocioTitular = rSocio.Valor;
             }
 
             if (ProductosCredito.Count == 0)

@@ -4,6 +4,16 @@ using SICAFIN.Desktop.Navigation;
 namespace SICAFIN.Desktop.ViewModels.Configuracion.Catalogos;
 
 /// <summary>
+/// Formulario que muestra el <see cref="CatalogoDialogViewModel"/>.
+/// </summary>
+public enum ModoDialogoCatalogo
+{
+    Medio,
+    Cargo,
+    Feriado,
+}
+
+/// <summary>
 /// Contenedor de los formularios de catálogos (medio de pago, cargo, feriado).
 /// La vista muestra un <c>FormDialogShell</c> según <see cref="Modo"/>.
 /// </summary>
@@ -13,7 +23,7 @@ public sealed partial class CatalogoDialogViewModel : ViewModelBase
         ConfiguracionCatalogosViewModel padre,
         string titulo,
         string subtitulo,
-        string modo,
+        ModoDialogoCatalogo modo,
         ICommand confirmarCommand,
         ICommand cancelarCommand,
         string textoAceptar = "Guardar")
@@ -30,12 +40,12 @@ public sealed partial class CatalogoDialogViewModel : ViewModelBase
     public ConfiguracionCatalogosViewModel Padre { get; }
     public string Titulo { get; }
     public string Subtitulo { get; }
-    public string Modo { get; }
+    public ModoDialogoCatalogo Modo { get; }
     public ICommand ConfirmarCommand { get; }
     public ICommand CancelarCommand { get; }
     public string TextoAceptar { get; }
 
-    public bool EsMedio => Modo == "Medio";
-    public bool EsCargo => Modo == "Cargo";
-    public bool EsFeriado => Modo == "Feriado";
+    public bool EsMedio => Modo == ModoDialogoCatalogo.Medio;
+    public bool EsCargo => Modo == ModoDialogoCatalogo.Cargo;
+    public bool EsFeriado => Modo == ModoDialogoCatalogo.Feriado;
 }

@@ -126,14 +126,14 @@ public sealed partial class AporteCompraViewModel : ViewModelBase
         }
 
         var numero = Cuenta.NumeroCuenta;
-        var clienteId = Cuenta.ClienteId;
+        var socioId = Cuenta.ClienteId;
         var cantidad = Certificados;
         var total = TotalCalculado;
         _navigationStore.ShowConfirmation(
             title: "Compra de certificados",
             message: $"¿Confirma la compra de {cantidad} certificado(s) por $ {total:N2}?",
             confirmText: "Confirmar compra",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarAsync(numero, clienteId, cantidad, medio, token)),
+            confirmCommand: new AsyncRelayCommand(async token => await EjecutarAsync(numero, socioId, cantidad, medio, token)),
             isDanger: false,
             details:
             [
@@ -162,7 +162,7 @@ public sealed partial class AporteCompraViewModel : ViewModelBase
     {
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ListarCuentasAporte(parametros.ClienteId), ct);
+            var r = await _mediador.Send(new ListarCuentasAporte(parametros.SocioId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
@@ -199,7 +199,7 @@ public sealed partial class AporteCompraViewModel : ViewModelBase
         }, ex => _navigationStore.ShowError(ex.Message));
     }
 
-    private async Task EjecutarAsync(string numero, Guid clienteId, int cantidad, MedioPagoDto medio, CancellationToken ct)
+    private async Task EjecutarAsync(string numero, Guid socioId, int cantidad, MedioPagoDto medio, CancellationToken ct)
     {
         _navigationStore.CloseModal();
 
@@ -219,7 +219,7 @@ public sealed partial class AporteCompraViewModel : ViewModelBase
             }
 
             _navigationStore.ShowSuccess($"¡Compra de {cantidad} certificado(s) registrada con éxito!");
-            _navigationStore.SolicitarNavegacion("Aportes", clienteId);
+            _navigationStore.SolicitarNavegacion("Aportes", socioId);
         }, ex => _navigationStore.ShowError(ex.Message));
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -14,7 +15,7 @@ public partial class LoginViewModel : ViewModelBase
 {
     public event Action<SesionDto>? LoginSucceeded;
 
-    private readonly ISender _sender;
+    private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
 
     [ObservableProperty]
@@ -32,13 +33,13 @@ public partial class LoginViewModel : ViewModelBase
     // Diseño Avalonia (previewer): sin contenedor. Runtime usa el ctor de 2 args (DI).
     public LoginViewModel()
     {
-        _sender = null!;
+        _mediador = null!;
         _sesion = null!;
     }
 
-    public LoginViewModel(ISender sender, SesionActual sesion)
+    public LoginViewModel(IMediator mediador, SesionActual sesion)
     {
-        _sender = sender ?? throw new ArgumentNullException(nameof(sender));
+        _mediador = mediador ?? throw new ArgumentNullException(nameof(mediador));
         _sesion = sesion ?? throw new ArgumentNullException(nameof(sesion));
     }
 
@@ -65,7 +66,7 @@ public partial class LoginViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private async Task Login()
+    private async Task LoginAsync(CancellationToken ct)
     {
         if (IsBusy) return;
 
@@ -79,7 +80,7 @@ public partial class LoginViewModel : ViewModelBase
         {
             ErrorMessage = string.Empty;
 
-            var r = await _sender.Send(new AutenticarUsuario(CodigoCajero.Trim(), Password));
+            var r = await _mediador.Send(new AutenticarUsuario(CodigoCajero.Trim(), Password), ct);
             if (!r.EsExitoso)
             {
                 _isResettingPassword = true;

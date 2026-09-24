@@ -3,10 +3,10 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Reflection;
 using SICAFIN.Desktop.Bootstrap;
+using SICAFIN.Desktop.Navigation;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Navigation.ViewModels;
 using SICAFIN.Desktop.Services;
-using ViewModelBase = SICAFIN.Desktop.Navigation.ViewModelBase;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Material.Icons;
@@ -22,7 +22,7 @@ namespace SICAFIN.Desktop.Shell;
 /// activo, notificaciones, sidebar, dispose). Ver MainShellViewModel.Rutas.cs
 /// (módulo) y MainShellViewModel.Notificaciones.cs (buzón).
 /// </summary>
-public sealed partial class MainShellViewModel : ViewModelBase, IDisposable
+public sealed partial class MainShellViewModel : ObservableViewModel, IDisposable
 {
     private readonly NavigationStore navigationStore;
     private readonly IMediator _mediator;
@@ -138,8 +138,8 @@ public sealed partial class MainShellViewModel : ViewModelBase, IDisposable
         LogoutRequested = null;
     }
 
-    public ViewModelBase? CurrentViewModel => navigationStore.CurrentViewModel;
-    public ViewModelBase? CurrentModalViewModel => navigationStore.CurrentModalViewModel;
+    public ObservableViewModel? CurrentViewModel => navigationStore.CurrentViewModel;
+    public ObservableViewModel? CurrentModalViewModel => navigationStore.CurrentModalViewModel;
     public bool IsModalOpen => navigationStore.IsModalOpen;
     public bool IsBusy => navigationStore.IsBusy;
     public bool IsNotificationOpen => navigationStore.IsNotificationOpen;

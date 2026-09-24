@@ -117,13 +117,13 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase
         }
 
         var numero = Cuenta.NumeroCuenta;
-        var clienteId = Cuenta.ClienteId;
+        var socioId = Cuenta.ClienteId;
         var total = Cuenta.Total;
         _navigationStore.ShowConfirmation(
             title: "Liquidación y cierre",
             message: $"¿Confirma liquidar la cuenta {numero} por $ {total:N2} y cerrarla formalmente?",
             confirmText: "Confirmar liquidación",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarLiquidacionAsync(numero, clienteId, medio, token)),
+            confirmCommand: new AsyncRelayCommand(async token => await EjecutarLiquidacionAsync(numero, socioId, medio, token)),
             isDanger: true,
             details:
             [
@@ -229,7 +229,7 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase
 
             if (parametros != null)
             {
-                var r = await _mediador.Send(new ListarCuentasAporte(parametros.ClienteId), ct);
+                var r = await _mediador.Send(new ListarCuentasAporte(parametros.SocioId), ct);
                 if (r.EsExitoso)
                 {
                     Cuenta = r.Valor.FirstOrDefault(c => c.NumeroCuenta.Equals(parametros.NumeroCuenta, StringComparison.OrdinalIgnoreCase))
@@ -260,7 +260,7 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase
         OnPropertyChanged(nameof(AvisoExcedentes));
     }
 
-    private async Task EjecutarLiquidacionAsync(string numero, Guid clienteId, MedioPagoDto medio, CancellationToken ct)
+    private async Task EjecutarLiquidacionAsync(string numero, Guid socioId, MedioPagoDto medio, CancellationToken ct)
     {
         _navigationStore.CloseModal();
 
@@ -277,7 +277,7 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase
             }
 
             _navigationStore.ShowSuccess("La cuenta de aportaciones ha sido cerrada y liquidada formalmente.");
-            _navigationStore.SolicitarNavegacion("Aportes", clienteId);
+            _navigationStore.SolicitarNavegacion("Aportes", socioId);
         }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Liquidando y cerrando cuenta de aportes...");
     }
 }

@@ -4,7 +4,6 @@ using SICAFIN.Desktop.Navigation;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Navigation.ViewModels;
 using SICAFIN.Desktop.Bootstrap;
-using ViewModelBase = SICAFIN.Desktop.Navigation.ViewModelBase;
 
 namespace SICAFIN.Desktop.Shell;
 
@@ -27,7 +26,7 @@ public sealed partial class ShellNavigator
     /// Registro de rutas: cada routeKey se asocia a una fábrica de ViewModel.
     /// Poblado por RegistrarRutas() (ver ShellNavigator.Rutas.cs).
     /// </summary>
-    private readonly Dictionary<string, Func<ViewModelBase>> _routeFactories = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Func<ObservableViewModel>> _routeFactories = new(StringComparer.Ordinal);
     private object? _parametroNavegacion;
 
     public ShellNavigator(

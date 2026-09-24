@@ -119,9 +119,9 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
         OnPropertyChanged(nameof(NombreOficial));
     }
 
-    public void CargarAsync(Guid clienteId, CancellationToken ct)
+    public void CargarAsync(Guid socioId, CancellationToken ct)
     {
-        _ = CargarDetalleAsync(clienteId, ct);
+        _ = CargarDetalleAsync(socioId, ct);
     }
 
     [RelayCommand]
@@ -227,11 +227,11 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
         _navigationStore.SolicitarNavegacion("Socios");
     }
 
-    private async Task CargarDetalleAsync(Guid clienteId, CancellationToken ct)
+    private async Task CargarDetalleAsync(Guid socioId, CancellationToken ct)
     {
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ConsultarCliente(clienteId), ct);
+            var r = await _mediador.Send(new ConsultarCliente(socioId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
@@ -239,15 +239,15 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
             }
 
             Detalle = r.Valor;
-            await CargarCargosAsync(clienteId, ct);
+            await CargarCargosAsync(socioId, ct);
         }, ex => _navigationStore.ShowError(ex.Message));
     }
 
-    private async Task CargarCargosAsync(Guid clienteId, CancellationToken ct)
+    private async Task CargarCargosAsync(Guid socioId, CancellationToken ct)
     {
         try
         {
-            var r = await _mediador.Send(new ListarCargosCliente(clienteId), ct);
+            var r = await _mediador.Send(new ListarCargosCliente(socioId), ct);
             Cargos.Clear();
             if (r.EsExitoso)
             {
@@ -375,7 +375,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
         DlgOficialId = Detalle.OficialId;
         _navigationStore.ShowModal(new SocioDialogViewModel(
             this, "Asignar oficial", "Encargado del socio.",
-            "Oficial", ConfirmarAsignarOficialCommand, CancelarDialogoCommand));
+            ModoDialogoSocio.Oficial, ConfirmarAsignarOficialCommand, CancelarDialogoCommand));
     }
 
     [RelayCommand]

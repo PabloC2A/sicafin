@@ -42,7 +42,7 @@ public sealed partial class SocioFichaViewModel
         DlgDirObservacion = null;
         _navigationStore.ShowModal(new SocioDialogViewModel(
             this, "Agregar dirección", "Dirección adicional del socio.",
-            "Direccion", ConfirmarDireccionCommand, CancelarDialogoCommand));
+            ModoDialogoSocio.Direccion, ConfirmarDireccionCommand, CancelarDialogoCommand));
     }
 
     [RelayCommand]
