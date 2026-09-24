@@ -1,0 +1,309 @@
+using System;
+using System.Threading;
+using SICAFIN.Desktop.Bootstrap;
+using SICAFIN.Desktop.Navigation;
+using SICAFIN.Desktop.ViewModels.Navigation;
+using SICAFIN.Desktop.ViewModels.Socios;
+using SICAFIN.Desktop.ViewModels.Personal;
+using ViewModelBase = SICAFIN.Desktop.Navigation.ViewModelBase;
+using ProductosViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Productos.ProductosViewModel;
+using ConfiguracionCajasViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Cajas.ConfiguracionCajasViewModel;
+using ConfiguracionCatalogosViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Catalogos.ConfiguracionCatalogosViewModel;
+
+namespace SICAFIN.Desktop.Shell;
+
+/// <summary>
+/// Fábricas de ViewModel por pantalla, resueltas vía IViewModelFactory
+/// (scope activo) y, cuando aplica, inicializadas con el parámetro de
+/// navegación recibido (_parametroNavegacion).
+/// </summary>
+public sealed partial class MainShellViewModel
+{
+    private ViewModelBase CrearLanding<TLanding>()
+        where TLanding : ViewModels.Navigation.ModuleLandingViewModel
+    {
+        var vm = _viewModelFactory.Crear<TLanding>();
+        return vm;
+    }
+
+    private ViewModels.Reportes.ReportesViewModel CrearReportesViewModel()
+    {
+        var vm = _viewModelFactory.Crear<ViewModels.Reportes.ReportesViewModel>();
+        return vm;
+    }
+
+    private ViewModels.Home.HomeViewModel CrearHomeViewModel()
+    {
+        var vm = _viewModelFactory.Crear<ViewModels.Home.HomeViewModel>();
+        vm.Inicializar(_userName, _userRole);
+        return vm;
+    }
+
+    private ViewModels.Seguridad.UsuariosViewModel CrearUsuariosViewModel()
+    {
+        var vm = _viewModelFactory.Crear<ViewModels.Seguridad.UsuariosViewModel>();
+        return vm;
+    }
+
+    private ViewModels.Seguridad.RolesViewModel CrearRolesViewModel()
+    {
+        var vm = _viewModelFactory.Crear<ViewModels.Seguridad.RolesViewModel>();
+        return vm;
+    }
+
+    private ViewModels.Seguridad.ClaveViewModel CrearClaveViewModel()
+    {
+        var vm = _viewModelFactory.Crear<ViewModels.Seguridad.ClaveViewModel>();
+        return vm;
+    }
+
+    private SociosListViewModel CrearSociosListViewModel()
+    {
+        var vm = _viewModelFactory.Crear<SociosListViewModel>();
+        return vm;
+    }
+
+    private SocioRegistroViewModel CrearSocioRegistroViewModel()
+    {
+        var vm = _viewModelFactory.Crear<SocioRegistroViewModel>();
+        return vm;
+    }
+
+    private SocioFichaViewModel CrearSocioFichaViewModel()
+    {
+        var vm = _viewModelFactory.Crear<SocioFichaViewModel>();
+        if (_parametroNavegacion is Guid clienteId)
+        {
+            vm.CargarAsync(clienteId, CancellationToken.None);
+        }
+        return vm;
+    }
+
+    private SocioEditarViewModel CrearSocioEditarViewModel()
+    {
+        var vm = _viewModelFactory.Crear<SocioEditarViewModel>();
+        if (_parametroNavegacion is Guid clienteId)
+        {
+            vm.CargarAsync(clienteId, CancellationToken.None);
+        }
+        return vm;
+    }
+
+    private PersonalViewModel CrearPersonalViewModel()
+    {
+        var vm = _viewModelFactory.Crear<PersonalViewModel>();
+        return vm;
+    }
+
+    private ViewModels.Configuracion.Sucursales.SucursalesViewModel CrearSucursalesViewModel()
+    {
+        var vm = _viewModelFactory.Crear<ViewModels.Configuracion.Sucursales.SucursalesViewModel>();
+        return vm;
+    }
+
+    private ViewModels.Creditos.CreditoFichaViewModel CrearCreditoFichaViewModel()
+    {
+        var vm = _viewModelFactory.Crear<ViewModels.Creditos.CreditoFichaViewModel>();
+        switch (_parametroNavegacion)
+        {
+            case ViewModels.Creditos.CreditoParams p:
+                vm.CargarPorId(p.CreditoId);
+                break;
+            case Guid clienteId:
+                vm.CargarPorSocio(clienteId);
+                break;
+        }
+
+        return vm;
+    }
+
+    private ViewModels.Creditos.CreditoSolicitudViewModel CrearCreditoSolicitudViewModel()
+    {
+        var vm = _viewModelFactory.Crear<ViewModels.Creditos.CreditoSolicitudViewModel>();
+        return vm;
+    }
+
+    private ViewModels.Creditos.CreditoCobranzaViewModel CrearCreditoCobranzaViewModel()
+    {
+        var vm = _viewModelFactory.Crear<ViewModels.Creditos.CreditoCobranzaViewModel>();
+        if (_parametroNavegacion is ViewModels.Creditos.CreditoParams p)
+        {
+            vm.Inicializar(p);
+        }
+
+        return vm;
+    }
+
+    private ViewModels.Creditos.CreditoAprobacionViewModel CrearCreditoAprobacionViewModel()
+    {
+        var vm = _viewModelFactory.Crear<ViewModels.Creditos.CreditoAprobacionViewModel>();
+        vm.Inicializar(_parametroNavegacion as ViewModels.Creditos.CreditoParams);
+        return vm;
+    }
+
+    private ViewModels.Creditos.CreditoCarteraViewModel CrearCreditoCarteraViewModel()
+    {
+        var vm = _viewModelFactory.Crear<ViewModels.Creditos.CreditoCarteraViewModel>();
+        vm.Inicializar(_parametroNavegacion as ViewModels.Creditos.CreditoParams);
+        return vm;
+    }
+
+    private ViewModels.Captaciones.Aportes.AporteFichaViewModel CrearAporteFichaViewModel()
+    {
+        var vm = _viewModelFactory.Crear<ViewModels.Captaciones.Aportes.AporteFichaViewModel>();
+        switch (_parametroNavegacion)
+        {
+            case Guid clienteId:
+                vm.CargarPorSocio(clienteId);
+                break;
+            case string numero:
+                vm.CargarPorNumero(numero);
+                break;
+        }
+
+        return vm;
+    }
+
+    private ViewModels.Captaciones.Aportes.AporteAperturaViewModel CrearAporteAperturaViewModel()
+    {
+        var vm = _viewModelFactory.Crear<ViewModels.Captaciones.Aportes.AporteAperturaViewModel>();
+        return vm;
+    }
+
+    private ViewModels.Captaciones.Aportes.AporteCompraViewModel CrearAporteCompraViewModel()
+    {
+        var vm = _viewModelFactory.Crear<ViewModels.Captaciones.Aportes.AporteCompraViewModel>();
+        if (_parametroNavegacion is ViewModels.Captaciones.Aportes.AporteCuentaParams p)
+        {
+            vm.Inicializar(p);
+        }
+
+        return vm;
+    }
+
+    private ViewModels.Captaciones.Aportes.AporteMantenimientoViewModel CrearAporteMantenimientoViewModel()
+    {
+        var vm = _viewModelFactory.Crear<ViewModels.Captaciones.Aportes.AporteMantenimientoViewModel>();
+        vm.Inicializar(_parametroNavegacion as ViewModels.Captaciones.Aportes.AporteCuentaParams);
+        return vm;
+    }
+
+    private ViewModels.Captaciones.Ahorros.AhorroFichaViewModel CrearAhorroFichaViewModel()
+    {
+        var vm = _viewModelFactory.Crear<ViewModels.Captaciones.Ahorros.AhorroFichaViewModel>();
+        if (_parametroNavegacion is string numero)
+        {
+            vm.CargarPorNumero(numero);
+        }
+
+        return vm;
+    }
+
+    private ViewModels.Captaciones.Ahorros.AhorroAperturaViewModel CrearAhorroAperturaViewModel()
+    {
+        var vm = _viewModelFactory.Crear<ViewModels.Captaciones.Ahorros.AhorroAperturaViewModel>();
+        return vm;
+    }
+
+    private ViewModels.Captaciones.Ahorros.AhorroOperacionViewModel CrearAhorroOperacionViewModel(bool esDeposito)
+    {
+        var vm = _viewModelFactory.Crear<ViewModels.Captaciones.Ahorros.AhorroOperacionViewModel>();
+        var parametros = _parametroNavegacion switch
+        {
+            ViewModels.Captaciones.Ahorros.AhorroOperacionParams p => p,
+            string numero => new ViewModels.Captaciones.Ahorros.AhorroOperacionParams(numero, esDeposito),
+            _ => null,
+        };
+        if (parametros is not null)
+        {
+            vm.Inicializar(parametros);
+        }
+
+        return vm;
+    }
+
+    private ViewModels.Captaciones.Ahorros.AhorroMantenimientoViewModel CrearAhorroMantenimientoViewModel()
+    {
+        var vm = _viewModelFactory.Crear<ViewModels.Captaciones.Ahorros.AhorroMantenimientoViewModel>();
+        if (_parametroNavegacion is string numero)
+        {
+            vm.CargarPorNumero(numero);
+        }
+
+        return vm;
+    }
+
+    private ProductosViewModel ObtenerProductosViewModel(int tabIndex)
+    {
+        var vm = _viewModelFactory.Crear<ProductosViewModel>();
+        vm.ActivarTab(tabIndex);
+        return vm;
+    }
+
+    private ViewModels.Ventanilla.VentanillaViewModel CrearVentanillaViewModel()
+    {
+        var vm = _viewModelFactory.Crear<ViewModels.Ventanilla.VentanillaViewModel>();
+        return vm;
+    }
+
+    private ViewModels.Ventanilla.CajaAperturaViewModel CrearCajaAperturaViewModel()
+    {
+        var vm = _viewModelFactory.Crear<ViewModels.Ventanilla.CajaAperturaViewModel>();
+        return vm;
+    }
+
+    private ViewModels.Ventanilla.CajaArqueoViewModel CrearCajaArqueoViewModel()
+    {
+        var vm = _viewModelFactory.Crear<ViewModels.Ventanilla.CajaArqueoViewModel>();
+        return vm;
+    }
+
+    private ViewModels.Ventanilla.CajaHistorialViewModel CrearCajaHistorialViewModel()
+    {
+        var vm = _viewModelFactory.Crear<ViewModels.Ventanilla.CajaHistorialViewModel>();
+        return vm;
+    }
+
+    private ViewModels.Contabilidad.LibroDiarioViewModel CrearLibroDiarioViewModel()
+    {
+        var vm = _viewModelFactory.Crear<ViewModels.Contabilidad.LibroDiarioViewModel>();
+        return vm;
+    }
+
+    private ViewModels.Contabilidad.BalanceViewModel CrearBalanceViewModel()
+    {
+        var vm = _viewModelFactory.Crear<ViewModels.Contabilidad.BalanceViewModel>();
+        return vm;
+    }
+
+    private ViewModels.Contabilidad.AsientoManualViewModel CrearAsientoManualViewModel()
+    {
+        var vm = _viewModelFactory.Crear<ViewModels.Contabilidad.AsientoManualViewModel>();
+        return vm;
+    }
+
+    private ViewModels.Contabilidad.PeriodoContableViewModel CrearPeriodoContableViewModel()
+    {
+        var vm = _viewModelFactory.Crear<ViewModels.Contabilidad.PeriodoContableViewModel>();
+        return vm;
+    }
+
+    private ViewModels.Contabilidad.PlanCuentasViewModel CrearPlanCuentasViewModel()
+    {
+        var vm = _viewModelFactory.Crear<ViewModels.Contabilidad.PlanCuentasViewModel>();
+        return vm;
+    }
+
+    private ConfiguracionCajasViewModel ObtenerConfigCajasViewModel()
+    {
+        var vm = _viewModelFactory.Crear<ConfiguracionCajasViewModel>();
+        return vm;
+    }
+
+    private ConfiguracionCatalogosViewModel ObtenerConfigCatalogosViewModel(int tabIndex)
+    {
+        var vm = _viewModelFactory.Crear<ConfiguracionCatalogosViewModel>();
+        vm.ActivarTab(tabIndex);
+        return vm;
+    }
+}
