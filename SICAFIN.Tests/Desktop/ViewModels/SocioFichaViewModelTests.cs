@@ -1,0 +1,245 @@
+using MediatR;
+using NSubstitute;
+using SICAFIN.Application.Clientes.Comandos;
+using SICAFIN.Application.Clientes.Consultas;
+using SICAFIN.Application.Clientes.Dtos;
+using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Services;
+using SICAFIN.Desktop.ViewModels.Dialogs;
+using SICAFIN.Desktop.ViewModels.Socios;
+using SICAFIN.Domain.Common;
+
+namespace SICAFIN.Tests.Desktop.ViewModels;
+
+public sealed class SocioFichaViewModelTests
+{
+    private static ClienteDto Cliente(
+        Guid? id = null,
+        string estado = "Pendiente",
+        string nombres = "María",
+        string apellidos = "Pérez",
+        string numeroCliente = "CLI-01-000042") => new(
+        Id: id ?? Guid.NewGuid(),
+        NumeroCliente: numeroCliente,
+        NumeroDocumento: "1710034065",
+        TipoDocumento: "Cédula",
+        Nombres: nombres,
+        Apellidos: apellidos,
+        NombreCompleto: $"{nombres} {apellidos}",
+        FechaNacimiento: new DateOnly(1990, 5, 12),
+        Genero: null,
+        Estado: estado,
+        Calle: null,
+        Numero: null,
+        Ciudad: null,
+        Provincia: null,
+        Telefono: null,
+        Email: null,
+        Celular: null,
+        SucursalId: Guid.NewGuid(),
+        OficialId: null,
+        FechaIngreso: new DateOnly(2026, 1, 5),
+        Observaciones: null,
+        FechaAprobacion: null,
+        AprobadoPorUsuarioId: null,
+        FechaRechazo: null,
+        RechazadoPorUsuarioId: null,
+        MotivoRechazo: null,
+        FechaCierre: null,
+        CerradoPorUsuarioId: null,
+        MotivoCierre: null,
+        Historial: [],
+        Identificadores: [],
+        Direcciones: [],
+        Familiares: [],
+        CreadoEn: DateTime.UtcNow);
+
+    private static SocioFichaViewModel CrearViewModel(
+        IMediator mediador, NavigationStore navigationStore)
+        => new(mediador, new SesionActual(), navigationStore);
+
+    private static void ConfigurarCargaExitosa(IMediator mediador, ClienteDto cliente)
+    {
+        mediador.Send(Arg.Any<ListarClientes>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<ListaPaginada<ClienteDto>>.Exitoso(
+                new ListaPaginada<ClienteDto>([cliente], 1, 1, 10, 1)));
+        mediador.Send(Arg.Any<ConsultarCliente>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<ClienteDto>.Exitoso(cliente));
+        mediador.Send(Arg.Any<ListarCargosCliente>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<CargoClienteDto>>.Exitoso([]));
+    }
+
+    [Fact]
+    public async Task ConsultarAsync_BusquedaVacia_MuestraErrorYSinDetalle()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore);
+        vm.BusquedaSocio = "   ";
+
+        await vm.ConsultarCommand.ExecuteAsync(null);
+
+        Assert.Equal("Ingrese número de socio, documento o apellidos para consultar.",
+            navigationStore.NotificationMessage);
+        Assert.Null(vm.Detalle);
+    }
+
+    [Fact]
+    public async Task ConsultarAsync_SinCoincidencias_MuestraError()
+    {
+        var mediador = Substitute.For<IMediator>();
+        mediador.Send(Arg.Any<ListarClientes>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<ListaPaginada<ClienteDto>>.Exitoso(
+                new ListaPaginada<ClienteDto>([], 0, 1, 10, 0)));
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore);
+        vm.BusquedaSocio = "CLI-01-999999";
+
+        await vm.ConsultarCommand.ExecuteAsync(null);
+
+        Assert.Equal("No se encontró ningún socio con 'CLI-01-999999'.",
+            navigationStore.NotificationMessage);
+        Assert.Null(vm.Detalle);
+    }
+
+    [Fact]
+    public async Task ConsultarAsync_Exito_CargaDetalleYCargos()
+    {
+        var cliente = Cliente();
+        var mediador = Substitute.For<IMediator>();
+        ConfigurarCargaExitosa(mediador, cliente);
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore);
+        vm.BusquedaSocio = cliente.NumeroCliente;
+
+        await vm.ConsultarCommand.ExecuteAsync(null);
+
+        Assert.Equal(cliente.Id, vm.Detalle?.Id);
+        Assert.Equal(cliente.NumeroCliente, vm.BusquedaSocio);
+        Assert.Empty(vm.Cargos);
+        Assert.False(navigationStore.IsNotificationOpen);
+        Assert.False(vm.Ocupado);
+    }
+
+    [Fact]
+    public async Task AprobarAsync_SinDetalle_MuestraError()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore);
+
+        await vm.AprobarCommand.ExecuteAsync(null);
+
+        Assert.Equal("Consulte primero la ficha de un socio.", navigationStore.NotificationMessage);
+    }
+
+    [Fact]
+    public async Task AprobarAsync_Exito_MuestraExitoYRecarga()
+    {
+        var cliente = Cliente();
+        var mediador = Substitute.For<IMediator>();
+        mediador.Send(Arg.Any<AprobarCliente>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<Guid>.Exitoso(cliente.Id));
+        mediador.Send(Arg.Any<ConsultarCliente>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<ClienteDto>.Exitoso(cliente with { Estado = "Aprobado" }));
+        mediador.Send(Arg.Any<ListarCargosCliente>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<CargoClienteDto>>.Exitoso([]));
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore);
+        vm.Detalle = cliente;
+
+        await vm.AprobarCommand.ExecuteAsync(null);
+
+        Assert.Equal($"Socio {cliente.NumeroCliente} aprobado correctamente.",
+            navigationStore.NotificationMessage);
+        Assert.Equal("Aprobado", vm.Detalle?.Estado);
+        await mediador.Received().Send(
+            Arg.Is<AprobarCliente>(c => c.ClienteId == cliente.Id),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task RechazarAsync_SinMotivo_MuestraError()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore);
+        vm.Detalle = Cliente();
+        vm.Motivo = "  ";
+
+        await vm.RechazarCommand.ExecuteAsync(null);
+
+        Assert.Equal("El motivo de rechazo es obligatorio.", navigationStore.NotificationMessage);
+    }
+
+    [Fact]
+    public void SuspenderCommand_SinDetalle_NoMuestraNada()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore);
+
+        vm.SuspenderCommand.Execute(null);
+
+        Assert.False(navigationStore.IsModalOpen);
+        Assert.False(navigationStore.IsNotificationOpen);
+    }
+
+    [Fact]
+    public void SuspenderCommand_ConDetalle_MuestraConfirmacion()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore);
+        vm.Detalle = Cliente(estado: "Aprobado");
+
+        vm.SuspenderCommand.Execute(null);
+
+        Assert.True(navigationStore.IsModalOpen);
+        Assert.IsType<ConfirmationDialogViewModel>(navigationStore.CurrentModalViewModel);
+    }
+
+    [Theory]
+    [InlineData("Pendiente", true, false, false, false, false)]
+    [InlineData("Aprobado", false, true, false, true, true)]
+    [InlineData("Suspendido", false, false, true, false, true)]
+    public void FlagsCicloVida_SegunEstado_EvaluanCorrectamente(
+        string estado, bool aprobar, bool suspender, bool reactivar, bool cerrar, bool retirar)
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore);
+        vm.Detalle = Cliente(estado: estado);
+
+        Assert.Equal(aprobar, vm.PuedeAprobar);
+        Assert.Equal(suspender, vm.PuedeSuspender);
+        Assert.Equal(reactivar, vm.PuedeReactivar);
+        Assert.Equal(cerrar, vm.PuedeCerrar);
+        Assert.Equal(retirar, vm.PuedeRetirar);
+    }
+
+    [Theory]
+    [InlineData("Pendiente", "pending")]
+    [InlineData("Aprobado", "success")]
+    [InlineData("Suspendido", "warning")]
+    public void BadgeKind_SegunEstado_MapeaCorrectamente(string estado, string esperado)
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore);
+        vm.Detalle = Cliente(estado: estado);
+
+        Assert.Equal(esperado, vm.BadgeKind);
+    }
+
+    [Fact]
+    public void Iniciales_ConNombres_ComponeCorrectamente()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore);
+        vm.Detalle = Cliente(nombres: "María", apellidos: "Pérez");
+
+        Assert.Equal("MP", vm.Iniciales);
+    }
+}

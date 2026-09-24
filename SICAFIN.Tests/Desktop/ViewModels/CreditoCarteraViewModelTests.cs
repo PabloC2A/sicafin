@@ -1,0 +1,236 @@
+using MediatR;
+using NSubstitute;
+using SICAFIN.Application.Caja.Consultas;
+using SICAFIN.Application.Caja.Dtos;
+using SICAFIN.Application.Catalogos.Consultas;
+using SICAFIN.Application.Catalogos.Dtos;
+using SICAFIN.Application.Creditos.Comandos;
+using SICAFIN.Application.Creditos.Consultas;
+using SICAFIN.Application.Creditos.Dtos;
+using SICAFIN.Application.Reporting;
+using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Services;
+using SICAFIN.Desktop.ViewModels.Creditos;
+using SICAFIN.Desktop.ViewModels.Dialogs;
+using SICAFIN.Domain.Common;
+
+namespace SICAFIN.Tests.Desktop.ViewModels;
+
+public sealed class CreditoCarteraViewModelTests
+{
+    private static CreditoDto Credito(
+        Guid? id = null,
+        string estado = "Activo",
+        IReadOnlyList<GaranteDto>? garantes = null) => new(
+        Id: id ?? Guid.NewGuid(),
+        NumeroCredito: "CRE-01-000123",
+        ClienteId: Guid.NewGuid(),
+        ProductoCreditoId: Guid.NewGuid(),
+        MontoSolicitado: 5000m,
+        MontoAprobado: 5000m,
+        TasaAnual: 15.60m,
+        PlazoMeses: 24,
+        Estado: estado,
+        FechaSolicitud: new DateOnly(2026, 3, 1),
+        FechaAprobacion: new DateOnly(2026, 3, 5),
+        FechaDesembolso: new DateOnly(2026, 3, 6),
+        SaldoCapital: 4200m,
+        Cuotas: [],
+        Garantes: garantes ?? [],
+        Garantias: [],
+        Transacciones: []);
+
+    private static GaranteDto Garante() => new(
+        ClienteId: Guid.NewGuid(), Nombres: "Juan Garante", Cedula: "0923456784", MontoGarantia: 5000m);
+
+    private static MedioPagoDto Efectivo() => new(
+        Id: Guid.NewGuid(), Nombre: "Efectivo", Descripcion: null, EsEfectivo: true, Orden: 1, Activo: true);
+
+    private static CreditoCarteraViewModel CrearViewModel(
+        IMediator mediador, NavigationStore navigationStore, MedioPagoDto[]? medios = null)
+    {
+        mediador.Send(Arg.Any<ListarMediosPago>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<MedioPagoDto>>.Exitoso(medios ?? []));
+        mediador.Send(Arg.Any<ListarTurnos>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<TurnoCajaDto>>.Exitoso([]));
+        mediador.Send(Arg.Any<ListarCarteraVencida>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<FilaCarteraDto>>.Exitoso([]));
+        return new CreditoCarteraViewModel(
+            mediador, new SesionActual(), Substitute.For<IServicioReportes>(), navigationStore);
+    }
+
+    private static async Task EsperarCargaAsync(CreditoCarteraViewModel vm, int mediosEsperados)
+    {
+        for (int i = 0; i < 200 && vm.MediosPago.Count != mediosEsperados; i++)
+        {
+            await Task.Delay(25);
+        }
+    }
+
+    [Theory]
+    [InlineData("Activo", true)]
+    [InlineData("Vencido", false)]
+    [InlineData("Cancelado", false)]
+    public void PuedeReestructurar_SegunEstado_EvaluaCorrectamente(string estado, bool esperado)
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore);
+        vm.Credito = Credito(estado: estado);
+
+        Assert.Equal(esperado, vm.PuedeReestructurar);
+    }
+
+    [Fact]
+    public void TieneGarantes_SegunLista_EvaluaCorrectamente()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore);
+
+        Assert.False(vm.TieneGarantes);
+
+        vm.Credito = Credito(garantes: [Garante()]);
+
+        Assert.True(vm.TieneGarantes);
+    }
+
+    [Fact]
+    public async Task SolicitarReestructura_SinCredito_MuestraError()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore);
+
+        await vm.SolicitarReestructuraCommand.ExecuteAsync(null);
+
+        Assert.Equal("Consulte un crédito activo primero.", navigationStore.NotificationMessage);
+    }
+
+    [Fact]
+    public async Task SolicitarReestructura_CreditoNoActivo_MuestraError()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore);
+        vm.Credito = Credito(estado: "Vencido");
+
+        await vm.SolicitarReestructuraCommand.ExecuteAsync(null);
+
+        Assert.Equal("El crédito está en estado 'Vencido'. Solo se reestructuran créditos activos con saldo.",
+            navigationStore.NotificationMessage);
+    }
+
+    [Fact]
+    public async Task SolicitarReestructura_SinMotivo_MuestraError()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore);
+        vm.Credito = Credito();
+        vm.MotivoReestructura = "  ";
+
+        await vm.SolicitarReestructuraCommand.ExecuteAsync(null);
+
+        Assert.Equal("Debe ingresar la justificación técnica de la reestructuración.",
+            navigationStore.NotificationMessage);
+    }
+
+    [Fact]
+    public async Task SolicitarReestructura_Exito_MuestraExitoYLimpiaMotivo()
+    {
+        var credito = Credito();
+        var mediador = Substitute.For<IMediator>();
+        mediador.Send(Arg.Any<SolicitarReestructura>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<Guid>.Exitoso(Guid.NewGuid()));
+        mediador.Send(Arg.Any<ListarSolicitudesReestructura>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<SolicitudReestructuraDto>>.Exitoso([]));
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore);
+        vm.Credito = credito;
+        vm.MotivoReestructura = "Pérdida de empleo del socio";
+
+        await vm.SolicitarReestructuraCommand.ExecuteAsync(null);
+
+        Assert.Equal("Solicitud de reestructuración registrada y enviada a revisión (principio de cuatro ojos).",
+            navigationStore.NotificationMessage);
+        Assert.Equal(string.Empty, vm.MotivoReestructura);
+        Assert.Empty(vm.Solicitudes);
+    }
+
+    [Fact]
+    public async Task EjecutarGarante_SinGarantes_MuestraError()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore);
+        vm.Credito = Credito(garantes: []);
+
+        await vm.EjecutarGaranteCommand.ExecuteAsync(null);
+
+        Assert.Equal("El crédito no posee garantes solidarios para ejecutar.",
+            navigationStore.NotificationMessage);
+    }
+
+    [Fact]
+    public async Task EjecutarGarante_MontoInvalido_MuestraError()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore);
+        vm.Credito = Credito(garantes: [Garante()]);
+        vm.MontoEjecucionGarante = 0m;
+
+        await vm.EjecutarGaranteCommand.ExecuteAsync(null);
+
+        Assert.Equal("El monto a ejecutar debe ser mayor a $ 0.00.",
+            navigationStore.NotificationMessage);
+    }
+
+    [Fact]
+    public async Task EjecutarGarante_EfectivoSinTurno_MuestraError()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore, medios: [Efectivo()]);
+        await EsperarCargaAsync(vm, 1);
+        vm.Credito = Credito(garantes: [Garante()]);
+        vm.MontoEjecucionGarante = 500m;
+        vm.IndiceGarante = 0;
+        vm.TurnoActivo = null;
+
+        await vm.EjecutarGaranteCommand.ExecuteAsync(null);
+
+        Assert.Equal("La ejecución en efectivo exige turno de caja abierto.",
+            navigationStore.NotificationMessage);
+    }
+
+    [Fact]
+    public async Task RechazarSolicitud_SinMotivo_MuestraError()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore);
+        vm.MotivoRechazo = "  ";
+
+        await vm.RechazarSolicitudCommand.ExecuteAsync(Guid.NewGuid());
+
+        Assert.Equal("Escriba el motivo del rechazo antes de rechazar la solicitud.",
+            navigationStore.NotificationMessage);
+        Assert.False(navigationStore.IsModalOpen);
+    }
+
+    [Fact]
+    public async Task RechazarSolicitud_ConMotivo_MuestraConfirmacion()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore);
+        vm.MotivoRechazo = "Sin sustento técnico";
+
+        await vm.RechazarSolicitudCommand.ExecuteAsync(Guid.NewGuid());
+
+        Assert.True(navigationStore.IsModalOpen);
+        Assert.IsType<ConfirmationDialogViewModel>(navigationStore.CurrentModalViewModel);
+    }
+}
