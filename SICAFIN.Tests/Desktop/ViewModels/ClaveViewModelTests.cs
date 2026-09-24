@@ -1,0 +1,120 @@
+using MediatR;
+using NSubstitute;
+using SICAFIN.Application.Seguridad.Comandos;
+using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Services;
+using SICAFIN.Desktop.ViewModels.Seguridad;
+using SICAFIN.Domain.Common;
+
+namespace SICAFIN.Tests.Desktop.ViewModels;
+
+public sealed class ClaveViewModelTests
+{
+    private static ClaveViewModel CrearViewModel(
+        IMediator mediador, NavigationStore navigationStore, string claveActual, string claveNueva, string confirmacion)
+    {
+        var vm = new ClaveViewModel(mediador, new SesionActual(), navigationStore)
+        {
+            ClaveActual = claveActual,
+            ClaveNueva = claveNueva,
+            Confirmacion = confirmacion,
+        };
+        return vm;
+    }
+
+    [Theory]
+    [InlineData("", "nueva123", "nueva123")]
+    [InlineData("actual123", "", "")]
+    public async Task CambiarClaveAsync_FaltaActualONueva_MuestraErrorYNoLlamaMediator(
+        string claveActual, string claveNueva, string confirmacion)
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore, claveActual, claveNueva, confirmacion);
+
+        await vm.CambiarClaveCommand.ExecuteAsync(null);
+
+        Assert.True(navigationStore.IsNotificationOpen);
+        Assert.False(navigationStore.IsSuccessNotification);
+        Assert.Equal("Actual y nueva son obligatorias.", navigationStore.NotificationMessage);
+        await mediador.DidNotReceive().Send(Arg.Any<CambiarClave>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task CambiarClaveAsync_ClaveNuevaMenorA6Caracteres_MuestraError()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore, "actual123", "abc12", "abc12");
+
+        await vm.CambiarClaveCommand.ExecuteAsync(null);
+
+        Assert.Equal("La nueva clave debe tener mínimo 6 caracteres.", navigationStore.NotificationMessage);
+        await mediador.DidNotReceive().Send(Arg.Any<CambiarClave>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task CambiarClaveAsync_ConfirmacionNoCoincide_MuestraError()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore, "actual123", "nueva123", "otraclave");
+
+        await vm.CambiarClaveCommand.ExecuteAsync(null);
+
+        Assert.Equal("La confirmación no coincide con la nueva clave.", navigationStore.NotificationMessage);
+        await mediador.DidNotReceive().Send(Arg.Any<CambiarClave>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task CambiarClaveAsync_ComandoExitoso_MuestraExitoYLimpiaCampos()
+    {
+        var mediador = Substitute.For<IMediator>();
+        mediador.Send(Arg.Any<CambiarClave>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<Guid>.Exitoso(Guid.NewGuid()));
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore, "actual123", "nueva123", "nueva123");
+
+        await vm.CambiarClaveCommand.ExecuteAsync(null);
+
+        Assert.True(navigationStore.IsSuccessNotification);
+        Assert.Equal("Clave actualizada. Use la nueva en su próximo ingreso.", navigationStore.NotificationMessage);
+        Assert.Equal(string.Empty, vm.ClaveActual);
+        Assert.Equal(string.Empty, vm.ClaveNueva);
+        Assert.Equal(string.Empty, vm.Confirmacion);
+        Assert.False(vm.IsBusy);
+    }
+
+    [Fact]
+    public async Task CambiarClaveAsync_ComandoFallido_MuestraErrorDelResultadoYNoLimpiaCampos()
+    {
+        var mediador = Substitute.For<IMediator>();
+        mediador.Send(Arg.Any<CambiarClave>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<Guid>.Fallido(new DomainError("CLAVE_INVALIDA", "La clave actual no es correcta.")));
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore, "actualIncorrecta", "nueva123", "nueva123");
+
+        await vm.CambiarClaveCommand.ExecuteAsync(null);
+
+        Assert.False(navigationStore.IsSuccessNotification);
+        Assert.Equal("La clave actual no es correcta.", navigationStore.NotificationMessage);
+        Assert.Equal("actualIncorrecta", vm.ClaveActual);
+        Assert.False(vm.IsBusy);
+    }
+
+    [Fact]
+    public async Task CambiarClaveAsync_MediatorLanzaExcepcion_MuestraErrorYNoPropaga()
+    {
+        var mediador = Substitute.For<IMediator>();
+        mediador.Send(Arg.Any<CambiarClave>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<Resultado<Guid>>(new InvalidOperationException("Fallo de conexión.")));
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore, "actual123", "nueva123", "nueva123");
+
+        await vm.CambiarClaveCommand.ExecuteAsync(null);
+
+        Assert.False(navigationStore.IsSuccessNotification);
+        Assert.Equal("Fallo de conexión.", navigationStore.NotificationMessage);
+        Assert.False(vm.IsBusy);
+    }
+}

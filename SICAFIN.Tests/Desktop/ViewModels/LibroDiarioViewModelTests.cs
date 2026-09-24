@@ -1,0 +1,144 @@
+using MediatR;
+using NSubstitute;
+using SICAFIN.Application.Contabilidad.Comandos;
+using SICAFIN.Application.Contabilidad.Consultas;
+using SICAFIN.Application.Contabilidad.Dtos;
+using SICAFIN.Application.Reporting;
+using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Services;
+using SICAFIN.Desktop.ViewModels.Contabilidad;
+using SICAFIN.Desktop.ViewModels.Dialogs;
+using SICAFIN.Domain.Common;
+
+namespace SICAFIN.Tests.Desktop.ViewModels;
+
+public sealed class LibroDiarioViewModelTests
+{
+    private static LineaDiarioDto Linea(int numero, decimal debe, decimal haber, Guid? asientoId = null) => new(
+        Fecha: new DateOnly(2026, 9, 1),
+        Numero: numero,
+        Tipo: "Manual",
+        Detalle: "Depósito de prueba",
+        CuentaCodigo: "1.1.01.05.05",
+        CuentaNombre: "EFECTIVO OFICINA",
+        Debe: debe,
+        Haber: haber,
+        AsientoId: asientoId ?? Guid.NewGuid());
+
+    private static LibroDiarioViewModel CrearViewModel(
+        IMediator mediador, NavigationStore navigationStore, IServicioReportes? reportes = null)
+        => new(mediador, new SesionActual(), reportes ?? Substitute.For<IServicioReportes>(), navigationStore);
+
+    [Fact]
+    public async Task ConsultarAsync_SinFechas_MuestraErrorYNoConsulta()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore);
+        vm.Desde = null;
+
+        await vm.ConsultarCommand.ExecuteAsync(null);
+
+        Assert.Equal("Seleccione el rango de fechas a consultar.", navigationStore.NotificationMessage);
+        Assert.Empty(vm.Diario);
+    }
+
+    [Fact]
+    public async Task ConsultarAsync_DesdeMayorQueHasta_MuestraErrorYNoConsulta()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore);
+        vm.Desde = new DateTime(2026, 9, 30);
+        vm.Hasta = new DateTime(2026, 9, 1);
+
+        await vm.ConsultarCommand.ExecuteAsync(null);
+
+        Assert.Equal("La fecha inicial no puede ser posterior a la final.", navigationStore.NotificationMessage);
+        Assert.Empty(vm.Diario);
+    }
+
+    [Fact]
+    public async Task ConsultarAsync_ConsultaExitosa_PoblacionDeDiarioYTotales()
+    {
+        var lineas = new[] { Linea(1, 100m, 0m), Linea(1, 0m, 100m) };
+        var mediador = Substitute.For<IMediator>();
+        mediador.Send(Arg.Any<ConsultarLibroDiario>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<LineaDiarioDto>>.Exitoso(lineas));
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore);
+        vm.Desde = new DateTime(2026, 9, 1);
+        vm.Hasta = new DateTime(2026, 9, 30);
+
+        await vm.ConsultarCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, vm.Diario.Count);
+        Assert.Equal(100m, vm.TotalDebe);
+        Assert.Equal(100m, vm.TotalHaber);
+        Assert.False(navigationStore.IsNotificationOpen);
+    }
+
+    [Fact]
+    public async Task ConsultarAsync_ConsultaFallida_MuestraErrorYDejaDiarioVacio()
+    {
+        var mediador = Substitute.For<IMediator>();
+        mediador.Send(Arg.Any<ConsultarLibroDiario>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<LineaDiarioDto>>.Fallido(
+                new DomainError("PERIODO_CERRADO", "El período consultado está cerrado.")));
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore);
+        vm.Desde = new DateTime(2026, 9, 1);
+        vm.Hasta = new DateTime(2026, 9, 30);
+
+        await vm.ConsultarCommand.ExecuteAsync(null);
+
+        Assert.Equal("El período consultado está cerrado.", navigationStore.NotificationMessage);
+        Assert.Empty(vm.Diario);
+    }
+
+    [Fact]
+    public async Task ReversarAsync_SinLineaSeleccionada_MuestraError()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore);
+        vm.Seleccionada = null;
+        vm.MotivoReverso = "Error de digitación";
+
+        await vm.ReversarCommand.ExecuteAsync(null);
+
+        Assert.Equal("Seleccione una línea del diario para reversar.", navigationStore.NotificationMessage);
+        Assert.False(navigationStore.IsModalOpen);
+    }
+
+    [Fact]
+    public async Task ReversarAsync_SinMotivo_MuestraError()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore);
+        vm.Seleccionada = Linea(1, 100m, 0m);
+        vm.MotivoReverso = "   ";
+
+        await vm.ReversarCommand.ExecuteAsync(null);
+
+        Assert.Equal("El motivo del reverso es obligatorio.", navigationStore.NotificationMessage);
+        Assert.False(navigationStore.IsModalOpen);
+    }
+
+    [Fact]
+    public async Task ReversarAsync_ConDatosValidos_MuestraConfirmacion()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore);
+        vm.Seleccionada = Linea(42, 100m, 0m);
+        vm.MotivoReverso = "Error de digitación";
+
+        await vm.ReversarCommand.ExecuteAsync(null);
+
+        Assert.True(navigationStore.IsModalOpen);
+        var dialogo = Assert.IsType<ConfirmationDialogViewModel>(navigationStore.CurrentModalViewModel);
+        Assert.Contains("42", dialogo.Message);
+    }
+}
