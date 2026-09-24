@@ -19,7 +19,7 @@ namespace SICAFIN.Desktop.ViewModels.Captaciones.Ahorros;
 /// Mantenimiento de libreta: capitalización de intereses, cargos,
 /// cierre e interés mensual masivo.
 /// </summary>
-public sealed partial class AhorroMantenimientoViewModel : ViewModelBase, IBusyState
+public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
@@ -72,9 +72,8 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase, IBusyS
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new ObtenerCuentaAhorro(BusquedaNumeroCuenta.Trim()), ct);
             if (!r.EsExitoso)
             {
@@ -83,16 +82,7 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase, IBusyS
             }
 
             Cuenta = r.Valor;
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     [RelayCommand]
@@ -110,9 +100,8 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase, IBusyS
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new CapitalizarInteresConRetencion(
                 Cuenta.Id, DiasInteres.Value, _sesion?.UsuarioId ?? "admin"), ct);
             if (!r.EsExitoso)
@@ -123,16 +112,7 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase, IBusyS
 
             _navigationStore.ShowSuccess($"Interés neto capitalizado: $ {r.Valor:N2} ({DiasInteres} días).");
             await RecargarCuentaAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     [RelayCommand]
@@ -159,10 +139,8 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase, IBusyS
     {
         _navigationStore.CloseModal();
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Capitalizando interés al corte...";
             var r = await _mediador.Send(new CapitalizarInteres(
                 cuentaId, _sesion?.UsuarioId ?? "admin"), ct);
             if (!r.EsExitoso)
@@ -173,16 +151,7 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase, IBusyS
 
             _navigationStore.ShowSuccess("Interés al corte capitalizado (si el cálculo dio cero, no hubo cambios).");
             await RecargarCuentaAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Capitalizando interés al corte...");
     }
 
     [RelayCommand]
@@ -200,9 +169,8 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase, IBusyS
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new AplicarCargoAhorro(
                 Cuenta.Id, MontoCargo.Value, _sesion?.UsuarioId ?? "admin",
                 string.IsNullOrWhiteSpace(ConceptoCargo) ? null : ConceptoCargo.Trim()), ct);
@@ -215,16 +183,7 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase, IBusyS
             _navigationStore.ShowSuccess($"Cargo de $ {MontoCargo:N2} aplicado.");
             MontoCargo = null;
             await RecargarCuentaAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     [RelayCommand]
@@ -278,9 +237,8 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase, IBusyS
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var numero = Cuenta.NumeroCuenta;
             var r = await _mediador.Send(new CerrarCuentaAhorro(Cuenta.Id, _sesion?.UsuarioId ?? "admin"), ct);
             if (!r.EsExitoso)
@@ -291,26 +249,15 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase, IBusyS
 
             _navigationStore.ShowSuccess($"Libreta {numero} cerrada.");
             await RecargarCuentaAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     private async Task EjecutarInteresMensualAsync(int dias, CancellationToken ct)
     {
         _navigationStore.CloseModal();
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Liquidando interés mensual...";
             var r = await _mediador.Send(new EjecutarInteresMensual(dias, _sesion?.UsuarioId ?? "admin"), ct);
             if (!r.EsExitoso)
             {
@@ -319,16 +266,7 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase, IBusyS
             }
 
             _navigationStore.ShowSuccess($"Interés mensual aplicado a {r.Valor} libretas.");
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Liquidando interés mensual...");
     }
 
     private async Task RecargarCuentaAsync(CancellationToken ct)

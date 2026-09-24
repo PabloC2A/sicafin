@@ -1,4 +1,4 @@
-﻿using System.Linq;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
@@ -12,19 +12,14 @@ public sealed partial class ConfiguracionCatalogosViewModel
     [RelayCommand]
     private async Task CargarProcesosAsync(CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Cargando tablero de procesos...";
             var r = await _mediador.Send(new TableroProcesos(), ct);
             if (!r.EsExitoso) { _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje))); return; }
             Procesos.Clear();
             var detalle = await _mediador.Send(new ListarProcesosProgramados(), ct);
             if (detalle.EsExitoso) { foreach (var p in detalle.Valor) Procesos.Add(p); }
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex) { _navigationStore.ShowError(ex.Message); }
-        finally { Ocupado = false; }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Cargando tablero de procesos...");
     }
 
     [RelayCommand]
@@ -39,10 +34,8 @@ public sealed partial class ConfiguracionCatalogosViewModel
 
     private async Task EjecutarCierreAsync(CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Ejecutando cierre diario...";
             var r = await _mediador.Send(new ProcesarCierreDiarioSistema(_sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
@@ -58,9 +51,6 @@ public sealed partial class ConfiguracionCatalogosViewModel
             _navigationStore.ShowSuccess(
                 $"Mora calificada en {resumen.CalificadosMora} créditos. {interes}", "Cierre completado");
             await CargarProcesosAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex) { _navigationStore.ShowError(ex.Message); }
-        finally { Ocupado = false; }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Ejecutando cierre diario...");
     }
 }

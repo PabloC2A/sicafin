@@ -65,9 +65,8 @@ public sealed partial class ClienteSelectorDialogViewModel : PagedViewModelBase<
     {
         if (IsBusy) return;
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             ErrorMessage = string.Empty;
 
             var r = await _mediador.Send(new ListarClientes(Busqueda: null, Estado: null, Pagina: 1, TamanoPagina: 200));
@@ -84,15 +83,7 @@ public sealed partial class ClienteSelectorDialogViewModel : PagedViewModelBase<
             }
 
             UpdatePagination();
-        }
-        catch (Exception ex)
-        {
-            ErrorMessage = ex.Message;
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => ErrorMessage = ex.Message, tragarCancelacion: false);
     }
 
     [RelayCommand]

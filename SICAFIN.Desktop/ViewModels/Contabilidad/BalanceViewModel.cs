@@ -20,7 +20,7 @@ namespace SICAFIN.Desktop.ViewModels.Contabilidad;
 /// <summary>
 /// Balance de comprobación por año y mes con exportación a Excel.
 /// </summary>
-public sealed partial class BalanceViewModel : ViewModelBase, IBusyState
+public sealed partial class BalanceViewModel : ViewModelBase
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
@@ -63,9 +63,8 @@ public sealed partial class BalanceViewModel : ViewModelBase, IBusyState
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new ConsultarBalanceComprobacion(Anio, Mes), ct);
             if (!r.EsExitoso)
             {
@@ -81,16 +80,7 @@ public sealed partial class BalanceViewModel : ViewModelBase, IBusyState
 
             OnPropertyChanged(nameof(TotalDeudor));
             OnPropertyChanged(nameof(TotalAcreedor));
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     [RelayCommand]
@@ -102,22 +92,12 @@ public sealed partial class BalanceViewModel : ViewModelBase, IBusyState
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Generando balance en Excel...";
             var xls = _reportes.BalanceExcel([.. Balance]);
             var ruta = await GuardadorReportes.GuardarYAbrirAsync(
                 xls, $"balance-{Anio}{Mes:D2}-{DateTime.Now:HHmmss}.xlsx", ct);
             _navigationStore.ShowSuccess($"Balance exportado en:\n{ruta}", "Reporte Generado");
-        }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError($"Error al exportar Excel: {ex.Message}");
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError($"Error al exportar Excel: {ex.Message}"), mensaje: "Generando balance en Excel...", tragarCancelacion: false);
     }
 }

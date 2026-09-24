@@ -17,7 +17,7 @@ namespace SICAFIN.Desktop.ViewModels.Socios;
 /// <summary>
 /// Edición de datos del socio (equivale a edit-client de Mifos).
 /// </summary>
-public sealed partial class SocioEditarViewModel : ViewModelBase, IBusyState
+public sealed partial class SocioEditarViewModel : ViewModelBase
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
@@ -111,9 +111,8 @@ public sealed partial class SocioEditarViewModel : ViewModelBase, IBusyState
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var usuarioId = _sesion?.UsuarioId ?? "admin";
             var r = await _mediador.Send(new ActualizarCliente(
                 ClienteId: ClienteId.Value,
@@ -138,16 +137,7 @@ public sealed partial class SocioEditarViewModel : ViewModelBase, IBusyState
 
             _navigationStore.ShowSuccess($"Socio {NumeroSocio} actualizado correctamente.");
             _navigationStore.SolicitarNavegacion("FichaSocio", ClienteId.Value);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     [RelayCommand]
@@ -165,9 +155,8 @@ public sealed partial class SocioEditarViewModel : ViewModelBase, IBusyState
 
     private async Task CargarParaEdicionAsync(Guid clienteId, CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new ConsultarCliente(clienteId), ct);
             if (!r.EsExitoso)
             {
@@ -190,15 +179,6 @@ public sealed partial class SocioEditarViewModel : ViewModelBase, IBusyState
             Provincia = c.Provincia;
             Calle = c.Calle;
             Observaciones = c.Observaciones;
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 }

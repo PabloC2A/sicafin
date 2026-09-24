@@ -45,10 +45,8 @@ public sealed partial class ProductosViewModel
     [RelayCommand]
     public async Task CargarProductosAhorroAsync(CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Cargando catálogo de productos de ahorro...";
             var r = await _mediador.Send(new ListarProductosAhorro(SoloActivos: false), ct);
             if (!r.EsExitoso)
             {
@@ -61,16 +59,7 @@ public sealed partial class ProductosViewModel
             {
                 ProductosAhorro.Add(p);
             }
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError($"Error al listar productos de ahorro: {ex.Message}");
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError($"Error al listar productos de ahorro: {ex.Message}"), mensaje: "Cargando catálogo de productos de ahorro...");
     }
 
     [RelayCommand]
@@ -121,9 +110,8 @@ public sealed partial class ProductosViewModel
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             BusyMessage = EsEdicionAhorro ? "Actualizando tasa del producto de ahorro..." : "Creando producto de ahorro...";
 
             if (EsEdicionAhorro)
@@ -161,16 +149,7 @@ public sealed partial class ProductosViewModel
 
             _navigationStore.CloseModal();
             await CargarProductosAhorroAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError($"Error al guardar producto de ahorro: {ex.Message}");
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError($"Error al guardar producto de ahorro: {ex.Message}"));
     }
 
     [RelayCommand]
@@ -186,10 +165,8 @@ public sealed partial class ProductosViewModel
 
     private async Task EjecutarDesactivarAhorroAsync(Guid id, CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Desactivando producto de ahorro...";
             var r = await _mediador.Send(new DesactivarProductoAhorro(id, _sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
@@ -200,15 +177,6 @@ public sealed partial class ProductosViewModel
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess("Producto de ahorro desactivado.");
             await CargarProductosAhorroAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Desactivando producto de ahorro...");
     }
 }

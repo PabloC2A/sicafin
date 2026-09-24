@@ -49,10 +49,8 @@ public sealed partial class ProductosViewModel
     [RelayCommand]
     public async Task CargarProductosCreditoAsync(CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Cargando catálogo de líneas de crédito...";
             var r = await _mediador.Send(new ListarProductosCredito(SoloActivos: false), ct);
             if (!r.EsExitoso)
             {
@@ -65,16 +63,7 @@ public sealed partial class ProductosViewModel
             {
                 ProductosCredito.Add(p);
             }
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError($"Error al listar líneas de crédito: {ex.Message}");
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError($"Error al listar líneas de crédito: {ex.Message}"), mensaje: "Cargando catálogo de líneas de crédito...");
     }
 
     [RelayCommand]
@@ -148,9 +137,8 @@ public sealed partial class ProductosViewModel
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             BusyMessage = EsEdicionCredito ? "Actualizando línea de crédito..." : "Creando nueva línea de crédito...";
 
             if (EsEdicionCredito)
@@ -198,16 +186,7 @@ public sealed partial class ProductosViewModel
 
             _navigationStore.CloseModal();
             await CargarProductosCreditoAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError($"Error al guardar línea de crédito: {ex.Message}");
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError($"Error al guardar línea de crédito: {ex.Message}"));
     }
 
     [RelayCommand]
@@ -223,10 +202,8 @@ public sealed partial class ProductosViewModel
 
     private async Task EjecutarDesactivarCreditoAsync(Guid id, CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Desactivando producto de crédito...";
             var r = await _mediador.Send(new DesactivarProductoCredito(id, _sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
@@ -237,15 +214,6 @@ public sealed partial class ProductosViewModel
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess("Producto de crédito desactivado.");
             await CargarProductosCreditoAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Desactivando producto de crédito...");
     }
 }

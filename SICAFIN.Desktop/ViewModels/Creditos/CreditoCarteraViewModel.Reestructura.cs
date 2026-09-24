@@ -53,10 +53,8 @@ public sealed partial class CreditoCarteraViewModel
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Enviando solicitud de reestructura a gerencia...";
             var usuarioId = UsuarioActual();
             var r = await _mediador.Send(new SolicitarReestructura(
                 Credito.Id, TipoReestructura.ExtensionPlazo, MesesExtra, MesesGracia,
@@ -70,25 +68,14 @@ public sealed partial class CreditoCarteraViewModel
             _navigationStore.ShowSuccess("Solicitud de reestructuración registrada y enviada a revisión (principio de cuatro ojos).");
             MotivoReestructura = string.Empty;
             await CargarSolicitudesAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Enviando solicitud de reestructura a gerencia...");
     }
 
     [RelayCommand]
     private async Task AprobarSolicitudAsync(Guid solicitudId)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Aprobando solicitud de reestructura...";
             var usuarioId = UsuarioActual();
             var r = await _mediador.Send(new AprobarReestructura(solicitudId, usuarioId), CancellationToken.None);
             if (!r.EsExitoso)
@@ -99,15 +86,7 @@ public sealed partial class CreditoCarteraViewModel
 
             _navigationStore.ShowSuccess("Solicitud aprobada. Ahora puede presionar 'Aplicar' para recalcular las cuotas sobre el saldo.");
             await CargarSolicitudesAsync(CancellationToken.None);
-        }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Aprobando solicitud de reestructura...", tragarCancelacion: false);
     }
 
     [RelayCommand]
@@ -137,10 +116,8 @@ public sealed partial class CreditoCarteraViewModel
     {
         _navigationStore.CloseModal();
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Rechazando solicitud de reestructura...";
             var usuarioId = UsuarioActual();
             var r = await _mediador.Send(new RechazarReestructura(solicitudId, motivo, usuarioId), ct);
             if (!r.EsExitoso)
@@ -152,25 +129,14 @@ public sealed partial class CreditoCarteraViewModel
             _navigationStore.ShowSuccess("Solicitud de reestructuración rechazada.");
             MotivoRechazo = string.Empty;
             await CargarSolicitudesAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Rechazando solicitud de reestructura...");
     }
 
     [RelayCommand]
     private async Task AplicarSolicitudAsync(Guid solicitudId)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Regenerando tabla de amortización sobre el saldo de capital...";
             var usuarioId = UsuarioActual();
             var r = await _mediador.Send(new AplicarReestructura(solicitudId, usuarioId), CancellationToken.None);
             if (!r.EsExitoso)
@@ -191,15 +157,7 @@ public sealed partial class CreditoCarteraViewModel
 
             await CargarSolicitudesAsync(CancellationToken.None);
             await CargarGestionAsync(CancellationToken.None);
-        }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Regenerando tabla de amortización sobre el saldo de capital...", tragarCancelacion: false);
     }
 
     private async Task CargarSolicitudesAsync(CancellationToken ct)

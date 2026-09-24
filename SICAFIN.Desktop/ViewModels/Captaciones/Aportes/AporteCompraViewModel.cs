@@ -24,7 +24,7 @@ namespace SICAFIN.Desktop.ViewModels.Captaciones.Aportes;
 /// <summary>
 /// Compra de certificados en ventanilla. Respeta la Regla de Ventanilla.
 /// </summary>
-public sealed partial class AporteCompraViewModel : ViewModelBase, IBusyState
+public sealed partial class AporteCompraViewModel : ViewModelBase
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
@@ -160,9 +160,8 @@ public sealed partial class AporteCompraViewModel : ViewModelBase, IBusyState
 
     private async Task CargarAsync(AporteCuentaParams parametros, CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new ListarCuentasAporte(parametros.ClienteId), ct);
             if (!r.EsExitoso)
             {
@@ -197,25 +196,15 @@ public sealed partial class AporteCompraViewModel : ViewModelBase, IBusyState
             {
                 TurnoActivo = t.Valor.FirstOrDefault(x => x.Estado == "Abierto");
             }
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     private async Task EjecutarAsync(string numero, Guid clienteId, int cantidad, MedioPagoDto medio, CancellationToken ct)
     {
         _navigationStore.CloseModal();
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var usuarioId = _sesion?.UsuarioId ?? "admin";
             var turnoId = medio.EsEfectivo ? TurnoActivo?.Id : null;
 
@@ -231,15 +220,6 @@ public sealed partial class AporteCompraViewModel : ViewModelBase, IBusyState
 
             _navigationStore.ShowSuccess($"¡Compra de {cantidad} certificado(s) registrada con éxito!");
             _navigationStore.SolicitarNavegacion("Aportes", clienteId);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 }

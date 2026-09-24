@@ -27,9 +27,6 @@ public partial class LoginViewModel : ViewModelBase
     private string _errorMessage = string.Empty;
 
     [ObservableProperty]
-    private bool _isBusy;
-
-    [ObservableProperty]
     private bool _isPasswordVisible;
 
     // Diseño Avalonia (previewer): sin contenedor. Runtime usa el ctor de 2 args (DI).
@@ -78,9 +75,8 @@ public partial class LoginViewModel : ViewModelBase
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            IsBusy = true;
             ErrorMessage = string.Empty;
 
             var r = await _sender.Send(new AutenticarUsuario(CodigoCajero.Trim(), Password));
@@ -97,14 +93,6 @@ public partial class LoginViewModel : ViewModelBase
             _sesion.Iniciar(r.Valor);
 
             LoginSucceeded?.Invoke(r.Valor);
-        }
-        catch (Exception ex)
-        {
-            ErrorMessage = $"Error de comunicación con el sistema: {ex.Message}";
-        }
-        finally
-        {
-            IsBusy = false;
-        }
+        }, ex => ErrorMessage = $"Error de comunicación con el sistema: {ex.Message}", tragarCancelacion: false);
     }
 }

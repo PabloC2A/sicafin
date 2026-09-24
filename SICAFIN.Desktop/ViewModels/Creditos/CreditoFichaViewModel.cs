@@ -31,7 +31,7 @@ public sealed record CreditoParams(Guid CreditoId);
 /// Ficha del crédito: buscador, cabecera, tabla francesa, transacciones,
 /// garantes/garantías y accesos a cobrar, aprobar, desembolsar y reestructurar.
 /// </summary>
-public sealed partial class CreditoFichaViewModel : ViewModelBase, IBusyState
+public sealed partial class CreditoFichaViewModel : ViewModelBase
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
@@ -180,9 +180,8 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase, IBusyState
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var numero = BusquedaNumeroCredito.Trim();
             if (Credito != null && Credito.NumeroCredito.Equals(numero, StringComparison.OrdinalIgnoreCase))
             {
@@ -198,16 +197,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase, IBusyState
             }
 
             _navigationStore.ShowError($"No se encontró la operación '{numero}'. Utilice el botón 'Buscar por Socio' para consultar sus créditos.");
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     [RelayCommand]
@@ -281,30 +271,19 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase, IBusyState
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Generando tabla de amortización en PDF...";
             var pdf = _reportes.TablaAmortizacionPdf(Credito);
             var ruta = await GuardadorReportes.GuardarYAbrirAsync(
                 pdf, $"tabla-{Credito.NumeroCredito}-{DateTime.Now:yyyyMMdd-HHmmss}.pdf", ct);
             _navigationStore.ShowSuccess($"Tabla de amortización exportada en:\n{ruta}", "Reporte Generado");
-        }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError($"Error al exportar PDF: {ex.Message}");
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError($"Error al exportar PDF: {ex.Message}"), mensaje: "Generando tabla de amortización en PDF...", tragarCancelacion: false);
     }
 
     private async Task CargarCreditosDeClienteAsync(Guid clienteId, CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new ListarCreditos(clienteId), ct);
             if (!r.EsExitoso || r.Valor.Count == 0)
             {
@@ -320,23 +299,13 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase, IBusyState
 
             var principal = r.Valor.FirstOrDefault(c => c.Estado == "Activo") ?? r.Valor[0];
             await CargarDatosCompletosAsync(principal.Id, ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     private async Task CargarDatosCompletosAsync(Guid creditoId, CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new ObtenerCredito(creditoId), ct);
             if (!r.EsExitoso)
             {
@@ -366,15 +335,6 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase, IBusyState
             }
 
             ProductoCredito = ProductosCredito.FirstOrDefault(p => p.Id == Credito.ProductoCreditoId);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 }

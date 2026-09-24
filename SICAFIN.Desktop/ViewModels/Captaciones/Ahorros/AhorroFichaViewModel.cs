@@ -25,7 +25,7 @@ namespace SICAFIN.Desktop.ViewModels.Captaciones.Ahorros;
 /// Ficha de libreta (equivale al detalle de savings-account de Mifos):
 /// buscador, cabecera, movimientos y accesos a operar.
 /// </summary>
-public sealed partial class AhorroFichaViewModel : ViewModelBase, IBusyState
+public sealed partial class AhorroFichaViewModel : ViewModelBase
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
@@ -131,9 +131,8 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase, IBusyState
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new ObtenerCuentaAhorro(BusquedaNumeroCuenta.Trim()), ct);
             if (!r.EsExitoso)
             {
@@ -142,16 +141,7 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase, IBusyState
             }
 
             await CargarDatosCompletosAsync(r.Valor, ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     [RelayCommand]
@@ -234,10 +224,8 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase, IBusyState
         if (Cuenta is null)
             return;
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Liquidando DPF...";
             var usuarioId = _sesion?.UsuarioId ?? "admin";
 
             var turnos = await _mediador.Send(
@@ -269,23 +257,13 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase, IBusyState
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess($"DPF liquidado por $ {r.Valor:N2}.", "Liquidación exitosa");
             await BuscarAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Liquidando DPF...");
     }
 
     private async Task CargarCuentasDeSocioAsync(Guid clienteId, CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new ListarCuentasAhorro(clienteId), ct);
             if (!r.EsExitoso || r.Valor.Count == 0)
             {
@@ -301,16 +279,7 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase, IBusyState
 
             var primera = r.Valor.FirstOrDefault(c => c.Estado == "Activa") ?? r.Valor[0];
             await CargarDatosCompletosAsync(primera, ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     private async Task CargarDatosCompletosAsync(CuentaAhorroDto dto, CancellationToken ct)

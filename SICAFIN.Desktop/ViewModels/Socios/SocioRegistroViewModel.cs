@@ -20,7 +20,7 @@ namespace SICAFIN.Desktop.ViewModels.Socios;
 /// Alta de socio por pasos (equivale a client-stepper de Mifos):
 /// Datos personales → Contacto y sucursal → Confirmación.
 /// </summary>
-public sealed partial class SocioRegistroViewModel : ViewModelBase, IBusyState
+public sealed partial class SocioRegistroViewModel : ViewModelBase
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
@@ -117,9 +117,8 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase, IBusyState
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var usuarioId = _sesion?.UsuarioId ?? "admin";
             var r = await _mediador.Send(new RegistrarCliente(
                 NumeroDocumento.Trim(), TipoDocumento, Nombres.Trim(), Apellidos.Trim(),
@@ -142,16 +141,7 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase, IBusyState
 
             _navigationStore.ShowSuccess("Socio registrado exitosamente con estado Pendiente.");
             _navigationStore.SolicitarNavegacion("FichaSocio", r.Valor);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     [RelayCommand]

@@ -19,7 +19,7 @@ namespace SICAFIN.Desktop.ViewModels.Configuracion.Sucursales;
 /// <summary>
 /// Agencias y sucursales: creación y jerarquía matriz/subordinadas.
 /// </summary>
-public sealed partial class SucursalesViewModel : ViewModelBase, IBusyState
+public sealed partial class SucursalesViewModel : ViewModelBase
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
@@ -68,10 +68,8 @@ public sealed partial class SucursalesViewModel : ViewModelBase, IBusyState
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Creando agencia...";
             var r = await _mediador.Send(new CrearSucursal(
                 NuevaNombre.Trim(), NuevaCodigo.Trim(), UsuarioActual(),
                 string.IsNullOrWhiteSpace(NuevaCalle) ? null : NuevaCalle.Trim(),
@@ -93,16 +91,7 @@ public sealed partial class SucursalesViewModel : ViewModelBase, IBusyState
             NuevaProvincia = null;
             NuevaPadreId = null;
             await CargarAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Creando agencia...");
     }
 
     [RelayCommand]
@@ -114,10 +103,8 @@ public sealed partial class SucursalesViewModel : ViewModelBase, IBusyState
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Actualizando jerarquía...";
             var r = await _mediador.Send(new SubordinarSucursal(
                 SubordinarSucursalId,
                 SubordinarPadreId is null || SubordinarPadreId == Guid.Empty ? null : SubordinarPadreId,
@@ -130,23 +117,13 @@ public sealed partial class SucursalesViewModel : ViewModelBase, IBusyState
 
             _navigationStore.ShowSuccess("Jerarquía de la agencia actualizada.");
             await CargarAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Actualizando jerarquía...");
     }
 
     private async Task CargarAsync(CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new ListarSucursales(), ct);
             Sucursales.Clear();
             if (r.EsExitoso)
@@ -162,16 +139,7 @@ public sealed partial class SucursalesViewModel : ViewModelBase, IBusyState
             {
                 _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
             }
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 }
 

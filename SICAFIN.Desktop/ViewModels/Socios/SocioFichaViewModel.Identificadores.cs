@@ -68,9 +68,8 @@ public sealed partial class SocioFichaViewModel
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new AgregarIdentificador(
                 Detalle.Id, DlgIdTipo, DlgIdNumero.Trim(), UsuarioActual(),
                 Descripcion: string.IsNullOrWhiteSpace(DlgIdDescripcion) ? null : DlgIdDescripcion.Trim(),
@@ -85,16 +84,7 @@ public sealed partial class SocioFichaViewModel
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess("Identificador agregado correctamente.");
             await RecargarFichaAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     [RelayCommand]

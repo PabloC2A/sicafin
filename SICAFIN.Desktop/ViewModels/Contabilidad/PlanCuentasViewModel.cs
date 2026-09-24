@@ -22,7 +22,7 @@ namespace SICAFIN.Desktop.ViewModels.Contabilidad;
 /// Plan de cuentas SEPS y amarres contables: cuentas, mapeos
 /// producto/operación y mapeos de medios de pago.
 /// </summary>
-public sealed partial class PlanCuentasViewModel : ViewModelBase, IBusyState
+public sealed partial class PlanCuentasViewModel : ViewModelBase
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
@@ -83,10 +83,8 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase, IBusyState
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Creando cuenta contable...";
             var r = await _mediador.Send(new CrearCuentaContable(
                 NuevaCuentaCodigo.Trim(), NuevaCuentaNombre.Trim(),
                 NuevaCuentaPosteable, UsuarioActual()), ct);
@@ -100,16 +98,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase, IBusyState
             NuevaCuentaCodigo = string.Empty;
             NuevaCuentaNombre = string.Empty;
             await CargarCuentasAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Creando cuenta contable...");
     }
 
     [RelayCommand]
@@ -133,9 +122,8 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase, IBusyState
     {
         _navigationStore.CloseModal();
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new DesactivarCuentaContable(codigo, UsuarioActual()), ct);
             if (!r.EsExitoso)
             {
@@ -145,16 +133,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase, IBusyState
 
             _navigationStore.ShowSuccess($"Cuenta {codigo} desactivada.");
             await CargarCuentasAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     [RelayCommand]
@@ -176,10 +155,8 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase, IBusyState
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Creando mapeo contable...";
             var r = await _mediador.Send(new CrearMapeoContable(
                 productoId, NuevoMapeoOperacion.Trim(),
                 NuevoMapeoDebe.Trim(), NuevoMapeoHaber.Trim(),
@@ -198,16 +175,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase, IBusyState
             NuevoMapeoHaber = string.Empty;
             NuevoMapeoDescripcion = null;
             await CargarMapeosAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Creando mapeo contable...");
     }
 
     [RelayCommand]
@@ -225,10 +193,8 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase, IBusyState
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Asignando cuenta al medio de pago...";
             var r = await _mediador.Send(new CrearMapeoMedioPago(
                 NuevoMapeoMedioId, NuevoMapeoCuenta.Trim(), UsuarioActual()), ct);
             if (!r.EsExitoso)
@@ -240,16 +206,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase, IBusyState
             _navigationStore.ShowSuccess("Cuenta asignada al medio de pago.");
             NuevoMapeoCuenta = string.Empty;
             await CargarMapeosMediosAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Asignando cuenta al medio de pago...");
     }
 
     private async Task CargarTodoAsync(CancellationToken ct)
@@ -261,9 +218,8 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase, IBusyState
 
     private async Task CargarCuentasAsync(CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new ListarPlanCuentas(false), ct);
             Cuentas.Clear();
             if (r.EsExitoso)
@@ -277,16 +233,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase, IBusyState
             {
                 _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
             }
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     private async Task CargarMapeosAsync(CancellationToken ct)

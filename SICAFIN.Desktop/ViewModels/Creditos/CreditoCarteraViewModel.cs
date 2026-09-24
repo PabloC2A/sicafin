@@ -24,7 +24,7 @@ namespace SICAFIN.Desktop.ViewModels.Creditos;
 /// Dividido en partials por sub-dominio: Reestructura, Gestion (pausas,
 /// cargos, buró, reasignación) y Garantes (ver archivos adjuntos).
 /// </summary>
-public sealed partial class CreditoCarteraViewModel : ViewModelBase, IBusyState
+public sealed partial class CreditoCarteraViewModel : ViewModelBase
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
@@ -85,10 +85,8 @@ public sealed partial class CreditoCarteraViewModel : ViewModelBase, IBusyState
     [RelayCommand]
     private async Task ExportarCarteraPdfAsync(CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Generando reporte de cartera en mora...";
             if (CarteraVencida.Count == 0)
             {
                 await CargarCarteraVencidaAsync(ct);
@@ -98,24 +96,15 @@ public sealed partial class CreditoCarteraViewModel : ViewModelBase, IBusyState
             var ruta = await GuardadorReportes.GuardarYAbrirAsync(
                 pdf, $"cartera-vencida-{DateTime.Now:yyyyMMdd-HHmmss}.pdf", ct);
             _navigationStore.ShowSuccess($"Reporte de cartera vencida exportado en:\n{ruta}", "Reporte Generado");
-        }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError($"Error al generar reporte: {ex.Message}");
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError($"Error al generar reporte: {ex.Message}"), mensaje: "Generando reporte de cartera en mora...", tragarCancelacion: false);
     }
 
     private string UsuarioActual() => _sesion?.UsuarioId ?? "admin";
 
     private async Task CargarAsync(Guid? creditoId, CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
 
             var m = await _mediador.Send(new ListarMediosPago(SoloActivos: true), ct);
             if (m.EsExitoso)
@@ -145,16 +134,7 @@ public sealed partial class CreditoCarteraViewModel : ViewModelBase, IBusyState
             await CargarCarteraVencidaAsync(ct);
             await CargarSolicitudesAsync(ct);
             await CargarGestionAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     private async Task CargarCarteraVencidaAsync(CancellationToken ct)

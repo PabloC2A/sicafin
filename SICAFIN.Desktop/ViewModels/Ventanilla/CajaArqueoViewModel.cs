@@ -18,7 +18,7 @@ namespace SICAFIN.Desktop.ViewModels.Ventanilla;
 /// <summary>
 /// Arqueo y cierre del turno: conteo físico contra saldo del sistema.
 /// </summary>
-public sealed partial class CajaArqueoViewModel : ViewModelBase, IBusyState
+public sealed partial class CajaArqueoViewModel : ViewModelBase
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
@@ -110,9 +110,8 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase, IBusyState
 
     private async Task CargarAsync(CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new ListarTurnos(null, true), ct);
             if (!r.EsExitoso)
             {
@@ -121,26 +120,15 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase, IBusyState
             }
 
             TurnoAbierto = r.Valor.FirstOrDefault(t => t.Estado == "Abierto");
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     private async Task EjecutarCierreAsync(Guid turnoId, decimal conteo, CancellationToken ct)
     {
         _navigationStore.CloseModal();
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Cerrando turno y registrando arqueo...";
             var usuarioId = _sesion?.UsuarioId ?? "admin";
             var r = await _mediador.Send(new CerrarTurno(turnoId, conteo, usuarioId), ct);
             if (!r.EsExitoso)
@@ -151,15 +139,6 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase, IBusyState
 
             _navigationStore.ShowSuccess("Turno cerrado. Arqueo registrado y auditado.");
             _navigationStore.SolicitarNavegacion("HistorialTurnos");
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Cerrando turno y registrando arqueo...");
     }
 }

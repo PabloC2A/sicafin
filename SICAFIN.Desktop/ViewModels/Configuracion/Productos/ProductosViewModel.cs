@@ -15,7 +15,7 @@ namespace SICAFIN.Desktop.ViewModels.Configuracion.Productos;
 /// Módulo de Configuración — Catálogo de Productos Financieros.
 /// Permite gestionar las líneas de crédito, productos de ahorro y certificados de aporte.
 /// </summary>
-public sealed partial class ProductosViewModel : ViewModelBase, IBusyState
+public sealed partial class ProductosViewModel : ViewModelBase
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;

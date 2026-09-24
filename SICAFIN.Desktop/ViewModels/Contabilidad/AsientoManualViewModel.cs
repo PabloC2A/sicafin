@@ -19,7 +19,7 @@ namespace SICAFIN.Desktop.ViewModels.Contabilidad;
 /// <summary>
 /// Asiento manual con partida doble sobre el editor de asientos.
 /// </summary>
-public sealed partial class AsientoManualViewModel : ViewModelBase, IBusyState
+public sealed partial class AsientoManualViewModel : ViewModelBase
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
@@ -92,9 +92,8 @@ public sealed partial class AsientoManualViewModel : ViewModelBase, IBusyState
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var usuarioId = _sesion?.UsuarioId ?? "admin";
             var r = await _mediador.Send(new RegistrarAsientoManual(
                 TipoAsiento, DateOnly.FromDateTime(Fecha.Value.Date), Detalle.Trim(),
@@ -108,16 +107,7 @@ public sealed partial class AsientoManualViewModel : ViewModelBase, IBusyState
 
             _navigationStore.ShowSuccess($"Asiento {r.Valor} publicado.");
             _navigationStore.SolicitarNavegacion("LibroDiario");
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     [RelayCommand]

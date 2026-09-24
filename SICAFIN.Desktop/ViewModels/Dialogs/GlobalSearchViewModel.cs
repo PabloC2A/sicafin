@@ -29,7 +29,7 @@ public sealed record ResultadoBusqueda(
 /// socios por texto (única búsqueda por texto del backend) + accesos
 /// a pantallas por nombre. Enter o lupa busca, clic navega y cierra.
 /// </summary>
-public sealed partial class GlobalSearchViewModel : ViewModelBase, IBusyState
+public sealed partial class GlobalSearchViewModel : ViewModelBase
 {
     private readonly IMediator _mediador;
     private readonly NavigationStore _navigationStore;
@@ -99,9 +99,8 @@ public sealed partial class GlobalSearchViewModel : ViewModelBase, IBusyState
         if (string.IsNullOrWhiteSpace(texto))
             return;
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var resultados = Pantallas
                 .Where(p => p.Titulo.Contains(texto, StringComparison.OrdinalIgnoreCase)
                     || p.Detalle.Contains(texto, StringComparison.OrdinalIgnoreCase))
@@ -129,15 +128,7 @@ public sealed partial class GlobalSearchViewModel : ViewModelBase, IBusyState
                     Resultados.Add(r);
                 OnPropertyChanged(nameof(SinResultados));
             }
-        }
-        catch (OperationCanceledException) { }
-        catch
-        {
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, _ => { });
     }
 
     [RelayCommand]

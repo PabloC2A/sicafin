@@ -35,7 +35,7 @@ public sealed record PersonalFila(
 /// Administración de personal: altas y bajas (equivale a la gestión de
 /// staff de Mifos). Sin paginado: la nómina cabe en una sola tabla.
 /// </summary>
-public sealed partial class PersonalViewModel : ViewModelBase, IBusyState
+public sealed partial class PersonalViewModel : ViewModelBase
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
@@ -88,9 +88,8 @@ public sealed partial class PersonalViewModel : ViewModelBase, IBusyState
     [RelayCommand]
     private async Task CargarAsync(CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var sucs = await _mediador.Send(new ListarSucursales(), ct);
             var porSucursal = sucs.EsExitoso
                 ? sucs.Valor.ToDictionary(s => s.Id, s => s.Nombre)
@@ -122,16 +121,7 @@ public sealed partial class PersonalViewModel : ViewModelBase, IBusyState
             }
 
             OnPropertyChanged(nameof(MostrarVacio));
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     [RelayCommand]
@@ -172,9 +162,8 @@ public sealed partial class PersonalViewModel : ViewModelBase, IBusyState
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new CrearPersonal(
                 Nombres.Trim(), Apellidos.Trim(), Cedula.Trim(), Celular.Trim(),
                 SucursalId, EsOficialCredito, _sesion?.UsuarioId ?? "admin",
@@ -190,16 +179,7 @@ public sealed partial class PersonalViewModel : ViewModelBase, IBusyState
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess("Personal registrado correctamente.");
             await CargarAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     [RelayCommand]
@@ -215,9 +195,8 @@ public sealed partial class PersonalViewModel : ViewModelBase, IBusyState
 
     private async Task EjecutarDesactivarAsync(Guid id, CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new DesactivarPersonal(id, _sesion?.UsuarioId ?? "admin"), ct);
             if (!r.EsExitoso)
             {
@@ -228,16 +207,7 @@ public sealed partial class PersonalViewModel : ViewModelBase, IBusyState
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess("Personal desactivado.");
             await CargarAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     [RelayCommand]

@@ -19,7 +19,7 @@ namespace SICAFIN.Desktop.ViewModels.Seguridad;
 /// <summary>
 /// Administración de usuarios: registro, bloqueo, baja y asignación de rol.
 /// </summary>
-public sealed partial class UsuariosViewModel : ViewModelBase, IBusyState
+public sealed partial class UsuariosViewModel : ViewModelBase
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
@@ -107,10 +107,8 @@ public sealed partial class UsuariosViewModel : ViewModelBase, IBusyState
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Registrando usuario...";
             var usuarioId = _sesion?.UsuarioId ?? "admin";
             var r = await _mediador.Send(new RegistrarUsuario(
                 Codigo.Trim(), Nombres.Trim(), Clave, RolId, usuarioId), ct);
@@ -126,16 +124,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase, IBusyState
             Nombres = string.Empty;
             Clave = string.Empty;
             await CargarAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Registrando usuario...");
     }
 
     [RelayCommand]
@@ -147,9 +136,8 @@ public sealed partial class UsuariosViewModel : ViewModelBase, IBusyState
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var usuarioId = _sesion?.UsuarioId ?? "admin";
             var r = await _mediador.Send(new BloquearUsuario(UsuarioSeleccionado.Id, usuarioId), ct);
             if (!r.EsExitoso)
@@ -160,16 +148,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase, IBusyState
 
             _navigationStore.ShowSuccess($"Usuario {UsuarioSeleccionado.Codigo} bloqueado.");
             await CargarAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     [RelayCommand]
@@ -181,9 +160,8 @@ public sealed partial class UsuariosViewModel : ViewModelBase, IBusyState
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var usuarioId = _sesion?.UsuarioId ?? "admin";
             var r = await _mediador.Send(new DesbloquearUsuario(UsuarioSeleccionado.Id, usuarioId), ct);
             if (!r.EsExitoso)
@@ -194,16 +172,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase, IBusyState
 
             _navigationStore.ShowSuccess($"Usuario {UsuarioSeleccionado.Codigo} desbloqueado.");
             await CargarAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     [RelayCommand]
@@ -242,9 +211,8 @@ public sealed partial class UsuariosViewModel : ViewModelBase, IBusyState
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var usuarioId = _sesion?.UsuarioId ?? "admin";
             var rol = Roles.FirstOrDefault(r => r.Id == RolId);
             var r = await _mediador.Send(new AsignarRol(UsuarioSeleccionado.Id, RolId, usuarioId), ct);
@@ -256,23 +224,13 @@ public sealed partial class UsuariosViewModel : ViewModelBase, IBusyState
 
             _navigationStore.ShowSuccess($"Rol {rol?.Nombre ?? "?"} asignado a {UsuarioSeleccionado.Codigo}.");
             await CargarAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     private async Task CargarAsync(CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var u = await _mediador.Send(new ListarUsuarios(), ct);
             if (!u.EsExitoso)
             {
@@ -295,25 +253,15 @@ public sealed partial class UsuariosViewModel : ViewModelBase, IBusyState
                     Roles.Add(x);
                 }
             }
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     private async Task EjecutarDesactivarAsync(Guid id, string codigo, CancellationToken ct)
     {
         _navigationStore.CloseModal();
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var usuarioId = _sesion?.UsuarioId ?? "admin";
             var r = await _mediador.Send(new DesactivarUsuario(id, usuarioId), ct);
             if (!r.EsExitoso)
@@ -324,15 +272,6 @@ public sealed partial class UsuariosViewModel : ViewModelBase, IBusyState
 
             _navigationStore.ShowSuccess($"Usuario {codigo} desactivado.");
             await CargarAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 }

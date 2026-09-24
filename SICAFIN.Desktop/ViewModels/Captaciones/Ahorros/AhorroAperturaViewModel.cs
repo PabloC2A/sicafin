@@ -26,7 +26,7 @@ namespace SICAFIN.Desktop.ViewModels.Captaciones.Ahorros;
 /// Apertura de libreta (equivale al create de savings-account de Mifos):
 /// socio + producto + depósito inicial opcional.
 /// </summary>
-public sealed partial class AhorroAperturaViewModel : ViewModelBase, IBusyState
+public sealed partial class AhorroAperturaViewModel : ViewModelBase
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
@@ -140,9 +140,8 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase, IBusyState
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var usuarioId = _sesion?.UsuarioId ?? "admin";
             if (EsPlazoFijo)
             {
@@ -188,16 +187,7 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase, IBusyState
             }
 
             _navigationStore.SolicitarNavegacion("Ahorros", nueva.NumeroCuenta);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     [RelayCommand]

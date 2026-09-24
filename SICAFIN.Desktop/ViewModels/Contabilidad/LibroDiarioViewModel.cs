@@ -22,7 +22,7 @@ namespace SICAFIN.Desktop.ViewModels.Contabilidad;
 /// <summary>
 /// Libro diario por rango de fechas con reverso motivado de asientos.
 /// </summary>
-public sealed partial class LibroDiarioViewModel : ViewModelBase, IBusyState
+public sealed partial class LibroDiarioViewModel : ViewModelBase
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
@@ -77,9 +77,8 @@ public sealed partial class LibroDiarioViewModel : ViewModelBase, IBusyState
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var d = DateOnly.FromDateTime(Desde.Value.Date);
             var h = DateOnly.FromDateTime(Hasta.Value.Date);
             var r = await _mediador.Send(new ConsultarLibroDiario(d, h), ct);
@@ -97,16 +96,7 @@ public sealed partial class LibroDiarioViewModel : ViewModelBase, IBusyState
 
             OnPropertyChanged(nameof(TotalDebe));
             OnPropertyChanged(nameof(TotalHaber));
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     [RelayCommand]
@@ -149,34 +139,22 @@ public sealed partial class LibroDiarioViewModel : ViewModelBase, IBusyState
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Generando libro diario en PDF...";
             var pdf = _reportes.LibroDiarioPdf(
                 [.. Diario], $"Libro diario {Desde:yyyy-MM-dd} a {Hasta:yyyy-MM-dd}");
             var ruta = await GuardadorReportes.GuardarYAbrirAsync(
                 pdf, $"libro-{DateTime.Now:yyyyMMdd-HHmmss}.pdf", ct);
             _navigationStore.ShowSuccess($"Libro diario exportado en:\n{ruta}", "Reporte Generado");
-        }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError($"Error al exportar PDF: {ex.Message}");
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError($"Error al exportar PDF: {ex.Message}"), mensaje: "Generando libro diario en PDF...", tragarCancelacion: false);
     }
 
     private async Task EjecutarReversoAsync(Guid asientoId, string motivo, CancellationToken ct)
     {
         _navigationStore.CloseModal();
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Publicando reverso...";
             var usuarioId = _sesion?.UsuarioId ?? "admin";
             var r = await _mediador.Send(new ReversarAsiento(asientoId, motivo, usuarioId), ct);
             if (!r.EsExitoso)
@@ -188,15 +166,6 @@ public sealed partial class LibroDiarioViewModel : ViewModelBase, IBusyState
             _navigationStore.ShowSuccess($"Reverso {r.Valor} publicado.");
             MotivoReverso = string.Empty;
             await ConsultarAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Publicando reverso...");
     }
 }

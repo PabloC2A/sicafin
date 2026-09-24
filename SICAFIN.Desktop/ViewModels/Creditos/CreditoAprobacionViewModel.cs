@@ -23,7 +23,7 @@ namespace SICAFIN.Desktop.ViewModels.Creditos;
 /// <summary>
 /// Aprobación gerencial, rechazo motivado y desembolso con validación de caja.
 /// </summary>
-public sealed partial class CreditoAprobacionViewModel : ViewModelBase, IBusyState
+public sealed partial class CreditoAprobacionViewModel : ViewModelBase
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
@@ -94,10 +94,8 @@ public sealed partial class CreditoAprobacionViewModel : ViewModelBase, IBusySta
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Aprobando operación y generando tabla francesa...";
             var usuarioId = _sesion?.UsuarioId ?? "admin";
             var r = await _mediador.Send(new AprobarCredito(Credito.Id, usuarioId), ct);
             if (!r.EsExitoso)
@@ -108,16 +106,7 @@ public sealed partial class CreditoAprobacionViewModel : ViewModelBase, IBusySta
 
             _navigationStore.ShowSuccess($"Operación {Credito.NumeroCredito} aprobada con éxito. Tabla de amortización generada.", "Crédito Aprobado");
             _navigationStore.SolicitarNavegacion("Prestamos", new CreditoParams(Credito.Id));
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Aprobando operación y generando tabla francesa...");
     }
 
     [RelayCommand]
@@ -141,10 +130,8 @@ public sealed partial class CreditoAprobacionViewModel : ViewModelBase, IBusySta
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Registrando rechazo de la solicitud...";
             var usuarioId = _sesion?.UsuarioId ?? "admin";
             var r = await _mediador.Send(new RechazarCredito(Credito.Id, MotivoRechazo.Trim(), usuarioId), ct);
             if (!r.EsExitoso)
@@ -155,16 +142,7 @@ public sealed partial class CreditoAprobacionViewModel : ViewModelBase, IBusySta
 
             _navigationStore.ShowSuccess($"Solicitud {Credito.NumeroCredito} rechazada.");
             _navigationStore.SolicitarNavegacion("Prestamos", new CreditoParams(Credito.Id));
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Registrando rechazo de la solicitud...");
     }
 
     [RelayCommand]
@@ -228,9 +206,8 @@ public sealed partial class CreditoAprobacionViewModel : ViewModelBase, IBusySta
 
     private async Task CargarAsync(Guid creditoId, CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new ObtenerCredito(creditoId), ct);
             if (!r.EsExitoso)
             {
@@ -258,26 +235,15 @@ public sealed partial class CreditoAprobacionViewModel : ViewModelBase, IBusySta
             {
                 TurnoActivo = t.Valor.FirstOrDefault(x => x.Estado == "Abierto");
             }
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     private async Task EjecutarDesembolsoAsync(Guid creditoId, string numero, MedioPagoDto medio, CancellationToken ct)
     {
         _navigationStore.CloseModal();
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Desembolsando fondos y activando cartera...";
             var usuarioId = _sesion?.UsuarioId ?? "admin";
             var turnoId = medio.EsEfectivo ? TurnoActivo?.Id : null;
 
@@ -290,15 +256,6 @@ public sealed partial class CreditoAprobacionViewModel : ViewModelBase, IBusySta
 
             _navigationStore.ShowSuccess($"¡Crédito {numero} desembolsado! Ya se encuentra activo para cobro de cuotas.", "Desembolso Exitoso");
             _navigationStore.SolicitarNavegacion("Prestamos", new CreditoParams(creditoId));
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Desembolsando fondos y activando cartera...");
     }
 }

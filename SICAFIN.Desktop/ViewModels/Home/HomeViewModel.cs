@@ -21,7 +21,7 @@ namespace SICAFIN.Desktop.ViewModels.Home;
 /// saludo al usuario, estado del turno de caja, mora resumida y accesos rápidos.
 /// Solo lectura de consultas existentes; la navegación usa rutas registradas.
 /// </summary>
-public sealed partial class HomeViewModel : ViewModelBase, IBusyState
+public sealed partial class HomeViewModel : ViewModelBase
 {
     private readonly IMediator _mediador = null!;
     private readonly NavigationStore _navigationStore = null!;
@@ -130,9 +130,8 @@ public sealed partial class HomeViewModel : ViewModelBase, IBusyState
 
     private async Task CargarAsync(CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var turnos = await _mediador.Send(new ListarTurnos(SoloAbiertos: true), ct);
             if (turnos.EsExitoso)
                 TurnoActivo = turnos.Valor.FirstOrDefault(x => x.Estado == "Abierto");
@@ -144,15 +143,6 @@ public sealed partial class HomeViewModel : ViewModelBase, IBusyState
             var socios = await _mediador.Send(new ListarClientes(TamanoPagina: 1), ct);
             if (socios.EsExitoso)
                 TotalSocios = socios.Valor.Total;
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 }

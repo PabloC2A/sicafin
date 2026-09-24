@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -14,18 +14,13 @@ public sealed partial class ConfiguracionCatalogosViewModel
     [RelayCommand]
     private async Task CargarMediosCargosAsync(CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Cargando medios de pago y cargos...";
             var rM = await _mediador.Send(new ListarMediosPago(), ct);
             if (rM.EsExitoso) { MediosPago.Clear(); foreach (var m in rM.Valor) MediosPago.Add(m); }
             var rC = await _mediador.Send(new ListarCargos(), ct);
             if (rC.EsExitoso) { Cargos.Clear(); foreach (var c in rC.Valor) Cargos.Add(c); }
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex) { _navigationStore.ShowError(ex.Message); }
-        finally { Ocupado = false; }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Cargando medios de pago y cargos...");
     }
 
     // ---- Medio de pago ----
@@ -49,10 +44,8 @@ public sealed partial class ConfiguracionCatalogosViewModel
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Guardando medio de pago...";
             var r = await _mediador.Send(new CrearMedioPago(NombreMedioPago.Trim(), EsEfectivo, _sesion.UsuarioId, 0, DescripcionMedioPago?.Trim()), ct);
             if (!r.EsExitoso)
             {
@@ -63,10 +56,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess("Medio de pago registrado correctamente.");
             await CargarMediosCargosAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex) { _navigationStore.ShowError(ex.Message); }
-        finally { Ocupado = false; }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Guardando medio de pago...");
     }
 
     [RelayCommand]
@@ -82,9 +72,8 @@ public sealed partial class ConfiguracionCatalogosViewModel
 
     private async Task EjecutarDesactivarMedioAsync(Guid id, CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new DesactivarMedioPago(id, _sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
@@ -95,10 +84,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess("Medio de pago desactivado.");
             await CargarMediosCargosAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex) { _navigationStore.ShowError(ex.Message); }
-        finally { Ocupado = false; }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     // ---- Cargo ----
@@ -154,9 +140,8 @@ public sealed partial class ConfiguracionCatalogosViewModel
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             BusyMessage = EsEdicionCargo ? "Actualizando cargo..." : "Creando cargo...";
 
             if (EsEdicionCargo)
@@ -189,10 +174,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
 
             _navigationStore.CloseModal();
             await CargarMediosCargosAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex) { _navigationStore.ShowError(ex.Message); }
-        finally { Ocupado = false; }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     [RelayCommand]
@@ -208,9 +190,8 @@ public sealed partial class ConfiguracionCatalogosViewModel
 
     private async Task EjecutarDesactivarCargoAsync(Guid id, CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new DesactivarCargo(id, _sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
@@ -221,9 +202,6 @@ public sealed partial class ConfiguracionCatalogosViewModel
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess("Cargo desactivado.");
             await CargarMediosCargosAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex) { _navigationStore.ShowError(ex.Message); }
-        finally { Ocupado = false; }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 }

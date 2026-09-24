@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -13,10 +13,8 @@ public sealed partial class ConfiguracionCatalogosViewModel
     [RelayCommand]
     private async Task CargarFeriadosAsync(CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Cargando feriados...";
             var r = await _mediador.Send(new ListarFeriados(), ct);
             if (!r.EsExitoso)
             {
@@ -26,10 +24,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
 
             Feriados.Clear();
             foreach (var f in r.Valor) Feriados.Add(f);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex) { _navigationStore.ShowError(ex.Message); }
-        finally { Ocupado = false; }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Cargando feriados...");
     }
 
     [RelayCommand]
@@ -59,10 +54,8 @@ public sealed partial class ConfiguracionCatalogosViewModel
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Guardando feriado...";
             var desde = DateOnly.FromDateTime(FechaFeriadoDesde.Value.Date);
             var hasta = DateOnly.FromDateTime(FechaFeriadoHasta.Value.Date);
             var r = await _mediador.Send(new CrearFeriado(NombreFeriado.Trim(), desde, hasta, _sesion.UsuarioId, null, null), ct);
@@ -75,10 +68,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess("Feriado registrado correctamente.");
             await CargarFeriadosAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex) { _navigationStore.ShowError(ex.Message); }
-        finally { Ocupado = false; }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Guardando feriado...");
     }
 
     [RelayCommand]
@@ -94,9 +84,8 @@ public sealed partial class ConfiguracionCatalogosViewModel
 
     private async Task EjecutarDesactivarFeriadoAsync(Guid id, CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new DesactivarFeriado(id, _sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
@@ -107,10 +96,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess("Feriado desactivado.");
             await CargarFeriadosAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex) { _navigationStore.ShowError(ex.Message); }
-        finally { Ocupado = false; }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     [RelayCommand]
@@ -125,9 +111,8 @@ public sealed partial class ConfiguracionCatalogosViewModel
 
     private async Task EjecutarReactivarFeriadoAsync(Guid id, CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new ReactivarFeriado(id, _sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
@@ -138,9 +123,6 @@ public sealed partial class ConfiguracionCatalogosViewModel
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess("Feriado reactivado.");
             await CargarFeriadosAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex) { _navigationStore.ShowError(ex.Message); }
-        finally { Ocupado = false; }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 }

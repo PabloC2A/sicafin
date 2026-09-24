@@ -31,7 +31,7 @@ public sealed partial class PermisoOpcion : ObservableObject
 /// <summary>
 /// Roles y matriz de permisos: creación con permisos y desactivación.
 /// </summary>
-public sealed partial class RolesViewModel : ViewModelBase, IBusyState
+public sealed partial class RolesViewModel : ViewModelBase
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
@@ -112,10 +112,8 @@ public sealed partial class RolesViewModel : ViewModelBase, IBusyState
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Creando rol...";
             var usuarioId = _sesion?.UsuarioId ?? "admin";
             var r = await _mediador.Send(new CrearRol(
                 NombreRol.Trim(),
@@ -137,16 +135,7 @@ public sealed partial class RolesViewModel : ViewModelBase, IBusyState
             }
 
             await CargarAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Creando rol...");
     }
 
     [RelayCommand]
@@ -172,9 +161,8 @@ public sealed partial class RolesViewModel : ViewModelBase, IBusyState
 
     private async Task CargarAsync(CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new ListarRoles(), ct);
             if (!r.EsExitoso)
             {
@@ -187,25 +175,15 @@ public sealed partial class RolesViewModel : ViewModelBase, IBusyState
             {
                 Roles.Add(x);
             }
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     private async Task EjecutarDesactivarAsync(Guid id, string nombre, CancellationToken ct)
     {
         _navigationStore.CloseModal();
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var usuarioId = _sesion?.UsuarioId ?? "admin";
             var r = await _mediador.Send(new DesactivarRol(id, usuarioId), ct);
             if (!r.EsExitoso)
@@ -216,15 +194,6 @@ public sealed partial class RolesViewModel : ViewModelBase, IBusyState
 
             _navigationStore.ShowSuccess($"Rol {nombre} desactivado.");
             await CargarAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 }

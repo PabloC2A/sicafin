@@ -20,7 +20,7 @@ namespace SICAFIN.Desktop.ViewModels.Reportes;
 /// generadores existentes): libro diario, balance y cartera vencida en
 /// PDF/Excel. Todo se guarda en Descargas y se abre al generar.
 /// </summary>
-public sealed partial class ReportesViewModel : ViewModelBase, IBusyState
+public sealed partial class ReportesViewModel : ViewModelBase
 {
     private readonly IMediator _mediador = null!;
     private readonly IServicioReportes _reportes = null!;
@@ -183,22 +183,12 @@ public sealed partial class ReportesViewModel : ViewModelBase, IBusyState
         Func<CancellationToken, Task<byte[]>> generar,
         CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             BusyMessage = $"Generando {titulo}...";
             var contenido = await generar(ct);
             var ruta = await GuardadorReportes.GuardarYAbrirAsync(contenido, nombreArchivo, ct);
             _navigationStore.ShowSuccess($"{titulo} exportado en:\n{ruta}", "Reporte Generado");
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError($"Error al generar reporte: {ex.Message}");
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError($"Error al generar reporte: {ex.Message}"));
     }
 }

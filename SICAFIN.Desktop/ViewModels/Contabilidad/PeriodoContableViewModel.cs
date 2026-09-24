@@ -19,7 +19,7 @@ namespace SICAFIN.Desktop.ViewModels.Contabilidad;
 /// <summary>
 /// Cierre de período mensual y candado contable por agencia.
 /// </summary>
-public sealed partial class PeriodoContableViewModel : ViewModelBase, IBusyState
+public sealed partial class PeriodoContableViewModel : ViewModelBase
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
@@ -95,10 +95,8 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase, IBusyState
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Registrando candado de agencia...";
             var usuarioId = _sesion?.UsuarioId ?? "admin";
             var r = await _mediador.Send(new RegistrarCierreContable(
                 SucursalId, DateOnly.FromDateTime(FechaCierre.Value.Date), usuarioId,
@@ -110,23 +108,13 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase, IBusyState
             }
 
             _navigationStore.ShowSuccess($"Candado al {FechaCierre:yyyy-MM-dd} registrado.");
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Registrando candado de agencia...");
     }
 
     private async Task CargarSucursalesAsync(CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new ListarSucursales(), ct);
             if (r.EsExitoso)
             {
@@ -143,16 +131,7 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase, IBusyState
                         ?? Sucursales[0].Id;
                 }
             }
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     [RelayCommand]
@@ -183,10 +162,8 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase, IBusyState
     {
         _navigationStore.CloseModal();
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Reabriendo período...";
             var usuarioId = _sesion?.UsuarioId ?? "admin";
             var r = await _mediador.Send(new AbrirPeriodo(anio, mes, usuarioId), ct);
             if (!r.EsExitoso)
@@ -196,26 +173,15 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase, IBusyState
             }
 
             _navigationStore.ShowSuccess($"Período {anio}-{mes:D2} reabierto.");
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Reabriendo período...");
     }
 
     private async Task EjecutarCierrePeriodoAsync(int anio, int mes, CancellationToken ct)
     {
         _navigationStore.CloseModal();
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Cerrando período...";
             var usuarioId = _sesion?.UsuarioId ?? "admin";
             var r = await _mediador.Send(new CerrarPeriodo(anio, mes, usuarioId), ct);
             if (!r.EsExitoso)
@@ -225,15 +191,6 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase, IBusyState
             }
 
             _navigationStore.ShowSuccess($"Período {anio}-{mes:D2} cerrado.");
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Cerrando período...");
     }
 }

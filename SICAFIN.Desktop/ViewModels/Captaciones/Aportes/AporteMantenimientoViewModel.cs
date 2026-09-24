@@ -24,7 +24,7 @@ namespace SICAFIN.Desktop.ViewModels.Captaciones.Aportes;
 /// Mantenimiento de aportaciones: liquidación/cierre y excedentes de asamblea
 /// (distribución masiva y pago de dividendos en ventanilla).
 /// </summary>
-public sealed partial class AporteMantenimientoViewModel : ViewModelBase, IBusyState
+public sealed partial class AporteMantenimientoViewModel : ViewModelBase
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
@@ -143,9 +143,8 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase, IBusyS
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             BusyMessage = $"Distribuyendo excedentes del ejercicio {Ejercicio}...";
             var usuarioId = _sesion?.UsuarioId ?? "admin";
             var r = await _mediador.Send(new DistribuirExcedentes(Ejercicio, MontoTotalExcedentes.Value, usuarioId), ct);
@@ -158,16 +157,7 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase, IBusyS
             _navigationStore.ShowSuccess($"¡Distribución completada! Se asignaron excedentes a {r.Valor} cuenta(s) de aportaciones activas.");
             MontoTotalExcedentes = null;
             await CargarExcedentesAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     [RelayCommand]
@@ -193,10 +183,8 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase, IBusyS
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Efectuando pago de dividendo en ventanilla...";
             var usuarioId = _sesion?.UsuarioId ?? "admin";
             var turnoId = medio.EsEfectivo ? TurnoActivo?.Id : null;
             var r = await _mediador.Send(new PagarDividendo(
@@ -210,23 +198,13 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase, IBusyS
             _navigationStore.ShowSuccess($"¡Dividendo pagado exitosamente! Monto: $ {r.Valor:N2}");
             CuentaExcedenteSeleccionada = null;
             await CargarExcedentesAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Efectuando pago de dividendo en ventanilla...");
     }
 
     private async Task CargarAsync(AporteCuentaParams? parametros, CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
 
             var m = await _mediador.Send(new ListarMediosPago(SoloActivos: true), ct);
             if (m.EsExitoso)
@@ -261,16 +239,7 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase, IBusyS
             }
 
             await CargarExcedentesAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     private async Task CargarExcedentesAsync(CancellationToken ct)
@@ -295,10 +264,8 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase, IBusyS
     {
         _navigationStore.CloseModal();
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Liquidando y cerrando cuenta de aportes...";
             var usuarioId = _sesion?.UsuarioId ?? "admin";
             var turnoId = medio.EsEfectivo ? TurnoActivo?.Id : null;
 
@@ -311,15 +278,6 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase, IBusyS
 
             _navigationStore.ShowSuccess("La cuenta de aportaciones ha sido cerrada y liquidada formalmente.");
             _navigationStore.SolicitarNavegacion("Aportes", clienteId);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Liquidando y cerrando cuenta de aportes...");
     }
 }

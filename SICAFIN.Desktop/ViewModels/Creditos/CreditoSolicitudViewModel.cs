@@ -24,7 +24,7 @@ public sealed record GarantiaSolicitudItem(string Descripcion, decimal Valor);
 /// <summary>
 /// Solicitud de crédito con garante solidario y garantías prendarias.
 /// </summary>
-public sealed partial class CreditoSolicitudViewModel : ViewModelBase, IBusyState
+public sealed partial class CreditoSolicitudViewModel : ViewModelBase
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
@@ -200,9 +200,8 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase, IBusyStat
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var usuarioId = _sesion?.UsuarioId ?? "admin";
             var r = await _mediador.Send(new SolicitarCredito(
                 ClienteSolicitante.Id, producto.Id, MontoSolicitado, PlazoMeses, usuarioId), ct);
@@ -225,16 +224,7 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase, IBusyStat
 
             _navigationStore.ShowSuccess("¡Solicitud de crédito ingresada exitosamente! Lista para revisión gerencial.", "Solicitud Registrada");
             _navigationStore.SolicitarNavegacion("Prestamos", new CreditoParams(nuevoCreditoId));
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     [RelayCommand]
@@ -245,9 +235,8 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase, IBusyStat
 
     private async Task CargarAsync(CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new ListarProductosCredito(SoloActivos: true), ct);
             if (r.EsExitoso)
             {
@@ -262,15 +251,6 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase, IBusyStat
                     ProductoId = Productos[0].Id;
                 }
             }
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 }

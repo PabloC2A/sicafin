@@ -15,7 +15,7 @@ namespace SICAFIN.Desktop.ViewModels.Seguridad;
 /// <summary>
 /// Cambio de la clave propia con confirmación local.
 /// </summary>
-public sealed partial class ClaveViewModel : ViewModelBase, IBusyState
+public sealed partial class ClaveViewModel : ViewModelBase
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
@@ -64,9 +64,8 @@ public sealed partial class ClaveViewModel : ViewModelBase, IBusyState
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new CambiarClave(_sesion.Id, ClaveActual, ClaveNueva), ct);
             if (!r.EsExitoso)
             {
@@ -76,15 +75,6 @@ public sealed partial class ClaveViewModel : ViewModelBase, IBusyState
 
             _navigationStore.ShowSuccess("Clave actualizada. Use la nueva en su próximo ingreso.");
             ClaveActual = ClaveNueva = Confirmacion = string.Empty;
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 }

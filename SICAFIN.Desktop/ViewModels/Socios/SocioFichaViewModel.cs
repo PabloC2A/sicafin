@@ -24,7 +24,7 @@ namespace SICAFIN.Desktop.ViewModels.Socios;
 /// Dividido en partials por tab (ver archivos adjuntos); este archivo cubre
 /// General: identidad, búsqueda, ciclo de vida y asignación de oficial.
 /// </summary>
-public sealed partial class SocioFichaViewModel : ViewModelBase, IBusyState
+public sealed partial class SocioFichaViewModel : ViewModelBase
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
@@ -133,9 +133,8 @@ public sealed partial class SocioFichaViewModel : ViewModelBase, IBusyState
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var termino = BusquedaSocio.Trim();
             var r = await _mediador.Send(new ListarClientes(Busqueda: termino, Estado: null, Pagina: 1, TamanoPagina: 10), ct);
             if (!r.EsExitoso || r.Valor.Items.Count == 0)
@@ -151,16 +150,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase, IBusyState
 
             BusquedaSocio = exacto.NumeroCliente;
             await CargarDetalleAsync(exacto.Id, ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     [RelayCommand]
@@ -172,9 +162,8 @@ public sealed partial class SocioFichaViewModel : ViewModelBase, IBusyState
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var usuarioId = UsuarioActual();
             var r = await _mediador.Send(new AprobarCliente(Detalle.Id, usuarioId), ct);
             if (!r.EsExitoso)
@@ -185,16 +174,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase, IBusyState
 
             _navigationStore.ShowSuccess($"Socio {Detalle.NumeroCliente} aprobado correctamente.");
             await CargarDetalleAsync(Detalle.Id, ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     [RelayCommand]
@@ -212,9 +192,8 @@ public sealed partial class SocioFichaViewModel : ViewModelBase, IBusyState
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var usuarioId = UsuarioActual();
             var numero = Detalle.NumeroCliente;
             var r = await _mediador.Send(new RechazarCliente(Detalle.Id, usuarioId, Motivo.Trim()), ct);
@@ -227,16 +206,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase, IBusyState
             _navigationStore.ShowSuccess($"Socio {numero} rechazado.");
             Motivo = string.Empty;
             await CargarDetalleAsync(Detalle.Id, ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     [RelayCommand]
@@ -259,9 +229,8 @@ public sealed partial class SocioFichaViewModel : ViewModelBase, IBusyState
 
     private async Task CargarDetalleAsync(Guid clienteId, CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new ConsultarCliente(clienteId), ct);
             if (!r.EsExitoso)
             {
@@ -271,16 +240,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase, IBusyState
 
             Detalle = r.Valor;
             await CargarCargosAsync(clienteId, ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     private async Task CargarCargosAsync(Guid clienteId, CancellationToken ct)
@@ -383,9 +343,8 @@ public sealed partial class SocioFichaViewModel : ViewModelBase, IBusyState
     private async Task EjecutarCambioEstadoAsync<T>(T comando, string mensajeExito, CancellationToken ct)
         where T : IComando<Guid>
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(comando, ct);
             if (!r.EsExitoso)
             {
@@ -396,16 +355,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase, IBusyState
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess(mensajeExito);
             await RecargarFichaAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     // ── Asignar oficial ──────────────────────────────────────
@@ -436,9 +386,8 @@ public sealed partial class SocioFichaViewModel : ViewModelBase, IBusyState
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var oficialId = DlgOficialId is { } seleccionado && seleccionado != Guid.Empty
                 ? seleccionado
                 : (Guid?)null;
@@ -453,16 +402,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase, IBusyState
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess("Oficial asignado correctamente.");
             await RecargarFichaAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     private async Task CargarPersonalesAsync(CancellationToken ct)

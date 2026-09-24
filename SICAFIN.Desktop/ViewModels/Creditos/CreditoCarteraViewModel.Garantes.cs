@@ -54,10 +54,8 @@ public sealed partial class CreditoCarteraViewModel
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Ejecutando cobro al garante solidario...";
             var usuarioId = UsuarioActual();
             var turnoId = medio.EsEfectivo ? TurnoActivo?.Id : null;
             var monto = MontoEjecucionGarante.Value;
@@ -77,15 +75,6 @@ public sealed partial class CreditoCarteraViewModel
             {
                 Credito = recarga.Valor;
             }
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Ejecutando cobro al garante solidario...");
     }
 }

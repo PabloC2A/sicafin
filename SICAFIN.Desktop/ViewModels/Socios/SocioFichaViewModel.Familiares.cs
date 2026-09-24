@@ -68,9 +68,8 @@ public sealed partial class SocioFichaViewModel
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new AgregarFamiliar(
                 Detalle.Id, DlgFamNombres.Trim(), DlgFamParentesco, UsuarioActual(),
                 Apellidos: string.IsNullOrWhiteSpace(DlgFamApellidos) ? null : DlgFamApellidos.Trim(),
@@ -88,16 +87,7 @@ public sealed partial class SocioFichaViewModel
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess("Familiar agregado correctamente.");
             await RecargarFichaAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     [RelayCommand]

@@ -12,7 +12,7 @@ using SICAFIN.Desktop.Services;
 
 namespace SICAFIN.Desktop.ViewModels.Configuracion.Catalogos;
 
-public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase, IBusyState
+public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;

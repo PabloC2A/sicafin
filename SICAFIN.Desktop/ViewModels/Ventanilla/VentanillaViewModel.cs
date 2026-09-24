@@ -20,7 +20,7 @@ namespace SICAFIN.Desktop.ViewModels.Ventanilla;
 /// Tablero de ventanilla: estado del turno abierto, movimientos del día
 /// y registro de entradas/salidas/ajustes de efectivo.
 /// </summary>
-public sealed partial class VentanillaViewModel : ViewModelBase, IBusyState
+public sealed partial class VentanillaViewModel : ViewModelBase
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
@@ -121,10 +121,8 @@ public sealed partial class VentanillaViewModel : ViewModelBase, IBusyState
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Registrando movimiento...";
             var usuarioId = _sesion?.UsuarioId ?? "admin";
             var r = await _mediador.Send(new RegistrarMovimientoTurno(
                 TurnoAbierto.Id, TipoMovimiento, MontoMovimiento.Value, usuarioId,
@@ -139,23 +137,13 @@ public sealed partial class VentanillaViewModel : ViewModelBase, IBusyState
             MontoMovimiento = null;
             DescripcionMovimiento = null;
             await CargarAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Registrando movimiento...");
     }
 
     private async Task CargarAsync(CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new ListarTurnos(null, true), ct);
             if (!r.EsExitoso)
             {
@@ -164,15 +152,6 @@ public sealed partial class VentanillaViewModel : ViewModelBase, IBusyState
             }
 
             TurnoAbierto = r.Valor.FirstOrDefault(t => t.Estado == "Abierto");
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 }

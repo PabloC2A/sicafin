@@ -29,7 +29,7 @@ public sealed record AporteCuentaParams(string NumeroCuenta, Guid ClienteId);
 /// Ficha de cuenta de aportaciones: buscador, cabecera, movimientos y
 /// accesos a comprar certificados, liquidar y excedentes.
 /// </summary>
-public sealed partial class AporteFichaViewModel : ViewModelBase, IBusyState
+public sealed partial class AporteFichaViewModel : ViewModelBase
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
@@ -143,9 +143,8 @@ public sealed partial class AporteFichaViewModel : ViewModelBase, IBusyState
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var numero = BusquedaNumeroCuenta.Trim();
             var existente = CuentasDelCliente.FirstOrDefault(c => c.NumeroCuenta.Equals(numero, StringComparison.OrdinalIgnoreCase));
             if (existente != null)
@@ -155,16 +154,7 @@ public sealed partial class AporteFichaViewModel : ViewModelBase, IBusyState
             }
 
             _navigationStore.ShowError($"No se encontró la cuenta '{numero}'. Utilice el botón 'Buscar por Socio' para consultar el padrón.");
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     [RelayCommand]
@@ -219,9 +209,8 @@ public sealed partial class AporteFichaViewModel : ViewModelBase, IBusyState
 
     private async Task CargarCuentasDeSocioAsync(Guid clienteId, CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new ListarCuentasAporte(clienteId), ct);
             if (!r.EsExitoso || r.Valor.Count == 0)
             {
@@ -237,16 +226,7 @@ public sealed partial class AporteFichaViewModel : ViewModelBase, IBusyState
 
             var primera = r.Valor.FirstOrDefault(c => c.Estado == "Activa") ?? r.Valor[0];
             await CargarDatosCompletosAsync(primera, ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     private async Task CargarDatosCompletosAsync(CuentaAporteDto dto, CancellationToken ct)

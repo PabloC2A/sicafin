@@ -21,7 +21,7 @@ namespace SICAFIN.Desktop.ViewModels.Ventanilla;
 /// <summary>
 /// Apertura de turno de ventanilla con fondo inicial.
 /// </summary>
-public sealed partial class CajaAperturaViewModel : ViewModelBase, IBusyState
+public sealed partial class CajaAperturaViewModel : ViewModelBase
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
@@ -74,9 +74,8 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase, IBusyState
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var usuarioId = _sesion?.UsuarioId ?? "admin";
             var r = await _mediador.Send(new AbrirTurno(CajaId, CajeroId, FondoInicial.Value, usuarioId), ct);
             if (!r.EsExitoso)
@@ -87,16 +86,7 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase, IBusyState
 
             _navigationStore.ShowSuccess($"Turno abierto correctamente con fondo de $ {FondoInicial:N2}.");
             _navigationStore.SolicitarNavegacion("TurnoCaja");
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     [RelayCommand]
@@ -107,10 +97,8 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase, IBusyState
 
     private async Task CargarAsync(CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Cargando terminales de caja y cajeros...";
 
             var rCajas = await _mediador.Send(new ListarCajas(true), ct);
             if (rCajas.EsExitoso)
@@ -141,15 +129,6 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase, IBusyState
                     CajeroId = Cajeros[0].Id;
                 }
             }
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Cargando terminales de caja y cajeros...");
     }
 }

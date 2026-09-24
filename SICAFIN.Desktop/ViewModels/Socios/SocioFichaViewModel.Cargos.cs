@@ -83,9 +83,8 @@ public sealed partial class SocioFichaViewModel
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new AplicarCargo(
                 Detalle.Id, DlgCargoId, UsuarioActual(), DlgCargoVencimiento), ct);
             if (!r.EsExitoso)
@@ -97,16 +96,7 @@ public sealed partial class SocioFichaViewModel
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess("Cargo aplicado correctamente.");
             await CargarCargosAsync(Detalle.Id, ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     // ── Cobro / exoneración / anulación de cargos ────────────
@@ -172,9 +162,8 @@ public sealed partial class SocioFichaViewModel
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new PagarCargo(
                 DlgCobroCargoId, DlgCobroMonto.Value, medio.Id, UsuarioActual(),
                 medio.EsEfectivo ? TurnoCobro?.Id : null,
@@ -189,16 +178,7 @@ public sealed partial class SocioFichaViewModel
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess($"Cargo cobrado por $ {DlgCobroMonto:N2}.");
             await CargarCargosAsync(Detalle.Id, ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     [RelayCommand]
@@ -255,9 +235,8 @@ public sealed partial class SocioFichaViewModel
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new ExonerarCargo(
                 DlgCobroCargoId, DlgCobroMonto.Value, DlgCobroMotivo.Trim(), medio.Id, UsuarioActual()), ct);
             if (!r.EsExitoso)
@@ -269,16 +248,7 @@ public sealed partial class SocioFichaViewModel
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess($"Cargo exonerado por $ {DlgCobroMonto:N2}.");
             await CargarCargosAsync(Detalle.Id, ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     [RelayCommand]
@@ -320,9 +290,8 @@ public sealed partial class SocioFichaViewModel
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new AnularCargo(
                 DlgCobroCargoId, DlgCobroMotivo.Trim(), UsuarioActual()), ct);
             if (!r.EsExitoso)
@@ -334,16 +303,7 @@ public sealed partial class SocioFichaViewModel
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess("Cargo anulado.");
             await CargarCargosAsync(Detalle.Id, ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     private async Task CargarMediosCobroAsync(CancellationToken ct)

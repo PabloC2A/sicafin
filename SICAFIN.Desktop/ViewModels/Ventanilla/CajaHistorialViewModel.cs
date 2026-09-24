@@ -18,7 +18,7 @@ namespace SICAFIN.Desktop.ViewModels.Ventanilla;
 /// <summary>
 /// Historial de turnos con filtro por terminal y detalle de movimientos.
 /// </summary>
-public sealed partial class CajaHistorialViewModel : ViewModelBase, IBusyState
+public sealed partial class CajaHistorialViewModel : ViewModelBase
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
@@ -81,9 +81,8 @@ public sealed partial class CajaHistorialViewModel : ViewModelBase, IBusyState
 
     private async Task CargarAsync(CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
 
             var rCajas = await _mediador.Send(new ListarCajas(false), ct);
             if (rCajas.EsExitoso)
@@ -96,23 +95,13 @@ public sealed partial class CajaHistorialViewModel : ViewModelBase, IBusyState
             }
 
             await CargarTurnosAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 
     private async Task CargarTurnosAsync(CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             var r = await _mediador.Send(new ListarTurnos(CajaFiltroId, null), ct);
             if (!r.EsExitoso)
             {
@@ -130,15 +119,6 @@ public sealed partial class CajaHistorialViewModel : ViewModelBase, IBusyState
             {
                 _navigationStore.ShowError("No hay turnos registrados para esta terminal.");
             }
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 }

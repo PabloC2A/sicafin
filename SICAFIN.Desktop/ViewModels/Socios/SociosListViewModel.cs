@@ -20,7 +20,7 @@ namespace SICAFIN.Desktop.ViewModels.Socios;
 /// Padrón de socios: búsqueda, filtro por estado y paginación servidor
 /// (equivale a clients.component de Mifos). Habla solo con Application.
 /// </summary>
-public sealed partial class SociosListViewModel : ViewModelBase, IBusyState
+public sealed partial class SociosListViewModel : ViewModelBase
 {
     private readonly IMediator _mediador = null!;
     private readonly NavigationStore _navigationStore = null!;
@@ -151,9 +151,8 @@ public sealed partial class SociosListViewModel : ViewModelBase, IBusyState
 
     private async Task CargarSociosAsync(CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             string? filtroEstado = EstadoFiltro == "Todos" ? null : EstadoFiltro;
             var r = await _mediador.Send(new ListarClientes(Busqueda, filtroEstado, PaginaActual, TamanoPagina), ct);
             if (!r.EsExitoso)
@@ -170,15 +169,6 @@ public sealed partial class SociosListViewModel : ViewModelBase, IBusyState
 
             TotalRegistros = r.Valor.Total;
             TotalPaginas = r.Valor.TotalPaginas > 0 ? r.Valor.TotalPaginas : 1;
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message));
     }
 }

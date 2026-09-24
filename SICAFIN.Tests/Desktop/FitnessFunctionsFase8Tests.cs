@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using NetArchTest.Rules;
 using SICAFIN.Application.Seguridad.Comandos;
 using SICAFIN.Domain.Clientes;
@@ -116,6 +117,33 @@ public sealed class FitnessFunctionsFase8Tests
                 return t.Contains("IServiceProvider", StringComparison.Ordinal)
                     || t.Contains("GetRequiredService<", StringComparison.Ordinal)
                     || t.Contains(".GetService<", StringComparison.Ordinal);
+            })
+            .Select(f => Path.GetRelativePath(carpeta, f).Replace('\\', '/'))
+            .OrderBy(x => x, StringComparer.Ordinal)
+            .ToList();
+
+        Assert.Empty(violaciones);
+    }
+
+    [Fact]
+    public void T_ARCH_5_Ocupado_SoloSeAsignaEnViewModelBase()
+    {
+        // El try/catch/finally del busy-state vive en ViewModelBase.EjecutarOperacionAsync;
+        // ningún ViewModel/Shell/Navigation vuelve a asignar Ocupado a mano.
+        string raiz = RepoRoot.Encontrar();
+        string carpeta = Path.Combine(raiz, "SICAFIN.Desktop");
+
+        var violaciones = Directory.GetFiles(carpeta, "*.cs", SearchOption.AllDirectories)
+            .Where(f =>
+            {
+                string rel = Path.GetRelativePath(carpeta, f).Replace('\\', '/');
+                if (rel.Equals("ViewModels/ViewModelBase.cs", StringComparison.Ordinal))
+                {
+                    return false;
+                }
+
+                string t = File.ReadAllText(f);
+                return Regex.IsMatch(t, @"\bOcupado\s*=\s*(true|false)");
             })
             .Select(f => Path.GetRelativePath(carpeta, f).Replace('\\', '/'))
             .OrderBy(x => x, StringComparer.Ordinal)

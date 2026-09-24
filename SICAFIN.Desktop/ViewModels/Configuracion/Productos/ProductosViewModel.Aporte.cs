@@ -37,10 +37,8 @@ public sealed partial class ProductosViewModel
     [RelayCommand]
     public async Task CargarProductosAporteAsync(CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Cargando catálogo de certificados de aportación...";
             var r = await _mediador.Send(new ListarProductosAporte(SoloActivos: false), ct);
             if (!r.EsExitoso)
             {
@@ -53,16 +51,7 @@ public sealed partial class ProductosViewModel
             {
                 ProductosAporte.Add(p);
             }
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError($"Error al listar certificados de aporte: {ex.Message}");
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError($"Error al listar certificados de aporte: {ex.Message}"), mensaje: "Cargando catálogo de certificados de aportación...");
     }
 
     [RelayCommand]
@@ -115,9 +104,8 @@ public sealed partial class ProductosViewModel
             return;
         }
 
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
             BusyMessage = EsEdicionAporte ? "Actualizando valor nominal de certificado..." : "Creando producto de aportación...";
 
             if (EsEdicionAporte)
@@ -153,16 +141,7 @@ public sealed partial class ProductosViewModel
 
             _navigationStore.CloseModal();
             await CargarProductosAporteAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError($"Error al guardar producto de aporte: {ex.Message}");
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError($"Error al guardar producto de aporte: {ex.Message}"));
     }
 
     [RelayCommand]
@@ -178,10 +157,8 @@ public sealed partial class ProductosViewModel
 
     private async Task EjecutarDesactivarAporteAsync(Guid id, CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            Ocupado = true;
-            BusyMessage = "Desactivando producto de aportaciones...";
             var r = await _mediador.Send(new DesactivarProductoAporte(id, _sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
@@ -192,15 +169,6 @@ public sealed partial class ProductosViewModel
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess("Producto de aportaciones desactivado.");
             await CargarProductosAporteAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.ShowError(ex.Message);
-        }
-        finally
-        {
-            Ocupado = false;
-        }
+        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Desactivando producto de aportaciones...");
     }
 }
