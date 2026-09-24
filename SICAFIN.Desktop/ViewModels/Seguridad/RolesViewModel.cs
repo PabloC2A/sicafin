@@ -35,16 +35,7 @@ public sealed partial class RolesViewModel : ViewModelBase, IBusyState
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
-    private NavigationStore? _navigationStore;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBusy))]
-    private bool _ocupado;
-
-    public bool IsBusy => Ocupado;
-
-    [ObservableProperty]
-    private string _busyMessage = "Cargando roles...";
+    private readonly NavigationStore _navigationStore = null!;
 
     [ObservableProperty]
     private RolDto? _rolSeleccionado;
@@ -64,21 +55,19 @@ public sealed partial class RolesViewModel : ViewModelBase, IBusyState
 
     public ObservableCollection<string> PermisosDelSeleccionado { get; } = [];
 
-    public RolesViewModel(IMediator mediador, SesionActual sesion)
+    public RolesViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
+        BusyMessage = "Cargando roles...";
         _mediador = mediador;
         _sesion = sesion;
+        _navigationStore = navigationStore;
         _ = CargarAsync(CancellationToken.None);
     }
 
     public RolesViewModel() : this(
         null!,
+        null!,
         null!) { }
-
-    public void SetNavigationStore(NavigationStore navigationStore)
-    {
-        _navigationStore = navigationStore;
-    }
 
     partial void OnRolSeleccionadoChanged(RolDto? value)
     {
@@ -113,13 +102,13 @@ public sealed partial class RolesViewModel : ViewModelBase, IBusyState
         var elegidos = Permisos.Where(p => p.Seleccionado).Select(p => p.Nombre).ToList();
         if (string.IsNullOrWhiteSpace(NombreRol))
         {
-            _navigationStore?.ShowError("El nombre del rol es obligatorio.");
+            _navigationStore.ShowError("El nombre del rol es obligatorio.");
             return;
         }
 
         if (elegidos.Count == 0)
         {
-            _navigationStore?.ShowError("Marque al menos un permiso.");
+            _navigationStore.ShowError("Marque al menos un permiso.");
             return;
         }
 
@@ -134,11 +123,11 @@ public sealed partial class RolesViewModel : ViewModelBase, IBusyState
                 elegidos, usuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.ShowSuccess($"Rol {NombreRol.Trim()} creado correctamente.");
+            _navigationStore.ShowSuccess($"Rol {NombreRol.Trim()} creado correctamente.");
             MostrarFormulario = false;
             NombreRol = string.Empty;
             DescripcionRol = null;
@@ -152,7 +141,7 @@ public sealed partial class RolesViewModel : ViewModelBase, IBusyState
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -165,13 +154,13 @@ public sealed partial class RolesViewModel : ViewModelBase, IBusyState
     {
         if (RolSeleccionado is null)
         {
-            _navigationStore?.ShowError("Seleccione un rol.");
+            _navigationStore.ShowError("Seleccione un rol.");
             return;
         }
 
         var id = RolSeleccionado.Id;
         var nombre = RolSeleccionado.Nombre;
-        _navigationStore?.ShowConfirmation(
+        _navigationStore.ShowConfirmation(
             title: "Desactivar rol",
             message: $"¿Confirma desactivar el rol {nombre}? Los usuarios con este rol perderán sus permisos.",
             confirmText: "Desactivar",
@@ -189,7 +178,7 @@ public sealed partial class RolesViewModel : ViewModelBase, IBusyState
             var r = await _mediador.Send(new ListarRoles(), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
@@ -202,7 +191,7 @@ public sealed partial class RolesViewModel : ViewModelBase, IBusyState
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -212,7 +201,7 @@ public sealed partial class RolesViewModel : ViewModelBase, IBusyState
 
     private async Task EjecutarDesactivarAsync(Guid id, string nombre, CancellationToken ct)
     {
-        _navigationStore?.CloseModal();
+        _navigationStore.CloseModal();
 
         try
         {
@@ -221,17 +210,17 @@ public sealed partial class RolesViewModel : ViewModelBase, IBusyState
             var r = await _mediador.Send(new DesactivarRol(id, usuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.ShowSuccess($"Rol {nombre} desactivado.");
+            _navigationStore.ShowSuccess($"Rol {nombre} desactivado.");
             await CargarAsync(ct);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {

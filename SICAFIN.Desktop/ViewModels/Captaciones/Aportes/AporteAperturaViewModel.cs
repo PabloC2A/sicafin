@@ -25,16 +25,7 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase, IBusyState
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
-    private NavigationStore? _navigationStore;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBusy))]
-    private bool _ocupado;
-
-    public bool IsBusy => Ocupado;
-
-    [ObservableProperty]
-    private string _busyMessage = "Aperturando cuenta de aportaciones...";
+    private readonly NavigationStore _navigationStore = null!;
 
     [ObservableProperty]
     private ClienteDto? _cliente;
@@ -44,21 +35,19 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase, IBusyState
 
     public ObservableCollection<ProductoAporteDto> Productos { get; } = [];
 
-    public AporteAperturaViewModel(IMediator mediador, SesionActual sesion)
+    public AporteAperturaViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
+        BusyMessage = "Aperturando cuenta de aportaciones...";
         _mediador = mediador;
         _sesion = sesion;
+        _navigationStore = navigationStore;
         _ = CargarAsync(CancellationToken.None);
     }
 
     public AporteAperturaViewModel() : this(
         null!,
+        null!,
         null!) { }
-
-    public void SetNavigationStore(NavigationStore navigationStore)
-    {
-        _navigationStore = navigationStore;
-    }
 
     [RelayCommand]
     private void AbrirSelectorSocio()
@@ -80,13 +69,13 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase, IBusyState
     {
         if (Cliente is null)
         {
-            _navigationStore?.ShowError("Debe seleccionar un socio titular del padrón.");
+            _navigationStore.ShowError("Debe seleccionar un socio titular del padrón.");
             return;
         }
 
         if (ProductoId == Guid.Empty)
         {
-            _navigationStore?.ShowError("Debe seleccionar un producto de aportación financiero.");
+            _navigationStore.ShowError("Debe seleccionar un producto de aportación financiero.");
             return;
         }
 
@@ -97,17 +86,17 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase, IBusyState
             var r = await _mediador.Send(new AbrirCuentaAporte(Cliente.Id, ProductoId, usuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.ShowSuccess("¡Cuenta de aportaciones aperturada exitosamente!");
-            _navigationStore?.SolicitarNavegacion("Aportes", Cliente.Id);
+            _navigationStore.ShowSuccess("¡Cuenta de aportaciones aperturada exitosamente!");
+            _navigationStore.SolicitarNavegacion("Aportes", Cliente.Id);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -118,7 +107,7 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase, IBusyState
     [RelayCommand]
     private void Cancelar()
     {
-        _navigationStore?.SolicitarNavegacion("Aportes");
+        _navigationStore.SolicitarNavegacion("Aportes");
     }
 
     private async Task CargarAsync(CancellationToken ct)
@@ -144,7 +133,7 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase, IBusyState
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {

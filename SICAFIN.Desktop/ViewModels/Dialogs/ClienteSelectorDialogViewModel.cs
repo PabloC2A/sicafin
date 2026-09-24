@@ -16,7 +16,7 @@ namespace SICAFIN.Desktop.ViewModels.Dialogs;
 /// <summary>
 /// Diálogo modal corporativo para buscar y seleccionar clientes desde cualquier módulo.
 /// </summary>
-public sealed partial class ClienteSelectorDialogViewModel : PagedViewModelBase<ClienteDto>, IBusyState
+public sealed partial class ClienteSelectorDialogViewModel : PagedViewModelBase<ClienteDto>
 {
     private readonly IMediator _mediador;
     private readonly NavigationStore _navigationStore;
@@ -29,18 +29,13 @@ public sealed partial class ClienteSelectorDialogViewModel : PagedViewModelBase<
     [ObservableProperty]
     private string _errorMessage = string.Empty;
 
-    [ObservableProperty]
-    private bool _isBusy;
-
-    [ObservableProperty]
-    private string _busyMessage = "Cargando clientes...";
-
     public ClienteSelectorDialogViewModel(
         IMediator mediador,
         NavigationStore navigationStore,
         Action<ClienteDto> onSelected,
         string? initialSearch = null)
     {
+        BusyMessage = "Cargando clientes...";
         _mediador = mediador;
         _navigationStore = navigationStore;
         _onSelected = onSelected;
@@ -72,7 +67,7 @@ public sealed partial class ClienteSelectorDialogViewModel : PagedViewModelBase<
 
         try
         {
-            IsBusy = true;
+            Ocupado = true;
             ErrorMessage = string.Empty;
 
             var r = await _mediador.Send(new ListarClientes(Busqueda: null, Estado: null, Pagina: 1, TamanoPagina: 200));
@@ -96,7 +91,7 @@ public sealed partial class ClienteSelectorDialogViewModel : PagedViewModelBase<
         }
         finally
         {
-            IsBusy = false;
+            Ocupado = false;
         }
     }
 

@@ -24,16 +24,7 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase, IBusyState
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
-    private NavigationStore? _navigationStore;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBusy))]
-    private bool _ocupado;
-
-    public bool IsBusy => Ocupado;
-
-    [ObservableProperty]
-    private string _busyMessage = "Registrando socio...";
+    private readonly NavigationStore _navigationStore = null!;
 
     [ObservableProperty]
     private string _tipoDocumento = "Cedula";
@@ -87,10 +78,12 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase, IBusyState
     public string[] TiposDocumento { get; } = ["Cedula", "RUC", "Pasaporte"];
     public string[] GenerosDisponibles { get; } = ["Masculino", "Femenino", "Otro"];
 
-    public SocioRegistroViewModel(IMediator mediador, SesionActual sesion)
+    public SocioRegistroViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
+        BusyMessage = "Registrando socio...";
         _mediador = mediador;
         _sesion = sesion;
+        _navigationStore = navigationStore;
         if (_mediador != null)
         {
             _ = CargarSucursalesAsync(CancellationToken.None);
@@ -99,12 +92,8 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase, IBusyState
 
     public SocioRegistroViewModel() : this(
         null!,
+        null!,
         null!) { }
-
-    public void SetNavigationStore(NavigationStore navigationStore)
-    {
-        _navigationStore = navigationStore;
-    }
 
     partial void OnFechaNacimientoChanged(DateOnly? value)
     {
@@ -118,13 +107,13 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase, IBusyState
             || string.IsNullOrWhiteSpace(Nombres)
             || string.IsNullOrWhiteSpace(Apellidos))
         {
-            _navigationStore?.ShowError("Documento de identificación, nombres y apellidos son obligatorios.");
+            _navigationStore.ShowError("Documento de identificación, nombres y apellidos son obligatorios.");
             return;
         }
 
         if (SucursalId == Guid.Empty)
         {
-            _navigationStore?.ShowError("Debe seleccionar una agencia o sucursal.");
+            _navigationStore.ShowError("Debe seleccionar una agencia o sucursal.");
             return;
         }
 
@@ -147,17 +136,17 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase, IBusyState
 
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.ShowSuccess("Socio registrado exitosamente con estado Pendiente.");
-            _navigationStore?.SolicitarNavegacion("FichaSocio", r.Valor);
+            _navigationStore.ShowSuccess("Socio registrado exitosamente con estado Pendiente.");
+            _navigationStore.SolicitarNavegacion("FichaSocio", r.Valor);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -168,7 +157,7 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase, IBusyState
     [RelayCommand]
     private void Cancelar()
     {
-        _navigationStore?.SolicitarNavegacion("Socios");
+        _navigationStore.SolicitarNavegacion("Socios");
     }
 
     private async Task CargarSucursalesAsync(CancellationToken ct)

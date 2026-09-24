@@ -16,14 +16,10 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase, IBu
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
-    private NavigationStore? _navigationStore;
+    private readonly NavigationStore _navigationStore = null!;
 
     // Tabs: 0=Medios/Cargos, 1=Calendario, 2=Riesgo/Mora, 3=Procesos
     [ObservableProperty] private int _selectedTabIndex;
-    [ObservableProperty] private bool _ocupado;
-    [ObservableProperty] private string _mensajeCarga = "Cargando catalogo...";
-    public bool IsBusy => Ocupado;
-    public string BusyMessage => MensajeCarga;
 
     // ---- Medios de Pago ----
     public ObservableCollection<MedioPagoDto> MediosPago { get; } = [];
@@ -57,24 +53,25 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase, IBu
     // ---- Procesos Programados ----
     public ObservableCollection<ProcesoProgramadoDto> Procesos { get; } = [];
 
-    public ConfiguracionCatalogosViewModel(IMediator mediador, SesionActual sesion)
+    public ConfiguracionCatalogosViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
+        BusyMessage = "Cargando catalogo...";
         _mediador = mediador;
         _sesion = sesion;
+        _navigationStore = navigationStore;
         if (_mediador != null)
             _ = InicializarTodosAsync(CancellationToken.None);
     }
 
     public ConfiguracionCatalogosViewModel() : this(
         null!,
+        null!,
         null!) { }
-
-    public void SetNavigationStore(NavigationStore ns) => _navigationStore = ns;
 
     public void ActivarTab(int tab) => SelectedTabIndex = tab;
 
     [RelayCommand]
-    public void CancelarDialogo() => _navigationStore?.CloseModal();
+    public void CancelarDialogo() => _navigationStore.CloseModal();
 
     private async Task InicializarTodosAsync(CancellationToken ct)
     {

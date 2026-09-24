@@ -52,11 +52,11 @@ public sealed partial class ProductosViewModel
         try
         {
             Ocupado = true;
-            MensajeCarga = "Cargando catálogo de líneas de crédito...";
+            BusyMessage = "Cargando catálogo de líneas de crédito...";
             var r = await _mediador.Send(new ListarProductosCredito(SoloActivos: false), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
@@ -69,7 +69,7 @@ public sealed partial class ProductosViewModel
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError($"Error al listar líneas de crédito: {ex.Message}");
+            _navigationStore.ShowError($"Error al listar líneas de crédito: {ex.Message}");
         }
         finally
         {
@@ -90,7 +90,7 @@ public sealed partial class ProductosViewModel
         NuevoCreditoMontoMaximo = 20000m;
         NuevoCreditoPlazoMaximo = 36;
         NuevoCreditoRequiereGarante = true;
-        _navigationStore?.ShowModal(new ProductoDialogViewModel(
+        _navigationStore.ShowModal(new ProductoDialogViewModel(
             this, "Nueva línea de crédito", "Parámetros del producto crediticio.",
             "Credito", GuardarProductoCreditoCommand, CancelarDialogoCommand, "Crear"));
     }
@@ -109,7 +109,7 @@ public sealed partial class ProductosViewModel
         NuevoCreditoMontoMaximo = item.MontoMaximo;
         NuevoCreditoPlazoMaximo = item.PlazoMaximoMeses;
         NuevoCreditoRequiereGarante = item.RequiereGarante;
-        _navigationStore?.ShowModal(new ProductoDialogViewModel(
+        _navigationStore.ShowModal(new ProductoDialogViewModel(
             this, "Editar línea de crédito", "Solo tasas, montos y plazo son editables.",
             "Credito", GuardarProductoCreditoCommand, CancelarDialogoCommand, "Guardar"));
     }
@@ -117,7 +117,7 @@ public sealed partial class ProductosViewModel
     [RelayCommand]
     public void CancelarDialogo()
     {
-        _navigationStore?.CloseModal();
+        _navigationStore.CloseModal();
     }
 
     [RelayCommand]
@@ -125,33 +125,33 @@ public sealed partial class ProductosViewModel
     {
         if (string.IsNullOrWhiteSpace(NuevoCreditoNombre))
         {
-            _navigationStore?.ShowError("Ingrese un nombre para la línea de crédito.");
+            _navigationStore.ShowError("Ingrese un nombre para la línea de crédito.");
             return;
         }
 
         if (NuevoCreditoTasaInteres is null or <= 0)
         {
-            _navigationStore?.ShowError("La tasa de interés nominal debe ser mayor al 0%.");
+            _navigationStore.ShowError("La tasa de interés nominal debe ser mayor al 0%.");
             return;
         }
 
         if (NuevoCreditoMontoMinimo is null || NuevoCreditoMontoMaximo is null
             || NuevoCreditoMontoMaximo < NuevoCreditoMontoMinimo)
         {
-            _navigationStore?.ShowError("Revise los montos mínimo y máximo.");
+            _navigationStore.ShowError("Revise los montos mínimo y máximo.");
             return;
         }
 
         if (NuevoCreditoPlazoMaximo is null or <= 0)
         {
-            _navigationStore?.ShowError("El plazo máximo debe ser mayor a 0 meses.");
+            _navigationStore.ShowError("El plazo máximo debe ser mayor a 0 meses.");
             return;
         }
 
         try
         {
             Ocupado = true;
-            MensajeCarga = EsEdicionCredito ? "Actualizando línea de crédito..." : "Creando nueva línea de crédito...";
+            BusyMessage = EsEdicionCredito ? "Actualizando línea de crédito..." : "Creando nueva línea de crédito...";
 
             if (EsEdicionCredito)
             {
@@ -167,11 +167,11 @@ public sealed partial class ProductosViewModel
                 var r = await _mediador.Send(comando, ct);
                 if (!r.EsExitoso)
                 {
-                    _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                    _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                     return;
                 }
 
-                _navigationStore?.ShowSuccess("Línea de crédito actualizada exitosamente.");
+                _navigationStore.ShowSuccess("Línea de crédito actualizada exitosamente.");
             }
             else
             {
@@ -189,20 +189,20 @@ public sealed partial class ProductosViewModel
                 var r = await _mediador.Send(comando, ct);
                 if (!r.EsExitoso)
                 {
-                    _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                    _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                     return;
                 }
 
-                _navigationStore?.ShowSuccess("Línea de crédito creada exitosamente.");
+                _navigationStore.ShowSuccess("Línea de crédito creada exitosamente.");
             }
 
-            _navigationStore?.CloseModal();
+            _navigationStore.CloseModal();
             await CargarProductosCreditoAsync(ct);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError($"Error al guardar línea de crédito: {ex.Message}");
+            _navigationStore.ShowError($"Error al guardar línea de crédito: {ex.Message}");
         }
         finally
         {
@@ -213,7 +213,7 @@ public sealed partial class ProductosViewModel
     [RelayCommand]
     public void DesactivarProductoCredito(Guid id)
     {
-        _navigationStore?.ShowConfirmation(
+        _navigationStore.ShowConfirmation(
             "Desactivar producto",
             "La línea de crédito quedará inactiva y no podrá usarse en nuevas solicitudes.",
             "Desactivar",
@@ -226,22 +226,22 @@ public sealed partial class ProductosViewModel
         try
         {
             Ocupado = true;
-            MensajeCarga = "Desactivando producto de crédito...";
+            BusyMessage = "Desactivando producto de crédito...";
             var r = await _mediador.Send(new DesactivarProductoCredito(id, _sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.CloseModal();
-            _navigationStore?.ShowSuccess("Producto de crédito desactivado.");
+            _navigationStore.CloseModal();
+            _navigationStore.ShowSuccess("Producto de crédito desactivado.");
             await CargarProductosCreditoAsync(ct);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {

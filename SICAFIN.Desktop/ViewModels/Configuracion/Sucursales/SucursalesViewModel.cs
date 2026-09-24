@@ -23,16 +23,7 @@ public sealed partial class SucursalesViewModel : ViewModelBase, IBusyState
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
-    private NavigationStore? _navigationStore;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBusy))]
-    private bool _ocupado;
-
-    public bool IsBusy => Ocupado;
-
-    [ObservableProperty]
-    private string _busyMessage = "Cargando sucursales...";
+    private readonly NavigationStore _navigationStore = null!;
 
     public ObservableCollection<FilaSucursal> Sucursales { get; } = [];
 
@@ -46,21 +37,19 @@ public sealed partial class SucursalesViewModel : ViewModelBase, IBusyState
     [ObservableProperty] private Guid _subordinarSucursalId;
     [ObservableProperty] private Guid? _subordinarPadreId;
 
-    public SucursalesViewModel(IMediator mediador, SesionActual sesion)
+    public SucursalesViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
+        BusyMessage = "Cargando sucursales...";
         _mediador = mediador;
         _sesion = sesion;
+        _navigationStore = navigationStore;
         _ = CargarAsync(CancellationToken.None);
     }
 
     public SucursalesViewModel() : this(
         null!,
+        null!,
         null!) { }
-
-    public void SetNavigationStore(NavigationStore navigationStore)
-    {
-        _navigationStore = navigationStore;
-    }
 
     private string UsuarioActual() => _sesion?.UsuarioId ?? "admin";
 
@@ -75,7 +64,7 @@ public sealed partial class SucursalesViewModel : ViewModelBase, IBusyState
     {
         if (string.IsNullOrWhiteSpace(NuevaNombre) || string.IsNullOrWhiteSpace(NuevaCodigo))
         {
-            _navigationStore?.ShowError("Nombre y código de la agencia son obligatorios.");
+            _navigationStore.ShowError("Nombre y código de la agencia son obligatorios.");
             return;
         }
 
@@ -92,11 +81,11 @@ public sealed partial class SucursalesViewModel : ViewModelBase, IBusyState
                 NuevaPadreId is null || NuevaPadreId == Guid.Empty ? null : NuevaPadreId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.ShowSuccess($"Agencia {NuevaNombre.Trim()} creada.");
+            _navigationStore.ShowSuccess($"Agencia {NuevaNombre.Trim()} creada.");
             NuevaNombre = string.Empty;
             NuevaCodigo = string.Empty;
             NuevaCalle = null;
@@ -108,7 +97,7 @@ public sealed partial class SucursalesViewModel : ViewModelBase, IBusyState
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -121,7 +110,7 @@ public sealed partial class SucursalesViewModel : ViewModelBase, IBusyState
     {
         if (SubordinarSucursalId == Guid.Empty)
         {
-            _navigationStore?.ShowError("Seleccione la agencia a subordinar.");
+            _navigationStore.ShowError("Seleccione la agencia a subordinar.");
             return;
         }
 
@@ -135,17 +124,17 @@ public sealed partial class SucursalesViewModel : ViewModelBase, IBusyState
                 UsuarioActual()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.ShowSuccess("Jerarquía de la agencia actualizada.");
+            _navigationStore.ShowSuccess("Jerarquía de la agencia actualizada.");
             await CargarAsync(ct);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -171,13 +160,13 @@ public sealed partial class SucursalesViewModel : ViewModelBase, IBusyState
             }
             else
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
             }
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {

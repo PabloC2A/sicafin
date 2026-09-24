@@ -23,16 +23,7 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase, IBusyState
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
-    private NavigationStore? _navigationStore;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBusy))]
-    private bool _ocupado;
-
-    public bool IsBusy => Ocupado;
-
-    [ObservableProperty]
-    private string _busyMessage = "Procesando cierre...";
+    private readonly NavigationStore _navigationStore = null!;
 
     [ObservableProperty]
     private int _anio = DateTime.Now.Year;
@@ -51,34 +42,32 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase, IBusyState
 
     public ObservableCollection<SucursalDto> Sucursales { get; } = [];
 
-    public PeriodoContableViewModel(IMediator mediador, SesionActual sesion)
+    public PeriodoContableViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
+        BusyMessage = "Procesando cierre...";
         _mediador = mediador;
         _sesion = sesion;
+        _navigationStore = navigationStore;
         _ = CargarSucursalesAsync(CancellationToken.None);
     }
 
     public PeriodoContableViewModel() : this(
         null!,
+        null!,
         null!) { }
-
-    public void SetNavigationStore(NavigationStore navigationStore)
-    {
-        _navigationStore = navigationStore;
-    }
 
     [RelayCommand]
     private async Task CerrarPeriodoAsync(CancellationToken ct)
     {
         if (Anio < 2000 || Anio > 2100 || Mes < 1 || Mes > 12)
         {
-            _navigationStore?.ShowError("Año o mes inválido para el cierre.");
+            _navigationStore.ShowError("Año o mes inválido para el cierre.");
             return;
         }
 
         var anio = Anio;
         var mes = Mes;
-        _navigationStore?.ShowConfirmation(
+        _navigationStore.ShowConfirmation(
             title: "Cierre de período",
             message: $"¿Confirma cerrar el período {anio}-{mes:D2}? No se podrán registrar movimientos en ese mes.",
             confirmText: "Cerrar período",
@@ -96,13 +85,13 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase, IBusyState
     {
         if (SucursalId == Guid.Empty)
         {
-            _navigationStore?.ShowError("Seleccione la agencia para el candado.");
+            _navigationStore.ShowError("Seleccione la agencia para el candado.");
             return;
         }
 
         if (FechaCierre is null)
         {
-            _navigationStore?.ShowError("Seleccione la fecha del candado.");
+            _navigationStore.ShowError("Seleccione la fecha del candado.");
             return;
         }
 
@@ -116,16 +105,16 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase, IBusyState
                 string.IsNullOrWhiteSpace(ComentarioCierre) ? null : ComentarioCierre.Trim()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.ShowSuccess($"Candado al {FechaCierre:yyyy-MM-dd} registrado.");
+            _navigationStore.ShowSuccess($"Candado al {FechaCierre:yyyy-MM-dd} registrado.");
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -158,7 +147,7 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase, IBusyState
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -171,13 +160,13 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase, IBusyState
     {
         if (Anio < 2000 || Anio > 2100 || Mes < 1 || Mes > 12)
         {
-            _navigationStore?.ShowError("Año o mes inválido para reabrir.");
+            _navigationStore.ShowError("Año o mes inválido para reabrir.");
             return;
         }
 
         var anio = Anio;
         var mes = Mes;
-        _navigationStore?.ShowConfirmation(
+        _navigationStore.ShowConfirmation(
             title: "Reabrir período",
             message: $"¿Confirma reabrir el período {anio}-{mes:D2}? Se podrán registrar movimientos en ese mes nuevamente.",
             confirmText: "Reabrir período",
@@ -192,7 +181,7 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase, IBusyState
 
     private async Task EjecutarAperturaPeriodoAsync(int anio, int mes, CancellationToken ct)
     {
-        _navigationStore?.CloseModal();
+        _navigationStore.CloseModal();
 
         try
         {
@@ -202,16 +191,16 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase, IBusyState
             var r = await _mediador.Send(new AbrirPeriodo(anio, mes, usuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.ShowSuccess($"Período {anio}-{mes:D2} reabierto.");
+            _navigationStore.ShowSuccess($"Período {anio}-{mes:D2} reabierto.");
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -221,7 +210,7 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase, IBusyState
 
     private async Task EjecutarCierrePeriodoAsync(int anio, int mes, CancellationToken ct)
     {
-        _navigationStore?.CloseModal();
+        _navigationStore.CloseModal();
 
         try
         {
@@ -231,16 +220,16 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase, IBusyState
             var r = await _mediador.Send(new CerrarPeriodo(anio, mes, usuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.ShowSuccess($"Período {anio}-{mes:D2} cerrado.");
+            _navigationStore.ShowSuccess($"Período {anio}-{mes:D2} cerrado.");
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {

@@ -24,16 +24,7 @@ public sealed partial class ReportesViewModel : ViewModelBase, IBusyState
 {
     private readonly IMediator _mediador = null!;
     private readonly IServicioReportes _reportes = null!;
-    private NavigationStore? _navigationStore;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBusy))]
-    private bool _ocupado;
-
-    public bool IsBusy => Ocupado;
-
-    [ObservableProperty]
-    private string _busyMessage = "Generando reporte...";
+    private readonly NavigationStore _navigationStore = null!;
 
     [ObservableProperty]
     private DateTime? _desde = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
@@ -47,20 +38,18 @@ public sealed partial class ReportesViewModel : ViewModelBase, IBusyState
     [ObservableProperty]
     private int _mes = DateTime.Now.Month;
 
-    public ReportesViewModel(IMediator mediador, IServicioReportes reportes)
+    public ReportesViewModel(IMediator mediador, IServicioReportes reportes, NavigationStore navigationStore)
     {
+        BusyMessage = "Generando reporte...";
+        _navigationStore = navigationStore;
         _mediador = mediador;
         _reportes = reportes;
     }
 
     public ReportesViewModel() : this(
         null!,
+        null!,
         null!) { }
-
-    public void SetNavigationStore(NavigationStore navigationStore)
-    {
-        _navigationStore = navigationStore;
-    }
 
     private bool RangoLibroValido(out DateOnly d, out DateOnly h)
     {
@@ -68,13 +57,13 @@ public sealed partial class ReportesViewModel : ViewModelBase, IBusyState
         h = default;
         if (Desde is null || Hasta is null)
         {
-            _navigationStore?.ShowError("Seleccione el rango de fechas del libro.");
+            _navigationStore.ShowError("Seleccione el rango de fechas del libro.");
             return false;
         }
 
         if (Desde > Hasta)
         {
-            _navigationStore?.ShowError("La fecha inicial no puede ser mayor a la final.");
+            _navigationStore.ShowError("La fecha inicial no puede ser mayor a la final.");
             return false;
         }
 
@@ -87,7 +76,7 @@ public sealed partial class ReportesViewModel : ViewModelBase, IBusyState
     {
         if (Anio < 2000 || Anio > 2100 || Mes < 1 || Mes > 12)
         {
-            _navigationStore?.ShowError("Año o mes inválido para el balance.");
+            _navigationStore.ShowError("Año o mes inválido para el balance.");
             return false;
         }
 
@@ -200,12 +189,12 @@ public sealed partial class ReportesViewModel : ViewModelBase, IBusyState
             BusyMessage = $"Generando {titulo}...";
             var contenido = await generar(ct);
             var ruta = await GuardadorReportes.GuardarYAbrirAsync(contenido, nombreArchivo, ct);
-            _navigationStore?.ShowSuccess($"{titulo} exportado en:\n{ruta}", "Reporte Generado");
+            _navigationStore.ShowSuccess($"{titulo} exportado en:\n{ruta}", "Reporte Generado");
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError($"Error al generar reporte: {ex.Message}");
+            _navigationStore.ShowError($"Error al generar reporte: {ex.Message}");
         }
         finally
         {

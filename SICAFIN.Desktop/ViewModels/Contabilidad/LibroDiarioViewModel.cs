@@ -27,16 +27,7 @@ public sealed partial class LibroDiarioViewModel : ViewModelBase, IBusyState
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
     private readonly IServicioReportes _reportes = null!;
-    private NavigationStore? _navigationStore;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBusy))]
-    private bool _ocupado;
-
-    public bool IsBusy => Ocupado;
-
-    [ObservableProperty]
-    private string _busyMessage = "Consultando libro diario...";
+    private readonly NavigationStore _navigationStore = null!;
 
     [ObservableProperty]
     private DateTime? _desde = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
@@ -55,10 +46,12 @@ public sealed partial class LibroDiarioViewModel : ViewModelBase, IBusyState
     public decimal TotalDebe => Diario.Sum(l => l.Debe);
     public decimal TotalHaber => Diario.Sum(l => l.Haber);
 
-    public LibroDiarioViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes)
+    public LibroDiarioViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes, NavigationStore navigationStore)
     {
+        BusyMessage = "Consultando libro diario...";
         _mediador = mediador;
         _sesion = sesion;
+        _navigationStore = navigationStore;
         _reportes = reportes;
         _ = ConsultarAsync(CancellationToken.None);
     }
@@ -66,25 +59,21 @@ public sealed partial class LibroDiarioViewModel : ViewModelBase, IBusyState
     public LibroDiarioViewModel() : this(
         null!,
         null!,
+        null!,
         null!) { }
-
-    public void SetNavigationStore(NavigationStore navigationStore)
-    {
-        _navigationStore = navigationStore;
-    }
 
     [RelayCommand]
     private async Task ConsultarAsync(CancellationToken ct)
     {
         if (Desde is null || Hasta is null)
         {
-            _navigationStore?.ShowError("Seleccione el rango de fechas a consultar.");
+            _navigationStore.ShowError("Seleccione el rango de fechas a consultar.");
             return;
         }
 
         if (Desde > Hasta)
         {
-            _navigationStore?.ShowError("La fecha inicial no puede ser posterior a la final.");
+            _navigationStore.ShowError("La fecha inicial no puede ser posterior a la final.");
             return;
         }
 
@@ -96,7 +85,7 @@ public sealed partial class LibroDiarioViewModel : ViewModelBase, IBusyState
             var r = await _mediador.Send(new ConsultarLibroDiario(d, h), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
@@ -112,7 +101,7 @@ public sealed partial class LibroDiarioViewModel : ViewModelBase, IBusyState
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -125,18 +114,18 @@ public sealed partial class LibroDiarioViewModel : ViewModelBase, IBusyState
     {
         if (Seleccionada?.AsientoId is not { } id)
         {
-            _navigationStore?.ShowError("Seleccione una línea del diario para reversar.");
+            _navigationStore.ShowError("Seleccione una línea del diario para reversar.");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(MotivoReverso))
         {
-            _navigationStore?.ShowError("El motivo del reverso es obligatorio.");
+            _navigationStore.ShowError("El motivo del reverso es obligatorio.");
             return;
         }
 
         var motivo = MotivoReverso.Trim();
-        _navigationStore?.ShowConfirmation(
+        _navigationStore.ShowConfirmation(
             title: "Reverso de asiento",
             message: $"¿Confirma reversar el asiento N° {Seleccionada.Numero}? Se publica el asiento espejo.",
             confirmText: "Reversar",
@@ -156,7 +145,7 @@ public sealed partial class LibroDiarioViewModel : ViewModelBase, IBusyState
     {
         if (Diario.Count == 0)
         {
-            _navigationStore?.ShowError("Nada por exportar. Consulte primero un rango con movimientos.");
+            _navigationStore.ShowError("Nada por exportar. Consulte primero un rango con movimientos.");
             return;
         }
 
@@ -168,11 +157,11 @@ public sealed partial class LibroDiarioViewModel : ViewModelBase, IBusyState
                 [.. Diario], $"Libro diario {Desde:yyyy-MM-dd} a {Hasta:yyyy-MM-dd}");
             var ruta = await GuardadorReportes.GuardarYAbrirAsync(
                 pdf, $"libro-{DateTime.Now:yyyyMMdd-HHmmss}.pdf", ct);
-            _navigationStore?.ShowSuccess($"Libro diario exportado en:\n{ruta}", "Reporte Generado");
+            _navigationStore.ShowSuccess($"Libro diario exportado en:\n{ruta}", "Reporte Generado");
         }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError($"Error al exportar PDF: {ex.Message}");
+            _navigationStore.ShowError($"Error al exportar PDF: {ex.Message}");
         }
         finally
         {
@@ -182,7 +171,7 @@ public sealed partial class LibroDiarioViewModel : ViewModelBase, IBusyState
 
     private async Task EjecutarReversoAsync(Guid asientoId, string motivo, CancellationToken ct)
     {
-        _navigationStore?.CloseModal();
+        _navigationStore.CloseModal();
 
         try
         {
@@ -192,18 +181,18 @@ public sealed partial class LibroDiarioViewModel : ViewModelBase, IBusyState
             var r = await _mediador.Send(new ReversarAsiento(asientoId, motivo, usuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.ShowSuccess($"Reverso {r.Valor} publicado.");
+            _navigationStore.ShowSuccess($"Reverso {r.Valor} publicado.");
             MotivoReverso = string.Empty;
             await ConsultarAsync(ct);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {

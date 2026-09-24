@@ -39,16 +39,7 @@ public sealed partial class PersonalViewModel : ViewModelBase, IBusyState
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
-    private NavigationStore? _navigationStore;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBusy))]
-    private bool _ocupado;
-
-    public bool IsBusy => Ocupado;
-
-    [ObservableProperty]
-    private string _busyMessage = "Cargando personal...";
+    private readonly NavigationStore _navigationStore = null!;
 
     [ObservableProperty]
     private bool _mostrarInactivos;
@@ -75,10 +66,12 @@ public sealed partial class PersonalViewModel : ViewModelBase, IBusyState
         set => FechaIngreso = value.HasValue ? DateOnly.FromDateTime(value.Value) : null;
     }
 
-    public PersonalViewModel(IMediator mediador, SesionActual sesion)
+    public PersonalViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
+        BusyMessage = "Cargando personal...";
         _mediador = mediador;
         _sesion = sesion;
+        _navigationStore = navigationStore;
         if (_mediador != null)
         {
             _ = CargarAsync(CancellationToken.None);
@@ -87,12 +80,8 @@ public sealed partial class PersonalViewModel : ViewModelBase, IBusyState
 
     public PersonalViewModel() : this(
         null!,
+        null!,
         null!) { }
-
-    public void SetNavigationStore(NavigationStore navigationStore)
-    {
-        _navigationStore = navigationStore;
-    }
 
     partial void OnFechaIngresoChanged(DateOnly? value) => OnPropertyChanged(nameof(FechaIngresoFecha));
 
@@ -119,7 +108,7 @@ public sealed partial class PersonalViewModel : ViewModelBase, IBusyState
             var r = await _mediador.Send(new ListarPersonal(SoloActivos: !MostrarInactivos), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
@@ -137,7 +126,7 @@ public sealed partial class PersonalViewModel : ViewModelBase, IBusyState
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -157,7 +146,7 @@ public sealed partial class PersonalViewModel : ViewModelBase, IBusyState
         Email = null;
         Puesto = null;
         FechaIngreso = null;
-        _navigationStore?.ShowModal(new PersonalDialogViewModel(
+        _navigationStore.ShowModal(new PersonalDialogViewModel(
             this, "Nuevo integrante", "Alta de personal de la caja.",
             ConfirmarCommand, CancelarDialogoCommand, "Crear"));
     }
@@ -167,19 +156,19 @@ public sealed partial class PersonalViewModel : ViewModelBase, IBusyState
     {
         if (string.IsNullOrWhiteSpace(Nombres) || string.IsNullOrWhiteSpace(Apellidos))
         {
-            _navigationStore?.ShowError("Nombres y apellidos son obligatorios.");
+            _navigationStore.ShowError("Nombres y apellidos son obligatorios.");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(Cedula) || string.IsNullOrWhiteSpace(Celular))
         {
-            _navigationStore?.ShowError("Cédula y celular son obligatorios.");
+            _navigationStore.ShowError("Cédula y celular son obligatorios.");
             return;
         }
 
         if (SucursalId == Guid.Empty)
         {
-            _navigationStore?.ShowError("Debe seleccionar una sucursal.");
+            _navigationStore.ShowError("Debe seleccionar una sucursal.");
             return;
         }
 
@@ -194,18 +183,18 @@ public sealed partial class PersonalViewModel : ViewModelBase, IBusyState
                 FechaIngreso: FechaIngreso), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.CloseModal();
-            _navigationStore?.ShowSuccess("Personal registrado correctamente.");
+            _navigationStore.CloseModal();
+            _navigationStore.ShowSuccess("Personal registrado correctamente.");
             await CargarAsync(ct);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -216,7 +205,7 @@ public sealed partial class PersonalViewModel : ViewModelBase, IBusyState
     [RelayCommand]
     private void Desactivar(Guid id)
     {
-        _navigationStore?.ShowConfirmation(
+        _navigationStore.ShowConfirmation(
             "Desactivar personal",
             "La persona quedará inactiva y no podrá asignarse a turnos.",
             "Desactivar",
@@ -232,18 +221,18 @@ public sealed partial class PersonalViewModel : ViewModelBase, IBusyState
             var r = await _mediador.Send(new DesactivarPersonal(id, _sesion?.UsuarioId ?? "admin"), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.CloseModal();
-            _navigationStore?.ShowSuccess("Personal desactivado.");
+            _navigationStore.CloseModal();
+            _navigationStore.ShowSuccess("Personal desactivado.");
             await CargarAsync(ct);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -254,6 +243,6 @@ public sealed partial class PersonalViewModel : ViewModelBase, IBusyState
     [RelayCommand]
     private void CancelarDialogo()
     {
-        _navigationStore?.CloseModal();
+        _navigationStore.CloseModal();
     }
 }

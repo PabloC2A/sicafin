@@ -48,11 +48,11 @@ public sealed partial class ProductosViewModel
         try
         {
             Ocupado = true;
-            MensajeCarga = "Cargando catálogo de productos de ahorro...";
+            BusyMessage = "Cargando catálogo de productos de ahorro...";
             var r = await _mediador.Send(new ListarProductosAhorro(SoloActivos: false), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
@@ -65,7 +65,7 @@ public sealed partial class ProductosViewModel
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError($"Error al listar productos de ahorro: {ex.Message}");
+            _navigationStore.ShowError($"Error al listar productos de ahorro: {ex.Message}");
         }
         finally
         {
@@ -84,7 +84,7 @@ public sealed partial class ProductosViewModel
         NuevoAhorroTasaInteres = 3.50m;
         NuevoAhorroSaldoMinimo = 5.00m;
         NuevoAhorroPlazoMeses = null;
-        _navigationStore?.ShowModal(new ProductoDialogViewModel(
+        _navigationStore.ShowModal(new ProductoDialogViewModel(
             this, "Nuevo producto de ahorro", "Parámetros del producto de ahorro.",
             "Ahorro", GuardarProductoAhorroCommand, CancelarDialogoCommand, "Crear"));
     }
@@ -101,7 +101,7 @@ public sealed partial class ProductosViewModel
         NuevoAhorroTasaInteres = item.TasaInteresAnual;
         NuevoAhorroSaldoMinimo = item.SaldoMinimoApertura;
         NuevoAhorroPlazoMeses = item.PlazoMeses;
-        _navigationStore?.ShowModal(new ProductoDialogViewModel(
+        _navigationStore.ShowModal(new ProductoDialogViewModel(
             this, "Editar producto de ahorro", "Solo la tasa de interés es editable.",
             "Ahorro", GuardarProductoAhorroCommand, CancelarDialogoCommand, "Guardar"));
     }
@@ -111,20 +111,20 @@ public sealed partial class ProductosViewModel
     {
         if (string.IsNullOrWhiteSpace(NuevoAhorroNombre))
         {
-            _navigationStore?.ShowError("Ingrese un nombre para el producto de ahorro.");
+            _navigationStore.ShowError("Ingrese un nombre para el producto de ahorro.");
             return;
         }
 
         if (NuevoAhorroTasaInteres is null or < 0)
         {
-            _navigationStore?.ShowError("La tasa de interés no puede ser negativa.");
+            _navigationStore.ShowError("La tasa de interés no puede ser negativa.");
             return;
         }
 
         try
         {
             Ocupado = true;
-            MensajeCarga = EsEdicionAhorro ? "Actualizando tasa del producto de ahorro..." : "Creando producto de ahorro...";
+            BusyMessage = EsEdicionAhorro ? "Actualizando tasa del producto de ahorro..." : "Creando producto de ahorro...";
 
             if (EsEdicionAhorro)
             {
@@ -132,11 +132,11 @@ public sealed partial class ProductosViewModel
                 var r = await _mediador.Send(comando, ct);
                 if (!r.EsExitoso)
                 {
-                    _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                    _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                     return;
                 }
 
-                _navigationStore?.ShowSuccess("Tasa de interés de ahorro actualizada exitosamente.");
+                _navigationStore.ShowSuccess("Tasa de interés de ahorro actualizada exitosamente.");
             }
             else
             {
@@ -152,20 +152,20 @@ public sealed partial class ProductosViewModel
                 var r = await _mediador.Send(comando, ct);
                 if (!r.EsExitoso)
                 {
-                    _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                    _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                     return;
                 }
 
-                _navigationStore?.ShowSuccess("Producto de ahorro creado exitosamente.");
+                _navigationStore.ShowSuccess("Producto de ahorro creado exitosamente.");
             }
 
-            _navigationStore?.CloseModal();
+            _navigationStore.CloseModal();
             await CargarProductosAhorroAsync(ct);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError($"Error al guardar producto de ahorro: {ex.Message}");
+            _navigationStore.ShowError($"Error al guardar producto de ahorro: {ex.Message}");
         }
         finally
         {
@@ -176,7 +176,7 @@ public sealed partial class ProductosViewModel
     [RelayCommand]
     public void DesactivarProductoAhorro(Guid id)
     {
-        _navigationStore?.ShowConfirmation(
+        _navigationStore.ShowConfirmation(
             "Desactivar producto",
             "El producto de ahorro quedará inactivo y no podrá usarse en nuevas aperturas.",
             "Desactivar",
@@ -189,22 +189,22 @@ public sealed partial class ProductosViewModel
         try
         {
             Ocupado = true;
-            MensajeCarga = "Desactivando producto de ahorro...";
+            BusyMessage = "Desactivando producto de ahorro...";
             var r = await _mediador.Send(new DesactivarProductoAhorro(id, _sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.CloseModal();
-            _navigationStore?.ShowSuccess("Producto de ahorro desactivado.");
+            _navigationStore.CloseModal();
+            _navigationStore.ShowSuccess("Producto de ahorro desactivado.");
             await CargarProductosAhorroAsync(ct);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {

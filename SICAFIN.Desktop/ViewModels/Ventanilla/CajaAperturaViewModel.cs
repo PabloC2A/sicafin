@@ -25,16 +25,7 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase, IBusyState
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
-    private NavigationStore? _navigationStore;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBusy))]
-    private bool _ocupado;
-
-    public bool IsBusy => Ocupado;
-
-    [ObservableProperty]
-    private string _busyMessage = "Abriendo turno de ventanilla...";
+    private readonly NavigationStore _navigationStore = null!;
 
     [ObservableProperty]
     private Guid _cajaId;
@@ -48,40 +39,38 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase, IBusyState
     public ObservableCollection<CajaDto> Cajas { get; } = [];
     public ObservableCollection<PersonalDto> Cajeros { get; } = [];
 
-    public CajaAperturaViewModel(IMediator mediador, SesionActual sesion)
+    public CajaAperturaViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
+        BusyMessage = "Abriendo turno de ventanilla...";
         _mediador = mediador;
         _sesion = sesion;
+        _navigationStore = navigationStore;
         _ = CargarAsync(CancellationToken.None);
     }
 
     public CajaAperturaViewModel() : this(
         null!,
+        null!,
         null!) { }
-
-    public void SetNavigationStore(NavigationStore navigationStore)
-    {
-        _navigationStore = navigationStore;
-    }
 
     [RelayCommand]
     private async Task AbrirAsync(CancellationToken ct)
     {
         if (CajaId == Guid.Empty)
         {
-            _navigationStore?.ShowError("Seleccione una terminal de caja para abrir el turno.");
+            _navigationStore.ShowError("Seleccione una terminal de caja para abrir el turno.");
             return;
         }
 
         if (CajeroId == Guid.Empty)
         {
-            _navigationStore?.ShowError("Seleccione el cajero responsable del turno.");
+            _navigationStore.ShowError("Seleccione el cajero responsable del turno.");
             return;
         }
 
         if (FondoInicial is null or < 0)
         {
-            _navigationStore?.ShowError("El fondo inicial no puede ser negativo.");
+            _navigationStore.ShowError("El fondo inicial no puede ser negativo.");
             return;
         }
 
@@ -92,17 +81,17 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase, IBusyState
             var r = await _mediador.Send(new AbrirTurno(CajaId, CajeroId, FondoInicial.Value, usuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.ShowSuccess($"Turno abierto correctamente con fondo de $ {FondoInicial:N2}.");
-            _navigationStore?.SolicitarNavegacion("TurnoCaja");
+            _navigationStore.ShowSuccess($"Turno abierto correctamente con fondo de $ {FondoInicial:N2}.");
+            _navigationStore.SolicitarNavegacion("TurnoCaja");
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -113,7 +102,7 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase, IBusyState
     [RelayCommand]
     private void Volver()
     {
-        _navigationStore?.SolicitarNavegacion("TurnoCaja");
+        _navigationStore.SolicitarNavegacion("TurnoCaja");
     }
 
     private async Task CargarAsync(CancellationToken ct)
@@ -156,7 +145,7 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase, IBusyState
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {

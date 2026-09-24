@@ -23,16 +23,7 @@ namespace SICAFIN.Desktop.ViewModels.Socios;
 public sealed partial class SociosListViewModel : ViewModelBase, IBusyState
 {
     private readonly IMediator _mediador = null!;
-    private NavigationStore? _navigationStore;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBusy))]
-    private bool _ocupado;
-
-    public bool IsBusy => Ocupado;
-
-    [ObservableProperty]
-    private string _busyMessage = "Cargando padrón de socios...";
+    private readonly NavigationStore _navigationStore = null!;
 
     [ObservableProperty]
     private string? _busqueda;
@@ -73,9 +64,11 @@ public sealed partial class SociosListViewModel : ViewModelBase, IBusyState
         }
     }
 
-    public SociosListViewModel(IMediator mediador, SesionActual sesion)
+    public SociosListViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
+        BusyMessage = "Cargando padrón de socios...";
         _mediador = mediador;
+        _navigationStore = navigationStore;
         if (_mediador != null)
         {
             _ = BuscarAsync(CancellationToken.None);
@@ -84,12 +77,8 @@ public sealed partial class SociosListViewModel : ViewModelBase, IBusyState
 
     public SociosListViewModel() : this(
         null!,
+        null!,
         null!) { }
-
-    public void SetNavigationStore(NavigationStore navigationStore)
-    {
-        _navigationStore = navigationStore;
-    }
 
     partial void OnPaginaActualChanged(int value)
     {
@@ -147,17 +136,17 @@ public sealed partial class SociosListViewModel : ViewModelBase, IBusyState
     {
         if (Seleccionado is null)
         {
-            _navigationStore?.ShowError("Seleccione un socio del padrón.");
+            _navigationStore.ShowError("Seleccione un socio del padrón.");
             return;
         }
 
-        _navigationStore?.SolicitarNavegacion("FichaSocio", Seleccionado.Id);
+        _navigationStore.SolicitarNavegacion("FichaSocio", Seleccionado.Id);
     }
 
     [RelayCommand]
     private void NuevoSocio()
     {
-        _navigationStore?.SolicitarNavegacion("RegistrarSocio");
+        _navigationStore.SolicitarNavegacion("RegistrarSocio");
     }
 
     private async Task CargarSociosAsync(CancellationToken ct)
@@ -169,7 +158,7 @@ public sealed partial class SociosListViewModel : ViewModelBase, IBusyState
             var r = await _mediador.Send(new ListarClientes(Busqueda, filtroEstado, PaginaActual, TamanoPagina), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
@@ -185,7 +174,7 @@ public sealed partial class SociosListViewModel : ViewModelBase, IBusyState
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {

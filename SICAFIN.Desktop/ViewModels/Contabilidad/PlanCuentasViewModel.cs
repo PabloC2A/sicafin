@@ -26,16 +26,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase, IBusyState
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
-    private NavigationStore? _navigationStore;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBusy))]
-    private bool _ocupado;
-
-    public bool IsBusy => Ocupado;
-
-    [ObservableProperty]
-    private string _busyMessage = "Cargando plan de cuentas...";
+    private readonly NavigationStore _navigationStore = null!;
 
     [ObservableProperty]
     private int _selectedTabIndex;
@@ -61,21 +52,19 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase, IBusyState
     [ObservableProperty] private Guid _nuevoMapeoMedioId;
     [ObservableProperty] private string _nuevoMapeoCuenta = string.Empty;
 
-    public PlanCuentasViewModel(IMediator mediador, SesionActual sesion)
+    public PlanCuentasViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
+        BusyMessage = "Cargando plan de cuentas...";
         _mediador = mediador;
         _sesion = sesion;
+        _navigationStore = navigationStore;
         _ = CargarTodoAsync(CancellationToken.None);
     }
 
     public PlanCuentasViewModel() : this(
         null!,
+        null!,
         null!) { }
-
-    public void SetNavigationStore(NavigationStore navigationStore)
-    {
-        _navigationStore = navigationStore;
-    }
 
     private string UsuarioActual() => _sesion?.UsuarioId ?? "admin";
 
@@ -90,7 +79,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase, IBusyState
     {
         if (string.IsNullOrWhiteSpace(NuevaCuentaCodigo) || string.IsNullOrWhiteSpace(NuevaCuentaNombre))
         {
-            _navigationStore?.ShowError("Código y nombre de la cuenta son obligatorios (ej: 2.1.01.35.05).");
+            _navigationStore.ShowError("Código y nombre de la cuenta son obligatorios (ej: 2.1.01.35.05).");
             return;
         }
 
@@ -103,11 +92,11 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase, IBusyState
                 NuevaCuentaPosteable, UsuarioActual()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.ShowSuccess($"Cuenta {NuevaCuentaCodigo.Trim()} creada.");
+            _navigationStore.ShowSuccess($"Cuenta {NuevaCuentaCodigo.Trim()} creada.");
             NuevaCuentaCodigo = string.Empty;
             NuevaCuentaNombre = string.Empty;
             await CargarCuentasAsync(ct);
@@ -115,7 +104,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase, IBusyState
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -127,7 +116,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase, IBusyState
     private async Task DesactivarCuentaAsync(string codigo, CancellationToken ct)
     {
         var cod = codigo;
-        _navigationStore?.ShowConfirmation(
+        _navigationStore.ShowConfirmation(
             title: "Desactivar cuenta",
             message: $"¿Confirma desactivar la cuenta {cod}? Solo se permite sin movimientos.",
             confirmText: "Desactivar",
@@ -142,7 +131,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase, IBusyState
 
     private async Task EjecutarDesactivarCuentaAsync(string codigo, CancellationToken ct)
     {
-        _navigationStore?.CloseModal();
+        _navigationStore.CloseModal();
 
         try
         {
@@ -150,17 +139,17 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase, IBusyState
             var r = await _mediador.Send(new DesactivarCuentaContable(codigo, UsuarioActual()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.ShowSuccess($"Cuenta {codigo} desactivada.");
+            _navigationStore.ShowSuccess($"Cuenta {codigo} desactivada.");
             await CargarCuentasAsync(ct);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -175,7 +164,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase, IBusyState
             || string.IsNullOrWhiteSpace(NuevoMapeoDebe)
             || string.IsNullOrWhiteSpace(NuevoMapeoHaber))
         {
-            _navigationStore?.ShowError("Operación y cuentas debe/haber son obligatorias.");
+            _navigationStore.ShowError("Operación y cuentas debe/haber son obligatorias.");
             return;
         }
 
@@ -183,7 +172,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase, IBusyState
         if (!string.IsNullOrWhiteSpace(NuevoMapeoProductoId)
             && !Guid.TryParse(NuevoMapeoProductoId.Trim(), out productoId))
         {
-            _navigationStore?.ShowError("El Id de producto no es un Guid válido (vacío = mapeo global).");
+            _navigationStore.ShowError("El Id de producto no es un Guid válido (vacío = mapeo global).");
             return;
         }
 
@@ -198,11 +187,11 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase, IBusyState
                 UsuarioActual()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.ShowSuccess($"Mapeo {NuevoMapeoOperacion.Trim().ToUpperInvariant()} creado.");
+            _navigationStore.ShowSuccess($"Mapeo {NuevoMapeoOperacion.Trim().ToUpperInvariant()} creado.");
             NuevoMapeoOperacion = string.Empty;
             NuevoMapeoProductoId = null;
             NuevoMapeoDebe = string.Empty;
@@ -213,7 +202,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase, IBusyState
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -226,13 +215,13 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase, IBusyState
     {
         if (NuevoMapeoMedioId == Guid.Empty)
         {
-            _navigationStore?.ShowError("Seleccione el medio de pago.");
+            _navigationStore.ShowError("Seleccione el medio de pago.");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(NuevoMapeoCuenta))
         {
-            _navigationStore?.ShowError("Ingrese el código de la cuenta contable (posteable).");
+            _navigationStore.ShowError("Ingrese el código de la cuenta contable (posteable).");
             return;
         }
 
@@ -244,18 +233,18 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase, IBusyState
                 NuevoMapeoMedioId, NuevoMapeoCuenta.Trim(), UsuarioActual()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.ShowSuccess("Cuenta asignada al medio de pago.");
+            _navigationStore.ShowSuccess("Cuenta asignada al medio de pago.");
             NuevoMapeoCuenta = string.Empty;
             await CargarMapeosMediosAsync(ct);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -286,13 +275,13 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase, IBusyState
             }
             else
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
             }
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -317,7 +306,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase, IBusyState
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
     }
 
@@ -353,7 +342,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase, IBusyState
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
     }
 }

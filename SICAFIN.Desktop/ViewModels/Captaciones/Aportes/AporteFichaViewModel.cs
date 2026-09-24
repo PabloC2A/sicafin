@@ -33,16 +33,7 @@ public sealed partial class AporteFichaViewModel : ViewModelBase, IBusyState
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
-    private NavigationStore? _navigationStore;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBusy))]
-    private bool _ocupado;
-
-    public bool IsBusy => Ocupado;
-
-    [ObservableProperty]
-    private string _busyMessage = "Consultando cuenta de aportes...";
+    private readonly NavigationStore _navigationStore = null!;
 
     [ObservableProperty]
     private string _busquedaNumeroCuenta = string.Empty;
@@ -91,20 +82,18 @@ public sealed partial class AporteFichaViewModel : ViewModelBase, IBusyState
 
     public bool PuedeOperar => Cuenta != null && Cuenta.Estado == "Activa";
 
-    public AporteFichaViewModel(IMediator mediador, SesionActual sesion)
+    public AporteFichaViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
+        BusyMessage = "Consultando cuenta de aportes...";
         _mediador = mediador;
         _sesion = sesion;
+        _navigationStore = navigationStore;
     }
 
     public AporteFichaViewModel() : this(
         null!,
+        null!,
         null!) { }
-
-    public void SetNavigationStore(NavigationStore navigationStore)
-    {
-        _navigationStore = navigationStore;
-    }
 
     partial void OnCuentaChanged(CuentaAporteDto? value)
     {
@@ -150,7 +139,7 @@ public sealed partial class AporteFichaViewModel : ViewModelBase, IBusyState
     {
         if (string.IsNullOrWhiteSpace(BusquedaNumeroCuenta))
         {
-            _navigationStore?.ShowError("Ingrese un número de cuenta de aportes o seleccione un socio con la lupa.");
+            _navigationStore.ShowError("Ingrese un número de cuenta de aportes o seleccione un socio con la lupa.");
             return;
         }
 
@@ -165,12 +154,12 @@ public sealed partial class AporteFichaViewModel : ViewModelBase, IBusyState
                 return;
             }
 
-            _navigationStore?.ShowError($"No se encontró la cuenta '{numero}'. Utilice el botón 'Buscar por Socio' para consultar el padrón.");
+            _navigationStore.ShowError($"No se encontró la cuenta '{numero}'. Utilice el botón 'Buscar por Socio' para consultar el padrón.");
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -207,7 +196,7 @@ public sealed partial class AporteFichaViewModel : ViewModelBase, IBusyState
             return;
         }
 
-        _navigationStore?.SolicitarNavegacion("CompraCertificados", new AporteCuentaParams(Cuenta.NumeroCuenta, Cuenta.ClienteId));
+        _navigationStore.SolicitarNavegacion("CompraCertificados", new AporteCuentaParams(Cuenta.NumeroCuenta, Cuenta.ClienteId));
     }
 
     [RelayCommand]
@@ -215,17 +204,17 @@ public sealed partial class AporteFichaViewModel : ViewModelBase, IBusyState
     {
         if (Cuenta is null)
         {
-            _navigationStore?.SolicitarNavegacion("CierreAporte");
+            _navigationStore.SolicitarNavegacion("CierreAporte");
             return;
         }
 
-        _navigationStore?.SolicitarNavegacion("CierreAporte", new AporteCuentaParams(Cuenta.NumeroCuenta, Cuenta.ClienteId));
+        _navigationStore.SolicitarNavegacion("CierreAporte", new AporteCuentaParams(Cuenta.NumeroCuenta, Cuenta.ClienteId));
     }
 
     [RelayCommand]
     private void IrExcedentes()
     {
-        _navigationStore?.SolicitarNavegacion("ExcedentesAporte");
+        _navigationStore.SolicitarNavegacion("ExcedentesAporte");
     }
 
     private async Task CargarCuentasDeSocioAsync(Guid clienteId, CancellationToken ct)
@@ -236,7 +225,7 @@ public sealed partial class AporteFichaViewModel : ViewModelBase, IBusyState
             var r = await _mediador.Send(new ListarCuentasAporte(clienteId), ct);
             if (!r.EsExitoso || r.Valor.Count == 0)
             {
-                _navigationStore?.ShowError("El socio seleccionado no posee cuentas de aportación registradas.");
+                _navigationStore.ShowError("El socio seleccionado no posee cuentas de aportación registradas.");
                 return;
             }
 
@@ -252,7 +241,7 @@ public sealed partial class AporteFichaViewModel : ViewModelBase, IBusyState
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {

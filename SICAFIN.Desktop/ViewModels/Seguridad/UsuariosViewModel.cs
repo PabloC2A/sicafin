@@ -23,16 +23,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase, IBusyState
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
-    private NavigationStore? _navigationStore;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBusy))]
-    private bool _ocupado;
-
-    public bool IsBusy => Ocupado;
-
-    [ObservableProperty]
-    private string _busyMessage = "Cargando usuarios...";
+    private readonly NavigationStore _navigationStore = null!;
 
     [ObservableProperty]
     private UsuarioDto? _usuarioSeleccionado;
@@ -60,21 +51,19 @@ public sealed partial class UsuariosViewModel : ViewModelBase, IBusyState
 
     public bool PuedeGestionar => UsuarioSeleccionado != null;
 
-    public UsuariosViewModel(IMediator mediador, SesionActual sesion)
+    public UsuariosViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
+        BusyMessage = "Cargando usuarios...";
         _mediador = mediador;
         _sesion = sesion;
+        _navigationStore = navigationStore;
         _ = CargarAsync(CancellationToken.None);
     }
 
     public UsuariosViewModel() : this(
         null!,
+        null!,
         null!) { }
-
-    public void SetNavigationStore(NavigationStore navigationStore)
-    {
-        _navigationStore = navigationStore;
-    }
 
     partial void OnUsuarioSeleccionadoChanged(UsuarioDto? value)
     {
@@ -102,19 +91,19 @@ public sealed partial class UsuariosViewModel : ViewModelBase, IBusyState
     {
         if (string.IsNullOrWhiteSpace(Codigo) || string.IsNullOrWhiteSpace(Nombres))
         {
-            _navigationStore?.ShowError("Código y nombres son obligatorios.");
+            _navigationStore.ShowError("Código y nombres son obligatorios.");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(Clave) || Clave.Length < 6)
         {
-            _navigationStore?.ShowError("La contraseña inicial debe tener mínimo 6 caracteres.");
+            _navigationStore.ShowError("La contraseña inicial debe tener mínimo 6 caracteres.");
             return;
         }
 
         if (RolId == Guid.Empty)
         {
-            _navigationStore?.ShowError("Seleccione el rol del usuario.");
+            _navigationStore.ShowError("Seleccione el rol del usuario.");
             return;
         }
 
@@ -127,11 +116,11 @@ public sealed partial class UsuariosViewModel : ViewModelBase, IBusyState
                 Codigo.Trim(), Nombres.Trim(), Clave, RolId, usuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.ShowSuccess($"Usuario {Codigo.Trim()} registrado correctamente.");
+            _navigationStore.ShowSuccess($"Usuario {Codigo.Trim()} registrado correctamente.");
             MostrarFormulario = false;
             Codigo = string.Empty;
             Nombres = string.Empty;
@@ -141,7 +130,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase, IBusyState
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -154,7 +143,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase, IBusyState
     {
         if (UsuarioSeleccionado is null)
         {
-            _navigationStore?.ShowError("Seleccione un usuario.");
+            _navigationStore.ShowError("Seleccione un usuario.");
             return;
         }
 
@@ -165,17 +154,17 @@ public sealed partial class UsuariosViewModel : ViewModelBase, IBusyState
             var r = await _mediador.Send(new BloquearUsuario(UsuarioSeleccionado.Id, usuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.ShowSuccess($"Usuario {UsuarioSeleccionado.Codigo} bloqueado.");
+            _navigationStore.ShowSuccess($"Usuario {UsuarioSeleccionado.Codigo} bloqueado.");
             await CargarAsync(ct);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -188,7 +177,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase, IBusyState
     {
         if (UsuarioSeleccionado is null)
         {
-            _navigationStore?.ShowError("Seleccione un usuario.");
+            _navigationStore.ShowError("Seleccione un usuario.");
             return;
         }
 
@@ -199,17 +188,17 @@ public sealed partial class UsuariosViewModel : ViewModelBase, IBusyState
             var r = await _mediador.Send(new DesbloquearUsuario(UsuarioSeleccionado.Id, usuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.ShowSuccess($"Usuario {UsuarioSeleccionado.Codigo} desbloqueado.");
+            _navigationStore.ShowSuccess($"Usuario {UsuarioSeleccionado.Codigo} desbloqueado.");
             await CargarAsync(ct);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -222,13 +211,13 @@ public sealed partial class UsuariosViewModel : ViewModelBase, IBusyState
     {
         if (UsuarioSeleccionado is null)
         {
-            _navigationStore?.ShowError("Seleccione un usuario.");
+            _navigationStore.ShowError("Seleccione un usuario.");
             return;
         }
 
         var id = UsuarioSeleccionado.Id;
         var codigo = UsuarioSeleccionado.Codigo;
-        _navigationStore?.ShowConfirmation(
+        _navigationStore.ShowConfirmation(
             title: "Desactivar usuario",
             message: $"¿Confirma dar de baja al usuario {codigo}? Perderá el acceso al sistema.",
             confirmText: "Desactivar",
@@ -243,13 +232,13 @@ public sealed partial class UsuariosViewModel : ViewModelBase, IBusyState
     {
         if (UsuarioSeleccionado is null)
         {
-            _navigationStore?.ShowError("Seleccione un usuario.");
+            _navigationStore.ShowError("Seleccione un usuario.");
             return;
         }
 
         if (RolId == Guid.Empty)
         {
-            _navigationStore?.ShowError("Seleccione el rol a asignar.");
+            _navigationStore.ShowError("Seleccione el rol a asignar.");
             return;
         }
 
@@ -261,17 +250,17 @@ public sealed partial class UsuariosViewModel : ViewModelBase, IBusyState
             var r = await _mediador.Send(new AsignarRol(UsuarioSeleccionado.Id, RolId, usuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.ShowSuccess($"Rol {rol?.Nombre ?? "?"} asignado a {UsuarioSeleccionado.Codigo}.");
+            _navigationStore.ShowSuccess($"Rol {rol?.Nombre ?? "?"} asignado a {UsuarioSeleccionado.Codigo}.");
             await CargarAsync(ct);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -287,7 +276,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase, IBusyState
             var u = await _mediador.Send(new ListarUsuarios(), ct);
             if (!u.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", u.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", u.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
@@ -310,7 +299,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase, IBusyState
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -320,7 +309,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase, IBusyState
 
     private async Task EjecutarDesactivarAsync(Guid id, string codigo, CancellationToken ct)
     {
-        _navigationStore?.CloseModal();
+        _navigationStore.CloseModal();
 
         try
         {
@@ -329,17 +318,17 @@ public sealed partial class UsuariosViewModel : ViewModelBase, IBusyState
             var r = await _mediador.Send(new DesactivarUsuario(id, usuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.ShowSuccess($"Usuario {codigo} desactivado.");
+            _navigationStore.ShowSuccess($"Usuario {codigo} desactivado.");
             await CargarAsync(ct);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {

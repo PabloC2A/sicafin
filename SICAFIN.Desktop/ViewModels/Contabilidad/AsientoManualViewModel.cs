@@ -23,16 +23,7 @@ public sealed partial class AsientoManualViewModel : ViewModelBase, IBusyState
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
-    private NavigationStore? _navigationStore;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBusy))]
-    private bool _ocupado;
-
-    public bool IsBusy => Ocupado;
-
-    [ObservableProperty]
-    private string _busyMessage = "Registrando asiento...";
+    private readonly NavigationStore _navigationStore = null!;
 
     [ObservableProperty]
     private string _tipoAsiento = "Diario";
@@ -54,33 +45,31 @@ public sealed partial class AsientoManualViewModel : ViewModelBase, IBusyState
         new() { AccountCode = "2.1.01.35.05" },
     ];
 
-    public AsientoManualViewModel(IMediator mediador, SesionActual sesion)
+    public AsientoManualViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
+        BusyMessage = "Registrando asiento...";
         _mediador = mediador;
         _sesion = sesion;
+        _navigationStore = navigationStore;
     }
 
     public AsientoManualViewModel() : this(
         null!,
+        null!,
         null!) { }
-
-    public void SetNavigationStore(NavigationStore navigationStore)
-    {
-        _navigationStore = navigationStore;
-    }
 
     [RelayCommand]
     private async Task RegistrarAsync(CancellationToken ct)
     {
         if (Fecha is null)
         {
-            _navigationStore?.ShowError("Seleccione la fecha del asiento.");
+            _navigationStore.ShowError("Seleccione la fecha del asiento.");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(Detalle))
         {
-            _navigationStore?.ShowError("El detalle es obligatorio.");
+            _navigationStore.ShowError("El detalle es obligatorio.");
             return;
         }
 
@@ -91,7 +80,7 @@ public sealed partial class AsientoManualViewModel : ViewModelBase, IBusyState
             .ToList();
         if (partidas.Count < 2)
         {
-            _navigationStore?.ShowError("Mínimo dos partidas (una al debe y una al haber).");
+            _navigationStore.ShowError("Mínimo dos partidas (una al debe y una al haber).");
             return;
         }
 
@@ -99,7 +88,7 @@ public sealed partial class AsientoManualViewModel : ViewModelBase, IBusyState
         var haber = partidas.Sum(p => p.Haber);
         if (debe <= 0 || debe != haber)
         {
-            _navigationStore?.ShowError($"El asiento no balancea: debe {debe:N2} vs haber {haber:N2}.");
+            _navigationStore.ShowError($"El asiento no balancea: debe {debe:N2} vs haber {haber:N2}.");
             return;
         }
 
@@ -113,17 +102,17 @@ public sealed partial class AsientoManualViewModel : ViewModelBase, IBusyState
                 usuarioId, partidas), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.ShowSuccess($"Asiento {r.Valor} publicado.");
-            _navigationStore?.SolicitarNavegacion("LibroDiario");
+            _navigationStore.ShowSuccess($"Asiento {r.Valor} publicado.");
+            _navigationStore.SolicitarNavegacion("LibroDiario");
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -134,6 +123,6 @@ public sealed partial class AsientoManualViewModel : ViewModelBase, IBusyState
     [RelayCommand]
     private void Volver()
     {
-        _navigationStore?.SolicitarNavegacion("LibroDiario");
+        _navigationStore.SolicitarNavegacion("LibroDiario");
     }
 }

@@ -19,15 +19,11 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase, IBusySt
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
-    private NavigationStore? _navigationStore;
+    private readonly NavigationStore _navigationStore = null!;
 
-    [ObservableProperty] private bool _ocupado;
-    [ObservableProperty] private string _mensajeCarga = "Cargando terminales de caja...";
     [ObservableProperty] private string? _error;
     [ObservableProperty] private string? _aviso;
     [ObservableProperty] private bool _mostrarFormulario;
-    public bool IsBusy => Ocupado;
-    public string BusyMessage => MensajeCarga;
 
     public ObservableCollection<CajaDto> Cajas { get; } = [];
     [ObservableProperty] private CajaDto? _cajaSeleccionada;
@@ -35,19 +31,20 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase, IBusySt
     [ObservableProperty] private string? _descripcionNuevaCaja;
     [ObservableProperty] private Guid _sucursalId;
 
-    public ConfiguracionCajasViewModel(IMediator mediador, SesionActual sesion)
+    public ConfiguracionCajasViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
+        BusyMessage = "Cargando terminales de caja...";
         _mediador = mediador;
         _sesion = sesion;
+        _navigationStore = navigationStore;
         if (_mediador != null)
             _ = CargarCajasAsync(CancellationToken.None);
     }
 
     public ConfiguracionCajasViewModel() : this(
         null!,
+        null!,
         null!) { }
-
-    public void SetNavigationStore(NavigationStore ns) => _navigationStore = ns;
 
     [RelayCommand]
     private async Task CargarCajasAsync(CancellationToken ct)
@@ -81,7 +78,7 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase, IBusySt
         try
         {
             Ocupado = true;
-            MensajeCarga = "Registrando terminal de caja...";
+            BusyMessage = "Registrando terminal de caja...";
             var r = await _mediador.Send(new CrearCaja(NombreNuevaCaja, SucursalId, _sesion.UsuarioId, DescripcionNuevaCaja), ct);
             if (!r.EsExitoso) { Error = string.Join(" ", r.Errores.Select(e => e.Mensaje)); return; }
             Aviso = $"Terminal registrada correctamente.";
@@ -101,7 +98,7 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase, IBusySt
         try
         {
             Ocupado = true;
-            MensajeCarga = "Desactivando terminal...";
+            BusyMessage = "Desactivando terminal...";
             var r = await _mediador.Send(new DesactivarCaja(CajaSeleccionada.Id, _sesion.UsuarioId), ct);
             if (!r.EsExitoso) { Error = string.Join(" ", r.Errores.Select(e => e.Mensaje)); return; }
             Aviso = "Terminal desactivada correctamente.";

@@ -15,22 +15,22 @@ public sealed partial class ConfiguracionCatalogosViewModel
         try
         {
             Ocupado = true;
-            MensajeCarga = "Cargando tablero de procesos...";
+            BusyMessage = "Cargando tablero de procesos...";
             var r = await _mediador.Send(new TableroProcesos(), ct);
-            if (!r.EsExitoso) { _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje))); return; }
+            if (!r.EsExitoso) { _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje))); return; }
             Procesos.Clear();
             var detalle = await _mediador.Send(new ListarProcesosProgramados(), ct);
             if (detalle.EsExitoso) { foreach (var p in detalle.Valor) Procesos.Add(p); }
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) { _navigationStore?.ShowError(ex.Message); }
+        catch (Exception ex) { _navigationStore.ShowError(ex.Message); }
         finally { Ocupado = false; }
     }
 
     [RelayCommand]
     private void EjecutarCierre()
     {
-        _navigationStore?.ShowConfirmation(
+        _navigationStore.ShowConfirmation(
             "Ejecutar cierre de hoy",
             "Corre mora diaria y, si es día de cierre, el interés mensual.",
             "Ejecutar",
@@ -42,25 +42,25 @@ public sealed partial class ConfiguracionCatalogosViewModel
         try
         {
             Ocupado = true;
-            MensajeCarga = "Ejecutando cierre diario...";
+            BusyMessage = "Ejecutando cierre diario...";
             var r = await _mediador.Send(new ProcesarCierreDiarioSistema(_sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.CloseModal();
+            _navigationStore.CloseModal();
             var resumen = r.Valor;
             var interes = resumen.InteresEjecutado
                 ? $"Interés mensual: {resumen.CuentasConInteres} libretas."
                 : "Interés mensual: no es día de cierre.";
-            _navigationStore?.ShowSuccess(
+            _navigationStore.ShowSuccess(
                 $"Mora calificada en {resumen.CalificadosMora} créditos. {interes}", "Cierre completado");
             await CargarProcesosAsync(ct);
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) { _navigationStore?.ShowError(ex.Message); }
+        catch (Exception ex) { _navigationStore.ShowError(ex.Message); }
         finally { Ocupado = false; }
     }
 }

@@ -30,16 +30,7 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase, IBusyState
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
-    private NavigationStore? _navigationStore;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBusy))]
-    private bool _ocupado;
-
-    public bool IsBusy => Ocupado;
-
-    [ObservableProperty]
-    private string _busyMessage = "Abriendo libreta...";
+    private readonly NavigationStore _navigationStore = null!;
 
     [ObservableProperty]
     private ClienteDto? _cliente;
@@ -73,10 +64,12 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase, IBusyState
         ? "Sin turno abierto (el depósito inicial quedará pendiente de medio efectivo)"
         : "Turno de caja abierto";
 
-    public AhorroAperturaViewModel(IMediator mediador, SesionActual sesion)
+    public AhorroAperturaViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
+        BusyMessage = "Abriendo libreta...";
         _mediador = mediador;
         _sesion = sesion;
+        _navigationStore = navigationStore;
         if (_mediador != null)
         {
             _ = CargarCatalogosAsync(CancellationToken.None);
@@ -85,12 +78,8 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase, IBusyState
 
     public AhorroAperturaViewModel() : this(
         null!,
+        null!,
         null!) { }
-
-    public void SetNavigationStore(NavigationStore navigationStore)
-    {
-        _navigationStore = navigationStore;
-    }
 
     partial void OnTurnoActivoChanged(TurnoCajaDto? value) => OnPropertyChanged(nameof(TurnoTexto));
 
@@ -135,19 +124,19 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase, IBusyState
     {
         if (Cliente is null)
         {
-            _navigationStore?.ShowError("Debe seleccionar un socio aprobado.");
+            _navigationStore.ShowError("Debe seleccionar un socio aprobado.");
             return;
         }
 
         if (ProductoId == Guid.Empty)
         {
-            _navigationStore?.ShowError("Debe seleccionar un producto de ahorro.");
+            _navigationStore.ShowError("Debe seleccionar un producto de ahorro.");
             return;
         }
 
         if (DepositoInicial is < 0)
         {
-            _navigationStore?.ShowError("El depósito inicial no puede ser negativo.");
+            _navigationStore.ShowError("El depósito inicial no puede ser negativo.");
             return;
         }
 
@@ -164,7 +153,7 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase, IBusyState
             var r = await _mediador.Send(new AbrirCuentaAhorro(Cliente.Id, ProductoId, usuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
@@ -185,7 +174,7 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase, IBusyState
                 }
             }
 
-            _navigationStore?.ShowSuccess("Libreta de ahorro creada exitosamente.", "Apertura exitosa");
+            _navigationStore.ShowSuccess("Libreta de ahorro creada exitosamente.", "Apertura exitosa");
 
             var cuentas = await _mediador.Send(new ListarCuentasAhorro(Cliente.Id), ct);
             var nueva = cuentas.EsExitoso
@@ -194,16 +183,16 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase, IBusyState
                 : null;
             if (nueva is null)
             {
-                _navigationStore?.SolicitarNavegacion("Ahorros");
+                _navigationStore.SolicitarNavegacion("Ahorros");
                 return;
             }
 
-            _navigationStore?.SolicitarNavegacion("Ahorros", nueva.NumeroCuenta);
+            _navigationStore.SolicitarNavegacion("Ahorros", nueva.NumeroCuenta);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -214,20 +203,20 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase, IBusyState
     [RelayCommand]
     private void Cancelar()
     {
-        _navigationStore?.SolicitarNavegacion("Ahorros");
+        _navigationStore.SolicitarNavegacion("Ahorros");
     }
 
     private async Task RegistrarDpfAsync(string usuarioId, CancellationToken ct)
     {
         if (DepositoInicial is null or <= 0)
         {
-            _navigationStore?.ShowError("El DPF exige un monto mayor a cero.");
+            _navigationStore.ShowError("El DPF exige un monto mayor a cero.");
             return;
         }
 
         if (PlazoDias is null or <= 0)
         {
-            _navigationStore?.ShowError("El DPF exige el plazo en días.");
+            _navigationStore.ShowError("El DPF exige el plazo en días.");
             return;
         }
 
@@ -239,7 +228,7 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase, IBusyState
             : Guid.Empty;
         if (medioEfectivo == Guid.Empty)
         {
-            _navigationStore?.ShowError("No hay medios de pago activos.");
+            _navigationStore.ShowError("No hay medios de pago activos.");
             return;
         }
 
@@ -248,11 +237,11 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase, IBusyState
             medioEfectivo, TurnoActivo?.Id, usuarioId), ct);
         if (!r.EsExitoso)
         {
-            _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+            _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
             return;
         }
 
-        _navigationStore?.ShowSuccess(
+        _navigationStore.ShowSuccess(
             $"DPF constituido a {PlazoDias} días. {VencimientoTexto}", "DPF constituido");
 
         var cuentas = await _mediador.Send(new ListarCuentasAhorro(Cliente.Id), ct);
@@ -262,11 +251,11 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase, IBusyState
             : null;
         if (nueva is null)
         {
-            _navigationStore?.SolicitarNavegacion("Ahorros");
+            _navigationStore.SolicitarNavegacion("Ahorros");
             return;
         }
 
-        _navigationStore?.SolicitarNavegacion("Ahorros", nueva.NumeroCuenta);
+        _navigationStore.SolicitarNavegacion("Ahorros", nueva.NumeroCuenta);
     }
 
     private async Task CargarCatalogosAsync(CancellationToken ct)

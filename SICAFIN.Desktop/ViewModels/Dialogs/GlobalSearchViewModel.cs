@@ -58,15 +58,6 @@ public sealed partial class GlobalSearchViewModel : ViewModelBase, IBusyState
     ];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBusy))]
-    private bool _ocupado;
-
-    public bool IsBusy => Ocupado;
-
-    [ObservableProperty]
-    private string _busyMessage = "Buscando...";
-
-    [ObservableProperty]
     private string _busqueda = string.Empty;
 
     public ObservableCollection<ResultadoBusqueda> Resultados { get; } = [];
@@ -75,8 +66,16 @@ public sealed partial class GlobalSearchViewModel : ViewModelBase, IBusyState
 
     public GlobalSearchViewModel(IMediator mediador, NavigationStore navigationStore)
     {
+        BusyMessage = "Buscando...";
         _mediador = mediador;
         _navigationStore = navigationStore;
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(Ocupado))
+            {
+                OnPropertyChanged(nameof(SinResultados));
+            }
+        };
     }
 
     partial void OnBusquedaChanged(string value)
@@ -93,8 +92,6 @@ public sealed partial class GlobalSearchViewModel : ViewModelBase, IBusyState
         _busquedaCts = cts;
         _ = BuscarAsync(value.Trim(), cts.Token);
     }
-
-    partial void OnOcupadoChanged(bool value) => OnPropertyChanged(nameof(SinResultados));
 
     [RelayCommand]
     private async Task BuscarAsync(string texto, CancellationToken ct)

@@ -28,16 +28,7 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase, IBusyS
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
-    private NavigationStore? _navigationStore;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBusy))]
-    private bool _ocupado;
-
-    public bool IsBusy => Ocupado;
-
-    [ObservableProperty]
-    private string _busyMessage = "Cargando mantenimiento de aportes...";
+    private readonly NavigationStore _navigationStore = null!;
 
     [ObservableProperty]
     private CuentaAporteDto? _cuenta;
@@ -71,20 +62,18 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase, IBusyS
         ? "No existen dividendos pendientes de cobro."
         : $"{CuentasConExcedente.Count} cuenta(s) con dividendos disponibles.";
 
-    public AporteMantenimientoViewModel(IMediator mediador, SesionActual sesion)
+    public AporteMantenimientoViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
+        BusyMessage = "Cargando mantenimiento de aportes...";
         _mediador = mediador;
         _sesion = sesion;
+        _navigationStore = navigationStore;
     }
 
     public AporteMantenimientoViewModel() : this(
         null!,
+        null!,
         null!) { }
-
-    public void SetNavigationStore(NavigationStore navigationStore)
-    {
-        _navigationStore = navigationStore;
-    }
 
     partial void OnTurnoActivoChanged(TurnoCajaDto? value) => OnPropertyChanged(nameof(TurnoTexto));
 
@@ -98,11 +87,11 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase, IBusyS
     {
         if (Cuenta is null)
         {
-            _navigationStore?.SolicitarNavegacion("Aportes");
+            _navigationStore.SolicitarNavegacion("Aportes");
             return;
         }
 
-        _navigationStore?.SolicitarNavegacion("Aportes", Cuenta.ClienteId);
+        _navigationStore.SolicitarNavegacion("Aportes", Cuenta.ClienteId);
     }
 
     [RelayCommand]
@@ -110,27 +99,27 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase, IBusyS
     {
         if (Cuenta is null)
         {
-            _navigationStore?.ShowError("Seleccione una cuenta de aportaciones activa.");
+            _navigationStore.ShowError("Seleccione una cuenta de aportaciones activa.");
             return;
         }
 
         var medio = MediosPago.FirstOrDefault(m => m.Id == MedioPagoLiquidacionId);
         if (medio is null)
         {
-            _navigationStore?.ShowError("Seleccione el medio de pago para liquidar y devolver los haberes.");
+            _navigationStore.ShowError("Seleccione el medio de pago para liquidar y devolver los haberes.");
             return;
         }
 
         if (medio.EsEfectivo && TurnoActivo is null)
         {
-            _navigationStore?.ShowError("Regla de Ventanilla: la devolución en efectivo exige turno de caja abierto.");
+            _navigationStore.ShowError("Regla de Ventanilla: la devolución en efectivo exige turno de caja abierto.");
             return;
         }
 
         var numero = Cuenta.NumeroCuenta;
         var clienteId = Cuenta.ClienteId;
         var total = Cuenta.Total;
-        _navigationStore?.ShowConfirmation(
+        _navigationStore.ShowConfirmation(
             title: "Liquidación y cierre",
             message: $"¿Confirma liquidar la cuenta {numero} por $ {total:N2} y cerrarla formalmente?",
             confirmText: "Confirmar liquidación",
@@ -150,7 +139,7 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase, IBusyS
     {
         if (MontoTotalExcedentes is null or <= 0)
         {
-            _navigationStore?.ShowError("El monto total a distribuir debe ser mayor a cero.");
+            _navigationStore.ShowError("El monto total a distribuir debe ser mayor a cero.");
             return;
         }
 
@@ -162,18 +151,18 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase, IBusyS
             var r = await _mediador.Send(new DistribuirExcedentes(Ejercicio, MontoTotalExcedentes.Value, usuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.ShowSuccess($"¡Distribución completada! Se asignaron excedentes a {r.Valor} cuenta(s) de aportaciones activas.");
+            _navigationStore.ShowSuccess($"¡Distribución completada! Se asignaron excedentes a {r.Valor} cuenta(s) de aportaciones activas.");
             MontoTotalExcedentes = null;
             await CargarExcedentesAsync(ct);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -187,20 +176,20 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase, IBusyS
         var seleccion = fila ?? CuentaExcedenteSeleccionada;
         if (seleccion is null)
         {
-            _navigationStore?.ShowError("Seleccione una cuenta de la lista para proceder con el pago del dividendo.");
+            _navigationStore.ShowError("Seleccione una cuenta de la lista para proceder con el pago del dividendo.");
             return;
         }
 
         var medio = MediosPago.FirstOrDefault(m => m.Id == MedioPagoDividendoId);
         if (medio is null)
         {
-            _navigationStore?.ShowError("Seleccione un medio de pago de ventanilla.");
+            _navigationStore.ShowError("Seleccione un medio de pago de ventanilla.");
             return;
         }
 
         if (medio.EsEfectivo && TurnoActivo is null)
         {
-            _navigationStore?.ShowError("Regla de Ventanilla: el pago en efectivo exige turno de caja abierto.");
+            _navigationStore.ShowError("Regla de Ventanilla: el pago en efectivo exige turno de caja abierto.");
             return;
         }
 
@@ -214,18 +203,18 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase, IBusyS
                 seleccion.CuentaId, medio.Id, usuarioId, turnoId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.ShowSuccess($"¡Dividendo pagado exitosamente! Monto: $ {r.Valor:N2}");
+            _navigationStore.ShowSuccess($"¡Dividendo pagado exitosamente! Monto: $ {r.Valor:N2}");
             CuentaExcedenteSeleccionada = null;
             await CargarExcedentesAsync(ct);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -276,7 +265,7 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase, IBusyS
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -289,7 +278,7 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase, IBusyS
         var r = await _mediador.Send(new ListarCuentasConExcedente(), ct);
         if (!r.EsExitoso)
         {
-            _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+            _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
             return;
         }
 
@@ -304,7 +293,7 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase, IBusyS
 
     private async Task EjecutarLiquidacionAsync(string numero, Guid clienteId, MedioPagoDto medio, CancellationToken ct)
     {
-        _navigationStore?.CloseModal();
+        _navigationStore.CloseModal();
 
         try
         {
@@ -316,17 +305,17 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase, IBusyS
             var r = await _mediador.Send(new CerrarCuentaAporte(Cuenta!.Id, medio.Id, usuarioId, turnoId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.ShowSuccess("La cuenta de aportaciones ha sido cerrada y liquidada formalmente.");
-            _navigationStore?.SolicitarNavegacion("Aportes", clienteId);
+            _navigationStore.ShowSuccess("La cuenta de aportaciones ha sido cerrada y liquidada formalmente.");
+            _navigationStore.SolicitarNavegacion("Aportes", clienteId);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {

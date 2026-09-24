@@ -21,16 +21,7 @@ public sealed partial class SocioEditarViewModel : ViewModelBase, IBusyState
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
-    private NavigationStore? _navigationStore;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBusy))]
-    private bool _ocupado;
-
-    public bool IsBusy => Ocupado;
-
-    [ObservableProperty]
-    private string _busyMessage = "Guardando cambios...";
+    private readonly NavigationStore _navigationStore = null!;
 
     [ObservableProperty]
     private Guid? _clienteId;
@@ -82,20 +73,18 @@ public sealed partial class SocioEditarViewModel : ViewModelBase, IBusyState
 
     public string[] GenerosDisponibles { get; } = ["Masculino", "Femenino", "Otro"];
 
-    public SocioEditarViewModel(IMediator mediador, SesionActual sesion)
+    public SocioEditarViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
+        BusyMessage = "Guardando cambios...";
         _mediador = mediador;
         _sesion = sesion;
+        _navigationStore = navigationStore;
     }
 
     public SocioEditarViewModel() : this(
         null!,
+        null!,
         null!) { }
-
-    public void SetNavigationStore(NavigationStore navigationStore)
-    {
-        _navigationStore = navigationStore;
-    }
 
     partial void OnFechaNacimientoChanged(DateOnly? value)
     {
@@ -112,13 +101,13 @@ public sealed partial class SocioEditarViewModel : ViewModelBase, IBusyState
     {
         if (ClienteId is null || ClienteId == Guid.Empty)
         {
-            _navigationStore?.ShowError("No hay socio cargado para actualizar.");
+            _navigationStore.ShowError("No hay socio cargado para actualizar.");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(Nombres) || string.IsNullOrWhiteSpace(Apellidos))
         {
-            _navigationStore?.ShowError("Nombres y apellidos son obligatorios.");
+            _navigationStore.ShowError("Nombres y apellidos son obligatorios.");
             return;
         }
 
@@ -143,17 +132,17 @@ public sealed partial class SocioEditarViewModel : ViewModelBase, IBusyState
 
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.ShowSuccess($"Socio {NumeroSocio} actualizado correctamente.");
-            _navigationStore?.SolicitarNavegacion("FichaSocio", ClienteId.Value);
+            _navigationStore.ShowSuccess($"Socio {NumeroSocio} actualizado correctamente.");
+            _navigationStore.SolicitarNavegacion("FichaSocio", ClienteId.Value);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -166,11 +155,11 @@ public sealed partial class SocioEditarViewModel : ViewModelBase, IBusyState
     {
         if (ClienteId.HasValue)
         {
-            _navigationStore?.SolicitarNavegacion("FichaSocio", ClienteId.Value);
+            _navigationStore.SolicitarNavegacion("FichaSocio", ClienteId.Value);
         }
         else
         {
-            _navigationStore?.SolicitarNavegacion("Socios");
+            _navigationStore.SolicitarNavegacion("Socios");
         }
     }
 
@@ -182,7 +171,7 @@ public sealed partial class SocioEditarViewModel : ViewModelBase, IBusyState
             var r = await _mediador.Send(new ConsultarCliente(clienteId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
@@ -205,7 +194,7 @@ public sealed partial class SocioEditarViewModel : ViewModelBase, IBusyState
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {

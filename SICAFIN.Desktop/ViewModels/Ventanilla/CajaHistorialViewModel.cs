@@ -22,16 +22,7 @@ public sealed partial class CajaHistorialViewModel : ViewModelBase, IBusyState
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
-    private NavigationStore? _navigationStore;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBusy))]
-    private bool _ocupado;
-
-    public bool IsBusy => Ocupado;
-
-    [ObservableProperty]
-    private string _busyMessage = "Cargando historial de turnos...";
+    private readonly NavigationStore _navigationStore = null!;
 
     [ObservableProperty]
     private Guid? _cajaFiltroId;
@@ -43,21 +34,19 @@ public sealed partial class CajaHistorialViewModel : ViewModelBase, IBusyState
     public ObservableCollection<TurnoCajaDto> Turnos { get; } = [];
     public ObservableCollection<MovimientoCajaDto> Movimientos { get; } = [];
 
-    public CajaHistorialViewModel(IMediator mediador, SesionActual sesion)
+    public CajaHistorialViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
+        BusyMessage = "Cargando historial de turnos...";
         _mediador = mediador;
         _sesion = sesion;
+        _navigationStore = navigationStore;
         _ = CargarAsync(CancellationToken.None);
     }
 
     public CajaHistorialViewModel() : this(
         null!,
+        null!,
         null!) { }
-
-    public void SetNavigationStore(NavigationStore navigationStore)
-    {
-        _navigationStore = navigationStore;
-    }
 
     partial void OnTurnoSeleccionadoChanged(TurnoCajaDto? value)
     {
@@ -87,7 +76,7 @@ public sealed partial class CajaHistorialViewModel : ViewModelBase, IBusyState
     [RelayCommand]
     private void Volver()
     {
-        _navigationStore?.SolicitarNavegacion("TurnoCaja");
+        _navigationStore.SolicitarNavegacion("TurnoCaja");
     }
 
     private async Task CargarAsync(CancellationToken ct)
@@ -111,7 +100,7 @@ public sealed partial class CajaHistorialViewModel : ViewModelBase, IBusyState
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -127,7 +116,7 @@ public sealed partial class CajaHistorialViewModel : ViewModelBase, IBusyState
             var r = await _mediador.Send(new ListarTurnos(CajaFiltroId, null), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
@@ -139,13 +128,13 @@ public sealed partial class CajaHistorialViewModel : ViewModelBase, IBusyState
 
             if (Turnos.Count == 0)
             {
-                _navigationStore?.ShowError("No hay turnos registrados para esta terminal.");
+                _navigationStore.ShowError("No hay turnos registrados para esta terminal.");
             }
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {

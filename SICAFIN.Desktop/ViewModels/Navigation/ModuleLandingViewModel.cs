@@ -22,13 +22,13 @@ public sealed record LandingGroup(string Titulo, ObservableCollection<LandingLin
 /// </summary>
 public partial class ModuleLandingViewModel : ViewModelBase
 {
-    protected NavigationStore? Store { get; private set; }
+    protected NavigationStore Store { get; }
 
     public string Titulo { get; protected set; } = string.Empty;
     public string Subtitulo { get; protected set; } = string.Empty;
     public ObservableCollection<LandingGroup> Grupos { get; } = [];
 
-    public void SetNavigationStore(NavigationStore navigationStore)
+    protected ModuleLandingViewModel(NavigationStore navigationStore)
     {
         Store = navigationStore;
     }
@@ -41,6 +41,6 @@ public partial class ModuleLandingViewModel : ViewModelBase
     [RelayCommand]
     private void Navegar(string routeKey)
     {
-        Store?.SolicitarNavegacion(routeKey);
+        Store.SolicitarNavegacion(routeKey);
     }
 }

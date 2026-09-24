@@ -24,16 +24,7 @@ public sealed partial class VentanillaViewModel : ViewModelBase, IBusyState
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
-    private NavigationStore? _navigationStore;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBusy))]
-    private bool _ocupado;
-
-    public bool IsBusy => Ocupado;
-
-    [ObservableProperty]
-    private string _busyMessage = "Cargando ventanilla...";
+    private readonly NavigationStore _navigationStore = null!;
 
     [ObservableProperty]
     private TurnoCajaDto? _turnoAbierto;
@@ -56,21 +47,19 @@ public sealed partial class VentanillaViewModel : ViewModelBase, IBusyState
         ? "Ventanilla cerrada — abra un turno para operar"
         : $"Turno abierto desde {TurnoAbierto.AperturaEn:dd/MM/yyyy HH:mm} · Saldo $ {TurnoAbierto.SaldoSistema:N2}";
 
-    public VentanillaViewModel(IMediator mediador, SesionActual sesion)
+    public VentanillaViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
+        BusyMessage = "Cargando ventanilla...";
         _mediador = mediador;
         _sesion = sesion;
+        _navigationStore = navigationStore;
         _ = CargarAsync(CancellationToken.None);
     }
 
     public VentanillaViewModel() : this(
         null!,
+        null!,
         null!) { }
-
-    public void SetNavigationStore(NavigationStore navigationStore)
-    {
-        _navigationStore = navigationStore;
-    }
 
     partial void OnTurnoAbiertoChanged(TurnoCajaDto? value)
     {
@@ -96,19 +85,19 @@ public sealed partial class VentanillaViewModel : ViewModelBase, IBusyState
     [RelayCommand]
     private void IrApertura()
     {
-        _navigationStore?.SolicitarNavegacion("AperturaTurno");
+        _navigationStore.SolicitarNavegacion("AperturaTurno");
     }
 
     [RelayCommand]
     private void IrArqueo()
     {
-        _navigationStore?.SolicitarNavegacion("ArqueoCaja");
+        _navigationStore.SolicitarNavegacion("ArqueoCaja");
     }
 
     [RelayCommand]
     private void IrHistorial()
     {
-        _navigationStore?.SolicitarNavegacion("HistorialTurnos");
+        _navigationStore.SolicitarNavegacion("HistorialTurnos");
     }
 
     [RelayCommand]
@@ -116,19 +105,19 @@ public sealed partial class VentanillaViewModel : ViewModelBase, IBusyState
     {
         if (TurnoAbierto is null)
         {
-            _navigationStore?.ShowError("No hay turno abierto. Abra la ventanilla primero.");
+            _navigationStore.ShowError("No hay turno abierto. Abra la ventanilla primero.");
             return;
         }
 
         if (MontoMovimiento is null or <= 0)
         {
-            _navigationStore?.ShowError("El monto debe ser mayor a $ 0.00.");
+            _navigationStore.ShowError("El monto debe ser mayor a $ 0.00.");
             return;
         }
 
         if (TipoMovimiento == "Ajuste" && string.IsNullOrWhiteSpace(DescripcionMovimiento))
         {
-            _navigationStore?.ShowError("El ajuste exige descripción firmada obligatoria.");
+            _navigationStore.ShowError("El ajuste exige descripción firmada obligatoria.");
             return;
         }
 
@@ -142,11 +131,11 @@ public sealed partial class VentanillaViewModel : ViewModelBase, IBusyState
                 string.IsNullOrWhiteSpace(DescripcionMovimiento) ? null : DescripcionMovimiento.Trim()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.ShowSuccess($"Movimiento de {TipoMovimiento} por $ {MontoMovimiento:N2} registrado.");
+            _navigationStore.ShowSuccess($"Movimiento de {TipoMovimiento} por $ {MontoMovimiento:N2} registrado.");
             MontoMovimiento = null;
             DescripcionMovimiento = null;
             await CargarAsync(ct);
@@ -154,7 +143,7 @@ public sealed partial class VentanillaViewModel : ViewModelBase, IBusyState
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -170,7 +159,7 @@ public sealed partial class VentanillaViewModel : ViewModelBase, IBusyState
             var r = await _mediador.Send(new ListarTurnos(null, true), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
@@ -179,7 +168,7 @@ public sealed partial class VentanillaViewModel : ViewModelBase, IBusyState
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {

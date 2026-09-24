@@ -28,16 +28,7 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase, IBusyStat
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
-    private NavigationStore? _navigationStore;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBusy))]
-    private bool _ocupado;
-
-    public bool IsBusy => Ocupado;
-
-    [ObservableProperty]
-    private string _busyMessage = "Registrando solicitud de crédito...";
+    private readonly NavigationStore _navigationStore = null!;
 
     [ObservableProperty]
     private ClienteDto? _clienteSolicitante;
@@ -63,21 +54,19 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase, IBusyStat
 
     public ProductoCreditoDto? ProductoSeleccionado => Productos.FirstOrDefault(p => p.Id == ProductoId);
 
-    public CreditoSolicitudViewModel(IMediator mediador, SesionActual sesion)
+    public CreditoSolicitudViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
+        BusyMessage = "Registrando solicitud de crédito...";
         _mediador = mediador;
         _sesion = sesion;
+        _navigationStore = navigationStore;
         _ = CargarAsync(CancellationToken.None);
     }
 
     public CreditoSolicitudViewModel() : this(
         null!,
+        null!,
         null!) { }
-
-    public void SetNavigationStore(NavigationStore navigationStore)
-    {
-        _navigationStore = navigationStore;
-    }
 
     partial void OnProductoIdChanged(Guid value) => OnPropertyChanged(nameof(ProductoSeleccionado));
 
@@ -153,13 +142,13 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase, IBusyStat
     {
         if (string.IsNullOrWhiteSpace(DescripcionGarantia))
         {
-            _navigationStore?.ShowError("Ingrese la descripción de la garantía (ej: Pagaré, Hipoteca, Vehículo).");
+            _navigationStore.ShowError("Ingrese la descripción de la garantía (ej: Pagaré, Hipoteca, Vehículo).");
             return;
         }
 
         if (ValorDeclaradoGarantia is null or <= 0)
         {
-            _navigationStore?.ShowError("El valor declarado de la garantía debe ser mayor a $ 0.00.");
+            _navigationStore.ShowError("El valor declarado de la garantía debe ser mayor a $ 0.00.");
             return;
         }
 
@@ -182,32 +171,32 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase, IBusyStat
     {
         if (ClienteSolicitante is null)
         {
-            _navigationStore?.ShowError("Debe seleccionar un socio solicitante.");
+            _navigationStore.ShowError("Debe seleccionar un socio solicitante.");
             return;
         }
 
         var producto = ProductoSeleccionado;
         if (producto is null)
         {
-            _navigationStore?.ShowError("Debe seleccionar una línea de crédito regulada por la SEPS.");
+            _navigationStore.ShowError("Debe seleccionar una línea de crédito regulada por la SEPS.");
             return;
         }
 
         if (MontoSolicitado < producto.MontoMinimo || MontoSolicitado > producto.MontoMaximo)
         {
-            _navigationStore?.ShowError($"El monto debe estar entre $ {producto.MontoMinimo:N2} y $ {producto.MontoMaximo:N2} para el producto '{producto.Nombre}'.");
+            _navigationStore.ShowError($"El monto debe estar entre $ {producto.MontoMinimo:N2} y $ {producto.MontoMaximo:N2} para el producto '{producto.Nombre}'.");
             return;
         }
 
         if (PlazoMeses <= 0 || PlazoMeses > producto.PlazoMaximoMeses)
         {
-            _navigationStore?.ShowError($"El plazo debe ser de 1 a {producto.PlazoMaximoMeses} meses.");
+            _navigationStore.ShowError($"El plazo debe ser de 1 a {producto.PlazoMaximoMeses} meses.");
             return;
         }
 
         if (producto.RequiereGarante && Garantes.Count == 0)
         {
-            _navigationStore?.ShowError($"El producto '{producto.Nombre}' exige al menos un garante solidario registrado.");
+            _navigationStore.ShowError($"El producto '{producto.Nombre}' exige al menos un garante solidario registrado.");
             return;
         }
 
@@ -219,7 +208,7 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase, IBusyStat
                 ClienteSolicitante.Id, producto.Id, MontoSolicitado, PlazoMeses, usuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
@@ -234,13 +223,13 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase, IBusyStat
                 await _mediador.Send(new AgregarGarantia(nuevoCreditoId, gar.Descripcion, gar.Valor, usuarioId), ct);
             }
 
-            _navigationStore?.ShowSuccess("¡Solicitud de crédito ingresada exitosamente! Lista para revisión gerencial.", "Solicitud Registrada");
-            _navigationStore?.SolicitarNavegacion("Prestamos", new CreditoParams(nuevoCreditoId));
+            _navigationStore.ShowSuccess("¡Solicitud de crédito ingresada exitosamente! Lista para revisión gerencial.", "Solicitud Registrada");
+            _navigationStore.SolicitarNavegacion("Prestamos", new CreditoParams(nuevoCreditoId));
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -251,7 +240,7 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase, IBusyStat
     [RelayCommand]
     private void Cancelar()
     {
-        _navigationStore?.SolicitarNavegacion("Prestamos");
+        _navigationStore.SolicitarNavegacion("Prestamos");
     }
 
     private async Task CargarAsync(CancellationToken ct)
@@ -277,7 +266,7 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase, IBusyStat
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {

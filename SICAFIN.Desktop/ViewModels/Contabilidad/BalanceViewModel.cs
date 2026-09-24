@@ -25,16 +25,7 @@ public sealed partial class BalanceViewModel : ViewModelBase, IBusyState
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
     private readonly IServicioReportes _reportes = null!;
-    private NavigationStore? _navigationStore;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBusy))]
-    private bool _ocupado;
-
-    public bool IsBusy => Ocupado;
-
-    [ObservableProperty]
-    private string _busyMessage = "Consultando balance...";
+    private readonly NavigationStore _navigationStore = null!;
 
     [ObservableProperty]
     private int _anio = DateTime.Now.Year;
@@ -47,10 +38,12 @@ public sealed partial class BalanceViewModel : ViewModelBase, IBusyState
     public decimal TotalDeudor => Balance.Sum(l => l.SaldoDeudor);
     public decimal TotalAcreedor => Balance.Sum(l => l.SaldoAcreedor);
 
-    public BalanceViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes)
+    public BalanceViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes, NavigationStore navigationStore)
     {
+        BusyMessage = "Consultando balance...";
         _mediador = mediador;
         _sesion = sesion;
+        _navigationStore = navigationStore;
         _reportes = reportes;
         _ = ConsultarAsync(CancellationToken.None);
     }
@@ -58,19 +51,15 @@ public sealed partial class BalanceViewModel : ViewModelBase, IBusyState
     public BalanceViewModel() : this(
         null!,
         null!,
+        null!,
         null!) { }
-
-    public void SetNavigationStore(NavigationStore navigationStore)
-    {
-        _navigationStore = navigationStore;
-    }
 
     [RelayCommand]
     private async Task ConsultarAsync(CancellationToken ct)
     {
         if (Anio < 2000 || Anio > 2100 || Mes < 1 || Mes > 12)
         {
-            _navigationStore?.ShowError("Año o mes inválido para el balance.");
+            _navigationStore.ShowError("Año o mes inválido para el balance.");
             return;
         }
 
@@ -80,7 +69,7 @@ public sealed partial class BalanceViewModel : ViewModelBase, IBusyState
             var r = await _mediador.Send(new ConsultarBalanceComprobacion(Anio, Mes), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
@@ -96,7 +85,7 @@ public sealed partial class BalanceViewModel : ViewModelBase, IBusyState
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -109,7 +98,7 @@ public sealed partial class BalanceViewModel : ViewModelBase, IBusyState
     {
         if (Balance.Count == 0)
         {
-            _navigationStore?.ShowError("Nada por exportar. Consulte primero un período con saldos.");
+            _navigationStore.ShowError("Nada por exportar. Consulte primero un período con saldos.");
             return;
         }
 
@@ -120,11 +109,11 @@ public sealed partial class BalanceViewModel : ViewModelBase, IBusyState
             var xls = _reportes.BalanceExcel([.. Balance]);
             var ruta = await GuardadorReportes.GuardarYAbrirAsync(
                 xls, $"balance-{Anio}{Mes:D2}-{DateTime.Now:HHmmss}.xlsx", ct);
-            _navigationStore?.ShowSuccess($"Balance exportado en:\n{ruta}", "Reporte Generado");
+            _navigationStore.ShowSuccess($"Balance exportado en:\n{ruta}", "Reporte Generado");
         }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError($"Error al exportar Excel: {ex.Message}");
+            _navigationStore.ShowError($"Error al exportar Excel: {ex.Message}");
         }
         finally
         {

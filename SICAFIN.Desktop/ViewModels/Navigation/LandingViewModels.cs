@@ -1,10 +1,11 @@
 using Material.Icons;
+using SICAFIN.Desktop.Navigation.Services;
 
 namespace SICAFIN.Desktop.ViewModels.Navigation;
 
 public sealed class SociosLandingViewModel : ModuleLandingViewModel
 {
-    public SociosLandingViewModel()
+    public SociosLandingViewModel(NavigationStore navigationStore) : base(navigationStore)
     {
         Titulo = "Socios";
         Subtitulo = "Padrón general, registro y fichas de socios";
@@ -17,7 +18,7 @@ public sealed class SociosLandingViewModel : ModuleLandingViewModel
 
 public sealed class CreditosLandingViewModel : ModuleLandingViewModel
 {
-    public CreditosLandingViewModel()
+    public CreditosLandingViewModel(NavigationStore navigationStore) : base(navigationStore)
     {
         Titulo = "Préstamos";
         Subtitulo = "Solicitud, aprobación, desembolso, cobro y cartera";
@@ -32,7 +33,7 @@ public sealed class CreditosLandingViewModel : ModuleLandingViewModel
 
 public sealed class CaptacionesLandingViewModel : ModuleLandingViewModel
 {
-    public CaptacionesLandingViewModel()
+    public CaptacionesLandingViewModel(NavigationStore navigationStore) : base(navigationStore)
     {
         Titulo = "Captaciones";
         Subtitulo = "Libretas de ahorro, aportaciones y plazo fijo";
@@ -55,7 +56,7 @@ public sealed class CaptacionesLandingViewModel : ModuleLandingViewModel
 
 public sealed class CajaLandingViewModel : ModuleLandingViewModel
 {
-    public CajaLandingViewModel()
+    public CajaLandingViewModel(NavigationStore navigationStore) : base(navigationStore)
     {
         Titulo = "Caja";
         Subtitulo = "Turnos de ventanilla, arqueo e historial";
@@ -68,7 +69,7 @@ public sealed class CajaLandingViewModel : ModuleLandingViewModel
 
 public sealed class ContabilidadLandingViewModel : ModuleLandingViewModel
 {
-    public ContabilidadLandingViewModel()
+    public ContabilidadLandingViewModel(NavigationStore navigationStore) : base(navigationStore)
     {
         Titulo = "Contabilidad";
         Subtitulo = "Diario, asientos, balance y plan de cuentas SEPS";
@@ -83,7 +84,7 @@ public sealed class ContabilidadLandingViewModel : ModuleLandingViewModel
 
 public sealed class AdminLandingViewModel : ModuleLandingViewModel
 {
-    public AdminLandingViewModel()
+    public AdminLandingViewModel(NavigationStore navigationStore) : base(navigationStore)
     {
         Titulo = "Administración";
         Subtitulo = "Usuarios, organización, productos y catálogos";

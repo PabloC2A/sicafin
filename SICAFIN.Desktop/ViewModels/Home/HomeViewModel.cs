@@ -24,16 +24,7 @@ namespace SICAFIN.Desktop.ViewModels.Home;
 public sealed partial class HomeViewModel : ViewModelBase, IBusyState
 {
     private readonly IMediator _mediador = null!;
-    private NavigationStore? _navigationStore;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBusy))]
-    private bool _ocupado;
-
-    public bool IsBusy => Ocupado;
-
-    [ObservableProperty]
-    private string _busyMessage = "Cargando portada...";
+    private readonly NavigationStore _navigationStore = null!;
 
     [ObservableProperty]
     private string _nombreUsuario = string.Empty;
@@ -75,8 +66,10 @@ public sealed partial class HomeViewModel : ViewModelBase, IBusyState
 
     public string MoraBadgeKind => CreditosEnMora == 0 ? "success" : "error";
 
-    public HomeViewModel(IMediator mediador)
+    public HomeViewModel(IMediator mediador, NavigationStore navigationStore)
     {
+        BusyMessage = "Cargando portada...";
+        _navigationStore = navigationStore;
         _mediador = mediador;
         var cultura = new System.Globalization.CultureInfo("es-ES");
         var hoy = DateTime.Now.ToString("dd 'de' MMMM, yyyy", cultura);
@@ -89,12 +82,8 @@ public sealed partial class HomeViewModel : ViewModelBase, IBusyState
     }
 
     public HomeViewModel() : this(
+        null!,
         null!) { }
-
-    public void SetNavigationStore(NavigationStore navigationStore)
-    {
-        _navigationStore = navigationStore;
-    }
 
     public void Inicializar(string nombreUsuario, string rolUsuario)
     {
@@ -116,22 +105,22 @@ public sealed partial class HomeViewModel : ViewModelBase, IBusyState
     }
 
     [RelayCommand]
-    private void IrVentanilla() => _navigationStore?.SolicitarNavegacion("TurnoCaja");
+    private void IrVentanilla() => _navigationStore.SolicitarNavegacion("TurnoCaja");
 
     [RelayCommand]
-    private void IrCobro() => _navigationStore?.SolicitarNavegacion("CobroCredito");
+    private void IrCobro() => _navigationStore.SolicitarNavegacion("CobroCredito");
 
     [RelayCommand]
-    private void IrSolicitud() => _navigationStore?.SolicitarNavegacion("SolicitudCredito");
+    private void IrSolicitud() => _navigationStore.SolicitarNavegacion("SolicitudCredito");
 
     [RelayCommand]
-    private void IrAperturaAhorro() => _navigationStore?.SolicitarNavegacion("AperturaAhorro");
+    private void IrAperturaAhorro() => _navigationStore.SolicitarNavegacion("AperturaAhorro");
 
     [RelayCommand]
-    private void IrReportes() => _navigationStore?.SolicitarNavegacion("Reportes");
+    private void IrReportes() => _navigationStore.SolicitarNavegacion("Reportes");
 
     [RelayCommand]
-    private void IrCartera() => _navigationStore?.SolicitarNavegacion("CarteraCredito");
+    private void IrCartera() => _navigationStore.SolicitarNavegacion("CarteraCredito");
 
     [RelayCommand]
     private async Task RecargarAsync(CancellationToken ct)
@@ -159,7 +148,7 @@ public sealed partial class HomeViewModel : ViewModelBase, IBusyState
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {

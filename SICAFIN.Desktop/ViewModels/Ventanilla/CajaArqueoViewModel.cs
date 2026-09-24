@@ -22,16 +22,7 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase, IBusyState
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
-    private NavigationStore? _navigationStore;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBusy))]
-    private bool _ocupado;
-
-    public bool IsBusy => Ocupado;
-
-    [ObservableProperty]
-    private string _busyMessage = "Cargando arqueo...";
+    private readonly NavigationStore _navigationStore = null!;
 
     [ObservableProperty]
     private TurnoCajaDto? _turnoAbierto;
@@ -49,21 +40,19 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase, IBusyState
 
     public bool HayTurnoAbierto => TurnoAbierto is not null;
 
-    public CajaArqueoViewModel(IMediator mediador, SesionActual sesion)
+    public CajaArqueoViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
+        BusyMessage = "Cargando arqueo...";
         _mediador = mediador;
         _sesion = sesion;
+        _navigationStore = navigationStore;
         _ = CargarAsync(CancellationToken.None);
     }
 
     public CajaArqueoViewModel() : this(
         null!,
+        null!,
         null!) { }
-
-    public void SetNavigationStore(NavigationStore navigationStore)
-    {
-        _navigationStore = navigationStore;
-    }
 
     partial void OnTurnoAbiertoChanged(TurnoCajaDto? value)
     {
@@ -83,20 +72,20 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase, IBusyState
     {
         if (TurnoAbierto is null)
         {
-            _navigationStore?.ShowError("No hay turno abierto para cerrar.");
+            _navigationStore.ShowError("No hay turno abierto para cerrar.");
             return;
         }
 
         if (ConteoFisico is null or < 0)
         {
-            _navigationStore?.ShowError("Ingrese el conteo físico del efectivo en caja.");
+            _navigationStore.ShowError("Ingrese el conteo físico del efectivo en caja.");
             return;
         }
 
         var turnoId = TurnoAbierto.Id;
         var conteo = ConteoFisico.Value;
         var diferencia = Diferencia;
-        _navigationStore?.ShowConfirmation(
+        _navigationStore.ShowConfirmation(
             title: "Cierre de turno",
             message: diferencia == 0m
                 ? "¿Confirma el cierre del turno? El arqueo está cuadrado."
@@ -116,7 +105,7 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase, IBusyState
     [RelayCommand]
     private void Volver()
     {
-        _navigationStore?.SolicitarNavegacion("TurnoCaja");
+        _navigationStore.SolicitarNavegacion("TurnoCaja");
     }
 
     private async Task CargarAsync(CancellationToken ct)
@@ -127,7 +116,7 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase, IBusyState
             var r = await _mediador.Send(new ListarTurnos(null, true), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
@@ -136,7 +125,7 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase, IBusyState
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -146,7 +135,7 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase, IBusyState
 
     private async Task EjecutarCierreAsync(Guid turnoId, decimal conteo, CancellationToken ct)
     {
-        _navigationStore?.CloseModal();
+        _navigationStore.CloseModal();
 
         try
         {
@@ -156,17 +145,17 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase, IBusyState
             var r = await _mediador.Send(new CerrarTurno(turnoId, conteo, usuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.ShowSuccess("Turno cerrado. Arqueo registrado y auditado.");
-            _navigationStore?.SolicitarNavegacion("HistorialTurnos");
+            _navigationStore.ShowSuccess("Turno cerrado. Arqueo registrado y auditado.");
+            _navigationStore.SolicitarNavegacion("HistorialTurnos");
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {

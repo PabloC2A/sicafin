@@ -23,16 +23,7 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase, IBusyS
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
-    private NavigationStore? _navigationStore;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBusy))]
-    private bool _ocupado;
-
-    public bool IsBusy => Ocupado;
-
-    [ObservableProperty]
-    private string _busyMessage = "Procesando...";
+    private readonly NavigationStore _navigationStore = null!;
 
     [ObservableProperty]
     private string _busquedaNumeroCuenta = string.Empty;
@@ -51,20 +42,18 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase, IBusyS
 
     public bool TieneCuenta => Cuenta != null;
 
-    public AhorroMantenimientoViewModel(IMediator mediador, SesionActual sesion)
+    public AhorroMantenimientoViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
+        BusyMessage = "Procesando...";
         _mediador = mediador;
         _sesion = sesion;
+        _navigationStore = navigationStore;
     }
 
     public AhorroMantenimientoViewModel() : this(
         null!,
+        null!,
         null!) { }
-
-    public void SetNavigationStore(NavigationStore navigationStore)
-    {
-        _navigationStore = navigationStore;
-    }
 
     partial void OnCuentaChanged(CuentaAhorroDto? value) => OnPropertyChanged(nameof(TieneCuenta));
 
@@ -79,7 +68,7 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase, IBusyS
     {
         if (string.IsNullOrWhiteSpace(BusquedaNumeroCuenta))
         {
-            _navigationStore?.ShowError("Ingrese un número de cuenta para consultar.");
+            _navigationStore.ShowError("Ingrese un número de cuenta para consultar.");
             return;
         }
 
@@ -89,7 +78,7 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase, IBusyS
             var r = await _mediador.Send(new ObtenerCuentaAhorro(BusquedaNumeroCuenta.Trim()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
@@ -98,7 +87,7 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase, IBusyS
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -111,13 +100,13 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase, IBusyS
     {
         if (Cuenta is null)
         {
-            _navigationStore?.ShowError("Consulte una libreta primero.");
+            _navigationStore.ShowError("Consulte una libreta primero.");
             return;
         }
 
         if (DiasInteres is null or <= 0)
         {
-            _navigationStore?.ShowError("Los días a liquidar deben ser mayores a 0.");
+            _navigationStore.ShowError("Los días a liquidar deben ser mayores a 0.");
             return;
         }
 
@@ -128,17 +117,17 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase, IBusyS
                 Cuenta.Id, DiasInteres.Value, _sesion?.UsuarioId ?? "admin"), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.ShowSuccess($"Interés neto capitalizado: $ {r.Valor:N2} ({DiasInteres} días).");
+            _navigationStore.ShowSuccess($"Interés neto capitalizado: $ {r.Valor:N2} ({DiasInteres} días).");
             await RecargarCuentaAsync(ct);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -151,13 +140,13 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase, IBusyS
     {
         if (Cuenta is null)
         {
-            _navigationStore?.ShowError("Consulte una libreta primero.");
+            _navigationStore.ShowError("Consulte una libreta primero.");
             return;
         }
 
         var cuentaId = Cuenta.Id;
         var numero = Cuenta.NumeroCuenta;
-        _navigationStore?.ShowConfirmation(
+        _navigationStore.ShowConfirmation(
             title: "Capitalizar al corte",
             message: $"¿Capitaliza el interés acumulado desde el último corte de la libreta {numero} (prorrateo diario, sin retención manual)?",
             confirmText: "Capitalizar",
@@ -168,7 +157,7 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase, IBusyS
 
     private async Task EjecutarCapitalizacionCorteAsync(Guid cuentaId, CancellationToken ct)
     {
-        _navigationStore?.CloseModal();
+        _navigationStore.CloseModal();
 
         try
         {
@@ -178,17 +167,17 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase, IBusyS
                 cuentaId, _sesion?.UsuarioId ?? "admin"), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.ShowSuccess("Interés al corte capitalizado (si el cálculo dio cero, no hubo cambios).");
+            _navigationStore.ShowSuccess("Interés al corte capitalizado (si el cálculo dio cero, no hubo cambios).");
             await RecargarCuentaAsync(ct);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -201,13 +190,13 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase, IBusyS
     {
         if (Cuenta is null)
         {
-            _navigationStore?.ShowError("Consulte una libreta primero.");
+            _navigationStore.ShowError("Consulte una libreta primero.");
             return;
         }
 
         if (MontoCargo is null or <= 0)
         {
-            _navigationStore?.ShowError("El monto del cargo debe ser mayor a $ 0.00.");
+            _navigationStore.ShowError("El monto del cargo debe ser mayor a $ 0.00.");
             return;
         }
 
@@ -219,18 +208,18 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase, IBusyS
                 string.IsNullOrWhiteSpace(ConceptoCargo) ? null : ConceptoCargo.Trim()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.ShowSuccess($"Cargo de $ {MontoCargo:N2} aplicado.");
+            _navigationStore.ShowSuccess($"Cargo de $ {MontoCargo:N2} aplicado.");
             MontoCargo = null;
             await RecargarCuentaAsync(ct);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -243,18 +232,18 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase, IBusyS
     {
         if (Cuenta is null)
         {
-            _navigationStore?.ShowError("Consulte la libreta a liquidar.");
+            _navigationStore.ShowError("Consulte la libreta a liquidar.");
             return;
         }
 
         if (Cuenta.Saldo > 0)
         {
-            _navigationStore?.ShowError($"Para cerrar, el saldo debe ser $ 0.00. Actual: $ {Cuenta.Saldo:N2}.");
+            _navigationStore.ShowError($"Para cerrar, el saldo debe ser $ 0.00. Actual: $ {Cuenta.Saldo:N2}.");
             return;
         }
 
         var numero = Cuenta.NumeroCuenta;
-        _navigationStore?.ShowConfirmation(
+        _navigationStore.ShowConfirmation(
             title: "Cierre definitivo de libreta",
             message: $"¿Confirma el cierre de la cuenta {numero}? Es irreversible.",
             confirmText: "Cerrar libreta",
@@ -268,12 +257,12 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase, IBusyS
     {
         if (DiasInteres is null or <= 0)
         {
-            _navigationStore?.ShowError("Indique los días del período mensual.");
+            _navigationStore.ShowError("Indique los días del período mensual.");
             return;
         }
 
         var dias = DiasInteres.Value;
-        _navigationStore?.ShowConfirmation(
+        _navigationStore.ShowConfirmation(
             title: "Interés mensual masivo",
             message: $"Se liquidará interés de {dias} días a TODAS las libretas activas.",
             confirmText: "Ejecutar",
@@ -283,7 +272,7 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase, IBusyS
 
     private async Task EjecutarCierreAsync(CancellationToken ct)
     {
-        _navigationStore?.CloseModal();
+        _navigationStore.CloseModal();
         if (Cuenta is null)
         {
             return;
@@ -296,17 +285,17 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase, IBusyS
             var r = await _mediador.Send(new CerrarCuentaAhorro(Cuenta.Id, _sesion?.UsuarioId ?? "admin"), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.ShowSuccess($"Libreta {numero} cerrada.");
+            _navigationStore.ShowSuccess($"Libreta {numero} cerrada.");
             await RecargarCuentaAsync(ct);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -316,7 +305,7 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase, IBusyS
 
     private async Task EjecutarInteresMensualAsync(int dias, CancellationToken ct)
     {
-        _navigationStore?.CloseModal();
+        _navigationStore.CloseModal();
 
         try
         {
@@ -325,16 +314,16 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase, IBusyS
             var r = await _mediador.Send(new EjecutarInteresMensual(dias, _sesion?.UsuarioId ?? "admin"), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
-            _navigationStore?.ShowSuccess($"Interés mensual aplicado a {r.Valor} libretas.");
+            _navigationStore.ShowSuccess($"Interés mensual aplicado a {r.Valor} libretas.");
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {

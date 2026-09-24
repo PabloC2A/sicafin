@@ -36,16 +36,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase, IBusyState
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
     private readonly IServicioReportes _reportes = null!;
-    private NavigationStore? _navigationStore;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBusy))]
-    private bool _ocupado;
-
-    public bool IsBusy => Ocupado;
-
-    [ObservableProperty]
-    private string _busyMessage = "Consultando crédito...";
+    private readonly NavigationStore _navigationStore = null!;
 
     [ObservableProperty]
     private string _busquedaNumeroCredito = string.Empty;
@@ -105,22 +96,20 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase, IBusyState
 
     public decimal? ProximaCuota => Credito?.Cuotas.FirstOrDefault(c => c.Estado == "Pendiente")?.Total;
 
-    public CreditoFichaViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes)
+    public CreditoFichaViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes, NavigationStore navigationStore)
     {
+        BusyMessage = "Consultando crédito...";
         _mediador = mediador;
         _sesion = sesion;
+        _navigationStore = navigationStore;
         _reportes = reportes;
     }
 
     public CreditoFichaViewModel() : this(
         null!,
         null!,
+        null!,
         null!) { }
-
-    public void SetNavigationStore(NavigationStore navigationStore)
-    {
-        _navigationStore = navigationStore;
-    }
 
     partial void OnCreditoChanged(CreditoDto? value)
     {
@@ -187,7 +176,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase, IBusyState
     {
         if (string.IsNullOrWhiteSpace(BusquedaNumeroCredito))
         {
-            _navigationStore?.ShowError("Ingrese un número de operación de crédito (ej: CRE-01-000001).");
+            _navigationStore.ShowError("Ingrese un número de operación de crédito (ej: CRE-01-000001).");
             return;
         }
 
@@ -208,12 +197,12 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase, IBusyState
                 return;
             }
 
-            _navigationStore?.ShowError($"No se encontró la operación '{numero}'. Utilice el botón 'Buscar por Socio' para consultar sus créditos.");
+            _navigationStore.ShowError($"No se encontró la operación '{numero}'. Utilice el botón 'Buscar por Socio' para consultar sus créditos.");
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -245,7 +234,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase, IBusyState
     [RelayCommand]
     private void IrSolicitud()
     {
-        _navigationStore?.SolicitarNavegacion("SolicitudCredito");
+        _navigationStore.SolicitarNavegacion("SolicitudCredito");
     }
 
     [RelayCommand]
@@ -256,7 +245,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase, IBusyState
             return;
         }
 
-        _navigationStore?.SolicitarNavegacion("CobroCredito", new CreditoParams(Credito.Id));
+        _navigationStore.SolicitarNavegacion("CobroCredito", new CreditoParams(Credito.Id));
     }
 
     [RelayCommand]
@@ -264,11 +253,11 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase, IBusyState
     {
         if (Credito is null)
         {
-            _navigationStore?.SolicitarNavegacion("AprobacionCredito");
+            _navigationStore.SolicitarNavegacion("AprobacionCredito");
             return;
         }
 
-        _navigationStore?.SolicitarNavegacion("AprobacionCredito", new CreditoParams(Credito.Id));
+        _navigationStore.SolicitarNavegacion("AprobacionCredito", new CreditoParams(Credito.Id));
     }
 
     [RelayCommand]
@@ -276,11 +265,11 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase, IBusyState
     {
         if (Credito is null)
         {
-            _navigationStore?.SolicitarNavegacion("CarteraCredito");
+            _navigationStore.SolicitarNavegacion("CarteraCredito");
             return;
         }
 
-        _navigationStore?.SolicitarNavegacion("CarteraCredito", new CreditoParams(Credito.Id));
+        _navigationStore.SolicitarNavegacion("CarteraCredito", new CreditoParams(Credito.Id));
     }
 
     [RelayCommand]
@@ -288,7 +277,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase, IBusyState
     {
         if (Credito is null)
         {
-            _navigationStore?.ShowError("Consulte un crédito primero para generar su tabla de amortización.");
+            _navigationStore.ShowError("Consulte un crédito primero para generar su tabla de amortización.");
             return;
         }
 
@@ -299,11 +288,11 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase, IBusyState
             var pdf = _reportes.TablaAmortizacionPdf(Credito);
             var ruta = await GuardadorReportes.GuardarYAbrirAsync(
                 pdf, $"tabla-{Credito.NumeroCredito}-{DateTime.Now:yyyyMMdd-HHmmss}.pdf", ct);
-            _navigationStore?.ShowSuccess($"Tabla de amortización exportada en:\n{ruta}", "Reporte Generado");
+            _navigationStore.ShowSuccess($"Tabla de amortización exportada en:\n{ruta}", "Reporte Generado");
         }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError($"Error al exportar PDF: {ex.Message}");
+            _navigationStore.ShowError($"Error al exportar PDF: {ex.Message}");
         }
         finally
         {
@@ -319,7 +308,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase, IBusyState
             var r = await _mediador.Send(new ListarCreditos(clienteId), ct);
             if (!r.EsExitoso || r.Valor.Count == 0)
             {
-                _navigationStore?.ShowError("El socio seleccionado no posee operaciones de crédito registradas.");
+                _navigationStore.ShowError("El socio seleccionado no posee operaciones de crédito registradas.");
                 return;
             }
 
@@ -335,7 +324,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase, IBusyState
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -351,7 +340,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase, IBusyState
             var r = await _mediador.Send(new ObtenerCredito(creditoId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
@@ -381,7 +370,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase, IBusyState
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {

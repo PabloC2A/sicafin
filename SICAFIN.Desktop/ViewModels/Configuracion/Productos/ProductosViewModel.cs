@@ -19,32 +19,25 @@ public sealed partial class ProductosViewModel : ViewModelBase, IBusyState
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
-    private NavigationStore? _navigationStore;
+    private readonly NavigationStore _navigationStore = null!;
 
     // --- Control de Pestañas (0 = Crédito, 1 = Ahorro, 2 = Aporte) ---
     [ObservableProperty]
     private int _selectedTabIndex;
 
-    // --- Estado de Carga y Alertas (IBusyState) ---
-    [ObservableProperty]
-    private bool _ocupado;
-
-    [ObservableProperty]
-    private string _mensajeCarga = "Cargando catálogo de productos...";
-
+    // --- Estado de Alertas ---
     [ObservableProperty]
     private string? _error;
 
     [ObservableProperty]
     private string? _aviso;
 
-    public bool IsBusy => Ocupado;
-    public string BusyMessage => MensajeCarga;
-
-    public ProductosViewModel(IMediator mediador, SesionActual sesion)
+    public ProductosViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
+        BusyMessage = "Cargando catálogo de productos...";
         _mediador = mediador;
         _sesion = sesion;
+        _navigationStore = navigationStore;
         if (_mediador != null)
         {
             _ = InicializarCatalogosProductosAsync(CancellationToken.None);
@@ -53,12 +46,8 @@ public sealed partial class ProductosViewModel : ViewModelBase, IBusyState
 
     public ProductosViewModel() : this(
         null!,
+        null!,
         null!) { }
-
-    public void SetNavigationStore(NavigationStore navigationStore)
-    {
-        _navigationStore = navigationStore;
-    }
 
     public void ActivarTab(int tabIndex)
     {

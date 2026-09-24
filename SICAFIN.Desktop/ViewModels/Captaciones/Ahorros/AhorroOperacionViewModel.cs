@@ -28,16 +28,7 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase, IBusyState
 {
     private readonly IMediator _mediador = null!;
     private readonly SesionActual _sesion = null!;
-    private NavigationStore? _navigationStore;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBusy))]
-    private bool _ocupado;
-
-    public bool IsBusy => Ocupado;
-
-    [ObservableProperty]
-    private string _busyMessage = "Procesando operación...";
+    private readonly NavigationStore _navigationStore = null!;
 
     [ObservableProperty]
     private bool _esDeposito = true;
@@ -71,20 +62,18 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase, IBusyState
         ? "Sin turno abierto (solo medios no efectivos)"
         : "Turno de caja abierto";
 
-    public AhorroOperacionViewModel(IMediator mediador, SesionActual sesion)
+    public AhorroOperacionViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
+        BusyMessage = "Procesando operación...";
         _mediador = mediador;
         _sesion = sesion;
+        _navigationStore = navigationStore;
     }
 
     public AhorroOperacionViewModel() : this(
         null!,
+        null!,
         null!) { }
-
-    public void SetNavigationStore(NavigationStore navigationStore)
-    {
-        _navigationStore = navigationStore;
-    }
 
     partial void OnEsDepositoChanged(bool value) => OnPropertyChanged(nameof(Titulo));
 
@@ -104,50 +93,50 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase, IBusyState
     {
         if (Cuenta is null)
         {
-            _navigationStore?.ShowError("Sin libreta cargada para operar.");
+            _navigationStore.ShowError("Sin libreta cargada para operar.");
             return;
         }
 
         if (Cuenta.Estado != "Activa")
         {
-            _navigationStore?.ShowError($"La libreta {Cuenta.NumeroCuenta} se encuentra '{Cuenta.Estado}'. No admite movimientos.");
+            _navigationStore.ShowError($"La libreta {Cuenta.NumeroCuenta} se encuentra '{Cuenta.Estado}'. No admite movimientos.");
             return;
         }
 
         if (MontoOperacion is null or <= 0)
         {
-            _navigationStore?.ShowError("El monto de la transacción debe ser mayor a $ 0.00.");
+            _navigationStore.ShowError("El monto de la transacción debe ser mayor a $ 0.00.");
             return;
         }
 
         var medio = MediosPago.FirstOrDefault(m => m.Id == MedioPagoId);
         if (medio is null)
         {
-            _navigationStore?.ShowError("Seleccione la forma de pago.");
+            _navigationStore.ShowError("Seleccione la forma de pago.");
             return;
         }
 
         if (medio.EsEfectivo && TurnoActivo is null)
         {
-            _navigationStore?.ShowError("Regla de Ventanilla: todo movimiento de efectivo exige turno de caja abierto.");
+            _navigationStore.ShowError("Regla de Ventanilla: todo movimiento de efectivo exige turno de caja abierto.");
             return;
         }
 
         if (!medio.EsEfectivo && string.IsNullOrWhiteSpace(Referencia))
         {
-            _navigationStore?.ShowError("Para pagos no en efectivo ingrese el número de referencia o comprobante.");
+            _navigationStore.ShowError("Para pagos no en efectivo ingrese el número de referencia o comprobante.");
             return;
         }
 
         if (!EsDeposito && Cuenta.Saldo < MontoOperacion)
         {
-            _navigationStore?.ShowError($"Saldo insuficiente. Disponible: $ {Cuenta.Saldo:N2}.");
+            _navigationStore.ShowError($"Saldo insuficiente. Disponible: $ {Cuenta.Saldo:N2}.");
             return;
         }
 
         var numero = Cuenta.NumeroCuenta;
         var monto = MontoOperacion.Value;
-        _navigationStore?.ShowConfirmation(
+        _navigationStore.ShowConfirmation(
             title: Titulo,
             message: $"¿Confirma {(EsDeposito ? "el depósito" : "el retiro")} por $ {monto:N2}?",
             confirmText: EsDeposito ? "Confirmar depósito" : "Confirmar retiro",
@@ -168,11 +157,11 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase, IBusyState
     {
         if (Cuenta is null)
         {
-            _navigationStore?.SolicitarNavegacion("Ahorros");
+            _navigationStore.SolicitarNavegacion("Ahorros");
             return;
         }
 
-        _navigationStore?.SolicitarNavegacion("Ahorros", Cuenta.NumeroCuenta);
+        _navigationStore.SolicitarNavegacion("Ahorros", Cuenta.NumeroCuenta);
     }
 
     private async Task CargarAsync(string numeroCuenta, CancellationToken ct)
@@ -183,7 +172,7 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase, IBusyState
             var r = await _mediador.Send(new ObtenerCuentaAhorro(numeroCuenta), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                 return;
             }
 
@@ -211,7 +200,7 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase, IBusyState
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
@@ -221,7 +210,7 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase, IBusyState
 
     private async Task EjecutarAsync(string numeroCuenta, decimal monto, MedioPagoDto medio, CancellationToken ct)
     {
-        _navigationStore?.CloseModal();
+        _navigationStore.CloseModal();
 
         try
         {
@@ -238,11 +227,11 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase, IBusyState
                     string.IsNullOrWhiteSpace(Banco) ? null : Banco.Trim()), ct);
                 if (!r.EsExitoso)
                 {
-                    _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                    _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                     return;
                 }
 
-                _navigationStore?.ShowSuccess($"Depósito de $ {monto:N2} acreditado correctamente.");
+                _navigationStore.ShowSuccess($"Depósito de $ {monto:N2} acreditado correctamente.");
             }
             else
             {
@@ -252,19 +241,19 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase, IBusyState
                     string.IsNullOrWhiteSpace(Banco) ? null : Banco.Trim()), ct);
                 if (!r.EsExitoso)
                 {
-                    _navigationStore?.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                    _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
                     return;
                 }
 
-                _navigationStore?.ShowSuccess($"Retiro de $ {monto:N2} debitado correctamente.");
+                _navigationStore.ShowSuccess($"Retiro de $ {monto:N2} debitado correctamente.");
             }
 
-            _navigationStore?.SolicitarNavegacion("Ahorros", numeroCuenta);
+            _navigationStore.SolicitarNavegacion("Ahorros", numeroCuenta);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore?.ShowError(ex.Message);
+            _navigationStore.ShowError(ex.Message);
         }
         finally
         {
