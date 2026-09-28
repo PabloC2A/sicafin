@@ -39,6 +39,7 @@ public sealed partial class PersonalViewModel : ViewModelBase
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
+    private readonly IDialogService _dialogos;
 
     [ObservableProperty]
     private bool _mostrarInactivos;
@@ -65,12 +66,13 @@ public sealed partial class PersonalViewModel : ViewModelBase
         set => FechaIngreso = value.HasValue ? DateOnly.FromDateTime(value.Value) : null;
     }
 
-    public PersonalViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
+    public PersonalViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IDialogService dialogos)
     {
         BusyMessage = "Cargando personal...";
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
+        _dialogos = dialogos;
         IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
     }
 
@@ -127,9 +129,9 @@ public sealed partial class PersonalViewModel : ViewModelBase
         Email = null;
         Puesto = null;
         FechaIngreso = null;
-        _navigationStore.ShowModal(new PersonalDialogViewModel(
+        _dialogos.MostrarDialogoPersonal(
             this, "Nuevo integrante", "Alta de personal de la caja.",
-            ConfirmarCommand, CancelarDialogoCommand, "Crear"));
+            ConfirmarCommand, CancelarDialogoCommand, "Crear");
     }
 
     [RelayCommand]

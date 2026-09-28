@@ -64,6 +64,7 @@ internal static class DependencyInjectionConfigurator
         //    NavigationStore es scoped: una instancia por SessionScope.
         services.AddScoped<Navigation.Services.NavigationStore>();
         services.AddScoped<IViewModelFactory, ScopeViewModelFactory>();
+        services.AddScoped<Services.IDialogService, Services.DialogService>();
         services.AddScoped<Shell.MainShellViewModel>();
         RegistrarPresentacion(services);
 

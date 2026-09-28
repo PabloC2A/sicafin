@@ -19,6 +19,7 @@ public sealed partial class ProductosViewModel : ViewModelBase
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
+    private readonly IDialogService _dialogos;
 
     // --- Control de Pestañas (0 = Crédito, 1 = Ahorro, 2 = Aporte) ---
     [ObservableProperty]
@@ -31,12 +32,13 @@ public sealed partial class ProductosViewModel : ViewModelBase
     [ObservableProperty]
     private string? _aviso;
 
-    public ProductosViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
+    public ProductosViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IDialogService dialogos)
     {
         BusyMessage = "Cargando catálogo de productos...";
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
+        _dialogos = dialogos;
         IniciarCarga(InicializarCatalogosProductosAsync, _navigationStore.MostrarErrorInesperado);
     }
 

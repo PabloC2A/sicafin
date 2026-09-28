@@ -73,9 +73,9 @@ public sealed partial class ProductosViewModel
         NuevoAhorroTasaInteres = 3.50m;
         NuevoAhorroSaldoMinimo = 5.00m;
         NuevoAhorroPlazoMeses = null;
-        _navigationStore.ShowModal(new ProductoDialogViewModel(
+        _dialogos.MostrarDialogoProducto(
             this, "Nuevo producto de ahorro", "Parámetros del producto de ahorro.",
-            ModoDialogoProducto.Ahorro, GuardarProductoAhorroCommand, CancelarDialogoCommand, "Crear"));
+            ModoDialogoProducto.Ahorro, GuardarProductoAhorroCommand, CancelarDialogoCommand, "Crear");
     }
 
     [RelayCommand]
@@ -90,9 +90,9 @@ public sealed partial class ProductosViewModel
         NuevoAhorroTasaInteres = item.TasaInteresAnual;
         NuevoAhorroSaldoMinimo = item.SaldoMinimoApertura;
         NuevoAhorroPlazoMeses = item.PlazoMeses;
-        _navigationStore.ShowModal(new ProductoDialogViewModel(
+        _dialogos.MostrarDialogoProducto(
             this, "Editar producto de ahorro", "Solo la tasa de interés es editable.",
-            ModoDialogoProducto.Ahorro, GuardarProductoAhorroCommand, CancelarDialogoCommand, "Guardar"));
+            ModoDialogoProducto.Ahorro, GuardarProductoAhorroCommand, CancelarDialogoCommand, "Guardar");
     }
 
     [RelayCommand]

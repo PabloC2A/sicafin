@@ -17,6 +17,7 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
+    private readonly IDialogService _dialogos;
     private readonly IFechaOperativa _fecha;
 
     // Tabs: 0=Medios/Cargos, 1=Calendario, 2=Riesgo/Mora, 3=Procesos
@@ -54,7 +55,7 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
     // ---- Procesos Programados ----
     public ObservableCollection<ProcesoProgramadoDto> Procesos { get; } = [];
 
-    public ConfiguracionCatalogosViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IFechaOperativa fecha)
+    public ConfiguracionCatalogosViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IFechaOperativa fecha, IDialogService dialogos)
     {
         BusyMessage = "Cargando catalogo...";
         _fecha = fecha;
@@ -63,6 +64,7 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
+        _dialogos = dialogos;
         IniciarCarga(InicializarTodosAsync, _navigationStore.MostrarErrorInesperado);
     }
 

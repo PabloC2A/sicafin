@@ -30,9 +30,9 @@ public sealed partial class ConfiguracionCatalogosViewModel
         NombreMedioPago = string.Empty;
         DescripcionMedioPago = null;
         EsEfectivo = false;
-        _navigationStore.ShowModal(new CatalogoDialogViewModel(
+        _dialogos.MostrarDialogoCatalogo(
             this, "Nuevo medio de pago", "Medio aceptado en ventanilla y operaciones.",
-            ModoDialogoCatalogo.Medio, ConfirmarMedioPagoCommand, CancelarDialogoCommand, "Crear"));
+            ModoDialogoCatalogo.Medio, ConfirmarMedioPagoCommand, CancelarDialogoCommand, "Crear");
     }
 
     [RelayCommand]
@@ -99,9 +99,9 @@ public sealed partial class ConfiguracionCatalogosViewModel
         AplicaCargoA = "Cliente";
         MomentoCargo = "Manual";
         EsMultaCargo = false;
-        _navigationStore.ShowModal(new CatalogoDialogViewModel(
+        _dialogos.MostrarDialogoCatalogo(
             this, "Nuevo cargo", "Cargo aplicable a socios y operaciones.",
-            ModoDialogoCatalogo.Cargo, ConfirmarCargoCommand, CancelarDialogoCommand, "Crear"));
+            ModoDialogoCatalogo.Cargo, ConfirmarCargoCommand, CancelarDialogoCommand, "Crear");
     }
 
     [RelayCommand]
@@ -120,9 +120,9 @@ public sealed partial class ConfiguracionCatalogosViewModel
         AplicaCargoA = item.AplicaA;
         MomentoCargo = item.Momento;
         EsMultaCargo = item.EsMulta;
-        _navigationStore.ShowModal(new CatalogoDialogViewModel(
+        _dialogos.MostrarDialogoCatalogo(
             this, "Editar cargo", "Solo monto y descripción son editables.",
-            ModoDialogoCatalogo.Cargo, ConfirmarCargoCommand, CancelarDialogoCommand, "Guardar"));
+            ModoDialogoCatalogo.Cargo, ConfirmarCargoCommand, CancelarDialogoCommand, "Guardar");
     }
 
     [RelayCommand]

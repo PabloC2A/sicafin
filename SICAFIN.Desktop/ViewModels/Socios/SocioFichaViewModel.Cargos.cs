@@ -64,9 +64,9 @@ public sealed partial class SocioFichaViewModel
         await CargarCatalogoCargosAsync(ct);
         DlgCargoId = Guid.Empty;
         DlgCargoVencimiento = null;
-        _navigationStore.ShowModal(new SocioDialogViewModel(
+        _dialogos.MostrarDialogoSocio(
             this, "Aplicar cargo", "Cargo al socio. El cobro se realiza en Ventanilla.",
-            ModoDialogoSocio.Cargo, ConfirmarAplicarCargoCommand, CancelarDialogoCommand));
+            ModoDialogoSocio.Cargo, ConfirmarAplicarCargoCommand, CancelarDialogoCommand);
     }
 
     [RelayCommand]
@@ -118,9 +118,9 @@ public sealed partial class SocioFichaViewModel
         DlgCobroReferencia = null;
         DlgCobroBanco = null;
         DlgCobroMotivo = string.Empty;
-        _navigationStore.ShowModal(new SocioDialogViewModel(
+        _dialogos.MostrarDialogoSocio(
             this, "Cobrar cargo", $"$ {cargo.SaldoPendiente:N2} pendientes · {cargo.Nombre}",
-            ModoDialogoSocio.CobroCargo, ConfirmarCobroCargoCommand, CancelarDialogoCommand, "Cobrar"));
+            ModoDialogoSocio.CobroCargo, ConfirmarCobroCargoCommand, CancelarDialogoCommand, "Cobrar");
     }
 
     [RelayCommand]
@@ -197,9 +197,9 @@ public sealed partial class SocioFichaViewModel
         DlgCobroSaldo = cargo.SaldoPendiente;
         DlgCobroMonto = cargo.SaldoPendiente;
         DlgCobroMotivo = string.Empty;
-        _navigationStore.ShowModal(new SocioDialogViewModel(
+        _dialogos.MostrarDialogoSocio(
             this, "Exonerar cargo", $"$ {cargo.SaldoPendiente:N2} pendientes · {cargo.Nombre}",
-            ModoDialogoSocio.ExonerarCargo, ConfirmarExonerarCargoCommand, CancelarDialogoCommand, "Exonerar"));
+            ModoDialogoSocio.ExonerarCargo, ConfirmarExonerarCargoCommand, CancelarDialogoCommand, "Exonerar");
     }
 
     [RelayCommand]
@@ -271,9 +271,9 @@ public sealed partial class SocioFichaViewModel
         DlgCobroCargoNombre = cargo.Nombre;
         DlgCobroSaldo = cargo.SaldoPendiente;
         DlgCobroMotivo = string.Empty;
-        _navigationStore.ShowModal(new SocioDialogViewModel(
+        _dialogos.MostrarDialogoSocio(
             this, "Anular cargo", cargo.Nombre,
-            ModoDialogoSocio.AnularCargo, ConfirmarAnularCargoCommand, CancelarDialogoCommand, "Anular"));
+            ModoDialogoSocio.AnularCargo, ConfirmarAnularCargoCommand, CancelarDialogoCommand, "Anular");
     }
 
     [RelayCommand]

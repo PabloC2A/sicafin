@@ -40,9 +40,9 @@ public sealed partial class SocioFichaViewModel
         DlgDirPais = "Ecuador";
         DlgDirPostal = null;
         DlgDirObservacion = null;
-        _navigationStore.ShowModal(new SocioDialogViewModel(
+        _dialogos.MostrarDialogoSocio(
             this, "Agregar dirección", "Dirección adicional del socio.",
-            ModoDialogoSocio.Direccion, ConfirmarDireccionCommand, CancelarDialogoCommand));
+            ModoDialogoSocio.Direccion, ConfirmarDireccionCommand, CancelarDialogoCommand);
     }
 
     [RelayCommand]

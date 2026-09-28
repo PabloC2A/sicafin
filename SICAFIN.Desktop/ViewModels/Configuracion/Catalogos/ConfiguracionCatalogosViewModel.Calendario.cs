@@ -33,9 +33,9 @@ public sealed partial class ConfiguracionCatalogosViewModel
         NombreFeriado = string.Empty;
         FechaFeriadoDesde = _fecha.Ahora.Date;
         FechaFeriadoHasta = _fecha.Ahora.Date;
-        _navigationStore.ShowModal(new CatalogoDialogViewModel(
+        _dialogos.MostrarDialogoCatalogo(
             this, "Nuevo feriado", "Día no laborable para el calendario.",
-            ModoDialogoCatalogo.Feriado, ConfirmarFeriadoCommand, CancelarDialogoCommand, "Crear"));
+            ModoDialogoCatalogo.Feriado, ConfirmarFeriadoCommand, CancelarDialogoCommand, "Crear");
     }
 
     [RelayCommand]

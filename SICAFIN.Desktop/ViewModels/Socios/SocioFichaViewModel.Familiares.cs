@@ -49,9 +49,9 @@ public sealed partial class SocioFichaViewModel
         DlgFamGenero = null;
         DlgFamEsDependiente = false;
         DlgFamOcupacion = null;
-        _navigationStore.ShowModal(new SocioDialogViewModel(
+        _dialogos.MostrarDialogoSocio(
             this, "Agregar familiar", "Familiar, garante o referencia del socio.",
-            ModoDialogoSocio.Familiar, ConfirmarFamiliarCommand, CancelarDialogoCommand));
+            ModoDialogoSocio.Familiar, ConfirmarFamiliarCommand, CancelarDialogoCommand);
     }
 
     [RelayCommand]

@@ -34,6 +34,7 @@ public sealed partial class AporteFichaViewModel : ViewModelBase
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
+    private readonly IDialogService _dialogos;
 
     [ObservableProperty]
     private string _busquedaNumeroCuenta = string.Empty;
@@ -82,12 +83,13 @@ public sealed partial class AporteFichaViewModel : ViewModelBase
 
     public bool PuedeOperar => Cuenta?.EstaActiva == true;
 
-    public AporteFichaViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
+    public AporteFichaViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IDialogService dialogos)
     {
         BusyMessage = "Consultando cuenta de aportes...";
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
+        _dialogos = dialogos;
     }
 
     partial void OnCuentaChanged(CuentaAporteDto? value)
@@ -155,11 +157,9 @@ public sealed partial class AporteFichaViewModel : ViewModelBase
     [RelayCommand]
     private void AbrirSelectorSocio()
     {
-        _navigationStore.ShowModal(new SocioSelectorDialogViewModel(
-            _mediador,
-            _navigationStore,
+        _dialogos.MostrarSelectorSocio(
             socio => IniciarCarga(ct => CargarCuentasDeSocioAsync(socio.Id, ct), _navigationStore.MostrarErrorInesperado),
-            SocioTitular?.NumeroDocumento ?? string.Empty));
+            SocioTitular?.NumeroDocumento ?? string.Empty);
     }
 
     [RelayCommand]

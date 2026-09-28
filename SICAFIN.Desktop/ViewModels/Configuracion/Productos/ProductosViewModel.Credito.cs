@@ -79,9 +79,9 @@ public sealed partial class ProductosViewModel
         NuevoCreditoMontoMaximo = 20000m;
         NuevoCreditoPlazoMaximo = 36;
         NuevoCreditoRequiereGarante = true;
-        _navigationStore.ShowModal(new ProductoDialogViewModel(
+        _dialogos.MostrarDialogoProducto(
             this, "Nueva línea de crédito", "Parámetros del producto crediticio.",
-            ModoDialogoProducto.Credito, GuardarProductoCreditoCommand, CancelarDialogoCommand, "Crear"));
+            ModoDialogoProducto.Credito, GuardarProductoCreditoCommand, CancelarDialogoCommand, "Crear");
     }
 
     [RelayCommand]
@@ -98,9 +98,9 @@ public sealed partial class ProductosViewModel
         NuevoCreditoMontoMaximo = item.MontoMaximo;
         NuevoCreditoPlazoMaximo = item.PlazoMaximoMeses;
         NuevoCreditoRequiereGarante = item.RequiereGarante;
-        _navigationStore.ShowModal(new ProductoDialogViewModel(
+        _dialogos.MostrarDialogoProducto(
             this, "Editar línea de crédito", "Solo tasas, montos y plazo son editables.",
-            ModoDialogoProducto.Credito, GuardarProductoCreditoCommand, CancelarDialogoCommand, "Guardar"));
+            ModoDialogoProducto.Credito, GuardarProductoCreditoCommand, CancelarDialogoCommand, "Guardar");
     }
 
     [RelayCommand]

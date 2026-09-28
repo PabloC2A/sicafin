@@ -37,6 +37,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
     private readonly SesionActual _sesion;
     private readonly IServicioReportes _reportes;
     private readonly NavigationStore _navigationStore;
+    private readonly IDialogService _dialogos;
 
     [ObservableProperty]
     private string _busquedaNumeroCredito = string.Empty;
@@ -96,12 +97,13 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
 
     public decimal? ProximaCuota => Credito?.ProximaCuota?.Total;
 
-    public CreditoFichaViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes, NavigationStore navigationStore)
+    public CreditoFichaViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes, NavigationStore navigationStore, IDialogService dialogos)
     {
         BusyMessage = "Consultando crédito...";
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
+        _dialogos = dialogos;
         _reportes = reportes;
     }
 
@@ -197,11 +199,9 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
     [RelayCommand]
     private void AbrirSelectorSocio()
     {
-        _navigationStore.ShowModal(new SocioSelectorDialogViewModel(
-            _mediador,
-            _navigationStore,
+        _dialogos.MostrarSelectorSocio(
             socio => IniciarCarga(ct => CargarCreditosDeSocioAsync(socio.Id, ct), _navigationStore.MostrarErrorInesperado),
-            SocioTitular?.NumeroDocumento ?? string.Empty));
+            SocioTitular?.NumeroDocumento ?? string.Empty);
     }
 
     [RelayCommand]

@@ -32,6 +32,7 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
+    private readonly IDialogService _dialogos;
     private readonly IFechaOperativa _fecha;
 
     [ObservableProperty]
@@ -83,13 +84,14 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase
 
     public bool PuedeLiquidarDpf => Cuenta?.PuedeLiquidarseEl(_fecha.Hoy) == true;
 
-    public AhorroFichaViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IFechaOperativa fecha)
+    public AhorroFichaViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IFechaOperativa fecha, IDialogService dialogos)
     {
         BusyMessage = "Consultando libreta...";
         _fecha = fecha;
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
+        _dialogos = dialogos;
     }
 
     partial void OnCuentaChanged(CuentaAhorroDto? value)
@@ -143,11 +145,9 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase
     [RelayCommand]
     private void AbrirSelectorSocio()
     {
-        _navigationStore.ShowModal(new SocioSelectorDialogViewModel(
-            _mediador,
-            _navigationStore,
+        _dialogos.MostrarSelectorSocio(
             socio => IniciarCarga(ct => CargarCuentasDeSocioAsync(socio.Id, ct), _navigationStore.MostrarErrorInesperado),
-            SocioTitular?.NumeroDocumento ?? string.Empty));
+            SocioTitular?.NumeroDocumento ?? string.Empty);
     }
 
     [RelayCommand]

@@ -63,9 +63,9 @@ public sealed partial class ProductosViewModel
         NuevoAporteDescripcion = string.Empty;
         NuevoAporteValorNominal = 10.00m;
         NuevoAporteMinimoCertificados = 1;
-        _navigationStore.ShowModal(new ProductoDialogViewModel(
+        _dialogos.MostrarDialogoProducto(
             this, "Nuevo certificado de aporte", "Valor nominal y mínimo de certificados.",
-            ModoDialogoProducto.Aporte, GuardarProductoAporteCommand, CancelarDialogoCommand, "Crear"));
+            ModoDialogoProducto.Aporte, GuardarProductoAporteCommand, CancelarDialogoCommand, "Crear");
     }
 
     [RelayCommand]
@@ -78,9 +78,9 @@ public sealed partial class ProductosViewModel
         NuevoAporteDescripcion = item.Descripcion;
         NuevoAporteValorNominal = item.ValorNominal;
         NuevoAporteMinimoCertificados = item.MinimoCertificados;
-        _navigationStore.ShowModal(new ProductoDialogViewModel(
+        _dialogos.MostrarDialogoProducto(
             this, "Editar certificado de aporte", "Solo el valor nominal es editable.",
-            ModoDialogoProducto.Aporte, GuardarProductoAporteCommand, CancelarDialogoCommand, "Guardar"));
+            ModoDialogoProducto.Aporte, GuardarProductoAporteCommand, CancelarDialogoCommand, "Guardar");
     }
 
     [RelayCommand]

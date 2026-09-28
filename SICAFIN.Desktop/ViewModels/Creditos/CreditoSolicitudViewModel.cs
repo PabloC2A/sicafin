@@ -28,6 +28,7 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
+    private readonly IDialogService _dialogos;
 
     [ObservableProperty]
     private ClienteDto? _socioSolicitante;
@@ -53,12 +54,13 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
 
     public ProductoCreditoDto? ProductoSeleccionado => Productos.FirstOrDefault(p => p.Id == ProductoId);
 
-    public CreditoSolicitudViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
+    public CreditoSolicitudViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IDialogService dialogos)
     {
         BusyMessage = "Registrando solicitud de crédito...";
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
+        _dialogos = dialogos;
         IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
     }
 
@@ -67,9 +69,7 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
     [RelayCommand]
     private void AbrirSelectorSolicitante()
     {
-        _navigationStore.ShowModal(new SocioSelectorDialogViewModel(
-            _mediador,
-            _navigationStore,
+        _dialogos.MostrarSelectorSocio(
             socio =>
             {
                 if (!socio.EstaActivo)
@@ -80,15 +80,13 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
 
                 SocioSolicitante = socio;
             },
-            string.Empty));
+            string.Empty);
     }
 
     [RelayCommand]
     private void AbrirSelectorGarante()
     {
-        _navigationStore.ShowModal(new SocioSelectorDialogViewModel(
-            _mediador,
-            _navigationStore,
+        _dialogos.MostrarSelectorSocio(
             garante =>
             {
                 if (garante.Id == SocioSolicitante?.Id)
@@ -109,7 +107,7 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
                     garante.NumeroDocumento,
                     MontoSolicitado));
             },
-            string.Empty));
+            string.Empty);
     }
 
     [RelayCommand]

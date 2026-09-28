@@ -56,7 +56,7 @@ public sealed class SocioFichaViewModelTests
 
     private static SocioFichaViewModel CrearViewModel(
         IMediator mediador, NavigationStore navigationStore)
-        => new(mediador, new SesionActual(), navigationStore);
+        => new(mediador, new SesionActual(), navigationStore, Substitute.For<IDialogService>());
 
     private static void ConfigurarCargaExitosa(IMediator mediador, ClienteDto cliente)
     {

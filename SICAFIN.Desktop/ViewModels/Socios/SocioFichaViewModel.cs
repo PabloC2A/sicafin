@@ -30,6 +30,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
+    private readonly IDialogService _dialogos;
 
     [ObservableProperty]
     private ClienteDto? _detalle;
@@ -94,12 +95,13 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
         }
     }
 
-    public SocioFichaViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
+    public SocioFichaViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IDialogService dialogos)
     {
         BusyMessage = "Cargando ficha del socio...";
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
+        _dialogos = dialogos;
     }
 
     partial void OnDetalleChanged(ClienteDto? value)
@@ -370,9 +372,9 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
 
         await CargarPersonalesAsync(ct);
         DlgOficialId = Detalle.OficialId;
-        _navigationStore.ShowModal(new SocioDialogViewModel(
+        _dialogos.MostrarDialogoSocio(
             this, "Asignar oficial", "Encargado del socio.",
-            ModoDialogoSocio.Oficial, ConfirmarAsignarOficialCommand, CancelarDialogoCommand));
+            ModoDialogoSocio.Oficial, ConfirmarAsignarOficialCommand, CancelarDialogoCommand);
     }
 
     [RelayCommand]

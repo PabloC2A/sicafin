@@ -31,6 +31,7 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
+    private readonly IDialogService _dialogos;
     private readonly IFechaOperativa _fecha;
 
     [ObservableProperty]
@@ -65,13 +66,14 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
         ? "Sin turno abierto (el depósito inicial en efectivo exige abrir turno de caja)"
         : "Turno de caja abierto";
 
-    public AhorroAperturaViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IFechaOperativa fecha)
+    public AhorroAperturaViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IFechaOperativa fecha, IDialogService dialogos)
     {
         BusyMessage = "Abriendo libreta...";
         _fecha = fecha;
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
+        _dialogos = dialogos;
         IniciarCarga(CargarCatalogosAsync, _navigationStore.MostrarErrorInesperado);
     }
 
@@ -92,9 +94,7 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
     [RelayCommand]
     private void AbrirSelectorSocio()
     {
-        _navigationStore.ShowModal(new SocioSelectorDialogViewModel(
-            _mediador,
-            _navigationStore,
+        _dialogos.MostrarSelectorSocio(
             socio =>
             {
                 if (!socio.EstaActivo)
@@ -105,7 +105,7 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
 
                 Socio = socio;
             },
-            string.Empty));
+            string.Empty);
     }
 
     [RelayCommand]

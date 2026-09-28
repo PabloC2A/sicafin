@@ -25,6 +25,7 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
+    private readonly IDialogService _dialogos;
 
     [ObservableProperty]
     private ClienteDto? _socio;
@@ -34,23 +35,22 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase
 
     public ObservableCollection<ProductoAporteDto> Productos { get; } = [];
 
-    public AporteAperturaViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
+    public AporteAperturaViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IDialogService dialogos)
     {
         BusyMessage = "Aperturando cuenta de aportaciones...";
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
+        _dialogos = dialogos;
         IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
     private void AbrirSelectorSocio()
     {
-        _navigationStore.ShowModal(new SocioSelectorDialogViewModel(
-            _mediador,
-            _navigationStore,
+        _dialogos.MostrarSelectorSocio(
             socio => Socio = socio,
-            Socio?.NumeroDocumento ?? string.Empty));
+            Socio?.NumeroDocumento ?? string.Empty);
     }
 
     [RelayCommand]
