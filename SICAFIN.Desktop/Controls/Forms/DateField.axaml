@@ -8,7 +8,7 @@
                    FontSize="{DynamicResource DenseTextFontSize}"
                    FontWeight="SemiBold"
                    Foreground="{DynamicResource TextPrimaryColor}" />
-        <CalendarDatePicker AutomationProperties.Name="{Binding Label, RelativeSource={RelativeSource AncestorType=controls:DateField}}"
+        <CalendarDatePicker x:Name="CalendarioInterno" AutomationProperties.Name="{Binding Label, RelativeSource={RelativeSource AncestorType=controls:DateField}}"
                             SelectedDate="{Binding SelectedDate, RelativeSource={RelativeSource AncestorType=controls:DateField}, Mode=TwoWay}"
                             PlaceholderText="{Binding Watermark, RelativeSource={RelativeSource AncestorType=controls:DateField}}"
                             IsEnabled="{Binding IsEditable, RelativeSource={RelativeSource AncestorType=controls:DateField}}"

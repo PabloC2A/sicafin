@@ -54,7 +54,7 @@ public sealed class SocioRegistroViewModelTests
     }
 
     [Fact]
-    public async Task Registrar_DatosVacios_MuestraError()
+    public async Task Registrar_DatosVacios_MuestraErroresInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -63,12 +63,19 @@ public sealed class SocioRegistroViewModelTests
         await vm.RegistrarCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "Documento de identificación, nombres y apellidos son obligatorios.",
-            navigationStore.NotificationMessage);
+            "El campo número de documento es obligatorio.",
+            Assert.Single(vm.GetErrors("NumeroDocumento")));
+        Assert.Equal(
+            "El campo nombres es obligatorio.",
+            Assert.Single(vm.GetErrors("Nombres")));
+        Assert.Equal(
+            "El campo apellidos es obligatorio.",
+            Assert.Single(vm.GetErrors("Apellidos")));
+        await mediador.DidNotReceive().Send(Arg.Any<RegistrarCliente>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task Registrar_SinSucursal_MuestraError()
+    public async Task Registrar_SinSucursal_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -79,7 +86,26 @@ public sealed class SocioRegistroViewModelTests
 
         await vm.RegistrarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Debe seleccionar una agencia o sucursal.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "Debe seleccionar una agencia o sucursal.",
+            Assert.Single(vm.GetErrors("SucursalId")));
+    }
+
+    [Fact]
+    public async Task Registrar_BotonSeDeshabilitaConErroresYSeRehabilitaAlCorregir()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearRegistro(mediador, navigationStore);
+        await EsperarSucursalesAsync(vm);
+
+        await vm.RegistrarCommand.ExecuteAsync(null);
+
+        Assert.False(vm.RegistrarCommand.CanExecute(null));
+
+        CompletarDatos(vm);
+
+        Assert.True(vm.RegistrarCommand.CanExecute(null));
     }
 
     [Fact]

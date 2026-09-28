@@ -1,5 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -54,6 +55,12 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
 
     public ProductoCreditoDto? ProductoSeleccionado => Productos.FirstOrDefault(p => p.Id == ProductoId);
 
+    /// <summary>Texto inline bajo el selector de socio (sin control bindeado).</summary>
+    public string? ErrorSocioSolicitante => ObtenerError(nameof(SocioSolicitante));
+
+    /// <summary>Texto inline bajo la lista de garantes (validación de colección).</summary>
+    public string? ErrorGarantes => ObtenerError("Garantes");
+
     public CreditoSolicitudViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IDialogService dialogos)
     {
         BusyMessage = "Registrando solicitud de crédito...";
@@ -61,10 +68,61 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
         _sesion = sesion;
         _navigationStore = navigationStore;
         _dialogos = dialogos;
+        Garantes.CollectionChanged += AlCambiarGarantes;
         IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
     }
 
-    partial void OnProductoIdChanged(Guid value) => OnPropertyChanged(nameof(ProductoSeleccionado));
+    protected override void AlCambiarError(string propiedad)
+    {
+        OnPropertyChanged(nameof(ErrorSocioSolicitante));
+        OnPropertyChanged(nameof(ErrorGarantes));
+    }
+
+    partial void OnProductoIdChanged(Guid value)
+    {
+        OnPropertyChanged(nameof(ProductoSeleccionado));
+        RevalidarSiTieneError(nameof(ProductoId), ValidarProducto);
+        RevalidarSiTieneError(nameof(MontoSolicitado), ValidarMonto);
+        RevalidarSiTieneError(nameof(PlazoMeses), ValidarPlazo);
+        RevalidarSiTieneError("Garantes", ValidarGarantes);
+        RegistrarCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnSocioSolicitanteChanged(ClienteDto? value)
+    {
+        RevalidarSiTieneError(nameof(SocioSolicitante), ValidarSocio);
+        RegistrarCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnMontoSolicitadoChanged(decimal value)
+    {
+        RevalidarSiTieneError(nameof(MontoSolicitado), ValidarMonto);
+        RegistrarCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnPlazoMesesChanged(int value)
+    {
+        RevalidarSiTieneError(nameof(PlazoMeses), ValidarPlazo);
+        RegistrarCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnDescripcionGarantiaChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(DescripcionGarantia), ValidarGarantiaPendiente);
+        RegistrarCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnValorDeclaradoGarantiaChanged(decimal? value)
+    {
+        RevalidarSiTieneError(nameof(ValorDeclaradoGarantia), ValidarGarantiaPendiente);
+        RegistrarCommand.NotifyCanExecuteChanged();
+    }
+
+    private void AlCambiarGarantes(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        RevalidarSiTieneError("Garantes", ValidarGarantes);
+        RegistrarCommand.NotifyCanExecuteChanged();
+    }
 
     [RelayCommand]
     private void AbrirSelectorSolicitante()
@@ -122,19 +180,23 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
     [RelayCommand]
     private void AgregarGarantia()
     {
-        if (string.IsNullOrWhiteSpace(DescripcionGarantia))
+        bool descripcionOk = !string.IsNullOrWhiteSpace(DescripcionGarantia);
+        AsignarError(
+            nameof(DescripcionGarantia),
+            descripcionOk ? null : "Ingrese la descripción de la garantía (ej: Pagaré, Hipoteca, Vehículo).");
+
+        bool valorOk = ValorDeclaradoGarantia is > 0;
+        AsignarError(
+            nameof(ValorDeclaradoGarantia),
+            valorOk ? null : "El valor declarado de la garantía debe ser mayor a $ 0.00.");
+
+        if (!descripcionOk || !valorOk)
         {
-            _navigationStore.ShowError("Ingrese la descripción de la garantía (ej: Pagaré, Hipoteca, Vehículo).");
+            RegistrarCommand.NotifyCanExecuteChanged();
             return;
         }
 
-        if (ValorDeclaradoGarantia is null or <= 0)
-        {
-            _navigationStore.ShowError("El valor declarado de la garantía debe ser mayor a $ 0.00.");
-            return;
-        }
-
-        Garantias.Add(new GarantiaSolicitudItem(DescripcionGarantia.Trim(), ValorDeclaradoGarantia.Value));
+        Garantias.Add(new GarantiaSolicitudItem(DescripcionGarantia.Trim(), ValorDeclaradoGarantia!.Value));
         DescripcionGarantia = string.Empty;
         ValorDeclaradoGarantia = null;
     }
@@ -148,37 +210,126 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
         }
     }
 
-    [RelayCommand]
+    private bool PuedeRegistrar() => !HasErrors;
+
+    private bool ValidarFormulario()
+    {
+        LimpiarErrores();
+
+        bool valido = ValidarSocio();
+        valido &= ValidarProducto();
+        valido &= ValidarMonto();
+        valido &= ValidarPlazo();
+        valido &= ValidarGarantes();
+        valido &= ValidarGarantiaPendiente();
+
+        return valido;
+    }
+
+    private bool ValidarSocio()
+    {
+        bool valido = SocioSolicitante is not null;
+        AsignarError(nameof(SocioSolicitante), valido ? null : "Debe seleccionar un socio solicitante.");
+        return valido;
+    }
+
+    private bool ValidarProducto()
+    {
+        bool valido = ProductoSeleccionado is not null;
+        AsignarError(nameof(ProductoId), valido ? null : "Debe seleccionar una línea de crédito regulada por la SEPS.");
+        return valido;
+    }
+
+    private bool ValidarMonto()
+    {
+        var producto = ProductoSeleccionado;
+        if (producto is null)
+        {
+            return false;
+        }
+
+        bool valido = MontoSolicitado >= producto.MontoMinimo && MontoSolicitado <= producto.MontoMaximo;
+        AsignarError(
+            nameof(MontoSolicitado),
+            valido ? null : $"El monto debe estar entre $ {producto.MontoMinimo:N2} y $ {producto.MontoMaximo:N2} para el producto '{producto.Nombre}'.");
+        return valido;
+    }
+
+    private bool ValidarPlazo()
+    {
+        var producto = ProductoSeleccionado;
+        if (producto is null)
+        {
+            return false;
+        }
+
+        bool valido = PlazoMeses >= 1 && PlazoMeses <= producto.PlazoMaximoMeses;
+        AsignarError(
+            nameof(PlazoMeses),
+            valido ? null : $"El plazo debe ser de 1 a {producto.PlazoMaximoMeses} meses.");
+        return valido;
+    }
+
+    private bool ValidarGarantes()
+    {
+        var producto = ProductoSeleccionado;
+        if (producto is null || !producto.RequiereGarante || Garantes.Count > 0)
+        {
+            AsignarError("Garantes", null);
+            return true;
+        }
+
+        AsignarError("Garantes", $"El producto '{producto.Nombre}' exige al menos un garante solidario registrado.");
+        return false;
+    }
+
+    private bool ValidarGarantiaPendiente()
+    {
+        if (string.IsNullOrWhiteSpace(DescripcionGarantia) && ValorDeclaradoGarantia is null)
+        {
+            AsignarError(nameof(DescripcionGarantia), null);
+            AsignarError(nameof(ValorDeclaradoGarantia), null);
+            return true;
+        }
+
+        bool valido = true;
+
+        if (string.IsNullOrWhiteSpace(DescripcionGarantia))
+        {
+            AsignarError(nameof(DescripcionGarantia), "Ingrese la descripción de la garantía (ej: Pagaré, Hipoteca, Vehículo).");
+            valido = false;
+        }
+        else
+        {
+            AsignarError(nameof(DescripcionGarantia), null);
+        }
+
+        if (ValorDeclaradoGarantia is null or <= 0)
+        {
+            AsignarError(nameof(ValorDeclaradoGarantia), "El valor declarado de la garantía debe ser mayor a $ 0.00.");
+            valido = false;
+        }
+        else
+        {
+            AsignarError(nameof(ValorDeclaradoGarantia), null);
+        }
+
+        return valido;
+    }
+
+    [RelayCommand(CanExecute = nameof(PuedeRegistrar))]
     private async Task RegistrarAsync(CancellationToken ct)
     {
-        if (SocioSolicitante is null)
+        if (!ValidarFormulario())
         {
-            _navigationStore.ShowError("Debe seleccionar un socio solicitante.");
+            RegistrarCommand.NotifyCanExecuteChanged();
             return;
         }
 
         var producto = ProductoSeleccionado;
-        if (producto is null)
+        var socio = SocioSolicitante;
+        if (producto is null || socio is null)
         {
-            _navigationStore.ShowError("Debe seleccionar una línea de crédito regulada por la SEPS.");
-            return;
-        }
-
-        if (MontoSolicitado < producto.MontoMinimo || MontoSolicitado > producto.MontoMaximo)
-        {
-            _navigationStore.ShowError($"El monto debe estar entre $ {producto.MontoMinimo:N2} y $ {producto.MontoMaximo:N2} para el producto '{producto.Nombre}'.");
-            return;
-        }
-
-        if (PlazoMeses <= 0 || PlazoMeses > producto.PlazoMaximoMeses)
-        {
-            _navigationStore.ShowError($"El plazo debe ser de 1 a {producto.PlazoMaximoMeses} meses.");
-            return;
-        }
-
-        if (producto.RequiereGarante && Garantes.Count == 0)
-        {
-            _navigationStore.ShowError($"El producto '{producto.Nombre}' exige al menos un garante solidario registrado.");
             return;
         }
 
@@ -187,7 +338,7 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
             // Solicitud + garantes + garantías en UN solo comando (una transacción):
             // un garante inválido rechaza la solicitud completa en vez de dejarla a medias.
             var r = await _mediador.Send(new SolicitarCredito(
-                SocioSolicitante.Id, producto.Id, MontoSolicitado, PlazoMeses, _sesion.UsuarioId,
+                socio.Id, producto.Id, MontoSolicitado, PlazoMeses, _sesion.UsuarioId,
                 [.. Garantes.Select(g => new GaranteSolicitado(g.SocioId, g.Monto))],
                 [.. Garantias.Select(g => new GarantiaSolicitada(g.Descripcion, g.Valor))]), ct);
             if (!r.EsExitoso)

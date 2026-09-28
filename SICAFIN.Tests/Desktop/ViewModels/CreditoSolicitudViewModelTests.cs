@@ -50,7 +50,7 @@ public sealed class CreditoSolicitudViewModelTests
     }
 
     [Fact]
-    public async Task Registrar_SinSolicitante_MuestraError()
+    public async Task Registrar_SinSolicitante_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -58,11 +58,15 @@ public sealed class CreditoSolicitudViewModelTests
 
         await vm.RegistrarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Debe seleccionar un socio solicitante.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "Debe seleccionar un socio solicitante.",
+            Assert.Single(vm.GetErrors("SocioSolicitante")));
+        Assert.Equal("Debe seleccionar un socio solicitante.", vm.ErrorSocioSolicitante);
+        await mediador.DidNotReceive().Send(Arg.Any<SolicitarCredito>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task Registrar_SinProducto_MuestraError()
+    public async Task Registrar_SinProducto_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -73,11 +77,11 @@ public sealed class CreditoSolicitudViewModelTests
 
         Assert.Equal(
             "Debe seleccionar una línea de crédito regulada por la SEPS.",
-            navigationStore.NotificationMessage);
+            Assert.Single(vm.GetErrors("ProductoId")));
     }
 
     [Fact]
-    public async Task Registrar_MontoFueraDeRango_MuestraError()
+    public async Task Registrar_MontoFueraDeRango_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -89,11 +93,14 @@ public sealed class CreditoSolicitudViewModelTests
 
         await vm.RegistrarCommand.ExecuteAsync(null);
 
-        Assert.Contains("El monto debe estar entre", navigationStore.NotificationMessage, StringComparison.Ordinal);
+        Assert.Contains(
+            "El monto debe estar entre",
+            Assert.IsType<string>(Assert.Single(vm.GetErrors("MontoSolicitado"))),
+            StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task Registrar_PlazoInvalido_MuestraError()
+    public async Task Registrar_PlazoInvalido_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -106,11 +113,14 @@ public sealed class CreditoSolicitudViewModelTests
 
         await vm.RegistrarCommand.ExecuteAsync(null);
 
-        Assert.Contains("El plazo debe ser de 1 a 36 meses", navigationStore.NotificationMessage, StringComparison.Ordinal);
+        Assert.Contains(
+            "El plazo debe ser de 1 a 36 meses",
+            Assert.IsType<string>(Assert.Single(vm.GetErrors("PlazoMeses"))),
+            StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task Registrar_ProductoExigeGaranteSinGarantes_MuestraError()
+    public async Task Registrar_ProductoExigeGaranteSinGarantes_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -123,7 +133,35 @@ public sealed class CreditoSolicitudViewModelTests
 
         await vm.RegistrarCommand.ExecuteAsync(null);
 
-        Assert.Contains("exige al menos un garante solidario", navigationStore.NotificationMessage, StringComparison.Ordinal);
+        Assert.Contains(
+            "exige al menos un garante solidario",
+            Assert.IsType<string>(Assert.Single(vm.GetErrors("Garantes"))),
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "exige al menos un garante solidario",
+            vm.ErrorGarantes,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Registrar_BotonSeDeshabilitaConErroresYSeRehabilitaAlCorregir()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearSolicitud(mediador, navigationStore, Producto());
+        await EsperarProductosAsync(vm);
+        vm.ProductoId = vm.Productos[0].Id;
+
+        Assert.True(vm.RegistrarCommand.CanExecute(null));
+
+        await vm.RegistrarCommand.ExecuteAsync(null);
+
+        Assert.False(vm.RegistrarCommand.CanExecute(null));
+
+        vm.SocioSolicitante = Socio();
+
+        Assert.True(vm.RegistrarCommand.CanExecute(null));
+        Assert.False(vm.HasErrors);
     }
 
     [Fact]

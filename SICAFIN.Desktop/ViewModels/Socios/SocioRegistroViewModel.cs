@@ -91,20 +91,66 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase
         OnPropertyChanged(nameof(FechaNacimientoFecha));
     }
 
-    [RelayCommand]
+    partial void OnNumeroDocumentoChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(NumeroDocumento), ValidarNumeroDocumento);
+        RegistrarCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnNombresChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(Nombres), ValidarNombres);
+        RegistrarCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnApellidosChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(Apellidos), ValidarApellidos);
+        RegistrarCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnSucursalIdChanged(Guid value)
+    {
+        RevalidarSiTieneError(nameof(SucursalId), ValidarSucursal);
+        RegistrarCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeRegistrar() => !HasErrors;
+
+    private bool ValidarFormulario()
+    {
+        LimpiarErrores();
+
+        bool valido = ValidarNumeroDocumento();
+        valido &= ValidarNombres();
+        valido &= ValidarApellidos();
+        valido &= ValidarSucursal();
+
+        return valido;
+    }
+
+    private bool ValidarNumeroDocumento() =>
+        ValidarRequerido(NumeroDocumento, nameof(NumeroDocumento), "número de documento");
+
+    private bool ValidarNombres() =>
+        ValidarRequerido(Nombres, nameof(Nombres), "nombres");
+
+    private bool ValidarApellidos() =>
+        ValidarRequerido(Apellidos, nameof(Apellidos), "apellidos");
+
+    private bool ValidarSucursal()
+    {
+        bool valido = SucursalId != Guid.Empty;
+        AsignarError(nameof(SucursalId), valido ? null : "Debe seleccionar una agencia o sucursal.");
+        return valido;
+    }
+
+    [RelayCommand(CanExecute = nameof(PuedeRegistrar))]
     private async Task RegistrarAsync(CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(NumeroDocumento)
-            || string.IsNullOrWhiteSpace(Nombres)
-            || string.IsNullOrWhiteSpace(Apellidos))
+        if (!ValidarFormulario())
         {
-            _navigationStore.ShowError("Documento de identificación, nombres y apellidos son obligatorios.");
-            return;
-        }
-
-        if (SucursalId == Guid.Empty)
-        {
-            _navigationStore.ShowError("Debe seleccionar una agencia o sucursal.");
+            RegistrarCommand.NotifyCanExecuteChanged();
             return;
         }
 

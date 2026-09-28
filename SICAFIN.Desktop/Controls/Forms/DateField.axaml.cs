@@ -58,6 +58,12 @@ public sealed partial class DateField : UserControl
         {
             UpdateLabelVisibility();
         }
+        else if (change.Property == DataValidationErrors.HasErrorsProperty)
+        {
+            // El :error cae en este UserControl (dueño del binding a la VM):
+            // se propaga como clase al input interno para que pinte el borde rojo.
+            this.FindControl<CalendarDatePicker>("CalendarioInterno")?.Classes.Set("error", change.GetNewValue<bool>());
+        }
     }
 
     private void UpdateLabelVisibility()

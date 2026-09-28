@@ -94,6 +94,12 @@ public sealed partial class AmountInput : UserControl
         {
             UpdateLabelVisibility();
         }
+        else if (change.Property == DataValidationErrors.HasErrorsProperty)
+        {
+            // El :error cae en este UserControl (dueño del binding a la VM):
+            // se propaga como clase al input interno para que pinte el borde rojo.
+            this.FindControl<NumericUpDown>("NumeroInterno")?.Classes.Set("error", change.GetNewValue<bool>());
+        }
     }
 
     private void UpdateLabelVisibility()
