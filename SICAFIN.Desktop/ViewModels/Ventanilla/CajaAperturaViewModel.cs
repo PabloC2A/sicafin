@@ -47,38 +47,79 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
         IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
     }
 
-    [RelayCommand]
+    partial void OnCajaIdChanged(Guid value)
+    {
+        RevalidarSiTieneError(nameof(CajaId), ValidarCaja);
+        AbrirCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnCajeroIdChanged(Guid value)
+    {
+        RevalidarSiTieneError(nameof(CajeroId), ValidarCajero);
+        AbrirCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnFondoInicialChanged(decimal? value)
+    {
+        RevalidarSiTieneError(nameof(FondoInicial), ValidarFondo);
+        AbrirCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeAbrir() => !HasErrors;
+
+    private bool ValidarCaja()
+    {
+        bool valido = CajaId != Guid.Empty;
+        AsignarError(nameof(CajaId), valido ? null : "Seleccione una terminal de caja para abrir el turno.");
+        return valido;
+    }
+
+    private bool ValidarCajero()
+    {
+        bool valido = CajeroId != Guid.Empty;
+        AsignarError(nameof(CajeroId), valido ? null : "Seleccione el cajero responsable del turno.");
+        return valido;
+    }
+
+    private bool ValidarFondo()
+    {
+        bool valido = FondoInicial is >= 0;
+        AsignarError(nameof(FondoInicial), valido ? null : "El fondo inicial no puede ser negativo.");
+        return valido;
+    }
+
+    [RelayCommand(CanExecute = nameof(PuedeAbrir))]
     private async Task AbrirAsync(CancellationToken ct)
     {
-        if (CajaId == Guid.Empty)
+        LimpiarErrores();
+
+        bool valido = ValidarCaja();
+        valido &= ValidarCajero();
+        valido &= ValidarFondo();
+        if (!valido)
         {
-            _navigationStore.ShowError("Seleccione una terminal de caja para abrir el turno.");
+            AbrirCommand.NotifyCanExecuteChanged();
             return;
         }
 
-        if (CajeroId == Guid.Empty)
+        var fondo = FondoInicial;
+        if (fondo is null)
         {
-            _navigationStore.ShowError("Seleccione el cajero responsable del turno.");
             return;
         }
 
-        if (FondoInicial is null or < 0)
-        {
-            _navigationStore.ShowError("El fondo inicial no puede ser negativo.");
-            return;
-        }
-
+        decimal fondoValor = fondo.Value;
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = _sesion.UsuarioId;
-            var r = await _mediador.Send(new AbrirTurno(CajaId, CajeroId, FondoInicial.Value, usuarioId), ct);
+            var r = await _mediador.Send(new AbrirTurno(CajaId, CajeroId, fondoValor, usuarioId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Turno abierto correctamente con fondo de $ {FondoInicial:N2}.");
+            _navigationStore.ShowSuccess($"Turno abierto correctamente con fondo de $ {fondoValor:N2}.");
             _navigationStore.SolicitarNavegacion(Rutas.TurnoCaja);
         }, _navigationStore.MostrarErrorInesperado);
     }

@@ -32,7 +32,41 @@ public sealed partial class CreditoCarteraViewModel
 
     public ObservableCollection<SolicitudReestructuraDto> Solicitudes { get; } = [];
 
-    [RelayCommand]
+    partial void OnMotivoReestructuraChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(MotivoReestructura), ValidarMotivoReestructura);
+        SolicitarReestructuraCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnMotivoRechazoChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(MotivoRechazo), ValidarMotivoRechazo);
+        RechazarSolicitudCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeSolicitarReestructura() => ObtenerError(nameof(MotivoReestructura)) is null;
+
+    private bool PuedeRechazarSolicitud() => ObtenerError(nameof(MotivoRechazo)) is null;
+
+    private bool ValidarMotivoReestructura()
+    {
+        bool valido = !string.IsNullOrWhiteSpace(MotivoReestructura);
+        AsignarError(
+            nameof(MotivoReestructura),
+            valido ? null : "Debe ingresar la justificación técnica de la reestructuración.");
+        return valido;
+    }
+
+    private bool ValidarMotivoRechazo()
+    {
+        bool valido = !string.IsNullOrWhiteSpace(MotivoRechazo);
+        AsignarError(
+            nameof(MotivoRechazo),
+            valido ? null : "Escriba el motivo del rechazo antes de rechazar la solicitud.");
+        return valido;
+    }
+
+    [RelayCommand(CanExecute = nameof(PuedeSolicitarReestructura))]
     private async Task SolicitarReestructuraAsync(CancellationToken ct)
     {
         if (Credito is null)
@@ -47,9 +81,9 @@ public sealed partial class CreditoCarteraViewModel
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(MotivoReestructura))
+        if (!ValidarMotivoReestructura())
         {
-            _navigationStore.ShowError("Debe ingresar la justificación técnica de la reestructuración.");
+            SolicitarReestructuraCommand.NotifyCanExecuteChanged();
             return;
         }
 
@@ -89,12 +123,12 @@ public sealed partial class CreditoCarteraViewModel
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Aprobando solicitud de reestructura...", tragarCancelacion: false);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeRechazarSolicitud))]
     private async Task RechazarSolicitudAsync(Guid solicitudId)
     {
-        if (string.IsNullOrWhiteSpace(MotivoRechazo))
+        if (!ValidarMotivoRechazo())
         {
-            _navigationStore.ShowError("Escriba el motivo del rechazo antes de rechazar la solicitud.");
+            RechazarSolicitudCommand.NotifyCanExecuteChanged();
             return;
         }
 

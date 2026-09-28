@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Contabilidad"
              xmlns:suc="using:SICAFIN.Application.Clientes.Dtos"
+             xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              x:Class="SICAFIN.Desktop.Views.Contabilidad.PeriodoContableView"
@@ -19,11 +20,17 @@
                 <Grid ColumnDefinitions="*,*,Auto,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Año" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <NumericUpDown AutomationProperties.Name="Año" Value="{Binding Anio, Mode=TwoWay}" Minimum="2000" Maximum="2100" Increment="1" FormatString="N0" />
+                        <NumericUpDown x:Name="campoAnio" AutomationProperties.Name="Año" Value="{Binding Anio, Mode=TwoWay}" Minimum="2000" Maximum="2100" Increment="1" FormatString="N0" />
+                        <TextBlock Classes="field-error"
+                                   Text="{Binding #campoAnio.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                   IsVisible="{Binding #campoAnio.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
                         <TextBlock Text="Mes" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <NumericUpDown AutomationProperties.Name="Mes" Value="{Binding Mes, Mode=TwoWay}" Minimum="1" Maximum="12" Increment="1" FormatString="N0" />
+                        <NumericUpDown x:Name="campoMes" AutomationProperties.Name="Mes" Value="{Binding Mes, Mode=TwoWay}" Minimum="1" Maximum="12" Increment="1" FormatString="N0" />
+                        <TextBlock Classes="field-error"
+                                   Text="{Binding #campoMes.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                   IsVisible="{Binding #campoMes.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <Button AutomationProperties.Name="Reabrir" Grid.Column="2"
                             Classes="secondary-button"
@@ -45,7 +52,7 @@
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Agencia *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <ComboBox AutomationProperties.Name="Agencia" ItemsSource="{Binding Sucursales}"
+                        <ComboBox x:Name="campoAgencia" AutomationProperties.Name="Agencia" ItemsSource="{Binding Sucursales}"
                                   SelectedValue="{Binding SucursalId}"
                                   SelectedValueBinding="{Binding Id}"
                                   HorizontalAlignment="Stretch"
@@ -56,12 +63,20 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
+                        <TextBlock Classes="field-error"
+                                   Text="{Binding #campoAgencia.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                   IsVisible="{Binding #campoAgencia.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
-                    <forms:DateField Grid.Column="1" Label="Fecha del candado *" SelectedDate="{Binding FechaCierre, Mode=TwoWay}" />
+                    <StackPanel Grid.Column="1" Spacing="0">
+                        <forms:DateField x:Name="fechaInput" Label="Fecha del candado *" SelectedDate="{Binding FechaCierre, Mode=TwoWay}" />
+                        <TextBlock Classes="field-error"
+                                   Text="{Binding #fechaInput.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                   IsVisible="{Binding #fechaInput.(DataValidationErrors.HasErrors)}" />
+                    </StackPanel>
                 </Grid>
                 <StackPanel Spacing="6">
                     <TextBlock Text="Comentario" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                    <TextBox AutomationProperties.Name="Comentario" Text="{Binding ComentarioCierre}" PlaceholderText="Opcional..." />
+                    <TextBox AutomationProperties.Name="Comentario" Text="{Binding ComentarioCierre}" PlaceholderText="Opcional..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
                     <Button AutomationProperties.Name="Registrar candado" Classes="primary-button"

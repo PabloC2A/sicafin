@@ -20,7 +20,43 @@ public sealed partial class CreditoCarteraViewModel
     [ObservableProperty]
     private int _indiceGarante;
 
-    [RelayCommand]
+    partial void OnMontoEjecucionGaranteChanged(decimal? value)
+    {
+        RevalidarSiTieneError(nameof(MontoEjecucionGarante), ValidarMontoEjecucion);
+        EjecutarGaranteCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnIndiceGaranteChanged(int value)
+    {
+        RevalidarSiTieneError(nameof(IndiceGarante), ValidarIndiceGarante);
+        EjecutarGaranteCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeEjecutarGarante() =>
+        ObtenerError(nameof(MontoEjecucionGarante)) is null
+        && ObtenerError(nameof(IndiceGarante)) is null;
+
+    private bool ValidarMontoEjecucion()
+    {
+        bool valido = MontoEjecucionGarante is > 0;
+        AsignarError(nameof(MontoEjecucionGarante), valido ? null : "El monto a ejecutar debe ser mayor a $ 0.00.");
+        return valido;
+    }
+
+    private bool ValidarIndiceGarante()
+    {
+        if (Credito is null || Credito.Garantes.Count == 0)
+        {
+            AsignarError(nameof(IndiceGarante), null);
+            return true;
+        }
+
+        bool valido = IndiceGarante >= 0 && IndiceGarante < Credito.Garantes.Count;
+        AsignarError(nameof(IndiceGarante), valido ? null : "Seleccione un garante válido de la lista.");
+        return valido;
+    }
+
+    [RelayCommand(CanExecute = nameof(PuedeEjecutarGarante))]
     private async Task EjecutarGaranteAsync(CancellationToken ct)
     {
         if (Credito is null || Credito.Garantes.Count == 0)
@@ -29,15 +65,11 @@ public sealed partial class CreditoCarteraViewModel
             return;
         }
 
-        if (MontoEjecucionGarante is null or <= 0)
+        bool valido = ValidarMontoEjecucion();
+        valido &= ValidarIndiceGarante();
+        if (!valido)
         {
-            _navigationStore.ShowError("El monto a ejecutar debe ser mayor a $ 0.00.");
-            return;
-        }
-
-        if (IndiceGarante < 0 || IndiceGarante >= Credito.Garantes.Count)
-        {
-            _navigationStore.ShowError("Seleccione un garante válido de la lista.");
+            EjecutarGaranteCommand.NotifyCanExecuteChanged();
             return;
         }
 
@@ -58,17 +90,22 @@ public sealed partial class CreditoCarteraViewModel
         {
             var usuarioId = UsuarioActual();
             var turnoId = medio.EsEfectivo ? TurnoActivo?.Id : null;
-            var monto = MontoEjecucionGarante.Value;
+            var monto = MontoEjecucionGarante;
+            if (monto is null)
+            {
+                return;
+            }
 
+            decimal montoValor = monto.Value;
             var r = await _mediador.Send(new EjecutarGarante(
-                Credito.Id, IndiceGarante, monto, medio.Id, usuarioId, turnoId), ct);
+                Credito.Id, IndiceGarante, montoValor, medio.Id, usuarioId, turnoId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Garante ejecutado por $ {monto:N2} y aplicado a la deuda del crédito.");
+            _navigationStore.ShowSuccess($"Garante ejecutado por $ {montoValor:N2} y aplicado a la deuda del crédito.");
             MontoEjecucionGarante = null;
             var recarga = await _mediador.Send(new ObtenerCredito(Credito.Id), ct);
             if (recarga.EsExitoso)

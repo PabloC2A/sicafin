@@ -45,6 +45,29 @@ public sealed partial class SucursalesViewModel : ViewModelBase
         IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
     }
 
+    partial void OnNuevaNombreChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(NuevaNombre), ValidarNueva);
+        CrearCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnNuevaCodigoChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(NuevaCodigo), ValidarNueva);
+        CrearCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeCrear() =>
+        ObtenerError(nameof(NuevaNombre)) is null
+        && ObtenerError(nameof(NuevaCodigo)) is null;
+
+    private bool ValidarNueva()
+    {
+        bool valido = ValidarRequerido(NuevaNombre, nameof(NuevaNombre), "nombre");
+        valido &= ValidarRequerido(NuevaCodigo, nameof(NuevaCodigo), "código");
+        return valido;
+    }
+
     private string UsuarioActual() => _sesion.UsuarioId;
 
     [RelayCommand]
@@ -53,12 +76,12 @@ public sealed partial class SucursalesViewModel : ViewModelBase
         await CargarAsync(ct);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeCrear))]
     private async Task CrearAsync(CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(NuevaNombre) || string.IsNullOrWhiteSpace(NuevaCodigo))
+        if (!ValidarNueva())
         {
-            _navigationStore.ShowError("Nombre y código de la agencia son obligatorios.");
+            CrearCommand.NotifyCanExecuteChanged();
             return;
         }
 

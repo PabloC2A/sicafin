@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Seguridad"
+             xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Seguridad.ClaveView"
@@ -17,24 +18,33 @@
             <StackPanel Spacing="14">
                 <StackPanel Spacing="6">
                     <TextBlock Text="Contraseña actual *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                    <TextBox AutomationProperties.Name="Contraseña actual" Text="{Binding ClaveActual}"
+                    <TextBox x:Name="campoActual" AutomationProperties.Name="Contraseña actual" Text="{Binding ClaveActual}"
                              PasswordChar="•"
                              PlaceholderText="Ingrese su contraseña actual"
                              MinHeight="42" />
+                    <TextBlock Classes="field-error"
+                               Text="{Binding #campoActual.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                               IsVisible="{Binding #campoActual.(DataValidationErrors.HasErrors)}" />
                 </StackPanel>
                 <StackPanel Spacing="6">
                     <TextBlock Text="Nueva contraseña *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                    <TextBox AutomationProperties.Name="Nueva contraseña" Text="{Binding ClaveNueva}"
+                    <TextBox x:Name="campoNueva" AutomationProperties.Name="Nueva contraseña" Text="{Binding ClaveNueva}"
                              PasswordChar="•"
                              PlaceholderText="Mínimo 6 caracteres"
                              MinHeight="42" />
+                    <TextBlock Classes="field-error"
+                               Text="{Binding #campoNueva.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                               IsVisible="{Binding #campoNueva.(DataValidationErrors.HasErrors)}" />
                 </StackPanel>
                 <StackPanel Spacing="6">
                     <TextBlock Text="Confirmar nueva *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                    <TextBox AutomationProperties.Name="Confirmar nueva" Text="{Binding Confirmacion}"
+                    <TextBox x:Name="campoConfirmacion" AutomationProperties.Name="Confirmar nueva" Text="{Binding Confirmacion}"
                              PasswordChar="•"
                              PlaceholderText="Repita la nueva contraseña"
                              MinHeight="42" />
+                    <TextBlock Classes="field-error"
+                               Text="{Binding #campoConfirmacion.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                               IsVisible="{Binding #campoConfirmacion.(DataValidationErrors.HasErrors)}" />
                 </StackPanel>
                 <Button AutomationProperties.Name="Actualizar contraseña" Classes="primary-button"
                         HorizontalAlignment="Stretch"

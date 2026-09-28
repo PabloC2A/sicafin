@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Seguridad"
              xmlns:seg="using:SICAFIN.Application.Seguridad.Dtos"
+             xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:controls="using:SICAFIN.Desktop.Controls"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
@@ -31,22 +32,31 @@
                         <material:MaterialIcon Kind="Close" Width="18" Height="18" />
                     </Button>
                 </Grid>
-                <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="14">
-                    <StackPanel Grid.Column="0" Spacing="6">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="14" RowDefinitions="Auto,Auto" RowSpacing="4">
+                    <StackPanel Grid.Column="0" Grid.Row="0" Spacing="6">
                         <TextBlock Text="Código *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox AutomationProperties.Name="Código" Text="{Binding Codigo}" PlaceholderText="Ej: jlopez" />
+                        <TextBox x:Name="campoCodigo" AutomationProperties.Name="Código" Text="{Binding Codigo}" PlaceholderText="Ej: jlopez" />
+                        <TextBlock Classes="field-error"
+                                   Text="{Binding #campoCodigo.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                   IsVisible="{Binding #campoCodigo.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Spacing="6">
+                    <StackPanel Grid.Column="1" Grid.Row="0" Spacing="6">
                         <TextBlock Text="Nombres *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox AutomationProperties.Name="Nombres" Text="{Binding Nombres}" PlaceholderText="Ej: Juan López" />
+                        <TextBox x:Name="campoNombres" AutomationProperties.Name="Nombres" Text="{Binding Nombres}" PlaceholderText="Ej: Juan López" />
+                        <TextBlock Classes="field-error"
+                                   Text="{Binding #campoNombres.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                   IsVisible="{Binding #campoNombres.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
-                    <StackPanel Grid.Column="2" Spacing="6">
+                    <StackPanel Grid.Column="0" Grid.Row="1" Spacing="6">
                         <TextBlock Text="Clave inicial *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox AutomationProperties.Name="Clave inicial" Text="{Binding Clave}" PasswordChar="•" PlaceholderText="Mínimo 6" />
+                        <TextBox x:Name="campoClave" AutomationProperties.Name="Clave inicial" Text="{Binding Clave}" PasswordChar="•" PlaceholderText="Mínimo 6" />
+                        <TextBlock Classes="field-error"
+                                   Text="{Binding #campoClave.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                   IsVisible="{Binding #campoClave.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
-                    <StackPanel Grid.Column="3" Spacing="6">
+                    <StackPanel Grid.Column="1" Grid.Row="1" Spacing="6">
                         <TextBlock Text="Rol *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <ComboBox AutomationProperties.Name="Rol" ItemsSource="{Binding Roles}"
+                        <ComboBox x:Name="campoRol" AutomationProperties.Name="Rol" ItemsSource="{Binding Roles}"
                                   SelectedValue="{Binding RolId}"
                                   SelectedValueBinding="{Binding Id}"
                                   HorizontalAlignment="Stretch"
@@ -57,6 +67,9 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
+                        <TextBlock Classes="field-error"
+                                   Text="{Binding #campoRol.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                   IsVisible="{Binding #campoRol.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                 </Grid>
                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">

@@ -58,7 +58,7 @@ public sealed class AhorroAperturaViewModelTests
     }
 
     [Fact]
-    public async Task Registrar_SinSocio_MuestraError()
+    public async Task Registrar_SinSocio_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -66,11 +66,14 @@ public sealed class AhorroAperturaViewModelTests
 
         await vm.RegistrarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Debe seleccionar un socio aprobado.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "Debe seleccionar un socio aprobado.",
+            Assert.Single(vm.GetErrors("Socio")));
+        Assert.False(vm.RegistrarCommand.CanExecute(null));
     }
 
     [Fact]
-    public async Task Registrar_SinProducto_MuestraError()
+    public async Task Registrar_SinProducto_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -79,11 +82,13 @@ public sealed class AhorroAperturaViewModelTests
 
         await vm.RegistrarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Debe seleccionar un producto de ahorro.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "Debe seleccionar un producto de ahorro.",
+            Assert.Single(vm.GetErrors("ProductoId")));
     }
 
     [Fact]
-    public async Task Registrar_DepositoNegativo_MuestraError()
+    public async Task Registrar_DepositoNegativo_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -95,7 +100,28 @@ public sealed class AhorroAperturaViewModelTests
 
         await vm.RegistrarCommand.ExecuteAsync(null);
 
-        Assert.Equal("El depósito inicial no puede ser negativo.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "El depósito inicial no puede ser negativo.",
+            Assert.Single(vm.GetErrors("DepositoInicial")));
+    }
+
+    [Fact]
+    public async Task Registrar_BotonSeRehabilitaAlCorregirCampos()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearApertura(mediador, navigationStore, ProductoVista());
+
+        await vm.RegistrarCommand.ExecuteAsync(null);
+
+        Assert.False(vm.RegistrarCommand.CanExecute(null));
+
+        vm.Socio = Socio();
+        await EsperarProductosAsync(vm);
+        vm.ProductoId = vm.Productos[0].Id;
+
+        Assert.True(vm.RegistrarCommand.CanExecute(null));
+        Assert.False(vm.HasErrors);
     }
 
     [Fact]

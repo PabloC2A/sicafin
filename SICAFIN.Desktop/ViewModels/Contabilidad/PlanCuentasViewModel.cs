@@ -60,6 +60,107 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
         IniciarCarga(CargarTodoAsync, _navigationStore.MostrarErrorInesperado);
     }
 
+    partial void OnNuevaCuentaCodigoChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(NuevaCuentaCodigo), ValidarNuevaCuenta);
+        CrearCuentaCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnNuevaCuentaNombreChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(NuevaCuentaNombre), ValidarNuevaCuenta);
+        CrearCuentaCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnNuevoMapeoOperacionChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(NuevoMapeoOperacion), ValidarMapeo);
+        CrearMapeoCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnNuevoMapeoProductoIdChanged(string? value)
+    {
+        RevalidarSiTieneError(nameof(NuevoMapeoProductoId), ValidarMapeo);
+        CrearMapeoCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnNuevoMapeoDebeChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(NuevoMapeoDebe), ValidarMapeo);
+        CrearMapeoCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnNuevoMapeoHaberChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(NuevoMapeoHaber), ValidarMapeo);
+        CrearMapeoCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnNuevoMapeoMedioIdChanged(Guid value)
+    {
+        RevalidarSiTieneError(nameof(NuevoMapeoMedioId), ValidarMapeoMedio);
+        CrearMapeoMedioCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnNuevoMapeoCuentaChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(NuevoMapeoCuenta), ValidarMapeoMedio);
+        CrearMapeoMedioCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeCrearCuenta() =>
+        ObtenerError(nameof(NuevaCuentaCodigo)) is null
+        && ObtenerError(nameof(NuevaCuentaNombre)) is null;
+
+    private bool PuedeCrearMapeo() =>
+        ObtenerError(nameof(NuevoMapeoOperacion)) is null
+        && ObtenerError(nameof(NuevoMapeoProductoId)) is null
+        && ObtenerError(nameof(NuevoMapeoDebe)) is null
+        && ObtenerError(nameof(NuevoMapeoHaber)) is null;
+
+    private bool PuedeCrearMapeoMedio() =>
+        ObtenerError(nameof(NuevoMapeoMedioId)) is null
+        && ObtenerError(nameof(NuevoMapeoCuenta)) is null;
+
+    private bool ValidarNuevaCuenta()
+    {
+        bool valido = ValidarRequerido(NuevaCuentaCodigo, nameof(NuevaCuentaCodigo), "código");
+        valido &= ValidarRequerido(NuevaCuentaNombre, nameof(NuevaCuentaNombre), "nombre");
+        return valido;
+    }
+
+    private bool ValidarMapeo()
+    {
+        bool valido = ValidarRequerido(NuevoMapeoOperacion, nameof(NuevoMapeoOperacion), "operación");
+        valido &= ValidarRequerido(NuevoMapeoDebe, nameof(NuevoMapeoDebe), "cuenta al debe");
+        valido &= ValidarRequerido(NuevoMapeoHaber, nameof(NuevoMapeoHaber), "cuenta al haber");
+        valido &= ValidarProductoIdMapeo();
+        return valido;
+    }
+
+    private bool ValidarProductoIdMapeo()
+    {
+        if (string.IsNullOrWhiteSpace(NuevoMapeoProductoId))
+        {
+            AsignarError(nameof(NuevoMapeoProductoId), null);
+            return true;
+        }
+
+        bool valido = Guid.TryParse(NuevoMapeoProductoId.Trim(), out _);
+        AsignarError(
+            nameof(NuevoMapeoProductoId),
+            valido ? null : "El Id de producto no es un Guid válido (vacío = mapeo global).");
+        return valido;
+    }
+
+    private bool ValidarMapeoMedio()
+    {
+        bool valido = NuevoMapeoMedioId != Guid.Empty;
+        AsignarError(nameof(NuevoMapeoMedioId), valido ? null : "Seleccione el medio de pago.");
+        valido &= ValidarRequerido(NuevoMapeoCuenta, nameof(NuevoMapeoCuenta), "cuenta");
+        return valido;
+    }
+
     private string UsuarioActual() => _sesion.UsuarioId;
 
     [RelayCommand]
@@ -68,12 +169,12 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
         await CargarTodoAsync(ct);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeCrearCuenta))]
     private async Task CrearCuentaAsync(CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(NuevaCuentaCodigo) || string.IsNullOrWhiteSpace(NuevaCuentaNombre))
+        if (!ValidarNuevaCuenta())
         {
-            _navigationStore.ShowError("Código y nombre de la cuenta son obligatorios (ej: 2.1.01.35.05).");
+            CrearCuentaCommand.NotifyCanExecuteChanged();
             return;
         }
 
@@ -130,23 +231,21 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
         }, _navigationStore.MostrarErrorInesperado);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeCrearMapeo))]
     private async Task CrearMapeoAsync(CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(NuevoMapeoOperacion)
-            || string.IsNullOrWhiteSpace(NuevoMapeoDebe)
-            || string.IsNullOrWhiteSpace(NuevoMapeoHaber))
+        if (!ValidarMapeo())
         {
-            _navigationStore.ShowError("Operación y cuentas debe/haber son obligatorias.");
+            CrearMapeoCommand.NotifyCanExecuteChanged();
             return;
         }
 
-        var productoId = Guid.Empty;
+        // ValidarMapeo ya garantizó el formato; vacío = mapeo global.
+        Guid productoId = Guid.Empty;
         if (!string.IsNullOrWhiteSpace(NuevoMapeoProductoId)
             && !Guid.TryParse(NuevoMapeoProductoId.Trim(), out productoId))
         {
-            _navigationStore.ShowError("El Id de producto no es un Guid válido (vacío = mapeo global).");
-            return;
+            productoId = Guid.Empty;
         }
 
         await EjecutarOperacionAsync(async () =>
@@ -172,18 +271,12 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Creando mapeo contable...");
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeCrearMapeoMedio))]
     private async Task CrearMapeoMedioAsync(CancellationToken ct)
     {
-        if (NuevoMapeoMedioId == Guid.Empty)
+        if (!ValidarMapeoMedio())
         {
-            _navigationStore.ShowError("Seleccione el medio de pago.");
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(NuevoMapeoCuenta))
-        {
-            _navigationStore.ShowError("Ingrese el código de la cuenta contable (posteable).");
+            CrearMapeoMedioCommand.NotifyCanExecuteChanged();
             return;
         }
 

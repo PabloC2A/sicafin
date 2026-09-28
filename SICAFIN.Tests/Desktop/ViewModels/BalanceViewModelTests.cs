@@ -46,7 +46,7 @@ public sealed class BalanceViewModelTests
     }
 
     [Fact]
-    public async Task Consultar_PeriodoInvalido_MuestraError()
+    public async Task Consultar_PeriodoInvalido_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -55,7 +55,10 @@ public sealed class BalanceViewModelTests
 
         await vm.ConsultarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Año o mes inválido para el balance.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "Año o mes inválido para el balance.",
+            Assert.Single(vm.GetErrors("Anio")));
+        Assert.False(vm.ConsultarCommand.CanExecute(null));
     }
 
     [Fact]

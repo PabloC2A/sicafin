@@ -38,6 +38,31 @@ public sealed partial class BalanceViewModel : ViewModelBase
     public decimal TotalDeudor => Balance.Sum(l => l.SaldoDeudor);
     public decimal TotalAcreedor => Balance.Sum(l => l.SaldoAcreedor);
 
+    partial void OnAnioChanged(int value)
+    {
+        RevalidarSiTieneError(nameof(Anio), ValidarPeriodo);
+        RevalidarSiTieneError(nameof(Mes), ValidarPeriodo);
+        ConsultarCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnMesChanged(int value)
+    {
+        RevalidarSiTieneError(nameof(Anio), ValidarPeriodo);
+        RevalidarSiTieneError(nameof(Mes), ValidarPeriodo);
+        ConsultarCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeConsultar() =>
+        ObtenerError(nameof(Anio)) is null && ObtenerError(nameof(Mes)) is null;
+
+    private bool ValidarPeriodo()
+    {
+        bool valido = Anio >= 2000 && Anio <= 2100 && Mes >= 1 && Mes <= 12;
+        AsignarError(nameof(Anio), valido ? null : "Año o mes inválido para el balance.");
+        AsignarError(nameof(Mes), valido ? null : "Año o mes inválido para el balance.");
+        return valido;
+    }
+
     public BalanceViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes, NavigationStore navigationStore, IFechaOperativa fecha)
     {
         BusyMessage = "Consultando balance...";
@@ -50,12 +75,12 @@ public sealed partial class BalanceViewModel : ViewModelBase
         IniciarCarga(ConsultarAsync, _navigationStore.MostrarErrorInesperado);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeConsultar))]
     private async Task ConsultarAsync(CancellationToken ct)
     {
-        if (Anio < 2000 || Anio > 2100 || Mes < 1 || Mes > 12)
+        if (!ValidarPeriodo())
         {
-            _navigationStore.ShowError("Año o mes inválido para el balance.");
+            ConsultarCommand.NotifyCanExecuteChanged();
             return;
         }
 

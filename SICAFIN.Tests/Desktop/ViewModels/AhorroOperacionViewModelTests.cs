@@ -80,7 +80,7 @@ public sealed class AhorroOperacionViewModelTests
     }
 
     [Fact]
-    public async Task Confirmar_MontoInvalido_MuestraError()
+    public async Task Confirmar_MontoInvalido_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -89,7 +89,10 @@ public sealed class AhorroOperacionViewModelTests
 
         await vm.ConfirmarCommand.ExecuteAsync(null);
 
-        Assert.Equal("El monto de la transacción debe ser mayor a $ 0.00.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "El monto de la transacción debe ser mayor a $ 0.00.",
+            Assert.Single(vm.GetErrors("MontoOperacion")));
+        Assert.False(vm.ConfirmarCommand.CanExecute(null));
     }
 
     [Fact]
@@ -108,7 +111,7 @@ public sealed class AhorroOperacionViewModelTests
     }
 
     [Fact]
-    public async Task Confirmar_NoEfectivoSinReferencia_MuestraError()
+    public async Task Confirmar_NoEfectivoSinReferencia_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -119,7 +122,7 @@ public sealed class AhorroOperacionViewModelTests
 
         Assert.Equal(
             "Para pagos no en efectivo ingrese el número de referencia o comprobante.",
-            navigationStore.NotificationMessage);
+            Assert.Single(vm.GetErrors("Referencia")));
     }
 
     [Fact]

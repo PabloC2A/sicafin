@@ -54,12 +54,72 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase
         IniciarCarga(CargarSucursalesAsync, _navigationStore.MostrarErrorInesperado);
     }
 
-    [RelayCommand]
+    partial void OnAnioChanged(int value) => RevalidarPeriodoEnVivo();
+
+    partial void OnMesChanged(int value) => RevalidarPeriodoEnVivo();
+
+    partial void OnSucursalIdChanged(Guid value)
+    {
+        RevalidarSiTieneError(nameof(SucursalId), ValidarSucursal);
+        CerrarAgenciaCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnFechaCierreChanged(DateTime? value)
+    {
+        RevalidarSiTieneError(nameof(FechaCierre), ValidarFechaCierre);
+        CerrarAgenciaCommand.NotifyCanExecuteChanged();
+    }
+
+    private void RevalidarPeriodoEnVivo()
+    {
+        if (ObtenerError(nameof(Anio)) is null && ObtenerError(nameof(Mes)) is null)
+        {
+            return;
+        }
+
+        ValidarAnioMes("Año o mes inválido para el cierre.");
+        CerrarPeriodoCommand.NotifyCanExecuteChanged();
+        AbrirPeriodoCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeCerrarPeriodo() =>
+        ObtenerError(nameof(Anio)) is null && ObtenerError(nameof(Mes)) is null;
+
+    private bool PuedeCerrarAgencia() =>
+        ObtenerError(nameof(SucursalId)) is null && ObtenerError(nameof(FechaCierre)) is null;
+
+    private bool PuedeAbrirPeriodo() =>
+        ObtenerError(nameof(Anio)) is null && ObtenerError(nameof(Mes)) is null;
+
+    private bool ValidarAnioMes(string mensaje)
+    {
+        bool valido = Anio >= 2000 && Anio <= 2100 && Mes >= 1 && Mes <= 12;
+        AsignarError(nameof(Anio), valido ? null : mensaje);
+        AsignarError(nameof(Mes), valido ? null : mensaje);
+        return valido;
+    }
+
+    private bool ValidarSucursal()
+    {
+        bool valido = SucursalId != Guid.Empty;
+        AsignarError(nameof(SucursalId), valido ? null : "Seleccione la agencia para el candado.");
+        return valido;
+    }
+
+    private bool ValidarFechaCierre()
+    {
+        bool valido = FechaCierre is not null;
+        AsignarError(nameof(FechaCierre), valido ? null : "Seleccione la fecha del candado.");
+        return valido;
+    }
+
+    [RelayCommand(CanExecute = nameof(PuedeCerrarPeriodo))]
     private async Task CerrarPeriodoAsync(CancellationToken ct)
     {
-        if (Anio < 2000 || Anio > 2100 || Mes < 1 || Mes > 12)
+        if (!ValidarAnioMes("Año o mes inválido para el cierre."))
         {
-            _navigationStore.ShowError("Año o mes inválido para el cierre.");
+            CerrarPeriodoCommand.NotifyCanExecuteChanged();
+            AbrirPeriodoCommand.NotifyCanExecuteChanged();
             return;
         }
 
@@ -78,18 +138,20 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase
         await Task.CompletedTask;
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeCerrarAgencia))]
     private async Task CerrarAgenciaAsync(CancellationToken ct)
     {
-        if (SucursalId == Guid.Empty)
+        bool valido = ValidarSucursal();
+        valido &= ValidarFechaCierre();
+        if (!valido)
         {
-            _navigationStore.ShowError("Seleccione la agencia para el candado.");
+            CerrarAgenciaCommand.NotifyCanExecuteChanged();
             return;
         }
 
-        if (FechaCierre is null)
+        var fecha = FechaCierre;
+        if (fecha is null)
         {
-            _navigationStore.ShowError("Seleccione la fecha del candado.");
             return;
         }
 
@@ -97,7 +159,7 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase
         {
             var usuarioId = _sesion.UsuarioId;
             var r = await _mediador.Send(new RegistrarCierreContable(
-                SucursalId, DateOnly.FromDateTime(FechaCierre.Value.Date), usuarioId,
+                SucursalId, DateOnly.FromDateTime(fecha.Value.Date), usuarioId,
                 string.IsNullOrWhiteSpace(ComentarioCierre) ? null : ComentarioCierre.Trim()), ct);
             if (!r.EsExitoso)
             {
@@ -132,12 +194,13 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase
         }, _navigationStore.MostrarErrorInesperado);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeAbrirPeriodo))]
     private async Task AbrirPeriodoAsync(CancellationToken ct)
     {
-        if (Anio < 2000 || Anio > 2100 || Mes < 1 || Mes > 12)
+        if (!ValidarAnioMes("Año o mes inválido para reabrir."))
         {
-            _navigationStore.ShowError("Año o mes inválido para reabrir.");
+            CerrarPeriodoCommand.NotifyCanExecuteChanged();
+            AbrirPeriodoCommand.NotifyCanExecuteChanged();
             return;
         }
 

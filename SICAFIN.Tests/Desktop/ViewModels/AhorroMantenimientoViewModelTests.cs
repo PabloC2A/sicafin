@@ -25,7 +25,7 @@ public sealed class AhorroMantenimientoViewModelTests
         => new(mediador, new SesionActual(), navigationStore);
 
     [Fact]
-    public async Task Buscar_NumeroVacio_MuestraError()
+    public async Task Buscar_NumeroVacio_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -34,7 +34,9 @@ public sealed class AhorroMantenimientoViewModelTests
 
         await vm.BuscarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Ingrese un número de cuenta para consultar.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "Ingrese un número de cuenta para consultar.",
+            Assert.Single(vm.GetErrors("BusquedaNumeroCuenta")));
     }
 
     [Fact]
@@ -51,7 +53,7 @@ public sealed class AhorroMantenimientoViewModelTests
     }
 
     [Fact]
-    public async Task Capitalizar_DiasInvalidos_MuestraError()
+    public async Task Capitalizar_DiasInvalidos_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -61,7 +63,10 @@ public sealed class AhorroMantenimientoViewModelTests
 
         await vm.CapitalizarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Los días a liquidar deben ser mayores a 0.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "Los días a liquidar deben ser mayores a 0.",
+            Assert.Single(vm.GetErrors("DiasInteres")));
+        Assert.False(vm.CapitalizarCommand.CanExecute(null));
     }
 
     [Fact]
@@ -83,7 +88,7 @@ public sealed class AhorroMantenimientoViewModelTests
     }
 
     [Fact]
-    public async Task AplicarCargo_MontoInvalido_MuestraError()
+    public async Task AplicarCargo_MontoInvalido_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -93,7 +98,10 @@ public sealed class AhorroMantenimientoViewModelTests
 
         await vm.AplicarCargoCommand.ExecuteAsync(null);
 
-        Assert.Equal("El monto del cargo debe ser mayor a $ 0.00.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "El monto del cargo debe ser mayor a $ 0.00.",
+            Assert.Single(vm.GetErrors("MontoCargo")));
+        Assert.False(vm.AplicarCargoCommand.CanExecute(null));
     }
 
     [Fact]

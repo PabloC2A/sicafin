@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Ventanilla"
              xmlns:caja="using:SICAFIN.Application.Caja.Dtos"
+             xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:per="using:SICAFIN.Application.Personal.Dtos"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
@@ -21,7 +22,7 @@
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Terminal de caja *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <ComboBox AutomationProperties.Name="Terminal de caja" ItemsSource="{Binding Cajas}"
+                        <ComboBox x:Name="campoCaja" AutomationProperties.Name="Terminal de caja" ItemsSource="{Binding Cajas}"
                                   SelectedValue="{Binding CajaId}"
                                   SelectedValueBinding="{Binding Id}"
                                   HorizontalAlignment="Stretch"
@@ -32,10 +33,13 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
+                        <TextBlock Classes="field-error"
+                                   Text="{Binding #campoCaja.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                   IsVisible="{Binding #campoCaja.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
                         <TextBlock Text="Cajero responsable *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <ComboBox AutomationProperties.Name="Cajero responsable" ItemsSource="{Binding Cajeros}"
+                        <ComboBox x:Name="campoCajero" AutomationProperties.Name="Cajero responsable" ItemsSource="{Binding Cajeros}"
                                   SelectedValue="{Binding CajeroId}"
                                   SelectedValueBinding="{Binding Id}"
                                   HorizontalAlignment="Stretch"
@@ -46,12 +50,20 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
+                        <TextBlock Classes="field-error"
+                                   Text="{Binding #campoCajero.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                   IsVisible="{Binding #campoCajero.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                 </Grid>
 
-                <forms:AmountInput Label="Fondo inicial"
-                                   Symbol="$"
-                                   Amount="{Binding FondoInicial, Mode=TwoWay}" />
+                <StackPanel Spacing="0">
+                    <forms:AmountInput x:Name="fondoInput" Label="Fondo inicial"
+                                       Symbol="$"
+                                       Amount="{Binding FondoInicial, Mode=TwoWay}" />
+                    <TextBlock Classes="field-error"
+                               Text="{Binding #fondoInput.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                               IsVisible="{Binding #fondoInput.(DataValidationErrors.HasErrors)}" />
+                </StackPanel>
 
                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,6,0,0">
                     <Button AutomationProperties.Name="Cancelar" Classes="secondary-button"

@@ -125,7 +125,7 @@ public sealed class CreditoCobranzaViewModelTests
     }
 
     [Fact]
-    public async Task Reversar_SinMotivo_MuestraError()
+    public async Task Reversar_SinMotivo_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -134,7 +134,25 @@ public sealed class CreditoCobranzaViewModelTests
 
         await vm.ReversarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Debe especificar el motivo formal de la reversión.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "Debe especificar el motivo formal de la reversión.",
+            Assert.Single(vm.GetErrors("MotivoReversion")));
+        Assert.False(vm.ReversarCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Reversar_BotonSeRehabilitaAlCorregirMotivo()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearCobro(mediador, navigationStore, Credito(), Turno());
+        vm.MotivoReversion = "   ";
+
+        await vm.ReversarCommand.ExecuteAsync(null);
+        vm.MotivoReversion = "Cobro duplicado en ventanilla";
+
+        Assert.True(vm.ReversarCommand.CanExecute(null));
+        Assert.False(vm.HasErrors);
     }
 
     [Fact]

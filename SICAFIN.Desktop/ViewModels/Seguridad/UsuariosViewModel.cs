@@ -80,24 +80,66 @@ public sealed partial class UsuariosViewModel : ViewModelBase
         }
     }
 
-    [RelayCommand]
+    partial void OnCodigoChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(Codigo), ValidarCodigoNombres);
+        RegistrarCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnNombresChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(Nombres), ValidarCodigoNombres);
+        RegistrarCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnClaveChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(Clave), ValidarClave);
+        RegistrarCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnRolIdChanged(Guid value)
+    {
+        RevalidarSiTieneError(nameof(RolId), ValidarRol);
+        RegistrarCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeRegistrar() =>
+        ObtenerError(nameof(Codigo)) is null
+        && ObtenerError(nameof(Nombres)) is null
+        && ObtenerError(nameof(Clave)) is null
+        && ObtenerError(nameof(RolId)) is null;
+
+    private bool ValidarCodigoNombres()
+    {
+        bool valido = ValidarRequerido(Codigo, nameof(Codigo), "código");
+        valido &= ValidarRequerido(Nombres, nameof(Nombres), "nombres");
+        return valido;
+    }
+
+    private bool ValidarClave()
+    {
+        bool valido = !string.IsNullOrWhiteSpace(Clave) && Clave.Length >= 6;
+        AsignarError(nameof(Clave), valido ? null : "La contraseña inicial debe tener mínimo 6 caracteres.");
+        return valido;
+    }
+
+    private bool ValidarRol()
+    {
+        bool valido = RolId != Guid.Empty;
+        AsignarError(nameof(RolId), valido ? null : "Seleccione el rol del usuario.");
+        return valido;
+    }
+
+    [RelayCommand(CanExecute = nameof(PuedeRegistrar))]
     private async Task RegistrarAsync(CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(Codigo) || string.IsNullOrWhiteSpace(Nombres))
+        bool valido = ValidarCodigoNombres();
+        valido &= ValidarClave();
+        valido &= ValidarRol();
+        if (!valido)
         {
-            _navigationStore.ShowError("Código y nombres son obligatorios.");
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(Clave) || Clave.Length < 6)
-        {
-            _navigationStore.ShowError("La contraseña inicial debe tener mínimo 6 caracteres.");
-            return;
-        }
-
-        if (RolId == Guid.Empty)
-        {
-            _navigationStore.ShowError("Seleccione el rol del usuario.");
+            RegistrarCommand.NotifyCanExecuteChanged();
             return;
         }
 

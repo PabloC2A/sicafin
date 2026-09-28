@@ -54,18 +54,44 @@ public sealed partial class AsientoManualViewModel : ViewModelBase
         _navigationStore = navigationStore;
     }
 
-    [RelayCommand]
+    partial void OnFechaChanged(DateTime? value)
+    {
+        RevalidarSiTieneError(nameof(Fecha), ValidarFecha);
+        RegistrarCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnDetalleChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(Detalle), ValidarDetalle);
+        RegistrarCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeRegistrar() => !HasErrors;
+
+    private bool ValidarFecha()
+    {
+        bool valido = Fecha is not null;
+        AsignarError(nameof(Fecha), valido ? null : "Seleccione la fecha del asiento.");
+        return valido;
+    }
+
+    private bool ValidarDetalle()
+    {
+        bool valido = !string.IsNullOrWhiteSpace(Detalle);
+        AsignarError(nameof(Detalle), valido ? null : "El detalle es obligatorio.");
+        return valido;
+    }
+
+    [RelayCommand(CanExecute = nameof(PuedeRegistrar))]
     private async Task RegistrarAsync(CancellationToken ct)
     {
-        if (Fecha is null)
-        {
-            _navigationStore.ShowError("Seleccione la fecha del asiento.");
-            return;
-        }
+        LimpiarErrores();
 
-        if (string.IsNullOrWhiteSpace(Detalle))
+        bool valido = ValidarFecha();
+        valido &= ValidarDetalle();
+        if (!valido)
         {
-            _navigationStore.ShowError("El detalle es obligatorio.");
+            RegistrarCommand.NotifyCanExecuteChanged();
             return;
         }
 
@@ -91,8 +117,14 @@ public sealed partial class AsientoManualViewModel : ViewModelBase
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = _sesion.UsuarioId;
+            var fecha = Fecha;
+            if (fecha is null)
+            {
+                return;
+            }
+
             var r = await _mediador.Send(new RegistrarAsientoManual(
-                TipoAsiento, DateOnly.FromDateTime(Fecha.Value.Date), Detalle.Trim(),
+                TipoAsiento, DateOnly.FromDateTime(fecha.Value.Date), Detalle.Trim(),
                 string.IsNullOrWhiteSpace(Beneficiario) ? null : Beneficiario.Trim(),
                 usuarioId, partidas), ct);
             if (!r.EsExitoso)

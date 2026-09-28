@@ -67,10 +67,201 @@ public sealed partial class CreditoCarteraViewModel
     public string OficialActualTexto => Gestion?.NombreOficial ?? "Sin oficial asignado";
 
     partial void OnGestionChanged(GestionCarteraDto? value) => OnPropertyChanged(nameof(OficialActualTexto));
-    partial void OnPausaDesdeChanged(DateOnly? value) => OnPropertyChanged(nameof(PausaDesdeFecha));
-    partial void OnPausaHastaChanged(DateOnly? value) => OnPropertyChanged(nameof(PausaHastaFecha));
+    partial void OnPausaDesdeChanged(DateOnly? value)
+    {
+        OnPropertyChanged(nameof(PausaDesdeFecha));
+        RevalidarSiTieneError(nameof(PausaDesde), ValidarPausa);
+        RevalidarSiTieneError(nameof(PausaHasta), ValidarPausa);
+        RegistrarPausaCommand.NotifyCanExecuteChanged();
+    }
 
-    [RelayCommand]
+    partial void OnPausaHastaChanged(DateOnly? value)
+    {
+        OnPropertyChanged(nameof(PausaHastaFecha));
+        RevalidarSiTieneError(nameof(PausaDesde), ValidarPausa);
+        RevalidarSiTieneError(nameof(PausaHasta), ValidarPausa);
+        RegistrarPausaCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnMotivoPausaChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(MotivoPausa), ValidarPausa);
+        RegistrarPausaCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnCargoCreditoCatalogoIdChanged(Guid value)
+    {
+        RevalidarSiTieneError(nameof(CargoCreditoCatalogoId), ValidarCargoCredito);
+        AplicarCargoCreditoCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnCargoCreditoMontoChanged(decimal? value)
+    {
+        RevalidarSiTieneError(nameof(CargoCreditoMonto), ValidarCargoCredito);
+        AplicarCargoCreditoCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnCargoCreditoCuotaChanged(int value)
+    {
+        RevalidarSiTieneError(nameof(CargoCreditoCuota), ValidarCargoCredito);
+        AplicarCargoCreditoCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnBuroFuenteChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(BuroFuente), ValidarBuro);
+        RegistrarBuroCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnBuroScoreChanged(int value)
+    {
+        RevalidarSiTieneError(nameof(BuroScore), ValidarBuro);
+        RegistrarBuroCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnNuevoOficialIdChanged(Guid? value)
+    {
+        RevalidarSiTieneError(nameof(NuevoOficialId), ValidarReasignacionOficial);
+        ReasignarOficialCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnMotivoReasignacionChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(MotivoReasignacion), ValidarReasignacionOficial);
+        ReasignarOficialCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnCarteraOrigenIdChanged(Guid? value)
+    {
+        RevalidarSiTieneError(nameof(CarteraOrigenId), ValidarTraspaso);
+        ReasignarCarteraCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnCarteraDestinoIdChanged(Guid? value)
+    {
+        RevalidarSiTieneError(nameof(CarteraDestinoId), ValidarTraspaso);
+        ReasignarCarteraCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnMotivoReasignacionCarteraChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(MotivoReasignacionCartera), ValidarTraspaso);
+        ReasignarCarteraCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeRegistrarPausa() =>
+        ObtenerError(nameof(PausaDesde)) is null
+        && ObtenerError(nameof(PausaHasta)) is null
+        && ObtenerError(nameof(MotivoPausa)) is null;
+
+    private bool PuedeAplicarCargoCredito() =>
+        ObtenerError(nameof(CargoCreditoCatalogoId)) is null
+        && ObtenerError(nameof(CargoCreditoMonto)) is null
+        && ObtenerError(nameof(CargoCreditoCuota)) is null;
+
+    private bool PuedeRegistrarBuro() =>
+        ObtenerError(nameof(BuroFuente)) is null
+        && ObtenerError(nameof(BuroScore)) is null;
+
+    private bool PuedeReasignarOficial() =>
+        ObtenerError(nameof(NuevoOficialId)) is null
+        && ObtenerError(nameof(MotivoReasignacion)) is null;
+
+    private bool PuedeReasignarCartera() =>
+        ObtenerError(nameof(CarteraOrigenId)) is null
+        && ObtenerError(nameof(CarteraDestinoId)) is null
+        && ObtenerError(nameof(MotivoReasignacionCartera)) is null;
+
+    private bool ValidarPausa()
+    {
+        bool valido = ValidarRequerido(MotivoPausa, nameof(MotivoPausa), "motivo de la pausa");
+
+        if (PausaDesde is null || PausaHasta is null)
+        {
+            AsignarError(nameof(PausaDesde), PausaDesde is null ? "Seleccione la fecha inicial." : null);
+            AsignarError(nameof(PausaHasta), PausaHasta is null ? "Seleccione la fecha final." : null);
+            return false;
+        }
+
+        if (PausaHasta < PausaDesde)
+        {
+            AsignarError(nameof(PausaDesde), "La fecha fin no puede ser anterior al inicio.");
+            AsignarError(nameof(PausaHasta), null);
+            return false;
+        }
+
+        AsignarError(nameof(PausaDesde), null);
+        AsignarError(nameof(PausaHasta), null);
+        return valido;
+    }
+
+    private bool ValidarCargoCredito()
+    {
+        var catalogo = CargosCatalogo.FirstOrDefault(c => c.Id == CargoCreditoCatalogoId);
+        bool valido = catalogo is not null;
+        AsignarError(nameof(CargoCreditoCatalogoId), valido ? null : "Seleccione un cargo del catálogo.");
+
+        if (CargoCreditoMonto is null or <= 0)
+        {
+            AsignarError(nameof(CargoCreditoMonto), "El monto del cargo debe ser mayor a $ 0.00.");
+            valido = false;
+        }
+        else
+        {
+            AsignarError(nameof(CargoCreditoMonto), null);
+        }
+
+        bool esPorCuota = Enum.TryParse<MomentoCargoCredito>(CargoCreditoMomento, out var momento)
+            && momento == MomentoCargoCredito.Cuota;
+        if (esPorCuota && CargoCreditoCuota <= 0)
+        {
+            AsignarError(nameof(CargoCreditoCuota), "El cargo por cuota exige número de cuota.");
+            valido = false;
+        }
+        else
+        {
+            AsignarError(nameof(CargoCreditoCuota), null);
+        }
+
+        return valido;
+    }
+
+    private bool ValidarBuro()
+    {
+        bool valido = ValidarRequerido(BuroFuente, nameof(BuroFuente), "fuente (central de riesgo)");
+        if (BuroScore is < 0 or > 1000)
+        {
+            AsignarError(nameof(BuroScore), "El score debe estar entre 0 y 1000.");
+            valido = false;
+        }
+        else
+        {
+            AsignarError(nameof(BuroScore), null);
+        }
+
+        return valido;
+    }
+
+    private bool ValidarReasignacionOficial()
+    {
+        bool valido = NuevoOficialId is not null && NuevoOficialId != Guid.Empty;
+        AsignarError(nameof(NuevoOficialId), valido ? null : "Seleccione el nuevo oficial.");
+        valido &= ValidarRequerido(MotivoReasignacion, nameof(MotivoReasignacion), "motivo de la reasignación");
+        return valido;
+    }
+
+    private bool ValidarTraspaso()
+    {
+        bool valido = CarteraOrigenId is not null && CarteraOrigenId != Guid.Empty;
+        AsignarError(nameof(CarteraOrigenId), valido ? null : "Seleccione el oficial origen.");
+        bool destinoOk = CarteraDestinoId is not null && CarteraDestinoId != Guid.Empty;
+        AsignarError(nameof(CarteraDestinoId), destinoOk ? null : "Seleccione el oficial destino.");
+        valido &= destinoOk;
+        valido &= ValidarRequerido(MotivoReasignacionCartera, nameof(MotivoReasignacionCartera), "motivo del traspaso");
+        return valido;
+    }
+
+    [RelayCommand(CanExecute = nameof(PuedeRegistrarPausa))]
     private async Task RegistrarPausaAsync(CancellationToken ct)
     {
         if (Credito is null)
@@ -79,28 +270,23 @@ public sealed partial class CreditoCarteraViewModel
             return;
         }
 
-        if (PausaDesde is null || PausaHasta is null)
+        if (!ValidarPausa())
         {
-            _navigationStore.ShowError("Seleccione el rango de fechas de la pausa.");
+            RegistrarPausaCommand.NotifyCanExecuteChanged();
             return;
         }
 
-        if (PausaHasta < PausaDesde)
+        var pausaDesde = PausaDesde;
+        var pausaHasta = PausaHasta;
+        if (pausaDesde is null || pausaHasta is null)
         {
-            _navigationStore.ShowError("La fecha fin no puede ser anterior al inicio.");
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(MotivoPausa))
-        {
-            _navigationStore.ShowError("El motivo de la pausa es obligatorio.");
             return;
         }
 
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new RegistrarPausaMora(
-                Credito.Id, PausaDesde.Value, PausaHasta.Value,
+                Credito.Id, pausaDesde.Value, pausaHasta.Value,
                 MotivoPausa.Trim(), UsuarioActual()), ct);
             if (!r.EsExitoso)
             {
@@ -114,7 +300,7 @@ public sealed partial class CreditoCarteraViewModel
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Registrando pausa de mora...");
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeAplicarCargoCredito))]
     private async Task AplicarCargoCreditoAsync(CancellationToken ct)
     {
         if (Credito is null)
@@ -123,18 +309,13 @@ public sealed partial class CreditoCarteraViewModel
             return;
         }
 
-        var catalogo = CargosCatalogo.FirstOrDefault(c => c.Id == CargoCreditoCatalogoId);
-        if (catalogo is null)
+        if (!ValidarCargoCredito())
         {
-            _navigationStore.ShowError("Seleccione un cargo del catálogo.");
+            AplicarCargoCreditoCommand.NotifyCanExecuteChanged();
             return;
         }
 
-        if (CargoCreditoMonto is null or <= 0)
-        {
-            _navigationStore.ShowError("El monto del cargo debe ser mayor a $ 0.00.");
-            return;
-        }
+        var catalogo = CargosCatalogo.First(c => c.Id == CargoCreditoCatalogoId);
 
         if (!Enum.TryParse<TipoCargoCredito>(CargoCreditoTipo, out var tipo))
         {
@@ -154,11 +335,18 @@ public sealed partial class CreditoCarteraViewModel
             return;
         }
 
+        var monto = CargoCreditoMonto;
+        if (monto is null)
+        {
+            return;
+        }
+
+        decimal montoValor = monto.Value;
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new AplicarCargoCredito(
                 Credito.Id, catalogo.Id, catalogo.Nombre, tipo, momento,
-                CargoCreditoMonto.Value, UsuarioActual(),
+                montoValor, UsuarioActual(),
                 momento == MomentoCargoCredito.Cuota ? CargoCreditoCuota : null), ct);
             if (!r.EsExitoso)
             {
@@ -244,7 +432,7 @@ public sealed partial class CreditoCarteraViewModel
         }, _navigationStore.MostrarErrorInesperado);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeRegistrarBuro))]
     private async Task RegistrarBuroAsync(CancellationToken ct)
     {
         if (Credito is null)
@@ -253,15 +441,9 @@ public sealed partial class CreditoCarteraViewModel
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(BuroFuente))
+        if (!ValidarBuro())
         {
-            _navigationStore.ShowError("Indique la fuente (central de riesgo).");
-            return;
-        }
-
-        if (BuroScore is < 0 or > 1000)
-        {
-            _navigationStore.ShowError("El score debe estar entre 0 y 1000.");
+            RegistrarBuroCommand.NotifyCanExecuteChanged();
             return;
         }
 
@@ -281,7 +463,7 @@ public sealed partial class CreditoCarteraViewModel
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Registrando verificación de buró...");
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeReasignarOficial))]
     private async Task ReasignarOficialAsync(CancellationToken ct)
     {
         if (Credito is null)
@@ -290,15 +472,9 @@ public sealed partial class CreditoCarteraViewModel
             return;
         }
 
-        if (NuevoOficialId is null || NuevoOficialId == Guid.Empty)
+        if (!ValidarReasignacionOficial())
         {
-            _navigationStore.ShowError("Seleccione el nuevo oficial.");
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(MotivoReasignacion))
-        {
-            _navigationStore.ShowError("El motivo de la reasignación es obligatorio.");
+            ReasignarOficialCommand.NotifyCanExecuteChanged();
             return;
         }
 
@@ -318,35 +494,30 @@ public sealed partial class CreditoCarteraViewModel
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Reasignando oficial...");
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeReasignarCartera))]
     private async Task ReasignarCarteraAsync(CancellationToken ct)
     {
-        if (CarteraOrigenId is null || CarteraOrigenId == Guid.Empty)
+        if (!ValidarTraspaso())
         {
-            _navigationStore.ShowError("Seleccione el oficial origen.");
+            ReasignarCarteraCommand.NotifyCanExecuteChanged();
             return;
         }
 
-        if (CarteraDestinoId is null || CarteraDestinoId == Guid.Empty)
+        var origen = CarteraOrigenId;
+        var destino = CarteraDestinoId;
+        if (origen is null || destino is null)
         {
-            _navigationStore.ShowError("Seleccione el oficial destino.");
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(MotivoReasignacionCartera))
-        {
-            _navigationStore.ShowError("El motivo del traspaso de cartera es obligatorio.");
-            return;
-        }
-
-        var origen = CarteraOrigenId.Value;
-        var destino = CarteraDestinoId.Value;
+        Guid origenValor = origen.Value;
+        Guid destinoValor = destino.Value;
         var motivo = MotivoReasignacionCartera.Trim();
         _navigationStore.ShowConfirmation(
             title: "Traspasar cartera",
             message: "¿Confirma mover todos los créditos activos del oficial origen al destino?",
             confirmText: "Traspasar",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarReasignacionCarteraAsync(origen, destino, motivo, token)),
+            confirmCommand: new AsyncRelayCommand(async token => await EjecutarReasignacionCarteraAsync(origenValor, destinoValor, motivo, token)),
             isDanger: true);
         await Task.CompletedTask;
     }

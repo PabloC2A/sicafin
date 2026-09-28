@@ -23,6 +23,49 @@ public sealed partial class ConfiguracionCatalogosViewModel
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Cargando medios de pago y cargos...");
     }
 
+    partial void OnNombreMedioPagoChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(NombreMedioPago), ValidarMedioPago);
+        ConfirmarMedioPagoCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnNombreCargoChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(NombreCargo), ValidarCargo);
+        ConfirmarCargoCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnMontoCargoChanged(decimal? value)
+    {
+        RevalidarSiTieneError(nameof(MontoCargo), ValidarCargo);
+        ConfirmarCargoCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeConfirmarMedioPago() => ObtenerError(nameof(NombreMedioPago)) is null;
+
+    private bool PuedeConfirmarCargo() =>
+        ObtenerError(nameof(NombreCargo)) is null
+        && ObtenerError(nameof(MontoCargo)) is null;
+
+    private bool ValidarMedioPago() =>
+        ValidarRequerido(NombreMedioPago, nameof(NombreMedioPago), "nombre");
+
+    private bool ValidarCargo()
+    {
+        bool valido = ValidarRequerido(NombreCargo, nameof(NombreCargo), "nombre del cargo");
+        if (MontoCargo is null or <= 0)
+        {
+            AsignarError(nameof(MontoCargo), "El monto del cargo debe ser mayor a cero.");
+            valido = false;
+        }
+        else
+        {
+            AsignarError(nameof(MontoCargo), null);
+        }
+
+        return valido;
+    }
+
     // ---- Medio de pago ----
     [RelayCommand]
     private void AbrirMedio()
@@ -35,12 +78,12 @@ public sealed partial class ConfiguracionCatalogosViewModel
             ModoDialogoCatalogo.Medio, ConfirmarMedioPagoCommand, CancelarDialogoCommand, "Crear");
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeConfirmarMedioPago))]
     private async Task ConfirmarMedioPagoAsync(CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(NombreMedioPago))
+        if (!ValidarMedioPago())
         {
-            _navigationStore.ShowError("El nombre es obligatorio.");
+            ConfirmarMedioPagoCommand.NotifyCanExecuteChanged();
             return;
         }
 
@@ -125,21 +168,22 @@ public sealed partial class ConfiguracionCatalogosViewModel
             ModoDialogoCatalogo.Cargo, ConfirmarCargoCommand, CancelarDialogoCommand, "Guardar");
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeConfirmarCargo))]
     private async Task ConfirmarCargoAsync(CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(NombreCargo))
+        if (!ValidarCargo())
         {
-            _navigationStore.ShowError("El nombre del cargo es obligatorio.");
+            ConfirmarCargoCommand.NotifyCanExecuteChanged();
             return;
         }
 
-        if (MontoCargo is null or <= 0)
+        var monto = MontoCargo;
+        if (monto is null)
         {
-            _navigationStore.ShowError("El monto del cargo debe ser mayor a cero.");
             return;
         }
 
+        decimal montoValor = monto.Value;
         await EjecutarOperacionAsync(async () =>
         {
             BusyMessage = EsEdicionCargo ? "Actualizando cargo..." : "Creando cargo...";
@@ -147,7 +191,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
             if (EsEdicionCargo)
             {
                 var r = await _mediador.Send(new ActualizarCargo(
-                    _cargoIdEdicion, MontoCargo.Value, _sesion.UsuarioId,
+                    _cargoIdEdicion, montoValor, _sesion.UsuarioId,
                     string.IsNullOrWhiteSpace(DescripcionCargo) ? null : DescripcionCargo.Trim()), ct);
                 if (!r.EsExitoso)
                 {
@@ -160,7 +204,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
             else
             {
                 var r = await _mediador.Send(new CrearCargo(
-                    NombreCargo.Trim(), MontoCargo.Value, AplicaCargoA, MomentoCargo,
+                    NombreCargo.Trim(), montoValor, AplicaCargoA, MomentoCargo,
                     _sesion.UsuarioId, EsMultaCargo,
                     string.IsNullOrWhiteSpace(DescripcionCargo) ? null : DescripcionCargo.Trim()), ct);
                 if (!r.EsExitoso)

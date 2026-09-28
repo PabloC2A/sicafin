@@ -21,6 +21,14 @@ public sealed partial class DateField : UserControl
     public static readonly StyledProperty<bool> IsEditableProperty =
         AvaloniaProperty.Register<DateField, bool>(nameof(IsEditable), true);
 
+    /// <summary>Límite inferior seleccionable (null = sin límite).</summary>
+    public static readonly StyledProperty<DateTime?> MinDateProperty =
+        AvaloniaProperty.Register<DateField, DateTime?>(nameof(MinDate));
+
+    /// <summary>Límite superior seleccionable (null = sin límite).</summary>
+    public static readonly StyledProperty<DateTime?> MaxDateProperty =
+        AvaloniaProperty.Register<DateField, DateTime?>(nameof(MaxDate));
+
     public string Label
     {
         get => GetValue(LabelProperty);
@@ -43,6 +51,18 @@ public sealed partial class DateField : UserControl
     {
         get => GetValue(IsEditableProperty);
         set => SetValue(IsEditableProperty, value);
+    }
+
+    public DateTime? MinDate
+    {
+        get => GetValue(MinDateProperty);
+        set => SetValue(MinDateProperty, value);
+    }
+
+    public DateTime? MaxDate
+    {
+        get => GetValue(MaxDateProperty);
+        set => SetValue(MaxDateProperty, value);
     }
 
     public DateField()

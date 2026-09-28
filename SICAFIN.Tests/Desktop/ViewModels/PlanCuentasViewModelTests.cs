@@ -29,7 +29,7 @@ public sealed class PlanCuentasViewModelTests
     }
 
     [Fact]
-    public async Task CrearCuenta_SinDatos_MuestraError()
+    public async Task CrearCuenta_SinDatos_MuestraErroresInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -40,8 +40,12 @@ public sealed class PlanCuentasViewModelTests
         await vm.CrearCuentaCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "Código y nombre de la cuenta son obligatorios (ej: 2.1.01.35.05).",
-            navigationStore.NotificationMessage);
+            "El campo código es obligatorio.",
+            Assert.Single(vm.GetErrors("NuevaCuentaCodigo")));
+        Assert.Equal(
+            "El campo nombre es obligatorio.",
+            Assert.Single(vm.GetErrors("NuevaCuentaNombre")));
+        Assert.False(vm.CrearCuentaCommand.CanExecute(null));
     }
 
     [Fact]
@@ -75,7 +79,7 @@ public sealed class PlanCuentasViewModelTests
     }
 
     [Fact]
-    public async Task CrearMapeo_SinDatos_MuestraError()
+    public async Task CrearMapeo_SinDatos_MuestraErroresInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -85,7 +89,13 @@ public sealed class PlanCuentasViewModelTests
         await vm.CrearMapeoCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "Operación y cuentas debe/haber son obligatorias.",
-            navigationStore.NotificationMessage);
+            "El campo operación es obligatorio.",
+            Assert.Single(vm.GetErrors("NuevoMapeoOperacion")));
+        Assert.Equal(
+            "El campo cuenta al debe es obligatorio.",
+            Assert.Single(vm.GetErrors("NuevoMapeoDebe")));
+        Assert.Equal(
+            "El campo cuenta al haber es obligatorio.",
+            Assert.Single(vm.GetErrors("NuevoMapeoHaber")));
     }
 }

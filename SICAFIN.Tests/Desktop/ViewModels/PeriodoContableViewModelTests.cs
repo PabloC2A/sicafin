@@ -21,7 +21,7 @@ public sealed class PeriodoContableViewModelTests
     }
 
     [Fact]
-    public async Task CerrarPeriodo_PeriodoInvalido_MuestraError()
+    public async Task CerrarPeriodo_PeriodoInvalido_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -30,7 +30,10 @@ public sealed class PeriodoContableViewModelTests
 
         await vm.CerrarPeriodoCommand.ExecuteAsync(null);
 
-        Assert.Equal("Año o mes inválido para el cierre.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "Año o mes inválido para el cierre.",
+            Assert.Single(vm.GetErrors("Mes")));
+        Assert.False(vm.CerrarPeriodoCommand.CanExecute(null));
     }
 
     [Fact]
@@ -46,7 +49,7 @@ public sealed class PeriodoContableViewModelTests
     }
 
     [Fact]
-    public async Task CerrarAgencia_SinSucursal_MuestraError()
+    public async Task CerrarAgencia_SinSucursal_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -55,11 +58,13 @@ public sealed class PeriodoContableViewModelTests
 
         await vm.CerrarAgenciaCommand.ExecuteAsync(null);
 
-        Assert.Equal("Seleccione la agencia para el candado.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "Seleccione la agencia para el candado.",
+            Assert.Single(vm.GetErrors("SucursalId")));
     }
 
     [Fact]
-    public async Task CerrarAgencia_SinFecha_MuestraError()
+    public async Task CerrarAgencia_SinFecha_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -69,7 +74,9 @@ public sealed class PeriodoContableViewModelTests
 
         await vm.CerrarAgenciaCommand.ExecuteAsync(null);
 
-        Assert.Equal("Seleccione la fecha del candado.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "Seleccione la fecha del candado.",
+            Assert.Single(vm.GetErrors("FechaCierre")));
     }
 
     [Fact]
@@ -89,7 +96,7 @@ public sealed class PeriodoContableViewModelTests
     }
 
     [Fact]
-    public async Task AbrirPeriodo_PeriodoInvalido_MuestraError()
+    public async Task AbrirPeriodo_PeriodoInvalido_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -98,7 +105,9 @@ public sealed class PeriodoContableViewModelTests
 
         await vm.AbrirPeriodoCommand.ExecuteAsync(null);
 
-        Assert.Equal("Año o mes inválido para reabrir.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "Año o mes inválido para reabrir.",
+            Assert.Single(vm.GetErrors("Anio")));
     }
 
     [Fact]

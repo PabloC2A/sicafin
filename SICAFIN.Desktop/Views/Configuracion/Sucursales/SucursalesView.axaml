@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Sucursales"
              xmlns:suc="using:SICAFIN.Application.Clientes.Dtos"
+             xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:controls="using:SICAFIN.Desktop.Controls"
              xmlns:material="using:Material.Icons.Avalonia"
@@ -19,11 +20,17 @@
                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Nombre *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox AutomationProperties.Name="Nombre" Text="{Binding NuevaNombre}" PlaceholderText="Agencia Norte" />
+                        <TextBox x:Name="campoNombre" AutomationProperties.Name="Nombre" Text="{Binding NuevaNombre}" PlaceholderText="Agencia Norte" />
+                        <TextBlock Classes="field-error"
+                                   Text="{Binding #campoNombre.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                   IsVisible="{Binding #campoNombre.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
                         <TextBlock Text="Código *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox AutomationProperties.Name="Código" Text="{Binding NuevaCodigo}" PlaceholderText="02" />
+                        <TextBox x:Name="campoCodigo" AutomationProperties.Name="Código" Text="{Binding NuevaCodigo}" PlaceholderText="02" />
+                        <TextBlock Classes="field-error"
+                                   Text="{Binding #campoCodigo.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                   IsVisible="{Binding #campoCodigo.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Spacing="6">
                         <TextBlock Text="Subordinada a (opcional)" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />

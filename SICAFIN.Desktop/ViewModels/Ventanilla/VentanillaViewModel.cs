@@ -94,7 +94,44 @@ public sealed partial class VentanillaViewModel : ViewModelBase
         _navigationStore.SolicitarNavegacion(Rutas.HistorialTurnos);
     }
 
-    [RelayCommand]
+    partial void OnTipoMovimientoChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(DescripcionMovimiento), ValidarDescripcion);
+        RegistrarMovimientoCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnMontoMovimientoChanged(decimal? value)
+    {
+        RevalidarSiTieneError(nameof(MontoMovimiento), ValidarMonto);
+        RegistrarMovimientoCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnDescripcionMovimientoChanged(string? value)
+    {
+        RevalidarSiTieneError(nameof(DescripcionMovimiento), ValidarDescripcion);
+        RegistrarMovimientoCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeRegistrarMovimiento() => !HasErrors;
+
+    private bool ValidarMonto()
+    {
+        bool valido = MontoMovimiento is > 0;
+        AsignarError(nameof(MontoMovimiento), valido ? null : "El monto debe ser mayor a $ 0.00.");
+        return valido;
+    }
+
+    private bool ValidarDescripcion()
+    {
+        bool exige = TipoMovimiento == "Ajuste";
+        bool valido = !exige || !string.IsNullOrWhiteSpace(DescripcionMovimiento);
+        AsignarError(
+            nameof(DescripcionMovimiento),
+            valido ? null : "El ajuste exige descripción firmada obligatoria.");
+        return valido;
+    }
+
+    [RelayCommand(CanExecute = nameof(PuedeRegistrarMovimiento))]
     private async Task RegistrarMovimientoAsync(CancellationToken ct)
     {
         if (TurnoAbierto is null)
@@ -103,15 +140,11 @@ public sealed partial class VentanillaViewModel : ViewModelBase
             return;
         }
 
-        if (MontoMovimiento is null or <= 0)
+        bool valido = ValidarMonto();
+        valido &= ValidarDescripcion();
+        if (!valido)
         {
-            _navigationStore.ShowError("El monto debe ser mayor a $ 0.00.");
-            return;
-        }
-
-        if (TipoMovimiento == "Ajuste" && string.IsNullOrWhiteSpace(DescripcionMovimiento))
-        {
-            _navigationStore.ShowError("El ajuste exige descripción firmada obligatoria.");
+            RegistrarMovimientoCommand.NotifyCanExecuteChanged();
             return;
         }
 
@@ -119,7 +152,7 @@ public sealed partial class VentanillaViewModel : ViewModelBase
         {
             var usuarioId = _sesion.UsuarioId;
             var r = await _mediador.Send(new RegistrarMovimientoTurno(
-                TurnoAbierto.Id, TipoMovimiento, MontoMovimiento.Value, usuarioId,
+                TurnoAbierto.Id, TipoMovimiento, MontoMovimiento ?? 0m, usuarioId,
                 string.IsNullOrWhiteSpace(DescripcionMovimiento) ? null : DescripcionMovimiento.Trim()), ct);
             if (!r.EsExitoso)
             {

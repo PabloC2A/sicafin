@@ -74,7 +74,7 @@ public sealed class VentanillaViewModelTests
     }
 
     [Fact]
-    public async Task RegistrarMovimiento_MontoInvalido_MuestraError()
+    public async Task RegistrarMovimiento_MontoInvalido_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -84,11 +84,14 @@ public sealed class VentanillaViewModelTests
 
         await vm.RegistrarMovimientoCommand.ExecuteAsync(null);
 
-        Assert.Equal("El monto debe ser mayor a $ 0.00.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "El monto debe ser mayor a $ 0.00.",
+            Assert.Single(vm.GetErrors("MontoMovimiento")));
+        Assert.False(vm.RegistrarMovimientoCommand.CanExecute(null));
     }
 
     [Fact]
-    public async Task RegistrarMovimiento_AjusteSinDescripcion_MuestraError()
+    public async Task RegistrarMovimiento_AjusteSinDescripcion_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -99,7 +102,9 @@ public sealed class VentanillaViewModelTests
 
         await vm.RegistrarMovimientoCommand.ExecuteAsync(null);
 
-        Assert.Equal("El ajuste exige descripción firmada obligatoria.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "El ajuste exige descripción firmada obligatoria.",
+            Assert.Single(vm.GetErrors("DescripcionMovimiento")));
     }
 
     [Fact]

@@ -66,7 +66,7 @@ public sealed class AporteCompraViewModelTests
     }
 
     [Fact]
-    public async Task Confirmar_CertificadosInvalidos_MuestraError()
+    public async Task Confirmar_CertificadosInvalidos_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -77,7 +77,8 @@ public sealed class AporteCompraViewModelTests
 
         Assert.Equal(
             "La cantidad de certificados a comprar debe ser mayor a 0.",
-            navigationStore.NotificationMessage);
+            Assert.Single(vm.GetErrors("Certificados")));
+        Assert.False(vm.ConfirmarCommand.CanExecute(null));
     }
 
     [Fact]

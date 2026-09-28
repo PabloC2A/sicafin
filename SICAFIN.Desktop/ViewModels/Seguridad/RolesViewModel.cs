@@ -54,13 +54,58 @@ public sealed partial class RolesViewModel : ViewModelBase
 
     public ObservableCollection<string> PermisosDelSeleccionado { get; } = [];
 
+    /// <summary>Texto inline bajo la lista de permisos (validación de colección).</summary>
+    public string? ErrorPermisos => ObtenerError("Permisos");
+
     public RolesViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
         BusyMessage = "Cargando roles...";
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
+        foreach (var permiso in Permisos)
+        {
+            permiso.PropertyChanged += AlCambiarPermiso;
+        }
+
         IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
+    }
+
+    protected override void AlCambiarError(string propiedad)
+    {
+        OnPropertyChanged(nameof(ErrorPermisos));
+    }
+
+    private void AlCambiarPermiso(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(PermisoOpcion.Seleccionado))
+        {
+            RevalidarSiTieneError("Permisos", ValidarPermisos);
+            CrearRolCommand.NotifyCanExecuteChanged();
+        }
+    }
+
+    partial void OnNombreRolChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(NombreRol), ValidarNombre);
+        CrearRolCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeCrearRol() =>
+        ObtenerError(nameof(NombreRol)) is null && ObtenerError("Permisos") is null;
+
+    private bool ValidarNombre()
+    {
+        bool valido = !string.IsNullOrWhiteSpace(NombreRol);
+        AsignarError(nameof(NombreRol), valido ? null : "El nombre del rol es obligatorio.");
+        return valido;
+    }
+
+    private bool ValidarPermisos()
+    {
+        bool valido = Permisos.Any(p => p.Seleccionado);
+        AsignarError("Permisos", valido ? null : "Marque al menos un permiso.");
+        return valido;
     }
 
     partial void OnRolSeleccionadoChanged(RolDto? value)
@@ -90,19 +135,16 @@ public sealed partial class RolesViewModel : ViewModelBase
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeCrearRol))]
     private async Task CrearRolAsync(CancellationToken ct)
     {
         var elegidos = Permisos.Where(p => p.Seleccionado).Select(p => p.Nombre).ToList();
-        if (string.IsNullOrWhiteSpace(NombreRol))
-        {
-            _navigationStore.ShowError("El nombre del rol es obligatorio.");
-            return;
-        }
 
-        if (elegidos.Count == 0)
+        bool valido = ValidarNombre();
+        valido &= ValidarPermisos();
+        if (!valido)
         {
-            _navigationStore.ShowError("Marque al menos un permiso.");
+            CrearRolCommand.NotifyCanExecuteChanged();
             return;
         }
 

@@ -103,7 +103,7 @@
                             </StackPanel>
                             <StackPanel Grid.Column="1" Grid.Row="3" Spacing="6">
                                 <TextBlock Text="Observaciones" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                                <TextBox AutomationProperties.Name="Observaciones" Text="{Binding Observaciones}" PlaceholderText="Notas adicionales..." />
+                                <TextBox AutomationProperties.Name="Observaciones" Text="{Binding Observaciones}" PlaceholderText="Notas adicionales..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
                             </StackPanel>
                         </Grid>
                     </Border>

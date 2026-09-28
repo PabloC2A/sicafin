@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Socios"
+             xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
@@ -40,49 +41,55 @@
                     </StackPanel>
                 </Border>
 
-                <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="14" RowDefinitions="Auto,Auto,Auto" RowSpacing="12">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="14" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="12">
                     <StackPanel Grid.Column="0" Grid.Row="0" Spacing="6">
                         <TextBlock Text="Nombres *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox AutomationProperties.Name="Nombres" Text="{Binding Nombres}" />
+                        <TextBox x:Name="campoNombres" AutomationProperties.Name="Nombres" Text="{Binding Nombres}" />
+                        <TextBlock Classes="field-error"
+                                   Text="{Binding #campoNombres.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                   IsVisible="{Binding #campoNombres.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Grid.Row="0" Spacing="6">
                         <TextBlock Text="Apellidos *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox AutomationProperties.Name="Apellidos" Text="{Binding Apellidos}" />
+                        <TextBox x:Name="campoApellidos" AutomationProperties.Name="Apellidos" Text="{Binding Apellidos}" />
+                        <TextBlock Classes="field-error"
+                                   Text="{Binding #campoApellidos.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                   IsVisible="{Binding #campoApellidos.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
-                    <StackPanel Grid.Column="2" Grid.Row="0" Spacing="6">
+                    <StackPanel Grid.Column="0" Grid.Row="1" Spacing="6">
                         <TextBlock Text="Género" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <ComboBox AutomationProperties.Name="Género" ItemsSource="{Binding GenerosDisponibles}" SelectedItem="{Binding Genero}" HorizontalAlignment="Stretch" />
                     </StackPanel>
-                    <StackPanel Grid.Column="3" Grid.Row="0" Spacing="6">
+                    <StackPanel Grid.Column="1" Grid.Row="1" Spacing="6">
                         <forms:DateField Label="Fecha de nacimiento" SelectedDate="{Binding FechaNacimientoFecha, Mode=TwoWay}" />
                     </StackPanel>
-                    <StackPanel Grid.Column="0" Grid.Row="1" Spacing="6">
+                    <StackPanel Grid.Column="0" Grid.Row="2" Spacing="6">
                         <TextBlock Text="Celular" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox AutomationProperties.Name="Celular" Text="{Binding Celular}" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Grid.Row="1" Spacing="6">
+                    <StackPanel Grid.Column="1" Grid.Row="2" Spacing="6">
                         <TextBlock Text="Teléfono fijo" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox AutomationProperties.Name="Teléfono fijo" Text="{Binding Telefono}" />
                     </StackPanel>
-                    <StackPanel Grid.Column="2" Grid.Row="1" Spacing="6">
+                    <StackPanel Grid.Column="0" Grid.Row="3" Spacing="6">
                         <TextBlock Text="Correo electrónico" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox AutomationProperties.Name="Correo electrónico" Text="{Binding Email}" />
                     </StackPanel>
-                    <StackPanel Grid.Column="3" Grid.Row="1" Spacing="6">
+                    <StackPanel Grid.Column="1" Grid.Row="3" Spacing="6">
                         <TextBlock Text="Ciudad / Cantón" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox AutomationProperties.Name="Ciudad / Cantón" Text="{Binding Ciudad}" />
                     </StackPanel>
-                    <StackPanel Grid.Column="0" Grid.Row="2" Spacing="6">
+                    <StackPanel Grid.Column="0" Grid.Row="4" Spacing="6">
                         <TextBlock Text="Provincia" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox AutomationProperties.Name="Provincia" Text="{Binding Provincia}" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Grid.Row="2" Spacing="6">
+                    <StackPanel Grid.Column="1" Grid.Row="4" Spacing="6">
                         <TextBlock Text="Dirección / Calle" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox AutomationProperties.Name="Dirección / Calle" Text="{Binding Calle}" />
                     </StackPanel>
-                    <StackPanel Grid.Column="2" Grid.Row="2" Grid.ColumnSpan="2" Spacing="6">
+                    <StackPanel Grid.Column="0" Grid.Row="5" Grid.ColumnSpan="2" Spacing="6">
                         <TextBlock Text="Observaciones" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox AutomationProperties.Name="Observaciones" Text="{Binding Observaciones}" />
+                        <TextBox AutomationProperties.Name="Observaciones" Text="{Binding Observaciones}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
                     </StackPanel>
                 </Grid>
             </StackPanel>

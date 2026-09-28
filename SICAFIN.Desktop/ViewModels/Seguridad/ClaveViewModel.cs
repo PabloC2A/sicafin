@@ -37,24 +37,62 @@ public sealed partial class ClaveViewModel : ViewModelBase
         _navigationStore = navigationStore;
     }
 
-    [RelayCommand]
+    partial void OnClaveActualChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(ClaveActual), ValidarClaves);
+        RevalidarSiTieneError(nameof(ClaveNueva), ValidarClaves);
+        CambiarClaveCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnClaveNuevaChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(ClaveActual), ValidarClaves);
+        RevalidarSiTieneError(nameof(ClaveNueva), ValidarClaves);
+        RevalidarSiTieneError(nameof(Confirmacion), ValidarConfirmacion);
+        CambiarClaveCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnConfirmacionChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(Confirmacion), ValidarConfirmacion);
+        CambiarClaveCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeCambiarClave() =>
+        ObtenerError(nameof(ClaveActual)) is null
+        && ObtenerError(nameof(ClaveNueva)) is null
+        && ObtenerError(nameof(Confirmacion)) is null;
+
+    private bool ValidarClaves()
+    {
+        bool valido = ValidarRequerido(ClaveActual, nameof(ClaveActual), "clave actual");
+        valido &= ValidarRequerido(ClaveNueva, nameof(ClaveNueva), "clave nueva");
+        if (valido && ClaveNueva.Length < 6)
+        {
+            AsignarError(nameof(ClaveNueva), "La nueva clave debe tener mínimo 6 caracteres.");
+            valido = false;
+        }
+
+        return valido;
+    }
+
+    private bool ValidarConfirmacion()
+    {
+        bool valido = ClaveNueva == Confirmacion;
+        AsignarError(
+            nameof(Confirmacion),
+            valido ? null : "La confirmación no coincide con la nueva clave.");
+        return valido;
+    }
+
+    [RelayCommand(CanExecute = nameof(PuedeCambiarClave))]
     private async Task CambiarClaveAsync(CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(ClaveActual) || string.IsNullOrWhiteSpace(ClaveNueva))
+        bool valido = ValidarClaves();
+        valido &= ValidarConfirmacion();
+        if (!valido)
         {
-            _navigationStore.ShowError("Actual y nueva son obligatorias.");
-            return;
-        }
-
-        if (ClaveNueva.Length < 6)
-        {
-            _navigationStore.ShowError("La nueva clave debe tener mínimo 6 caracteres.");
-            return;
-        }
-
-        if (ClaveNueva != Confirmacion)
-        {
-            _navigationStore.ShowError("La confirmación no coincide con la nueva clave.");
+            CambiarClaveCommand.NotifyCanExecuteChanged();
             return;
         }
 

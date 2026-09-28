@@ -83,34 +83,80 @@ public sealed partial class ProductosViewModel
             ModoDialogoProducto.Aporte, GuardarProductoAporteCommand, CancelarDialogoCommand, "Guardar");
     }
 
-    [RelayCommand]
-    public async Task GuardarProductoAporteAsync(CancellationToken ct)
+    partial void OnNuevoAporteNombreChanged(string value)
     {
-        if (string.IsNullOrWhiteSpace(NuevoAporteNombre))
-        {
-            _navigationStore.ShowError("Ingrese un nombre para el producto de aportaciones.");
-            return;
-        }
+        RevalidarSiTieneError(nameof(NuevoAporteNombre), ValidarProductoAporte);
+        GuardarProductoAporteCommand.NotifyCanExecuteChanged();
+    }
 
+    partial void OnNuevoAporteValorNominalChanged(decimal? value)
+    {
+        RevalidarSiTieneError(nameof(NuevoAporteValorNominal), ValidarProductoAporte);
+        GuardarProductoAporteCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnNuevoAporteMinimoCertificadosChanged(int? value)
+    {
+        RevalidarSiTieneError(nameof(NuevoAporteMinimoCertificados), ValidarProductoAporte);
+        GuardarProductoAporteCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeGuardarProductoAporte() =>
+        ObtenerError(nameof(NuevoAporteNombre)) is null
+        && ObtenerError(nameof(NuevoAporteValorNominal)) is null
+        && ObtenerError(nameof(NuevoAporteMinimoCertificados)) is null;
+
+    private bool ValidarProductoAporte()
+    {
+        bool valido = ValidarRequerido(NuevoAporteNombre, nameof(NuevoAporteNombre), "nombre");
         if (NuevoAporteValorNominal is null or <= 0)
         {
-            _navigationStore.ShowError("El valor nominal unitario debe ser mayor a $ 0.00.");
-            return;
+            AsignarError(nameof(NuevoAporteValorNominal), "El valor nominal unitario debe ser mayor a $ 0.00.");
+            valido = false;
+        }
+        else
+        {
+            AsignarError(nameof(NuevoAporteValorNominal), null);
         }
 
         if (NuevoAporteMinimoCertificados is null or <= 0)
         {
-            _navigationStore.ShowError("El mínimo de certificados debe ser mayor a 0.");
+            AsignarError(nameof(NuevoAporteMinimoCertificados), "El mínimo de certificados debe ser mayor a 0.");
+            valido = false;
+        }
+        else
+        {
+            AsignarError(nameof(NuevoAporteMinimoCertificados), null);
+        }
+
+        return valido;
+    }
+
+    [RelayCommand(CanExecute = nameof(PuedeGuardarProductoAporte))]
+    public async Task GuardarProductoAporteAsync(CancellationToken ct)
+    {
+        if (!ValidarProductoAporte())
+        {
+            GuardarProductoAporteCommand.NotifyCanExecuteChanged();
             return;
         }
 
+        var nominal = NuevoAporteValorNominal;
+        var minimo = NuevoAporteMinimoCertificados;
+        if (nominal is null || minimo is null)
+        {
+            return;
+        }
+
+        decimal nominalValor = nominal.Value;
+        int minimoValor = minimo.Value;
         await EjecutarOperacionAsync(async () =>
         {
             BusyMessage = EsEdicionAporte ? "Actualizando valor nominal de certificado..." : "Creando producto de aportación...";
 
             if (EsEdicionAporte)
             {
-                var comando = new ActualizarValorAporte(_aporteIdEdicion, NuevoAporteValorNominal.Value, _sesion.UsuarioId);
+                var comando = new ActualizarValorAporte(_aporteIdEdicion, nominalValor, _sesion.UsuarioId);
                 var r = await _mediador.Send(comando, ct);
                 if (!r.EsExitoso)
                 {
@@ -124,9 +170,9 @@ public sealed partial class ProductosViewModel
             {
                 var comando = new CrearProductoAporte(
                     NuevoAporteNombre.Trim(),
-                    NuevoAporteValorNominal.Value,
+                    nominalValor,
                     _sesion.UsuarioId,
-                    NuevoAporteMinimoCertificados.Value,
+                    minimoValor,
                     NuevoAporteDescripcion?.Trim());
 
                 var r = await _mediador.Send(comando, ct);

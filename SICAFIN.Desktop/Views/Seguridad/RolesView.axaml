@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Seguridad"
              xmlns:seg="using:SICAFIN.Application.Seguridad.Dtos"
+             xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:material="using:Material.Icons.Avalonia"
@@ -22,7 +23,10 @@
                         <TextBlock Text="Crear nuevo rol" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                         <StackPanel Spacing="6">
                             <TextBlock Text="Nombre *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                            <TextBox AutomationProperties.Name="Nombre" Text="{Binding NombreRol}" PlaceholderText="Ej: Oficial de Crédito" />
+                            <TextBox x:Name="campoNombre" AutomationProperties.Name="Nombre" Text="{Binding NombreRol}" PlaceholderText="Ej: Oficial de Crédito" />
+                            <TextBlock Classes="field-error"
+                                       Text="{Binding #campoNombre.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                       IsVisible="{Binding #campoNombre.(DataValidationErrors.HasErrors)}" />
                         </StackPanel>
                         <StackPanel Spacing="6">
                             <TextBlock Text="Descripción" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
@@ -103,6 +107,9 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        <TextBlock Classes="field-error"
+                                   Text="{Binding ErrorPermisos}"
+                                   IsVisible="{Binding ErrorPermisos, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     </StackPanel>
                 </Border>
 

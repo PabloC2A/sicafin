@@ -124,7 +124,7 @@ public sealed class CreditoCarteraViewModelTests
     }
 
     [Fact]
-    public async Task SolicitarReestructura_SinMotivo_MuestraError()
+    public async Task SolicitarReestructura_SinMotivo_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -135,7 +135,8 @@ public sealed class CreditoCarteraViewModelTests
         await vm.SolicitarReestructuraCommand.ExecuteAsync(null);
 
         Assert.Equal("Debe ingresar la justificación técnica de la reestructuración.",
-            navigationStore.NotificationMessage);
+            Assert.Single(vm.GetErrors("MotivoReestructura")));
+        Assert.False(vm.SolicitarReestructuraCommand.CanExecute(null));
     }
 
     [Fact]
@@ -175,7 +176,7 @@ public sealed class CreditoCarteraViewModelTests
     }
 
     [Fact]
-    public async Task EjecutarGarante_MontoInvalido_MuestraError()
+    public async Task EjecutarGarante_MontoInvalido_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -186,7 +187,8 @@ public sealed class CreditoCarteraViewModelTests
         await vm.EjecutarGaranteCommand.ExecuteAsync(null);
 
         Assert.Equal("El monto a ejecutar debe ser mayor a $ 0.00.",
-            navigationStore.NotificationMessage);
+            Assert.Single(vm.GetErrors("MontoEjecucionGarante")));
+        Assert.False(vm.EjecutarGaranteCommand.CanExecute(null));
     }
 
     [Fact]
@@ -208,7 +210,7 @@ public sealed class CreditoCarteraViewModelTests
     }
 
     [Fact]
-    public async Task RechazarSolicitud_SinMotivo_MuestraError()
+    public async Task RechazarSolicitud_SinMotivo_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -218,8 +220,9 @@ public sealed class CreditoCarteraViewModelTests
         await vm.RechazarSolicitudCommand.ExecuteAsync(Guid.NewGuid());
 
         Assert.Equal("Escriba el motivo del rechazo antes de rechazar la solicitud.",
-            navigationStore.NotificationMessage);
+            Assert.Single(vm.GetErrors("MotivoRechazo")));
         Assert.False(navigationStore.IsModalOpen);
+        Assert.False(vm.RechazarSolicitudCommand.CanExecute(Guid.NewGuid()));
     }
 
     [Fact]

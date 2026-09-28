@@ -23,10 +23,10 @@ public sealed class ClaveViewModelTests
     }
 
     [Theory]
-    [InlineData("", "nueva123", "nueva123")]
-    [InlineData("actual123", "", "")]
-    public async Task CambiarClaveAsync_FaltaActualONueva_MuestraErrorYNoLlamaMediator(
-        string claveActual, string claveNueva, string confirmacion)
+    [InlineData("", "nueva123", "nueva123", "ClaveActual")]
+    [InlineData("actual123", "", "", "ClaveNueva")]
+    public async Task CambiarClaveAsync_FaltaActualONueva_MuestraErrorInlineYNoLlamaMediator(
+        string claveActual, string claveNueva, string confirmacion, string propiedadConError)
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -34,14 +34,14 @@ public sealed class ClaveViewModelTests
 
         await vm.CambiarClaveCommand.ExecuteAsync(null);
 
-        Assert.True(navigationStore.IsNotificationOpen);
-        Assert.False(navigationStore.IsSuccessNotification);
-        Assert.Equal("Actual y nueva son obligatorias.", navigationStore.NotificationMessage);
+        Assert.True(vm.HasErrors);
+        Assert.NotEmpty(vm.GetErrors(propiedadConError));
+        Assert.False(vm.CambiarClaveCommand.CanExecute(null));
         await mediador.DidNotReceive().Send(Arg.Any<CambiarClave>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task CambiarClaveAsync_ClaveNuevaMenorA6Caracteres_MuestraError()
+    public async Task CambiarClaveAsync_ClaveNuevaMenorA6Caracteres_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -49,12 +49,14 @@ public sealed class ClaveViewModelTests
 
         await vm.CambiarClaveCommand.ExecuteAsync(null);
 
-        Assert.Equal("La nueva clave debe tener mínimo 6 caracteres.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "La nueva clave debe tener mínimo 6 caracteres.",
+            Assert.Single(vm.GetErrors("ClaveNueva")));
         await mediador.DidNotReceive().Send(Arg.Any<CambiarClave>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task CambiarClaveAsync_ConfirmacionNoCoincide_MuestraError()
+    public async Task CambiarClaveAsync_ConfirmacionNoCoincide_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -62,7 +64,9 @@ public sealed class ClaveViewModelTests
 
         await vm.CambiarClaveCommand.ExecuteAsync(null);
 
-        Assert.Equal("La confirmación no coincide con la nueva clave.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "La confirmación no coincide con la nueva clave.",
+            Assert.Single(vm.GetErrors("Confirmacion")));
         await mediador.DidNotReceive().Send(Arg.Any<CambiarClave>(), Arg.Any<CancellationToken>());
     }
 

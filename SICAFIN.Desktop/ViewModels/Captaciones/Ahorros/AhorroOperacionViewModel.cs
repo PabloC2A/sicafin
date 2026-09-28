@@ -71,7 +71,52 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase
 
     partial void OnEsDepositoChanged(bool value) => OnPropertyChanged(nameof(Titulo));
 
-    partial void OnMedioPagoIdChanged(Guid value) => OnPropertyChanged(nameof(RequiereBancoYReferencia));
+    partial void OnMedioPagoIdChanged(Guid value)
+    {
+        OnPropertyChanged(nameof(RequiereBancoYReferencia));
+        RevalidarSiTieneError(nameof(MedioPagoId), ValidarMedioPago);
+        RevalidarSiTieneError(nameof(Referencia), ValidarReferencia);
+        ConfirmarCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnMontoOperacionChanged(decimal? value)
+    {
+        RevalidarSiTieneError(nameof(MontoOperacion), ValidarMontoOperacion);
+        ConfirmarCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnReferenciaChanged(string? value)
+    {
+        RevalidarSiTieneError(nameof(Referencia), ValidarReferencia);
+        ConfirmarCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeConfirmar() => !HasErrors;
+
+    private bool ValidarMontoOperacion()
+    {
+        bool valido = MontoOperacion is > 0;
+        AsignarError(nameof(MontoOperacion), valido ? null : "El monto de la transacción debe ser mayor a $ 0.00.");
+        return valido;
+    }
+
+    private bool ValidarMedioPago()
+    {
+        bool valido = MediosPago.Any(m => m.Id == MedioPagoId);
+        AsignarError(nameof(MedioPagoId), valido ? null : "Seleccione la forma de pago.");
+        return valido;
+    }
+
+    private bool ValidarReferencia()
+    {
+        var medio = MediosPago.FirstOrDefault(m => m.Id == MedioPagoId);
+        bool exige = medio is not null && !medio.EsEfectivo;
+        bool valido = !exige || !string.IsNullOrWhiteSpace(Referencia);
+        AsignarError(
+            nameof(Referencia),
+            valido ? null : "Para pagos no en efectivo ingrese el número de referencia o comprobante.");
+        return valido;
+    }
 
     partial void OnTurnoActivoChanged(TurnoCajaDto? value) => OnPropertyChanged(nameof(TurnoTexto));
 
@@ -82,7 +127,7 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase
         IniciarCarga(ct => CargarAsync(parametros.NumeroCuenta, ct), _navigationStore.MostrarErrorInesperado);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeConfirmar))]
     private async Task ConfirmarAsync(CancellationToken ct)
     {
         if (Cuenta is null)
@@ -97,28 +142,19 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase
             return;
         }
 
-        if (MontoOperacion is null or <= 0)
+        bool valido = ValidarMontoOperacion();
+        valido &= ValidarMedioPago();
+        valido &= ValidarReferencia();
+        if (!valido)
         {
-            _navigationStore.ShowError("El monto de la transacción debe ser mayor a $ 0.00.");
+            ConfirmarCommand.NotifyCanExecuteChanged();
             return;
         }
 
-        var medio = MediosPago.FirstOrDefault(m => m.Id == MedioPagoId);
-        if (medio is null)
-        {
-            _navigationStore.ShowError("Seleccione la forma de pago.");
-            return;
-        }
-
+        var medio = MediosPago.First(m => m.Id == MedioPagoId);
         if (medio.EsEfectivo && TurnoActivo is null)
         {
             _navigationStore.ShowError("Regla de Ventanilla: todo movimiento de efectivo exige turno de caja abierto.");
-            return;
-        }
-
-        if (!medio.EsEfectivo && string.IsNullOrWhiteSpace(Referencia))
-        {
-            _navigationStore.ShowError("Para pagos no en efectivo ingrese el número de referencia o comprobante.");
             return;
         }
 
@@ -129,17 +165,23 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase
         }
 
         var numero = Cuenta.NumeroCuenta;
-        var monto = MontoOperacion.Value;
+        var monto = MontoOperacion;
+        if (monto is null)
+        {
+            return;
+        }
+
+        decimal montoValor = monto.Value;
         _navigationStore.ShowConfirmation(
             title: Titulo,
-            message: $"¿Confirma {(EsDeposito ? "el depósito" : "el retiro")} por $ {monto:N2}?",
+            message: $"¿Confirma {(EsDeposito ? "el depósito" : "el retiro")} por $ {montoValor:N2}?",
             confirmText: EsDeposito ? "Confirmar depósito" : "Confirmar retiro",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarAsync(numero, monto, medio, token)),
+            confirmCommand: new AsyncRelayCommand(async token => await EjecutarAsync(numero, montoValor, medio, token)),
             isDanger: !EsDeposito,
             details:
             [
                 ("Libreta:", numero),
-                ("Monto:", $"$ {monto:N2}"),
+                ("Monto:", $"$ {montoValor:N2}"),
                 ("Medio de pago:", medio.Nombre),
                 ("Turno de caja:", TurnoActivo != null ? "Abierto" : "N/A"),
             ]);

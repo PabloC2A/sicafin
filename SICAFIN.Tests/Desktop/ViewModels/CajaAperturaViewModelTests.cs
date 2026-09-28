@@ -55,7 +55,7 @@ public sealed class CajaAperturaViewModelTests
     }
 
     [Fact]
-    public async Task Abrir_SinCaja_MuestraError()
+    public async Task Abrir_SinCaja_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -67,11 +67,14 @@ public sealed class CajaAperturaViewModelTests
 
         await vm.AbrirCommand.ExecuteAsync(null);
 
-        Assert.Equal("Seleccione una terminal de caja para abrir el turno.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "Seleccione una terminal de caja para abrir el turno.",
+            Assert.Single(vm.GetErrors("CajaId")));
+        Assert.False(vm.AbrirCommand.CanExecute(null));
     }
 
     [Fact]
-    public async Task Abrir_FondoNegativo_MuestraError()
+    public async Task Abrir_FondoNegativo_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -81,7 +84,9 @@ public sealed class CajaAperturaViewModelTests
 
         await vm.AbrirCommand.ExecuteAsync(null);
 
-        Assert.Equal("El fondo inicial no puede ser negativo.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "El fondo inicial no puede ser negativo.",
+            Assert.Single(vm.GetErrors("FondoInicial")));
     }
 
     [Fact]

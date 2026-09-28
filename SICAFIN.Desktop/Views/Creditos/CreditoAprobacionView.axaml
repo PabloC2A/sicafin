@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Creditos"
              xmlns:medio="using:SICAFIN.Application.Catalogos.Dtos"
+             xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Creditos.CreditoAprobacionView"
@@ -46,7 +47,10 @@
                 <TextBlock Text="Rechazar solicitud" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                 <StackPanel Spacing="6">
                     <TextBlock Text="Motivo del rechazo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                    <TextBox AutomationProperties.Name="Motivo del rechazo" Text="{Binding MotivoRechazo}" PlaceholderText="Justificación del rechazo..." />
+                    <TextBox x:Name="campoMotivo" AutomationProperties.Name="Motivo del rechazo" Text="{Binding MotivoRechazo}" PlaceholderText="Justificación del rechazo..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
+                    <TextBlock Classes="field-error"
+                               Text="{Binding #campoMotivo.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                               IsVisible="{Binding #campoMotivo.(DataValidationErrors.HasErrors)}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
                     <Button AutomationProperties.Name="Rechazar solicitud" Classes="danger-button"

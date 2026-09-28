@@ -26,7 +26,7 @@ public sealed class SucursalesViewModelTests
     }
 
     [Fact]
-    public async Task Crear_SinDatos_MuestraError()
+    public async Task Crear_SinDatos_MuestraErroresInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -36,7 +36,13 @@ public sealed class SucursalesViewModelTests
 
         await vm.CrearCommand.ExecuteAsync(null);
 
-        Assert.Equal("Nombre y código de la agencia son obligatorios.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "El campo nombre es obligatorio.",
+            Assert.Single(vm.GetErrors("NuevaNombre")));
+        Assert.Equal(
+            "El campo código es obligatorio.",
+            Assert.Single(vm.GetErrors("NuevaCodigo")));
+        Assert.False(vm.CrearCommand.CanExecute(null));
     }
 
     [Fact]

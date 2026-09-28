@@ -66,6 +66,9 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
         ? "Sin turno abierto (el depósito inicial en efectivo exige abrir turno de caja)"
         : "Turno de caja abierto";
 
+    /// <summary>Texto inline bajo el selector de socio (sin control bindeado).</summary>
+    public string? ErrorSocio => ObtenerError(nameof(Socio));
+
     public AhorroAperturaViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IFechaOperativa fecha, IDialogService dialogos)
     {
         BusyMessage = "Abriendo libreta...";
@@ -87,9 +90,97 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
         OnPropertyChanged(nameof(VencimientoTexto));
         if (EsPlazoFijo && PlazoDias is null && PlazoSugerido > 0)
             PlazoDias = PlazoSugerido;
+        RevalidarSiTieneError(nameof(ProductoId), ValidarProducto);
+        RevalidarSiTieneError(nameof(DepositoInicial), ValidarDeposito);
+        if (EsPlazoFijo)
+        {
+            RevalidarSiTieneError(nameof(PlazoDias), ValidarPlazoDpf);
+        }
+
+        RegistrarCommand.NotifyCanExecuteChanged();
     }
 
-    partial void OnPlazoDiasChanged(int? value) => OnPropertyChanged(nameof(VencimientoTexto));
+    partial void OnSocioChanged(ClienteDto? value)
+    {
+        RevalidarSiTieneError(nameof(Socio), ValidarSocio);
+        RegistrarCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnDepositoInicialChanged(decimal? value)
+    {
+        RevalidarSiTieneError(nameof(DepositoInicial), ValidarDeposito);
+        if (EsPlazoFijo)
+        {
+            RevalidarSiTieneError(nameof(DepositoInicial), ValidarMontoDpf);
+        }
+
+        RegistrarCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnPlazoDiasChanged(int? value)
+    {
+        OnPropertyChanged(nameof(VencimientoTexto));
+        RevalidarSiTieneError(nameof(PlazoDias), ValidarPlazoDpf);
+        RegistrarCommand.NotifyCanExecuteChanged();
+    }
+
+    protected override void AlCambiarError(string propiedad)
+    {
+        OnPropertyChanged(nameof(ErrorSocio));
+    }
+
+    private bool PuedeRegistrar() => !HasErrors;
+
+    private bool ValidarFormulario()
+    {
+        LimpiarErrores();
+
+        bool valido = ValidarSocio();
+        valido &= ValidarProducto();
+        valido &= ValidarDeposito();
+        if (EsPlazoFijo)
+        {
+            valido &= ValidarMontoDpf();
+            valido &= ValidarPlazoDpf();
+        }
+
+        return valido;
+    }
+
+    private bool ValidarSocio()
+    {
+        bool valido = Socio is not null;
+        AsignarError(nameof(Socio), valido ? null : "Debe seleccionar un socio aprobado.");
+        return valido;
+    }
+
+    private bool ValidarProducto()
+    {
+        bool valido = ProductoId != Guid.Empty;
+        AsignarError(nameof(ProductoId), valido ? null : "Debe seleccionar un producto de ahorro.");
+        return valido;
+    }
+
+    private bool ValidarDeposito()
+    {
+        bool valido = DepositoInicial is null or >= 0;
+        AsignarError(nameof(DepositoInicial), valido ? null : "El depósito inicial no puede ser negativo.");
+        return valido;
+    }
+
+    private bool ValidarMontoDpf()
+    {
+        bool valido = DepositoInicial is > 0;
+        AsignarError(nameof(DepositoInicial), valido ? null : "El DPF exige un monto mayor a cero.");
+        return valido;
+    }
+
+    private bool ValidarPlazoDpf()
+    {
+        bool valido = PlazoDias is > 0;
+        AsignarError(nameof(PlazoDias), valido ? null : "El DPF exige el plazo en días.");
+        return valido;
+    }
 
     [RelayCommand]
     private void AbrirSelectorSocio()
@@ -108,24 +199,18 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
             string.Empty);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeRegistrar))]
     private async Task RegistrarAsync(CancellationToken ct)
     {
-        if (Socio is null)
+        if (!ValidarFormulario())
         {
-            _navigationStore.ShowError("Debe seleccionar un socio aprobado.");
+            RegistrarCommand.NotifyCanExecuteChanged();
             return;
         }
 
-        if (ProductoId == Guid.Empty)
+        var socio = Socio;
+        if (socio is null)
         {
-            _navigationStore.ShowError("Debe seleccionar un producto de ahorro.");
-            return;
-        }
-
-        if (DepositoInicial is < 0)
-        {
-            _navigationStore.ShowError("El depósito inicial no puede ser negativo.");
             return;
         }
 
@@ -152,7 +237,7 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
             }
 
             var r = await _mediador.Send(new AbrirCuentaAhorro(
-                Socio.Id, ProductoId, usuarioId,
+                socio.Id, ProductoId, usuarioId,
                 DepositoInicial is > 0 ? DepositoInicial : null,
                 medioEfectivo,
                 TurnoActivo?.Id), ct);
@@ -169,7 +254,7 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
                     : "Libreta de ahorro creada exitosamente.",
                 "Apertura exitosa");
 
-            var cuentas = await _mediador.Send(new ListarCuentasAhorro(Socio.Id), ct);
+        var cuentas = await _mediador.Send(new ListarCuentasAhorro(Socio!.Id), ct);
             var nueva = cuentas.EsExitoso
                 ? cuentas.Valor.FirstOrDefault(c => c.Id == nuevaCuentaId)
                     ?? (cuentas.Valor.Count > 0 ? cuentas.Valor[^1] : null)
@@ -194,13 +279,15 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
     {
         if (DepositoInicial is null or <= 0)
         {
-            _navigationStore.ShowError("El DPF exige un monto mayor a cero.");
+            AsignarError(nameof(DepositoInicial), "El DPF exige un monto mayor a cero.");
+            RegistrarCommand.NotifyCanExecuteChanged();
             return;
         }
 
         if (PlazoDias is null or <= 0)
         {
-            _navigationStore.ShowError("El DPF exige el plazo en días.");
+            AsignarError(nameof(PlazoDias), "El DPF exige el plazo en días.");
+            RegistrarCommand.NotifyCanExecuteChanged();
             return;
         }
 
@@ -222,7 +309,7 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
         _navigationStore.ShowSuccess(
             $"DPF constituido a {PlazoDias} días. {VencimientoTexto}", "DPF constituido");
 
-        var cuentas = await _mediador.Send(new ListarCuentasAhorro(Socio.Id), ct);
+        var cuentas = await _mediador.Send(new ListarCuentasAhorro(Socio!.Id), ct);
         var nueva = cuentas.EsExitoso
             ? cuentas.Valor.FirstOrDefault(c => c.Id == r.Valor)
                 ?? (cuentas.Valor.Count > 0 ? cuentas.Valor[^1] : null)

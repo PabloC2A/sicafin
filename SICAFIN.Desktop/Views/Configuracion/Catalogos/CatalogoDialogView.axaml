@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Catalogos"
              xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs"
+             xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              x:Class="SICAFIN.Desktop.Views.Configuracion.Catalogos.CatalogoDialogView"
              x:DataType="vm:CatalogoDialogViewModel">
@@ -18,7 +19,10 @@
                 <StackPanel Spacing="12" IsVisible="{Binding EsMedio}">
                     <StackPanel Spacing="6">
                         <TextBlock Text="Nombre *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox AutomationProperties.Name="Nombre" Text="{Binding Padre.NombreMedioPago}" PlaceholderText="Ej: Efectivo ventanilla" />
+                        <TextBox x:Name="campoNombreMedio" AutomationProperties.Name="Nombre" Text="{Binding Padre.NombreMedioPago}" PlaceholderText="Ej: Efectivo ventanilla" />
+                        <TextBlock Classes="field-error"
+                                   Text="{Binding #campoNombreMedio.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                   IsVisible="{Binding #campoNombreMedio.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <StackPanel Spacing="6">
                         <TextBlock Text="Descripción" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
@@ -32,9 +36,17 @@
                 <StackPanel Spacing="12" IsVisible="{Binding EsCargo}">
                     <StackPanel Spacing="6">
                         <TextBlock Text="Nombre *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox AutomationProperties.Name="Nombre" Text="{Binding Padre.NombreCargo}" PlaceholderText="Ej: Comisión por desembolso" />
+                        <TextBox x:Name="campoNombreCargo" AutomationProperties.Name="Nombre" Text="{Binding Padre.NombreCargo}" PlaceholderText="Ej: Comisión por desembolso" />
+                        <TextBlock Classes="field-error"
+                                   Text="{Binding #campoNombreCargo.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                   IsVisible="{Binding #campoNombreCargo.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
-                    <forms:AmountInput Label="Monto *" Symbol="$" Amount="{Binding Padre.MontoCargo, Mode=TwoWay}" />
+                    <StackPanel Spacing="0">
+                        <forms:AmountInput x:Name="montoInput" Label="Monto *" Symbol="$" Amount="{Binding Padre.MontoCargo, Mode=TwoWay}" />
+                        <TextBlock Classes="field-error"
+                                   Text="{Binding #montoInput.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                   IsVisible="{Binding #montoInput.(DataValidationErrors.HasErrors)}" />
+                    </StackPanel>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="6">
                             <TextBlock Text="Aplica a *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
@@ -47,7 +59,7 @@
                     </Grid>
                     <StackPanel Spacing="6">
                         <TextBlock Text="Descripción" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox AutomationProperties.Name="Descripción" Text="{Binding Padre.DescripcionCargo}" />
+                        <TextBox AutomationProperties.Name="Descripción" Text="{Binding Padre.DescripcionCargo}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
                     </StackPanel>
                     <CheckBox Content="Es multa"
                               IsChecked="{Binding Padre.EsMultaCargo, Mode=TwoWay}" />
@@ -57,14 +69,23 @@
                 <StackPanel Spacing="12" IsVisible="{Binding EsFeriado}">
                     <StackPanel Spacing="6">
                         <TextBlock Text="Nombre *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox AutomationProperties.Name="Nombre" Text="{Binding Padre.NombreFeriado}" PlaceholderText="Ej: Feriado nacional" />
+                        <TextBox x:Name="campoNombreFeriado" AutomationProperties.Name="Nombre" Text="{Binding Padre.NombreFeriado}" PlaceholderText="Ej: Feriado nacional" />
+                        <TextBlock Classes="field-error"
+                                   Text="{Binding #campoNombreFeriado.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                   IsVisible="{Binding #campoNombreFeriado.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-                        <StackPanel Grid.Column="0" Spacing="6">
-                            <forms:DateField Label="Desde *" SelectedDate="{Binding Padre.FechaFeriadoDesde, Mode=TwoWay}" />
+                        <StackPanel Grid.Column="0" Spacing="0">
+                            <forms:DateField x:Name="desdeInput" Label="Desde *" SelectedDate="{Binding Padre.FechaFeriadoDesde, Mode=TwoWay}" />
+                            <TextBlock Classes="field-error"
+                                       Text="{Binding #desdeInput.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                       IsVisible="{Binding #desdeInput.(DataValidationErrors.HasErrors)}" />
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="6">
-                            <forms:DateField Label="Hasta *" SelectedDate="{Binding Padre.FechaFeriadoHasta, Mode=TwoWay}" />
+                        <StackPanel Grid.Column="1" Spacing="0">
+                            <forms:DateField x:Name="hastaInput" Label="Hasta *" SelectedDate="{Binding Padre.FechaFeriadoHasta, Mode=TwoWay}" />
+                            <TextBlock Classes="field-error"
+                                       Text="{Binding #hastaInput.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                       IsVisible="{Binding #hastaInput.(DataValidationErrors.HasErrors)}" />
                         </StackPanel>
                     </Grid>
                 </StackPanel>

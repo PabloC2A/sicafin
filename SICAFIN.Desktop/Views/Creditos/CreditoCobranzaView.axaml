@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Creditos"
              xmlns:medio="using:SICAFIN.Application.Catalogos.Dtos"
+             xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              xmlns:material="using:Material.Icons.Avalonia"
@@ -25,14 +26,17 @@
 
         <Border Classes="card">
             <StackPanel Spacing="14">
-                <forms:AmountInput Label="Monto a cobrar *"
+                <forms:AmountInput x:Name="montoInput" Label="Monto a cobrar *"
                                    Symbol="$"
                                    Amount="{Binding MontoCobro, Mode=TwoWay}" />
+                <TextBlock Classes="field-error"
+                           Text="{Binding #montoInput.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                           IsVisible="{Binding #montoInput.(DataValidationErrors.HasErrors)}" />
 
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Medio de pago *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <ComboBox AutomationProperties.Name="Medio de pago" ItemsSource="{Binding MediosPago}"
+                        <ComboBox x:Name="campoMedio" AutomationProperties.Name="Medio de pago" ItemsSource="{Binding MediosPago}"
                                   SelectedValue="{Binding MedioPagoId}"
                                   SelectedValueBinding="{Binding Id}"
                                   HorizontalAlignment="Stretch"
@@ -43,6 +47,9 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
+                        <TextBlock Classes="field-error"
+                                   Text="{Binding #campoMedio.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                   IsVisible="{Binding #campoMedio.(DataValidationErrors.HasErrors)}" />
                         <TextBlock Text="{Binding TurnoTexto}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6" IsVisible="{Binding RequiereBancoYReferencia}">
@@ -53,7 +60,10 @@
 
                 <StackPanel Spacing="6" IsVisible="{Binding RequiereBancoYReferencia}">
                     <TextBlock Text="Referencia / comprobante *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                    <TextBox AutomationProperties.Name="Referencia / comprobante" Text="{Binding Referencia}" PlaceholderText="Número de referencia" />
+                    <TextBox x:Name="campoReferencia" AutomationProperties.Name="Referencia / comprobante" Text="{Binding Referencia}" PlaceholderText="Número de referencia" />
+                    <TextBlock Classes="field-error"
+                               Text="{Binding #campoReferencia.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                               IsVisible="{Binding #campoReferencia.(DataValidationErrors.HasErrors)}" />
                 </StackPanel>
 
                 <CheckBox Content="Permitir excedente (abono mayor a la cuota)"
@@ -77,7 +87,10 @@
                 <TextBlock Text="Requiere turno de caja abierto. Reabre las cuotas y crea el asiento espejo." FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                 <StackPanel Spacing="6">
                     <TextBlock Text="Motivo formal *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                    <TextBox AutomationProperties.Name="Motivo formal" Text="{Binding MotivoReversion}" PlaceholderText="Justificación de la reversión..." />
+                    <TextBox x:Name="campoMotivo" AutomationProperties.Name="Motivo formal" Text="{Binding MotivoReversion}" PlaceholderText="Justificación de la reversión..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
+                    <TextBlock Classes="field-error"
+                               Text="{Binding #campoMotivo.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                               IsVisible="{Binding #campoMotivo.(DataValidationErrors.HasErrors)}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
                     <Button AutomationProperties.Name="Reversar último pago" Classes="danger-button"

@@ -26,7 +26,7 @@ public sealed class RolesViewModelTests
     }
 
     [Fact]
-    public async Task CrearRol_SinNombre_MuestraError()
+    public async Task CrearRol_SinNombre_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -36,11 +36,14 @@ public sealed class RolesViewModelTests
 
         await vm.CrearRolCommand.ExecuteAsync(null);
 
-        Assert.Equal("El nombre del rol es obligatorio.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "El nombre del rol es obligatorio.",
+            Assert.Single(vm.GetErrors("NombreRol")));
+        Assert.False(vm.CrearRolCommand.CanExecute(null));
     }
 
     [Fact]
-    public async Task CrearRol_SinPermisos_MuestraError()
+    public async Task CrearRol_SinPermisos_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -49,7 +52,10 @@ public sealed class RolesViewModelTests
 
         await vm.CrearRolCommand.ExecuteAsync(null);
 
-        Assert.Equal("Marque al menos un permiso.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "Marque al menos un permiso.",
+            Assert.Single(vm.GetErrors("Permisos")));
+        Assert.Equal("Marque al menos un permiso.", vm.ErrorPermisos);
     }
 
     [Fact]

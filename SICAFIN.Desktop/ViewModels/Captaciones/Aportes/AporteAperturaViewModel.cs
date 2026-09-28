@@ -35,6 +35,9 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase
 
     public ObservableCollection<ProductoAporteDto> Productos { get; } = [];
 
+    /// <summary>Texto inline bajo el selector de socio (sin control bindeado).</summary>
+    public string? ErrorSocio => ObtenerError(nameof(Socio));
+
     public AporteAperturaViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IDialogService dialogos)
     {
         BusyMessage = "Aperturando cuenta de aportaciones...";
@@ -45,6 +48,39 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase
         IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
     }
 
+    protected override void AlCambiarError(string propiedad)
+    {
+        OnPropertyChanged(nameof(ErrorSocio));
+    }
+
+    partial void OnSocioChanged(ClienteDto? value)
+    {
+        RevalidarSiTieneError(nameof(Socio), ValidarSocio);
+        RegistrarCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnProductoIdChanged(Guid value)
+    {
+        RevalidarSiTieneError(nameof(ProductoId), ValidarProducto);
+        RegistrarCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeRegistrar() => !HasErrors;
+
+    private bool ValidarSocio()
+    {
+        bool valido = Socio is not null;
+        AsignarError(nameof(Socio), valido ? null : "Debe seleccionar un socio titular del padrón.");
+        return valido;
+    }
+
+    private bool ValidarProducto()
+    {
+        bool valido = ProductoId != Guid.Empty;
+        AsignarError(nameof(ProductoId), valido ? null : "Debe seleccionar un producto de aportación financiero.");
+        return valido;
+    }
+
     [RelayCommand]
     private void AbrirSelectorSocio()
     {
@@ -53,25 +89,29 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase
             Socio?.NumeroDocumento ?? string.Empty);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeRegistrar))]
     private async Task RegistrarAsync(CancellationToken ct)
     {
-        if (Socio is null)
+        LimpiarErrores();
+
+        bool valido = ValidarSocio();
+        valido &= ValidarProducto();
+        if (!valido)
         {
-            _navigationStore.ShowError("Debe seleccionar un socio titular del padrón.");
+            RegistrarCommand.NotifyCanExecuteChanged();
             return;
         }
 
-        if (ProductoId == Guid.Empty)
+        var socio = Socio;
+        if (socio is null)
         {
-            _navigationStore.ShowError("Debe seleccionar un producto de aportación financiero.");
             return;
         }
 
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = _sesion.UsuarioId;
-            var r = await _mediador.Send(new AbrirCuentaAporte(Socio.Id, ProductoId, usuarioId), ct);
+            var r = await _mediador.Send(new AbrirCuentaAporte(socio.Id, ProductoId, usuarioId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
@@ -79,7 +119,7 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase
             }
 
             _navigationStore.ShowSuccess("¡Cuenta de aportaciones aperturada exitosamente!");
-            _navigationStore.SolicitarNavegacion(Rutas.Aportes, Socio.Id);
+            _navigationStore.SolicitarNavegacion(Rutas.Aportes, socio.Id);
         }, _navigationStore.MostrarErrorInesperado);
     }
 

@@ -54,7 +54,7 @@ public sealed class UsuariosViewModelTests
     }
 
     [Fact]
-    public async Task Registrar_DatosVacios_MuestraError()
+    public async Task Registrar_DatosVacios_MuestraErroresInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -62,11 +62,17 @@ public sealed class UsuariosViewModelTests
 
         await vm.RegistrarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Código y nombres son obligatorios.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "El campo código es obligatorio.",
+            Assert.Single(vm.GetErrors("Codigo")));
+        Assert.Equal(
+            "El campo nombres es obligatorio.",
+            Assert.Single(vm.GetErrors("Nombres")));
+        Assert.False(vm.RegistrarCommand.CanExecute(null));
     }
 
     [Fact]
-    public async Task Registrar_ClaveCorta_MuestraError()
+    public async Task Registrar_ClaveCorta_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -77,11 +83,13 @@ public sealed class UsuariosViewModelTests
 
         await vm.RegistrarCommand.ExecuteAsync(null);
 
-        Assert.Equal("La contraseña inicial debe tener mínimo 6 caracteres.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "La contraseña inicial debe tener mínimo 6 caracteres.",
+            Assert.Single(vm.GetErrors("Clave")));
     }
 
     [Fact]
-    public async Task Registrar_SinRol_MuestraError()
+    public async Task Registrar_SinRol_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -92,7 +100,9 @@ public sealed class UsuariosViewModelTests
 
         await vm.RegistrarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Seleccione el rol del usuario.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "Seleccione el rol del usuario.",
+            Assert.Single(vm.GetErrors("RolId")));
     }
 
     [Fact]

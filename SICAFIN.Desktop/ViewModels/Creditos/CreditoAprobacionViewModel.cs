@@ -65,6 +65,21 @@ public sealed partial class CreditoAprobacionViewModel : ViewModelBase
 
     partial void OnTurnoActivoChanged(TurnoCajaDto? value) => OnPropertyChanged(nameof(TurnoTexto));
 
+    partial void OnMotivoRechazoChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(MotivoRechazo), ValidarMotivoRechazo);
+        RechazarCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeRechazar() => ObtenerError(nameof(MotivoRechazo)) is null;
+
+    private bool ValidarMotivoRechazo()
+    {
+        bool valido = !string.IsNullOrWhiteSpace(MotivoRechazo);
+        AsignarError(nameof(MotivoRechazo), valido ? null : "Debe justificar el motivo del rechazo del crédito.");
+        return valido;
+    }
+
     public void Inicializar(CreditoParams? parametros)
     {
         if (parametros != null)
@@ -103,7 +118,7 @@ public sealed partial class CreditoAprobacionViewModel : ViewModelBase
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Aprobando operación y generando tabla francesa...");
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeRechazar))]
     private async Task RechazarAsync(CancellationToken ct)
     {
         if (Credito is null)
@@ -118,9 +133,9 @@ public sealed partial class CreditoAprobacionViewModel : ViewModelBase
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(MotivoRechazo))
+        if (!ValidarMotivoRechazo())
         {
-            _navigationStore.ShowError("Debe justificar el motivo del rechazo del crédito.");
+            RechazarCommand.NotifyCanExecuteChanged();
             return;
         }
 

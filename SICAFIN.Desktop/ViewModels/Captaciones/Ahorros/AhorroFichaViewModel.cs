@@ -114,18 +114,35 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase
         OnPropertyChanged(nameof(EncabezadoInfo));
     }
 
+    partial void OnBusquedaNumeroCuentaChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(BusquedaNumeroCuenta), ValidarBusqueda);
+        BuscarCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeBuscar() => !HasErrors;
+
+    private bool ValidarBusqueda()
+    {
+        bool valido = !string.IsNullOrWhiteSpace(BusquedaNumeroCuenta);
+        AsignarError(
+            nameof(BusquedaNumeroCuenta),
+            valido ? null : "Ingrese un número de cuenta (ej: AHO-01-000001) para consultar.");
+        return valido;
+    }
+
     public void CargarPorNumero(string numeroCuenta)
     {
         BusquedaNumeroCuenta = numeroCuenta;
         IniciarCarga(BuscarAsync, _navigationStore.MostrarErrorInesperado);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeBuscar))]
     private async Task BuscarAsync(CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(BusquedaNumeroCuenta))
+        if (!ValidarBusqueda())
         {
-            _navigationStore.ShowError("Ingrese un número de cuenta (ej: AHO-01-000001) para consultar.");
+            BuscarCommand.NotifyCanExecuteChanged();
             return;
         }
 

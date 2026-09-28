@@ -33,7 +33,7 @@ public sealed class AsientoManualViewModelTests
     }
 
     [Fact]
-    public async Task Registrar_SinFecha_MuestraError()
+    public async Task Registrar_SinFecha_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -43,11 +43,14 @@ public sealed class AsientoManualViewModelTests
 
         await vm.RegistrarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Seleccione la fecha del asiento.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "Seleccione la fecha del asiento.",
+            Assert.Single(vm.GetErrors("Fecha")));
+        Assert.False(vm.RegistrarCommand.CanExecute(null));
     }
 
     [Fact]
-    public async Task Registrar_SinDetalle_MuestraError()
+    public async Task Registrar_SinDetalle_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -56,7 +59,9 @@ public sealed class AsientoManualViewModelTests
 
         await vm.RegistrarCommand.ExecuteAsync(null);
 
-        Assert.Equal("El detalle es obligatorio.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "El detalle es obligatorio.",
+            Assert.Single(vm.GetErrors("Detalle")));
     }
 
     [Fact]

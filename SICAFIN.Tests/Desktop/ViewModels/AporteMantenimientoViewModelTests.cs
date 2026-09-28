@@ -47,7 +47,7 @@ public sealed class AporteMantenimientoViewModelTests
     }
 
     [Fact]
-    public async Task DistribuirExcedentes_MontoInvalido_MuestraError()
+    public async Task DistribuirExcedentes_MontoInvalido_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -58,7 +58,8 @@ public sealed class AporteMantenimientoViewModelTests
 
         Assert.Equal(
             "El monto total a distribuir debe ser mayor a cero.",
-            navigationStore.NotificationMessage);
+            Assert.Single(vm.GetErrors("MontoTotalExcedentes")));
+        Assert.False(vm.DistribuirExcedentesCommand.CanExecute(null));
     }
 
     [Fact]

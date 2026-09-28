@@ -72,7 +72,7 @@ public sealed class SocioEditarViewModelTests
     }
 
     [Fact]
-    public async Task Guardar_SinNombres_MuestraError()
+    public async Task Guardar_SinNombres_MuestraErrorInline()
     {
         var cliente = Cliente();
         var mediador = Substitute.For<IMediator>();
@@ -84,7 +84,30 @@ public sealed class SocioEditarViewModelTests
 
         await vm.GuardarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Nombres y apellidos son obligatorios.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "El campo nombres es obligatorio.",
+            Assert.Single(vm.GetErrors("Nombres")));
+        Assert.Empty(vm.GetErrors("Apellidos"));
+    }
+
+    [Fact]
+    public async Task Guardar_BotonSeDeshabilitaConErroresYSeRehabilitaAlCorregir()
+    {
+        var cliente = Cliente();
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearEdicion(mediador, navigationStore, cliente);
+        vm.Cargar(cliente.Id);
+        await EsperarCargaAsync(vm);
+        vm.Nombres = "   ";
+
+        await vm.GuardarCommand.ExecuteAsync(null);
+
+        Assert.False(vm.GuardarCommand.CanExecute(null));
+
+        vm.Nombres = "María";
+
+        Assert.True(vm.GuardarCommand.CanExecute(null));
     }
 
     [Fact]

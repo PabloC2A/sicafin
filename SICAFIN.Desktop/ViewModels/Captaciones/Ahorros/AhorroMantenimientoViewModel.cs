@@ -51,18 +51,73 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
 
     partial void OnCuentaChanged(CuentaAhorroDto? value) => OnPropertyChanged(nameof(TieneCuenta));
 
+    partial void OnBusquedaNumeroCuentaChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(BusquedaNumeroCuenta), ValidarBusqueda);
+        BuscarCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnDiasInteresChanged(int? value)
+    {
+        RevalidarSiTieneError(nameof(DiasInteres), ValidarDias);
+        CapitalizarCommand.NotifyCanExecuteChanged();
+        InteresMensualCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnMontoCargoChanged(decimal? value)
+    {
+        RevalidarSiTieneError(nameof(MontoCargo), ValidarMontoCargo);
+        AplicarCargoCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeBuscar() => ObtenerError(nameof(BusquedaNumeroCuenta)) is null;
+
+    private bool PuedeCapitalizar() => ObtenerError(nameof(DiasInteres)) is null;
+
+    private bool PuedeAplicarCargo() => ObtenerError(nameof(MontoCargo)) is null;
+
+    private bool PuedeInteresMensual() => ObtenerError(nameof(DiasInteres)) is null;
+
+    private bool ValidarBusqueda()
+    {
+        bool valido = !string.IsNullOrWhiteSpace(BusquedaNumeroCuenta);
+        AsignarError(nameof(BusquedaNumeroCuenta), valido ? null : "Ingrese un número de cuenta para consultar.");
+        return valido;
+    }
+
+    private bool ValidarDias()
+    {
+        bool valido = DiasInteres is > 0;
+        AsignarError(nameof(DiasInteres), valido ? null : "Los días a liquidar deben ser mayores a 0.");
+        return valido;
+    }
+
+    private bool ValidarMontoCargo()
+    {
+        bool valido = MontoCargo is > 0;
+        AsignarError(nameof(MontoCargo), valido ? null : "El monto del cargo debe ser mayor a $ 0.00.");
+        return valido;
+    }
+
+    private bool ValidarDiasMensual()
+    {
+        bool valido = DiasInteres is > 0;
+        AsignarError(nameof(DiasInteres), valido ? null : "Indique los días del período mensual.");
+        return valido;
+    }
+
     public void CargarPorNumero(string numeroCuenta)
     {
         BusquedaNumeroCuenta = numeroCuenta;
         IniciarCarga(BuscarAsync, _navigationStore.MostrarErrorInesperado);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeBuscar))]
     private async Task BuscarAsync(CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(BusquedaNumeroCuenta))
+        if (!ValidarBusqueda())
         {
-            _navigationStore.ShowError("Ingrese un número de cuenta para consultar.");
+            BuscarCommand.NotifyCanExecuteChanged();
             return;
         }
 
@@ -79,7 +134,7 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
         }, _navigationStore.MostrarErrorInesperado);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeCapitalizar))]
     private async Task CapitalizarAsync(CancellationToken ct)
     {
         if (Cuenta is null)
@@ -88,16 +143,16 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
             return;
         }
 
-        if (DiasInteres is null or <= 0)
+        if (!ValidarDias())
         {
-            _navigationStore.ShowError("Los días a liquidar deben ser mayores a 0.");
+            CapitalizarCommand.NotifyCanExecuteChanged();
             return;
         }
 
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new CapitalizarInteresConRetencion(
-                Cuenta.Id, DiasInteres.Value, _sesion.UsuarioId), ct);
+                Cuenta.Id, DiasInteres ?? 0, _sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
@@ -148,7 +203,7 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Capitalizando interés al corte...");
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeAplicarCargo))]
     private async Task AplicarCargoAsync(CancellationToken ct)
     {
         if (Cuenta is null)
@@ -157,16 +212,16 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
             return;
         }
 
-        if (MontoCargo is null or <= 0)
+        if (!ValidarMontoCargo())
         {
-            _navigationStore.ShowError("El monto del cargo debe ser mayor a $ 0.00.");
+            AplicarCargoCommand.NotifyCanExecuteChanged();
             return;
         }
 
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new AplicarCargoAhorro(
-                Cuenta.Id, MontoCargo.Value, _sesion.UsuarioId,
+                Cuenta.Id, MontoCargo ?? 0m, _sesion.UsuarioId,
                 string.IsNullOrWhiteSpace(ConceptoCargo) ? null : ConceptoCargo.Trim()), ct);
             if (!r.EsExitoso)
             {
@@ -205,16 +260,16 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
             details: [("Nº Libreta:", numero), ("Saldo final:", "$ 0.00")]);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeInteresMensual))]
     private void InteresMensual()
     {
-        if (DiasInteres is null or <= 0)
+        if (!ValidarDiasMensual())
         {
-            _navigationStore.ShowError("Indique los días del período mensual.");
+            InteresMensualCommand.NotifyCanExecuteChanged();
             return;
         }
 
-        var dias = DiasInteres.Value;
+        var dias = DiasInteres ?? 0;
         _navigationStore.ShowConfirmation(
             title: "Interés mensual masivo",
             message: $"Se liquidará interés de {dias} días a TODAS las libretas activas.",

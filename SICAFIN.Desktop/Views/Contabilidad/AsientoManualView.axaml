@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Contabilidad"
+             xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              xmlns:accounting="using:SICAFIN.Desktop.Controls.Accounting"
@@ -17,15 +18,20 @@
 
         <Border Classes="card">
             <StackPanel Spacing="14">
-                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="14">
-                    <StackPanel Grid.Column="0" Spacing="6">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="14" RowDefinitions="Auto,Auto" RowSpacing="4">
+                    <StackPanel Grid.Column="0" Grid.Row="0" Spacing="6">
                         <TextBlock Text="Tipo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <ComboBox AutomationProperties.Name="Tipo" ItemsSource="{Binding TiposAsiento}"
                                   SelectedItem="{Binding TipoAsiento}"
                                   HorizontalAlignment="Stretch" />
                     </StackPanel>
-                    <forms:DateField Grid.Column="1" Label="Fecha *" SelectedDate="{Binding Fecha, Mode=TwoWay}" />
-                    <StackPanel Grid.Column="2" Spacing="6">
+                    <StackPanel Grid.Column="1" Grid.Row="0" Spacing="0">
+                        <forms:DateField x:Name="fechaInput" Label="Fecha *" SelectedDate="{Binding Fecha, Mode=TwoWay}" />
+                        <TextBlock Classes="field-error"
+                                   Text="{Binding #fechaInput.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                   IsVisible="{Binding #fechaInput.(DataValidationErrors.HasErrors)}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="0" Grid.Row="1" Grid.ColumnSpan="2" Spacing="6">
                         <TextBlock Text="Beneficiario" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox AutomationProperties.Name="Beneficiario" Text="{Binding Beneficiario}" PlaceholderText="Opcional..." />
                     </StackPanel>
@@ -33,7 +39,10 @@
 
                 <StackPanel Spacing="6">
                     <TextBlock Text="Detalle *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                    <TextBox AutomationProperties.Name="Detalle" Text="{Binding Detalle}" PlaceholderText="Concepto del asiento..." />
+                    <TextBox x:Name="campoDetalle" AutomationProperties.Name="Detalle" Text="{Binding Detalle}" PlaceholderText="Concepto del asiento..." />
+                    <TextBlock Classes="field-error"
+                               Text="{Binding #campoDetalle.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                               IsVisible="{Binding #campoDetalle.(DataValidationErrors.HasErrors)}" />
                 </StackPanel>
 
                 <accounting:JournalEntryTable Lines="{Binding Lineas}" />

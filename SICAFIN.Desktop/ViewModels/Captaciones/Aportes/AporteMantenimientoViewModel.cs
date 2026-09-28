@@ -73,6 +73,57 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase
 
     partial void OnTurnoActivoChanged(TurnoCajaDto? value) => OnPropertyChanged(nameof(TurnoTexto));
 
+    partial void OnMedioPagoLiquidacionIdChanged(Guid value)
+    {
+        RevalidarSiTieneError(nameof(MedioPagoLiquidacionId), ValidarMedioLiquidacion);
+        LiquidarCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnMontoTotalExcedentesChanged(decimal? value)
+    {
+        RevalidarSiTieneError(nameof(MontoTotalExcedentes), ValidarMontoExcedentes);
+        DistribuirExcedentesCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnMedioPagoDividendoIdChanged(Guid value)
+    {
+        RevalidarSiTieneError(nameof(MedioPagoDividendoId), ValidarMedioDividendo);
+        PagarDividendoCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeLiquidar() => ObtenerError(nameof(MedioPagoLiquidacionId)) is null;
+
+    private bool PuedeDistribuir() => ObtenerError(nameof(MontoTotalExcedentes)) is null;
+
+    private bool PuedePagarDividendo() => ObtenerError(nameof(MedioPagoDividendoId)) is null;
+
+    private bool ValidarMedioLiquidacion()
+    {
+        bool valido = MediosPago.Any(m => m.Id == MedioPagoLiquidacionId);
+        AsignarError(
+            nameof(MedioPagoLiquidacionId),
+            valido ? null : "Seleccione el medio de pago para liquidar y devolver los haberes.");
+        return valido;
+    }
+
+    private bool ValidarMontoExcedentes()
+    {
+        bool valido = MontoTotalExcedentes is > 0;
+        AsignarError(
+            nameof(MontoTotalExcedentes),
+            valido ? null : "El monto total a distribuir debe ser mayor a cero.");
+        return valido;
+    }
+
+    private bool ValidarMedioDividendo()
+    {
+        bool valido = MediosPago.Any(m => m.Id == MedioPagoDividendoId);
+        AsignarError(
+            nameof(MedioPagoDividendoId),
+            valido ? null : "Seleccione un medio de pago de ventanilla.");
+        return valido;
+    }
+
     public void Inicializar(AporteCuentaParams? parametros)
     {
         IniciarCarga(ct => CargarAsync(parametros, ct), _navigationStore.MostrarErrorInesperado);
@@ -90,7 +141,7 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase
         _navigationStore.SolicitarNavegacion(Rutas.Aportes, Cuenta.ClienteId);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeLiquidar))]
     private async Task LiquidarAsync(CancellationToken ct)
     {
         if (Cuenta is null)
@@ -102,7 +153,8 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase
         var medio = MediosPago.FirstOrDefault(m => m.Id == MedioPagoLiquidacionId);
         if (medio is null)
         {
-            _navigationStore.ShowError("Seleccione el medio de pago para liquidar y devolver los haberes.");
+            ValidarMedioLiquidacion();
+            LiquidarCommand.NotifyCanExecuteChanged();
             return;
         }
 
@@ -130,20 +182,27 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase
         await Task.CompletedTask;
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeDistribuir))]
     private async Task DistribuirExcedentesAsync(CancellationToken ct)
     {
-        if (MontoTotalExcedentes is null or <= 0)
+        if (!ValidarMontoExcedentes())
         {
-            _navigationStore.ShowError("El monto total a distribuir debe ser mayor a cero.");
+            DistribuirExcedentesCommand.NotifyCanExecuteChanged();
             return;
         }
 
+        var monto = MontoTotalExcedentes;
+        if (monto is null)
+        {
+            return;
+        }
+
+        decimal montoValor = monto.Value;
         await EjecutarOperacionAsync(async () =>
         {
             BusyMessage = $"Distribuyendo excedentes del ejercicio {Ejercicio}...";
             var usuarioId = _sesion.UsuarioId;
-            var r = await _mediador.Send(new DistribuirExcedentes(Ejercicio, MontoTotalExcedentes.Value, usuarioId), ct);
+            var r = await _mediador.Send(new DistribuirExcedentes(Ejercicio, montoValor, usuarioId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
@@ -156,7 +215,7 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase
         }, _navigationStore.MostrarErrorInesperado);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedePagarDividendo))]
     private async Task PagarDividendoAsync(FilaExcedenteDto? fila, CancellationToken ct)
     {
         var seleccion = fila ?? CuentaExcedenteSeleccionada;
@@ -169,7 +228,8 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase
         var medio = MediosPago.FirstOrDefault(m => m.Id == MedioPagoDividendoId);
         if (medio is null)
         {
-            _navigationStore.ShowError("Seleccione un medio de pago de ventanilla.");
+            ValidarMedioDividendo();
+            PagarDividendoCommand.NotifyCanExecuteChanged();
             return;
         }
 

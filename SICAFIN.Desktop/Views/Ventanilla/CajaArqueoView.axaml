@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Ventanilla"
+             xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
@@ -39,7 +40,12 @@
                             <TextBlock Text="SALDO SISTEMA" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
                             <TextBlock Text="{Binding TurnoAbierto.SaldoSistema, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                         </StackPanel>
-                        <forms:AmountInput Grid.Column="1" Label="Conteo físico *" Symbol="$" Amount="{Binding ConteoFisico, Mode=TwoWay}" />
+                        <StackPanel Grid.Column="1" Spacing="0">
+                            <forms:AmountInput x:Name="conteoInput" Label="Conteo físico *" Symbol="$" Amount="{Binding ConteoFisico, Mode=TwoWay}" />
+                            <TextBlock Classes="field-error"
+                                       Text="{Binding #conteoInput.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                       IsVisible="{Binding #conteoInput.(DataValidationErrors.HasErrors)}" />
+                        </StackPanel>
                         <StackPanel Grid.Column="2" Spacing="4">
                             <TextBlock Text="DIFERENCIA" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
                             <TextBlock Text="{Binding Diferencia, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />

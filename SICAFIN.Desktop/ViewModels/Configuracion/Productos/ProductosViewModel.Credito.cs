@@ -109,34 +109,106 @@ public sealed partial class ProductosViewModel
         _navigationStore.CloseModal();
     }
 
-    [RelayCommand]
-    public async Task GuardarProductoCreditoAsync(CancellationToken ct)
+    partial void OnNuevoCreditoNombreChanged(string value)
     {
-        if (string.IsNullOrWhiteSpace(NuevoCreditoNombre))
-        {
-            _navigationStore.ShowError("Ingrese un nombre para la línea de crédito.");
-            return;
-        }
+        RevalidarSiTieneError(nameof(NuevoCreditoNombre), ValidarProductoCredito);
+        GuardarProductoCreditoCommand.NotifyCanExecuteChanged();
+    }
 
+    partial void OnNuevoCreditoTasaInteresChanged(decimal? value)
+    {
+        RevalidarSiTieneError(nameof(NuevoCreditoTasaInteres), ValidarProductoCredito);
+        GuardarProductoCreditoCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnNuevoCreditoMontoMinimoChanged(decimal? value)
+    {
+        RevalidarSiTieneError(nameof(NuevoCreditoMontoMinimo), ValidarProductoCredito);
+        RevalidarSiTieneError(nameof(NuevoCreditoMontoMaximo), ValidarProductoCredito);
+        GuardarProductoCreditoCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnNuevoCreditoMontoMaximoChanged(decimal? value)
+    {
+        RevalidarSiTieneError(nameof(NuevoCreditoMontoMinimo), ValidarProductoCredito);
+        RevalidarSiTieneError(nameof(NuevoCreditoMontoMaximo), ValidarProductoCredito);
+        GuardarProductoCreditoCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnNuevoCreditoPlazoMaximoChanged(int? value)
+    {
+        RevalidarSiTieneError(nameof(NuevoCreditoPlazoMaximo), ValidarProductoCredito);
+        GuardarProductoCreditoCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeGuardarProductoCredito() =>
+        ObtenerError(nameof(NuevoCreditoNombre)) is null
+        && ObtenerError(nameof(NuevoCreditoTasaInteres)) is null
+        && ObtenerError(nameof(NuevoCreditoMontoMinimo)) is null
+        && ObtenerError(nameof(NuevoCreditoMontoMaximo)) is null
+        && ObtenerError(nameof(NuevoCreditoPlazoMaximo)) is null;
+
+    private bool ValidarProductoCredito()
+    {
+        bool valido = ValidarRequerido(NuevoCreditoNombre, nameof(NuevoCreditoNombre), "nombre");
         if (NuevoCreditoTasaInteres is null or <= 0)
         {
-            _navigationStore.ShowError("La tasa de interés nominal debe ser mayor al 0%.");
-            return;
+            AsignarError(nameof(NuevoCreditoTasaInteres), "La tasa de interés nominal debe ser mayor al 0%.");
+            valido = false;
+        }
+        else
+        {
+            AsignarError(nameof(NuevoCreditoTasaInteres), null);
         }
 
         if (NuevoCreditoMontoMinimo is null || NuevoCreditoMontoMaximo is null
             || NuevoCreditoMontoMaximo < NuevoCreditoMontoMinimo)
         {
-            _navigationStore.ShowError("Revise los montos mínimo y máximo.");
-            return;
+            AsignarError(nameof(NuevoCreditoMontoMinimo), "Revise los montos mínimo y máximo.");
+            AsignarError(nameof(NuevoCreditoMontoMaximo), "Revise los montos mínimo y máximo.");
+            valido = false;
+        }
+        else
+        {
+            AsignarError(nameof(NuevoCreditoMontoMinimo), null);
+            AsignarError(nameof(NuevoCreditoMontoMaximo), null);
         }
 
         if (NuevoCreditoPlazoMaximo is null or <= 0)
         {
-            _navigationStore.ShowError("El plazo máximo debe ser mayor a 0 meses.");
+            AsignarError(nameof(NuevoCreditoPlazoMaximo), "El plazo máximo debe ser mayor a 0 meses.");
+            valido = false;
+        }
+        else
+        {
+            AsignarError(nameof(NuevoCreditoPlazoMaximo), null);
+        }
+
+        return valido;
+    }
+
+    [RelayCommand(CanExecute = nameof(PuedeGuardarProductoCredito))]
+    public async Task GuardarProductoCreditoAsync(CancellationToken ct)
+    {
+        if (!ValidarProductoCredito())
+        {
+            GuardarProductoCreditoCommand.NotifyCanExecuteChanged();
             return;
         }
 
+        var tasa = NuevoCreditoTasaInteres;
+        var minimo = NuevoCreditoMontoMinimo;
+        var maximo = NuevoCreditoMontoMaximo;
+        var plazo = NuevoCreditoPlazoMaximo;
+        if (tasa is null || minimo is null || maximo is null || plazo is null)
+        {
+            return;
+        }
+
+        decimal tasaValor = tasa.Value;
+        decimal minimoValor = minimo.Value;
+        decimal maximoValor = maximo.Value;
+        int plazoValor = plazo.Value;
         await EjecutarOperacionAsync(async () =>
         {
             BusyMessage = EsEdicionCredito ? "Actualizando línea de crédito..." : "Creando nueva línea de crédito...";
@@ -145,10 +217,10 @@ public sealed partial class ProductosViewModel
             {
                 var comando = new ActualizarProductoCredito(
                     _creditoIdEdicion,
-                    NuevoCreditoTasaInteres.Value,
-                    NuevoCreditoMontoMinimo.Value,
-                    NuevoCreditoMontoMaximo.Value,
-                    NuevoCreditoPlazoMaximo.Value,
+                    tasaValor,
+                    minimoValor,
+                    maximoValor,
+                    plazoValor,
                     _sesion.UsuarioId,
                     NuevoCreditoTasaMora ?? 0);
 
@@ -165,10 +237,10 @@ public sealed partial class ProductosViewModel
             {
                 var comando = new CrearProductoCredito(
                     NuevoCreditoNombre.Trim(),
-                    NuevoCreditoTasaInteres.Value,
-                    NuevoCreditoMontoMinimo.Value,
-                    NuevoCreditoMontoMaximo.Value,
-                    NuevoCreditoPlazoMaximo.Value,
+                    tasaValor,
+                    minimoValor,
+                    maximoValor,
+                    plazoValor,
                     _sesion.UsuarioId,
                     NuevoCreditoTasaMora ?? 0,
                     NuevoCreditoRequiereGarante,

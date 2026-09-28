@@ -64,6 +64,59 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
             l.Tipo.Contains(filtro, StringComparison.OrdinalIgnoreCase));
     }
 
+    partial void OnDesdeChanged(DateTime? value)
+    {
+        RevalidarSiTieneError(nameof(Desde), ValidarRango);
+        RevalidarSiTieneError(nameof(Hasta), ValidarRango);
+        ConsultarCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnHastaChanged(DateTime? value)
+    {
+        RevalidarSiTieneError(nameof(Desde), ValidarRango);
+        RevalidarSiTieneError(nameof(Hasta), ValidarRango);
+        ConsultarCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnMotivoReversoChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(MotivoReverso), ValidarMotivo);
+        ReversarCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeConsultar() =>
+        ObtenerError(nameof(Desde)) is null && ObtenerError(nameof(Hasta)) is null;
+
+    private bool PuedeReversar() => ObtenerError(nameof(MotivoReverso)) is null;
+
+    private bool ValidarRango()
+    {
+        if (Desde is null || Hasta is null)
+        {
+            AsignarError(nameof(Desde), Desde is null ? "Seleccione la fecha inicial." : null);
+            AsignarError(nameof(Hasta), Hasta is null ? "Seleccione la fecha final." : null);
+            return false;
+        }
+
+        if (Desde > Hasta)
+        {
+            AsignarError(nameof(Desde), "La fecha inicial no puede ser posterior a la final.");
+            AsignarError(nameof(Hasta), null);
+            return false;
+        }
+
+        AsignarError(nameof(Desde), null);
+        AsignarError(nameof(Hasta), null);
+        return true;
+    }
+
+    private bool ValidarMotivo()
+    {
+        bool valido = !string.IsNullOrWhiteSpace(MotivoReverso);
+        AsignarError(nameof(MotivoReverso), valido ? null : "El motivo del reverso es obligatorio.");
+        return valido;
+    }
+
     public LibroDiarioViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes, NavigationStore navigationStore, IFechaOperativa fecha)
     {
         BusyMessage = "Consultando libro diario...";
@@ -76,25 +129,26 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
         IniciarCarga(ConsultarAsync, _navigationStore.MostrarErrorInesperado);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeConsultar))]
     private async Task ConsultarAsync(CancellationToken ct)
     {
-        if (Desde is null || Hasta is null)
+        if (!ValidarRango())
         {
-            _navigationStore.ShowError("Seleccione el rango de fechas a consultar.");
+            ConsultarCommand.NotifyCanExecuteChanged();
             return;
         }
 
-        if (Desde > Hasta)
+        var desde = Desde;
+        var hasta = Hasta;
+        if (desde is null || hasta is null)
         {
-            _navigationStore.ShowError("La fecha inicial no puede ser posterior a la final.");
             return;
         }
 
         await EjecutarOperacionAsync(async () =>
         {
-            var d = DateOnly.FromDateTime(Desde.Value.Date);
-            var h = DateOnly.FromDateTime(Hasta.Value.Date);
+            var d = DateOnly.FromDateTime(desde.Value.Date);
+            var h = DateOnly.FromDateTime(hasta.Value.Date);
             var r = await _mediador.Send(new ConsultarLibroDiario(d, h), ct);
             if (!r.EsExitoso)
             {
@@ -114,7 +168,7 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
         }, _navigationStore.MostrarErrorInesperado);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeReversar))]
     private async Task ReversarAsync(CancellationToken ct)
     {
         if (Seleccionada?.AsientoId is not { } id)
@@ -123,9 +177,9 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(MotivoReverso))
+        if (!ValidarMotivo())
         {
-            _navigationStore.ShowError("El motivo del reverso es obligatorio.");
+            ReversarCommand.NotifyCanExecuteChanged();
             return;
         }
 

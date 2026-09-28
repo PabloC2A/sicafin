@@ -59,9 +59,20 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(Diferencia));
         OnPropertyChanged(nameof(DiferenciaTexto));
+        RevalidarSiTieneError(nameof(ConteoFisico), ValidarConteo);
+        CerrarCommand.NotifyCanExecuteChanged();
     }
 
-    [RelayCommand]
+    private bool PuedeCerrar() => ObtenerError(nameof(ConteoFisico)) is null;
+
+    private bool ValidarConteo()
+    {
+        bool valido = ConteoFisico is >= 0;
+        AsignarError(nameof(ConteoFisico), valido ? null : "Ingrese el conteo físico del efectivo en caja.");
+        return valido;
+    }
+
+    [RelayCommand(CanExecute = nameof(PuedeCerrar))]
     private async Task CerrarAsync(CancellationToken ct)
     {
         if (TurnoAbierto is null)
@@ -70,14 +81,20 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase
             return;
         }
 
-        if (ConteoFisico is null or < 0)
+        if (!ValidarConteo())
         {
-            _navigationStore.ShowError("Ingrese el conteo físico del efectivo en caja.");
+            CerrarCommand.NotifyCanExecuteChanged();
             return;
         }
 
         var turnoId = TurnoAbierto.Id;
-        var conteo = ConteoFisico.Value;
+        var conteo = ConteoFisico;
+        if (conteo is null)
+        {
+            return;
+        }
+
+        decimal conteoValor = conteo.Value;
         var diferencia = Diferencia;
         _navigationStore.ShowConfirmation(
             title: "Cierre de turno",
@@ -85,12 +102,12 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase
                 ? "¿Confirma el cierre del turno? El arqueo está cuadrado."
                 : $"¿Confirma el cierre con diferencia de $ {diferencia:N2} ({(diferencia > 0 ? "faltante" : "sobrante")})? Quedará auditada.",
             confirmText: "Cerrar turno",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarCierreAsync(turnoId, conteo, token)),
+            confirmCommand: new AsyncRelayCommand(async token => await EjecutarCierreAsync(turnoId, conteoValor, token)),
             isDanger: diferencia != 0m,
             details:
             [
                 ("Saldo sistema:", $"$ {TurnoAbierto.SaldoSistema:N2}"),
-                ("Conteo físico:", $"$ {conteo:N2}"),
+                ("Conteo físico:", $"$ {conteoValor:N2}"),
                 ("Diferencia:", $"$ {diferencia:N2}"),
             ]);
         await Task.CompletedTask;

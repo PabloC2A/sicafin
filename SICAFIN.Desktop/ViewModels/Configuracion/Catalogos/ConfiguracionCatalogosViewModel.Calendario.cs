@@ -27,6 +27,54 @@ public sealed partial class ConfiguracionCatalogosViewModel
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Cargando feriados...");
     }
 
+    partial void OnNombreFeriadoChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(NombreFeriado), ValidarFeriado);
+        ConfirmarFeriadoCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnFechaFeriadoDesdeChanged(DateTime? value)
+    {
+        RevalidarSiTieneError(nameof(FechaFeriadoDesde), ValidarFeriado);
+        RevalidarSiTieneError(nameof(FechaFeriadoHasta), ValidarFeriado);
+        ConfirmarFeriadoCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnFechaFeriadoHastaChanged(DateTime? value)
+    {
+        RevalidarSiTieneError(nameof(FechaFeriadoDesde), ValidarFeriado);
+        RevalidarSiTieneError(nameof(FechaFeriadoHasta), ValidarFeriado);
+        ConfirmarFeriadoCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeConfirmarFeriado() =>
+        ObtenerError(nameof(NombreFeriado)) is null
+        && ObtenerError(nameof(FechaFeriadoDesde)) is null
+        && ObtenerError(nameof(FechaFeriadoHasta)) is null;
+
+    private bool ValidarFeriado()
+    {
+        bool valido = ValidarRequerido(NombreFeriado, nameof(NombreFeriado), "nombre del feriado");
+
+        if (FechaFeriadoDesde is null || FechaFeriadoHasta is null)
+        {
+            AsignarError(nameof(FechaFeriadoDesde), FechaFeriadoDesde is null ? "Seleccione la fecha inicial." : null);
+            AsignarError(nameof(FechaFeriadoHasta), FechaFeriadoHasta is null ? "Seleccione la fecha final." : null);
+            return false;
+        }
+
+        if (FechaFeriadoHasta < FechaFeriadoDesde)
+        {
+            AsignarError(nameof(FechaFeriadoDesde), "La fecha inicial no puede ser posterior a la final.");
+            AsignarError(nameof(FechaFeriadoHasta), null);
+            return false;
+        }
+
+        AsignarError(nameof(FechaFeriadoDesde), null);
+        AsignarError(nameof(FechaFeriadoHasta), null);
+        return valido;
+    }
+
     [RelayCommand]
     private void AbrirFeriado()
     {
@@ -38,27 +86,27 @@ public sealed partial class ConfiguracionCatalogosViewModel
             ModoDialogoCatalogo.Feriado, ConfirmarFeriadoCommand, CancelarDialogoCommand, "Crear");
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeConfirmarFeriado))]
     private async Task ConfirmarFeriadoAsync(CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(NombreFeriado))
+        if (!ValidarFeriado())
         {
-            _navigationStore.ShowError("El nombre del feriado es obligatorio.");
+            ConfirmarFeriadoCommand.NotifyCanExecuteChanged();
             return;
         }
 
-        if (FechaFeriadoDesde is null || FechaFeriadoHasta is null
-            || FechaFeriadoHasta < FechaFeriadoDesde)
+        var desde = FechaFeriadoDesde;
+        var hasta = FechaFeriadoHasta;
+        if (desde is null || hasta is null)
         {
-            _navigationStore.ShowError("Revise el rango de fechas del feriado.");
             return;
         }
 
         await EjecutarOperacionAsync(async () =>
         {
-            var desde = DateOnly.FromDateTime(FechaFeriadoDesde.Value.Date);
-            var hasta = DateOnly.FromDateTime(FechaFeriadoHasta.Value.Date);
-            var r = await _mediador.Send(new CrearFeriado(NombreFeriado.Trim(), desde, hasta, _sesion.UsuarioId, null, null), ct);
+            var d = DateOnly.FromDateTime(desde.Value.Date);
+            var h = DateOnly.FromDateTime(hasta.Value.Date);
+            var r = await _mediador.Send(new CrearFeriado(NombreFeriado.Trim(), d, h, _sesion.UsuarioId, null, null), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);

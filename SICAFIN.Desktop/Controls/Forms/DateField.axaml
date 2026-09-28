@@ -10,6 +10,8 @@
                    Foreground="{DynamicResource TextPrimaryColor}" />
         <CalendarDatePicker x:Name="CalendarioInterno" AutomationProperties.Name="{Binding Label, RelativeSource={RelativeSource AncestorType=controls:DateField}}"
                             SelectedDate="{Binding SelectedDate, RelativeSource={RelativeSource AncestorType=controls:DateField}, Mode=TwoWay}"
+                            DisplayDateStart="{Binding MinDate, RelativeSource={RelativeSource AncestorType=controls:DateField}}"
+                            DisplayDateEnd="{Binding MaxDate, RelativeSource={RelativeSource AncestorType=controls:DateField}}"
                             PlaceholderText="{Binding Watermark, RelativeSource={RelativeSource AncestorType=controls:DateField}}"
                             IsEnabled="{Binding IsEditable, RelativeSource={RelativeSource AncestorType=controls:DateField}}"
                             HorizontalAlignment="Stretch" />

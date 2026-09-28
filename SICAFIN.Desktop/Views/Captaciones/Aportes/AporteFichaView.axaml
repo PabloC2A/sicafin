@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Captaciones.Aportes"
              xmlns:aporte="using:SICAFIN.Application.Aportes.Dtos"
+             xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:controls="using:SICAFIN.Desktop.Controls"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
@@ -15,12 +16,15 @@
                            Subtitle="Capital social, movimientos y operaciones del socio" />
 
         <Border Classes="card" Padding="14,12">
-            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
-                <TextBlock Grid.Column="0" Text="Cuenta:" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                <TextBox AutomationProperties.Name="Cuenta:" Grid.Column="1"
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12">
+                <TextBlock Grid.Column="0" Grid.Row="0" Text="Cuenta:" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                <TextBox x:Name="campoBusqueda" AutomationProperties.Name="Cuenta:" Grid.Column="1" Grid.Row="0"
                          Text="{Binding BusquedaNumeroCuenta, Mode=TwoWay}"
                          PlaceholderText="Ingrese número de cuenta (ej: APO-01-000001)..."
                          MinHeight="40" />
+                <TextBlock Grid.Column="1" Grid.Row="1" Grid.ColumnSpan="3" Classes="field-error"
+                           Text="{Binding #campoBusqueda.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                           IsVisible="{Binding #campoBusqueda.(DataValidationErrors.HasErrors)}" />
                 <Button AutomationProperties.Name="Socio" Grid.Column="2"
                         Classes="secondary-button"
                         Command="{Binding AbrirSelectorSocioCommand}"

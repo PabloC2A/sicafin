@@ -75,7 +75,72 @@ public sealed partial class CreditoCobranzaViewModel : ViewModelBase
 
     partial void OnCreditoChanged(CreditoDto? value) => OnPropertyChanged(nameof(ProximaCuotaTexto));
 
-    partial void OnMedioPagoIdChanged(Guid value) => OnPropertyChanged(nameof(RequiereBancoYReferencia));
+    partial void OnMedioPagoIdChanged(Guid value)
+    {
+        OnPropertyChanged(nameof(RequiereBancoYReferencia));
+        RevalidarSiTieneError(nameof(MedioPagoId), ValidarMedioPago);
+        RevalidarSiTieneError(nameof(Referencia), ValidarReferencia);
+        ConfirmarCobroCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnMontoCobroChanged(decimal? value)
+    {
+        RevalidarSiTieneError(nameof(MontoCobro), ValidarMontoCobro);
+        ConfirmarCobroCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnReferenciaChanged(string? value)
+    {
+        RevalidarSiTieneError(nameof(Referencia), ValidarReferencia);
+        ConfirmarCobroCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnMotivoReversionChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(MotivoReversion), ValidarMotivoReversion);
+        ReversarCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>Solo errores de su sección: el motivo de reversión no bloquea el cobro.</summary>
+    private bool PuedeCobrar() =>
+        ObtenerError(nameof(MontoCobro)) is null
+        && ObtenerError(nameof(MedioPagoId)) is null
+        && ObtenerError(nameof(Referencia)) is null;
+
+    /// <summary>Solo errores de su sección: un cobro inválido no bloquea la reversión.</summary>
+    private bool PuedeReversar() => ObtenerError(nameof(MotivoReversion)) is null;
+
+    private bool ValidarMontoCobro()
+    {
+        bool valido = MontoCobro is > 0;
+        AsignarError(nameof(MontoCobro), valido ? null : "El monto a pagar debe ser mayor a $ 0.00.");
+        return valido;
+    }
+
+    private bool ValidarMedioPago()
+    {
+        bool valido = MediosPago.Any(m => m.Id == MedioPagoId);
+        AsignarError(nameof(MedioPagoId), valido ? null : "Seleccione la forma de pago.");
+        return valido;
+    }
+
+    private bool ValidarReferencia()
+    {
+        var medio = MediosPago.FirstOrDefault(m => m.Id == MedioPagoId);
+        bool exige = medio is not null && !medio.EsEfectivo;
+        bool valido = !exige || !string.IsNullOrWhiteSpace(Referencia);
+        AsignarError(
+            nameof(Referencia),
+            valido ? null : "Para pagos no en efectivo debe ingresar el número de referencia / comprobante.");
+        return valido;
+    }
+
+    private bool ValidarMotivoReversion()
+    {
+        bool valido = !string.IsNullOrWhiteSpace(MotivoReversion);
+        AsignarError(nameof(MotivoReversion), valido ? null : "Debe especificar el motivo formal de la reversión.");
+        return valido;
+    }
 
     partial void OnTurnoActivoChanged(TurnoCajaDto? value) => OnPropertyChanged(nameof(TurnoTexto));
 
@@ -84,7 +149,7 @@ public sealed partial class CreditoCobranzaViewModel : ViewModelBase
         IniciarCarga(ct => CargarAsync(parametros.CreditoId, ct), _navigationStore.MostrarErrorInesperado);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeCobrar))]
     private async Task ConfirmarCobroAsync(CancellationToken ct)
     {
         if (Credito is null)
@@ -99,51 +164,48 @@ public sealed partial class CreditoCobranzaViewModel : ViewModelBase
             return;
         }
 
-        if (MontoCobro is null or <= 0)
+        bool valido = ValidarMontoCobro();
+        valido &= ValidarMedioPago();
+        valido &= ValidarReferencia();
+        if (!valido)
         {
-            _navigationStore.ShowError("El monto a pagar debe ser mayor a $ 0.00.");
+            ConfirmarCobroCommand.NotifyCanExecuteChanged();
             return;
         }
 
-        var medio = MediosPago.FirstOrDefault(m => m.Id == MedioPagoId);
-        if (medio is null)
-        {
-            _navigationStore.ShowError("Seleccione la forma de pago.");
-            return;
-        }
-
+        var medio = MediosPago.First(m => m.Id == MedioPagoId);
         if (medio.EsEfectivo && TurnoActivo is null)
         {
             _navigationStore.ShowError("Regla de Caja: El pago en efectivo exige un turno de caja abierto.");
             return;
         }
 
-        if (!medio.EsEfectivo && string.IsNullOrWhiteSpace(Referencia))
+        var creditoId = Credito.Id;
+        var numero = Credito.NumeroCredito;
+        var monto = MontoCobro;
+        if (monto is null)
         {
-            _navigationStore.ShowError("Para pagos no en efectivo debe ingresar el número de referencia / comprobante.");
             return;
         }
 
-        var creditoId = Credito.Id;
-        var numero = Credito.NumeroCredito;
-        var monto = MontoCobro.Value;
+        decimal montoValor = monto.Value;
         _navigationStore.ShowConfirmation(
             title: "Confirmar Cobro de Cuota",
-            message: $"¿Desea asentar el cobro de $ {monto:N2} para la operación {numero}?",
+            message: $"¿Desea asentar el cobro de $ {montoValor:N2} para la operación {numero}?",
             confirmText: "Cobrar Cuota",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarCobroAsync(creditoId, numero, monto, medio, token)),
+            confirmCommand: new AsyncRelayCommand(async token => await EjecutarCobroAsync(creditoId, numero, montoValor, medio, token)),
             isDanger: false,
             details:
             [
                 ("Operación:", numero),
-                ("Monto:", $"$ {monto:N2}"),
+                ("Monto:", $"$ {montoValor:N2}"),
                 ("Forma de Pago:", medio.Nombre),
                 ("Turno de Caja:", TurnoActivo != null ? "Abierto" : "N/A"),
             ]);
         await Task.CompletedTask;
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeReversar))]
     private async Task ReversarAsync(CancellationToken ct)
     {
         if (Credito is null)
@@ -158,9 +220,9 @@ public sealed partial class CreditoCobranzaViewModel : ViewModelBase
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(MotivoReversion))
+        if (!ValidarMotivoReversion())
         {
-            _navigationStore.ShowError("Debe especificar el motivo formal de la reversión.");
+            ReversarCommand.NotifyCanExecuteChanged();
             return;
         }
 

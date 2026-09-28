@@ -40,7 +40,7 @@ public sealed class AporteFichaViewModelTests
             dialogos ?? Substitute.For<IDialogService>());
 
     [Fact]
-    public async Task Buscar_NumeroVacio_MuestraError()
+    public async Task Buscar_NumeroVacio_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -51,7 +51,8 @@ public sealed class AporteFichaViewModelTests
 
         Assert.Equal(
             "Ingrese un número de cuenta de aportes o seleccione un socio con la lupa.",
-            navigationStore.NotificationMessage);
+            Assert.Single(vm.GetErrors("BusquedaNumeroCuenta")));
+        Assert.False(vm.BuscarCommand.CanExecute(null));
     }
 
     [Fact]

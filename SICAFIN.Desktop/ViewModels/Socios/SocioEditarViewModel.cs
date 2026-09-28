@@ -85,12 +85,42 @@ public sealed partial class SocioEditarViewModel : ViewModelBase
         OnPropertyChanged(nameof(FechaNacimientoFecha));
     }
 
+    partial void OnNombresChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(Nombres), ValidarNombres);
+        GuardarCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnApellidosChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(Apellidos), ValidarApellidos);
+        GuardarCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeGuardar() => !HasErrors;
+
+    private bool ValidarFormulario()
+    {
+        LimpiarErrores();
+
+        bool valido = ValidarNombres();
+        valido &= ValidarApellidos();
+
+        return valido;
+    }
+
+    private bool ValidarNombres() =>
+        ValidarRequerido(Nombres, nameof(Nombres), "nombres");
+
+    private bool ValidarApellidos() =>
+        ValidarRequerido(Apellidos, nameof(Apellidos), "apellidos");
+
     public void Cargar(Guid socioId)
     {
         IniciarCarga(ct => CargarParaEdicionAsync(socioId, ct), _navigationStore.MostrarErrorInesperado);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeGuardar))]
     private async Task GuardarAsync(CancellationToken ct)
     {
         if (SocioId is null || SocioId == Guid.Empty)
@@ -99,9 +129,9 @@ public sealed partial class SocioEditarViewModel : ViewModelBase
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(Nombres) || string.IsNullOrWhiteSpace(Apellidos))
+        if (!ValidarFormulario())
         {
-            _navigationStore.ShowError("Nombres y apellidos son obligatorios.");
+            GuardarCommand.NotifyCanExecuteChanged();
             return;
         }
 

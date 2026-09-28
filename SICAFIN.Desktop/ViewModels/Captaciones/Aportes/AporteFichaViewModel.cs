@@ -125,18 +125,35 @@ public sealed partial class AporteFichaViewModel : ViewModelBase
         IniciarCarga(ct => CargarCuentasDeSocioAsync(socioId, ct), _navigationStore.MostrarErrorInesperado);
     }
 
+    partial void OnBusquedaNumeroCuentaChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(BusquedaNumeroCuenta), ValidarBusqueda);
+        BuscarCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeBuscar() => !HasErrors;
+
+    private bool ValidarBusqueda()
+    {
+        bool valido = !string.IsNullOrWhiteSpace(BusquedaNumeroCuenta);
+        AsignarError(
+            nameof(BusquedaNumeroCuenta),
+            valido ? null : "Ingrese un número de cuenta de aportes o seleccione un socio con la lupa.");
+        return valido;
+    }
+
     public void CargarPorNumero(string numeroCuenta)
     {
         BusquedaNumeroCuenta = numeroCuenta;
         IniciarCarga(BuscarAsync, _navigationStore.MostrarErrorInesperado);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeBuscar))]
     private async Task BuscarAsync(CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(BusquedaNumeroCuenta))
+        if (!ValidarBusqueda())
         {
-            _navigationStore.ShowError("Ingrese un número de cuenta de aportes o seleccione un socio con la lupa.");
+            BuscarCommand.NotifyCanExecuteChanged();
             return;
         }
 

@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Captaciones.Aportes"
              xmlns:prod="using:SICAFIN.Application.Productos.Dtos"
+             xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Captaciones.Aportes.AporteAperturaView"
@@ -30,10 +31,13 @@
                         </StackPanel>
                     </Button>
                 </Grid>
+                <TextBlock Classes="field-error"
+                           Text="{Binding ErrorSocio}"
+                           IsVisible="{Binding ErrorSocio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
                 <StackPanel Spacing="6">
                     <TextBlock Text="Producto de aportación *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                    <ComboBox AutomationProperties.Name="Producto de aportación" ItemsSource="{Binding Productos}"
+                    <ComboBox x:Name="campoProducto" AutomationProperties.Name="Producto de aportación" ItemsSource="{Binding Productos}"
                               SelectedValue="{Binding ProductoId}"
                               SelectedValueBinding="{Binding Id}"
                               HorizontalAlignment="Stretch"
@@ -46,6 +50,9 @@
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
+                    <TextBlock Classes="field-error"
+                               Text="{Binding #campoProducto.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                               IsVisible="{Binding #campoProducto.(DataValidationErrors.HasErrors)}" />
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,6,0,0">

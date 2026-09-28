@@ -55,7 +55,7 @@ public sealed class AhorroFichaViewModelTests
     }
 
     [Fact]
-    public async Task Buscar_NumeroVacio_MuestraError()
+    public async Task Buscar_NumeroVacio_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -66,7 +66,8 @@ public sealed class AhorroFichaViewModelTests
 
         Assert.Equal(
             "Ingrese un número de cuenta (ej: AHO-01-000001) para consultar.",
-            navigationStore.NotificationMessage);
+            Assert.Single(vm.GetErrors("BusquedaNumeroCuenta")));
+        Assert.False(vm.BuscarCommand.CanExecute(null));
     }
 
     [Fact]

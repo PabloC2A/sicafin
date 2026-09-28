@@ -95,7 +95,7 @@ public sealed class CreditoAprobacionViewModelTests
     }
 
     [Fact]
-    public async Task Rechazar_SinMotivo_MuestraError()
+    public async Task Rechazar_SinMotivo_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -104,7 +104,25 @@ public sealed class CreditoAprobacionViewModelTests
 
         await vm.RechazarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Debe justificar el motivo del rechazo del crédito.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "Debe justificar el motivo del rechazo del crédito.",
+            Assert.Single(vm.GetErrors("MotivoRechazo")));
+        Assert.False(vm.RechazarCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Rechazar_BotonSeRehabilitaAlCorregirMotivo()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearAprobacion(mediador, navigationStore, Credito("Solicitado"), Turno());
+        vm.MotivoRechazo = "   ";
+
+        await vm.RechazarCommand.ExecuteAsync(null);
+        vm.MotivoRechazo = "Capacidad de pago insuficiente";
+
+        Assert.True(vm.RechazarCommand.CanExecute(null));
+        Assert.False(vm.HasErrors);
     }
 
     [Fact]

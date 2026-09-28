@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Productos"
              xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs"
+             xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              x:Class="SICAFIN.Desktop.Views.Configuracion.Productos.ProductoDialogView"
              x:DataType="vm:ProductoDialogViewModel">
@@ -18,24 +19,45 @@
                 <StackPanel Spacing="12" IsVisible="{Binding EsCredito}">
                     <StackPanel Spacing="6">
                         <TextBlock Text="Nombre *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox AutomationProperties.Name="Nombre" Text="{Binding Padre.NuevoCreditoNombre}" PlaceholderText="Ej: Microcrédito urbano" />
+                        <TextBox x:Name="campoNombreCredito" AutomationProperties.Name="Nombre" Text="{Binding Padre.NuevoCreditoNombre}" PlaceholderText="Ej: Microcrédito urbano" />
+                        <TextBlock Classes="field-error"
+                                   Text="{Binding #campoNombreCredito.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                   IsVisible="{Binding #campoNombreCredito.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <StackPanel Spacing="6">
                         <TextBlock Text="Descripción" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox AutomationProperties.Name="Descripción" Text="{Binding Padre.NuevoCreditoDescripcion}" />
                     </StackPanel>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-                        <forms:AmountInput Grid.Column="0" Label="Tasa interés anual *" Symbol="%" Watermark="15.00" Amount="{Binding Padre.NuevoCreditoTasaInteres, Mode=TwoWay}" />
+                        <StackPanel Grid.Column="0" Spacing="0">
+                            <forms:AmountInput x:Name="tasaCreditoInput" Label="Tasa interés anual *" Symbol="%" Watermark="15.00" Amount="{Binding Padre.NuevoCreditoTasaInteres, Mode=TwoWay}" />
+                            <TextBlock Classes="field-error"
+                                       Text="{Binding #tasaCreditoInput.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                       IsVisible="{Binding #tasaCreditoInput.(DataValidationErrors.HasErrors)}" />
+                        </StackPanel>
                         <forms:AmountInput Grid.Column="1" Label="Tasa mora anual" Symbol="%" Watermark="3.00" Amount="{Binding Padre.NuevoCreditoTasaMora, Mode=TwoWay}" />
                     </Grid>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-                        <forms:AmountInput Grid.Column="0" Label="Monto mínimo *" Symbol="$" Amount="{Binding Padre.NuevoCreditoMontoMinimo, Mode=TwoWay}" />
-                        <forms:AmountInput Grid.Column="1" Label="Monto máximo *" Symbol="$" Amount="{Binding Padre.NuevoCreditoMontoMaximo, Mode=TwoWay}" />
+                        <StackPanel Grid.Column="0" Spacing="0">
+                            <forms:AmountInput x:Name="minimoCreditoInput" Label="Monto mínimo *" Symbol="$" Amount="{Binding Padre.NuevoCreditoMontoMinimo, Mode=TwoWay}" />
+                            <TextBlock Classes="field-error"
+                                       Text="{Binding #minimoCreditoInput.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                       IsVisible="{Binding #minimoCreditoInput.(DataValidationErrors.HasErrors)}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="0">
+                            <forms:AmountInput x:Name="maximoCreditoInput" Label="Monto máximo *" Symbol="$" Amount="{Binding Padre.NuevoCreditoMontoMaximo, Mode=TwoWay}" />
+                            <TextBlock Classes="field-error"
+                                       Text="{Binding #maximoCreditoInput.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                       IsVisible="{Binding #maximoCreditoInput.(DataValidationErrors.HasErrors)}" />
+                        </StackPanel>
                     </Grid>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="6">
                             <TextBlock Text="Plazo máximo (meses) *" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                            <NumericUpDown AutomationProperties.Name="Plazo máximo (meses)" Value="{Binding Padre.NuevoCreditoPlazoMaximo, Mode=TwoWay}" Minimum="1" Maximum="360" Increment="1" FormatString="N0" />
+                            <NumericUpDown x:Name="campoPlazoCredito" AutomationProperties.Name="Plazo máximo (meses)" Value="{Binding Padre.NuevoCreditoPlazoMaximo, Mode=TwoWay}" Minimum="1" Maximum="360" Increment="1" FormatString="N0" />
+                            <TextBlock Classes="field-error"
+                                       Text="{Binding #campoPlazoCredito.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                       IsVisible="{Binding #campoPlazoCredito.(DataValidationErrors.HasErrors)}" />
                         </StackPanel>
                         <CheckBox Grid.Column="1"
                                   Content="Requiere garante"
@@ -49,14 +71,22 @@
                 <StackPanel Spacing="12" IsVisible="{Binding EsAhorro}">
                     <StackPanel Spacing="6">
                         <TextBlock Text="Nombre *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox AutomationProperties.Name="Nombre" Text="{Binding Padre.NuevoAhorroNombre}" PlaceholderText="Ej: Ahorro a la vista" />
+                        <TextBox x:Name="campoNombreAhorro" AutomationProperties.Name="Nombre" Text="{Binding Padre.NuevoAhorroNombre}" PlaceholderText="Ej: Ahorro a la vista" />
+                        <TextBlock Classes="field-error"
+                                   Text="{Binding #campoNombreAhorro.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                   IsVisible="{Binding #campoNombreAhorro.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="6">
                             <TextBlock Text="Tipo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                             <ComboBox AutomationProperties.Name="Tipo" ItemsSource="{Binding Padre.TiposAhorro}" SelectedItem="{Binding Padre.NuevoAhorroTipo}" HorizontalAlignment="Stretch" />
                         </StackPanel>
-                        <forms:AmountInput Grid.Column="1" Label="Tasa interés anual *" Symbol="%" Watermark="3.50" Amount="{Binding Padre.NuevoAhorroTasaInteres, Mode=TwoWay}" />
+                        <StackPanel Grid.Column="1" Spacing="0">
+                            <forms:AmountInput x:Name="tasaAhorroInput" Label="Tasa interés anual *" Symbol="%" Watermark="3.50" Amount="{Binding Padre.NuevoAhorroTasaInteres, Mode=TwoWay}" />
+                            <TextBlock Classes="field-error"
+                                       Text="{Binding #tasaAhorroInput.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                       IsVisible="{Binding #tasaAhorroInput.(DataValidationErrors.HasErrors)}" />
+                        </StackPanel>
                     </Grid>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                         <forms:AmountInput Grid.Column="0" Label="Saldo mínimo apertura" Symbol="$" Watermark="5.00" Amount="{Binding Padre.NuevoAhorroSaldoMinimo, Mode=TwoWay}" />
@@ -75,13 +105,24 @@
                 <StackPanel Spacing="12" IsVisible="{Binding EsAporte}">
                     <StackPanel Spacing="6">
                         <TextBlock Text="Nombre *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox AutomationProperties.Name="Nombre" Text="{Binding Padre.NuevoAporteNombre}" PlaceholderText="Ej: Certificado de aportación" />
+                        <TextBox x:Name="campoNombreAporte" AutomationProperties.Name="Nombre" Text="{Binding Padre.NuevoAporteNombre}" PlaceholderText="Ej: Certificado de aportación" />
+                        <TextBlock Classes="field-error"
+                                   Text="{Binding #campoNombreAporte.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                   IsVisible="{Binding #campoNombreAporte.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-                        <forms:AmountInput Grid.Column="0" Label="Valor nominal *" Symbol="$" Watermark="10.00" Amount="{Binding Padre.NuevoAporteValorNominal, Mode=TwoWay}" />
+                        <StackPanel Grid.Column="0" Spacing="0">
+                            <forms:AmountInput x:Name="nominalAporteInput" Label="Valor nominal *" Symbol="$" Watermark="10.00" Amount="{Binding Padre.NuevoAporteValorNominal, Mode=TwoWay}" />
+                            <TextBlock Classes="field-error"
+                                       Text="{Binding #nominalAporteInput.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                       IsVisible="{Binding #nominalAporteInput.(DataValidationErrors.HasErrors)}" />
+                        </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="6">
                             <TextBlock Text="Mínimo certificados *" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                            <NumericUpDown AutomationProperties.Name="Mínimo certificados" Value="{Binding Padre.NuevoAporteMinimoCertificados, Mode=TwoWay}" Minimum="1" Maximum="10000" Increment="1" FormatString="N0" />
+                            <NumericUpDown x:Name="campoMinimoAporte" AutomationProperties.Name="Mínimo certificados" Value="{Binding Padre.NuevoAporteMinimoCertificados, Mode=TwoWay}" Minimum="1" Maximum="10000" Increment="1" FormatString="N0" />
+                            <TextBlock Classes="field-error"
+                                       Text="{Binding #campoMinimoAporte.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                       IsVisible="{Binding #campoMinimoAporte.(DataValidationErrors.HasErrors)}" />
                         </StackPanel>
                     </Grid>
                     <StackPanel Spacing="6">

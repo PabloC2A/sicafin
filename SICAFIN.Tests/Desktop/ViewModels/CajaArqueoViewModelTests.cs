@@ -78,7 +78,7 @@ public sealed class CajaArqueoViewModelTests
     }
 
     [Fact]
-    public async Task Cerrar_SinConteo_MuestraError()
+    public async Task Cerrar_SinConteo_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -87,7 +87,10 @@ public sealed class CajaArqueoViewModelTests
 
         await vm.CerrarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Ingrese el conteo físico del efectivo en caja.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "Ingrese el conteo físico del efectivo en caja.",
+            Assert.Single(vm.GetErrors("ConteoFisico")));
+        Assert.False(vm.CerrarCommand.CanExecute(null));
     }
 
     [Fact]

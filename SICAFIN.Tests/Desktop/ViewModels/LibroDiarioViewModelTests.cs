@@ -30,7 +30,7 @@ public sealed class LibroDiarioViewModelTests
         => new(mediador, new SesionActual(), reportes ?? Substitute.For<IServicioReportes>(), navigationStore, FechaFija.Defecto);
 
     [Fact]
-    public async Task ConsultarAsync_SinFechas_MuestraErrorYNoConsulta()
+    public async Task ConsultarAsync_SinFechas_MuestraErrorInlineYNoConsulta()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -39,12 +39,15 @@ public sealed class LibroDiarioViewModelTests
 
         await vm.ConsultarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Seleccione el rango de fechas a consultar.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "Seleccione la fecha inicial.",
+            Assert.Single(vm.GetErrors("Desde")));
         Assert.Empty(vm.Diario);
+        Assert.False(vm.ConsultarCommand.CanExecute(null));
     }
 
     [Fact]
-    public async Task ConsultarAsync_DesdeMayorQueHasta_MuestraErrorYNoConsulta()
+    public async Task ConsultarAsync_DesdeMayorQueHasta_MuestraErrorInlineYNoConsulta()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -54,7 +57,9 @@ public sealed class LibroDiarioViewModelTests
 
         await vm.ConsultarCommand.ExecuteAsync(null);
 
-        Assert.Equal("La fecha inicial no puede ser posterior a la final.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "La fecha inicial no puede ser posterior a la final.",
+            Assert.Single(vm.GetErrors("Desde")));
         Assert.Empty(vm.Diario);
     }
 
@@ -112,7 +117,7 @@ public sealed class LibroDiarioViewModelTests
     }
 
     [Fact]
-    public async Task ReversarAsync_SinMotivo_MuestraError()
+    public async Task ReversarAsync_SinMotivo_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -122,8 +127,11 @@ public sealed class LibroDiarioViewModelTests
 
         await vm.ReversarCommand.ExecuteAsync(null);
 
-        Assert.Equal("El motivo del reverso es obligatorio.", navigationStore.NotificationMessage);
+        Assert.Equal(
+            "El motivo del reverso es obligatorio.",
+            Assert.Single(vm.GetErrors("MotivoReverso")));
         Assert.False(navigationStore.IsModalOpen);
+        Assert.False(vm.ReversarCommand.CanExecute(null));
     }
 
     [Fact]

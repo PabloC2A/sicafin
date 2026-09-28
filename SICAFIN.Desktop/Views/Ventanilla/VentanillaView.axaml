@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Ventanilla"
              xmlns:mov="using:SICAFIN.Application.Caja.Dtos"
+             xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:controls="using:SICAFIN.Desktop.Controls"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
@@ -50,17 +51,25 @@
             <Border Classes="card">
                 <StackPanel Spacing="12">
                     <TextBlock Text="Registrar movimiento de efectivo" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
-                        <StackPanel Grid.Column="0" Spacing="6">
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12" RowDefinitions="Auto,Auto" RowSpacing="4">
+                        <StackPanel Grid.Column="0" Grid.Row="0" Spacing="6">
                             <TextBlock Text="Tipo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                             <ComboBox x:Name="TipoMovimientoInput" AutomationProperties.Name="Tipo" ItemsSource="{Binding TiposMovimiento}"
                                       SelectedItem="{Binding TipoMovimiento}"
                                       HorizontalAlignment="Stretch" />
                         </StackPanel>
-                        <forms:AmountInput Grid.Column="1" Label="Monto *" Symbol="$" Amount="{Binding MontoMovimiento, Mode=TwoWay}" />
-                        <StackPanel Grid.Column="2" Spacing="6">
+                        <StackPanel Grid.Column="1" Grid.Row="0" Spacing="0">
+                            <forms:AmountInput x:Name="montoInput" Label="Monto *" Symbol="$" Amount="{Binding MontoMovimiento, Mode=TwoWay}" />
+                            <TextBlock Classes="field-error"
+                                       Text="{Binding #montoInput.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                       IsVisible="{Binding #montoInput.(DataValidationErrors.HasErrors)}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="0" Grid.Row="1" Grid.ColumnSpan="2" Spacing="6">
                             <TextBlock Text="Descripción" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                            <TextBox AutomationProperties.Name="Descripción" Text="{Binding DescripcionMovimiento}" PlaceholderText="Obligatoria en ajustes..." />
+                            <TextBox x:Name="campoDescripcion" AutomationProperties.Name="Descripción" Text="{Binding DescripcionMovimiento}" PlaceholderText="Obligatoria en ajustes..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
+                            <TextBlock Classes="field-error"
+                                       Text="{Binding #campoDescripcion.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                       IsVisible="{Binding #campoDescripcion.(DataValidationErrors.HasErrors)}" />
                         </StackPanel>
                     </Grid>
                     <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">

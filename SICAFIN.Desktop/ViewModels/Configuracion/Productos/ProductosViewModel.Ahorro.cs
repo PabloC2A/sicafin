@@ -95,28 +95,61 @@ public sealed partial class ProductosViewModel
             ModoDialogoProducto.Ahorro, GuardarProductoAhorroCommand, CancelarDialogoCommand, "Guardar");
     }
 
-    [RelayCommand]
-    public async Task GuardarProductoAhorroAsync(CancellationToken ct)
+    partial void OnNuevoAhorroNombreChanged(string value)
     {
-        if (string.IsNullOrWhiteSpace(NuevoAhorroNombre))
-        {
-            _navigationStore.ShowError("Ingrese un nombre para el producto de ahorro.");
-            return;
-        }
+        RevalidarSiTieneError(nameof(NuevoAhorroNombre), ValidarProductoAhorro);
+        GuardarProductoAhorroCommand.NotifyCanExecuteChanged();
+    }
 
+    partial void OnNuevoAhorroTasaInteresChanged(decimal? value)
+    {
+        RevalidarSiTieneError(nameof(NuevoAhorroTasaInteres), ValidarProductoAhorro);
+        GuardarProductoAhorroCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeGuardarProductoAhorro() =>
+        ObtenerError(nameof(NuevoAhorroNombre)) is null
+        && ObtenerError(nameof(NuevoAhorroTasaInteres)) is null;
+
+    private bool ValidarProductoAhorro()
+    {
+        bool valido = ValidarRequerido(NuevoAhorroNombre, nameof(NuevoAhorroNombre), "nombre");
         if (NuevoAhorroTasaInteres is null or < 0)
         {
-            _navigationStore.ShowError("La tasa de interés no puede ser negativa.");
+            AsignarError(nameof(NuevoAhorroTasaInteres), "La tasa de interés no puede ser negativa.");
+            valido = false;
+        }
+        else
+        {
+            AsignarError(nameof(NuevoAhorroTasaInteres), null);
+        }
+
+        return valido;
+    }
+
+    [RelayCommand(CanExecute = nameof(PuedeGuardarProductoAhorro))]
+    public async Task GuardarProductoAhorroAsync(CancellationToken ct)
+    {
+        if (!ValidarProductoAhorro())
+        {
+            GuardarProductoAhorroCommand.NotifyCanExecuteChanged();
             return;
         }
 
+        var tasa = NuevoAhorroTasaInteres;
+        if (tasa is null)
+        {
+            return;
+        }
+
+        decimal tasaValor = tasa.Value;
         await EjecutarOperacionAsync(async () =>
         {
             BusyMessage = EsEdicionAhorro ? "Actualizando tasa del producto de ahorro..." : "Creando producto de ahorro...";
 
             if (EsEdicionAhorro)
             {
-                var comando = new ActualizarTasaAhorro(_ahorroIdEdicion, NuevoAhorroTasaInteres.Value, _sesion.UsuarioId);
+                var comando = new ActualizarTasaAhorro(_ahorroIdEdicion, tasaValor, _sesion.UsuarioId);
                 var r = await _mediador.Send(comando, ct);
                 if (!r.EsExitoso)
                 {
@@ -131,7 +164,7 @@ public sealed partial class ProductosViewModel
                 var comando = new CrearProductoAhorro(
                     NuevoAhorroNombre.Trim(),
                     NuevoAhorroTipo,
-                    NuevoAhorroTasaInteres.Value,
+                    tasaValor,
                     _sesion.UsuarioId,
                     NuevoAhorroSaldoMinimo ?? 0,
                     NuevoAhorroPlazoMeses,

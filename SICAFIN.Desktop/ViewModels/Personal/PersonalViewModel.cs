@@ -134,24 +134,73 @@ public sealed partial class PersonalViewModel : ViewModelBase
             ConfirmarCommand, CancelarDialogoCommand, "Crear");
     }
 
-    [RelayCommand]
+    partial void OnNombresChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(Nombres), ValidarNombresApellidos);
+        ConfirmarCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnApellidosChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(Apellidos), ValidarNombresApellidos);
+        ConfirmarCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnCedulaChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(Cedula), ValidarCedulaCelular);
+        ConfirmarCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnCelularChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(Celular), ValidarCedulaCelular);
+        ConfirmarCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnSucursalIdChanged(Guid value)
+    {
+        RevalidarSiTieneError(nameof(SucursalId), ValidarSucursal);
+        ConfirmarCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeConfirmar() =>
+        ObtenerError(nameof(Nombres)) is null
+        && ObtenerError(nameof(Apellidos)) is null
+        && ObtenerError(nameof(Cedula)) is null
+        && ObtenerError(nameof(Celular)) is null
+        && ObtenerError(nameof(SucursalId)) is null;
+
+    private bool ValidarNombresApellidos()
+    {
+        bool valido = ValidarRequerido(Nombres, nameof(Nombres), "nombres");
+        valido &= ValidarRequerido(Apellidos, nameof(Apellidos), "apellidos");
+        return valido;
+    }
+
+    private bool ValidarCedulaCelular()
+    {
+        bool valido = ValidarRequerido(Cedula, nameof(Cedula), "cédula");
+        valido &= ValidarRequerido(Celular, nameof(Celular), "celular");
+        return valido;
+    }
+
+    private bool ValidarSucursal()
+    {
+        bool valido = SucursalId != Guid.Empty;
+        AsignarError(nameof(SucursalId), valido ? null : "Debe seleccionar una sucursal.");
+        return valido;
+    }
+
+    [RelayCommand(CanExecute = nameof(PuedeConfirmar))]
     private async Task ConfirmarAsync(CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(Nombres) || string.IsNullOrWhiteSpace(Apellidos))
+        bool valido = ValidarNombresApellidos();
+        valido &= ValidarCedulaCelular();
+        valido &= ValidarSucursal();
+        if (!valido)
         {
-            _navigationStore.ShowError("Nombres y apellidos son obligatorios.");
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(Cedula) || string.IsNullOrWhiteSpace(Celular))
-        {
-            _navigationStore.ShowError("Cédula y celular son obligatorios.");
-            return;
-        }
-
-        if (SucursalId == Guid.Empty)
-        {
-            _navigationStore.ShowError("Debe seleccionar una sucursal.");
+            ConfirmarCommand.NotifyCanExecuteChanged();
             return;
         }
 

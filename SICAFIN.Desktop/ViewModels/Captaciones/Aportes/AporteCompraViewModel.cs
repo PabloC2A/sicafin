@@ -66,11 +66,55 @@ public sealed partial class AporteCompraViewModel : ViewModelBase
         _navigationStore = navigationStore;
     }
 
-    partial void OnCertificadosChanged(int value) => OnPropertyChanged(nameof(TotalCalculado));
+    partial void OnCertificadosChanged(int value)
+    {
+        OnPropertyChanged(nameof(TotalCalculado));
+        RevalidarSiTieneError(nameof(Certificados), ValidarCertificados);
+        ConfirmarCommand.NotifyCanExecuteChanged();
+    }
 
     partial void OnCuentaChanged(CuentaAporteDto? value) => OnPropertyChanged(nameof(TotalCalculado));
 
-    partial void OnMedioPagoIdChanged(Guid value) => OnPropertyChanged(nameof(RequiereBancoYReferencia));
+    partial void OnMedioPagoIdChanged(Guid value)
+    {
+        OnPropertyChanged(nameof(RequiereBancoYReferencia));
+        RevalidarSiTieneError(nameof(MedioPagoId), ValidarMedioPago);
+        RevalidarSiTieneError(nameof(Referencia), ValidarReferencia);
+        ConfirmarCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnReferenciaChanged(string? value)
+    {
+        RevalidarSiTieneError(nameof(Referencia), ValidarReferencia);
+        ConfirmarCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeConfirmar() => !HasErrors;
+
+    private bool ValidarCertificados()
+    {
+        bool valido = Certificados > 0;
+        AsignarError(nameof(Certificados), valido ? null : "La cantidad de certificados a comprar debe ser mayor a 0.");
+        return valido;
+    }
+
+    private bool ValidarMedioPago()
+    {
+        bool valido = MediosPago.Any(m => m.Id == MedioPagoId);
+        AsignarError(nameof(MedioPagoId), valido ? null : "Seleccione la forma de pago.");
+        return valido;
+    }
+
+    private bool ValidarReferencia()
+    {
+        var medio = MediosPago.FirstOrDefault(m => m.Id == MedioPagoId);
+        bool exige = medio is not null && !medio.EsEfectivo;
+        bool valido = !exige || !string.IsNullOrWhiteSpace(Referencia);
+        AsignarError(
+            nameof(Referencia),
+            valido ? null : "Para pagos no en efectivo ingrese el número de referencia o comprobante.");
+        return valido;
+    }
 
     partial void OnTurnoActivoChanged(TurnoCajaDto? value) => OnPropertyChanged(nameof(TurnoTexto));
 
@@ -79,7 +123,7 @@ public sealed partial class AporteCompraViewModel : ViewModelBase
         IniciarCarga(ct => CargarAsync(parametros, ct), _navigationStore.MostrarErrorInesperado);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeConfirmar))]
     private async Task ConfirmarAsync(CancellationToken ct)
     {
         if (Cuenta is null)
@@ -94,28 +138,19 @@ public sealed partial class AporteCompraViewModel : ViewModelBase
             return;
         }
 
-        if (Certificados <= 0)
+        bool valido = ValidarCertificados();
+        valido &= ValidarMedioPago();
+        valido &= ValidarReferencia();
+        if (!valido)
         {
-            _navigationStore.ShowError("La cantidad de certificados a comprar debe ser mayor a 0.");
+            ConfirmarCommand.NotifyCanExecuteChanged();
             return;
         }
 
-        var medio = MediosPago.FirstOrDefault(m => m.Id == MedioPagoId);
-        if (medio is null)
-        {
-            _navigationStore.ShowError("Seleccione la forma de pago.");
-            return;
-        }
-
+        var medio = MediosPago.First(m => m.Id == MedioPagoId);
         if (medio.EsEfectivo && TurnoActivo is null)
         {
             _navigationStore.ShowError("Regla de Ventanilla: todo movimiento de efectivo exige turno de caja abierto.");
-            return;
-        }
-
-        if (!medio.EsEfectivo && string.IsNullOrWhiteSpace(Referencia))
-        {
-            _navigationStore.ShowError("Para pagos no en efectivo ingrese el número de referencia o comprobante.");
             return;
         }
 

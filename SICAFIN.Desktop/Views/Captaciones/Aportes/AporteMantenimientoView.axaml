@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Captaciones.Aportes"
              xmlns:aporte="using:SICAFIN.Application.Aportes.Consultas"
+             xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:medio="using:SICAFIN.Application.Catalogos.Dtos"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:controls="using:SICAFIN.Desktop.Controls"
@@ -32,7 +33,7 @@
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Medio de pago de la devolución *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <ComboBox AutomationProperties.Name="Medio de pago de la devolución" ItemsSource="{Binding MediosPago}"
+                        <ComboBox x:Name="campoMedioLiquidacion" AutomationProperties.Name="Medio de pago de la devolución" ItemsSource="{Binding MediosPago}"
                                   SelectedValue="{Binding MedioPagoLiquidacionId}"
                                   SelectedValueBinding="{Binding Id}"
                                   HorizontalAlignment="Stretch"
@@ -43,6 +44,9 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
+                        <TextBlock Classes="field-error"
+                                   Text="{Binding #campoMedioLiquidacion.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                   IsVisible="{Binding #campoMedioLiquidacion.(DataValidationErrors.HasErrors)}" />
                         <TextBlock Text="{Binding TurnoTexto}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                     </StackPanel>
                     <Button AutomationProperties.Name="Liquidar y cerrar" Grid.Column="1"
@@ -62,7 +66,12 @@
                         <TextBlock Text="Ejercicio" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <NumericUpDown AutomationProperties.Name="Ejercicio" Value="{Binding Ejercicio, Mode=TwoWay}" Minimum="2000" Maximum="2100" Increment="1" FormatString="N0" />
                     </StackPanel>
-                    <forms:AmountInput Grid.Column="1" Label="Monto total a distribuir" Symbol="$" Amount="{Binding MontoTotalExcedentes, Mode=TwoWay}" />
+                    <StackPanel Grid.Column="1" Spacing="0">
+                        <forms:AmountInput x:Name="montoInput" Label="Monto total a distribuir" Symbol="$" Amount="{Binding MontoTotalExcedentes, Mode=TwoWay}" />
+                        <TextBlock Classes="field-error"
+                                   Text="{Binding #montoInput.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                   IsVisible="{Binding #montoInput.(DataValidationErrors.HasErrors)}" />
+                    </StackPanel>
                     <Button AutomationProperties.Name="Distribuir" Grid.Column="2"
                             Classes="primary-button"
                             Command="{Binding DistribuirExcedentesCommand}"
@@ -118,7 +127,7 @@
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Medio de pago del dividendo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <ComboBox AutomationProperties.Name="Medio de pago del dividendo" ItemsSource="{Binding MediosPago}"
+                        <ComboBox x:Name="campoMedioDividendo" AutomationProperties.Name="Medio de pago del dividendo" ItemsSource="{Binding MediosPago}"
                                   SelectedValue="{Binding MedioPagoDividendoId}"
                                   SelectedValueBinding="{Binding Id}"
                                   HorizontalAlignment="Stretch"
@@ -129,6 +138,9 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
+                        <TextBlock Classes="field-error"
+                                   Text="{Binding #campoMedioDividendo.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                   IsVisible="{Binding #campoMedioDividendo.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                 </Grid>
             </StackPanel>

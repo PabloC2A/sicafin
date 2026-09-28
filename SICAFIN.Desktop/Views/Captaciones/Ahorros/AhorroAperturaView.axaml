@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Captaciones.Ahorros"
              xmlns:prod="using:SICAFIN.Application.Productos.Dtos"
+             xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              xmlns:material="using:Material.Icons.Avalonia"
@@ -31,11 +32,14 @@
                         </StackPanel>
                     </Button>
                 </Grid>
+                <TextBlock Classes="field-error"
+                           Text="{Binding ErrorSocio}"
+                           IsVisible="{Binding ErrorSocio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Producto de ahorro *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <ComboBox AutomationProperties.Name="Producto de ahorro" ItemsSource="{Binding Productos}"
+                        <ComboBox x:Name="campoProducto" AutomationProperties.Name="Producto de ahorro" ItemsSource="{Binding Productos}"
                                   SelectedValue="{Binding ProductoId}"
                                   SelectedValueBinding="{Binding Id}"
                                   HorizontalAlignment="Stretch"
@@ -48,11 +52,19 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
+                        <TextBlock Classes="field-error"
+                                   Text="{Binding #campoProducto.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                   IsVisible="{Binding #campoProducto.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
-                    <forms:AmountInput Grid.Column="1"
-                                       Label="Depósito inicial (opcional)"
-                                       Symbol="$"
-                                       Amount="{Binding DepositoInicial, Mode=TwoWay}" />
+                    <StackPanel Grid.Column="1" Spacing="0">
+                        <forms:AmountInput x:Name="depositoInput"
+                                           Label="Depósito inicial (opcional)"
+                                           Symbol="$"
+                                           Amount="{Binding DepositoInicial, Mode=TwoWay}" />
+                        <TextBlock Classes="field-error"
+                                   Text="{Binding #depositoInput.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                   IsVisible="{Binding #depositoInput.(DataValidationErrors.HasErrors)}" />
+                    </StackPanel>
                 </Grid>
 
                 <TextBlock Text="{Binding TurnoTexto}"
@@ -67,7 +79,10 @@
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
                             <StackPanel Grid.Column="0" Spacing="6">
                                 <TextBlock Text="Plazo (días) *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                                <NumericUpDown AutomationProperties.Name="Plazo (días)" Value="{Binding PlazoDias, Mode=TwoWay}" Minimum="1" Maximum="3650" Increment="30" FormatString="N0" />
+                                <NumericUpDown x:Name="campoPlazo" AutomationProperties.Name="Plazo (días)" Value="{Binding PlazoDias, Mode=TwoWay}" Minimum="1" Maximum="3650" Increment="30" FormatString="N0" />
+                                <TextBlock Classes="field-error"
+                                           Text="{Binding #campoPlazo.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
+                                           IsVisible="{Binding #campoPlazo.(DataValidationErrors.HasErrors)}" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Bottom">
                                 <TextBlock Text="{Binding VencimientoTexto}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" />
