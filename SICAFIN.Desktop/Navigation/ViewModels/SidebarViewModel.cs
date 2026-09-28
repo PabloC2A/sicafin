@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Reflection;
+using Avalonia;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Material.Icons;
@@ -28,6 +30,8 @@ public sealed partial class SidebarViewModel : ObservableViewModel
         UserName = userName;
         UserRole = string.IsNullOrEmpty(userRole) ? "Usuario" : userRole;
         UserInitial = string.IsNullOrEmpty(userName) ? "?" : userName[..1].ToUpperInvariant();
+        PuedeConfigurar = puedeNavegar(Rutas.Administracion);
+        VersionTexto = $"v{Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0"}";
 
         NavigationItem[] accesos =
         [
@@ -40,7 +44,7 @@ public sealed partial class SidebarViewModel : ObservableViewModel
             AccesosRapidos.Add(acceso);
         }
 
-        AddSection(puedeNavegar, new NavigationSection("Main Items", new[]
+        AddSection(puedeNavegar, new NavigationSection("Menú principal", new[]
         {
             new NavigationItem("Inicio", Rutas.Dashboard, isSelected: true, iconKey: MaterialIconKind.HomeOutline),
             new NavigationItem("Socios", Rutas.Socios, iconKey: MaterialIconKind.AccountMultipleOutline),
@@ -61,6 +65,17 @@ public sealed partial class SidebarViewModel : ObservableViewModel
     public string UserName { get; }
     public string UserRole { get; }
     public string UserInitial { get; }
+
+    /// <summary>
+    /// El engranaje del bloque usuario solo se muestra si la sesión puede abrir
+    /// el módulo de configuración (<c>Rutas.Administracion</c>, solo-sesión).
+    /// </summary>
+    public bool PuedeConfigurar { get; }
+
+    /// <summary>
+    /// Versión corta para el pie delgado del sidebar (estilo Mifos: sin tarjeta).
+    /// </summary>
+    public string VersionTexto { get; }
     public ObservableCollection<object> FlatItems { get; } = new();
     public ObservableCollection<NavigationItem> AccesosRapidos { get; } = new();
 
@@ -72,12 +87,19 @@ public sealed partial class SidebarViewModel : ObservableViewModel
     /// </summary>
     public bool IsExpanded => !IsCollapsed;
 
-    public double SidebarWidth => IsCollapsed ? 76 : 260;
+    public double SidebarWidth => IsCollapsed ? 64 : 240;
+
+    /// <summary>
+    /// Margen derecho del icono de cada item: reserva espacio para el texto en
+    /// expandido; en colapsado es 0 para que el icono quede centrado (64px).
+    /// </summary>
+    public Thickness MargenIconoNav => IsCollapsed ? new Thickness(0) : new Thickness(0, 0, 14, 0);
 
     partial void OnIsCollapsedChanged(bool value)
     {
         OnPropertyChanged(nameof(IsExpanded));
         OnPropertyChanged(nameof(SidebarWidth));
+        OnPropertyChanged(nameof(MargenIconoNav));
         if (value)
         {
             foreach (var item in FlatItems.OfType<NavigationItem>())
@@ -143,7 +165,7 @@ public sealed partial class SidebarViewModel : ObservableViewModel
     {
         var clickedItem = FindItem(FlatItems.OfType<NavigationItem>(), routeKey)
             ?? AccesosRapidos.FirstOrDefault(a => a.RouteKey.Equals(routeKey, StringComparison.OrdinalIgnoreCase));
-        if (clickedItem is null)
+        if (clickedItem is null && !string.Equals(routeKey, Rutas.Administracion, StringComparison.OrdinalIgnoreCase))
             return;
 
         SelectItem(routeKey);

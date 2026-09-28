@@ -7,6 +7,8 @@ public sealed partial class VentanillaView : UserControl
     public VentanillaView()
     {
         InitializeComponent();
-        Loaded += (_, _) => TipoMovimientoInput.Focus();
+        // FindControl en el evento (no el campo generado): Loaded puede dispararse
+        // sincrónicamente durante Load, antes de que se asigne el campo.
+        Loaded += (_, _) => this.FindControl<Control>("TipoMovimientoInput")?.Focus();
     }
 }

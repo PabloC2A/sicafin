@@ -65,8 +65,6 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
 
         _navigator.NavegarA(Rutas.Dashboard, null, out _);
 
-        CurrentDateTimeDisplay = FormatoFecha.Larga(fecha.Hoy);
-
         SystemVersionDisplay = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0";
 
         _ = CargarNotificacionesAsync(_vidaSesion.Token);
@@ -79,7 +77,7 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
         if (args.PropertyName == nameof(SidebarViewModel.IsCollapsed))
         {
             OnPropertyChanged(nameof(SidebarCollapsed));
-            OnPropertyChanged(nameof(SidebarChevronKind));
+            OnPropertyChanged(nameof(SidebarToggleKind));
         }
     }
 
@@ -159,11 +157,13 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
 
     public bool SidebarCollapsed => SidebarViewModel.IsCollapsed;
 
-    public MaterialIconKind SidebarChevronKind =>
-        SidebarViewModel.IsCollapsed ? MaterialIconKind.ChevronRight : MaterialIconKind.ChevronLeft;
-
-    [ObservableProperty]
-    private string currentDateTimeDisplay = string.Empty;
+    /// <summary>
+    /// Icono del botón que contrae/expande el sidebar (estilo toolbar Mifos):
+    /// hamburguesa para reabrir cuando está colapsado, chevron para contraer
+    /// cuando está expandido.
+    /// </summary>
+    public MaterialIconKind SidebarToggleKind =>
+        SidebarViewModel.IsCollapsed ? MaterialIconKind.Menu : MaterialIconKind.ChevronLeft;
 
     [ObservableProperty]
     private string systemVersionDisplay = string.Empty;

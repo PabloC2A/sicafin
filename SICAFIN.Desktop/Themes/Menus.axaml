@@ -1,0 +1,43 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <!-- Alineación con el tema Fluent por si pinta el hover por recurso.
+             Si la clave no existe en la versión del tema, es un no-op. -->
+        <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPointerOver">#E9EFF4</SolidColorBrush>
+        <SolidColorBrush x:Key="MenuFlyoutItemForegroundPointerOver">#123042</SolidColorBrush>
+        <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPressed">#EAF5F4</SolidColorBrush>
+    </Styles.Resources>
+
+    <!-- Popup estilo mat-menu Mifos: blanco, radio 8, borde sutil.
+         (MenuFlyoutPresenter no expone BoxShadow: es ContentPresenter, no Border;
+         la elevación la aporta el propio popup del sistema.) -->
+    <Style Selector="MenuFlyoutPresenter">
+        <Setter Property="Background" Value="{DynamicResource SurfaceColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="6" />
+        <Setter Property="MinWidth" Value="240" />
+    </Style>
+
+    <!-- Item estilo mat-menu-item: texto 14 oscuro, alto 44, icono + texto -->
+    <Style Selector="MenuItem">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
+        <Setter Property="FontSize" Value="{DynamicResource BodyTextFontSize}" />
+        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="MinHeight" Value="44" />
+        <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="MenuItem:pointerover">
+        <Setter Property="Background" Value="{DynamicResource SidebarHoverColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
+    </Style>
+    <Style Selector="MenuItem:pressed">
+        <Setter Property="Background" Value="{DynamicResource SidebarPressedColor}" />
+    </Style>
+    <Style Selector="MenuItem:disabled">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
+        <Setter Property="Opacity" Value="0.55" />
+    </Style>
+</Styles>

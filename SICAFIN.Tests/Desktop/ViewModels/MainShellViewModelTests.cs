@@ -62,7 +62,6 @@ public sealed class MainShellViewModelTests
         using var navigationStore = new NavigationStore();
         using var shell = CrearShell(mediador, navigationStore);
 
-        Assert.Equal("15 de Septiembre, 2026", shell.CurrentDateTimeDisplay);
         Assert.Equal("15 de Septiembre, 2026", Assert.IsType<HomeViewModel>(shell.CurrentViewModel).FechaActual);
     }
 

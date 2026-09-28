@@ -9,6 +9,7 @@
     <StyleInclude Source="avares://SICAFIN.Desktop/Themes/Tabs.axaml" />
     <StyleInclude Source="avares://SICAFIN.Desktop/Themes/Cards.axaml" />
     <StyleInclude Source="avares://SICAFIN.Desktop/Themes/Dialogs.axaml" />
+    <StyleInclude Source="avares://SICAFIN.Desktop/Themes/Menus.axaml" />
     <StyleInclude Source="avares://SICAFIN.Desktop/Themes/Badges.axaml" />
     <StyleInclude Source="avares://SICAFIN.Desktop/Themes/Icons.axaml" />
 </Styles>

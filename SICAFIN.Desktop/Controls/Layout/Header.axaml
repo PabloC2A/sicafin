@@ -10,7 +10,8 @@
     <UserControl.Styles>
         <Style Selector="Button.toolbar-link">
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="{DynamicResource OnPrimaryColor}" />
+            <!-- Texto tenue (blanco 70% en Mifos): pleno solo en hover/activo -->
+            <Setter Property="Foreground" Value="{DynamicResource OnPrimaryMutedColor}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="CornerRadius" Value="8" />
             <Setter Property="Padding" Value="10,8" />
@@ -22,9 +23,13 @@
         <Style Selector="Button.toolbar-link:pointerover /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource OnPrimaryHoverColor}" />
         </Style>
+        <Style Selector="Button.toolbar-link:pointerover">
+            <Setter Property="Foreground" Value="{DynamicResource OnPrimaryColor}" />
+        </Style>
         <!-- Tab activo por módulo (EsModuloX del shell) -->
         <Style Selector="Button.toolbar-link.activo">
             <Setter Property="Background" Value="{DynamicResource OnPrimaryHoverColor}" />
+            <Setter Property="Foreground" Value="{DynamicResource OnPrimaryColor}" />
             <Setter Property="BorderThickness" Value="0,0,0,3" />
             <Setter Property="BorderBrush" Value="{DynamicResource SecondaryColor}" />
         </Style>
@@ -44,8 +49,9 @@
     </UserControl.Styles>
 
     <Border Background="{DynamicResource PrimaryColor}"
+            BoxShadow="{DynamicResource HeaderShadow}"
             Padding="16,0"
-            Height="84">
+            Height="64">
         <Grid ColumnDefinitions="Auto,*,Auto">
 
             <!-- Izquierda: colapsar + accesos a secciones (estilo toolbar Mifos) -->
@@ -56,7 +62,7 @@
                 <Button AutomationProperties.Name="Contraer / expandir menú" Classes="toolbar-icon"
                         Command="{Binding ToggleSidebarCommand}"
                         ToolTip.Tip="Contraer / expandir menú">
-                    <material:MaterialIcon Kind="{Binding SidebarChevronKind}" Width="24" Height="24" />
+                    <material:MaterialIcon Kind="{Binding SidebarToggleKind}" Width="24" Height="24" />
                 </Button>
 
                 <Border Width="1" Height="28"
@@ -88,7 +94,7 @@
                         </MenuFlyout>
                     </Button.Flyout>
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <material:MaterialIcon Kind="AccountGroupOutline" Width="20" Height="20" Foreground="{DynamicResource SecondaryColor}" />
+                        <material:MaterialIcon Kind="AccountGroupOutline" Width="20" Height="20" />
                         <TextBlock Text="Socios" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
@@ -129,7 +135,7 @@
                         </MenuFlyout>
                     </Button.Flyout>
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <material:MaterialIcon Kind="CreditCardOutline" Width="20" Height="20" Foreground="{DynamicResource SecondaryColor}" />
+                        <material:MaterialIcon Kind="CreditCardOutline" Width="20" Height="20" />
                         <TextBlock Text="Créditos" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
@@ -176,7 +182,7 @@
                         </MenuFlyout>
                     </Button.Flyout>
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <material:MaterialIcon Kind="PiggyBankOutline" Width="20" Height="20" Foreground="{DynamicResource SecondaryColor}" />
+                        <material:MaterialIcon Kind="PiggyBankOutline" Width="20" Height="20" />
                         <TextBlock Text="Captaciones" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
@@ -211,7 +217,7 @@
                         </MenuFlyout>
                     </Button.Flyout>
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <material:MaterialIcon Kind="CashRegister" Width="20" Height="20" Foreground="{DynamicResource SecondaryColor}" />
+                        <material:MaterialIcon Kind="CashRegister" Width="20" Height="20" />
                         <TextBlock Text="Caja" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
@@ -258,7 +264,7 @@
                         </MenuFlyout>
                     </Button.Flyout>
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <material:MaterialIcon Kind="Calculator" Width="20" Height="20" Foreground="{DynamicResource SecondaryColor}" />
+                        <material:MaterialIcon Kind="Calculator" Width="20" Height="20" />
                         <TextBlock Text="Contabilidad" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
@@ -293,11 +299,11 @@
                         </MenuFlyout>
                     </Button.Flyout>
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <material:MaterialIcon Kind="FileChartOutline" Width="20" Height="20" Foreground="{DynamicResource SecondaryColor}" />
+                        <material:MaterialIcon Kind="FileChartOutline" Width="20" Height="20" />
                         <TextBlock Text="Reportes" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
-                <Button AutomationProperties.Name="Admin" Classes="toolbar-link tab-admin" Classes.activo="{Binding EsModuloAdmin}"
+                <Button AutomationProperties.Name="Administración" Classes="toolbar-link tab-admin" Classes.activo="{Binding EsModuloAdmin}"
                         ToolTip.Tip="Administración">
                     <Button.Flyout>
                         <MenuFlyout Placement="Bottom">
@@ -358,28 +364,17 @@
                         </MenuFlyout>
                     </Button.Flyout>
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <material:MaterialIcon Kind="CogOutline" Width="20" Height="20" Foreground="{DynamicResource SecondaryColor}" />
-                        <TextBlock Text="Admin" VerticalAlignment="Center" />
+                        <material:MaterialIcon Kind="CogOutline" Width="20" Height="20" />
+                        <TextBlock Text="Administración" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
             </StackPanel>
 
-            <!-- Derecha: fecha, estado, notificaciones, usuario -->
+            <!-- Derecha: estado, notificaciones, usuario -->
             <StackPanel Grid.Column="2"
                         Orientation="Horizontal"
                         Spacing="16"
                         VerticalAlignment="Center">
-
-                <TextBlock Text="{Binding CurrentDateTimeDisplay}"
-                           Foreground="{DynamicResource OnPrimaryMutedColor}"
-                           VerticalAlignment="Center"
-                           FontSize="{DynamicResource BodyTextFontSize}"
-                           FontWeight="Medium" />
-
-                <Border Width="1"
-                        Height="28"
-                        Background="{DynamicResource OnPrimarySelectedColor}"
-                        VerticalAlignment="Center" />
 
                 <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <Ellipse Width="10" Height="10"
@@ -430,6 +425,12 @@
                         ToolTip.Tip="Mi cuenta">
                     <Button.Flyout>
                         <MenuFlyout>
+                            <MenuItem Header="Cambiar clave"
+                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.CambiarClave}">
+                                <MenuItem.Icon>
+                                    <material:MaterialIcon Kind="KeyOutline" Width="18" Height="18" />
+                                </MenuItem.Icon>
+                            </MenuItem>
                             <MenuItem Header="Cerrar sesión"
                                       Command="{Binding LogoutCommand}">
                                 <MenuItem.Icon>

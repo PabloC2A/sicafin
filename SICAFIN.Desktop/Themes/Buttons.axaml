@@ -176,4 +176,10 @@
         <Setter Property="Background" Value="{DynamicResource SidebarPressedColor}" />
         <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}" />
     </Style>
+
+    <!-- Colapsado (64px): padding simétrico para que el icono quede centrado.
+         64 - 2*12 (margen) - 2*10 (padding) = 20 = ancho del icono. -->
+    <Style Selector="Button.sidebar-item.collapsed">
+        <Setter Property="Padding" Value="10,12" />
+    </Style>
 </Styles>
