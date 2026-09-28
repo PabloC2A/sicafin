@@ -12,6 +12,7 @@ using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Application.Personal.Consultas;
 using SICAFIN.Application.Personal.Dtos;
+using SICAFIN.Domain.Clientes;
 using SICAFIN.Desktop.Navigation;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Services;
@@ -26,9 +27,9 @@ namespace SICAFIN.Desktop.ViewModels.Socios;
 /// </summary>
 public sealed partial class SocioFichaViewModel : ViewModelBase
 {
-    private readonly IMediator _mediador = null!;
-    private readonly SesionActual _sesion = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly SesionActual _sesion;
+    private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
     private ClienteDto? _detalle;
@@ -59,23 +60,23 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
         }
     }
 
-    public bool PuedeAprobar => Detalle != null && Detalle.Estado == "Pendiente";
-    public bool PuedeSuspender => Detalle != null && Detalle.Estado == "Aprobado";
-    public bool PuedeReactivar => Detalle != null && Detalle.Estado == "Suspendido";
-    public bool PuedeCerrar => Detalle != null && Detalle.Estado == "Aprobado";
-    public bool PuedeRetirar => Detalle != null && (Detalle.Estado == "Aprobado" || Detalle.Estado == "Suspendido");
+    public bool PuedeAprobar => Detalle?.PuedeAprobarse == true;
+    public bool PuedeSuspender => Detalle?.PuedeSuspenderse == true;
+    public bool PuedeReactivar => Detalle?.PuedeReactivarse == true;
+    public bool PuedeCerrar => Detalle?.PuedeCerrarse == true;
+    public bool PuedeRetirar => Detalle?.PuedeRetirarse == true;
 
     public string DocumentoFicha =>
         Detalle is null ? string.Empty : $"{Detalle.TipoDocumento}: {Detalle.NumeroDocumento}";
 
     public string BadgeKind => Detalle?.Estado switch
     {
-        "Pendiente" => "pending",
-        "Aprobado" => "success",
-        "Rechazado" => "error",
-        "Suspendido" => "warning",
-        "Cerrado" => "cancelled",
-        "Retirado" => "cancelled",
+        nameof(EstadoCliente.Pendiente) => "pending",
+        nameof(EstadoCliente.Activo) => "success",
+        nameof(EstadoCliente.Rechazado) => "error",
+        nameof(EstadoCliente.Suspendido) => "warning",
+        nameof(EstadoCliente.Cerrado) => "cancelled",
+        nameof(EstadoCliente.Retirado) => "cancelled",
         _ => "active",
     };
 
@@ -101,11 +102,6 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
         _navigationStore = navigationStore;
     }
 
-    public SocioFichaViewModel() : this(
-        null!,
-        null!,
-        null!) { }
-
     partial void OnDetalleChanged(ClienteDto? value)
     {
         OnPropertyChanged(nameof(Iniciales));
@@ -119,9 +115,9 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
         OnPropertyChanged(nameof(NombreOficial));
     }
 
-    public void CargarAsync(Guid socioId, CancellationToken ct)
+    public void Cargar(Guid socioId)
     {
-        _ = CargarDetalleAsync(socioId, ct);
+        IniciarCarga(ct => CargarDetalleAsync(socioId, ct), _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
@@ -150,7 +146,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
 
             BusquedaSocio = exacto.NumeroCliente;
             await CargarDetalleAsync(exacto.Id, ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
@@ -168,13 +164,13 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
             var r = await _mediador.Send(new AprobarCliente(Detalle.Id, usuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess($"Socio {Detalle.NumeroCliente} aprobado correctamente.");
             await CargarDetalleAsync(Detalle.Id, ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
@@ -199,14 +195,14 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
             var r = await _mediador.Send(new RechazarCliente(Detalle.Id, usuarioId, Motivo.Trim()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess($"Socio {numero} rechazado.");
             Motivo = string.Empty;
             await CargarDetalleAsync(Detalle.Id, ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
@@ -218,13 +214,13 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
             return;
         }
 
-        _navigationStore.SolicitarNavegacion("EditarSocio", Detalle.Id);
+        _navigationStore.SolicitarNavegacion(Rutas.EditarSocio, Detalle.Id);
     }
 
     [RelayCommand]
     private void Volver()
     {
-        _navigationStore.SolicitarNavegacion("Socios");
+        _navigationStore.SolicitarNavegacion(Rutas.Socios);
     }
 
     private async Task CargarDetalleAsync(Guid socioId, CancellationToken ct)
@@ -234,13 +230,13 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
             var r = await _mediador.Send(new ConsultarCliente(socioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             Detalle = r.Valor;
             await CargarCargosAsync(socioId, ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     private async Task CargarCargosAsync(Guid socioId, CancellationToken ct)
@@ -258,13 +254,14 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
             }
         }
         catch (OperationCanceledException) { }
-        catch
+        catch (Exception ex)
         {
             Cargos.Clear();
+            _navigationStore.MostrarErrorInesperado(ex, "No se pudieron cargar los cargos del socio");
         }
     }
 
-    private string UsuarioActual() => _sesion?.UsuarioId ?? "admin";
+    private string UsuarioActual() => _sesion.UsuarioId;
 
     [RelayCommand]
     private void CancelarDialogo()
@@ -348,14 +345,14 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
             var r = await _mediador.Send(comando, ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess(mensajeExito);
             await RecargarFichaAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     // ── Asignar oficial ──────────────────────────────────────
@@ -395,14 +392,14 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
                 Detalle.Id, oficialId, UsuarioActual()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess("Oficial asignado correctamente.");
             await RecargarFichaAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     private async Task CargarPersonalesAsync(CancellationToken ct)
@@ -430,8 +427,9 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
             OnPropertyChanged(nameof(NombreOficial));
         }
         catch (OperationCanceledException) { }
-        catch
+        catch (Exception ex)
         {
+            _navigationStore.MostrarErrorInesperado(ex, "No se pudo cargar el personal");
         }
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
@@ -13,6 +14,13 @@ namespace SICAFIN.Desktop.Services;
 /// </summary>
 public static class GuardadorReportes
 {
+    /// <summary>
+    /// Nombre de archivo con marca de hora local para no sobrescribir exportaciones
+    /// previas. Es hora de reloj del equipo (no fecha operativa): solo distingue archivos.
+    /// </summary>
+    public static string NombreUnico(string prefijo, string extension)
+        => $"{prefijo}-{DateTime.Now:yyyyMMdd-HHmmss}.{extension}";
+
     public static async Task<string> GuardarYAbrirAsync(byte[] contenido, string nombreArchivo, CancellationToken ct)
     {
         var descargas = Path.Combine(
@@ -27,9 +35,10 @@ public static class GuardadorReportes
         {
             Process.Start(new ProcessStartInfo(ruta) { UseShellExecute = true });
         }
-        catch
+        catch (Win32Exception)
         {
-            // Si no hay visor asociado, el archivo igual quedó en Descargas.
+            // Sin visor asociado a la extensión: el archivo igual quedó en Descargas
+            // y la pantalla informa la ruta. Cualquier otro fallo sí se propaga.
         }
 
         return ruta;

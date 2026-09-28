@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Caja.Comandos;
 using SICAFIN.Application.Caja.Consultas;
 using SICAFIN.Application.Caja.Dtos;
@@ -22,9 +21,9 @@ namespace SICAFIN.Desktop.ViewModels.Ventanilla;
 /// </summary>
 public sealed partial class VentanillaViewModel : ViewModelBase
 {
-    private readonly IMediator _mediador = null!;
-    private readonly SesionActual _sesion = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly SesionActual _sesion;
+    private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
     private TurnoCajaDto? _turnoAbierto;
@@ -53,13 +52,8 @@ public sealed partial class VentanillaViewModel : ViewModelBase
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
-        _ = CargarAsync(CancellationToken.None);
+        IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
     }
-
-    public VentanillaViewModel() : this(
-        null!,
-        null!,
-        null!) { }
 
     partial void OnTurnoAbiertoChanged(TurnoCajaDto? value)
     {
@@ -85,19 +79,19 @@ public sealed partial class VentanillaViewModel : ViewModelBase
     [RelayCommand]
     private void IrApertura()
     {
-        _navigationStore.SolicitarNavegacion("AperturaTurno");
+        _navigationStore.SolicitarNavegacion(Rutas.AperturaTurno);
     }
 
     [RelayCommand]
     private void IrArqueo()
     {
-        _navigationStore.SolicitarNavegacion("ArqueoCaja");
+        _navigationStore.SolicitarNavegacion(Rutas.ArqueoCaja);
     }
 
     [RelayCommand]
     private void IrHistorial()
     {
-        _navigationStore.SolicitarNavegacion("HistorialTurnos");
+        _navigationStore.SolicitarNavegacion(Rutas.HistorialTurnos);
     }
 
     [RelayCommand]
@@ -123,13 +117,13 @@ public sealed partial class VentanillaViewModel : ViewModelBase
 
         await EjecutarOperacionAsync(async () =>
         {
-            var usuarioId = _sesion?.UsuarioId ?? "admin";
+            var usuarioId = _sesion.UsuarioId;
             var r = await _mediador.Send(new RegistrarMovimientoTurno(
                 TurnoAbierto.Id, TipoMovimiento, MontoMovimiento.Value, usuarioId,
                 string.IsNullOrWhiteSpace(DescripcionMovimiento) ? null : DescripcionMovimiento.Trim()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
@@ -137,21 +131,21 @@ public sealed partial class VentanillaViewModel : ViewModelBase
             MontoMovimiento = null;
             DescripcionMovimiento = null;
             await CargarAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Registrando movimiento...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Registrando movimiento...");
     }
 
     private async Task CargarAsync(CancellationToken ct)
     {
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ListarTurnos(null, true), ct);
+            var r = await _mediador.Send(new ObtenerTurnoDelOperador(), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
-            TurnoAbierto = r.Valor.FirstOrDefault(t => t.Estado == "Abierto");
-        }, ex => _navigationStore.ShowError(ex.Message));
+            TurnoAbierto = r.Valor;
+        }, _navigationStore.MostrarErrorInesperado);
     }
 }

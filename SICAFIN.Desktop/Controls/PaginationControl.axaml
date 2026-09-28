@@ -1,8 +1,11 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:material="using:Material.Icons.Avalonia"
-             x:CompileBindings="False"
-             x:Class="SICAFIN.Desktop.Controls.PaginationControl">
+             xmlns:nav="using:SICAFIN.Desktop.Navigation"
+             xmlns:controls="using:SICAFIN.Desktop.Controls"
+             xmlns:sys="using:System"
+             x:Class="SICAFIN.Desktop.Controls.PaginationControl"
+             x:DataType="nav:IPaginable">
     <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,16,0,0">
         
         <!-- Info: "Mostrando 1–8 de 12 registros" -->
@@ -37,14 +40,14 @@
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
-                    <DataTemplate>
+                    <DataTemplate x:DataType="sys:Int32">
                         <Button MinWidth="34" MinHeight="34" Padding="8,6"
                                 HorizontalContentAlignment="Center"
                                 CornerRadius="8"
                                 FontSize="13" FontWeight="SemiBold"
                                 Cursor="Hand"
                                 Content="{Binding}"
-                                Command="{Binding $parent[UserControl].DataContext.GoToPageCommand}"
+                                Command="{Binding $parent[controls:PaginationControl].((nav:IPaginable)DataContext).GoToPageCommand}"
                                 CommandParameter="{Binding}">
                             <Button.Styles>
                                 <Style Selector="Button">

@@ -1,8 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="using:SICAFIN.Desktop.Controls"
-             x:Class="SICAFIN.Desktop.Controls.StandardTable"
-             x:CompileBindings="False">
+             x:Class="SICAFIN.Desktop.Controls.StandardTable">
     <Border Classes="table-surface" ClipToBounds="True">
         <Grid RowDefinitions="Auto,*">
             <Border Grid.Row="0" Classes="table-header">

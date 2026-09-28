@@ -9,7 +9,7 @@ namespace SICAFIN.Desktop.Controls.Layout;
 /// Encabezado de página (equivale a toolbar + breadcrumb de Mifos).
 /// Título + subtítulo a la izquierda, acciones a la derecha.
 /// </summary>
-public partial class PageHeader : UserControl
+public sealed partial class PageHeader : UserControl
 {
     public static readonly StyledProperty<string> TitleProperty =
         AvaloniaProperty.Register<PageHeader, string>(nameof(Title), string.Empty);

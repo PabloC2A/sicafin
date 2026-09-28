@@ -114,7 +114,10 @@ public sealed class ClaveViewModelTests
         await vm.CambiarClaveCommand.ExecuteAsync(null);
 
         Assert.False(navigationStore.IsSuccessNotification);
-        Assert.Equal("Fallo de conexión.", navigationStore.NotificationMessage);
+        // El texto técnico no llega al operador: mensaje amigable + referencia al log.
+        Assert.DoesNotContain("Fallo de conexión", navigationStore.NotificationMessage, StringComparison.Ordinal);
+        Assert.StartsWith(NavigationStore.UnexpectedErrorMessage, navigationStore.NotificationMessage, StringComparison.Ordinal);
+        Assert.Contains("referencia", navigationStore.NotificationMessage, StringComparison.Ordinal);
         Assert.False(vm.IsBusy);
     }
 }

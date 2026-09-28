@@ -7,13 +7,15 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
+using SICAFIN.Application.Common;
 using SICAFIN.Application.Ahorros.Consultas;
 using SICAFIN.Application.Ahorros.Dtos;
+using SICAFIN.Application.Caja.Consultas;
 using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Application.Productos.Consultas;
 using SICAFIN.Application.Productos.Dtos;
+using SICAFIN.Domain.Ahorros;
 using SICAFIN.Desktop.Navigation;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Services;
@@ -27,9 +29,10 @@ namespace SICAFIN.Desktop.ViewModels.Captaciones.Ahorros;
 /// </summary>
 public sealed partial class AhorroFichaViewModel : ViewModelBase
 {
-    private readonly IMediator _mediador = null!;
-    private readonly SesionActual _sesion = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly SesionActual _sesion;
+    private readonly NavigationStore _navigationStore;
+    private readonly IFechaOperativa _fecha;
 
     [ObservableProperty]
     private string _busquedaNumeroCuenta = string.Empty;
@@ -71,30 +74,23 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase
 
     public string BadgeKind => Cuenta?.Estado switch
     {
-        "Activa" => "success",
-        "Cerrada" => "cancelled",
+        nameof(EstadoCuentaAhorro.Activa) => "success",
+        nameof(EstadoCuentaAhorro.Cerrada) => "cancelled",
         _ => "active",
     };
 
-    public bool PuedeOperar => Cuenta != null && Cuenta.Estado == "Activa";
+    public bool PuedeOperar => Cuenta?.EstaActiva == true;
 
-    public bool PuedeLiquidarDpf => Cuenta != null
-        && Cuenta.Estado == "Activa"
-        && Cuenta.FechaVencimiento.HasValue
-        && Cuenta.FechaVencimiento.Value <= DateOnly.FromDateTime(DateTime.Today);
+    public bool PuedeLiquidarDpf => Cuenta?.PuedeLiquidarseEl(_fecha.Hoy) == true;
 
-    public AhorroFichaViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
+    public AhorroFichaViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IFechaOperativa fecha)
     {
         BusyMessage = "Consultando libreta...";
+        _fecha = fecha;
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
     }
-
-    public AhorroFichaViewModel() : this(
-        null!,
-        null!,
-        null!) { }
 
     partial void OnCuentaChanged(CuentaAhorroDto? value)
     {
@@ -119,7 +115,7 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase
     public void CargarPorNumero(string numeroCuenta)
     {
         BusquedaNumeroCuenta = numeroCuenta;
-        _ = BuscarAsync(CancellationToken.None);
+        IniciarCarga(BuscarAsync, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
@@ -136,33 +132,28 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase
             var r = await _mediador.Send(new ObtenerCuentaAhorro(BusquedaNumeroCuenta.Trim()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             await CargarDatosCompletosAsync(r.Valor, ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
     private void AbrirSelectorSocio()
     {
-        if (_navigationStore is null || _mediador is null)
-        {
-            return;
-        }
-
         _navigationStore.ShowModal(new SocioSelectorDialogViewModel(
             _mediador,
             _navigationStore,
-            async socio => await CargarCuentasDeSocioAsync(socio.Id, ct: CancellationToken.None),
+            socio => IniciarCarga(ct => CargarCuentasDeSocioAsync(socio.Id, ct), _navigationStore.MostrarErrorInesperado),
             SocioTitular?.NumeroDocumento ?? string.Empty));
     }
 
     [RelayCommand]
-    private async Task SeleccionarCuentaAsync(CuentaAhorroDto cuenta)
+    private async Task SeleccionarCuentaAsync(CuentaAhorroDto cuenta, CancellationToken ct)
     {
-        await CargarDatosCompletosAsync(cuenta, CancellationToken.None);
+        await CargarDatosCompletosAsync(cuenta, ct);
     }
 
     [RelayCommand]
@@ -173,7 +164,7 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase
             return;
         }
 
-        _navigationStore.SolicitarNavegacion("DepositoAhorro", new AhorroOperacionParams(Cuenta.NumeroCuenta, true));
+        _navigationStore.SolicitarNavegacion(Rutas.DepositoAhorro, new AhorroOperacionParams(Cuenta.NumeroCuenta, true));
     }
 
     [RelayCommand]
@@ -184,7 +175,7 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase
             return;
         }
 
-        _navigationStore.SolicitarNavegacion("RetiroAhorro", new AhorroOperacionParams(Cuenta.NumeroCuenta, false));
+        _navigationStore.SolicitarNavegacion(Rutas.RetiroAhorro, new AhorroOperacionParams(Cuenta.NumeroCuenta, false));
     }
 
     [RelayCommand]
@@ -192,11 +183,11 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase
     {
         if (Cuenta is null)
         {
-            _navigationStore.SolicitarNavegacion("MantenimientoAhorro");
+            _navigationStore.SolicitarNavegacion(Rutas.MantenimientoAhorro);
             return;
         }
 
-        _navigationStore.SolicitarNavegacion("MantenimientoAhorro", Cuenta.NumeroCuenta);
+        _navigationStore.SolicitarNavegacion(Rutas.MantenimientoAhorro, Cuenta.NumeroCuenta);
     }
 
     [RelayCommand]
@@ -206,7 +197,7 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase
             return;
 
         var vencimiento = Cuenta.FechaVencimiento.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
-        if (Cuenta.FechaVencimiento.Value > DateOnly.FromDateTime(DateTime.Today))
+        if (Cuenta.FechaVencimiento.Value > _fecha.Hoy)
         {
             _navigationStore.ShowError($"El DPF aún no vence. Vence el {vencimiento}.");
             return;
@@ -226,13 +217,10 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase
 
         await EjecutarOperacionAsync(async () =>
         {
-            var usuarioId = _sesion?.UsuarioId ?? "admin";
+            var usuarioId = _sesion.UsuarioId;
 
-            var turnos = await _mediador.Send(
-                new SICAFIN.Application.Caja.Consultas.ListarTurnos(SoloAbiertos: true), ct);
-            var turnoId = turnos.EsExitoso
-                ? turnos.Valor.FirstOrDefault(x => x.Estado == "Abierto")?.Id
-                : null;
+            var turno = await _mediador.Send(new ObtenerTurnoDelOperador(), ct);
+            var turnoId = turno.EsExitoso ? turno.Valor?.Id : null;
 
             var medios = await _mediador.Send(
                 new SICAFIN.Application.Catalogos.Consultas.ListarMediosPago(SoloActivos: true), ct);
@@ -250,14 +238,14 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase
                 Cuenta.Id, medioId, turnoId, usuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess($"DPF liquidado por $ {r.Valor:N2}.", "Liquidación exitosa");
             await BuscarAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Liquidando DPF...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Liquidando DPF...");
     }
 
     private async Task CargarCuentasDeSocioAsync(Guid socioId, CancellationToken ct)
@@ -277,9 +265,9 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase
                 CuentasDelSocio.Add(c);
             }
 
-            var primera = r.Valor.FirstOrDefault(c => c.Estado == "Activa") ?? r.Valor[0];
+            var primera = r.Valor.FirstOrDefault(c => c.EstaActiva) ?? r.Valor[0];
             await CargarDatosCompletosAsync(primera, ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     private async Task CargarDatosCompletosAsync(CuentaAhorroDto dto, CancellationToken ct)
@@ -316,8 +304,9 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase
             ProductoCuenta = ProductosAhorro.FirstOrDefault(p => p.Id == dto.ProductoAhorroId);
         }
         catch (OperationCanceledException) { }
-        catch
+        catch (Exception ex)
         {
+            _navigationStore.MostrarErrorInesperado(ex, "No se pudieron cargar el titular y el producto de la cuenta");
         }
     }
 }

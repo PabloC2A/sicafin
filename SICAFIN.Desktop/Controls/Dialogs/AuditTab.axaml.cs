@@ -10,7 +10,7 @@ namespace SICAFIN.Desktop.Controls.Dialogs;
 /// y a AuditoriaComando de SICAFIN). El formato de cada entrada lo define
 /// el consumidor vía <see cref="EntryTemplate"/>.
 /// </summary>
-public partial class AuditTab : UserControl
+public sealed partial class AuditTab : UserControl
 {
     public static readonly StyledProperty<IEnumerable?> EntriesProperty =
         AvaloniaProperty.Register<AuditTab, IEnumerable?>(nameof(Entries));
@@ -68,7 +68,7 @@ public partial class AuditTab : UserControl
         var empty = this.FindControl<Controls.Primitives.EmptyState>("EmptyPanel");
         if (empty is not null)
         {
-            empty.IsVisible = !NotesTab.HasAnyItems(Entries);
+            empty.IsVisible = !Colecciones.TieneElementos(Entries);
         }
     }
 }

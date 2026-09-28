@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Aportes.Comandos;
 using SICAFIN.Application.Aportes.Consultas;
 using SICAFIN.Application.Aportes.Dtos;
@@ -26,9 +25,9 @@ namespace SICAFIN.Desktop.ViewModels.Captaciones.Aportes;
 /// </summary>
 public sealed partial class AporteCompraViewModel : ViewModelBase
 {
-    private readonly IMediator _mediador = null!;
-    private readonly SesionActual _sesion = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly SesionActual _sesion;
+    private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
     private CuentaAporteDto? _cuenta;
@@ -67,11 +66,6 @@ public sealed partial class AporteCompraViewModel : ViewModelBase
         _navigationStore = navigationStore;
     }
 
-    public AporteCompraViewModel() : this(
-        null!,
-        null!,
-        null!) { }
-
     partial void OnCertificadosChanged(int value) => OnPropertyChanged(nameof(TotalCalculado));
 
     partial void OnCuentaChanged(CuentaAporteDto? value) => OnPropertyChanged(nameof(TotalCalculado));
@@ -82,7 +76,7 @@ public sealed partial class AporteCompraViewModel : ViewModelBase
 
     public void Inicializar(AporteCuentaParams parametros)
     {
-        _ = CargarAsync(parametros, CancellationToken.None);
+        IniciarCarga(ct => CargarAsync(parametros, ct), _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
@@ -94,7 +88,7 @@ public sealed partial class AporteCompraViewModel : ViewModelBase
             return;
         }
 
-        if (Cuenta.Estado != "Activa")
+        if (!Cuenta.EstaActiva)
         {
             _navigationStore.ShowError($"La cuenta {Cuenta.NumeroCuenta} se encuentra '{Cuenta.Estado}'. No admite movimientos.");
             return;
@@ -151,11 +145,11 @@ public sealed partial class AporteCompraViewModel : ViewModelBase
     {
         if (Cuenta is null)
         {
-            _navigationStore.SolicitarNavegacion("Aportes");
+            _navigationStore.SolicitarNavegacion(Rutas.Aportes);
             return;
         }
 
-        _navigationStore.SolicitarNavegacion("Aportes", Cuenta.ClienteId);
+        _navigationStore.SolicitarNavegacion(Rutas.Aportes, Cuenta.ClienteId);
     }
 
     private async Task CargarAsync(AporteCuentaParams parametros, CancellationToken ct)
@@ -165,12 +159,12 @@ public sealed partial class AporteCompraViewModel : ViewModelBase
             var r = await _mediador.Send(new ListarCuentasAporte(parametros.SocioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             Cuenta = r.Valor.FirstOrDefault(c => c.NumeroCuenta.Equals(parametros.NumeroCuenta, StringComparison.OrdinalIgnoreCase))
-                ?? r.Valor.FirstOrDefault(c => c.Estado == "Activa")
+                ?? r.Valor.FirstOrDefault(c => c.EstaActiva)
                 ?? (r.Valor.Count > 0 ? r.Valor[0] : null);
             if (Cuenta is null)
             {
@@ -191,12 +185,12 @@ public sealed partial class AporteCompraViewModel : ViewModelBase
                     ?? MediosPago.FirstOrDefault()?.Id ?? Guid.Empty;
             }
 
-            var t = await _mediador.Send(new ListarTurnos(SoloAbiertos: true), ct);
+            var t = await _mediador.Send(new ObtenerTurnoDelOperador(), ct);
             if (t.EsExitoso)
             {
-                TurnoActivo = t.Valor.FirstOrDefault(x => x.Estado == "Abierto");
+                TurnoActivo = t.Valor;
             }
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     private async Task EjecutarAsync(string numero, Guid socioId, int cantidad, MedioPagoDto medio, CancellationToken ct)
@@ -205,7 +199,7 @@ public sealed partial class AporteCompraViewModel : ViewModelBase
 
         await EjecutarOperacionAsync(async () =>
         {
-            var usuarioId = _sesion?.UsuarioId ?? "admin";
+            var usuarioId = _sesion.UsuarioId;
             var turnoId = medio.EsEfectivo ? TurnoActivo?.Id : null;
 
             var r = await _mediador.Send(new ComprarCertificados(
@@ -214,12 +208,12 @@ public sealed partial class AporteCompraViewModel : ViewModelBase
                 string.IsNullOrWhiteSpace(Banco) ? null : Banco.Trim()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess($"¡Compra de {cantidad} certificado(s) registrada con éxito!");
-            _navigationStore.SolicitarNavegacion("Aportes", socioId);
-        }, ex => _navigationStore.ShowError(ex.Message));
+            _navigationStore.SolicitarNavegacion(Rutas.Aportes, socioId);
+        }, _navigationStore.MostrarErrorInesperado);
     }
 }

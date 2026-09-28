@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
+using SICAFIN.Application.Common;
 using SICAFIN.Application.Aportes.Comandos;
 using SICAFIN.Application.Aportes.Consultas;
 using SICAFIN.Application.Aportes.Dtos;
@@ -26,9 +26,9 @@ namespace SICAFIN.Desktop.ViewModels.Captaciones.Aportes;
 /// </summary>
 public sealed partial class AporteMantenimientoViewModel : ViewModelBase
 {
-    private readonly IMediator _mediador = null!;
-    private readonly SesionActual _sesion = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly SesionActual _sesion;
+    private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
     private CuentaAporteDto? _cuenta;
@@ -40,7 +40,7 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase
     private TurnoCajaDto? _turnoActivo;
 
     [ObservableProperty]
-    private int _ejercicio = DateTime.Now.Year - 1;
+    private int _ejercicio;
 
     [ObservableProperty]
     private decimal? _montoTotalExcedentes;
@@ -62,24 +62,20 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase
         ? "No existen dividendos pendientes de cobro."
         : $"{CuentasConExcedente.Count} cuenta(s) con dividendos disponibles.";
 
-    public AporteMantenimientoViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
+    public AporteMantenimientoViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IFechaOperativa fecha)
     {
         BusyMessage = "Cargando mantenimiento de aportes...";
+        Ejercicio = fecha.Hoy.Year - 1;
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
     }
 
-    public AporteMantenimientoViewModel() : this(
-        null!,
-        null!,
-        null!) { }
-
     partial void OnTurnoActivoChanged(TurnoCajaDto? value) => OnPropertyChanged(nameof(TurnoTexto));
 
     public void Inicializar(AporteCuentaParams? parametros)
     {
-        _ = CargarAsync(parametros, CancellationToken.None);
+        IniciarCarga(ct => CargarAsync(parametros, ct), _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
@@ -87,11 +83,11 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase
     {
         if (Cuenta is null)
         {
-            _navigationStore.SolicitarNavegacion("Aportes");
+            _navigationStore.SolicitarNavegacion(Rutas.Aportes);
             return;
         }
 
-        _navigationStore.SolicitarNavegacion("Aportes", Cuenta.ClienteId);
+        _navigationStore.SolicitarNavegacion(Rutas.Aportes, Cuenta.ClienteId);
     }
 
     [RelayCommand]
@@ -146,18 +142,18 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase
         await EjecutarOperacionAsync(async () =>
         {
             BusyMessage = $"Distribuyendo excedentes del ejercicio {Ejercicio}...";
-            var usuarioId = _sesion?.UsuarioId ?? "admin";
+            var usuarioId = _sesion.UsuarioId;
             var r = await _mediador.Send(new DistribuirExcedentes(Ejercicio, MontoTotalExcedentes.Value, usuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess($"¡Distribución completada! Se asignaron excedentes a {r.Valor} cuenta(s) de aportaciones activas.");
             MontoTotalExcedentes = null;
             await CargarExcedentesAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
@@ -185,20 +181,20 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase
 
         await EjecutarOperacionAsync(async () =>
         {
-            var usuarioId = _sesion?.UsuarioId ?? "admin";
+            var usuarioId = _sesion.UsuarioId;
             var turnoId = medio.EsEfectivo ? TurnoActivo?.Id : null;
             var r = await _mediador.Send(new PagarDividendo(
                 seleccion.CuentaId, medio.Id, usuarioId, turnoId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess($"¡Dividendo pagado exitosamente! Monto: $ {r.Valor:N2}");
             CuentaExcedenteSeleccionada = null;
             await CargarExcedentesAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Efectuando pago de dividendo en ventanilla...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Efectuando pago de dividendo en ventanilla...");
     }
 
     private async Task CargarAsync(AporteCuentaParams? parametros, CancellationToken ct)
@@ -221,10 +217,10 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase
                 MedioPagoDividendoId = efectivo;
             }
 
-            var t = await _mediador.Send(new ListarTurnos(SoloAbiertos: true), ct);
+            var t = await _mediador.Send(new ObtenerTurnoDelOperador(), ct);
             if (t.EsExitoso)
             {
-                TurnoActivo = t.Valor.FirstOrDefault(x => x.Estado == "Abierto");
+                TurnoActivo = t.Valor;
             }
 
             if (parametros != null)
@@ -233,13 +229,13 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase
                 if (r.EsExitoso)
                 {
                     Cuenta = r.Valor.FirstOrDefault(c => c.NumeroCuenta.Equals(parametros.NumeroCuenta, StringComparison.OrdinalIgnoreCase))
-                        ?? r.Valor.FirstOrDefault(c => c.Estado == "Activa")
+                        ?? r.Valor.FirstOrDefault(c => c.EstaActiva)
                         ?? (r.Valor.Count > 0 ? r.Valor[0] : null);
                 }
             }
 
             await CargarExcedentesAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     private async Task CargarExcedentesAsync(CancellationToken ct)
@@ -247,7 +243,7 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase
         var r = await _mediador.Send(new ListarCuentasConExcedente(), ct);
         if (!r.EsExitoso)
         {
-            _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+            _navigationStore.MostrarErrores(r.Errores);
             return;
         }
 
@@ -266,18 +262,18 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase
 
         await EjecutarOperacionAsync(async () =>
         {
-            var usuarioId = _sesion?.UsuarioId ?? "admin";
+            var usuarioId = _sesion.UsuarioId;
             var turnoId = medio.EsEfectivo ? TurnoActivo?.Id : null;
 
             var r = await _mediador.Send(new CerrarCuentaAporte(Cuenta!.Id, medio.Id, usuarioId, turnoId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess("La cuenta de aportaciones ha sido cerrada y liquidada formalmente.");
-            _navigationStore.SolicitarNavegacion("Aportes", socioId);
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Liquidando y cerrando cuenta de aportes...");
+            _navigationStore.SolicitarNavegacion(Rutas.Aportes, socioId);
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Liquidando y cerrando cuenta de aportes...");
     }
 }

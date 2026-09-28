@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Clientes.Comandos;
 using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Desktop.Navigation;
@@ -19,9 +18,9 @@ namespace SICAFIN.Desktop.ViewModels.Socios;
 /// </summary>
 public sealed partial class SocioEditarViewModel : ViewModelBase
 {
-    private readonly IMediator _mediador = null!;
-    private readonly SesionActual _sesion = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly SesionActual _sesion;
+    private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
     private Guid? _socioId;
@@ -81,19 +80,14 @@ public sealed partial class SocioEditarViewModel : ViewModelBase
         _navigationStore = navigationStore;
     }
 
-    public SocioEditarViewModel() : this(
-        null!,
-        null!,
-        null!) { }
-
     partial void OnFechaNacimientoChanged(DateOnly? value)
     {
         OnPropertyChanged(nameof(FechaNacimientoFecha));
     }
 
-    public void CargarAsync(Guid socioId, CancellationToken ct)
+    public void Cargar(Guid socioId)
     {
-        _ = CargarParaEdicionAsync(socioId, ct);
+        IniciarCarga(ct => CargarParaEdicionAsync(socioId, ct), _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
@@ -113,7 +107,7 @@ public sealed partial class SocioEditarViewModel : ViewModelBase
 
         await EjecutarOperacionAsync(async () =>
         {
-            var usuarioId = _sesion?.UsuarioId ?? "admin";
+            var usuarioId = _sesion.UsuarioId;
             var r = await _mediador.Send(new ActualizarCliente(
                 ClienteId: SocioId.Value,
                 UsuarioId: usuarioId,
@@ -131,13 +125,13 @@ public sealed partial class SocioEditarViewModel : ViewModelBase
 
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess($"Socio {NumeroSocio} actualizado correctamente.");
-            _navigationStore.SolicitarNavegacion("FichaSocio", SocioId.Value);
-        }, ex => _navigationStore.ShowError(ex.Message));
+            _navigationStore.SolicitarNavegacion(Rutas.FichaSocio, SocioId.Value);
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
@@ -145,11 +139,11 @@ public sealed partial class SocioEditarViewModel : ViewModelBase
     {
         if (SocioId.HasValue)
         {
-            _navigationStore.SolicitarNavegacion("FichaSocio", SocioId.Value);
+            _navigationStore.SolicitarNavegacion(Rutas.FichaSocio, SocioId.Value);
         }
         else
         {
-            _navigationStore.SolicitarNavegacion("Socios");
+            _navigationStore.SolicitarNavegacion(Rutas.Socios);
         }
     }
 
@@ -160,7 +154,7 @@ public sealed partial class SocioEditarViewModel : ViewModelBase
             var r = await _mediador.Send(new ConsultarCliente(socioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
@@ -179,6 +173,6 @@ public sealed partial class SocioEditarViewModel : ViewModelBase
             Provincia = c.Provincia;
             Calle = c.Calle;
             Observaciones = c.Observaciones;
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 }

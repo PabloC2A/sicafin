@@ -3,7 +3,7 @@ using Avalonia.Markup.Xaml;
 
 namespace SICAFIN.Desktop.Views.Seguridad;
 
-public partial class LoginView : UserControl
+public sealed partial class LoginView : UserControl
 {
     public LoginView()
     {

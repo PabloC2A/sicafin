@@ -89,14 +89,14 @@ public sealed partial class SocioFichaViewModel
                 Detalle.Id, DlgCargoId, UsuarioActual(), DlgCargoVencimiento), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess("Cargo aplicado correctamente.");
             await CargarCargosAsync(Detalle.Id, ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     // ── Cobro / exoneración / anulación de cargos ────────────
@@ -104,7 +104,7 @@ public sealed partial class SocioFichaViewModel
     private async Task AbrirCobroCargoAsync(Guid cargoId, CancellationToken ct)
     {
         var cargo = Cargos.FirstOrDefault(c => c.Id == cargoId);
-        if (cargo is null || cargo.Estado != "Pendiente" || cargo.SaldoPendiente <= 0)
+        if (cargo is null || !cargo.AdmiteAbonos)
         {
             _navigationStore.ShowError("El cargo no admite cobros.");
             return;
@@ -171,21 +171,21 @@ public sealed partial class SocioFichaViewModel
                 string.IsNullOrWhiteSpace(DlgCobroBanco) ? null : DlgCobroBanco.Trim()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess($"Cargo cobrado por $ {DlgCobroMonto:N2}.");
             await CargarCargosAsync(Detalle.Id, ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
     private async Task AbrirExonerarCargoAsync(Guid cargoId, CancellationToken ct)
     {
         var cargo = Cargos.FirstOrDefault(c => c.Id == cargoId);
-        if (cargo is null || cargo.Estado != "Pendiente" || cargo.SaldoPendiente <= 0)
+        if (cargo is null || !cargo.AdmiteAbonos)
         {
             _navigationStore.ShowError("El cargo no admite exoneración.");
             return;
@@ -241,21 +241,21 @@ public sealed partial class SocioFichaViewModel
                 DlgCobroCargoId, DlgCobroMonto.Value, DlgCobroMotivo.Trim(), medio.Id, UsuarioActual()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess($"Cargo exonerado por $ {DlgCobroMonto:N2}.");
             await CargarCargosAsync(Detalle.Id, ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
     private void AbrirAnularCargo(Guid cargoId)
     {
         var cargo = Cargos.FirstOrDefault(c => c.Id == cargoId);
-        if (cargo is null || cargo.Estado != "Pendiente")
+        if (cargo is null || !cargo.EstaPendiente)
         {
             _navigationStore.ShowError("El cargo no se puede anular.");
             return;
@@ -296,14 +296,14 @@ public sealed partial class SocioFichaViewModel
                 DlgCobroCargoId, DlgCobroMotivo.Trim(), UsuarioActual()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess("Cargo anulado.");
             await CargarCargosAsync(Detalle.Id, ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     private async Task CargarMediosCobroAsync(CancellationToken ct)
@@ -323,16 +323,16 @@ public sealed partial class SocioFichaViewModel
                     ?? MediosPagoCobro.FirstOrDefault()?.Id ?? Guid.Empty;
             }
 
-            var t = await _mediador.Send(new ListarTurnos(SoloAbiertos: true), ct);
+            var t = await _mediador.Send(new ObtenerTurnoDelOperador(), ct);
             if (t.EsExitoso)
             {
-                TurnoCobro = t.Valor.FirstOrDefault(x => x.Estado == "Abierto");
+                TurnoCobro = t.Valor;
             }
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore.ShowError(ex.Message);
+            _navigationStore.MostrarErrorInesperado(ex, "No se pudieron cargar los medios de cobro");
         }
     }
 
@@ -356,8 +356,9 @@ public sealed partial class SocioFichaViewModel
             }
         }
         catch (OperationCanceledException) { }
-        catch
+        catch (Exception ex)
         {
+            _navigationStore.MostrarErrorInesperado(ex, "No se pudo cargar el catálogo de cargos");
         }
     }
 }

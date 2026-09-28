@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Caja.Comandos;
 using SICAFIN.Application.Caja.Consultas;
 using SICAFIN.Application.Caja.Dtos;
@@ -23,9 +22,9 @@ namespace SICAFIN.Desktop.ViewModels.Ventanilla;
 /// </summary>
 public sealed partial class CajaAperturaViewModel : ViewModelBase
 {
-    private readonly IMediator _mediador = null!;
-    private readonly SesionActual _sesion = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly SesionActual _sesion;
+    private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
     private Guid _cajaId;
@@ -45,13 +44,8 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
-        _ = CargarAsync(CancellationToken.None);
+        IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
     }
-
-    public CajaAperturaViewModel() : this(
-        null!,
-        null!,
-        null!) { }
 
     [RelayCommand]
     private async Task AbrirAsync(CancellationToken ct)
@@ -76,23 +70,23 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
 
         await EjecutarOperacionAsync(async () =>
         {
-            var usuarioId = _sesion?.UsuarioId ?? "admin";
+            var usuarioId = _sesion.UsuarioId;
             var r = await _mediador.Send(new AbrirTurno(CajaId, CajeroId, FondoInicial.Value, usuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess($"Turno abierto correctamente con fondo de $ {FondoInicial:N2}.");
-            _navigationStore.SolicitarNavegacion("TurnoCaja");
-        }, ex => _navigationStore.ShowError(ex.Message));
+            _navigationStore.SolicitarNavegacion(Rutas.TurnoCaja);
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
     private void Volver()
     {
-        _navigationStore.SolicitarNavegacion("TurnoCaja");
+        _navigationStore.SolicitarNavegacion(Rutas.TurnoCaja);
     }
 
     private async Task CargarAsync(CancellationToken ct)
@@ -129,6 +123,6 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
                     CajeroId = Cajeros[0].Id;
                 }
             }
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Cargando terminales de caja y cajeros...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Cargando terminales de caja y cajeros...");
     }
 }

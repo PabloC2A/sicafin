@@ -15,8 +15,8 @@
         <Border Grid.Column="0">
             <Border.Background>
                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                    <GradientStop Offset="0" Color="#1B4965" />
-                    <GradientStop Offset="1" Color="#123042" />
+                    <GradientStop Offset="0" Color="{DynamicResource BrandGradientStart}" />
+                    <GradientStop Offset="1" Color="{DynamicResource BrandGradientEnd}" />
                 </LinearGradientBrush>
             </Border.Background>
 
@@ -27,8 +27,8 @@
                             MaxWidth="560"
                             Margin="48,32">
 
-                    <Border Background="#59000000"
-                            BorderBrush="#26FFFFFF"
+                    <Border Background="{DynamicResource BrandScrimColor}"
+                            BorderBrush="{DynamicResource OnPrimaryHoverColor}"
                             BorderThickness="1"
                             CornerRadius="20"
                             Padding="36,32"
@@ -49,7 +49,7 @@
                                        LineHeight="26"
                                        TextWrapping="Wrap"
                                        TextAlignment="Center"
-                                       Foreground="#F2FFFFFF">
+                                       Foreground="{DynamicResource OnPrimaryStrongColor}">
                                 El sistema financiero de las
                                 <Run FontWeight="SemiBold" Foreground="{DynamicResource SecondaryColor}">cajas de ahorro del Ecuador</Run>,
                                 regulado por la SEPS.
@@ -76,7 +76,7 @@
                 <TextBlock Grid.Row="1"
                            Text="© 2026 SICAFIN"
                            FontSize="11"
-                           Foreground="#B3FFFFFF"
+                           Foreground="{DynamicResource OnPrimarySubtleColor}"
                            HorizontalAlignment="Center"
                            VerticalAlignment="Bottom"
                            Margin="0,0,0,24" />

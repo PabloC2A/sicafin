@@ -21,7 +21,7 @@ namespace SICAFIN.Desktop.Controls.Wizard;
 /// &lt;/wizard:StepperWizard&gt;
 /// </code>
 /// </summary>
-public partial class StepperWizard : UserControl
+public sealed partial class StepperWizard : UserControl
 {
     public static readonly StyledProperty<int> CurrentStepIndexProperty =
         AvaloniaProperty.Register<StepperWizard, int>(nameof(CurrentStepIndex), 0);

@@ -20,7 +20,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
             if (rM.EsExitoso) { MediosPago.Clear(); foreach (var m in rM.Valor) MediosPago.Add(m); }
             var rC = await _mediador.Send(new ListarCargos(), ct);
             if (rC.EsExitoso) { Cargos.Clear(); foreach (var c in rC.Valor) Cargos.Add(c); }
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Cargando medios de pago y cargos...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Cargando medios de pago y cargos...");
     }
 
     // ---- Medio de pago ----
@@ -49,14 +49,14 @@ public sealed partial class ConfiguracionCatalogosViewModel
             var r = await _mediador.Send(new CrearMedioPago(NombreMedioPago.Trim(), EsEfectivo, _sesion.UsuarioId, 0, DescripcionMedioPago?.Trim()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess("Medio de pago registrado correctamente.");
             await CargarMediosCargosAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Guardando medio de pago...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Guardando medio de pago...");
     }
 
     [RelayCommand]
@@ -77,14 +77,14 @@ public sealed partial class ConfiguracionCatalogosViewModel
             var r = await _mediador.Send(new DesactivarMedioPago(id, _sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess("Medio de pago desactivado.");
             await CargarMediosCargosAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     // ---- Cargo ----
@@ -151,7 +151,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
                     string.IsNullOrWhiteSpace(DescripcionCargo) ? null : DescripcionCargo.Trim()), ct);
                 if (!r.EsExitoso)
                 {
-                    _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                    _navigationStore.MostrarErrores(r.Errores);
                     return;
                 }
 
@@ -165,7 +165,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
                     string.IsNullOrWhiteSpace(DescripcionCargo) ? null : DescripcionCargo.Trim()), ct);
                 if (!r.EsExitoso)
                 {
-                    _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                    _navigationStore.MostrarErrores(r.Errores);
                     return;
                 }
 
@@ -174,7 +174,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
 
             _navigationStore.CloseModal();
             await CargarMediosCargosAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
@@ -195,13 +195,13 @@ public sealed partial class ConfiguracionCatalogosViewModel
             var r = await _mediador.Send(new DesactivarCargo(id, _sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess("Cargo desactivado.");
             await CargarMediosCargosAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 }

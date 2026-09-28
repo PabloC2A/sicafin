@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
+using SICAFIN.Application.Common;
 using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Application.Contabilidad.Comandos;
@@ -21,40 +21,38 @@ namespace SICAFIN.Desktop.ViewModels.Contabilidad;
 /// </summary>
 public sealed partial class PeriodoContableViewModel : ViewModelBase
 {
-    private readonly IMediator _mediador = null!;
-    private readonly SesionActual _sesion = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly SesionActual _sesion;
+    private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
-    private int _anio = DateTime.Now.Year;
+    private int _anio;
 
     [ObservableProperty]
-    private int _mes = DateTime.Now.Month;
+    private int _mes;
 
     [ObservableProperty]
     private Guid _sucursalId;
 
     [ObservableProperty]
-    private DateTime? _fechaCierre = DateTime.Now;
+    private DateTime? _fechaCierre;
 
     [ObservableProperty]
     private string? _comentarioCierre;
 
     public ObservableCollection<SucursalDto> Sucursales { get; } = [];
 
-    public PeriodoContableViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
+    public PeriodoContableViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IFechaOperativa fecha)
     {
         BusyMessage = "Procesando cierre...";
+        Anio = fecha.Hoy.Year;
+        Mes = fecha.Hoy.Month;
+        FechaCierre = fecha.Ahora.Date;
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
-        _ = CargarSucursalesAsync(CancellationToken.None);
+        IniciarCarga(CargarSucursalesAsync, _navigationStore.MostrarErrorInesperado);
     }
-
-    public PeriodoContableViewModel() : this(
-        null!,
-        null!,
-        null!) { }
 
     [RelayCommand]
     private async Task CerrarPeriodoAsync(CancellationToken ct)
@@ -97,18 +95,18 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase
 
         await EjecutarOperacionAsync(async () =>
         {
-            var usuarioId = _sesion?.UsuarioId ?? "admin";
+            var usuarioId = _sesion.UsuarioId;
             var r = await _mediador.Send(new RegistrarCierreContable(
                 SucursalId, DateOnly.FromDateTime(FechaCierre.Value.Date), usuarioId,
                 string.IsNullOrWhiteSpace(ComentarioCierre) ? null : ComentarioCierre.Trim()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess($"Candado al {FechaCierre:yyyy-MM-dd} registrado.");
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Registrando candado de agencia...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Registrando candado de agencia...");
     }
 
     private async Task CargarSucursalesAsync(CancellationToken ct)
@@ -131,7 +129,7 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase
                         ?? Sucursales[0].Id;
                 }
             }
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
@@ -164,16 +162,16 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase
 
         await EjecutarOperacionAsync(async () =>
         {
-            var usuarioId = _sesion?.UsuarioId ?? "admin";
+            var usuarioId = _sesion.UsuarioId;
             var r = await _mediador.Send(new AbrirPeriodo(anio, mes, usuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess($"Período {anio}-{mes:D2} reabierto.");
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Reabriendo período...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Reabriendo período...");
     }
 
     private async Task EjecutarCierrePeriodoAsync(int anio, int mes, CancellationToken ct)
@@ -182,15 +180,15 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase
 
         await EjecutarOperacionAsync(async () =>
         {
-            var usuarioId = _sesion?.UsuarioId ?? "admin";
+            var usuarioId = _sesion.UsuarioId;
             var r = await _mediador.Send(new CerrarPeriodo(anio, mes, usuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess($"Período {anio}-{mes:D2} cerrado.");
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Cerrando período...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Cerrando período...");
     }
 }

@@ -50,7 +50,7 @@ public sealed partial class ProductosViewModel
             var r = await _mediador.Send(new ListarProductosAhorro(SoloActivos: false), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
@@ -59,7 +59,7 @@ public sealed partial class ProductosViewModel
             {
                 ProductosAhorro.Add(p);
             }
-        }, ex => _navigationStore.ShowError($"Error al listar productos de ahorro: {ex.Message}"), mensaje: "Cargando catálogo de productos de ahorro...");
+        }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al listar productos de ahorro"), mensaje: "Cargando catálogo de productos de ahorro...");
     }
 
     [RelayCommand]
@@ -120,7 +120,7 @@ public sealed partial class ProductosViewModel
                 var r = await _mediador.Send(comando, ct);
                 if (!r.EsExitoso)
                 {
-                    _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                    _navigationStore.MostrarErrores(r.Errores);
                     return;
                 }
 
@@ -140,7 +140,7 @@ public sealed partial class ProductosViewModel
                 var r = await _mediador.Send(comando, ct);
                 if (!r.EsExitoso)
                 {
-                    _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                    _navigationStore.MostrarErrores(r.Errores);
                     return;
                 }
 
@@ -149,7 +149,7 @@ public sealed partial class ProductosViewModel
 
             _navigationStore.CloseModal();
             await CargarProductosAhorroAsync(ct);
-        }, ex => _navigationStore.ShowError($"Error al guardar producto de ahorro: {ex.Message}"));
+        }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al guardar producto de ahorro"));
     }
 
     [RelayCommand]
@@ -170,13 +170,13 @@ public sealed partial class ProductosViewModel
             var r = await _mediador.Send(new DesactivarProductoAhorro(id, _sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess("Producto de ahorro desactivado.");
             await CargarProductosAhorroAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Desactivando producto de ahorro...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Desactivando producto de ahorro...");
     }
 }

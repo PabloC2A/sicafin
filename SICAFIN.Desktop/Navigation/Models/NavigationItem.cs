@@ -3,7 +3,7 @@ using Material.Icons;
 
 namespace SICAFIN.Desktop.Navigation.Models;
 
-public partial class NavigationItem : ObservableObject
+public sealed partial class NavigationItem : ObservableObject
 {
     public NavigationItem(
         string title,

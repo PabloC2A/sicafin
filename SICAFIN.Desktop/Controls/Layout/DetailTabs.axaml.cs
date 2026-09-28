@@ -17,7 +17,7 @@ namespace SICAFIN.Desktop.Controls.Layout;
 /// &lt;/layout:DetailTabs&gt;
 /// </code>
 /// </summary>
-public partial class DetailTabs : UserControl
+public sealed partial class DetailTabs : UserControl
 {
     public static readonly StyledProperty<int> SelectedTabIndexProperty =
         AvaloniaProperty.Register<DetailTabs, int>(nameof(SelectedTabIndex), 0);

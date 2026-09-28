@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -11,7 +12,7 @@ namespace SICAFIN.Desktop.Navigation;
 /// Base clase reutilizable para ViewModels con tabla paginada y búsqueda.
 /// Elimina la duplicación de lógica de paginación en cada lista.
 /// </summary>
-public abstract partial class PagedViewModelBase<T> : SICAFIN.Desktop.ViewModels.ViewModelBase
+public abstract partial class PagedViewModelBase<T> : SICAFIN.Desktop.ViewModels.ViewModelBase, IPaginable
 {
     [ObservableProperty] private string searchText = string.Empty;
     [ObservableProperty] private int currentPage = 1;
@@ -22,6 +23,11 @@ public abstract partial class PagedViewModelBase<T> : SICAFIN.Desktop.ViewModels
     [ObservableProperty] private int showingTo = 0;
     [ObservableProperty] private ObservableCollection<int> pageNumbers = new();
     [ObservableProperty] private ObservableCollection<T> displayedItems = new();
+
+    IEnumerable<int> IPaginable.PageNumbers => PageNumbers;
+    ICommand IPaginable.PreviousPageCommand => PreviousPageCommand;
+    ICommand IPaginable.NextPageCommand => NextPageCommand;
+    ICommand IPaginable.GoToPageCommand => GoToPageCommand;
 
     /// <summary>
     /// Implementar en cada ViewModel para filtrar la colección fuente según el texto de búsqueda.

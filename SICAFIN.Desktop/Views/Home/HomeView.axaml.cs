@@ -3,7 +3,7 @@ using Avalonia.Markup.Xaml;
 
 namespace SICAFIN.Desktop.Views.Home;
 
-public partial class HomeView : UserControl
+public sealed partial class HomeView : UserControl
 {
     public HomeView()
     {

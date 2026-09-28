@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Ahorros.Comandos;
 using SICAFIN.Application.Ahorros.Consultas;
 using SICAFIN.Application.Ahorros.Dtos;
@@ -21,9 +20,9 @@ namespace SICAFIN.Desktop.ViewModels.Captaciones.Ahorros;
 /// </summary>
 public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
 {
-    private readonly IMediator _mediador = null!;
-    private readonly SesionActual _sesion = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly SesionActual _sesion;
+    private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
     private string _busquedaNumeroCuenta = string.Empty;
@@ -50,17 +49,12 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
         _navigationStore = navigationStore;
     }
 
-    public AhorroMantenimientoViewModel() : this(
-        null!,
-        null!,
-        null!) { }
-
     partial void OnCuentaChanged(CuentaAhorroDto? value) => OnPropertyChanged(nameof(TieneCuenta));
 
     public void CargarPorNumero(string numeroCuenta)
     {
         BusquedaNumeroCuenta = numeroCuenta;
-        _ = BuscarAsync(CancellationToken.None);
+        IniciarCarga(BuscarAsync, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
@@ -77,12 +71,12 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
             var r = await _mediador.Send(new ObtenerCuentaAhorro(BusquedaNumeroCuenta.Trim()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             Cuenta = r.Valor;
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
@@ -103,16 +97,16 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new CapitalizarInteresConRetencion(
-                Cuenta.Id, DiasInteres.Value, _sesion?.UsuarioId ?? "admin"), ct);
+                Cuenta.Id, DiasInteres.Value, _sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess($"Interés neto capitalizado: $ {r.Valor:N2} ({DiasInteres} días).");
             await RecargarCuentaAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
@@ -142,16 +136,16 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new CapitalizarInteres(
-                cuentaId, _sesion?.UsuarioId ?? "admin"), ct);
+                cuentaId, _sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess("Interés al corte capitalizado (si el cálculo dio cero, no hubo cambios).");
             await RecargarCuentaAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Capitalizando interés al corte...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Capitalizando interés al corte...");
     }
 
     [RelayCommand]
@@ -172,18 +166,18 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new AplicarCargoAhorro(
-                Cuenta.Id, MontoCargo.Value, _sesion?.UsuarioId ?? "admin",
+                Cuenta.Id, MontoCargo.Value, _sesion.UsuarioId,
                 string.IsNullOrWhiteSpace(ConceptoCargo) ? null : ConceptoCargo.Trim()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess($"Cargo de $ {MontoCargo:N2} aplicado.");
             MontoCargo = null;
             await RecargarCuentaAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
@@ -240,16 +234,16 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
         await EjecutarOperacionAsync(async () =>
         {
             var numero = Cuenta.NumeroCuenta;
-            var r = await _mediador.Send(new CerrarCuentaAhorro(Cuenta.Id, _sesion?.UsuarioId ?? "admin"), ct);
+            var r = await _mediador.Send(new CerrarCuentaAhorro(Cuenta.Id, _sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess($"Libreta {numero} cerrada.");
             await RecargarCuentaAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     private async Task EjecutarInteresMensualAsync(int dias, CancellationToken ct)
@@ -258,15 +252,15 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
 
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new EjecutarInteresMensual(dias, _sesion?.UsuarioId ?? "admin"), ct);
+            var r = await _mediador.Send(new EjecutarInteresMensual(dias, _sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess($"Interés mensual aplicado a {r.Valor} libretas.");
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Liquidando interés mensual...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Liquidando interés mensual...");
     }
 
     private async Task RecargarCuentaAsync(CancellationToken ct)

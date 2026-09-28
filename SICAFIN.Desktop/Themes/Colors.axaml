@@ -35,6 +35,16 @@
         <SolidColorBrush x:Key="OverlayScrimColor" Color="#80000000" />
         <SolidColorBrush x:Key="OverlayLightScrimColor" Color="#4D000000" />
 
+        <!-- Sobre fondo de marca (header y login): blancos translúcidos y degradado -->
+        <Color x:Key="BrandGradientStart">#1B4965</Color>
+        <Color x:Key="BrandGradientEnd">#123042</Color>
+        <SolidColorBrush x:Key="OnPrimaryMutedColor" Color="#A9BCC8" />
+        <SolidColorBrush x:Key="OnPrimaryStrongColor" Color="#F2FFFFFF" />
+        <SolidColorBrush x:Key="OnPrimarySubtleColor" Color="#B3FFFFFF" />
+        <SolidColorBrush x:Key="OnPrimaryHoverColor" Color="#26FFFFFF" />
+        <SolidColorBrush x:Key="OnPrimarySelectedColor" Color="#33FFFFFF" />
+        <SolidColorBrush x:Key="BrandScrimColor" Color="#59000000" />
+
         <!-- Sidebar claro estilo Mifos -->
         <SolidColorBrush x:Key="SidebarSeparatorColor" Color="#D7E1E8" />
         <SolidColorBrush x:Key="SidebarHoverColor" Color="#E9EFF4" />

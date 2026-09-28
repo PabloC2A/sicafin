@@ -80,14 +80,14 @@ public sealed partial class SocioFichaViewModel
                 Ocupacion: string.IsNullOrWhiteSpace(DlgFamOcupacion) ? null : DlgFamOcupacion.Trim()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess("Familiar agregado correctamente.");
             await RecargarFichaAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]

@@ -3,8 +3,7 @@
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Navigation"
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Navigation.SimpleModuleDashboardView"
-             x:DataType="vm:SimpleModuleDashboardViewModel"
-             x:CompileBindings="True">
+             x:DataType="vm:SimpleModuleDashboardViewModel">
 
     <Border Classes="card">
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">

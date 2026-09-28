@@ -73,7 +73,7 @@ public sealed partial class ShellNavigator
         var vm = _viewModelFactory.Crear<SocioFichaViewModel>();
         if (_parametroNavegacion is Guid socioId)
         {
-            vm.CargarAsync(socioId, CancellationToken.None);
+            vm.Cargar(socioId);
         }
         return vm;
     }
@@ -83,7 +83,7 @@ public sealed partial class ShellNavigator
         var vm = _viewModelFactory.Crear<SocioEditarViewModel>();
         if (_parametroNavegacion is Guid socioId)
         {
-            vm.CargarAsync(socioId, CancellationToken.None);
+            vm.Cargar(socioId);
         }
         return vm;
     }

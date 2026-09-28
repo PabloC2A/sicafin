@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Seguridad.Comandos;
 using SICAFIN.Application.Seguridad.Consultas;
 using SICAFIN.Application.Seguridad.Dtos;
@@ -33,9 +32,9 @@ public sealed partial class PermisoOpcion : ObservableObject
 /// </summary>
 public sealed partial class RolesViewModel : ViewModelBase
 {
-    private readonly IMediator _mediador = null!;
-    private readonly SesionActual _sesion = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly SesionActual _sesion;
+    private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
     private RolDto? _rolSeleccionado;
@@ -61,13 +60,8 @@ public sealed partial class RolesViewModel : ViewModelBase
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
-        _ = CargarAsync(CancellationToken.None);
+        IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
     }
-
-    public RolesViewModel() : this(
-        null!,
-        null!,
-        null!) { }
 
     partial void OnRolSeleccionadoChanged(RolDto? value)
     {
@@ -114,14 +108,14 @@ public sealed partial class RolesViewModel : ViewModelBase
 
         await EjecutarOperacionAsync(async () =>
         {
-            var usuarioId = _sesion?.UsuarioId ?? "admin";
+            var usuarioId = _sesion.UsuarioId;
             var r = await _mediador.Send(new CrearRol(
                 NombreRol.Trim(),
                 string.IsNullOrWhiteSpace(DescripcionRol) ? null : DescripcionRol.Trim(),
                 elegidos, usuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
@@ -135,7 +129,7 @@ public sealed partial class RolesViewModel : ViewModelBase
             }
 
             await CargarAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Creando rol...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Creando rol...");
     }
 
     [RelayCommand]
@@ -166,7 +160,7 @@ public sealed partial class RolesViewModel : ViewModelBase
             var r = await _mediador.Send(new ListarRoles(), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
@@ -175,7 +169,7 @@ public sealed partial class RolesViewModel : ViewModelBase
             {
                 Roles.Add(x);
             }
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     private async Task EjecutarDesactivarAsync(Guid id, string nombre, CancellationToken ct)
@@ -184,16 +178,16 @@ public sealed partial class RolesViewModel : ViewModelBase
 
         await EjecutarOperacionAsync(async () =>
         {
-            var usuarioId = _sesion?.UsuarioId ?? "admin";
+            var usuarioId = _sesion.UsuarioId;
             var r = await _mediador.Send(new DesactivarRol(id, usuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess($"Rol {nombre} desactivado.");
             await CargarAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 }

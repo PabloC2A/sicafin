@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
+using SICAFIN.Application.Common;
 using SICAFIN.Application.Contabilidad.Comandos;
 using SICAFIN.Application.Contabilidad.Dtos;
 using SICAFIN.Desktop.Controls.Accounting;
@@ -21,15 +21,15 @@ namespace SICAFIN.Desktop.ViewModels.Contabilidad;
 /// </summary>
 public sealed partial class AsientoManualViewModel : ViewModelBase
 {
-    private readonly IMediator _mediador = null!;
-    private readonly SesionActual _sesion = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly SesionActual _sesion;
+    private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
     private string _tipoAsiento = "Diario";
 
     [ObservableProperty]
-    private DateTime? _fecha = DateTime.Now;
+    private DateTime? _fecha;
 
     [ObservableProperty]
     private string _detalle = string.Empty;
@@ -45,18 +45,14 @@ public sealed partial class AsientoManualViewModel : ViewModelBase
         new() { AccountCode = "2.1.01.35.05" },
     ];
 
-    public AsientoManualViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
+    public AsientoManualViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IFechaOperativa fecha)
     {
         BusyMessage = "Registrando asiento...";
+        Fecha = fecha.Ahora.Date;
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
     }
-
-    public AsientoManualViewModel() : this(
-        null!,
-        null!,
-        null!) { }
 
     [RelayCommand]
     private async Task RegistrarAsync(CancellationToken ct)
@@ -94,25 +90,25 @@ public sealed partial class AsientoManualViewModel : ViewModelBase
 
         await EjecutarOperacionAsync(async () =>
         {
-            var usuarioId = _sesion?.UsuarioId ?? "admin";
+            var usuarioId = _sesion.UsuarioId;
             var r = await _mediador.Send(new RegistrarAsientoManual(
                 TipoAsiento, DateOnly.FromDateTime(Fecha.Value.Date), Detalle.Trim(),
                 string.IsNullOrWhiteSpace(Beneficiario) ? null : Beneficiario.Trim(),
                 usuarioId, partidas), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess($"Asiento {r.Valor} publicado.");
-            _navigationStore.SolicitarNavegacion("LibroDiario");
-        }, ex => _navigationStore.ShowError(ex.Message));
+            _navigationStore.SolicitarNavegacion(Rutas.LibroDiario);
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
     private void Volver()
     {
-        _navigationStore.SolicitarNavegacion("LibroDiario");
+        _navigationStore.SolicitarNavegacion(Rutas.LibroDiario);
     }
 }

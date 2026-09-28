@@ -2,7 +2,7 @@ using Avalonia.Controls;
 
 namespace SICAFIN.Desktop.Views.Creditos;
 
-public partial class CreditoFichaView : UserControl
+public sealed partial class CreditoFichaView : UserControl
 {
     public CreditoFichaView()
     {

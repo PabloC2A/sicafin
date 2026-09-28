@@ -15,38 +15,25 @@ public sealed class TestApp : Avalonia.Application
     public override void Initialize()
     {
     }
+
+    /// <summary>Punto de entrada que usa <see cref="HeadlessUnitTestSession"/>.</summary>
+    public static AppBuilder BuildAvaloniaApp()
+        => AppBuilder.Configure<TestApp>().UseHeadless(new AvaloniaHeadlessPlatformOptions());
 }
 
 /// <summary>
-/// Setup único de Avalonia headless para tests de navegación (T3+).
+/// Sesión headless única con su propio hilo de UI. Avalonia ata los controles al
+/// hilo que los crea y xUnit corre cada test en un hilo distinto: todo trabajo
+/// con controles se despacha aquí para no depender del orden de los tests.
 /// Compatible con xunit v2 (el paquete Avalonia.Headless.XUnit trae v3).
 /// </summary>
 internal static class HeadlessAvalonia
 {
-    private static readonly object Gate = new();
-    private static bool _inicializado;
+    private static readonly Lazy<HeadlessUnitTestSession> Sesion = new(
+        () => HeadlessUnitTestSession.StartNew(typeof(TestApp), AvaloniaTestIsolationLevel.PerAssembly));
 
-    public static void Setup()
-    {
-        if (Volatile.Read(ref _inicializado))
-        {
-            return;
-        }
-
-        lock (Gate)
-        {
-            if (_inicializado)
-            {
-                return;
-            }
-
-            AppBuilder.Configure<TestApp>()
-                .UseHeadless(new AvaloniaHeadlessPlatformOptions())
-                .SetupWithoutStarting();
-
-            Volatile.Write(ref _inicializado, true);
-        }
-    }
+    public static void Ejecutar(Action accion)
+        => Sesion.Value.Dispatch(accion, CancellationToken.None).GetAwaiter().GetResult();
 }
 
 internal static class RepoRoot

@@ -4,9 +4,9 @@
              xmlns:dto="using:SICAFIN.Application.Clientes.Dtos"
              xmlns:material="using:Material.Icons.Avalonia"
              xmlns:controls="using:SICAFIN.Desktop.Controls"
-              x:Class="SICAFIN.Desktop.Views.Dialogs.SocioSelectorDialogView"
+             x:Class="SICAFIN.Desktop.Views.Dialogs.SocioSelectorDialogView"
+             x:DataType="vm:SocioSelectorDialogViewModel"
              x:Name="root"
-             x:CompileBindings="False"
              Width="860"
              MaxHeight="620">
 
@@ -111,7 +111,7 @@
 
                                     <Button Grid.Column="5"
                                             Classes="secondary-button"
-                                            Command="{Binding #root.DataContext.SeleccionarCommand}"
+                                            Command="{Binding #root.((vm:SocioSelectorDialogViewModel)DataContext).SeleccionarCommand}"
                                             CommandParameter="{Binding}"
                                             VerticalAlignment="Center"
                                             Padding="10,6">
@@ -130,7 +130,7 @@
 
         <!-- 5. Barra Inferior: Paginación y Cancelar -->
         <Grid Grid.Row="4" ColumnDefinitions="*,Auto" ColumnSpacing="16" VerticalAlignment="Center">
-            <controls:PaginationControl Grid.Column="0" DataContext="{Binding}" VerticalAlignment="Center" />
+            <controls:PaginationControl Grid.Column="0" VerticalAlignment="Center" />
 
             <Button Grid.Column="1"
                     Classes="secondary-button"

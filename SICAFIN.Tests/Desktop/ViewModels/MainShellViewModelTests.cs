@@ -1,6 +1,8 @@
 using MediatR;
 using NSubstitute;
+using SICAFIN.Application.Seguridad.Dtos;
 using SICAFIN.Desktop.Bootstrap;
+using SICAFIN.Desktop.Navigation.Models;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.Shell;
@@ -8,27 +10,37 @@ using SICAFIN.Desktop.ViewModels.Dialogs;
 using SICAFIN.Desktop.ViewModels.Home;
 using SICAFIN.Desktop.ViewModels.Navigation;
 using SICAFIN.Desktop.ViewModels.Socios;
+using SICAFIN.Domain.Seguridad;
 
 namespace SICAFIN.Tests.Desktop.ViewModels;
 
 public sealed class MainShellViewModelTests
 {
+    private static SesionActual SesionCon(params string[] permisos)
+    {
+        var sesion = new SesionActual();
+        sesion.Iniciar(new SesionDto(
+            Guid.CreateVersion7(), "cajero1", "Carla Cajera", Guid.CreateVersion7(), "Cajero",
+            permisos, DateTime.UtcNow));
+        return sesion;
+    }
+
     private static MainShellViewModel CrearShell(
         IMediator mediador,
         NavigationStore navigationStore,
         SesionActual? sesion = null,
         IViewModelFactory? factory = null)
     {
-        sesion ??= new SesionActual();
+        sesion ??= SesionCon(Permisos.ClientesConsultar);
         // OJO: los VMs reales se construyen ANTES de configurar Returns:
         // sus ctores disparan cargas fire-and-forget que llaman al mediador,
         // y esa llamada "roba" el contexto de ultima-llamada de NSubstitute.
-        var home = new HomeViewModel(mediador, navigationStore);
+        var home = new HomeViewModel(mediador, navigationStore, FechaFija.Defecto);
         var socios = new SociosListViewModel(mediador, sesion, navigationStore);
         var f = factory ?? Substitute.For<IViewModelFactory>();
         f.Crear<HomeViewModel>().Returns(home);
         f.Crear<SociosListViewModel>().Returns(socios);
-        return new MainShellViewModel(navigationStore, mediador, sesion, f);
+        return new MainShellViewModel(navigationStore, mediador, sesion, f, FechaFija.Defecto);
     }
 
     [Fact]
@@ -41,6 +53,17 @@ public sealed class MainShellViewModelTests
         Assert.IsType<HomeViewModel>(shell.CurrentViewModel);
         Assert.Equal("SICAFIN", shell.ModuleName);
         Assert.NotEmpty(shell.SystemVersionDisplay);
+    }
+
+    [Fact]
+    public void Ctor_MuestraLaFechaOperativaNoLaDelReloj()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        using var shell = CrearShell(mediador, navigationStore);
+
+        Assert.Equal("15 de Septiembre, 2026", shell.CurrentDateTimeDisplay);
+        Assert.Equal("15 de Septiembre, 2026", Assert.IsType<HomeViewModel>(shell.CurrentViewModel).FechaActual);
     }
 
     [Fact]
@@ -129,5 +152,53 @@ public sealed class MainShellViewModelTests
         var ex = Record.Exception(() => shell.Dispose());
 
         Assert.Null(ex);
+    }
+
+    [Fact]
+    public void NavigateTo_RutaSinPermiso_NoNavegaYMuestraError()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        using var shell = CrearShell(mediador, navigationStore, SesionCon());
+        var anterior = shell.CurrentViewModel;
+
+        shell.NavigateToCommand.Execute("Socios");
+
+        Assert.Same(anterior, shell.CurrentViewModel);
+        Assert.True(navigationStore.IsNotificationOpen);
+        Assert.False(navigationStore.IsSuccessNotification);
+        Assert.Null(shell.ModuloActual);
+    }
+
+    [Fact]
+    public void Sidebar_SoloMuestraRutasAutorizadas()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        using var shell = CrearShell(mediador, navigationStore,
+            SesionCon(Permisos.ClientesConsultar, Permisos.AhorrosOperar));
+
+        var rutas = shell.SidebarViewModel.FlatItems.OfType<NavigationItem>().Select(i => i.RouteKey).ToList();
+
+        Assert.Contains("Dashboard", rutas);
+        Assert.Contains("Socios", rutas);
+        Assert.Contains("TurnoCaja", rutas);
+        Assert.DoesNotContain("UsuariosSistema", rutas);
+        Assert.DoesNotContain("Personal", rutas);
+        Assert.DoesNotContain("LibroDiario", rutas);
+        Assert.DoesNotContain(shell.SidebarViewModel.AccesosRapidos, a => a.RouteKey == "SolicitudCredito");
+    }
+
+    [Fact]
+    public void SinSesion_RolVacioYSoloRutasSinPermiso()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        using var shell = CrearShell(mediador, navigationStore, new SesionActual());
+
+        var rutas = shell.SidebarViewModel.FlatItems.OfType<NavigationItem>().Select(i => i.RouteKey).ToList();
+
+        Assert.Equal("Usuario", shell.SidebarViewModel.UserRole);
+        Assert.Equal(["Dashboard"], rutas);
     }
 }

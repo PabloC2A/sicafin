@@ -70,14 +70,14 @@ public sealed partial class SocioFichaViewModel
                 Observacion: string.IsNullOrWhiteSpace(DlgDirObservacion) ? null : DlgDirObservacion.Trim()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess("Dirección agregada correctamente.");
             await RecargarFichaAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]

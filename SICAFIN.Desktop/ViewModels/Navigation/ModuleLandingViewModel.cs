@@ -20,7 +20,7 @@ public sealed record LandingGroup(string Titulo, ObservableCollection<LandingLin
 /// Base de las portadas por módulo (estilo Accounting de Mifos):
 /// título + grupos de accesos. Solo navega a rutas registradas.
 /// </summary>
-public partial class ModuleLandingViewModel : ViewModelBase
+public abstract partial class ModuleLandingViewModel : ViewModelBase
 {
     protected NavigationStore Store { get; }
 

@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Application.Creditos.Comandos;
 using SICAFIN.Application.Productos.Consultas;
@@ -26,9 +25,9 @@ public sealed record GarantiaSolicitudItem(string Descripcion, decimal Valor);
 /// </summary>
 public sealed partial class CreditoSolicitudViewModel : ViewModelBase
 {
-    private readonly IMediator _mediador = null!;
-    private readonly SesionActual _sesion = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly SesionActual _sesion;
+    private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
     private ClienteDto? _socioSolicitante;
@@ -60,30 +59,20 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
-        _ = CargarAsync(CancellationToken.None);
+        IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
     }
-
-    public CreditoSolicitudViewModel() : this(
-        null!,
-        null!,
-        null!) { }
 
     partial void OnProductoIdChanged(Guid value) => OnPropertyChanged(nameof(ProductoSeleccionado));
 
     [RelayCommand]
     private void AbrirSelectorSolicitante()
     {
-        if (_navigationStore is null || _mediador is null)
-        {
-            return;
-        }
-
         _navigationStore.ShowModal(new SocioSelectorDialogViewModel(
             _mediador,
             _navigationStore,
             socio =>
             {
-                if (socio.Estado != "Aprobado" && socio.Estado != "Activo")
+                if (!socio.EstaActivo)
                 {
                     _navigationStore.ShowError($"El socio '{socio.NombreCompleto}' se encuentra en estado '{socio.Estado}'. Solo se admiten socios activos o aprobados.");
                     return;
@@ -97,11 +86,6 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
     [RelayCommand]
     private void AbrirSelectorGarante()
     {
-        if (_navigationStore is null || _mediador is null)
-        {
-            return;
-        }
-
         _navigationStore.ShowModal(new SocioSelectorDialogViewModel(
             _mediador,
             _navigationStore,
@@ -202,35 +186,29 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
 
         await EjecutarOperacionAsync(async () =>
         {
-            var usuarioId = _sesion?.UsuarioId ?? "admin";
+            // Solicitud + garantes + garantías en UN solo comando (una transacción):
+            // un garante inválido rechaza la solicitud completa en vez de dejarla a medias.
             var r = await _mediador.Send(new SolicitarCredito(
-                SocioSolicitante.Id, producto.Id, MontoSolicitado, PlazoMeses, usuarioId), ct);
+                SocioSolicitante.Id, producto.Id, MontoSolicitado, PlazoMeses, _sesion.UsuarioId,
+                [.. Garantes.Select(g => new GaranteSolicitado(g.SocioId, g.Monto))],
+                [.. Garantias.Select(g => new GarantiaSolicitada(g.Descripcion, g.Valor))]), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             var nuevoCreditoId = r.Valor;
-            foreach (var g in Garantes)
-            {
-                await _mediador.Send(new AgregarGarante(nuevoCreditoId, g.SocioId, g.Monto, usuarioId), ct);
-            }
-
-            foreach (var gar in Garantias)
-            {
-                await _mediador.Send(new AgregarGarantia(nuevoCreditoId, gar.Descripcion, gar.Valor, usuarioId), ct);
-            }
 
             _navigationStore.ShowSuccess("¡Solicitud de crédito ingresada exitosamente! Lista para revisión gerencial.", "Solicitud Registrada");
-            _navigationStore.SolicitarNavegacion("Prestamos", new CreditoParams(nuevoCreditoId));
-        }, ex => _navigationStore.ShowError(ex.Message));
+            _navigationStore.SolicitarNavegacion(Rutas.Prestamos, new CreditoParams(nuevoCreditoId));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
     private void Cancelar()
     {
-        _navigationStore.SolicitarNavegacion("Prestamos");
+        _navigationStore.SolicitarNavegacion(Rutas.Prestamos);
     }
 
     private async Task CargarAsync(CancellationToken ct)
@@ -251,6 +229,6 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
                     ProductoId = Productos[0].Id;
                 }
             }
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 }

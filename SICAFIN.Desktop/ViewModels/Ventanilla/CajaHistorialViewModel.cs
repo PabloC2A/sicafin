@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Caja.Consultas;
 using SICAFIN.Application.Caja.Dtos;
 using SICAFIN.Desktop.Navigation;
@@ -20,9 +19,9 @@ namespace SICAFIN.Desktop.ViewModels.Ventanilla;
 /// </summary>
 public sealed partial class CajaHistorialViewModel : ViewModelBase
 {
-    private readonly IMediator _mediador = null!;
-    private readonly SesionActual _sesion = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly SesionActual _sesion;
+    private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
     private Guid? _cajaFiltroId;
@@ -40,13 +39,8 @@ public sealed partial class CajaHistorialViewModel : ViewModelBase
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
-        _ = CargarAsync(CancellationToken.None);
+        IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
     }
-
-    public CajaHistorialViewModel() : this(
-        null!,
-        null!,
-        null!) { }
 
     partial void OnTurnoSeleccionadoChanged(TurnoCajaDto? value)
     {
@@ -70,13 +64,13 @@ public sealed partial class CajaHistorialViewModel : ViewModelBase
     private void LimpiarFiltro()
     {
         CajaFiltroId = null;
-        _ = CargarTurnosAsync(CancellationToken.None);
+        IniciarCarga(CargarTurnosAsync, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
     private void Volver()
     {
-        _navigationStore.SolicitarNavegacion("TurnoCaja");
+        _navigationStore.SolicitarNavegacion(Rutas.TurnoCaja);
     }
 
     private async Task CargarAsync(CancellationToken ct)
@@ -95,7 +89,7 @@ public sealed partial class CajaHistorialViewModel : ViewModelBase
             }
 
             await CargarTurnosAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     private async Task CargarTurnosAsync(CancellationToken ct)
@@ -105,7 +99,7 @@ public sealed partial class CajaHistorialViewModel : ViewModelBase
             var r = await _mediador.Send(new ListarTurnos(CajaFiltroId, null), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
@@ -119,6 +113,6 @@ public sealed partial class CajaHistorialViewModel : ViewModelBase
             {
                 _navigationStore.ShowError("No hay turnos registrados para esta terminal.");
             }
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 }

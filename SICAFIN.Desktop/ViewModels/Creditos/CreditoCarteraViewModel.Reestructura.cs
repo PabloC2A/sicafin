@@ -41,7 +41,7 @@ public sealed partial class CreditoCarteraViewModel
             return;
         }
 
-        if (Credito.Estado != "Activo")
+        if (!Credito.PuedeReestructurarse)
         {
             _navigationStore.ShowError($"El crédito está en estado '{Credito.Estado}'. Solo se reestructuran créditos activos con saldo.");
             return;
@@ -61,32 +61,32 @@ public sealed partial class CreditoCarteraViewModel
                 null, MotivoReestructura.Trim(), usuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess("Solicitud de reestructuración registrada y enviada a revisión (principio de cuatro ojos).");
             MotivoReestructura = string.Empty;
             await CargarSolicitudesAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Enviando solicitud de reestructura a gerencia...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Enviando solicitud de reestructura a gerencia...");
     }
 
     [RelayCommand]
-    private async Task AprobarSolicitudAsync(Guid solicitudId)
+    private async Task AprobarSolicitudAsync(Guid solicitudId, CancellationToken ct)
     {
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = UsuarioActual();
-            var r = await _mediador.Send(new AprobarReestructura(solicitudId, usuarioId), CancellationToken.None);
+            var r = await _mediador.Send(new AprobarReestructura(solicitudId, usuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess("Solicitud aprobada. Ahora puede presionar 'Aplicar' para recalcular las cuotas sobre el saldo.");
-            await CargarSolicitudesAsync(CancellationToken.None);
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Aprobando solicitud de reestructura...", tragarCancelacion: false);
+            await CargarSolicitudesAsync(ct);
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Aprobando solicitud de reestructura...", tragarCancelacion: false);
     }
 
     [RelayCommand]
@@ -122,42 +122,42 @@ public sealed partial class CreditoCarteraViewModel
             var r = await _mediador.Send(new RechazarReestructura(solicitudId, motivo, usuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess("Solicitud de reestructuración rechazada.");
             MotivoRechazo = string.Empty;
             await CargarSolicitudesAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Rechazando solicitud de reestructura...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Rechazando solicitud de reestructura...");
     }
 
     [RelayCommand]
-    private async Task AplicarSolicitudAsync(Guid solicitudId)
+    private async Task AplicarSolicitudAsync(Guid solicitudId, CancellationToken ct)
     {
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = UsuarioActual();
-            var r = await _mediador.Send(new AplicarReestructura(solicitudId, usuarioId), CancellationToken.None);
+            var r = await _mediador.Send(new AplicarReestructura(solicitudId, usuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess("¡Reestructuración aplicada exitosamente! Se generaron las nuevas cuotas y se preservó el histórico.");
             if (Credito != null)
             {
-                var recarga = await _mediador.Send(new ObtenerCredito(Credito.Id), CancellationToken.None);
+                var recarga = await _mediador.Send(new ObtenerCredito(Credito.Id), ct);
                 if (recarga.EsExitoso)
                 {
                     Credito = recarga.Valor;
                 }
             }
 
-            await CargarSolicitudesAsync(CancellationToken.None);
-            await CargarGestionAsync(CancellationToken.None);
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Regenerando tabla de amortización sobre el saldo de capital...", tragarCancelacion: false);
+            await CargarSolicitudesAsync(ct);
+            await CargarGestionAsync(ct);
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Regenerando tabla de amortización sobre el saldo de capital...", tragarCancelacion: false);
     }
 
     private async Task CargarSolicitudesAsync(CancellationToken ct)

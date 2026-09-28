@@ -82,7 +82,7 @@
                         <Button Classes="secondary-button"
                                 Command="{Binding ReactivarCommand}"
                                 IsVisible="{Binding PuedeReactivar}"
-                                ToolTip.Tip="Volver a estado Aprobado">
+                                ToolTip.Tip="Volver a estado Activo">
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                 <material:MaterialIcon Kind="Play" Width="16" Height="16" Foreground="{DynamicResource SuccessColor}" />
                                 <TextBlock Text="Reactivar" VerticalAlignment="Center" FontWeight="SemiBold" />

@@ -16,7 +16,7 @@ namespace SICAFIN.Desktop.Controls.Accounting;
 /// Calcula totales Debe/Haber, diferencia y balanceo (Debe = Haber,
 /// regla <c>EstaBalanceado</c> del dominio SICAFIN).
 /// </summary>
-public partial class JournalEntryTable : UserControl
+public sealed partial class JournalEntryTable : UserControl
 {
     public static readonly StyledProperty<IList<JournalEntryLine>?> LinesProperty =
         AvaloniaProperty.Register<JournalEntryTable, IList<JournalEntryLine>?>(nameof(Lines));

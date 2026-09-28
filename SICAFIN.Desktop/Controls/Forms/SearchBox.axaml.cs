@@ -10,7 +10,7 @@ namespace SICAFIN.Desktop.Controls.Forms;
 /// Enter o botón lupa → SearchCommand. Botón X → limpia y ejecuta ClearCommand
 /// (o SearchCommand como fallback para refrescar el listado).
 /// </summary>
-public partial class SearchBox : UserControl
+public sealed partial class SearchBox : UserControl
 {
     public static readonly StyledProperty<string> SearchTextProperty =
         AvaloniaProperty.Register<SearchBox, string>(nameof(SearchText), string.Empty);

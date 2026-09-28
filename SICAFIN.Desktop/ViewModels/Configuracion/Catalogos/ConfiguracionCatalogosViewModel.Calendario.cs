@@ -18,21 +18,21 @@ public sealed partial class ConfiguracionCatalogosViewModel
             var r = await _mediador.Send(new ListarFeriados(), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             Feriados.Clear();
             foreach (var f in r.Valor) Feriados.Add(f);
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Cargando feriados...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Cargando feriados...");
     }
 
     [RelayCommand]
     private void AbrirFeriado()
     {
         NombreFeriado = string.Empty;
-        FechaFeriadoDesde = DateTime.Today;
-        FechaFeriadoHasta = DateTime.Today;
+        FechaFeriadoDesde = _fecha.Ahora.Date;
+        FechaFeriadoHasta = _fecha.Ahora.Date;
         _navigationStore.ShowModal(new CatalogoDialogViewModel(
             this, "Nuevo feriado", "Día no laborable para el calendario.",
             ModoDialogoCatalogo.Feriado, ConfirmarFeriadoCommand, CancelarDialogoCommand, "Crear"));
@@ -61,14 +61,14 @@ public sealed partial class ConfiguracionCatalogosViewModel
             var r = await _mediador.Send(new CrearFeriado(NombreFeriado.Trim(), desde, hasta, _sesion.UsuarioId, null, null), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess("Feriado registrado correctamente.");
             await CargarFeriadosAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Guardando feriado...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Guardando feriado...");
     }
 
     [RelayCommand]
@@ -89,14 +89,14 @@ public sealed partial class ConfiguracionCatalogosViewModel
             var r = await _mediador.Send(new DesactivarFeriado(id, _sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess("Feriado desactivado.");
             await CargarFeriadosAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
@@ -116,13 +116,13 @@ public sealed partial class ConfiguracionCatalogosViewModel
             var r = await _mediador.Send(new ReactivarFeriado(id, _sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess("Feriado reactivado.");
             await CargarFeriadosAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 }

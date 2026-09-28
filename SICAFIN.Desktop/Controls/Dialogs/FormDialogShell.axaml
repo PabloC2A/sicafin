@@ -2,7 +2,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="using:SICAFIN.Desktop.Controls.Dialogs"
              x:Class="SICAFIN.Desktop.Controls.Dialogs.FormDialogShell"
-             x:CompileBindings="False"
              MinWidth="480"
              MaxWidth="720">
     <StackPanel Spacing="16" Margin="24">

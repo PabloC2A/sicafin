@@ -8,7 +8,7 @@ namespace SICAFIN.Desktop.Controls.Layout;
 /// + entity-name de Mifos). Avatar con iniciales, nombre, código, documento,
 /// badge de estado y slot de acciones.
 /// </summary>
-public partial class AccountHeaderCard : UserControl
+public sealed partial class AccountHeaderCard : UserControl
 {
     public static readonly StyledProperty<string> DisplayNameProperty =
         AvaloniaProperty.Register<AccountHeaderCard, string>(nameof(DisplayName), string.Empty);

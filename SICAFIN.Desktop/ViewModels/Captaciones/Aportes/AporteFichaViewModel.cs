@@ -6,13 +6,13 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Aportes.Consultas;
 using SICAFIN.Application.Aportes.Dtos;
 using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Application.Productos.Consultas;
 using SICAFIN.Application.Productos.Dtos;
+using SICAFIN.Domain.Aportes;
 using SICAFIN.Desktop.Navigation;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Services;
@@ -31,9 +31,9 @@ public sealed record AporteCuentaParams(string NumeroCuenta, Guid SocioId);
 /// </summary>
 public sealed partial class AporteFichaViewModel : ViewModelBase
 {
-    private readonly IMediator _mediador = null!;
-    private readonly SesionActual _sesion = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly SesionActual _sesion;
+    private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
     private string _busquedaNumeroCuenta = string.Empty;
@@ -75,12 +75,12 @@ public sealed partial class AporteFichaViewModel : ViewModelBase
 
     public string BadgeKind => Cuenta?.Estado switch
     {
-        "Activa" => "success",
-        "Cerrada" => "cancelled",
+        nameof(EstadoCuentaAporte.Activa) => "success",
+        nameof(EstadoCuentaAporte.Cerrada) => "cancelled",
         _ => "active",
     };
 
-    public bool PuedeOperar => Cuenta != null && Cuenta.Estado == "Activa";
+    public bool PuedeOperar => Cuenta?.EstaActiva == true;
 
     public AporteFichaViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
@@ -89,11 +89,6 @@ public sealed partial class AporteFichaViewModel : ViewModelBase
         _sesion = sesion;
         _navigationStore = navigationStore;
     }
-
-    public AporteFichaViewModel() : this(
-        null!,
-        null!,
-        null!) { }
 
     partial void OnCuentaChanged(CuentaAporteDto? value)
     {
@@ -125,13 +120,13 @@ public sealed partial class AporteFichaViewModel : ViewModelBase
 
     public void CargarPorSocio(Guid socioId)
     {
-        _ = CargarCuentasDeSocioAsync(socioId, CancellationToken.None);
+        IniciarCarga(ct => CargarCuentasDeSocioAsync(socioId, ct), _navigationStore.MostrarErrorInesperado);
     }
 
     public void CargarPorNumero(string numeroCuenta)
     {
         BusquedaNumeroCuenta = numeroCuenta;
-        _ = BuscarAsync(CancellationToken.None);
+        IniciarCarga(BuscarAsync, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
@@ -154,28 +149,23 @@ public sealed partial class AporteFichaViewModel : ViewModelBase
             }
 
             _navigationStore.ShowError($"No se encontró la cuenta '{numero}'. Utilice el botón 'Buscar por Socio' para consultar el padrón.");
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
     private void AbrirSelectorSocio()
     {
-        if (_navigationStore is null || _mediador is null)
-        {
-            return;
-        }
-
         _navigationStore.ShowModal(new SocioSelectorDialogViewModel(
             _mediador,
             _navigationStore,
-            async socio => await CargarCuentasDeSocioAsync(socio.Id, CancellationToken.None),
+            socio => IniciarCarga(ct => CargarCuentasDeSocioAsync(socio.Id, ct), _navigationStore.MostrarErrorInesperado),
             SocioTitular?.NumeroDocumento ?? string.Empty));
     }
 
     [RelayCommand]
-    private async Task SeleccionarCuentaAsync(CuentaAporteDto cuenta)
+    private async Task SeleccionarCuentaAsync(CuentaAporteDto cuenta, CancellationToken ct)
     {
-        await CargarDatosCompletosAsync(cuenta, CancellationToken.None);
+        await CargarDatosCompletosAsync(cuenta, ct);
     }
 
     [RelayCommand]
@@ -186,7 +176,7 @@ public sealed partial class AporteFichaViewModel : ViewModelBase
             return;
         }
 
-        _navigationStore.SolicitarNavegacion("CompraCertificados", new AporteCuentaParams(Cuenta.NumeroCuenta, Cuenta.ClienteId));
+        _navigationStore.SolicitarNavegacion(Rutas.CompraCertificados, new AporteCuentaParams(Cuenta.NumeroCuenta, Cuenta.ClienteId));
     }
 
     [RelayCommand]
@@ -194,17 +184,17 @@ public sealed partial class AporteFichaViewModel : ViewModelBase
     {
         if (Cuenta is null)
         {
-            _navigationStore.SolicitarNavegacion("CierreAporte");
+            _navigationStore.SolicitarNavegacion(Rutas.CierreAporte);
             return;
         }
 
-        _navigationStore.SolicitarNavegacion("CierreAporte", new AporteCuentaParams(Cuenta.NumeroCuenta, Cuenta.ClienteId));
+        _navigationStore.SolicitarNavegacion(Rutas.CierreAporte, new AporteCuentaParams(Cuenta.NumeroCuenta, Cuenta.ClienteId));
     }
 
     [RelayCommand]
     private void IrExcedentes()
     {
-        _navigationStore.SolicitarNavegacion("ExcedentesAporte");
+        _navigationStore.SolicitarNavegacion(Rutas.ExcedentesAporte);
     }
 
     private async Task CargarCuentasDeSocioAsync(Guid socioId, CancellationToken ct)
@@ -224,9 +214,9 @@ public sealed partial class AporteFichaViewModel : ViewModelBase
                 CuentasDelSocio.Add(c);
             }
 
-            var primera = r.Valor.FirstOrDefault(c => c.Estado == "Activa") ?? r.Valor[0];
+            var primera = r.Valor.FirstOrDefault(c => c.EstaActiva) ?? r.Valor[0];
             await CargarDatosCompletosAsync(primera, ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     private async Task CargarDatosCompletosAsync(CuentaAporteDto dto, CancellationToken ct)
@@ -257,8 +247,9 @@ public sealed partial class AporteFichaViewModel : ViewModelBase
             ProductoCuenta = ProductosAporte.FirstOrDefault(p => p.Id == dto.ProductoAporteId);
         }
         catch (OperationCanceledException) { }
-        catch
+        catch (Exception ex)
         {
+            _navigationStore.MostrarErrorInesperado(ex, "No se pudieron cargar el titular y el producto de la cuenta");
         }
     }
 }

@@ -27,7 +27,7 @@ public sealed class LibroDiarioViewModelTests
 
     private static LibroDiarioViewModel CrearViewModel(
         IMediator mediador, NavigationStore navigationStore, IServicioReportes? reportes = null)
-        => new(mediador, new SesionActual(), reportes ?? Substitute.For<IServicioReportes>(), navigationStore);
+        => new(mediador, new SesionActual(), reportes ?? Substitute.For<IServicioReportes>(), navigationStore, FechaFija.Defecto);
 
     [Fact]
     public async Task ConsultarAsync_SinFechas_MuestraErrorYNoConsulta()

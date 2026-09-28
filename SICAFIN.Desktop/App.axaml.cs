@@ -16,7 +16,7 @@ namespace SICAFIN.Desktop;
 /// No construye contenedores ni siembra BD: solo consume App.Servicios
 /// (puente temporal asignado por Program) y arma la ventana + RootNavigator.
 /// </summary>
-public partial class App : AvaloniaApplication
+public sealed partial class App : AvaloniaApplication
 {
     /// <summary>
     /// Puente temporal App/RootNavigator (decisión P0). Nada más debe leerlo.

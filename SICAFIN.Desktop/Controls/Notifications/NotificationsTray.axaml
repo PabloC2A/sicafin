@@ -3,8 +3,7 @@
              xmlns:controls="using:SICAFIN.Desktop.Controls.Notifications"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:material="using:Material.Icons.Avalonia"
-             x:Class="SICAFIN.Desktop.Controls.Notifications.NotificationsTray"
-             x:CompileBindings="False">
+             x:Class="SICAFIN.Desktop.Controls.Notifications.NotificationsTray">
     <Grid>
         <Button x:Name="BellButton"
                 Background="Transparent"

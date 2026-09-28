@@ -3,7 +3,7 @@ using Avalonia.Markup.Xaml;
 
 namespace SICAFIN.Desktop.Shell;
 
-public partial class MainShellView : UserControl
+public sealed partial class MainShellView : UserControl
 {
     public MainShellView()
     {

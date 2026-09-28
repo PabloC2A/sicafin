@@ -15,11 +15,11 @@ public sealed partial class ConfiguracionCatalogosViewModel
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new TableroProcesos(), ct);
-            if (!r.EsExitoso) { _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje))); return; }
+            if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return; }
             Procesos.Clear();
             var detalle = await _mediador.Send(new ListarProcesosProgramados(), ct);
             if (detalle.EsExitoso) { foreach (var p in detalle.Valor) Procesos.Add(p); }
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Cargando tablero de procesos...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Cargando tablero de procesos...");
     }
 
     [RelayCommand]
@@ -39,7 +39,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
             var r = await _mediador.Send(new ProcesarCierreDiarioSistema(_sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
@@ -51,6 +51,6 @@ public sealed partial class ConfiguracionCatalogosViewModel
             _navigationStore.ShowSuccess(
                 $"Mora calificada en {resumen.CalificadosMora} créditos. {interes}", "Cierre completado");
             await CargarProcesosAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Ejecutando cierre diario...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Ejecutando cierre diario...");
     }
 }

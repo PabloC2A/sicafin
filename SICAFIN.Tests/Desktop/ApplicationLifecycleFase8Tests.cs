@@ -114,26 +114,27 @@ public sealed class ApplicationLifecycleFase8Tests
     [Fact]
     public void T3_RootNavigator_ShowLogin_DisposeIdempotenteYTrasDisposeLanza()
     {
-        HeadlessAvalonia.Setup();
-
         string dirLogs = CrearDirLogs();
         try
         {
-            using BootstrapResult bootstrap = Bootstrapper.Iniciar(
-                ["--environment", "Development"],
-                dirLogs,
-                rutaDbOverride: Path.Combine(dirLogs, "f8-t3.db"));
+            HeadlessAvalonia.Ejecutar(() =>
+            {
+                using BootstrapResult bootstrap = Bootstrapper.Iniciar(
+                    ["--environment", "Development"],
+                    dirLogs,
+                    rutaDbOverride: Path.Combine(dirLogs, "f8-t3.db"));
 
-            var window = new Window();
-            var navigator = new RootNavigator(window, bootstrap.Services);
+                var window = new Window();
+                var navigator = new RootNavigator(window, bootstrap.Services);
 
-            navigator.ShowLogin();
-            Assert.IsType<LoginView>(window.Content);
+                navigator.ShowLogin();
+                Assert.IsType<LoginView>(window.Content);
 
-            navigator.Dispose();
-            navigator.Dispose(); // idempotente
+                navigator.Dispose();
+                navigator.Dispose(); // idempotente
 
-            Assert.Throws<ObjectDisposedException>(() => navigator.ShowLogin());
+                Assert.Throws<ObjectDisposedException>(() => navigator.ShowLogin());
+            });
         }
         finally
         {
@@ -225,7 +226,7 @@ public sealed class ApplicationLifecycleFase8Tests
         var vm = new LoginViewModel(sender, sesion);
 
         Assert.False(sesion.Autenticado);
-        Assert.Equal("admin", vm.CodigoCajero);
+        Assert.Empty(vm.CodigoCajero); // sin usuario precargado (no se sugieren credenciales)
         Assert.Null(App.Servicios);
     }
 

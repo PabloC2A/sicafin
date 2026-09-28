@@ -7,7 +7,7 @@ namespace SICAFIN.Desktop.Controls.Wizard;
 /// Paso de <see cref="StepperWizard"/>. Contenedor sin visual propio;
 /// el contenido XAML declarado dentro se muestra cuando el paso está activo.
 /// </summary>
-public class WizardStep : ContentControl
+public sealed class WizardStep : ContentControl
 {
     public static readonly StyledProperty<string> TitleProperty =
         AvaloniaProperty.Register<WizardStep, string>(nameof(Title), string.Empty);

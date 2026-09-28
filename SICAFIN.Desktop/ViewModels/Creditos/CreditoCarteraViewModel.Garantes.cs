@@ -64,7 +64,7 @@ public sealed partial class CreditoCarteraViewModel
                 Credito.Id, IndiceGarante, monto, medio.Id, usuarioId, turnoId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
@@ -75,6 +75,6 @@ public sealed partial class CreditoCarteraViewModel
             {
                 Credito = recarga.Valor;
             }
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Ejecutando cobro al garante solidario...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Ejecutando cobro al garante solidario...");
     }
 }

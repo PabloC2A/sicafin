@@ -5,13 +5,14 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
+using SICAFIN.Application.Common;
 using SICAFIN.Application.Contabilidad.Consultas;
 using SICAFIN.Application.Creditos.Consultas;
 using SICAFIN.Application.Reporting;
 using SICAFIN.Desktop.Navigation;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Services;
+using SICAFIN.Domain.Common;
 
 namespace SICAFIN.Desktop.ViewModels.Reportes;
 
@@ -22,34 +23,33 @@ namespace SICAFIN.Desktop.ViewModels.Reportes;
 /// </summary>
 public sealed partial class ReportesViewModel : ViewModelBase
 {
-    private readonly IMediator _mediador = null!;
-    private readonly IServicioReportes _reportes = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly IServicioReportes _reportes;
+    private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
-    private DateTime? _desde = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
+    private DateTime? _desde;
 
     [ObservableProperty]
-    private DateTime? _hasta = DateTime.Now;
+    private DateTime? _hasta;
 
     [ObservableProperty]
-    private int _anio = DateTime.Now.Year;
+    private int _anio;
 
     [ObservableProperty]
-    private int _mes = DateTime.Now.Month;
+    private int _mes;
 
-    public ReportesViewModel(IMediator mediador, IServicioReportes reportes, NavigationStore navigationStore)
+    public ReportesViewModel(IMediator mediador, IServicioReportes reportes, NavigationStore navigationStore, IFechaOperativa fecha)
     {
         BusyMessage = "Generando reporte...";
+        Hasta = fecha.Ahora.Date;
+        Desde = new DateTime(Hasta.Value.Year, Hasta.Value.Month, 1);
+        Anio = fecha.Hoy.Year;
+        Mes = fecha.Hoy.Month;
         _navigationStore = navigationStore;
         _mediador = mediador;
         _reportes = reportes;
     }
-
-    public ReportesViewModel() : this(
-        null!,
-        null!,
-        null!) { }
 
     private bool RangoLibroValido(out DateOnly d, out DateOnly h)
     {
@@ -90,14 +90,14 @@ public sealed partial class ReportesViewModel : ViewModelBase
             return;
 
         await GenerarAsync($"Libro diario {d:yyyy-MM-dd} a {h:yyyy-MM-dd}",
-            $"libro-{DateTime.Now:yyyyMMdd-HHmmss}.pdf",
+            GuardadorReportes.NombreUnico("libro", "pdf"),
             async token =>
             {
                 var r = await _mediador.Send(new ConsultarLibroDiario(d, h), token);
                 if (!r.EsExitoso)
-                    throw new InvalidOperationException(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                    return Resultado<byte[]>.Fallido(r.Errores);
                 if (r.Valor.Count == 0)
-                    throw new InvalidOperationException("Sin movimientos en el rango.");
+                    return DomainError.BusinessRule("Sin movimientos en el rango.");
                 return _reportes.LibroDiarioPdf([.. r.Valor], $"Libro diario {d:yyyy-MM-dd} a {h:yyyy-MM-dd}");
             }, ct);
     }
@@ -109,14 +109,14 @@ public sealed partial class ReportesViewModel : ViewModelBase
             return;
 
         await GenerarAsync($"Libro diario {d:yyyy-MM-dd} a {h:yyyy-MM-dd}",
-            $"libro-{DateTime.Now:yyyyMMdd-HHmmss}.xlsx",
+            GuardadorReportes.NombreUnico("libro", "xlsx"),
             async token =>
             {
                 var r = await _mediador.Send(new ConsultarLibroDiario(d, h), token);
                 if (!r.EsExitoso)
-                    throw new InvalidOperationException(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                    return Resultado<byte[]>.Fallido(r.Errores);
                 if (r.Valor.Count == 0)
-                    throw new InvalidOperationException("Sin movimientos en el rango.");
+                    return DomainError.BusinessRule("Sin movimientos en el rango.");
                 return _reportes.LibroExcel([.. r.Valor]);
             }, ct);
     }
@@ -130,14 +130,14 @@ public sealed partial class ReportesViewModel : ViewModelBase
         var anio = Anio;
         var mes = Mes;
         await GenerarAsync($"Balance {anio}-{mes:D2}",
-            $"balance-{anio}{mes:D2}-{DateTime.Now:HHmmss}.pdf",
+            GuardadorReportes.NombreUnico($"balance-{anio}{mes:D2}", "pdf"),
             async token =>
             {
                 var r = await _mediador.Send(new ConsultarBalanceComprobacion(anio, mes), token);
                 if (!r.EsExitoso)
-                    throw new InvalidOperationException(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                    return Resultado<byte[]>.Fallido(r.Errores);
                 if (r.Valor.Count == 0)
-                    throw new InvalidOperationException("Sin saldos en el período.");
+                    return DomainError.BusinessRule("Sin saldos en el período.");
                 return _reportes.BalancePdf([.. r.Valor], $"Balance de comprobación {anio}-{mes:D2}");
             }, ct);
     }
@@ -151,14 +151,14 @@ public sealed partial class ReportesViewModel : ViewModelBase
         var anio = Anio;
         var mes = Mes;
         await GenerarAsync($"Balance {anio}-{mes:D2}",
-            $"balance-{anio}{mes:D2}-{DateTime.Now:HHmmss}.xlsx",
+            GuardadorReportes.NombreUnico($"balance-{anio}{mes:D2}", "xlsx"),
             async token =>
             {
                 var r = await _mediador.Send(new ConsultarBalanceComprobacion(anio, mes), token);
                 if (!r.EsExitoso)
-                    throw new InvalidOperationException(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                    return Resultado<byte[]>.Fallido(r.Errores);
                 if (r.Valor.Count == 0)
-                    throw new InvalidOperationException("Sin saldos en el período.");
+                    return DomainError.BusinessRule("Sin saldos en el período.");
                 return _reportes.BalanceExcel([.. r.Valor]);
             }, ct);
     }
@@ -167,12 +167,12 @@ public sealed partial class ReportesViewModel : ViewModelBase
     private async Task GenerarCarteraPdfAsync(CancellationToken ct)
     {
         await GenerarAsync("Cartera vencida al corte",
-            $"cartera-vencida-{DateTime.Now:yyyyMMdd-HHmmss}.pdf",
+            GuardadorReportes.NombreUnico("cartera-vencida", "pdf"),
             async token =>
             {
                 var r = await _mediador.Send(new ListarCarteraVencida(), token);
                 if (!r.EsExitoso)
-                    throw new InvalidOperationException(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                    return Resultado<byte[]>.Fallido(r.Errores);
                 return _reportes.CarteraVencidaPdf([.. r.Valor], "Reporte de Cartera Vencida al Corte");
             }, ct);
     }
@@ -180,15 +180,21 @@ public sealed partial class ReportesViewModel : ViewModelBase
     private async Task GenerarAsync(
         string titulo,
         string nombreArchivo,
-        Func<CancellationToken, Task<byte[]>> generar,
+        Func<CancellationToken, Task<Resultado<byte[]>>> generar,
         CancellationToken ct)
     {
         await EjecutarOperacionAsync(async () =>
         {
             BusyMessage = $"Generando {titulo}...";
             var contenido = await generar(ct);
-            var ruta = await GuardadorReportes.GuardarYAbrirAsync(contenido, nombreArchivo, ct);
+            if (!contenido.EsExitoso)
+            {
+                _navigationStore.MostrarErrores(contenido.Errores, "No se pudo generar el reporte");
+                return;
+            }
+
+            var ruta = await GuardadorReportes.GuardarYAbrirAsync(contenido.Valor, nombreArchivo, ct);
             _navigationStore.ShowSuccess($"{titulo} exportado en:\n{ruta}", "Reporte Generado");
-        }, ex => _navigationStore.ShowError($"Error al generar reporte: {ex.Message}"));
+        }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al generar reporte"));
     }
 }

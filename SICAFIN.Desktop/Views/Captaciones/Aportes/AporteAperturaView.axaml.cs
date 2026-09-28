@@ -2,7 +2,7 @@ using Avalonia.Controls;
 
 namespace SICAFIN.Desktop.Views.Captaciones.Aportes;
 
-public partial class AporteAperturaView : UserControl
+public sealed partial class AporteAperturaView : UserControl
 {
     public AporteAperturaView()
     {

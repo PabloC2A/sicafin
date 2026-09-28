@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Application.Creditos.Consultas;
@@ -15,6 +14,7 @@ using SICAFIN.Application.Creditos.Dtos;
 using SICAFIN.Application.Productos.Consultas;
 using SICAFIN.Application.Productos.Dtos;
 using SICAFIN.Application.Reporting;
+using SICAFIN.Domain.Creditos;
 using SICAFIN.Desktop.Navigation;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Services;
@@ -33,10 +33,10 @@ public sealed record CreditoParams(Guid CreditoId);
 /// </summary>
 public sealed partial class CreditoFichaViewModel : ViewModelBase
 {
-    private readonly IMediator _mediador = null!;
-    private readonly SesionActual _sesion = null!;
-    private readonly IServicioReportes _reportes = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly SesionActual _sesion;
+    private readonly IServicioReportes _reportes;
+    private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
     private string _busquedaNumeroCredito = string.Empty;
@@ -81,20 +81,20 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
 
     public string BadgeKind => Credito?.Estado switch
     {
-        "Activo" => "success",
-        "Aprobado" => "active",
-        "Solicitado" => "pending",
-        "Rechazado" or "Anulado" => "cancelled",
-        "Cancelado" => "success",
+        nameof(EstadoCredito.Activo) => "success",
+        nameof(EstadoCredito.Aprobado) => "active",
+        nameof(EstadoCredito.Solicitado) => "pending",
+        nameof(EstadoCredito.Rechazado) => "cancelled",
+        nameof(EstadoCredito.Pagado) => "success",
         _ => "active",
     };
 
-    public bool PuedeCobrar => Credito != null && Credito.Estado == "Activo";
-    public bool PuedeAprobar => Credito != null && Credito.Estado == "Solicitado";
-    public bool PuedeDesembolsar => Credito != null && Credito.Estado == "Aprobado";
-    public bool PuedeReestructurar => Credito != null && Credito.Estado == "Activo";
+    public bool PuedeCobrar => Credito?.PuedeCobrarse == true;
+    public bool PuedeAprobar => Credito?.PuedeAprobarse == true;
+    public bool PuedeDesembolsar => Credito?.PuedeDesembolsarse == true;
+    public bool PuedeReestructurar => Credito?.PuedeReestructurarse == true;
 
-    public decimal? ProximaCuota => Credito?.Cuotas.FirstOrDefault(c => c.Estado == "Pendiente")?.Total;
+    public decimal? ProximaCuota => Credito?.ProximaCuota?.Total;
 
     public CreditoFichaViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes, NavigationStore navigationStore)
     {
@@ -104,12 +104,6 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
         _navigationStore = navigationStore;
         _reportes = reportes;
     }
-
-    public CreditoFichaViewModel() : this(
-        null!,
-        null!,
-        null!,
-        null!) { }
 
     partial void OnCreditoChanged(CreditoDto? value)
     {
@@ -163,12 +157,12 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
 
     public void CargarPorId(Guid creditoId)
     {
-        _ = CargarDatosCompletosAsync(creditoId, CancellationToken.None);
+        IniciarCarga(ct => CargarDatosCompletosAsync(creditoId, ct), _navigationStore.MostrarErrorInesperado);
     }
 
     public void CargarPorSocio(Guid socioId)
     {
-        _ = CargarCreditosDeSocioAsync(socioId, CancellationToken.None);
+        IniciarCarga(ct => CargarCreditosDeSocioAsync(socioId, ct), _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
@@ -197,34 +191,29 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
             }
 
             _navigationStore.ShowError($"No se encontró la operación '{numero}'. Utilice el botón 'Buscar por Socio' para consultar sus créditos.");
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
     private void AbrirSelectorSocio()
     {
-        if (_navigationStore is null || _mediador is null)
-        {
-            return;
-        }
-
         _navigationStore.ShowModal(new SocioSelectorDialogViewModel(
             _mediador,
             _navigationStore,
-            async socio => await CargarCreditosDeSocioAsync(socio.Id, CancellationToken.None),
+            socio => IniciarCarga(ct => CargarCreditosDeSocioAsync(socio.Id, ct), _navigationStore.MostrarErrorInesperado),
             SocioTitular?.NumeroDocumento ?? string.Empty));
     }
 
     [RelayCommand]
-    private async Task SeleccionarCreditoAsync(CreditoDto credito)
+    private async Task SeleccionarCreditoAsync(CreditoDto credito, CancellationToken ct)
     {
-        await CargarDatosCompletosAsync(credito.Id, CancellationToken.None);
+        await CargarDatosCompletosAsync(credito.Id, ct);
     }
 
     [RelayCommand]
     private void IrSolicitud()
     {
-        _navigationStore.SolicitarNavegacion("SolicitudCredito");
+        _navigationStore.SolicitarNavegacion(Rutas.SolicitudCredito);
     }
 
     [RelayCommand]
@@ -235,7 +224,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
             return;
         }
 
-        _navigationStore.SolicitarNavegacion("CobroCredito", new CreditoParams(Credito.Id));
+        _navigationStore.SolicitarNavegacion(Rutas.CobroCredito, new CreditoParams(Credito.Id));
     }
 
     [RelayCommand]
@@ -243,11 +232,11 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
     {
         if (Credito is null)
         {
-            _navigationStore.SolicitarNavegacion("AprobacionCredito");
+            _navigationStore.SolicitarNavegacion(Rutas.AprobacionCredito);
             return;
         }
 
-        _navigationStore.SolicitarNavegacion("AprobacionCredito", new CreditoParams(Credito.Id));
+        _navigationStore.SolicitarNavegacion(Rutas.AprobacionCredito, new CreditoParams(Credito.Id));
     }
 
     [RelayCommand]
@@ -255,11 +244,11 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
     {
         if (Credito is null)
         {
-            _navigationStore.SolicitarNavegacion("CarteraCredito");
+            _navigationStore.SolicitarNavegacion(Rutas.CarteraCredito);
             return;
         }
 
-        _navigationStore.SolicitarNavegacion("CarteraCredito", new CreditoParams(Credito.Id));
+        _navigationStore.SolicitarNavegacion(Rutas.CarteraCredito, new CreditoParams(Credito.Id));
     }
 
     [RelayCommand]
@@ -275,9 +264,9 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
         {
             var pdf = _reportes.TablaAmortizacionPdf(Credito);
             var ruta = await GuardadorReportes.GuardarYAbrirAsync(
-                pdf, $"tabla-{Credito.NumeroCredito}-{DateTime.Now:yyyyMMdd-HHmmss}.pdf", ct);
+                pdf, GuardadorReportes.NombreUnico($"tabla-{Credito.NumeroCredito}", "pdf"), ct);
             _navigationStore.ShowSuccess($"Tabla de amortización exportada en:\n{ruta}", "Reporte Generado");
-        }, ex => _navigationStore.ShowError($"Error al exportar PDF: {ex.Message}"), mensaje: "Generando tabla de amortización en PDF...", tragarCancelacion: false);
+        }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al exportar PDF"), mensaje: "Generando tabla de amortización en PDF...", tragarCancelacion: false);
     }
 
     private async Task CargarCreditosDeSocioAsync(Guid socioId, CancellationToken ct)
@@ -297,9 +286,9 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
                 CreditosDelSocio.Add(c);
             }
 
-            var principal = r.Valor.FirstOrDefault(c => c.Estado == "Activo") ?? r.Valor[0];
+            var principal = r.Valor.FirstOrDefault(c => c.EstaActivo) ?? r.Valor[0];
             await CargarDatosCompletosAsync(principal.Id, ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     private async Task CargarDatosCompletosAsync(Guid creditoId, CancellationToken ct)
@@ -309,7 +298,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
             var r = await _mediador.Send(new ObtenerCredito(creditoId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
@@ -335,6 +324,6 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
             }
 
             ProductoCredito = ProductosCredito.FirstOrDefault(p => p.Id == Credito.ProductoCreditoId);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 }

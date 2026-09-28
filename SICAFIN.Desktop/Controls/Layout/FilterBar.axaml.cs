@@ -8,7 +8,7 @@ namespace SICAFIN.Desktop.Controls.Layout;
 /// Barra de filtros de listados: SearchBox + slot de filtros + Filtrar + Limpiar.
 /// El slot <see cref="Filters"/> recibe ComboBox/SelectorField del consumidor.
 /// </summary>
-public partial class FilterBar : UserControl
+public sealed partial class FilterBar : UserControl
 {
     public static readonly StyledProperty<string> SearchTextProperty =
         AvaloniaProperty.Register<FilterBar, string>(nameof(SearchText), string.Empty);

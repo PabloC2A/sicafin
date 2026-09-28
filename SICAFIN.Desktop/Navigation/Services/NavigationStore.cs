@@ -1,20 +1,33 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Threading;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using SICAFIN.Desktop.Navigation;
+using SICAFIN.Domain.Common;
 using System.Windows.Input;
 using SICAFIN.Desktop.ViewModels.Dialogs;
 
 namespace SICAFIN.Desktop.Navigation.Services;
 
+/// <summary>
+/// Estado de navegación de la sesión: pantalla actual, modal y notificaciones.
+/// Además es el punto único de los errores inesperados de presentación
+/// (<see cref="MostrarErrorInesperado(Exception)"/>): los registra en el log con una
+/// referencia corta y muestra al operador un mensaje amigable, nunca el texto técnico.
+/// Gobierna el ciclo de vida (<see cref="ICicloVidaPantalla"/>) de la pantalla y el
+/// modal: al salir de ellos se cancelan sus cargas pendientes.
+/// </summary>
 public sealed partial class NavigationStore : ObservableObject, IDisposable
 {
-    public const string UnexpectedErrorMessage =
-        "No se pudo completar la operación. Verifique los datos e intente nuevamente.";
+    public const string UnexpectedErrorMessage = ErroresInesperados.MensajeBase;
+
+    private const string TituloErrorPorDefecto = "No se pudo completar";
 
     private static readonly TimeSpan NotificationAutoCloseDelay = TimeSpan.FromSeconds(5);
 
@@ -25,6 +38,12 @@ public sealed partial class NavigationStore : ObservableObject, IDisposable
     private ObservableViewModel? currentModalViewModel;
     private bool isSuccessNotification;
     private bool disposed;
+    private readonly ILogger<NavigationStore> logger;
+
+    public NavigationStore(ILogger<NavigationStore>? logger = null)
+    {
+        this.logger = logger ?? NullLogger<NavigationStore>.Instance;
+    }
 
     public ObservableViewModel? CurrentViewModel
     {
@@ -35,8 +54,10 @@ public sealed partial class NavigationStore : ObservableObject, IDisposable
 
             if (currentViewModel is INotifyPropertyChanged previous)
                 previous.PropertyChanged -= OnCurrentViewModelPropertyChanged;
+            (currentViewModel as ICicloVidaPantalla)?.Desactivar();
 
             SetProperty(ref currentViewModel, value);
+            (currentViewModel as ICicloVidaPantalla)?.Activar();
 
             if (currentViewModel is INotifyPropertyChanged current)
                 current.PropertyChanged += OnCurrentViewModelPropertyChanged;
@@ -67,8 +88,11 @@ public sealed partial class NavigationStore : ObservableObject, IDisposable
         get => currentModalViewModel;
         set
         {
+            var anterior = currentModalViewModel;
             if (SetProperty(ref currentModalViewModel, value))
             {
+                (anterior as ICicloVidaPantalla)?.Desactivar();
+                (currentModalViewModel as ICicloVidaPantalla)?.Activar();
                 OnPropertyChanged(nameof(IsModalOpen));
             }
         }
@@ -149,6 +173,34 @@ public sealed partial class NavigationStore : ObservableObject, IDisposable
         }
 
         StartNotificationAutoClose();
+    }
+
+    /// <summary>
+    /// Notifica los errores de negocio de un <c>Resultado</c> fallido (reglas,
+    /// validaciones, no encontrados): son para el operador, no van al log.
+    /// </summary>
+    public void MostrarErrores(IEnumerable<DomainError> errores, string title = TituloErrorPorDefecto)
+        => ShowError(MensajesError.Unir(errores), title);
+
+    /// <summary>
+    /// Registra un error inesperado (bug o fallo técnico, no una regla de negocio:
+    /// esas llegan como Resultado fallido) y devuelve el mensaje para el operador,
+    /// con una referencia corta que permite ubicar el detalle en el log.
+    /// </summary>
+    public string RegistrarErrorInesperado(Exception ex, string? contexto = null)
+        => ErroresInesperados.Registrar(logger, ex, contexto);
+
+    /// <summary>Registra el error inesperado y lo notifica al operador.</summary>
+    public void MostrarErrorInesperado(Exception ex) => MostrarErrorInesperado(ex, null);
+
+    /// <inheritdoc cref="MostrarErrorInesperado(Exception)"/>
+    public void MostrarErrorInesperado(Exception ex, string? contexto)
+    {
+        var mensaje = RegistrarErrorInesperado(ex, contexto);
+        if (!disposed)
+        {
+            ShowError(mensaje, contexto ?? TituloErrorPorDefecto);
+        }
     }
 
     public void ClearNotification()

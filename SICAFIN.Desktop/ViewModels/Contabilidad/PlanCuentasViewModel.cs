@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Catalogos.Consultas;
 using SICAFIN.Application.Catalogos.Dtos;
 using SICAFIN.Application.Contabilidad.Comandos;
@@ -24,9 +23,9 @@ namespace SICAFIN.Desktop.ViewModels.Contabilidad;
 /// </summary>
 public sealed partial class PlanCuentasViewModel : ViewModelBase
 {
-    private readonly IMediator _mediador = null!;
-    private readonly SesionActual _sesion = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly SesionActual _sesion;
+    private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
     private int _selectedTabIndex;
@@ -58,15 +57,10 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
-        _ = CargarTodoAsync(CancellationToken.None);
+        IniciarCarga(CargarTodoAsync, _navigationStore.MostrarErrorInesperado);
     }
 
-    public PlanCuentasViewModel() : this(
-        null!,
-        null!,
-        null!) { }
-
-    private string UsuarioActual() => _sesion?.UsuarioId ?? "admin";
+    private string UsuarioActual() => _sesion.UsuarioId;
 
     [RelayCommand]
     private async Task RefrescarAsync(CancellationToken ct)
@@ -90,7 +84,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
                 NuevaCuentaPosteable, UsuarioActual()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
@@ -98,7 +92,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
             NuevaCuentaCodigo = string.Empty;
             NuevaCuentaNombre = string.Empty;
             await CargarCuentasAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Creando cuenta contable...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Creando cuenta contable...");
     }
 
     [RelayCommand]
@@ -127,13 +121,13 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
             var r = await _mediador.Send(new DesactivarCuentaContable(codigo, UsuarioActual()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess($"Cuenta {codigo} desactivada.");
             await CargarCuentasAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
@@ -164,7 +158,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
                 UsuarioActual()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
@@ -175,7 +169,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
             NuevoMapeoHaber = string.Empty;
             NuevoMapeoDescripcion = null;
             await CargarMapeosAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Creando mapeo contable...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Creando mapeo contable...");
     }
 
     [RelayCommand]
@@ -199,14 +193,14 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
                 NuevoMapeoMedioId, NuevoMapeoCuenta.Trim(), UsuarioActual()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess("Cuenta asignada al medio de pago.");
             NuevoMapeoCuenta = string.Empty;
             await CargarMapeosMediosAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Asignando cuenta al medio de pago...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Asignando cuenta al medio de pago...");
     }
 
     private async Task CargarTodoAsync(CancellationToken ct)
@@ -231,9 +225,9 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
             }
             else
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
             }
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     private async Task CargarMapeosAsync(CancellationToken ct)
@@ -253,7 +247,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore.ShowError(ex.Message);
+            _navigationStore.MostrarErrorInesperado(ex, "No se pudieron cargar los mapeos contables");
         }
     }
 
@@ -289,7 +283,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore.ShowError(ex.Message);
+            _navigationStore.MostrarErrorInesperado(ex, "No se pudieron cargar los mapeos de medios de pago");
         }
     }
 }

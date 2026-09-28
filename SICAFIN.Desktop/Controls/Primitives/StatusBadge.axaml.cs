@@ -9,7 +9,7 @@ namespace SICAFIN.Desktop.Controls.Primitives;
 /// Kinds: active, inactive, pending, expired, cancelled, approved,
 /// rejected, paid, success, warning, error, info.
 /// </summary>
-public partial class StatusBadge : UserControl
+public sealed partial class StatusBadge : UserControl
 {
     public static readonly StyledProperty<string> TextProperty =
         AvaloniaProperty.Register<StatusBadge, string>(nameof(Text), string.Empty);

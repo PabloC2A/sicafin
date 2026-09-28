@@ -1,8 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="using:SICAFIN.Desktop.Controls.Forms"
-             x:Class="SICAFIN.Desktop.Controls.Forms.DateField"
-             x:CompileBindings="False">
+             x:Class="SICAFIN.Desktop.Controls.Forms.DateField">
     <StackPanel Spacing="6">
         <TextBlock x:Name="LabelText"
                    Text="{Binding Label, RelativeSource={RelativeSource AncestorType=controls:DateField}}"

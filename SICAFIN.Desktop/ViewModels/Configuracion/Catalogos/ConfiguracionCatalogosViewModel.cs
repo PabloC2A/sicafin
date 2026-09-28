@@ -4,7 +4,7 @@ using System.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
+using SICAFIN.Application.Common;
 using SICAFIN.Application.Catalogos.Dtos;
 using SICAFIN.Desktop.Navigation;
 using SICAFIN.Desktop.Navigation.Services;
@@ -14,9 +14,10 @@ namespace SICAFIN.Desktop.ViewModels.Configuracion.Catalogos;
 
 public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
 {
-    private readonly IMediator _mediador = null!;
-    private readonly SesionActual _sesion = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly SesionActual _sesion;
+    private readonly NavigationStore _navigationStore;
+    private readonly IFechaOperativa _fecha;
 
     // Tabs: 0=Medios/Cargos, 1=Calendario, 2=Riesgo/Mora, 3=Procesos
     [ObservableProperty] private int _selectedTabIndex;
@@ -43,8 +44,8 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
     // ---- Feriados ----
     public ObservableCollection<FeriadoDto> Feriados { get; } = [];
     [ObservableProperty] private string _nombreFeriado = string.Empty;
-    [ObservableProperty] private DateTime? _fechaFeriadoDesde = DateTime.Today;
-    [ObservableProperty] private DateTime? _fechaFeriadoHasta = DateTime.Today;
+    [ObservableProperty] private DateTime? _fechaFeriadoDesde;
+    [ObservableProperty] private DateTime? _fechaFeriadoHasta;
 
     // ---- Canastas/Rangos de Mora ----
     public ObservableCollection<CanastaMoraDto> CanastasMora { get; } = [];
@@ -53,20 +54,17 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
     // ---- Procesos Programados ----
     public ObservableCollection<ProcesoProgramadoDto> Procesos { get; } = [];
 
-    public ConfiguracionCatalogosViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
+    public ConfiguracionCatalogosViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IFechaOperativa fecha)
     {
         BusyMessage = "Cargando catalogo...";
+        _fecha = fecha;
+        FechaFeriadoDesde = fecha.Ahora.Date;
+        FechaFeriadoHasta = fecha.Ahora.Date;
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
-        if (_mediador != null)
-            _ = InicializarTodosAsync(CancellationToken.None);
+        IniciarCarga(InicializarTodosAsync, _navigationStore.MostrarErrorInesperado);
     }
-
-    public ConfiguracionCatalogosViewModel() : this(
-        null!,
-        null!,
-        null!) { }
 
     public void ActivarTab(int tab) => SelectedTabIndex = tab;
 

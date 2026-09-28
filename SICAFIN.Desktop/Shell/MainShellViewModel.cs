@@ -2,6 +2,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Reflection;
+using System.Threading;
 using SICAFIN.Desktop.Bootstrap;
 using SICAFIN.Desktop.Navigation;
 using SICAFIN.Desktop.Navigation.Services;
@@ -11,6 +12,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Material.Icons;
 using MediatR;
+using SICAFIN.Application.Common;
 
 namespace SICAFIN.Desktop.Shell;
 
@@ -32,21 +34,25 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
     private readonly string _userName;
     private readonly string _userRole;
     private bool _disposed;
+    private readonly CancellationTokenSource _vidaSesion = new();
 
     public MainShellViewModel(
         NavigationStore navigationStore,
         IMediator mediator,
         SesionActual sesion,
-        IViewModelFactory viewModelFactory)
+        IViewModelFactory viewModelFactory,
+        IFechaOperativa fecha)
     {
         this.navigationStore = navigationStore ?? throw new ArgumentNullException(nameof(navigationStore));
         _mediator = mediator ?? throw new ArgumentNullException(nameof(mediator));
         _sesion = sesion ?? throw new ArgumentNullException(nameof(sesion));
         ArgumentNullException.ThrowIfNull(viewModelFactory);
+        ArgumentNullException.ThrowIfNull(fecha);
 
         _userName = sesion.Sesion?.Nombres ?? string.Empty;
-        _userRole = sesion.Sesion?.Rol ?? "Administrador";
-        SidebarViewModel = new SidebarViewModel(_userName, _userRole);
+        _userRole = sesion.Rol;
+        SidebarViewModel = new SidebarViewModel(
+            _userName, _userRole, ruta => PermisosPorRuta.PuedeNavegar(ruta, sesion.Tiene));
         SidebarViewModel.ItemSelected += OnSidebarItemSelected;
         SidebarViewModel.LogoutRequested += Logout;
         SidebarViewModel.PropertyChanged += OnSidebarPropertyChanged;
@@ -55,18 +61,15 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
         ModuleName = "SICAFIN";
 
         _navigator = new ShellNavigator(
-            navigationStore, SidebarViewModel, viewModelFactory, _userName, _userRole);
+            navigationStore, SidebarViewModel, viewModelFactory, _userName, _userRole, sesion.Tiene);
 
-        _navigator.NavegarA("Dashboard", null, out _);
+        _navigator.NavegarA(Rutas.Dashboard, null, out _);
 
-        var culture = new System.Globalization.CultureInfo("es-ES");
-        CurrentDateTimeDisplay = DateTime.Now.ToString("dd 'de' MMMM, yyyy", culture);
-        var month = DateTime.Now.ToString("MMMM", culture);
-        CurrentDateTimeDisplay = CurrentDateTimeDisplay.Replace(month, char.ToUpperInvariant(month[0]) + month.Substring(1), StringComparison.Ordinal);
+        CurrentDateTimeDisplay = FormatoFecha.Larga(fecha.Hoy);
 
         SystemVersionDisplay = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0";
 
-        _ = CargarNotificacionesAsync();
+        _ = CargarNotificacionesAsync(_vidaSesion.Token);
 
         navigationStore.PropertyChanged += OnNavigationStorePropertyChanged;
     }
@@ -129,6 +132,9 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
     {
         if (_disposed) return;
         _disposed = true;
+
+        _vidaSesion.Cancel();
+        _vidaSesion.Dispose();
 
         navigationStore.NavegacionSolicitada -= OnNavegacionSolicitada;
         navigationStore.PropertyChanged -= OnNavigationStorePropertyChanged;

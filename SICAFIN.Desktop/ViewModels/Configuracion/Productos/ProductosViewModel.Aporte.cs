@@ -42,7 +42,7 @@ public sealed partial class ProductosViewModel
             var r = await _mediador.Send(new ListarProductosAporte(SoloActivos: false), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
@@ -51,7 +51,7 @@ public sealed partial class ProductosViewModel
             {
                 ProductosAporte.Add(p);
             }
-        }, ex => _navigationStore.ShowError($"Error al listar certificados de aporte: {ex.Message}"), mensaje: "Cargando catálogo de certificados de aportación...");
+        }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al listar certificados de aporte"), mensaje: "Cargando catálogo de certificados de aportación...");
     }
 
     [RelayCommand]
@@ -114,7 +114,7 @@ public sealed partial class ProductosViewModel
                 var r = await _mediador.Send(comando, ct);
                 if (!r.EsExitoso)
                 {
-                    _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                    _navigationStore.MostrarErrores(r.Errores);
                     return;
                 }
 
@@ -132,7 +132,7 @@ public sealed partial class ProductosViewModel
                 var r = await _mediador.Send(comando, ct);
                 if (!r.EsExitoso)
                 {
-                    _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                    _navigationStore.MostrarErrores(r.Errores);
                     return;
                 }
 
@@ -141,7 +141,7 @@ public sealed partial class ProductosViewModel
 
             _navigationStore.CloseModal();
             await CargarProductosAporteAsync(ct);
-        }, ex => _navigationStore.ShowError($"Error al guardar producto de aporte: {ex.Message}"));
+        }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al guardar producto de aporte"));
     }
 
     [RelayCommand]
@@ -162,13 +162,13 @@ public sealed partial class ProductosViewModel
             var r = await _mediador.Send(new DesactivarProductoAporte(id, _sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess("Producto de aportaciones desactivado.");
             await CargarProductosAporteAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Desactivando producto de aportaciones...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Desactivando producto de aportaciones...");
     }
 }

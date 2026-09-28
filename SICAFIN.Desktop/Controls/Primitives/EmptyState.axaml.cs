@@ -5,7 +5,7 @@ using Material.Icons;
 
 namespace SICAFIN.Desktop.Controls.Primitives;
 
-public partial class EmptyState : UserControl
+public sealed partial class EmptyState : UserControl
 {
     public static readonly StyledProperty<MaterialIconKind> IconKindProperty =
         AvaloniaProperty.Register<EmptyState, MaterialIconKind>(nameof(IconKind), MaterialIconKind.InboxOutline);

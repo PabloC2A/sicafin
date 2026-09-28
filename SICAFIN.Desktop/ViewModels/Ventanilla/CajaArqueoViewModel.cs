@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Caja.Comandos;
 using SICAFIN.Application.Caja.Consultas;
 using SICAFIN.Application.Caja.Dtos;
@@ -20,9 +19,9 @@ namespace SICAFIN.Desktop.ViewModels.Ventanilla;
 /// </summary>
 public sealed partial class CajaArqueoViewModel : ViewModelBase
 {
-    private readonly IMediator _mediador = null!;
-    private readonly SesionActual _sesion = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly SesionActual _sesion;
+    private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
     private TurnoCajaDto? _turnoAbierto;
@@ -46,13 +45,8 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
-        _ = CargarAsync(CancellationToken.None);
+        IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
     }
-
-    public CajaArqueoViewModel() : this(
-        null!,
-        null!,
-        null!) { }
 
     partial void OnTurnoAbiertoChanged(TurnoCajaDto? value)
     {
@@ -105,22 +99,22 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase
     [RelayCommand]
     private void Volver()
     {
-        _navigationStore.SolicitarNavegacion("TurnoCaja");
+        _navigationStore.SolicitarNavegacion(Rutas.TurnoCaja);
     }
 
     private async Task CargarAsync(CancellationToken ct)
     {
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ListarTurnos(null, true), ct);
+            var r = await _mediador.Send(new ObtenerTurnoDelOperador(), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
-            TurnoAbierto = r.Valor.FirstOrDefault(t => t.Estado == "Abierto");
-        }, ex => _navigationStore.ShowError(ex.Message));
+            TurnoAbierto = r.Valor;
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     private async Task EjecutarCierreAsync(Guid turnoId, decimal conteo, CancellationToken ct)
@@ -129,16 +123,16 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase
 
         await EjecutarOperacionAsync(async () =>
         {
-            var usuarioId = _sesion?.UsuarioId ?? "admin";
+            var usuarioId = _sesion.UsuarioId;
             var r = await _mediador.Send(new CerrarTurno(turnoId, conteo, usuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess("Turno cerrado. Arqueo registrado y auditado.");
-            _navigationStore.SolicitarNavegacion("HistorialTurnos");
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Cerrando turno y registrando arqueo...");
+            _navigationStore.SolicitarNavegacion(Rutas.HistorialTurnos);
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Cerrando turno y registrando arqueo...");
     }
 }

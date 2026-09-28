@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Clientes.Comandos;
 using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Clientes.Dtos;
@@ -22,9 +21,9 @@ namespace SICAFIN.Desktop.ViewModels.Socios;
 /// </summary>
 public sealed partial class SocioRegistroViewModel : ViewModelBase
 {
-    private readonly IMediator _mediador = null!;
-    private readonly SesionActual _sesion = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly SesionActual _sesion;
+    private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
     private string _tipoDocumento = "Cedula";
@@ -84,16 +83,8 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
-        if (_mediador != null)
-        {
-            _ = CargarSucursalesAsync(CancellationToken.None);
-        }
+        IniciarCarga(CargarSucursalesAsync, _navigationStore.MostrarErrorInesperado);
     }
-
-    public SocioRegistroViewModel() : this(
-        null!,
-        null!,
-        null!) { }
 
     partial void OnFechaNacimientoChanged(DateOnly? value)
     {
@@ -119,7 +110,7 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase
 
         await EjecutarOperacionAsync(async () =>
         {
-            var usuarioId = _sesion?.UsuarioId ?? "admin";
+            var usuarioId = _sesion.UsuarioId;
             var r = await _mediador.Send(new RegistrarCliente(
                 NumeroDocumento.Trim(), TipoDocumento, Nombres.Trim(), Apellidos.Trim(),
                 SucursalId, usuarioId,
@@ -135,19 +126,19 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase
 
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess("Socio registrado exitosamente con estado Pendiente.");
-            _navigationStore.SolicitarNavegacion("FichaSocio", r.Valor);
-        }, ex => _navigationStore.ShowError(ex.Message));
+            _navigationStore.SolicitarNavegacion(Rutas.FichaSocio, r.Valor);
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
     private void Cancelar()
     {
-        _navigationStore.SolicitarNavegacion("Socios");
+        _navigationStore.SolicitarNavegacion(Rutas.Socios);
     }
 
     private async Task CargarSucursalesAsync(CancellationToken ct)
@@ -181,8 +172,9 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase
             }
         }
         catch (OperationCanceledException) { }
-        catch
+        catch (Exception ex)
         {
+            _navigationStore.MostrarErrorInesperado(ex, "No se pudieron cargar las sucursales");
         }
     }
 }

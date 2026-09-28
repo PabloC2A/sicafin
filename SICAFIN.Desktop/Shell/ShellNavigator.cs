@@ -21,6 +21,7 @@ public sealed partial class ShellNavigator
     private readonly IViewModelFactory _viewModelFactory;
     private readonly string _userName;
     private readonly string _userRole;
+    private readonly Func<string, bool> _tienePermiso;
 
     /// <summary>
     /// Registro de rutas: cada routeKey se asocia a una fábrica de ViewModel.
@@ -34,13 +35,15 @@ public sealed partial class ShellNavigator
         SidebarViewModel sidebar,
         IViewModelFactory viewModelFactory,
         string userName,
-        string userRole)
+        string userRole,
+        Func<string, bool> tienePermiso)
     {
         _navigationStore = navigationStore ?? throw new ArgumentNullException(nameof(navigationStore));
         _sidebar = sidebar ?? throw new ArgumentNullException(nameof(sidebar));
         _viewModelFactory = viewModelFactory ?? throw new ArgumentNullException(nameof(viewModelFactory));
         _userName = userName;
         _userRole = userRole;
+        _tienePermiso = tienePermiso ?? throw new ArgumentNullException(nameof(tienePermiso));
 
         RegistrarRutas();
     }
@@ -49,6 +52,7 @@ public sealed partial class ShellNavigator
     /// Navega a la ruta indicada con el parámetro dado. Devuelve true si la
     /// ruta existe; <paramref name="modulo"/> es el módulo de topbar de la
     /// ruta (nulo si no pertenece a ninguno o la ruta no existe).
+    /// Una ruta sin permiso en la sesión no navega: se informa y se conserva la pantalla actual.
     /// </summary>
     public bool NavegarA(string routeKey, object? parametro, out string? modulo)
     {
@@ -61,6 +65,14 @@ public sealed partial class ShellNavigator
                 _navigationStore.CurrentViewModel = new ViewModels.Navigation.SimpleModuleDashboardViewModel(
                     routeKey,
                     $"Sección '{routeKey}'. La pantalla se conectará con el nuevo backend en la siguiente fase de migración.");
+                return false;
+            }
+
+            if (!PermisosPorRuta.PuedeNavegar(routeKey, _tienePermiso))
+            {
+                modulo = null;
+                _navigationStore.ShowError(
+                    "Su usuario no tiene permiso para acceder a esta sección.", "Acceso restringido");
                 return false;
             }
 

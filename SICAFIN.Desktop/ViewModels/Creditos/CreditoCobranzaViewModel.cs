@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Caja.Consultas;
 using SICAFIN.Application.Caja.Dtos;
 using SICAFIN.Application.Catalogos.Consultas;
@@ -25,9 +24,9 @@ namespace SICAFIN.Desktop.ViewModels.Creditos;
 /// </summary>
 public sealed partial class CreditoCobranzaViewModel : ViewModelBase
 {
-    private readonly IMediator _mediador = null!;
-    private readonly SesionActual _sesion = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly SesionActual _sesion;
+    private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
     private CreditoDto? _credito;
@@ -62,7 +61,7 @@ public sealed partial class CreditoCobranzaViewModel : ViewModelBase
         ? "Sin turno abierto (solo medios no efectivos)"
         : "Turno de caja abierto";
 
-    public string ProximaCuotaTexto => Credito?.Cuotas.FirstOrDefault(c => c.Estado == "Pendiente") is { } cuota
+    public string ProximaCuotaTexto => Credito?.ProximaCuota is { } cuota
         ? $"Cuota {cuota.Numero} · vence {cuota.Vencimiento:dd/MM/yyyy} · $ {cuota.Total:N2}"
         : "Sin cuotas pendientes";
 
@@ -74,11 +73,6 @@ public sealed partial class CreditoCobranzaViewModel : ViewModelBase
         _navigationStore = navigationStore;
     }
 
-    public CreditoCobranzaViewModel() : this(
-        null!,
-        null!,
-        null!) { }
-
     partial void OnCreditoChanged(CreditoDto? value) => OnPropertyChanged(nameof(ProximaCuotaTexto));
 
     partial void OnMedioPagoIdChanged(Guid value) => OnPropertyChanged(nameof(RequiereBancoYReferencia));
@@ -87,7 +81,7 @@ public sealed partial class CreditoCobranzaViewModel : ViewModelBase
 
     public void Inicializar(CreditoParams parametros)
     {
-        _ = CargarAsync(parametros.CreditoId, CancellationToken.None);
+        IniciarCarga(ct => CargarAsync(parametros.CreditoId, ct), _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
@@ -99,7 +93,7 @@ public sealed partial class CreditoCobranzaViewModel : ViewModelBase
             return;
         }
 
-        if (Credito.Estado != "Activo")
+        if (!Credito.PuedeCobrarse)
         {
             _navigationStore.ShowError($"La operación se encuentra en estado '{Credito.Estado}'. Solo se cobran cuotas a créditos activos.");
             return;
@@ -192,11 +186,11 @@ public sealed partial class CreditoCobranzaViewModel : ViewModelBase
     {
         if (Credito is null)
         {
-            _navigationStore.SolicitarNavegacion("Prestamos");
+            _navigationStore.SolicitarNavegacion(Rutas.Prestamos);
             return;
         }
 
-        _navigationStore.SolicitarNavegacion("Prestamos", new CreditoParams(Credito.Id));
+        _navigationStore.SolicitarNavegacion(Rutas.Prestamos, new CreditoParams(Credito.Id));
     }
 
     private async Task CargarAsync(Guid creditoId, CancellationToken ct)
@@ -206,12 +200,12 @@ public sealed partial class CreditoCobranzaViewModel : ViewModelBase
             var r = await _mediador.Send(new ObtenerCredito(creditoId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             Credito = r.Valor;
-            MontoCobro = Credito.Cuotas.FirstOrDefault(c => c.Estado == "Pendiente")?.Total;
+            MontoCobro = Credito.ProximaCuota?.Total;
 
             var m = await _mediador.Send(new ListarMediosPago(SoloActivos: true), ct);
             if (m.EsExitoso)
@@ -226,12 +220,12 @@ public sealed partial class CreditoCobranzaViewModel : ViewModelBase
                     ?? MediosPago.FirstOrDefault()?.Id ?? Guid.Empty;
             }
 
-            var t = await _mediador.Send(new ListarTurnos(SoloAbiertos: true), ct);
+            var t = await _mediador.Send(new ObtenerTurnoDelOperador(), ct);
             if (t.EsExitoso)
             {
-                TurnoActivo = t.Valor.FirstOrDefault(x => x.Estado == "Abierto");
+                TurnoActivo = t.Valor;
             }
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     private async Task EjecutarCobroAsync(Guid creditoId, string numero, decimal monto, MedioPagoDto medio, CancellationToken ct)
@@ -240,7 +234,7 @@ public sealed partial class CreditoCobranzaViewModel : ViewModelBase
 
         await EjecutarOperacionAsync(async () =>
         {
-            var usuarioId = _sesion?.UsuarioId ?? "admin";
+            var usuarioId = _sesion.UsuarioId;
             var turnoId = medio.EsEfectivo ? TurnoActivo?.Id : null;
 
             var r = await _mediador.Send(new PagarCuota(
@@ -250,13 +244,13 @@ public sealed partial class CreditoCobranzaViewModel : ViewModelBase
                 PermitirExcedente), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess($"Pago de $ {monto:N2} acreditado y contabilizado exitosamente.");
-            _navigationStore.SolicitarNavegacion("Prestamos", new CreditoParams(creditoId));
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Procesando pago y asiento contable de cartera...");
+            _navigationStore.SolicitarNavegacion(Rutas.Prestamos, new CreditoParams(creditoId));
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Procesando pago y asiento contable de cartera...");
     }
 
     private async Task EjecutarReversionAsync(Guid creditoId, string numero, string motivo, CancellationToken ct)
@@ -265,17 +259,17 @@ public sealed partial class CreditoCobranzaViewModel : ViewModelBase
 
         await EjecutarOperacionAsync(async () =>
         {
-            var usuarioId = _sesion?.UsuarioId ?? "admin";
+            var usuarioId = _sesion.UsuarioId;
 
             var r = await _mediador.Send(new ReversarPagoCredito(creditoId, motivo, usuarioId, TurnoActivo!.Id), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess("¡Último pago reversado exitosamente! Las cuotas fueron restauradas.");
-            _navigationStore.SolicitarNavegacion("Prestamos", new CreditoParams(creditoId));
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Reversando pago y reabriendo cuotas...");
+            _navigationStore.SolicitarNavegacion(Rutas.Prestamos, new CreditoParams(creditoId));
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Reversando pago y reabriendo cuotas...");
     }
 }

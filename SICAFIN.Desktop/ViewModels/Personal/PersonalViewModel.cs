@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Application.Personal.Comandos;
@@ -37,9 +36,9 @@ public sealed record PersonalFila(
 /// </summary>
 public sealed partial class PersonalViewModel : ViewModelBase
 {
-    private readonly IMediator _mediador = null!;
-    private readonly SesionActual _sesion = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly SesionActual _sesion;
+    private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
     private bool _mostrarInactivos;
@@ -72,16 +71,8 @@ public sealed partial class PersonalViewModel : ViewModelBase
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
-        if (_mediador != null)
-        {
-            _ = CargarAsync(CancellationToken.None);
-        }
+        IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
     }
-
-    public PersonalViewModel() : this(
-        null!,
-        null!,
-        null!) { }
 
     partial void OnFechaIngresoChanged(DateOnly? value) => OnPropertyChanged(nameof(FechaIngresoFecha));
 
@@ -107,7 +98,7 @@ public sealed partial class PersonalViewModel : ViewModelBase
             var r = await _mediador.Send(new ListarPersonal(SoloActivos: !MostrarInactivos), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
@@ -121,7 +112,7 @@ public sealed partial class PersonalViewModel : ViewModelBase
             }
 
             OnPropertyChanged(nameof(MostrarVacio));
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
@@ -166,20 +157,20 @@ public sealed partial class PersonalViewModel : ViewModelBase
         {
             var r = await _mediador.Send(new CrearPersonal(
                 Nombres.Trim(), Apellidos.Trim(), Cedula.Trim(), Celular.Trim(),
-                SucursalId, EsOficialCredito, _sesion?.UsuarioId ?? "admin",
+                SucursalId, EsOficialCredito, _sesion.UsuarioId,
                 Email: string.IsNullOrWhiteSpace(Email) ? null : Email.Trim(),
                 Puesto: string.IsNullOrWhiteSpace(Puesto) ? null : Puesto.Trim(),
                 FechaIngreso: FechaIngreso), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess("Personal registrado correctamente.");
             await CargarAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
@@ -197,17 +188,17 @@ public sealed partial class PersonalViewModel : ViewModelBase
     {
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new DesactivarPersonal(id, _sesion?.UsuarioId ?? "admin"), ct);
+            var r = await _mediador.Send(new DesactivarPersonal(id, _sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess("Personal desactivado.");
             await CargarAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]

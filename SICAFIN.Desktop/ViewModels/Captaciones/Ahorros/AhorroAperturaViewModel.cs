@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
+using SICAFIN.Application.Common;
 using SICAFIN.Application.Ahorros.Comandos;
 using SICAFIN.Application.Ahorros.Consultas;
 using SICAFIN.Application.Caja.Consultas;
@@ -28,9 +28,10 @@ namespace SICAFIN.Desktop.ViewModels.Captaciones.Ahorros;
 /// </summary>
 public sealed partial class AhorroAperturaViewModel : ViewModelBase
 {
-    private readonly IMediator _mediador = null!;
-    private readonly SesionActual _sesion = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly SesionActual _sesion;
+    private readonly NavigationStore _navigationStore;
+    private readonly IFechaOperativa _fecha;
 
     [ObservableProperty]
     private ClienteDto? _socio;
@@ -58,28 +59,21 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
 
     public string VencimientoTexto => !EsPlazoFijo || PlazoDias is null or <= 0
         ? string.Empty
-        : $"Vence el {DateTime.Today.AddDays(PlazoDias.Value):dd/MM/yyyy} ({PlazoDias} días)";
+        : $"Vence el {_fecha.Hoy.AddDays(PlazoDias.Value):dd/MM/yyyy} ({PlazoDias} días)";
 
     public string TurnoTexto => TurnoActivo is null
-        ? "Sin turno abierto (el depósito inicial quedará pendiente de medio efectivo)"
+        ? "Sin turno abierto (el depósito inicial en efectivo exige abrir turno de caja)"
         : "Turno de caja abierto";
 
-    public AhorroAperturaViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
+    public AhorroAperturaViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IFechaOperativa fecha)
     {
         BusyMessage = "Abriendo libreta...";
+        _fecha = fecha;
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
-        if (_mediador != null)
-        {
-            _ = CargarCatalogosAsync(CancellationToken.None);
-        }
+        IniciarCarga(CargarCatalogosAsync, _navigationStore.MostrarErrorInesperado);
     }
-
-    public AhorroAperturaViewModel() : this(
-        null!,
-        null!,
-        null!) { }
 
     partial void OnTurnoActivoChanged(TurnoCajaDto? value) => OnPropertyChanged(nameof(TurnoTexto));
 
@@ -98,19 +92,14 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
     [RelayCommand]
     private void AbrirSelectorSocio()
     {
-        if (_navigationStore is null || _mediador is null)
-        {
-            return;
-        }
-
         _navigationStore.ShowModal(new SocioSelectorDialogViewModel(
             _mediador,
             _navigationStore,
             socio =>
             {
-                if (socio.Estado != "Aprobado" && socio.Estado != "Activo")
+                if (!socio.EstaActivo)
                 {
-                    _navigationStore.ShowError($"El socio está en estado '{socio.Estado}'. Solo socios aprobados.");
+                    _navigationStore.ShowError($"El socio está en estado '{socio.Estado}'. Solo se admiten socios activos.");
                     return;
                 }
 
@@ -142,38 +131,43 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
 
         await EjecutarOperacionAsync(async () =>
         {
-            var usuarioId = _sesion?.UsuarioId ?? "admin";
+            var usuarioId = _sesion.UsuarioId;
             if (EsPlazoFijo)
             {
                 await RegistrarDpfAsync(usuarioId, ct);
                 return;
             }
 
-            var r = await _mediador.Send(new AbrirCuentaAhorro(Socio.Id, ProductoId, usuarioId), ct);
+            // Apertura y depósito inicial van en UN solo comando (una transacción):
+            // si el depósito no procede, la libreta no se abre.
+            Guid? medioEfectivo = null;
+            if (DepositoInicial is > 0)
+            {
+                await CargarTurnoAsync(ct);
+                medioEfectivo = await ResolverMedioEfectivoAsync(ct);
+                if (medioEfectivo is null)
+                {
+                    return;
+                }
+            }
+
+            var r = await _mediador.Send(new AbrirCuentaAhorro(
+                Socio.Id, ProductoId, usuarioId,
+                DepositoInicial is > 0 ? DepositoInicial : null,
+                medioEfectivo,
+                TurnoActivo?.Id), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             var nuevaCuentaId = r.Valor;
-
-            if (DepositoInicial is > 0)
-            {
-                await CargarTurnoAsync(ct);
-                var medios = await _mediador.Send(new ListarMediosPago(SoloActivos: true), ct);
-                var medioEfectivo = medios.EsExitoso
-                    ? medios.Valor.FirstOrDefault(m => m.EsEfectivo)?.Id
-                        ?? (medios.Valor.Count > 0 ? medios.Valor[0].Id : Guid.Empty)
-                    : Guid.Empty;
-                if (medioEfectivo != Guid.Empty)
-                {
-                    await _mediador.Send(new DepositarAhorro(
-                        nuevaCuentaId, DepositoInicial.Value, medioEfectivo, usuarioId, TurnoActivo?.Id), ct);
-                }
-            }
-
-            _navigationStore.ShowSuccess("Libreta de ahorro creada exitosamente.", "Apertura exitosa");
+            _navigationStore.ShowSuccess(
+                DepositoInicial is > 0
+                    ? $"Libreta de ahorro creada con depósito inicial de $ {DepositoInicial.Value:N2}."
+                    : "Libreta de ahorro creada exitosamente.",
+                "Apertura exitosa");
 
             var cuentas = await _mediador.Send(new ListarCuentasAhorro(Socio.Id), ct);
             var nueva = cuentas.EsExitoso
@@ -182,18 +176,18 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
                 : null;
             if (nueva is null)
             {
-                _navigationStore.SolicitarNavegacion("Ahorros");
+                _navigationStore.SolicitarNavegacion(Rutas.Ahorros);
                 return;
             }
 
-            _navigationStore.SolicitarNavegacion("Ahorros", nueva.NumeroCuenta);
-        }, ex => _navigationStore.ShowError(ex.Message));
+            _navigationStore.SolicitarNavegacion(Rutas.Ahorros, nueva.NumeroCuenta);
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
     private void Cancelar()
     {
-        _navigationStore.SolicitarNavegacion("Ahorros");
+        _navigationStore.SolicitarNavegacion(Rutas.Ahorros);
     }
 
     private async Task RegistrarDpfAsync(string usuarioId, CancellationToken ct)
@@ -211,14 +205,8 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
         }
 
         await CargarTurnoAsync(ct);
-        var medios = await _mediador.Send(new ListarMediosPago(SoloActivos: true), ct);
-        var medioEfectivo = medios.EsExitoso
-            ? medios.Valor.FirstOrDefault(m => m.EsEfectivo)?.Id
-                ?? (medios.Valor.Count > 0 ? medios.Valor[0].Id : Guid.Empty)
-            : Guid.Empty;
-        if (medioEfectivo == Guid.Empty)
+        if (await ResolverMedioEfectivoAsync(ct) is not { } medioEfectivo)
         {
-            _navigationStore.ShowError("No hay medios de pago activos.");
             return;
         }
 
@@ -227,7 +215,7 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
             medioEfectivo, TurnoActivo?.Id, usuarioId), ct);
         if (!r.EsExitoso)
         {
-            _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+            _navigationStore.MostrarErrores(r.Errores);
             return;
         }
 
@@ -241,11 +229,34 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
             : null;
         if (nueva is null)
         {
-            _navigationStore.SolicitarNavegacion("Ahorros");
+            _navigationStore.SolicitarNavegacion(Rutas.Ahorros);
             return;
         }
 
-        _navigationStore.SolicitarNavegacion("Ahorros", nueva.NumeroCuenta);
+        _navigationStore.SolicitarNavegacion(Rutas.Ahorros, nueva.NumeroCuenta);
+    }
+
+    /// <summary>
+    /// Medio de pago en efectivo activo (ventanilla). Sin él se informa y se aborta:
+    /// nunca se sustituye en silencio por otro medio (transferencia, cheque...).
+    /// </summary>
+    private async Task<Guid?> ResolverMedioEfectivoAsync(CancellationToken ct)
+    {
+        var medios = await _mediador.Send(new ListarMediosPago(SoloActivos: true), ct);
+        if (!medios.EsExitoso)
+        {
+            _navigationStore.MostrarErrores(medios.Errores);
+            return null;
+        }
+
+        var efectivo = medios.Valor.FirstOrDefault(m => m.EsEfectivo);
+        if (efectivo is null)
+        {
+            _navigationStore.ShowError("No hay un medio de pago en efectivo activo para el depósito.");
+            return null;
+        }
+
+        return efectivo.Id;
     }
 
     private async Task CargarCatalogosAsync(CancellationToken ct)
@@ -267,8 +278,9 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
             await CargarTurnoAsync(ct);
         }
         catch (OperationCanceledException) { }
-        catch
+        catch (Exception ex)
         {
+            _navigationStore.MostrarErrorInesperado(ex, "No se pudieron cargar los productos de ahorro");
         }
     }
 
@@ -276,15 +288,16 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
     {
         try
         {
-            var t = await _mediador.Send(new ListarTurnos(SoloAbiertos: true), ct);
+            var t = await _mediador.Send(new ObtenerTurnoDelOperador(), ct);
             if (t.EsExitoso)
             {
-                TurnoActivo = t.Valor.FirstOrDefault(x => x.Estado == "Abierto");
+                TurnoActivo = t.Valor;
             }
         }
         catch (OperationCanceledException) { }
-        catch
+        catch (Exception ex)
         {
+            _navigationStore.MostrarErrorInesperado(ex, "No se pudo consultar el turno de caja");
         }
     }
 }

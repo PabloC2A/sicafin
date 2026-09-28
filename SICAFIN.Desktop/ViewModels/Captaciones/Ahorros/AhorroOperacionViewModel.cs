@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Ahorros.Comandos;
 using SICAFIN.Application.Ahorros.Consultas;
 using SICAFIN.Application.Ahorros.Dtos;
@@ -26,9 +25,9 @@ namespace SICAFIN.Desktop.ViewModels.Captaciones.Ahorros;
 /// </summary>
 public sealed partial class AhorroOperacionViewModel : ViewModelBase
 {
-    private readonly IMediator _mediador = null!;
-    private readonly SesionActual _sesion = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly SesionActual _sesion;
+    private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
     private bool _esDeposito = true;
@@ -70,11 +69,6 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase
         _navigationStore = navigationStore;
     }
 
-    public AhorroOperacionViewModel() : this(
-        null!,
-        null!,
-        null!) { }
-
     partial void OnEsDepositoChanged(bool value) => OnPropertyChanged(nameof(Titulo));
 
     partial void OnMedioPagoIdChanged(Guid value) => OnPropertyChanged(nameof(RequiereBancoYReferencia));
@@ -85,7 +79,7 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase
     {
         EsDeposito = parametros.EsDeposito;
         BusyMessage = EsDeposito ? "Procesando depósito..." : "Procesando retiro...";
-        _ = CargarAsync(parametros.NumeroCuenta, CancellationToken.None);
+        IniciarCarga(ct => CargarAsync(parametros.NumeroCuenta, ct), _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
@@ -97,7 +91,7 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase
             return;
         }
 
-        if (Cuenta.Estado != "Activa")
+        if (!Cuenta.EstaActiva)
         {
             _navigationStore.ShowError($"La libreta {Cuenta.NumeroCuenta} se encuentra '{Cuenta.Estado}'. No admite movimientos.");
             return;
@@ -157,11 +151,11 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase
     {
         if (Cuenta is null)
         {
-            _navigationStore.SolicitarNavegacion("Ahorros");
+            _navigationStore.SolicitarNavegacion(Rutas.Ahorros);
             return;
         }
 
-        _navigationStore.SolicitarNavegacion("Ahorros", Cuenta.NumeroCuenta);
+        _navigationStore.SolicitarNavegacion(Rutas.Ahorros, Cuenta.NumeroCuenta);
     }
 
     private async Task CargarAsync(string numeroCuenta, CancellationToken ct)
@@ -171,7 +165,7 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase
             var r = await _mediador.Send(new ObtenerCuentaAhorro(numeroCuenta), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
@@ -190,12 +184,12 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase
                     ?? MediosPago.FirstOrDefault()?.Id ?? Guid.Empty;
             }
 
-            var t = await _mediador.Send(new ListarTurnos(SoloAbiertos: true), ct);
+            var t = await _mediador.Send(new ObtenerTurnoDelOperador(), ct);
             if (t.EsExitoso)
             {
-                TurnoActivo = t.Valor.FirstOrDefault(x => x.Estado == "Abierto");
+                TurnoActivo = t.Valor;
             }
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     private async Task EjecutarAsync(string numeroCuenta, decimal monto, MedioPagoDto medio, CancellationToken ct)
@@ -204,7 +198,7 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase
 
         await EjecutarOperacionAsync(async () =>
         {
-            var usuarioId = _sesion?.UsuarioId ?? "admin";
+            var usuarioId = _sesion.UsuarioId;
             var cuentaId = Cuenta!.Id;
             var turnoId = medio.EsEfectivo ? TurnoActivo?.Id : null;
 
@@ -216,7 +210,7 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase
                     string.IsNullOrWhiteSpace(Banco) ? null : Banco.Trim()), ct);
                 if (!r.EsExitoso)
                 {
-                    _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                    _navigationStore.MostrarErrores(r.Errores);
                     return;
                 }
 
@@ -230,14 +224,14 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase
                     string.IsNullOrWhiteSpace(Banco) ? null : Banco.Trim()), ct);
                 if (!r.EsExitoso)
                 {
-                    _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                    _navigationStore.MostrarErrores(r.Errores);
                     return;
                 }
 
                 _navigationStore.ShowSuccess($"Retiro de $ {monto:N2} debitado correctamente.");
             }
 
-            _navigationStore.SolicitarNavegacion("Ahorros", numeroCuenta);
-        }, ex => _navigationStore.ShowError(ex.Message));
+            _navigationStore.SolicitarNavegacion(Rutas.Ahorros, numeroCuenta);
+        }, _navigationStore.MostrarErrorInesperado);
     }
 }

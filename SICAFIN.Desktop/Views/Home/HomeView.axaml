@@ -17,7 +17,7 @@
                                FontSize="26"
                                FontWeight="Bold"
                                Foreground="White" />
-                    <TextBlock FontSize="13" Foreground="#A9BCC8">
+                    <TextBlock FontSize="13" Foreground="{DynamicResource OnPrimaryMutedColor}">
                         <Run Text="{Binding RolUsuario}" /><Run Text=" · " /><Run Text="{Binding FechaActual}" />
                     </TextBlock>
                     <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">

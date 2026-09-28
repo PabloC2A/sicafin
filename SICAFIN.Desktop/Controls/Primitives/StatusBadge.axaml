@@ -1,8 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="using:SICAFIN.Desktop.Controls.Primitives"
-             x:Class="SICAFIN.Desktop.Controls.Primitives.StatusBadge"
-             x:CompileBindings="False">
+             x:Class="SICAFIN.Desktop.Controls.Primitives.StatusBadge">
     <Border x:Name="BadgeBorder"
             Classes="badge badge-active">
         <TextBlock x:Name="BadgeLabel"

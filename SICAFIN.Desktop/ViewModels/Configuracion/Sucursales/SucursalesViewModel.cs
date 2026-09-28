@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Clientes.Comandos;
 using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Clientes.Dtos;
@@ -21,9 +20,9 @@ namespace SICAFIN.Desktop.ViewModels.Configuracion.Sucursales;
 /// </summary>
 public sealed partial class SucursalesViewModel : ViewModelBase
 {
-    private readonly IMediator _mediador = null!;
-    private readonly SesionActual _sesion = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly SesionActual _sesion;
+    private readonly NavigationStore _navigationStore;
 
     public ObservableCollection<FilaSucursal> Sucursales { get; } = [];
 
@@ -43,15 +42,10 @@ public sealed partial class SucursalesViewModel : ViewModelBase
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
-        _ = CargarAsync(CancellationToken.None);
+        IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
     }
 
-    public SucursalesViewModel() : this(
-        null!,
-        null!,
-        null!) { }
-
-    private string UsuarioActual() => _sesion?.UsuarioId ?? "admin";
+    private string UsuarioActual() => _sesion.UsuarioId;
 
     [RelayCommand]
     private async Task RefrescarAsync(CancellationToken ct)
@@ -79,7 +73,7 @@ public sealed partial class SucursalesViewModel : ViewModelBase
                 NuevaPadreId is null || NuevaPadreId == Guid.Empty ? null : NuevaPadreId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
@@ -91,7 +85,7 @@ public sealed partial class SucursalesViewModel : ViewModelBase
             NuevaProvincia = null;
             NuevaPadreId = null;
             await CargarAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Creando agencia...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Creando agencia...");
     }
 
     [RelayCommand]
@@ -111,13 +105,13 @@ public sealed partial class SucursalesViewModel : ViewModelBase
                 UsuarioActual()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess("Jerarquía de la agencia actualizada.");
             await CargarAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Actualizando jerarquía...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Actualizando jerarquía...");
     }
 
     private async Task CargarAsync(CancellationToken ct)
@@ -137,9 +131,9 @@ public sealed partial class SucursalesViewModel : ViewModelBase
             }
             else
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
             }
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 }
 

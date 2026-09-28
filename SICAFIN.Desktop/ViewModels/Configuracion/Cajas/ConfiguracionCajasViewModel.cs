@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Caja.Comandos;
 using SICAFIN.Application.Caja.Consultas;
 using SICAFIN.Application.Caja.Dtos;
@@ -17,9 +16,9 @@ namespace SICAFIN.Desktop.ViewModels.Configuracion.Cajas;
 
 public sealed partial class ConfiguracionCajasViewModel : ViewModelBase
 {
-    private readonly IMediator _mediador = null!;
-    private readonly SesionActual _sesion = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly SesionActual _sesion;
+    private readonly NavigationStore _navigationStore;
 
     [ObservableProperty] private string? _error;
     [ObservableProperty] private string? _aviso;
@@ -37,14 +36,8 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
-        if (_mediador != null)
-            _ = CargarCajasAsync(CancellationToken.None);
+        IniciarCarga(CargarCajasAsync, _navigationStore.MostrarErrorInesperado);
     }
-
-    public ConfiguracionCajasViewModel() : this(
-        null!,
-        null!,
-        null!) { }
 
     [RelayCommand]
     private async Task CargarCajasAsync(CancellationToken ct)
@@ -53,11 +46,11 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new ListarCajas(), ct);
-            if (!r.EsExitoso) { Error = string.Join(" ", r.Errores.Select(e => e.Mensaje)); return; }
+            if (!r.EsExitoso) { Error = MensajesError.Unir(r.Errores); return; }
             Cajas.Clear();
             foreach (var c in r.Valor) Cajas.Add(c);
             Aviso = Cajas.Count == 0 ? "No hay terminales registradas." : null;
-        }, ex => Error = ex.Message);
+        }, ex => Error = _navigationStore.RegistrarErrorInesperado(ex));
     }
 
     [RelayCommand]
@@ -74,11 +67,11 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new CrearCaja(NombreNuevaCaja, SucursalId, _sesion.UsuarioId, DescripcionNuevaCaja), ct);
-            if (!r.EsExitoso) { Error = string.Join(" ", r.Errores.Select(e => e.Mensaje)); return; }
+            if (!r.EsExitoso) { Error = MensajesError.Unir(r.Errores); return; }
             Aviso = $"Terminal registrada correctamente.";
             MostrarFormulario = false;
             await CargarCajasAsync(ct);
-        }, ex => Error = ex.Message, mensaje: "Registrando terminal de caja...");
+        }, ex => Error = _navigationStore.RegistrarErrorInesperado(ex), mensaje: "Registrando terminal de caja...");
     }
 
     [RelayCommand]
@@ -89,10 +82,10 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new DesactivarCaja(CajaSeleccionada.Id, _sesion.UsuarioId), ct);
-            if (!r.EsExitoso) { Error = string.Join(" ", r.Errores.Select(e => e.Mensaje)); return; }
+            if (!r.EsExitoso) { Error = MensajesError.Unir(r.Errores); return; }
             Aviso = "Terminal desactivada correctamente.";
             CajaSeleccionada = null;
             await CargarCajasAsync(ct);
-        }, ex => Error = ex.Message, mensaje: "Desactivando terminal...");
+        }, ex => Error = _navigationStore.RegistrarErrorInesperado(ex), mensaje: "Desactivando terminal...");
     }
 }

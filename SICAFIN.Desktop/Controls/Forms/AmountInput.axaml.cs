@@ -7,7 +7,7 @@ namespace SICAFIN.Desktop.Controls.Forms;
 /// Entrada monetaria (equivale a shared/input-amount de Mifos).
 /// Usa decimal puro, formato uniforme y paleta SICAFIN.
 /// </summary>
-public partial class AmountInput : UserControl
+public sealed partial class AmountInput : UserControl
 {
     public static readonly StyledProperty<string> LabelProperty =
         AvaloniaProperty.Register<AmountInput, string>(nameof(Label), "Monto");

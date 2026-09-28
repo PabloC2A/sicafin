@@ -7,7 +7,7 @@ using Avalonia.VisualTree;
 
 namespace SICAFIN.Desktop.Controls.Layout;
 
-public partial class Header : UserControl
+public sealed partial class Header : UserControl
 {
     public Header()
     {

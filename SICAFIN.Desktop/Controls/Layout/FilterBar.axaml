@@ -3,8 +3,7 @@
              xmlns:controls="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              xmlns:material="using:Material.Icons.Avalonia"
-             x:Class="SICAFIN.Desktop.Controls.Layout.FilterBar"
-             x:CompileBindings="False">
+             x:Class="SICAFIN.Desktop.Controls.Layout.FilterBar">
     <Border Classes="card" Padding="14,12">
         <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="12">
             <forms:SearchBox Grid.Column="0"

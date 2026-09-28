@@ -3,13 +3,14 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
+using System.Windows.Input;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Clientes.Dtos;
+using SICAFIN.Domain.Clientes;
 using SICAFIN.Desktop.Navigation;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Services;
@@ -20,10 +21,10 @@ namespace SICAFIN.Desktop.ViewModels.Socios;
 /// Padrón de socios: búsqueda, filtro por estado y paginación servidor
 /// (equivale a clients.component de Mifos). Habla solo con Application.
 /// </summary>
-public sealed partial class SociosListViewModel : ViewModelBase
+public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
 {
-    private readonly IMediator _mediador = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
     private string? _busqueda;
@@ -47,12 +48,25 @@ public sealed partial class SociosListViewModel : ViewModelBase
     private int _tamanoPagina = 12;
 
     public ObservableCollection<ClienteDto> Socios { get; } = [];
-    public string[] EstadosFiltro { get; } = ["Todos", "Pendiente", "Aprobado", "Rechazado", "Suspendido"];
+    public string[] EstadosFiltro { get; } =
+    [
+        "Todos",
+        nameof(EstadoCliente.Pendiente),
+        nameof(EstadoCliente.Activo),
+        nameof(EstadoCliente.Suspendido),
+        nameof(EstadoCliente.Rechazado),
+        nameof(EstadoCliente.Cerrado),
+        nameof(EstadoCliente.Retirado),
+    ];
 
     public int ShowingFrom => TotalRegistros == 0 ? 0 : ((PaginaActual - 1) * TamanoPagina) + 1;
     public int ShowingTo => Math.Min(PaginaActual * TamanoPagina, TotalRegistros);
     public int TotalItems => TotalRegistros;
     public bool MostrarVacio => TotalRegistros == 0;
+
+    ICommand IPaginable.PreviousPageCommand => PreviousPageCommand;
+    ICommand IPaginable.NextPageCommand => NextPageCommand;
+    ICommand IPaginable.GoToPageCommand => GoToPageCommand;
 
     public IEnumerable<int> PageNumbers
     {
@@ -69,16 +83,8 @@ public sealed partial class SociosListViewModel : ViewModelBase
         BusyMessage = "Cargando padrón de socios...";
         _mediador = mediador;
         _navigationStore = navigationStore;
-        if (_mediador != null)
-        {
-            _ = BuscarAsync(CancellationToken.None);
-        }
+        IniciarCarga(BuscarAsync, _navigationStore.MostrarErrorInesperado);
     }
-
-    public SociosListViewModel() : this(
-        null!,
-        null!,
-        null!) { }
 
     partial void OnPaginaActualChanged(int value)
     {
@@ -140,13 +146,13 @@ public sealed partial class SociosListViewModel : ViewModelBase
             return;
         }
 
-        _navigationStore.SolicitarNavegacion("FichaSocio", Seleccionado.Id);
+        _navigationStore.SolicitarNavegacion(Rutas.FichaSocio, Seleccionado.Id);
     }
 
     [RelayCommand]
     private void NuevoSocio()
     {
-        _navigationStore.SolicitarNavegacion("RegistrarSocio");
+        _navigationStore.SolicitarNavegacion(Rutas.RegistrarSocio);
     }
 
     private async Task CargarSociosAsync(CancellationToken ct)
@@ -157,7 +163,7 @@ public sealed partial class SociosListViewModel : ViewModelBase
             var r = await _mediador.Send(new ListarClientes(Busqueda, filtroEstado, PaginaActual, TamanoPagina), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
@@ -169,6 +175,6 @@ public sealed partial class SociosListViewModel : ViewModelBase
 
             TotalRegistros = r.Valor.Total;
             TotalPaginas = r.Valor.TotalPaginas > 0 ? r.Valor.TotalPaginas : 1;
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 }

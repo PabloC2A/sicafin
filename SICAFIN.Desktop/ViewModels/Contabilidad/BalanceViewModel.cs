@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
+using SICAFIN.Application.Common;
 using SICAFIN.Application.Contabilidad.Consultas;
 using SICAFIN.Application.Contabilidad.Dtos;
 using SICAFIN.Application.Reporting;
@@ -22,37 +22,33 @@ namespace SICAFIN.Desktop.ViewModels.Contabilidad;
 /// </summary>
 public sealed partial class BalanceViewModel : ViewModelBase
 {
-    private readonly IMediator _mediador = null!;
-    private readonly SesionActual _sesion = null!;
-    private readonly IServicioReportes _reportes = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly SesionActual _sesion;
+    private readonly IServicioReportes _reportes;
+    private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
-    private int _anio = DateTime.Now.Year;
+    private int _anio;
 
     [ObservableProperty]
-    private int _mes = DateTime.Now.Month;
+    private int _mes;
 
     public ObservableCollection<BalanceLineaDto> Balance { get; } = [];
 
     public decimal TotalDeudor => Balance.Sum(l => l.SaldoDeudor);
     public decimal TotalAcreedor => Balance.Sum(l => l.SaldoAcreedor);
 
-    public BalanceViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes, NavigationStore navigationStore)
+    public BalanceViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes, NavigationStore navigationStore, IFechaOperativa fecha)
     {
         BusyMessage = "Consultando balance...";
+        Anio = fecha.Hoy.Year;
+        Mes = fecha.Hoy.Month;
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
         _reportes = reportes;
-        _ = ConsultarAsync(CancellationToken.None);
+        IniciarCarga(ConsultarAsync, _navigationStore.MostrarErrorInesperado);
     }
-
-    public BalanceViewModel() : this(
-        null!,
-        null!,
-        null!,
-        null!) { }
 
     [RelayCommand]
     private async Task ConsultarAsync(CancellationToken ct)
@@ -68,7 +64,7 @@ public sealed partial class BalanceViewModel : ViewModelBase
             var r = await _mediador.Send(new ConsultarBalanceComprobacion(Anio, Mes), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
@@ -80,7 +76,7 @@ public sealed partial class BalanceViewModel : ViewModelBase
 
             OnPropertyChanged(nameof(TotalDeudor));
             OnPropertyChanged(nameof(TotalAcreedor));
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
@@ -96,8 +92,8 @@ public sealed partial class BalanceViewModel : ViewModelBase
         {
             var xls = _reportes.BalanceExcel([.. Balance]);
             var ruta = await GuardadorReportes.GuardarYAbrirAsync(
-                xls, $"balance-{Anio}{Mes:D2}-{DateTime.Now:HHmmss}.xlsx", ct);
+                xls, GuardadorReportes.NombreUnico($"balance-{Anio}{Mes:D2}", "xlsx"), ct);
             _navigationStore.ShowSuccess($"Balance exportado en:\n{ruta}", "Reporte Generado");
-        }, ex => _navigationStore.ShowError($"Error al exportar Excel: {ex.Message}"), mensaje: "Generando balance en Excel...", tragarCancelacion: false);
+        }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al exportar Excel"), mensaje: "Generando balance en Excel...", tragarCancelacion: false);
     }
 }

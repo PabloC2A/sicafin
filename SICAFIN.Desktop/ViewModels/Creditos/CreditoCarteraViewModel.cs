@@ -26,10 +26,10 @@ namespace SICAFIN.Desktop.ViewModels.Creditos;
 /// </summary>
 public sealed partial class CreditoCarteraViewModel : ViewModelBase
 {
-    private readonly IMediator _mediador = null!;
-    private readonly SesionActual _sesion = null!;
-    private readonly IServicioReportes _reportes = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly SesionActual _sesion;
+    private readonly IServicioReportes _reportes;
+    private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
     private CreditoDto? _credito;
@@ -40,7 +40,7 @@ public sealed partial class CreditoCarteraViewModel : ViewModelBase
     public ObservableCollection<MedioPagoDto> MediosPago { get; } = [];
     public ObservableCollection<FilaCarteraDto> CarteraVencida { get; } = [];
 
-    public bool PuedeReestructurar => Credito != null && Credito.Estado == "Activo";
+    public bool PuedeReestructurar => Credito?.PuedeReestructurarse == true;
     public bool TieneGarantes => Credito != null && Credito.Garantes.Count > 0;
 
     public CreditoCarteraViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes, NavigationStore navigationStore)
@@ -50,14 +50,8 @@ public sealed partial class CreditoCarteraViewModel : ViewModelBase
         _sesion = sesion;
         _navigationStore = navigationStore;
         _reportes = reportes;
-        _ = CargarAsync(null, CancellationToken.None);
+        IniciarCarga(ct => CargarAsync(null, ct), _navigationStore.MostrarErrorInesperado);
     }
-
-    public CreditoCarteraViewModel() : this(
-        null!,
-        null!,
-        null!,
-        null!) { }
 
     partial void OnCreditoChanged(CreditoDto? value)
     {
@@ -67,7 +61,7 @@ public sealed partial class CreditoCarteraViewModel : ViewModelBase
 
     public void Inicializar(CreditoParams? parametros)
     {
-        _ = CargarAsync(parametros?.CreditoId, CancellationToken.None);
+        IniciarCarga(ct => CargarAsync(parametros?.CreditoId, ct), _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
@@ -75,11 +69,11 @@ public sealed partial class CreditoCarteraViewModel : ViewModelBase
     {
         if (Credito is null)
         {
-            _navigationStore.SolicitarNavegacion("Prestamos");
+            _navigationStore.SolicitarNavegacion(Rutas.Prestamos);
             return;
         }
 
-        _navigationStore.SolicitarNavegacion("Prestamos", new CreditoParams(Credito.Id));
+        _navigationStore.SolicitarNavegacion(Rutas.Prestamos, new CreditoParams(Credito.Id));
     }
 
     [RelayCommand]
@@ -94,12 +88,12 @@ public sealed partial class CreditoCarteraViewModel : ViewModelBase
 
             var pdf = _reportes.CarteraVencidaPdf([.. CarteraVencida], "Reporte de Cartera Vencida al Corte");
             var ruta = await GuardadorReportes.GuardarYAbrirAsync(
-                pdf, $"cartera-vencida-{DateTime.Now:yyyyMMdd-HHmmss}.pdf", ct);
+                pdf, GuardadorReportes.NombreUnico("cartera-vencida", "pdf"), ct);
             _navigationStore.ShowSuccess($"Reporte de cartera vencida exportado en:\n{ruta}", "Reporte Generado");
-        }, ex => _navigationStore.ShowError($"Error al generar reporte: {ex.Message}"), mensaje: "Generando reporte de cartera en mora...", tragarCancelacion: false);
+        }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al generar reporte"), mensaje: "Generando reporte de cartera en mora...", tragarCancelacion: false);
     }
 
-    private string UsuarioActual() => _sesion?.UsuarioId ?? "admin";
+    private string UsuarioActual() => _sesion.UsuarioId;
 
     private async Task CargarAsync(Guid? creditoId, CancellationToken ct)
     {
@@ -116,10 +110,10 @@ public sealed partial class CreditoCarteraViewModel : ViewModelBase
                 }
             }
 
-            var t = await _mediador.Send(new ListarTurnos(SoloAbiertos: true), ct);
+            var t = await _mediador.Send(new ObtenerTurnoDelOperador(), ct);
             if (t.EsExitoso)
             {
-                TurnoActivo = t.Valor.FirstOrDefault(x => x.Estado == "Abierto");
+                TurnoActivo = t.Valor;
             }
 
             if (creditoId.HasValue)
@@ -134,7 +128,7 @@ public sealed partial class CreditoCarteraViewModel : ViewModelBase
             await CargarCarteraVencidaAsync(ct);
             await CargarSolicitudesAsync(ct);
             await CargarGestionAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     private async Task CargarCarteraVencidaAsync(CancellationToken ct)
@@ -142,7 +136,7 @@ public sealed partial class CreditoCarteraViewModel : ViewModelBase
         var r = await _mediador.Send(new ListarCarteraVencida(), ct);
         if (!r.EsExitoso)
         {
-            _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+            _navigationStore.MostrarErrores(r.Errores);
             return;
         }
 

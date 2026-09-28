@@ -25,16 +25,10 @@ public sealed partial class MainShellViewModel
     }
 
     [RelayCommand]
-    private void MarkAllRead()
-    {
-        _ = MarcarLeidasAsync();
-    }
-
-    private async Task MarcarLeidasAsync()
+    private async Task MarkAllReadAsync(CancellationToken ct)
     {
         try
         {
-            var ct = CancellationToken.None;
             foreach (var n in Notificaciones.ToList())
             {
                 await _mediator.Send(
@@ -42,8 +36,11 @@ public sealed partial class MainShellViewModel
                     ct);
             }
         }
-        catch
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
         {
+            // Avisos best-effort: se registra el fallo sin interrumpir al operador.
+            navigationStore.RegistrarErrorInesperado(ex, "Buzón de notificaciones (marcar leídas)");
         }
         finally
         {
@@ -55,12 +52,12 @@ public sealed partial class MainShellViewModel
     /// <summary>
     /// Buzón de avisos (mora y sistema): carga los pendientes de la sucursal
     /// matriz al iniciar el shell. Sin pendientes, la campanita queda vacía.
+    /// Nunca lanza: los fallos se registran y la cancelación (fin de sesión) se ignora.
     /// </summary>
-    private async Task CargarNotificacionesAsync()
+    private async Task CargarNotificacionesAsync(CancellationToken ct)
     {
         try
         {
-            var ct = CancellationToken.None;
             var sucs = await _mediator.Send(new SICAFIN.Application.Clientes.Consultas.ListarSucursales(), ct);
             var matriz = sucs.EsExitoso
                 ? sucs.Valor.FirstOrDefault(s => s.EsMatriz)?.Id
@@ -79,8 +76,11 @@ public sealed partial class MainShellViewModel
                 Notificaciones.Add(n);
             UnreadCount = Notificaciones.Count;
         }
-        catch
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
         {
+            // Avisos best-effort: se registra el fallo sin interrumpir al operador.
+            navigationStore.RegistrarErrorInesperado(ex, "Buzón de notificaciones (carga)");
         }
     }
 }

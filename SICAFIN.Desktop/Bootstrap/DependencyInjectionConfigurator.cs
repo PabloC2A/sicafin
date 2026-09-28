@@ -3,6 +3,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
+using SICAFIN.Application.Common.Autorizacion;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Infrastructure;
 
@@ -55,6 +56,9 @@ internal static class DependencyInjectionConfigurator
 
         // 5. Servicios Productivos de Presentación/Sesión Permitidos en F4
         services.AddSingleton<SesionActual>();
+        // La sesión es la identidad del pipeline MediatR (RBAC + auditoría); reemplaza
+        // al UsuarioNoAutenticado por defecto de la infraestructura.
+        services.AddSingleton<IUsuarioActual>(sp => sp.GetRequiredService<SesionActual>());
 
         // 6. Presentación (P3): único Composition Root de ViewModels + Shell.
         //    NavigationStore es scoped: una instancia por SessionScope.

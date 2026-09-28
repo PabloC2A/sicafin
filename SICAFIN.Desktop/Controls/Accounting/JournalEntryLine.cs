@@ -5,7 +5,7 @@ namespace SICAFIN.Desktop.Controls.Accounting;
 /// <summary>
 /// Línea editable de asiento contable (Debe o Haber).
 /// </summary>
-public partial class JournalEntryLine : ObservableObject
+public sealed partial class JournalEntryLine : ObservableObject
 {
     [ObservableProperty]
     private string _accountCode = string.Empty;

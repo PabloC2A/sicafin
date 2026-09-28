@@ -16,181 +16,181 @@ public sealed partial class ShellNavigator
     private void RegistrarRutas()
     {
         // Dashboard inicial por defecto
-        _routeFactories["Dashboard"] = CrearHomeViewModel;
+        _routeFactories[Rutas.Dashboard] = CrearHomeViewModel;
 
         // Socios (migrado a componentes)
-        _routeFactories["Socios"] = CrearSociosListViewModel;
-        _routeFactories["RegistrarSocio"] = CrearSocioRegistroViewModel;
-        _routeFactories["FichaSocio"] = CrearSocioFichaViewModel;
-        _routeFactories["EditarSocio"] = CrearSocioEditarViewModel;
+        _routeFactories[Rutas.Socios] = CrearSociosListViewModel;
+        _routeFactories[Rutas.RegistrarSocio] = CrearSocioRegistroViewModel;
+        _routeFactories[Rutas.FichaSocio] = CrearSocioFichaViewModel;
+        _routeFactories[Rutas.EditarSocio] = CrearSocioEditarViewModel;
         // Aliases de rutas anteriores
-        _routeFactories["Clientes"] = CrearSociosListViewModel;
-        _routeFactories["PadronClientes"] = CrearSociosListViewModel;
-        _routeFactories["RegistrarCliente"] = CrearSocioRegistroViewModel;
-        _routeFactories["ActualizarCliente"] = CrearSocioFichaViewModel;
-        _routeFactories["FichaCliente"] = CrearSocioFichaViewModel;
+        _routeFactories[Rutas.Clientes] = CrearSociosListViewModel;
+        _routeFactories[Rutas.PadronClientes] = CrearSociosListViewModel;
+        _routeFactories[Rutas.RegistrarCliente] = CrearSocioRegistroViewModel;
+        _routeFactories[Rutas.ActualizarCliente] = CrearSocioFichaViewModel;
+        _routeFactories[Rutas.FichaCliente] = CrearSocioFichaViewModel;
 
         // Rutas de Ahorros (migrado a componentes)
-        _routeFactories["Ahorros"] = CrearAhorroFichaViewModel;
-        _routeFactories["AperturaAhorro"] = CrearAhorroAperturaViewModel;
-        _routeFactories["DepositoAhorro"] = () => CrearAhorroOperacionViewModel(true);
-        _routeFactories["RetiroAhorro"] = () => CrearAhorroOperacionViewModel(false);
-        _routeFactories["MantenimientoAhorro"] = CrearAhorroMantenimientoViewModel;
-        _routeFactories["LiquidacionAhorro"] = CrearAhorroMantenimientoViewModel;
+        _routeFactories[Rutas.Ahorros] = CrearAhorroFichaViewModel;
+        _routeFactories[Rutas.AperturaAhorro] = CrearAhorroAperturaViewModel;
+        _routeFactories[Rutas.DepositoAhorro] = () => CrearAhorroOperacionViewModel(true);
+        _routeFactories[Rutas.RetiroAhorro] = () => CrearAhorroOperacionViewModel(false);
+        _routeFactories[Rutas.MantenimientoAhorro] = CrearAhorroMantenimientoViewModel;
+        _routeFactories[Rutas.LiquidacionAhorro] = CrearAhorroMantenimientoViewModel;
         // DPF (sidebar): reutilizan pantallas de ahorros existentes
-        _routeFactories["DepositoPlazoFijo"] = CrearAhorroAperturaViewModel;
-        _routeFactories["PagosPlazoFijo"] = CrearAhorroFichaViewModel;
-        _routeFactories["InteresAnticipado"] = CrearAhorroMantenimientoViewModel;
+        _routeFactories[Rutas.DepositoPlazoFijo] = CrearAhorroAperturaViewModel;
+        _routeFactories[Rutas.PagosPlazoFijo] = CrearAhorroFichaViewModel;
+        _routeFactories[Rutas.InteresAnticipado] = CrearAhorroMantenimientoViewModel;
 
         // Rutas de Aportes (migrado a componentes)
-        _routeFactories["Aportes"] = CrearAporteFichaViewModel;
-        _routeFactories["AperturaAporte"] = CrearAporteAperturaViewModel;
-        _routeFactories["CompraCertificados"] = CrearAporteCompraViewModel;
-        _routeFactories["CierreAporte"] = CrearAporteMantenimientoViewModel;
-        _routeFactories["LiquidacionAporte"] = CrearAporteMantenimientoViewModel;
-        _routeFactories["ExcedentesAporte"] = CrearAporteMantenimientoViewModel;
+        _routeFactories[Rutas.Aportes] = CrearAporteFichaViewModel;
+        _routeFactories[Rutas.AperturaAporte] = CrearAporteAperturaViewModel;
+        _routeFactories[Rutas.CompraCertificados] = CrearAporteCompraViewModel;
+        _routeFactories[Rutas.CierreAporte] = CrearAporteMantenimientoViewModel;
+        _routeFactories[Rutas.LiquidacionAporte] = CrearAporteMantenimientoViewModel;
+        _routeFactories[Rutas.ExcedentesAporte] = CrearAporteMantenimientoViewModel;
 
         // Rutas de Créditos (migrado a componentes)
-        _routeFactories["Creditos"] = CrearCreditoFichaViewModel;
-        _routeFactories["Prestamos"] = CrearCreditoFichaViewModel;
-        _routeFactories["SolicitudCredito"] = CrearCreditoSolicitudViewModel;
-        _routeFactories["NuevoCredito"] = CrearCreditoSolicitudViewModel;
-        _routeFactories["CobroCredito"] = CrearCreditoCobranzaViewModel;
-        _routeFactories["AprobacionCredito"] = CrearCreditoAprobacionViewModel;
-        _routeFactories["CarteraCredito"] = CrearCreditoCarteraViewModel;
-        _routeFactories["Restructuracion"] = CrearCreditoCarteraViewModel;
-        _routeFactories["CobranzaRecuperacion"] = CrearCreditoCarteraViewModel;
+        _routeFactories[Rutas.Creditos] = CrearCreditoFichaViewModel;
+        _routeFactories[Rutas.Prestamos] = CrearCreditoFichaViewModel;
+        _routeFactories[Rutas.SolicitudCredito] = CrearCreditoSolicitudViewModel;
+        _routeFactories[Rutas.NuevoCredito] = CrearCreditoSolicitudViewModel;
+        _routeFactories[Rutas.CobroCredito] = CrearCreditoCobranzaViewModel;
+        _routeFactories[Rutas.AprobacionCredito] = CrearCreditoAprobacionViewModel;
+        _routeFactories[Rutas.CarteraCredito] = CrearCreditoCarteraViewModel;
+        _routeFactories[Rutas.Restructuracion] = CrearCreditoCarteraViewModel;
+        _routeFactories[Rutas.CobranzaRecuperacion] = CrearCreditoCarteraViewModel;
 
         // Rutas de Reportes (catálogo SEPS en PDF/Excel)
-        _routeFactories["Reportes"] = CrearReportesViewModel;
+        _routeFactories[Rutas.Reportes] = CrearReportesViewModel;
 
         // Rutas de Contabilidad (migrado a componentes)
-        _routeFactories["LibroDiario"] = CrearLibroDiarioViewModel;
-        _routeFactories["Balance"] = CrearBalanceViewModel;
-        _routeFactories["AsientoManual"] = CrearAsientoManualViewModel;
-        _routeFactories["PeriodoContable"] = CrearPeriodoContableViewModel;
-        _routeFactories["PlanCuentas"] = CrearPlanCuentasViewModel;
+        _routeFactories[Rutas.LibroDiario] = CrearLibroDiarioViewModel;
+        _routeFactories[Rutas.Balance] = CrearBalanceViewModel;
+        _routeFactories[Rutas.AsientoManual] = CrearAsientoManualViewModel;
+        _routeFactories[Rutas.PeriodoContable] = CrearPeriodoContableViewModel;
+        _routeFactories[Rutas.PlanCuentas] = CrearPlanCuentasViewModel;
 
         // Rutas de Seguridad (migrado a componentes)
-        _routeFactories["Seguridad"] = CrearUsuariosViewModel;
-        _routeFactories["UsuariosSistema"] = CrearUsuariosViewModel;
-        _routeFactories["RolesPermisos"] = CrearRolesViewModel;
-        _routeFactories["CambiarClave"] = CrearClaveViewModel;
+        _routeFactories[Rutas.Seguridad] = CrearUsuariosViewModel;
+        _routeFactories[Rutas.UsuariosSistema] = CrearUsuariosViewModel;
+        _routeFactories[Rutas.RolesPermisos] = CrearRolesViewModel;
+        _routeFactories[Rutas.CambiarClave] = CrearClaveViewModel;
 
         // Rutas del Módulo de Configuración / Catálogo de Productos
-        _routeFactories["Productos"] = () => ObtenerProductosViewModel(0);
-        _routeFactories["ProductosCredito"] = () => ObtenerProductosViewModel(0);
-        _routeFactories["ProductosAhorro"] = () => ObtenerProductosViewModel(1);
-        _routeFactories["ProductosAporte"] = () => ObtenerProductosViewModel(2);
+        _routeFactories[Rutas.Productos] = () => ObtenerProductosViewModel(0);
+        _routeFactories[Rutas.ProductosCredito] = () => ObtenerProductosViewModel(0);
+        _routeFactories[Rutas.ProductosAhorro] = () => ObtenerProductosViewModel(1);
+        _routeFactories[Rutas.ProductosAporte] = () => ObtenerProductosViewModel(2);
 
         // Rutas de Ventanilla (migrado a componentes)
-        _routeFactories["TurnoCaja"] = CrearVentanillaViewModel;
-        _routeFactories["AperturaTurno"] = CrearCajaAperturaViewModel;
-        _routeFactories["ArqueoCaja"] = CrearCajaArqueoViewModel;
-        _routeFactories["HistorialTurnos"] = CrearCajaHistorialViewModel;
+        _routeFactories[Rutas.TurnoCaja] = CrearVentanillaViewModel;
+        _routeFactories[Rutas.AperturaTurno] = CrearCajaAperturaViewModel;
+        _routeFactories[Rutas.ArqueoCaja] = CrearCajaArqueoViewModel;
+        _routeFactories[Rutas.HistorialTurnos] = CrearCajaHistorialViewModel;
 
         // Rutas del Módulo de Configuración / Terminales de Caja
-        _routeFactories["TerminalesCaja"] = () => ObtenerConfigCajasViewModel();
+        _routeFactories[Rutas.TerminalesCaja] = () => ObtenerConfigCajasViewModel();
 
         // Personal de la caja
-        _routeFactories["Personal"] = CrearPersonalViewModel;
+        _routeFactories[Rutas.Personal] = CrearPersonalViewModel;
 
         // Agencias y sucursales
-        _routeFactories["Sucursales"] = CrearSucursalesViewModel;
+        _routeFactories[Rutas.Sucursales] = CrearSucursalesViewModel;
 
         // Portadas por módulo (estilo Accounting): resuelven los grupos Menu*
         // del sidebar que no tienen pantalla propia.
-        _routeFactories["MenuSocios"] = () => CrearLanding<ViewModels.Navigation.SociosLandingViewModel>();
-        _routeFactories["MenuPrestamos"] = () => CrearLanding<ViewModels.Navigation.CreditosLandingViewModel>();
-        _routeFactories["MenuAhorros"] = () => CrearLanding<ViewModels.Navigation.CaptacionesLandingViewModel>();
-        _routeFactories["MenuAportes"] = () => CrearLanding<ViewModels.Navigation.CaptacionesLandingViewModel>();
-        _routeFactories["MenuDPF"] = () => CrearLanding<ViewModels.Navigation.CaptacionesLandingViewModel>();
-        _routeFactories["MenuVentanilla"] = () => CrearLanding<ViewModels.Navigation.CajaLandingViewModel>();
-        _routeFactories["MenuProductos"] = () => CrearLanding<ViewModels.Navigation.AdminLandingViewModel>();
-        _routeFactories["MenuPuntosCaja"] = () => CrearLanding<ViewModels.Navigation.AdminLandingViewModel>();
-        _routeFactories["MenuCatalogos"] = () => CrearLanding<ViewModels.Navigation.AdminLandingViewModel>();
-        _routeFactories["Caja"] = () => CrearLanding<ViewModels.Navigation.CajaLandingViewModel>();
-        _routeFactories["Contabilidad"] = () => CrearLanding<ViewModels.Navigation.ContabilidadLandingViewModel>();
-        _routeFactories["Administracion"] = () => CrearLanding<ViewModels.Navigation.AdminLandingViewModel>();
+        _routeFactories[Rutas.MenuSocios] = () => CrearLanding<ViewModels.Navigation.SociosLandingViewModel>();
+        _routeFactories[Rutas.MenuPrestamos] = () => CrearLanding<ViewModels.Navigation.CreditosLandingViewModel>();
+        _routeFactories[Rutas.MenuAhorros] = () => CrearLanding<ViewModels.Navigation.CaptacionesLandingViewModel>();
+        _routeFactories[Rutas.MenuAportes] = () => CrearLanding<ViewModels.Navigation.CaptacionesLandingViewModel>();
+        _routeFactories[Rutas.MenuDPF] = () => CrearLanding<ViewModels.Navigation.CaptacionesLandingViewModel>();
+        _routeFactories[Rutas.MenuVentanilla] = () => CrearLanding<ViewModels.Navigation.CajaLandingViewModel>();
+        _routeFactories[Rutas.MenuProductos] = () => CrearLanding<ViewModels.Navigation.AdminLandingViewModel>();
+        _routeFactories[Rutas.MenuPuntosCaja] = () => CrearLanding<ViewModels.Navigation.AdminLandingViewModel>();
+        _routeFactories[Rutas.MenuCatalogos] = () => CrearLanding<ViewModels.Navigation.AdminLandingViewModel>();
+        _routeFactories[Rutas.Caja] = () => CrearLanding<ViewModels.Navigation.CajaLandingViewModel>();
+        _routeFactories[Rutas.Contabilidad] = () => CrearLanding<ViewModels.Navigation.ContabilidadLandingViewModel>();
+        _routeFactories[Rutas.Administracion] = () => CrearLanding<ViewModels.Navigation.AdminLandingViewModel>();
 
         // Rutas del Módulo de Configuración / Catálogos del Sistema
-        _routeFactories["CatalogosMediosPago"] = () => ObtenerConfigCatalogosViewModel(0);
-        _routeFactories["CatalogosCalendario"] = () => ObtenerConfigCatalogosViewModel(1);
-        _routeFactories["CatalogosRiesgo"] = () => ObtenerConfigCatalogosViewModel(2);
-        _routeFactories["CatalogosProcesos"] = () => ObtenerConfigCatalogosViewModel(3);
+        _routeFactories[Rutas.CatalogosMediosPago] = () => ObtenerConfigCatalogosViewModel(0);
+        _routeFactories[Rutas.CatalogosCalendario] = () => ObtenerConfigCatalogosViewModel(1);
+        _routeFactories[Rutas.CatalogosRiesgo] = () => ObtenerConfigCatalogosViewModel(2);
+        _routeFactories[Rutas.CatalogosProcesos] = () => ObtenerConfigCatalogosViewModel(3);
     }
 
     private static readonly Dictionary<string, string> ModulosPorRuta = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["Socios"] = "Socios",
-        ["RegistrarSocio"] = "Socios",
-        ["FichaSocio"] = "Socios",
-        ["EditarSocio"] = "Socios",
-        ["Clientes"] = "Socios",
-        ["PadronClientes"] = "Socios",
-        ["RegistrarCliente"] = "Socios",
-        ["ActualizarCliente"] = "Socios",
-        ["FichaCliente"] = "Socios",
-        ["Creditos"] = "Creditos",
-        ["Prestamos"] = "Creditos",
-        ["SolicitudCredito"] = "Creditos",
-        ["NuevoCredito"] = "Creditos",
-        ["CobroCredito"] = "Creditos",
-        ["AprobacionCredito"] = "Creditos",
-        ["CarteraCredito"] = "Creditos",
-        ["Restructuracion"] = "Creditos",
-        ["CobranzaRecuperacion"] = "Creditos",
-        ["Ahorros"] = "Captaciones",
-        ["AperturaAhorro"] = "Captaciones",
-        ["DepositoAhorro"] = "Captaciones",
-        ["RetiroAhorro"] = "Captaciones",
-        ["MantenimientoAhorro"] = "Captaciones",
-        ["LiquidacionAhorro"] = "Captaciones",
-        ["DepositoPlazoFijo"] = "Captaciones",
-        ["PagosPlazoFijo"] = "Captaciones",
-        ["InteresAnticipado"] = "Captaciones",
-        ["Aportes"] = "Captaciones",
-        ["AperturaAporte"] = "Captaciones",
-        ["CompraCertificados"] = "Captaciones",
-        ["CierreAporte"] = "Captaciones",
-        ["LiquidacionAporte"] = "Captaciones",
-        ["ExcedentesAporte"] = "Captaciones",
-        ["MenuSocios"] = "Socios",
-        ["MenuPrestamos"] = "Creditos",
-        ["MenuAhorros"] = "Captaciones",
-        ["MenuAportes"] = "Captaciones",
-        ["MenuDPF"] = "Captaciones",
-        ["MenuVentanilla"] = "Caja",
-        ["MenuProductos"] = "Admin",
-        ["MenuPuntosCaja"] = "Admin",
-        ["MenuCatalogos"] = "Admin",
-        ["Caja"] = "Caja",
-        ["Reportes"] = "Reportes",
-        ["Contabilidad"] = "Contabilidad",
-        ["Administracion"] = "Admin",
-        ["TurnoCaja"] = "Caja",
-        ["AperturaTurno"] = "Caja",
-        ["ArqueoCaja"] = "Caja",
-        ["HistorialTurnos"] = "Caja",
-        ["LibroDiario"] = "Contabilidad",
-        ["Balance"] = "Contabilidad",
-        ["AsientoManual"] = "Contabilidad",
-        ["PeriodoContable"] = "Contabilidad",
-        ["PlanCuentas"] = "Contabilidad",
-        ["Seguridad"] = "Admin",
-        ["UsuariosSistema"] = "Admin",
-        ["RolesPermisos"] = "Admin",
-        ["CambiarClave"] = "Admin",
-        ["Productos"] = "Admin",
-        ["ProductosCredito"] = "Admin",
-        ["ProductosAhorro"] = "Admin",
-        ["ProductosAporte"] = "Admin",
-        ["TerminalesCaja"] = "Admin",
-        ["Personal"] = "Admin",
-        ["Sucursales"] = "Admin",
-        ["CatalogosMediosPago"] = "Admin",
-        ["CatalogosCalendario"] = "Admin",
-        ["CatalogosRiesgo"] = "Admin",
-        ["CatalogosProcesos"] = "Admin",
+        [Rutas.Socios] = "Socios",
+        [Rutas.RegistrarSocio] = "Socios",
+        [Rutas.FichaSocio] = "Socios",
+        [Rutas.EditarSocio] = "Socios",
+        [Rutas.Clientes] = "Socios",
+        [Rutas.PadronClientes] = "Socios",
+        [Rutas.RegistrarCliente] = "Socios",
+        [Rutas.ActualizarCliente] = "Socios",
+        [Rutas.FichaCliente] = "Socios",
+        [Rutas.Creditos] = "Creditos",
+        [Rutas.Prestamos] = "Creditos",
+        [Rutas.SolicitudCredito] = "Creditos",
+        [Rutas.NuevoCredito] = "Creditos",
+        [Rutas.CobroCredito] = "Creditos",
+        [Rutas.AprobacionCredito] = "Creditos",
+        [Rutas.CarteraCredito] = "Creditos",
+        [Rutas.Restructuracion] = "Creditos",
+        [Rutas.CobranzaRecuperacion] = "Creditos",
+        [Rutas.Ahorros] = "Captaciones",
+        [Rutas.AperturaAhorro] = "Captaciones",
+        [Rutas.DepositoAhorro] = "Captaciones",
+        [Rutas.RetiroAhorro] = "Captaciones",
+        [Rutas.MantenimientoAhorro] = "Captaciones",
+        [Rutas.LiquidacionAhorro] = "Captaciones",
+        [Rutas.DepositoPlazoFijo] = "Captaciones",
+        [Rutas.PagosPlazoFijo] = "Captaciones",
+        [Rutas.InteresAnticipado] = "Captaciones",
+        [Rutas.Aportes] = "Captaciones",
+        [Rutas.AperturaAporte] = "Captaciones",
+        [Rutas.CompraCertificados] = "Captaciones",
+        [Rutas.CierreAporte] = "Captaciones",
+        [Rutas.LiquidacionAporte] = "Captaciones",
+        [Rutas.ExcedentesAporte] = "Captaciones",
+        [Rutas.MenuSocios] = "Socios",
+        [Rutas.MenuPrestamos] = "Creditos",
+        [Rutas.MenuAhorros] = "Captaciones",
+        [Rutas.MenuAportes] = "Captaciones",
+        [Rutas.MenuDPF] = "Captaciones",
+        [Rutas.MenuVentanilla] = "Caja",
+        [Rutas.MenuProductos] = "Admin",
+        [Rutas.MenuPuntosCaja] = "Admin",
+        [Rutas.MenuCatalogos] = "Admin",
+        [Rutas.Caja] = "Caja",
+        [Rutas.Reportes] = "Reportes",
+        [Rutas.Contabilidad] = "Contabilidad",
+        [Rutas.Administracion] = "Admin",
+        [Rutas.TurnoCaja] = "Caja",
+        [Rutas.AperturaTurno] = "Caja",
+        [Rutas.ArqueoCaja] = "Caja",
+        [Rutas.HistorialTurnos] = "Caja",
+        [Rutas.LibroDiario] = "Contabilidad",
+        [Rutas.Balance] = "Contabilidad",
+        [Rutas.AsientoManual] = "Contabilidad",
+        [Rutas.PeriodoContable] = "Contabilidad",
+        [Rutas.PlanCuentas] = "Contabilidad",
+        [Rutas.Seguridad] = "Admin",
+        [Rutas.UsuariosSistema] = "Admin",
+        [Rutas.RolesPermisos] = "Admin",
+        [Rutas.CambiarClave] = "Admin",
+        [Rutas.Productos] = "Admin",
+        [Rutas.ProductosCredito] = "Admin",
+        [Rutas.ProductosAhorro] = "Admin",
+        [Rutas.ProductosAporte] = "Admin",
+        [Rutas.TerminalesCaja] = "Admin",
+        [Rutas.Personal] = "Admin",
+        [Rutas.Sucursales] = "Admin",
+        [Rutas.CatalogosMediosPago] = "Admin",
+        [Rutas.CatalogosCalendario] = "Admin",
+        [Rutas.CatalogosRiesgo] = "Admin",
+        [Rutas.CatalogosProcesos] = "Admin",
     };
 }

@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
+using SICAFIN.Application.Common;
 using SICAFIN.Application.Caja.Consultas;
 using SICAFIN.Application.Caja.Dtos;
 using SICAFIN.Application.Clientes.Consultas;
@@ -23,8 +23,8 @@ namespace SICAFIN.Desktop.ViewModels.Home;
 /// </summary>
 public sealed partial class HomeViewModel : ViewModelBase
 {
-    private readonly IMediator _mediador = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
     private string _nombreUsuario = string.Empty;
@@ -66,24 +66,14 @@ public sealed partial class HomeViewModel : ViewModelBase
 
     public string MoraBadgeKind => CreditosEnMora == 0 ? "success" : "error";
 
-    public HomeViewModel(IMediator mediador, NavigationStore navigationStore)
+    public HomeViewModel(IMediator mediador, NavigationStore navigationStore, IFechaOperativa fecha)
     {
         BusyMessage = "Cargando portada...";
         _navigationStore = navigationStore;
         _mediador = mediador;
-        var cultura = new System.Globalization.CultureInfo("es-ES");
-        var hoy = DateTime.Now.ToString("dd 'de' MMMM, yyyy", cultura);
-        var mes = DateTime.Now.ToString("MMMM", cultura);
-        FechaActual = hoy.Replace(mes, char.ToUpperInvariant(mes[0]) + mes.Substring(1), StringComparison.Ordinal);
-        if (_mediador != null)
-        {
-            _ = CargarAsync(CancellationToken.None);
-        }
+        FechaActual = FormatoFecha.Larga(fecha.Hoy);
+        IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
     }
-
-    public HomeViewModel() : this(
-        null!,
-        null!) { }
 
     public void Inicializar(string nombreUsuario, string rolUsuario)
     {
@@ -105,22 +95,22 @@ public sealed partial class HomeViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void IrVentanilla() => _navigationStore.SolicitarNavegacion("TurnoCaja");
+    private void IrVentanilla() => _navigationStore.SolicitarNavegacion(Rutas.TurnoCaja);
 
     [RelayCommand]
-    private void IrCobro() => _navigationStore.SolicitarNavegacion("CobroCredito");
+    private void IrCobro() => _navigationStore.SolicitarNavegacion(Rutas.CobroCredito);
 
     [RelayCommand]
-    private void IrSolicitud() => _navigationStore.SolicitarNavegacion("SolicitudCredito");
+    private void IrSolicitud() => _navigationStore.SolicitarNavegacion(Rutas.SolicitudCredito);
 
     [RelayCommand]
-    private void IrAperturaAhorro() => _navigationStore.SolicitarNavegacion("AperturaAhorro");
+    private void IrAperturaAhorro() => _navigationStore.SolicitarNavegacion(Rutas.AperturaAhorro);
 
     [RelayCommand]
-    private void IrReportes() => _navigationStore.SolicitarNavegacion("Reportes");
+    private void IrReportes() => _navigationStore.SolicitarNavegacion(Rutas.Reportes);
 
     [RelayCommand]
-    private void IrCartera() => _navigationStore.SolicitarNavegacion("CarteraCredito");
+    private void IrCartera() => _navigationStore.SolicitarNavegacion(Rutas.CarteraCredito);
 
     [RelayCommand]
     private async Task RecargarAsync(CancellationToken ct)
@@ -132,9 +122,9 @@ public sealed partial class HomeViewModel : ViewModelBase
     {
         await EjecutarOperacionAsync(async () =>
         {
-            var turnos = await _mediador.Send(new ListarTurnos(SoloAbiertos: true), ct);
+            var turnos = await _mediador.Send(new ObtenerTurnoDelOperador(), ct);
             if (turnos.EsExitoso)
-                TurnoActivo = turnos.Valor.FirstOrDefault(x => x.Estado == "Abierto");
+                TurnoActivo = turnos.Valor;
 
             var mora = await _mediador.Send(new ListarCarteraVencida(), ct);
             if (mora.EsExitoso)
@@ -143,6 +133,6 @@ public sealed partial class HomeViewModel : ViewModelBase
             var socios = await _mediador.Send(new ListarClientes(TamanoPagina: 1), ct);
             if (socios.EsExitoso)
                 TotalSocios = socios.Valor.Total;
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 }

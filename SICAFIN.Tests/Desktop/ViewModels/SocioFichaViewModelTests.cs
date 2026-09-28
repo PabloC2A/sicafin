@@ -141,7 +141,7 @@ public sealed class SocioFichaViewModelTests
         mediador.Send(Arg.Any<AprobarCliente>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<Guid>.Exitoso(cliente.Id));
         mediador.Send(Arg.Any<ConsultarCliente>(), Arg.Any<CancellationToken>())
-            .Returns(Resultado<ClienteDto>.Exitoso(cliente with { Estado = "Aprobado" }));
+            .Returns(Resultado<ClienteDto>.Exitoso(cliente with { Estado = "Activo" }));
         mediador.Send(Arg.Any<ListarCargosCliente>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<CargoClienteDto>>.Exitoso([]));
         using var navigationStore = new NavigationStore();
@@ -152,7 +152,7 @@ public sealed class SocioFichaViewModelTests
 
         Assert.Equal($"Socio {cliente.NumeroCliente} aprobado correctamente.",
             navigationStore.NotificationMessage);
-        Assert.Equal("Aprobado", vm.Detalle?.Estado);
+        Assert.Equal("Activo", vm.Detalle?.Estado);
         await mediador.Received().Send(
             Arg.Is<AprobarCliente>(c => c.ClienteId == cliente.Id),
             Arg.Any<CancellationToken>());
@@ -191,7 +191,7 @@ public sealed class SocioFichaViewModelTests
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
         var vm = CrearViewModel(mediador, navigationStore);
-        vm.Detalle = Cliente(estado: "Aprobado");
+        vm.Detalle = Cliente(estado: "Activo");
 
         vm.SuspenderCommand.Execute(null);
 
@@ -201,8 +201,10 @@ public sealed class SocioFichaViewModelTests
 
     [Theory]
     [InlineData("Pendiente", true, false, false, false, false)]
-    [InlineData("Aprobado", false, true, false, true, true)]
-    [InlineData("Suspendido", false, false, true, false, true)]
+    [InlineData("Activo", false, true, false, true, true)]
+    [InlineData("Suspendido", false, false, true, true, true)]
+    [InlineData("Cerrado", false, false, false, false, false)]
+    [InlineData("Aprobado", false, false, false, false, false)] // no existe en EstadoCliente
     public void FlagsCicloVida_SegunEstado_EvaluanCorrectamente(
         string estado, bool aprobar, bool suspender, bool reactivar, bool cerrar, bool retirar)
     {
@@ -220,7 +222,8 @@ public sealed class SocioFichaViewModelTests
 
     [Theory]
     [InlineData("Pendiente", "pending")]
-    [InlineData("Aprobado", "success")]
+    [InlineData("Activo", "success")]
+    [InlineData("Retirado", "cancelled")]
     [InlineData("Suspendido", "warning")]
     public void BadgeKind_SegunEstado_MapeaCorrectamente(string estado, string esperado)
     {

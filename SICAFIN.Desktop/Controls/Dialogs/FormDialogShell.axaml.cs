@@ -11,7 +11,7 @@ namespace SICAFIN.Desktop.Controls.Dialogs;
 /// El cuerpo del formulario entra por <see cref="FormContent"/>.
 /// AcceptKind: "primary" (defecto), "danger", "success".
 /// </summary>
-public partial class FormDialogShell : UserControl
+public sealed partial class FormDialogShell : UserControl
 {
     public static readonly StyledProperty<string> TitleProperty =
         AvaloniaProperty.Register<FormDialogShell, string>(nameof(Title), string.Empty);

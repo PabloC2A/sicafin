@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Material.Icons;
 using SICAFIN.Desktop.Navigation.Models;
+using SICAFIN.Desktop.Navigation;
 
 namespace SICAFIN.Desktop.Navigation.ViewModels;
 
@@ -13,37 +14,47 @@ namespace SICAFIN.Desktop.Navigation.ViewModels;
 /// Menú lateral plano estilo Mifos (Main Items con icono + texto, sin acordeones):
 /// solo los módulos de SICAFIN. El detalle vive en la topbar y las portadas.
 /// Paleta SICAFIN intacta (vista con bloque de accesos + lista plana).
+/// Solo muestra las entradas cuya ruta autoriza <c>puedeNavegar</c> (RBAC de la sesión).
 /// </summary>
-public partial class SidebarViewModel : ObservableViewModel
+public sealed partial class SidebarViewModel : ObservableViewModel
 {
     public event Action<string>? ItemSelected;
     public event Action? LogoutRequested;
 
-    public SidebarViewModel(string userName, string userRole = "Administrador")
+    public SidebarViewModel(string userName, string userRole, Func<string, bool> puedeNavegar)
     {
+        ArgumentNullException.ThrowIfNull(puedeNavegar);
+
         UserName = userName;
         UserRole = string.IsNullOrEmpty(userRole) ? "Usuario" : userRole;
         UserInitial = string.IsNullOrEmpty(userName) ? "?" : userName[..1].ToUpperInvariant();
 
-        AccesosRapidos.Add(new NavigationItem("Ventanilla", "TurnoCaja", iconKey: MaterialIconKind.CashRegister));
-        AccesosRapidos.Add(new NavigationItem("Cobro de cuota", "CobroCredito", iconKey: MaterialIconKind.CashCheck));
-        AccesosRapidos.Add(new NavigationItem("Solicitud de crédito", "SolicitudCredito", iconKey: MaterialIconKind.CreditCardPlusOutline));
-
-        AddSection(new NavigationSection("Main Items", new[]
+        NavigationItem[] accesos =
+        [
+            new NavigationItem("Ventanilla", Rutas.TurnoCaja, iconKey: MaterialIconKind.CashRegister),
+            new NavigationItem("Cobro de cuota", Rutas.CobroCredito, iconKey: MaterialIconKind.CashCheck),
+            new NavigationItem("Solicitud de crédito", Rutas.SolicitudCredito, iconKey: MaterialIconKind.CreditCardPlusOutline),
+        ];
+        foreach (var acceso in accesos.Where(a => puedeNavegar(a.RouteKey)))
         {
-            new NavigationItem("Inicio", "Dashboard", isSelected: true, iconKey: MaterialIconKind.HomeOutline),
-            new NavigationItem("Socios", "Socios", iconKey: MaterialIconKind.AccountMultipleOutline),
-            new NavigationItem("Préstamos", "Creditos", iconKey: MaterialIconKind.CreditCardOutline),
-            new NavigationItem("Ahorros", "Ahorros", iconKey: MaterialIconKind.PiggyBankOutline),
-            new NavigationItem("Aportaciones", "Aportes", iconKey: MaterialIconKind.HandshakeOutline),
-            new NavigationItem("Ventanilla", "TurnoCaja", iconKey: MaterialIconKind.CashRegister),
-            new NavigationItem("Cobro de cuota", "CobroCredito", iconKey: MaterialIconKind.CashCheck),
-            new NavigationItem("Libro diario", "LibroDiario", iconKey: MaterialIconKind.BookOpenPageVariantOutline),
-            new NavigationItem("Asiento manual", "AsientoManual", iconKey: MaterialIconKind.BookPlusOutline),
-            new NavigationItem("Plan de cuentas", "PlanCuentas", iconKey: MaterialIconKind.FormatListNumbered),
-            new NavigationItem("Reportes", "Reportes", iconKey: MaterialIconKind.FileChartOutline),
-            new NavigationItem("Usuarios", "UsuariosSistema", iconKey: MaterialIconKind.AccountGroupOutline),
-            new NavigationItem("Personal", "Personal", iconKey: MaterialIconKind.AccountTieOutline),
+            AccesosRapidos.Add(acceso);
+        }
+
+        AddSection(puedeNavegar, new NavigationSection("Main Items", new[]
+        {
+            new NavigationItem("Inicio", Rutas.Dashboard, isSelected: true, iconKey: MaterialIconKind.HomeOutline),
+            new NavigationItem("Socios", Rutas.Socios, iconKey: MaterialIconKind.AccountMultipleOutline),
+            new NavigationItem("Préstamos", Rutas.Creditos, iconKey: MaterialIconKind.CreditCardOutline),
+            new NavigationItem("Ahorros", Rutas.Ahorros, iconKey: MaterialIconKind.PiggyBankOutline),
+            new NavigationItem("Aportaciones", Rutas.Aportes, iconKey: MaterialIconKind.HandshakeOutline),
+            new NavigationItem("Ventanilla", Rutas.TurnoCaja, iconKey: MaterialIconKind.CashRegister),
+            new NavigationItem("Cobro de cuota", Rutas.CobroCredito, iconKey: MaterialIconKind.CashCheck),
+            new NavigationItem("Libro diario", Rutas.LibroDiario, iconKey: MaterialIconKind.BookOpenPageVariantOutline),
+            new NavigationItem("Asiento manual", Rutas.AsientoManual, iconKey: MaterialIconKind.BookPlusOutline),
+            new NavigationItem("Plan de cuentas", Rutas.PlanCuentas, iconKey: MaterialIconKind.FormatListNumbered),
+            new NavigationItem("Reportes", Rutas.Reportes, iconKey: MaterialIconKind.FileChartOutline),
+            new NavigationItem("Usuarios", Rutas.UsuariosSistema, iconKey: MaterialIconKind.AccountGroupOutline),
+            new NavigationItem("Personal", Rutas.Personal, iconKey: MaterialIconKind.AccountTieOutline),
         }));
     }
 
@@ -85,10 +96,10 @@ public partial class SidebarViewModel : ObservableViewModel
         }
     }
 
-    private void AddSection(NavigationSection section)
+    private void AddSection(Func<string, bool> puedeNavegar, NavigationSection section)
     {
         FlatItems.Add(section);
-        foreach (var item in section.Items)
+        foreach (var item in section.Items.Where(i => puedeNavegar(i.RouteKey)))
         {
             FlatItems.Add(item);
         }

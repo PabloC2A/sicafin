@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
+using SICAFIN.Application.Common;
 using SICAFIN.Application.Contabilidad.Comandos;
 using SICAFIN.Application.Contabilidad.Consultas;
 using SICAFIN.Application.Contabilidad.Dtos;
@@ -24,16 +24,16 @@ namespace SICAFIN.Desktop.ViewModels.Contabilidad;
 /// </summary>
 public sealed partial class LibroDiarioViewModel : ViewModelBase
 {
-    private readonly IMediator _mediador = null!;
-    private readonly SesionActual _sesion = null!;
-    private readonly IServicioReportes _reportes = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly SesionActual _sesion;
+    private readonly IServicioReportes _reportes;
+    private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
-    private DateTime? _desde = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
+    private DateTime? _desde;
 
     [ObservableProperty]
-    private DateTime? _hasta = DateTime.Now;
+    private DateTime? _hasta;
 
     [ObservableProperty]
     private LineaDiarioDto? _seleccionada;
@@ -46,21 +46,17 @@ public sealed partial class LibroDiarioViewModel : ViewModelBase
     public decimal TotalDebe => Diario.Sum(l => l.Debe);
     public decimal TotalHaber => Diario.Sum(l => l.Haber);
 
-    public LibroDiarioViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes, NavigationStore navigationStore)
+    public LibroDiarioViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes, NavigationStore navigationStore, IFechaOperativa fecha)
     {
         BusyMessage = "Consultando libro diario...";
+        Hasta = fecha.Ahora.Date;
+        Desde = new DateTime(Hasta.Value.Year, Hasta.Value.Month, 1);
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
         _reportes = reportes;
-        _ = ConsultarAsync(CancellationToken.None);
+        IniciarCarga(ConsultarAsync, _navigationStore.MostrarErrorInesperado);
     }
-
-    public LibroDiarioViewModel() : this(
-        null!,
-        null!,
-        null!,
-        null!) { }
 
     [RelayCommand]
     private async Task ConsultarAsync(CancellationToken ct)
@@ -84,7 +80,7 @@ public sealed partial class LibroDiarioViewModel : ViewModelBase
             var r = await _mediador.Send(new ConsultarLibroDiario(d, h), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
@@ -96,7 +92,7 @@ public sealed partial class LibroDiarioViewModel : ViewModelBase
 
             OnPropertyChanged(nameof(TotalDebe));
             OnPropertyChanged(nameof(TotalHaber));
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
@@ -144,9 +140,9 @@ public sealed partial class LibroDiarioViewModel : ViewModelBase
             var pdf = _reportes.LibroDiarioPdf(
                 [.. Diario], $"Libro diario {Desde:yyyy-MM-dd} a {Hasta:yyyy-MM-dd}");
             var ruta = await GuardadorReportes.GuardarYAbrirAsync(
-                pdf, $"libro-{DateTime.Now:yyyyMMdd-HHmmss}.pdf", ct);
+                pdf, GuardadorReportes.NombreUnico("libro", "pdf"), ct);
             _navigationStore.ShowSuccess($"Libro diario exportado en:\n{ruta}", "Reporte Generado");
-        }, ex => _navigationStore.ShowError($"Error al exportar PDF: {ex.Message}"), mensaje: "Generando libro diario en PDF...", tragarCancelacion: false);
+        }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al exportar PDF"), mensaje: "Generando libro diario en PDF...", tragarCancelacion: false);
     }
 
     private async Task EjecutarReversoAsync(Guid asientoId, string motivo, CancellationToken ct)
@@ -155,17 +151,17 @@ public sealed partial class LibroDiarioViewModel : ViewModelBase
 
         await EjecutarOperacionAsync(async () =>
         {
-            var usuarioId = _sesion?.UsuarioId ?? "admin";
+            var usuarioId = _sesion.UsuarioId;
             var r = await _mediador.Send(new ReversarAsiento(asientoId, motivo, usuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess($"Reverso {r.Valor} publicado.");
             MotivoReverso = string.Empty;
             await ConsultarAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Publicando reverso...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Publicando reverso...");
     }
 }

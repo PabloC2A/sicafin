@@ -104,14 +104,14 @@ public sealed partial class CreditoCarteraViewModel
                 MotivoPausa.Trim(), UsuarioActual()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess("Pausa de mora registrada. El proceso diario no subirá el peldaño en ese rango.");
             MotivoPausa = string.Empty;
             await CargarGestionAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Registrando pausa de mora...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Registrando pausa de mora...");
     }
 
     [RelayCommand]
@@ -162,14 +162,14 @@ public sealed partial class CreditoCarteraViewModel
                 momento == MomentoCargoCredito.Cuota ? CargoCreditoCuota : null), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess($"Cargo '{catalogo.Nombre}' aplicado al crédito.");
             CargoCreditoMonto = null;
             await CargarGestionAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Aplicando cargo al crédito...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Aplicando cargo al crédito...");
     }
 
     [RelayCommand]
@@ -199,13 +199,13 @@ public sealed partial class CreditoCarteraViewModel
             var r = await _mediador.Send(new AnularCargoCredito(creditoId, indice, UsuarioActual()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess("Cargo del crédito anulado.");
             await CargarGestionAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
@@ -235,13 +235,13 @@ public sealed partial class CreditoCarteraViewModel
             var r = await _mediador.Send(new ExonerarCargoCredito(creditoId, indice, UsuarioActual()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess("Cargo del crédito exonerado.");
             await CargarGestionAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
@@ -271,14 +271,14 @@ public sealed partial class CreditoCarteraViewModel
                 Credito.Id, BuroFuente.Trim(), BuroScore, BuroRespuesta, BuroScoreMinimo, UsuarioActual()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess("Verificación de buró registrada.");
             BuroRespuesta = null;
             await CargarGestionAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Registrando verificación de buró...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Registrando verificación de buró...");
     }
 
     [RelayCommand]
@@ -308,14 +308,14 @@ public sealed partial class CreditoCarteraViewModel
                 Credito.Id, NuevoOficialId, MotivoReasignacion.Trim(), UsuarioActual()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess("Oficial del crédito reasignado.");
             MotivoReasignacion = string.Empty;
             await CargarGestionAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Reasignando oficial...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Reasignando oficial...");
     }
 
     [RelayCommand]
@@ -360,14 +360,14 @@ public sealed partial class CreditoCarteraViewModel
             var r = await _mediador.Send(new ReasignarCartera(origen, destino, motivo, UsuarioActual()), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess($"Cartera traspasada: {r.Valor} crédito(s) movidos.");
             MotivoReasignacionCartera = string.Empty;
             await CargarCarteraVencidaAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Traspasando cartera...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Traspasando cartera...");
     }
 
     private async Task CargarGestionAsync(CancellationToken ct)

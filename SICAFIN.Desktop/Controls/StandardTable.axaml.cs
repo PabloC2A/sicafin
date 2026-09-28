@@ -3,7 +3,7 @@ using Avalonia.Controls;
 
 namespace SICAFIN.Desktop.Controls;
 
-public partial class StandardTable : UserControl
+public sealed partial class StandardTable : UserControl
 {
     public static readonly StyledProperty<object?> HeaderProperty =
         AvaloniaProperty.Register<StandardTable, object?>(nameof(Header));

@@ -7,7 +7,7 @@ namespace SICAFIN.Desktop.Controls.Forms;
 /// <summary>
 /// Selector de fecha con formato EC (equivale a shared/datetime-picker-stub).
 /// </summary>
-public partial class DateField : UserControl
+public sealed partial class DateField : UserControl
 {
     public static readonly StyledProperty<string> LabelProperty =
         AvaloniaProperty.Register<DateField, string>(nameof(Label), "Fecha");

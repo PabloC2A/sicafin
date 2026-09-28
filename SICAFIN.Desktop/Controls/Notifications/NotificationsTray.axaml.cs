@@ -17,7 +17,7 @@ namespace SICAFIN.Desktop.Controls.Notifications;
 /// Si <see cref="MarkReadOnClose"/> es true, ejecuta
 /// <see cref="MarkAllReadCommand"/> al cerrar el popup (como menuClosed de Mifos).
 /// </summary>
-public partial class NotificationsTray : UserControl
+public sealed partial class NotificationsTray : UserControl
 {
     public static readonly StyledProperty<string> TitleProperty =
         AvaloniaProperty.Register<NotificationsTray, string>(nameof(Title), "Notificaciones");
@@ -193,7 +193,7 @@ public partial class NotificationsTray : UserControl
         var empty = this.FindControl<Controls.Primitives.EmptyState>("EmptyPanel");
         if (empty is not null)
         {
-            empty.IsVisible = !Dialogs.NotesTab.HasAnyItems(Notifications);
+            empty.IsVisible = !Colecciones.TieneElementos(Notifications);
         }
     }
 }

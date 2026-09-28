@@ -42,7 +42,7 @@ public sealed partial class SocioSelectorDialogViewModel : PagedViewModelBase<Cl
         _onSelected = onSelected;
         SearchText = initialSearch?.Trim() ?? string.Empty;
         ItemsPerPage = 6;
-        _ = CargarAsync(CancellationToken.None);
+        IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
     }
 
     protected override IEnumerable<ClienteDto> FilterItems(string search)
@@ -73,7 +73,7 @@ public sealed partial class SocioSelectorDialogViewModel : PagedViewModelBase<Cl
             var r = await _mediador.Send(new ListarClientes(Busqueda: null, Estado: null, Pagina: 1, TamanoPagina: 200), ct);
             if (!r.EsExitoso)
             {
-                ErrorMessage = string.Join(" ", r.Errores.Select(e => e.Mensaje));
+                ErrorMessage = MensajesError.Unir(r.Errores);
                 return;
             }
 
@@ -84,7 +84,7 @@ public sealed partial class SocioSelectorDialogViewModel : PagedViewModelBase<Cl
             }
 
             UpdatePagination();
-        }, ex => ErrorMessage = ex.Message, tragarCancelacion: false);
+        }, ex => ErrorMessage = _navigationStore.RegistrarErrorInesperado(ex), tragarCancelacion: false);
     }
 
     [RelayCommand]

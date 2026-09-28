@@ -54,7 +54,7 @@ public sealed partial class ProductosViewModel
             var r = await _mediador.Send(new ListarProductosCredito(SoloActivos: false), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
@@ -63,7 +63,7 @@ public sealed partial class ProductosViewModel
             {
                 ProductosCredito.Add(p);
             }
-        }, ex => _navigationStore.ShowError($"Error al listar líneas de crédito: {ex.Message}"), mensaje: "Cargando catálogo de líneas de crédito...");
+        }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al listar líneas de crédito"), mensaje: "Cargando catálogo de líneas de crédito...");
     }
 
     [RelayCommand]
@@ -155,7 +155,7 @@ public sealed partial class ProductosViewModel
                 var r = await _mediador.Send(comando, ct);
                 if (!r.EsExitoso)
                 {
-                    _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                    _navigationStore.MostrarErrores(r.Errores);
                     return;
                 }
 
@@ -177,7 +177,7 @@ public sealed partial class ProductosViewModel
                 var r = await _mediador.Send(comando, ct);
                 if (!r.EsExitoso)
                 {
-                    _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                    _navigationStore.MostrarErrores(r.Errores);
                     return;
                 }
 
@@ -186,7 +186,7 @@ public sealed partial class ProductosViewModel
 
             _navigationStore.CloseModal();
             await CargarProductosCreditoAsync(ct);
-        }, ex => _navigationStore.ShowError($"Error al guardar línea de crédito: {ex.Message}"));
+        }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al guardar línea de crédito"));
     }
 
     [RelayCommand]
@@ -207,13 +207,13 @@ public sealed partial class ProductosViewModel
             var r = await _mediador.Send(new DesactivarProductoCredito(id, _sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess("Producto de crédito desactivado.");
             await CargarProductosCreditoAsync(ct);
-        }, ex => _navigationStore.ShowError(ex.Message), mensaje: "Desactivando producto de crédito...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Desactivando producto de crédito...");
     }
 }

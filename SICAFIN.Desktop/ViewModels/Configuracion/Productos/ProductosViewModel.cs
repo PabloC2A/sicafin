@@ -4,7 +4,6 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Desktop.Navigation;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Services;
@@ -17,9 +16,9 @@ namespace SICAFIN.Desktop.ViewModels.Configuracion.Productos;
 /// </summary>
 public sealed partial class ProductosViewModel : ViewModelBase
 {
-    private readonly IMediator _mediador = null!;
-    private readonly SesionActual _sesion = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly SesionActual _sesion;
+    private readonly NavigationStore _navigationStore;
 
     // --- Control de Pestañas (0 = Crédito, 1 = Ahorro, 2 = Aporte) ---
     [ObservableProperty]
@@ -38,16 +37,8 @@ public sealed partial class ProductosViewModel : ViewModelBase
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
-        if (_mediador != null)
-        {
-            _ = InicializarCatalogosProductosAsync(CancellationToken.None);
-        }
+        IniciarCarga(InicializarCatalogosProductosAsync, _navigationStore.MostrarErrorInesperado);
     }
-
-    public ProductosViewModel() : this(
-        null!,
-        null!,
-        null!) { }
 
     public void ActivarTab(int tabIndex)
     {

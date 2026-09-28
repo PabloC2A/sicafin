@@ -4,7 +4,6 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Seguridad.Comandos;
 using SICAFIN.Desktop.Navigation;
 using SICAFIN.Desktop.Navigation.Services;
@@ -17,9 +16,9 @@ namespace SICAFIN.Desktop.ViewModels.Seguridad;
 /// </summary>
 public sealed partial class ClaveViewModel : ViewModelBase
 {
-    private readonly IMediator _mediador = null!;
-    private readonly SesionActual _sesion = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly SesionActual _sesion;
+    private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
     private string _claveActual = string.Empty;
@@ -37,11 +36,6 @@ public sealed partial class ClaveViewModel : ViewModelBase
         _sesion = sesion;
         _navigationStore = navigationStore;
     }
-
-    public ClaveViewModel() : this(
-        null!,
-        null!,
-        null!) { }
 
     [RelayCommand]
     private async Task CambiarClaveAsync(CancellationToken ct)
@@ -69,12 +63,12 @@ public sealed partial class ClaveViewModel : ViewModelBase
             var r = await _mediador.Send(new CambiarClave(_sesion.Id, ClaveActual, ClaveNueva), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess("Clave actualizada. Use la nueva en su próximo ingreso.");
             ClaveActual = ClaveNueva = Confirmacion = string.Empty;
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 }

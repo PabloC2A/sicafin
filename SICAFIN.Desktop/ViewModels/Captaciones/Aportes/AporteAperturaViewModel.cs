@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Aportes.Comandos;
 using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Application.Productos.Consultas;
@@ -23,9 +22,9 @@ namespace SICAFIN.Desktop.ViewModels.Captaciones.Aportes;
 /// </summary>
 public sealed partial class AporteAperturaViewModel : ViewModelBase
 {
-    private readonly IMediator _mediador = null!;
-    private readonly SesionActual _sesion = null!;
-    private readonly NavigationStore _navigationStore = null!;
+    private readonly IMediator _mediador;
+    private readonly SesionActual _sesion;
+    private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
     private ClienteDto? _socio;
@@ -41,22 +40,12 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
-        _ = CargarAsync(CancellationToken.None);
+        IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
     }
-
-    public AporteAperturaViewModel() : this(
-        null!,
-        null!,
-        null!) { }
 
     [RelayCommand]
     private void AbrirSelectorSocio()
     {
-        if (_navigationStore is null || _mediador is null)
-        {
-            return;
-        }
-
         _navigationStore.ShowModal(new SocioSelectorDialogViewModel(
             _mediador,
             _navigationStore,
@@ -81,23 +70,23 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase
 
         await EjecutarOperacionAsync(async () =>
         {
-            var usuarioId = _sesion?.UsuarioId ?? "admin";
+            var usuarioId = _sesion.UsuarioId;
             var r = await _mediador.Send(new AbrirCuentaAporte(Socio.Id, ProductoId, usuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.ShowError(string.Join(" ", r.Errores.Select(e => e.Mensaje)));
+                _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess("¡Cuenta de aportaciones aperturada exitosamente!");
-            _navigationStore.SolicitarNavegacion("Aportes", Socio.Id);
-        }, ex => _navigationStore.ShowError(ex.Message));
+            _navigationStore.SolicitarNavegacion(Rutas.Aportes, Socio.Id);
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
     private void Cancelar()
     {
-        _navigationStore.SolicitarNavegacion("Aportes");
+        _navigationStore.SolicitarNavegacion(Rutas.Aportes);
     }
 
     private async Task CargarAsync(CancellationToken ct)
@@ -118,6 +107,6 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase
                     ProductoId = Productos[0].Id;
                 }
             }
-        }, ex => _navigationStore.ShowError(ex.Message));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 }
