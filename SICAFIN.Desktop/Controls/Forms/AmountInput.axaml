@@ -23,6 +23,7 @@
                            VerticalAlignment="Center" />
             </Border>
             <NumericUpDown Grid.Column="1"
+                           AutomationProperties.Name="{Binding Label, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}"
                            Value="{Binding Amount, RelativeSource={RelativeSource AncestorType=controls:AmountInput}, Mode=TwoWay}"
                            Minimum="{Binding Minimum, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}"
                            Maximum="{Binding Maximum, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}"

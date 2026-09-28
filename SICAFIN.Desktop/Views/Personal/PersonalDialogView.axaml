@@ -17,27 +17,27 @@
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Nombres *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox Text="{Binding Padre.Nombres}" />
+                        <TextBox AutomationProperties.Name="Nombres" Text="{Binding Padre.Nombres}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
                         <TextBlock Text="Apellidos *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox Text="{Binding Padre.Apellidos}" />
+                        <TextBox AutomationProperties.Name="Apellidos" Text="{Binding Padre.Apellidos}" />
                     </StackPanel>
                 </Grid>
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Cédula *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox Text="{Binding Padre.Cedula}" PlaceholderText="10 dígitos" />
+                        <TextBox AutomationProperties.Name="Cédula" Text="{Binding Padre.Cedula}" PlaceholderText="10 dígitos" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
                         <TextBlock Text="Celular *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox Text="{Binding Padre.Celular}" />
+                        <TextBox AutomationProperties.Name="Celular" Text="{Binding Padre.Celular}" />
                     </StackPanel>
                 </Grid>
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Sucursal *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <ComboBox ItemsSource="{Binding Padre.Sucursales}"
+                        <ComboBox AutomationProperties.Name="Sucursal" ItemsSource="{Binding Padre.Sucursales}"
                                   SelectedValue="{Binding Padre.SucursalId}"
                                   SelectedValueBinding="{Binding Id}"
                                   HorizontalAlignment="Stretch"
@@ -51,13 +51,13 @@
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
                         <TextBlock Text="Puesto" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox Text="{Binding Padre.Puesto}" PlaceholderText="Ej: Cajero" />
+                        <TextBox AutomationProperties.Name="Puesto" Text="{Binding Padre.Puesto}" PlaceholderText="Ej: Cajero" />
                     </StackPanel>
                 </Grid>
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Correo" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox Text="{Binding Padre.Email}" />
+                        <TextBox AutomationProperties.Name="Correo" Text="{Binding Padre.Email}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
                         <forms:DateField Label="Fecha de ingreso" SelectedDate="{Binding Padre.FechaIngresoFecha, Mode=TwoWay}" />

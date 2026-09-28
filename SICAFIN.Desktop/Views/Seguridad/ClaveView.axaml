@@ -17,26 +17,26 @@
             <StackPanel Spacing="14">
                 <StackPanel Spacing="6">
                     <TextBlock Text="Contraseña actual *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                    <TextBox Text="{Binding ClaveActual}"
+                    <TextBox AutomationProperties.Name="Contraseña actual" Text="{Binding ClaveActual}"
                              PasswordChar="•"
                              PlaceholderText="Ingrese su contraseña actual"
                              MinHeight="42" />
                 </StackPanel>
                 <StackPanel Spacing="6">
                     <TextBlock Text="Nueva contraseña *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                    <TextBox Text="{Binding ClaveNueva}"
+                    <TextBox AutomationProperties.Name="Nueva contraseña" Text="{Binding ClaveNueva}"
                              PasswordChar="•"
                              PlaceholderText="Mínimo 6 caracteres"
                              MinHeight="42" />
                 </StackPanel>
                 <StackPanel Spacing="6">
                     <TextBlock Text="Confirmar nueva *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                    <TextBox Text="{Binding Confirmacion}"
+                    <TextBox AutomationProperties.Name="Confirmar nueva" Text="{Binding Confirmacion}"
                              PasswordChar="•"
                              PlaceholderText="Repita la nueva contraseña"
                              MinHeight="42" />
                 </StackPanel>
-                <Button Classes="primary-button"
+                <Button AutomationProperties.Name="Actualizar contraseña" Classes="primary-button"
                         HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="Center"
                         MinHeight="44"

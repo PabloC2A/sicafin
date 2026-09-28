@@ -19,15 +19,15 @@
                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Nombre *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox Text="{Binding NuevaNombre}" PlaceholderText="Agencia Norte" />
+                        <TextBox AutomationProperties.Name="Nombre" Text="{Binding NuevaNombre}" PlaceholderText="Agencia Norte" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
                         <TextBlock Text="Código *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox Text="{Binding NuevaCodigo}" PlaceholderText="02" />
+                        <TextBox AutomationProperties.Name="Código" Text="{Binding NuevaCodigo}" PlaceholderText="02" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Spacing="6">
                         <TextBlock Text="Subordinada a (opcional)" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <ComboBox ItemsSource="{Binding Sucursales}"
+                        <ComboBox AutomationProperties.Name="Subordinada a (opcional)" ItemsSource="{Binding Sucursales}"
                                   SelectedValue="{Binding NuevaPadreId}"
                                   SelectedValueBinding="{Binding Sucursal.Id}"
                                   HorizontalAlignment="Stretch"
@@ -43,19 +43,19 @@
                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Calle" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox Text="{Binding NuevaCalle}" PlaceholderText="Opcional..." />
+                        <TextBox AutomationProperties.Name="Calle" Text="{Binding NuevaCalle}" PlaceholderText="Opcional..." />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
                         <TextBlock Text="Ciudad" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox Text="{Binding NuevaCiudad}" PlaceholderText="Opcional..." />
+                        <TextBox AutomationProperties.Name="Ciudad" Text="{Binding NuevaCiudad}" PlaceholderText="Opcional..." />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Spacing="6">
                         <TextBlock Text="Provincia" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox Text="{Binding NuevaProvincia}" PlaceholderText="Opcional..." />
+                        <TextBox AutomationProperties.Name="Provincia" Text="{Binding NuevaProvincia}" PlaceholderText="Opcional..." />
                     </StackPanel>
                 </Grid>
                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
-                    <Button Classes="primary-button"
+                    <Button AutomationProperties.Name="Crear agencia" Classes="primary-button"
                             Command="{Binding CrearCommand}"
                             Content="Crear agencia" />
                 </StackPanel>
@@ -69,7 +69,7 @@
                 <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Agencia *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <ComboBox ItemsSource="{Binding Sucursales}"
+                        <ComboBox AutomationProperties.Name="Agencia" ItemsSource="{Binding Sucursales}"
                                   SelectedValue="{Binding SubordinarSucursalId}"
                                   SelectedValueBinding="{Binding Sucursal.Id}"
                                   HorizontalAlignment="Stretch"
@@ -83,7 +83,7 @@
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
                         <TextBlock Text="Nueva matriz (vacío = matriz)" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <ComboBox ItemsSource="{Binding Sucursales}"
+                        <ComboBox AutomationProperties.Name="Nueva matriz (vacío = matriz)" ItemsSource="{Binding Sucursales}"
                                   SelectedValue="{Binding SubordinarPadreId}"
                                   SelectedValueBinding="{Binding Sucursal.Id}"
                                   HorizontalAlignment="Stretch"
@@ -95,7 +95,7 @@
                             </ComboBox.ItemTemplate>
                         </ComboBox>
                     </StackPanel>
-                    <Button Grid.Column="2"
+                    <Button AutomationProperties.Name="Aplicar" Grid.Column="2"
                             Classes="primary-button"
                             Command="{Binding SubordinarCommand}"
                             VerticalAlignment="Bottom"

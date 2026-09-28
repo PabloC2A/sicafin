@@ -19,11 +19,11 @@
         <Border Classes="card" Padding="14,12">
             <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
                 <TextBlock Grid.Column="0" Text="Operación:" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                <TextBox Grid.Column="1"
+                <TextBox AutomationProperties.Name="Operación:" Grid.Column="1"
                          Text="{Binding BusquedaNumeroCredito, Mode=TwoWay}"
                          PlaceholderText="Ingrese número de operación (ej: CRE-01-000001)..."
                          MinHeight="40" />
-                <Button Grid.Column="2"
+                <Button AutomationProperties.Name="Socio" Grid.Column="2"
                         Classes="secondary-button"
                         Command="{Binding AbrirSelectorSocioCommand}"
                         ToolTip.Tip="Buscar créditos por socio"
@@ -33,7 +33,7 @@
                         <TextBlock Text="Socio" VerticalAlignment="Center" FontWeight="SemiBold" />
                     </StackPanel>
                 </Button>
-                <Button Grid.Column="3"
+                <Button AutomationProperties.Name="Consultar" Grid.Column="3"
                         Classes="primary-button"
                         Command="{Binding BuscarCommand}"
                         MinHeight="40">
@@ -61,7 +61,7 @@
                                       BadgeKind="{Binding BadgeKind}">
                 <layout:AccountHeaderCard.Actions>
                     <StackPanel Orientation="Horizontal" Spacing="10">
-                        <Button Classes="primary-button"
+                        <Button AutomationProperties.Name="Cobrar" Classes="primary-button"
                                 Command="{Binding CobrarCommand}"
                                 IsVisible="{Binding PuedeCobrar}">
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -69,7 +69,7 @@
                                 <TextBlock Text="Cobrar" VerticalAlignment="Center" FontWeight="SemiBold" />
                             </StackPanel>
                         </Button>
-                        <Button Classes="secondary-button"
+                        <Button AutomationProperties.Name="Aprobar" Classes="secondary-button"
                                 Command="{Binding IrAprobacionCommand}"
                                 IsVisible="{Binding PuedeAprobar}">
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -77,7 +77,7 @@
                                 <TextBlock Text="Aprobar" VerticalAlignment="Center" FontWeight="SemiBold" />
                             </StackPanel>
                         </Button>
-                        <Button Classes="secondary-button"
+                        <Button AutomationProperties.Name="Cartera" Classes="secondary-button"
                                 Command="{Binding IrCarteraCommand}"
                                 ToolTip.Tip="Cartera y reestructura">
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -85,7 +85,7 @@
                                 <TextBlock Text="Cartera" VerticalAlignment="Center" FontWeight="SemiBold" />
                             </StackPanel>
                         </Button>
-                        <Button Classes="secondary-button"
+                        <Button AutomationProperties.Name="PDF" Classes="secondary-button"
                                 Command="{Binding ExportarTablaPdfCommand}"
                                 ToolTip.Tip="Exportar tabla de amortización en PDF">
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -264,7 +264,7 @@
                                                     <Run Text="Saldo $ " /><Run Text="{Binding SaldoCapital, StringFormat={}{0:N2}}" /><Run Text=" · " /><Run Text="{Binding Estado}" />
                                                 </TextBlock>
                                             </StackPanel>
-                                            <Button Grid.Column="2"
+                                            <Button AutomationProperties.Name="Ver" Grid.Column="2"
                                                     Classes="secondary-button"
                                                     Command="{Binding $parent[UserControl].((vm:CreditoFichaViewModel)DataContext).SeleccionarCreditoCommand}"
                                                     CommandParameter="{Binding}"

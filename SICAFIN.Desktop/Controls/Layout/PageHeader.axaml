@@ -37,7 +37,7 @@
                     Spacing="10"
                     VerticalAlignment="Center">
             <ContentControl Content="{Binding ExtraActions, RelativeSource={RelativeSource AncestorType=controls:PageHeader}}" />
-            <Button x:Name="SecondaryButton"
+            <Button AutomationProperties.Name="{Binding SecondaryActionText, RelativeSource={RelativeSource AncestorType=controls:PageHeader}}" x:Name="SecondaryButton"
                     Classes="secondary-button"
                     Command="{Binding SecondaryActionCommand, RelativeSource={RelativeSource AncestorType=controls:PageHeader}}"
                     CommandParameter="{Binding SecondaryActionParameter, RelativeSource={RelativeSource AncestorType=controls:PageHeader}}"
@@ -51,7 +51,7 @@
                                FontWeight="SemiBold" />
                 </StackPanel>
             </Button>
-            <Button x:Name="PrimaryButton"
+            <Button AutomationProperties.Name="{Binding PrimaryActionText, RelativeSource={RelativeSource AncestorType=controls:PageHeader}}" x:Name="PrimaryButton"
                     Classes="primary-button"
                     Command="{Binding PrimaryActionCommand, RelativeSource={RelativeSource AncestorType=controls:PageHeader}}"
                     CommandParameter="{Binding PrimaryActionParameter, RelativeSource={RelativeSource AncestorType=controls:PageHeader}}"

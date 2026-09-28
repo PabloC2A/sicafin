@@ -22,23 +22,23 @@
                         <Grid ColumnDefinitions="*,*,*" ColumnSpacing="14" RowDefinitions="Auto,Auto,Auto" RowSpacing="12">
                             <StackPanel Grid.Column="0" Grid.Row="0" Spacing="6">
                                 <TextBlock Text="Tipo de Documento *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                                <ComboBox ItemsSource="{Binding TiposDocumento}" SelectedItem="{Binding TipoDocumento}" HorizontalAlignment="Stretch" />
+                                <ComboBox AutomationProperties.Name="Tipo de Documento" ItemsSource="{Binding TiposDocumento}" SelectedItem="{Binding TipoDocumento}" HorizontalAlignment="Stretch" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Grid.Row="0" Spacing="6">
                                 <TextBlock Text="Número de Documento *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                                <TextBox Text="{Binding NumeroDocumento}" PlaceholderText="Cédula 10 dígitos o RUC" />
+                                <TextBox AutomationProperties.Name="Número de Documento" Text="{Binding NumeroDocumento}" PlaceholderText="Cédula 10 dígitos o RUC" />
                             </StackPanel>
                             <StackPanel Grid.Column="2" Grid.Row="0" Spacing="6">
                                 <TextBlock Text="Género" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                                <ComboBox ItemsSource="{Binding GenerosDisponibles}" SelectedItem="{Binding Genero}" HorizontalAlignment="Stretch" PlaceholderText="Seleccione" />
+                                <ComboBox AutomationProperties.Name="Género" ItemsSource="{Binding GenerosDisponibles}" SelectedItem="{Binding Genero}" HorizontalAlignment="Stretch" PlaceholderText="Seleccione" />
                             </StackPanel>
                             <StackPanel Grid.Column="0" Grid.Row="1" Spacing="6">
                                 <TextBlock Text="Nombres *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                                <TextBox Text="{Binding Nombres}" PlaceholderText="Ej: Carlos Eduardo" />
+                                <TextBox AutomationProperties.Name="Nombres" Text="{Binding Nombres}" PlaceholderText="Ej: Carlos Eduardo" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Grid.Row="1" Spacing="6">
                                 <TextBlock Text="Apellidos *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                                <TextBox Text="{Binding Apellidos}" PlaceholderText="Ej: Mendoza Andrade" />
+                                <TextBox AutomationProperties.Name="Apellidos" Text="{Binding Apellidos}" PlaceholderText="Ej: Mendoza Andrade" />
                             </StackPanel>
                             <StackPanel Grid.Column="2" Grid.Row="1" Spacing="6">
                                 <forms:DateField Label="Fecha de nacimiento" SelectedDate="{Binding FechaNacimientoFecha, Mode=TwoWay}" />
@@ -52,7 +52,7 @@
                         <Grid ColumnDefinitions="*,*,*" ColumnSpacing="14" RowDefinitions="Auto,Auto,Auto" RowSpacing="12">
                             <StackPanel Grid.Column="0" Grid.Row="0" Spacing="6">
                                 <TextBlock Text="Agencia / Sucursal *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                                <ComboBox ItemsSource="{Binding Sucursales}"
+                                <ComboBox AutomationProperties.Name="Agencia / Sucursal" ItemsSource="{Binding Sucursales}"
                                           SelectedValue="{Binding SucursalId}"
                                           SelectedValueBinding="{Binding Id}"
                                           HorizontalAlignment="Stretch"
@@ -66,31 +66,31 @@
                             </StackPanel>
                             <StackPanel Grid.Column="1" Grid.Row="0" Spacing="6">
                                 <TextBlock Text="Celular" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                                <TextBox Text="{Binding Celular}" PlaceholderText="Ej: 0987654321" />
+                                <TextBox AutomationProperties.Name="Celular" Text="{Binding Celular}" PlaceholderText="Ej: 0987654321" />
                             </StackPanel>
                             <StackPanel Grid.Column="2" Grid.Row="0" Spacing="6">
                                 <TextBlock Text="Teléfono fijo" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                                <TextBox Text="{Binding Telefono}" PlaceholderText="Ej: 072834567" />
+                                <TextBox AutomationProperties.Name="Teléfono fijo" Text="{Binding Telefono}" PlaceholderText="Ej: 072834567" />
                             </StackPanel>
                             <StackPanel Grid.Column="0" Grid.Row="1" Spacing="6">
                                 <TextBlock Text="Correo electrónico" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                                <TextBox Text="{Binding Email}" PlaceholderText="ejemplo@correo.com" />
+                                <TextBox AutomationProperties.Name="Correo electrónico" Text="{Binding Email}" PlaceholderText="ejemplo@correo.com" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Grid.Row="1" Spacing="6">
                                 <TextBlock Text="Ciudad / Cantón" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                                <TextBox Text="{Binding Ciudad}" PlaceholderText="Ej: Cuenca" />
+                                <TextBox AutomationProperties.Name="Ciudad / Cantón" Text="{Binding Ciudad}" PlaceholderText="Ej: Cuenca" />
                             </StackPanel>
                             <StackPanel Grid.Column="2" Grid.Row="1" Spacing="6">
                                 <TextBlock Text="Provincia" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                                <TextBox Text="{Binding Provincia}" PlaceholderText="Ej: Azuay" />
+                                <TextBox AutomationProperties.Name="Provincia" Text="{Binding Provincia}" PlaceholderText="Ej: Azuay" />
                             </StackPanel>
                             <StackPanel Grid.Column="0" Grid.Row="2" Spacing="6">
                                 <TextBlock Text="Dirección / Calle" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                                <TextBox Text="{Binding Calle}" PlaceholderText="Calle y número..." />
+                                <TextBox AutomationProperties.Name="Dirección / Calle" Text="{Binding Calle}" PlaceholderText="Calle y número..." />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Grid.Row="2" Grid.ColumnSpan="2" Spacing="6">
                                 <TextBlock Text="Observaciones" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                                <TextBox Text="{Binding Observaciones}" PlaceholderText="Notas adicionales..." />
+                                <TextBox AutomationProperties.Name="Observaciones" Text="{Binding Observaciones}" PlaceholderText="Notas adicionales..." />
                             </StackPanel>
                         </Grid>
                     </Border>

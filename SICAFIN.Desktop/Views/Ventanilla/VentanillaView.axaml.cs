@@ -7,5 +7,6 @@ public sealed partial class VentanillaView : UserControl
     public VentanillaView()
     {
         InitializeComponent();
+        Loaded += (_, _) => TipoMovimientoInput.Focus();
     }
 }

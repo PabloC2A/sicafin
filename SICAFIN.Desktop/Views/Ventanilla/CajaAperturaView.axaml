@@ -21,7 +21,7 @@
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Terminal de caja *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <ComboBox ItemsSource="{Binding Cajas}"
+                        <ComboBox AutomationProperties.Name="Terminal de caja" ItemsSource="{Binding Cajas}"
                                   SelectedValue="{Binding CajaId}"
                                   SelectedValueBinding="{Binding Id}"
                                   HorizontalAlignment="Stretch"
@@ -35,7 +35,7 @@
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
                         <TextBlock Text="Cajero responsable *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <ComboBox ItemsSource="{Binding Cajeros}"
+                        <ComboBox AutomationProperties.Name="Cajero responsable" ItemsSource="{Binding Cajeros}"
                                   SelectedValue="{Binding CajeroId}"
                                   SelectedValueBinding="{Binding Id}"
                                   HorizontalAlignment="Stretch"
@@ -54,10 +54,10 @@
                                    Amount="{Binding FondoInicial, Mode=TwoWay}" />
 
                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,6,0,0">
-                    <Button Classes="secondary-button"
+                    <Button AutomationProperties.Name="Cancelar" Classes="secondary-button"
                             Content="Cancelar"
                             Command="{Binding VolverCommand}" />
-                    <Button Classes="primary-button"
+                    <Button AutomationProperties.Name="Abrir turno" Classes="primary-button"
                             Command="{Binding AbrirCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                             <material:MaterialIcon Kind="CashRegister" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />

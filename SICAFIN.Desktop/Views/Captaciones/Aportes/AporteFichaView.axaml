@@ -17,11 +17,11 @@
         <Border Classes="card" Padding="14,12">
             <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
                 <TextBlock Grid.Column="0" Text="Cuenta:" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                <TextBox Grid.Column="1"
+                <TextBox AutomationProperties.Name="Cuenta:" Grid.Column="1"
                          Text="{Binding BusquedaNumeroCuenta, Mode=TwoWay}"
                          PlaceholderText="Ingrese número de cuenta (ej: APO-01-000001)..."
                          MinHeight="40" />
-                <Button Grid.Column="2"
+                <Button AutomationProperties.Name="Socio" Grid.Column="2"
                         Classes="secondary-button"
                         Command="{Binding AbrirSelectorSocioCommand}"
                         ToolTip.Tip="Buscar cuentas por socio"
@@ -31,7 +31,7 @@
                         <TextBlock Text="Socio" VerticalAlignment="Center" FontWeight="SemiBold" />
                     </StackPanel>
                 </Button>
-                <Button Grid.Column="3"
+                <Button AutomationProperties.Name="Consultar" Grid.Column="3"
                         Classes="primary-button"
                         Command="{Binding BuscarCommand}"
                         MinHeight="40">
@@ -59,7 +59,7 @@
                                       BadgeKind="{Binding BadgeKind}">
                 <layout:AccountHeaderCard.Actions>
                     <StackPanel Orientation="Horizontal" Spacing="10">
-                        <Button Classes="primary-button"
+                        <Button AutomationProperties.Name="Comprar" Classes="primary-button"
                                 Command="{Binding ComprarCommand}"
                                 IsVisible="{Binding PuedeOperar}">
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -67,7 +67,7 @@
                                 <TextBlock Text="Comprar" VerticalAlignment="Center" FontWeight="SemiBold" />
                             </StackPanel>
                         </Button>
-                        <Button Classes="secondary-button"
+                        <Button AutomationProperties.Name="Mantenimiento" Classes="secondary-button"
                                 Command="{Binding IrCierreCommand}"
                                 ToolTip.Tip="Liquidación y cierre">
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -75,7 +75,7 @@
                                 <TextBlock Text="Mantenimiento" VerticalAlignment="Center" FontWeight="SemiBold" />
                             </StackPanel>
                         </Button>
-                        <Button Classes="secondary-button"
+                        <Button AutomationProperties.Name="Excedentes" Classes="secondary-button"
                                 Command="{Binding IrExcedentesCommand}"
                                 ToolTip.Tip="Excedentes y dividendos">
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -172,7 +172,7 @@
                                                     <Run Text="{Binding Certificados}" /><Run Text=" cert. · Total $ " /><Run Text="{Binding Total, StringFormat={}{0:N2}}" /><Run Text=" · " /><Run Text="{Binding Estado}" />
                                                 </TextBlock>
                                             </StackPanel>
-                                            <Button Grid.Column="2"
+                                            <Button AutomationProperties.Name="Ver" Grid.Column="2"
                                                     Classes="secondary-button"
                                                     Command="{Binding $parent[UserControl].((vm:AporteFichaViewModel)DataContext).SeleccionarCuentaCommand}"
                                                     CommandParameter="{Binding}"

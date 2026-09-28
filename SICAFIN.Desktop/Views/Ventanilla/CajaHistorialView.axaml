@@ -16,7 +16,7 @@
 
         <Border Classes="card" Padding="14,12">
             <Grid ColumnDefinitions="*,*,Auto,Auto" ColumnSpacing="12">
-                <ComboBox Grid.Column="0"
+                <ComboBox AutomationProperties.Name="Todas las terminales" Grid.Column="0"
                           ItemsSource="{Binding Cajas}"
                           SelectedValue="{Binding CajaFiltroId}"
                           SelectedValueBinding="{Binding Id}"
@@ -28,16 +28,16 @@
                         </DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>
-                <TextBox Grid.Column="1"
+                <TextBox AutomationProperties.Name="Buscar por cajero o estado..." Grid.Column="1"
                          Text="{Binding SearchText, Mode=TwoWay}"
                          PlaceholderText="Buscar por cajero o estado..."
                          VerticalAlignment="Center" />
-                <Button Grid.Column="2"
+                <Button AutomationProperties.Name="Filtrar" Grid.Column="2"
                         Classes="primary-button"
                         Command="{Binding FiltrarCommand}"
                         MinHeight="40"
                         Content="Filtrar" />
-                <Button Grid.Column="3"
+                <Button AutomationProperties.Name="Limpiar" Grid.Column="3"
                         Classes="secondary-button"
                         Command="{Binding LimpiarFiltroCommand}"
                         MinHeight="40"

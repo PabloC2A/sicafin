@@ -10,8 +10,8 @@
              x:DataType="vm:ConfiguracionCatalogosViewModel">
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader Title="Catálogos del sistema"
-                           Breadcrumb="Inicio › Admin › Catálogos"
+        <layout:PageHeader Title="CatÃ¡logos del sistema"
+                           Breadcrumb="Inicio â€º Admin â€º CatÃ¡logos"
                            Subtitle="Medios de pago, cargos, calendario, mora y procesos programados" />
 
         <layout:DetailTabs SelectedTabIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
@@ -27,7 +27,7 @@
                     <StackPanel Spacing="16" Margin="0,8,0,0">
                         <StackPanel Spacing="8">
                             <TextBlock Text="Medios de pago" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                            <Button Classes="secondary-button"
+                            <Button AutomationProperties.Name="Nuevo medio" Classes="secondary-button"
                                     HorizontalAlignment="Left"
                                     Command="{Binding AbrirMedioCommand}">
                                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -60,7 +60,7 @@
                                                             <primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}" />
                                                         </StackPanel>
                                                         <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                            <Button Classes="table-action"
+                                                            <Button AutomationProperties.Name="Desactivar" Classes="table-action"
                                                                     Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).DesactivarMedioPagoCommand}"
                                                                     CommandParameter="{Binding Id}"
                                                                     IsVisible="{Binding Activo}"
@@ -79,7 +79,7 @@
 
                         <StackPanel Spacing="8">
                             <TextBlock Text="Cargos" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                            <Button Classes="secondary-button"
+                            <Button AutomationProperties.Name="Nuevo cargo" Classes="secondary-button"
                                     HorizontalAlignment="Left"
                                     Command="{Binding AbrirCargoCommand}">
                                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -113,13 +113,13 @@
                                                             <primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}" />
                                                         </StackPanel>
                                                         <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                            <Button Classes="table-action"
+                                                            <Button AutomationProperties.Name="Editar" Classes="table-action"
                                                                     Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).EditarCargoCommand}"
                                                                     CommandParameter="{Binding}"
                                                                     ToolTip.Tip="Editar">
                                                                 <material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
                                                             </Button>
-                                                            <Button Classes="table-action"
+                                                            <Button AutomationProperties.Name="Desactivar" Classes="table-action"
                                                                     Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).DesactivarCargoCommand}"
                                                                     CommandParameter="{Binding Id}"
                                                                     IsVisible="{Binding Activo}"
@@ -146,7 +146,7 @@
                         </StackPanel>
                     </TabItem.Header>
                     <StackPanel Spacing="12" Margin="0,8,0,0">
-                        <Button Classes="secondary-button"
+                        <Button AutomationProperties.Name="Nuevo feriado" Classes="secondary-button"
                                 HorizontalAlignment="Left"
                                 Command="{Binding AbrirFeriadoCommand}">
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -178,14 +178,14 @@
                                                         <primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}" />
                                                     </StackPanel>
                                                     <StackPanel Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                        <Button Classes="table-action"
+                                                        <Button AutomationProperties.Name="Desactivar" Classes="table-action"
                                                                 Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).DesactivarFeriadoCommand}"
                                                                 CommandParameter="{Binding Id}"
                                                                 IsVisible="{Binding Activo}"
                                                                 ToolTip.Tip="Desactivar">
                                                             <material:MaterialIcon Kind="ArchiveOffOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
                                                         </Button>
-                                                        <Button Classes="table-action"
+                                                        <Button AutomationProperties.Name="Reactivar" Classes="table-action"
                                                                 Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).ReactivarFeriadoCommand}"
                                                                 CommandParameter="{Binding Id}"
                                                                 IsVisible="{Binding !Activo}"
@@ -216,7 +216,7 @@
                             <controls:StandardTable>
                                 <controls:StandardTable.Header>
                                     <Grid ColumnDefinitions="120,*,90" Margin="16,0">
-                                        <TextBlock Grid.Column="0" Text="CÓDIGO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="0" Text="CÃ“DIGO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="1" Text="NOMBRE" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="2" Text="ORDEN" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
                                     </Grid>
@@ -239,14 +239,14 @@
                             </controls:StandardTable>
                         </StackPanel>
                         <StackPanel Spacing="8">
-                            <TextBlock Text="Rangos de mora y provisión" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                            <TextBlock Text="Rangos de mora y provisiÃ³n" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                             <controls:StandardTable>
                                 <controls:StandardTable.Header>
                                     <Grid ColumnDefinitions="90,*,130,120" Margin="16,0">
-                                        <TextBlock Grid.Column="0" Text="CÓDIGO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="0" Text="CÃ“DIGO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="1" Text="RANGO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="2" Text="DÍAS" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="3" Text="PROVISIÓN %" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" Text="DÃAS" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="3" Text="PROVISIÃ“N %" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
                                     </Grid>
                                 </controls:StandardTable.Header>
                                 <controls:StandardTable.Rows>
@@ -280,7 +280,7 @@
                         </StackPanel>
                     </TabItem.Header>
                     <StackPanel Spacing="12" Margin="0,8,0,0">
-                        <Button Classes="secondary-button"
+                        <Button AutomationProperties.Name="Ejecutar cierre de hoy" Classes="secondary-button"
                                 HorizontalAlignment="Left"
                                 Command="{Binding EjecutarCierreCommand}">
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -293,7 +293,7 @@
                                 <Grid ColumnDefinitions="*,220,150,110" Margin="16,0">
                                     <TextBlock Grid.Column="0" Text="PROCESO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="1" Text="CRON" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="2" Text="PRÓXIMA EJECUCIÓN" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Text="PRÃ“XIMA EJECUCIÃ“N" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="3" Text="ESTADO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
                                 </Grid>
                             </controls:StandardTable.Header>

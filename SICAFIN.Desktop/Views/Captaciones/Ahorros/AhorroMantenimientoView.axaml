@@ -15,11 +15,11 @@
         <Border Classes="card" Padding="14,12">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                 <TextBlock Grid.Column="0" Text="Libreta:" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                <TextBox Grid.Column="1"
+                <TextBox AutomationProperties.Name="Libreta:" Grid.Column="1"
                          Text="{Binding BusquedaNumeroCuenta, Mode=TwoWay}"
                          PlaceholderText="Ingrese número de libreta..."
                          MinHeight="40" />
-                <Button Grid.Column="2"
+                <Button AutomationProperties.Name="Consultar" Grid.Column="2"
                         Classes="primary-button"
                         Command="{Binding BuscarCommand}"
                         MinHeight="40"
@@ -44,15 +44,15 @@
                     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="6">
                             <TextBlock Text="Días a liquidar" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                            <NumericUpDown Value="{Binding DiasInteres, Mode=TwoWay}" Minimum="1" Maximum="3650" Increment="1" FormatString="N0" />
+                            <NumericUpDown AutomationProperties.Name="Días a liquidar" Value="{Binding DiasInteres, Mode=TwoWay}" Minimum="1" Maximum="3650" Increment="1" FormatString="N0" />
                         </StackPanel>
-                        <Button Grid.Column="1"
+                        <Button AutomationProperties.Name="Capitalizar" Grid.Column="1"
                                 Classes="primary-button"
                                 Command="{Binding CapitalizarCommand}"
                                 VerticalAlignment="Bottom"
                                 ToolTip.Tip="Liquida los días indicados con retención"
                                 Content="Capitalizar" />
-                        <Button Grid.Column="2"
+                        <Button AutomationProperties.Name="Al corte" Grid.Column="2"
                                 Classes="secondary-button"
                                 Command="{Binding CapitalizarAlCorteCommand}"
                                 VerticalAlignment="Bottom"
@@ -69,9 +69,9 @@
                         <forms:AmountInput Grid.Column="0" Label="Monto" Symbol="$" Amount="{Binding MontoCargo, Mode=TwoWay}" />
                         <StackPanel Grid.Column="1" Spacing="6">
                             <TextBlock Text="Concepto" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                            <TextBox Text="{Binding ConceptoCargo}" MinHeight="42" />
+                            <TextBox AutomationProperties.Name="Concepto" Text="{Binding ConceptoCargo}" MinHeight="42" />
                         </StackPanel>
-                        <Button Grid.Column="2"
+                        <Button AutomationProperties.Name="Aplicar" Grid.Column="2"
                                 Classes="secondary-button"
                                 Command="{Binding AplicarCargoCommand}"
                                 VerticalAlignment="Bottom"
@@ -84,10 +84,10 @@
                 <StackPanel Spacing="12">
                     <TextBlock Text="Cierre e interés masivo" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                     <StackPanel Orientation="Horizontal" Spacing="12">
-                        <Button Classes="danger-button"
+                        <Button AutomationProperties.Name="Cerrar libreta" Classes="danger-button"
                                 Command="{Binding CerrarCommand}"
                                 Content="Cerrar libreta" />
-                        <Button Classes="secondary-button"
+                        <Button AutomationProperties.Name="Interés mensual masivo" Classes="secondary-button"
                                 Command="{Binding InteresMensualCommand}"
                                 ToolTip.Tip="Liquida interés a todas las libretas activas">
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">

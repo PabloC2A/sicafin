@@ -23,7 +23,7 @@
                         <TextBlock Text="Registrar nuevo usuario" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                         <TextBlock Text="Complete los datos para conceder credenciales de acceso" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                     </StackPanel>
-                    <Button Grid.Column="1"
+                    <Button AutomationProperties.Name="Cerrar formulario" Grid.Column="1"
                             Classes="table-action"
                             Command="{Binding AlternarFormularioCommand}"
                             ToolTip.Tip="Cerrar formulario"
@@ -34,19 +34,19 @@
                 <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="14">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Código *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox Text="{Binding Codigo}" PlaceholderText="Ej: jlopez" />
+                        <TextBox AutomationProperties.Name="Código" Text="{Binding Codigo}" PlaceholderText="Ej: jlopez" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
                         <TextBlock Text="Nombres *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox Text="{Binding Nombres}" PlaceholderText="Ej: Juan López" />
+                        <TextBox AutomationProperties.Name="Nombres" Text="{Binding Nombres}" PlaceholderText="Ej: Juan López" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Spacing="6">
                         <TextBlock Text="Clave inicial *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox Text="{Binding Clave}" PasswordChar="•" PlaceholderText="Mínimo 6" />
+                        <TextBox AutomationProperties.Name="Clave inicial" Text="{Binding Clave}" PasswordChar="•" PlaceholderText="Mínimo 6" />
                     </StackPanel>
                     <StackPanel Grid.Column="3" Spacing="6">
                         <TextBlock Text="Rol *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <ComboBox ItemsSource="{Binding Roles}"
+                        <ComboBox AutomationProperties.Name="Rol" ItemsSource="{Binding Roles}"
                                   SelectedValue="{Binding RolId}"
                                   SelectedValueBinding="{Binding Id}"
                                   HorizontalAlignment="Stretch"
@@ -60,7 +60,7 @@
                     </StackPanel>
                 </Grid>
                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
-                    <Button Classes="primary-button"
+                    <Button AutomationProperties.Name="Guardar usuario" Classes="primary-button"
                             Command="{Binding RegistrarCommand}"
                             Content="Guardar usuario" />
                 </StackPanel>
@@ -72,19 +72,19 @@
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <TextBlock Grid.Column="0" Text="Cuentas registradas" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" IsEnabled="{Binding PuedeGestionar}">
-                        <Button Classes="secondary-button" Command="{Binding BloquearCommand}" ToolTip.Tip="Bloquear temporalmente">
+                        <Button AutomationProperties.Name="Bloquear" Classes="secondary-button" Command="{Binding BloquearCommand}" ToolTip.Tip="Bloquear temporalmente">
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                 <material:MaterialIcon Kind="LockOutline" Width="16" Height="16" />
                                 <TextBlock Text="Bloquear" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
-                        <Button Classes="secondary-button" Command="{Binding DesbloquearCommand}" ToolTip.Tip="Desbloquear acceso">
+                        <Button AutomationProperties.Name="Desbloquear" Classes="secondary-button" Command="{Binding DesbloquearCommand}" ToolTip.Tip="Desbloquear acceso">
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                 <material:MaterialIcon Kind="LockOpenOutline" Width="16" Height="16" />
                                 <TextBlock Text="Desbloquear" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
-                        <Button Classes="danger-button" Command="{Binding DesactivarCommand}" ToolTip.Tip="Dar de baja">
+                        <Button AutomationProperties.Name="Desactivar" Classes="danger-button" Command="{Binding DesactivarCommand}" ToolTip.Tip="Dar de baja">
                             <TextBlock Text="Desactivar" VerticalAlignment="Center" />
                         </Button>
                     </StackPanel>
@@ -132,7 +132,7 @@
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                         <TextBlock Text="Asignar rol al seleccionado:" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                        <Button Classes="secondary-button"
+                        <Button AutomationProperties.Name="Asignar rol" Classes="secondary-button"
                                 Command="{Binding AsignarRolCommand}"
                                 IsEnabled="{Binding PuedeGestionar}"
                                 Content="Asignar rol" />

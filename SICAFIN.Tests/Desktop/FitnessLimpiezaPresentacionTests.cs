@@ -120,4 +120,30 @@ public sealed partial class FitnessLimpiezaPresentacionTests
         Assert.NotEmpty(campos);
         Assert.All(campos, f => Assert.Equal(f.Name, f.GetRawConstantValue()));
     }
+
+    [GeneratedRegex(@"<!--.*?-->", RegexOptions.Singleline)]
+    private static partial Regex ComentarioXaml();
+
+    [GeneratedRegex(@"<(Button|TextBox|ComboBox|CalendarDatePicker|DatePicker|NumericUpDown|MaskedTextBox|AutoCompleteBox)(?=[\s/>])[^>]*>", RegexOptions.Singleline)]
+    private static partial Regex ControlInteractivo();
+
+    [Fact]
+    public void Xaml_ControlesInteracivos_TienenNombreAccesible()
+    {
+        var sinNombre = new List<string>();
+        foreach (var archivo in Archivos("*.axaml"))
+        {
+            var texto = ComentarioXaml().Replace(File.ReadAllText(archivo), string.Empty);
+            foreach (Match m in ControlInteractivo().Matches(texto))
+            {
+                if (!m.Value.Contains("AutomationProperties.Name", StringComparison.Ordinal))
+                {
+                    var linea = texto[..m.Index].Count(c => c == '\n') + 1;
+                    sinNombre.Add($"{Path.GetFileName(archivo)}:{linea}: {m.Value.Split('\n')[0].Trim()}");
+                }
+            }
+        }
+
+        Assert.Empty(sinNombre);
+    }
 }

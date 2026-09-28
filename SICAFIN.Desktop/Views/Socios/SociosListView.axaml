@@ -26,7 +26,7 @@
             <layout:FilterBar.Filters>
                 <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <TextBlock Text="Estado:" VerticalAlignment="Center" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" />
-                    <ComboBox ItemsSource="{Binding EstadosFiltro}"
+                    <ComboBox AutomationProperties.Name="Estado:" ItemsSource="{Binding EstadosFiltro}"
                               SelectedItem="{Binding EstadoFiltro}"
                               MinWidth="140" />
                 </StackPanel>
@@ -76,7 +76,7 @@
                                ShowAction="False" />
 
         <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
-            <Button Grid.Column="0"
+            <Button AutomationProperties.Name="Ver ficha" Grid.Column="0"
                     Classes="secondary-button"
                     Command="{Binding VerFichaCommand}"
                     IsEnabled="{Binding Seleccionado, Converter={x:Static ObjectConverters.IsNotNull}}"

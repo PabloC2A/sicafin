@@ -47,7 +47,7 @@
                     ClipToBounds="True">
                 <Grid RowDefinitions="Auto,*">
                     <Border Grid.Row="0" Background="{DynamicResource MutedSurfaceColor}">
-                        <Button HorizontalAlignment="Right" 
+                        <Button AutomationProperties.Name="Cerrar ventana" HorizontalAlignment="Right" 
                                 Margin="16" 
                                 Command="{Binding CloseModalCommand}"
                                 Classes="icon"
@@ -120,7 +120,7 @@
                                TextWrapping="Wrap"
                                Foreground="{DynamicResource TextPrimaryColor}" />
                 </StackPanel>
-                <Button Grid.Column="2"
+                <Button AutomationProperties.Name="Cerrar notificación" Grid.Column="2"
                         Classes="icon"
                         Command="{Binding CloseNotificationCommand}"
                         Background="Transparent"
@@ -171,7 +171,7 @@
                                TextWrapping="Wrap"
                                Foreground="{DynamicResource TextPrimaryColor}" />
                 </StackPanel>
-                <Button Grid.Column="2"
+                <Button AutomationProperties.Name="Cerrar notificación" Grid.Column="2"
                         Classes="icon"
                         Command="{Binding CloseNotificationCommand}"
                         Background="Transparent"

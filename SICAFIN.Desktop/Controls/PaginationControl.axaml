@@ -23,7 +23,7 @@
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
             
             <!-- Botón Anterior -->
-            <Button Classes="secondary-button"
+            <Button AutomationProperties.Name="Anterior" Classes="secondary-button"
                     Padding="10,6" MinHeight="34" MinWidth="0"
                     Command="{Binding PreviousPageCommand}">
                 <StackPanel Orientation="Horizontal" Spacing="4">
@@ -41,7 +41,7 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="sys:Int32">
-                        <Button MinWidth="34" MinHeight="34" Padding="8,6"
+                        <Button AutomationProperties.Name="{Binding}" MinWidth="34" MinHeight="34" Padding="8,6"
                                 HorizontalContentAlignment="Center"
                                 CornerRadius="8"
                                 FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold"
@@ -62,7 +62,7 @@
             </ItemsControl>
 
             <!-- Botón Siguiente -->
-            <Button Classes="secondary-button"
+            <Button AutomationProperties.Name="Siguiente" Classes="secondary-button"
                     Padding="10,6" MinHeight="34" MinWidth="0"
                     Command="{Binding NextPageCommand}">
                 <StackPanel Orientation="Horizontal" Spacing="4">

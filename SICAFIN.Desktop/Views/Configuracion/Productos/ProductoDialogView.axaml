@@ -18,11 +18,11 @@
                 <StackPanel Spacing="12" IsVisible="{Binding EsCredito}">
                     <StackPanel Spacing="6">
                         <TextBlock Text="Nombre *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox Text="{Binding Padre.NuevoCreditoNombre}" PlaceholderText="Ej: Microcrédito urbano" />
+                        <TextBox AutomationProperties.Name="Nombre" Text="{Binding Padre.NuevoCreditoNombre}" PlaceholderText="Ej: Microcrédito urbano" />
                     </StackPanel>
                     <StackPanel Spacing="6">
                         <TextBlock Text="Descripción" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox Text="{Binding Padre.NuevoCreditoDescripcion}" />
+                        <TextBox AutomationProperties.Name="Descripción" Text="{Binding Padre.NuevoCreditoDescripcion}" />
                     </StackPanel>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                         <forms:AmountInput Grid.Column="0" Label="Tasa interés anual *" Symbol="%" Watermark="15.00" Amount="{Binding Padre.NuevoCreditoTasaInteres, Mode=TwoWay}" />
@@ -35,7 +35,7 @@
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="6">
                             <TextBlock Text="Plazo máximo (meses) *" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                            <NumericUpDown Value="{Binding Padre.NuevoCreditoPlazoMaximo, Mode=TwoWay}" Minimum="1" Maximum="360" Increment="1" FormatString="N0" />
+                            <NumericUpDown AutomationProperties.Name="Plazo máximo (meses)" Value="{Binding Padre.NuevoCreditoPlazoMaximo, Mode=TwoWay}" Minimum="1" Maximum="360" Increment="1" FormatString="N0" />
                         </StackPanel>
                         <CheckBox Grid.Column="1"
                                   Content="Requiere garante"
@@ -49,12 +49,12 @@
                 <StackPanel Spacing="12" IsVisible="{Binding EsAhorro}">
                     <StackPanel Spacing="6">
                         <TextBlock Text="Nombre *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox Text="{Binding Padre.NuevoAhorroNombre}" PlaceholderText="Ej: Ahorro a la vista" />
+                        <TextBox AutomationProperties.Name="Nombre" Text="{Binding Padre.NuevoAhorroNombre}" PlaceholderText="Ej: Ahorro a la vista" />
                     </StackPanel>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="6">
                             <TextBlock Text="Tipo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                            <ComboBox ItemsSource="{Binding Padre.TiposAhorro}" SelectedItem="{Binding Padre.NuevoAhorroTipo}" HorizontalAlignment="Stretch" />
+                            <ComboBox AutomationProperties.Name="Tipo" ItemsSource="{Binding Padre.TiposAhorro}" SelectedItem="{Binding Padre.NuevoAhorroTipo}" HorizontalAlignment="Stretch" />
                         </StackPanel>
                         <forms:AmountInput Grid.Column="1" Label="Tasa interés anual *" Symbol="%" Watermark="3.50" Amount="{Binding Padre.NuevoAhorroTasaInteres, Mode=TwoWay}" />
                     </Grid>
@@ -62,12 +62,12 @@
                         <forms:AmountInput Grid.Column="0" Label="Saldo mínimo apertura" Symbol="$" Watermark="5.00" Amount="{Binding Padre.NuevoAhorroSaldoMinimo, Mode=TwoWay}" />
                         <StackPanel Grid.Column="1" Spacing="6">
                             <TextBlock Text="Plazo (meses)" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                            <NumericUpDown Value="{Binding Padre.NuevoAhorroPlazoMeses, Mode=TwoWay}" Minimum="1" Maximum="360" Increment="1" FormatString="N0" PlaceholderText="Sin plazo" />
+                            <NumericUpDown AutomationProperties.Name="Plazo (meses)" Value="{Binding Padre.NuevoAhorroPlazoMeses, Mode=TwoWay}" Minimum="1" Maximum="360" Increment="1" FormatString="N0" PlaceholderText="Sin plazo" />
                         </StackPanel>
                     </Grid>
                     <StackPanel Spacing="6">
                         <TextBlock Text="Descripción" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox Text="{Binding Padre.NuevoAhorroDescripcion}" />
+                        <TextBox AutomationProperties.Name="Descripción" Text="{Binding Padre.NuevoAhorroDescripcion}" />
                     </StackPanel>
                 </StackPanel>
 
@@ -75,18 +75,18 @@
                 <StackPanel Spacing="12" IsVisible="{Binding EsAporte}">
                     <StackPanel Spacing="6">
                         <TextBlock Text="Nombre *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox Text="{Binding Padre.NuevoAporteNombre}" PlaceholderText="Ej: Certificado de aportación" />
+                        <TextBox AutomationProperties.Name="Nombre" Text="{Binding Padre.NuevoAporteNombre}" PlaceholderText="Ej: Certificado de aportación" />
                     </StackPanel>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                         <forms:AmountInput Grid.Column="0" Label="Valor nominal *" Symbol="$" Watermark="10.00" Amount="{Binding Padre.NuevoAporteValorNominal, Mode=TwoWay}" />
                         <StackPanel Grid.Column="1" Spacing="6">
                             <TextBlock Text="Mínimo certificados *" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                            <NumericUpDown Value="{Binding Padre.NuevoAporteMinimoCertificados, Mode=TwoWay}" Minimum="1" Maximum="10000" Increment="1" FormatString="N0" />
+                            <NumericUpDown AutomationProperties.Name="Mínimo certificados" Value="{Binding Padre.NuevoAporteMinimoCertificados, Mode=TwoWay}" Minimum="1" Maximum="10000" Increment="1" FormatString="N0" />
                         </StackPanel>
                     </Grid>
                     <StackPanel Spacing="6">
                         <TextBlock Text="Descripción" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox Text="{Binding Padre.NuevoAporteDescripcion}" />
+                        <TextBox AutomationProperties.Name="Descripción" Text="{Binding Padre.NuevoAporteDescripcion}" />
                     </StackPanel>
                 </StackPanel>
 

@@ -22,16 +22,16 @@
                         <TextBlock Text="Crear nuevo rol" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                         <StackPanel Spacing="6">
                             <TextBlock Text="Nombre *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                            <TextBox Text="{Binding NombreRol}" PlaceholderText="Ej: Oficial de Crédito" />
+                            <TextBox AutomationProperties.Name="Nombre" Text="{Binding NombreRol}" PlaceholderText="Ej: Oficial de Crédito" />
                         </StackPanel>
                         <StackPanel Spacing="6">
                             <TextBlock Text="Descripción" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                            <TextBox Text="{Binding DescripcionRol}" PlaceholderText="Ej: Análisis y aprobación" />
+                            <TextBox AutomationProperties.Name="Descripción" Text="{Binding DescripcionRol}" PlaceholderText="Ej: Análisis y aprobación" />
                         </StackPanel>
                         <TextBlock Text="Marque los permisos en el panel derecho antes de guardar." FontSize="{DynamicResource MicroLabelFontSize}" Foreground="{DynamicResource TextSecondaryColor}" TextWrapping="Wrap" />
                         <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-                            <Button Classes="secondary-button" Content="Cancelar" Command="{Binding AlternarFormularioCommand}" />
-                            <Button Classes="primary-button" Content="Crear rol" Command="{Binding CrearRolCommand}" />
+                            <Button AutomationProperties.Name="Cancelar" Classes="secondary-button" Content="Cancelar" Command="{Binding AlternarFormularioCommand}" />
+                            <Button AutomationProperties.Name="Crear rol" Classes="primary-button" Content="Crear rol" Command="{Binding CrearRolCommand}" />
                         </StackPanel>
                     </StackPanel>
                 </Border>
@@ -59,7 +59,7 @@
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
-                        <Button Classes="secondary-button"
+                        <Button AutomationProperties.Name="Desactivar rol" Classes="secondary-button"
                                 HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Center"
                                 Command="{Binding DesactivarRolCommand}"

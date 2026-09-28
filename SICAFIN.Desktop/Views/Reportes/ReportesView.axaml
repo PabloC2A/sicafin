@@ -24,19 +24,19 @@
                 <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Libro desde" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <CalendarDatePicker SelectedDate="{Binding Desde, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                        <CalendarDatePicker AutomationProperties.Name="Libro desde" SelectedDate="{Binding Desde, Mode=TwoWay}" HorizontalAlignment="Stretch" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
                         <TextBlock Text="Libro hasta" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <CalendarDatePicker SelectedDate="{Binding Hasta, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                        <CalendarDatePicker AutomationProperties.Name="Libro hasta" SelectedDate="{Binding Hasta, Mode=TwoWay}" HorizontalAlignment="Stretch" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Spacing="6">
                         <TextBlock Text="Balance año" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <NumericUpDown Value="{Binding Anio, Mode=TwoWay}" Minimum="2000" Maximum="2100" HorizontalAlignment="Stretch" />
+                        <NumericUpDown AutomationProperties.Name="Balance año" Value="{Binding Anio, Mode=TwoWay}" Minimum="2000" Maximum="2100" HorizontalAlignment="Stretch" />
                     </StackPanel>
                     <StackPanel Grid.Column="3" Spacing="6">
                         <TextBlock Text="Balance mes" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <NumericUpDown Value="{Binding Mes, Mode=TwoWay}" Minimum="1" Maximum="12" HorizontalAlignment="Stretch" />
+                        <NumericUpDown AutomationProperties.Name="Balance mes" Value="{Binding Mes, Mode=TwoWay}" Minimum="1" Maximum="12" HorizontalAlignment="Stretch" />
                     </StackPanel>
                 </Grid>
             </StackPanel>
@@ -47,7 +47,7 @@
                    FontWeight="Bold"
                    Foreground="{DynamicResource PrimaryColor}" />
         <UniformGrid Columns="2" HorizontalAlignment="Stretch">
-            <Button Classes="secondary-button"
+            <Button AutomationProperties.Name="Libro diario PDF" Classes="secondary-button"
                     Command="{Binding GenerarLibroPdfCommand}"
                     Margin="0,0,12,12" Padding="14,12"
                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
@@ -62,7 +62,7 @@
                                            Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
                 </Grid>
             </Button>
-            <Button Classes="secondary-button"
+            <Button AutomationProperties.Name="Libro diario Excel" Classes="secondary-button"
                     Command="{Binding GenerarLibroExcelCommand}"
                     Margin="0,0,0,12" Padding="14,12"
                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
@@ -77,7 +77,7 @@
                                            Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
                 </Grid>
             </Button>
-            <Button Classes="secondary-button"
+            <Button AutomationProperties.Name="Balance PDF" Classes="secondary-button"
                     Command="{Binding GenerarBalancePdfCommand}"
                     Margin="0,0,12,0" Padding="14,12"
                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
@@ -92,7 +92,7 @@
                                            Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
                 </Grid>
             </Button>
-            <Button Classes="secondary-button"
+            <Button AutomationProperties.Name="Balance Excel" Classes="secondary-button"
                     Command="{Binding GenerarBalanceExcelCommand}"
                     Margin="0,0,0,0" Padding="14,12"
                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
@@ -114,7 +114,7 @@
                    FontWeight="Bold"
                    Foreground="{DynamicResource PrimaryColor}" />
         <UniformGrid Columns="2" HorizontalAlignment="Stretch">
-            <Button Classes="secondary-button"
+            <Button AutomationProperties.Name="Cartera vencida PDF" Classes="secondary-button"
                     Command="{Binding GenerarCarteraPdfCommand}"
                     Margin="0,0,12,0" Padding="14,12"
                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">

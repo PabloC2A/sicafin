@@ -18,13 +18,13 @@
             <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
                 <StackPanel Grid.Column="0" Spacing="6">
                     <TextBlock Text="Año" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                    <NumericUpDown Value="{Binding Anio, Mode=TwoWay}" Minimum="2000" Maximum="2100" Increment="1" FormatString="N0" />
+                    <NumericUpDown AutomationProperties.Name="Año" Value="{Binding Anio, Mode=TwoWay}" Minimum="2000" Maximum="2100" Increment="1" FormatString="N0" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Spacing="6">
                     <TextBlock Text="Mes" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                    <NumericUpDown Value="{Binding Mes, Mode=TwoWay}" Minimum="1" Maximum="12" Increment="1" FormatString="N0" />
+                    <NumericUpDown AutomationProperties.Name="Mes" Value="{Binding Mes, Mode=TwoWay}" Minimum="1" Maximum="12" Increment="1" FormatString="N0" />
                 </StackPanel>
-                <Button Grid.Column="2"
+                <Button AutomationProperties.Name="Consultar" Grid.Column="2"
                         Classes="primary-button"
                         Command="{Binding ConsultarCommand}"
                         VerticalAlignment="Bottom"

@@ -54,7 +54,7 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal" Spacing="0" VerticalAlignment="Center">
-                                <Button Classes="wizard-step"
+                                <Button AutomationProperties.Name="{Binding Badge}" Classes="wizard-step"
                                         Command="{Binding $parent[wizard:StepperWizard].GoToStepCommand}"
                                         CommandParameter="{Binding Index}">
                                     <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
@@ -97,12 +97,12 @@
                                ShowAction="False" />
 
         <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="10">
-            <Button x:Name="CancelButton"
+            <Button AutomationProperties.Name="{Binding CancelText, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}" x:Name="CancelButton"
                     Grid.Column="0"
                     Classes="secondary-button"
                     Content="{Binding CancelText, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}"
                     Command="{Binding CancelCommand, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}" />
-            <Button x:Name="BackButton"
+            <Button AutomationProperties.Name="{Binding BackText, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}" x:Name="BackButton"
                     Grid.Column="2"
                     Classes="secondary-button"
                     Command="{Binding BackCommand, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}">
@@ -113,7 +113,7 @@
                                FontWeight="SemiBold" />
                 </StackPanel>
             </Button>
-            <Button x:Name="NextButton"
+            <Button AutomationProperties.Name="{Binding NextText, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}" x:Name="NextButton"
                     Grid.Column="3"
                     Classes="primary-button"
                     Command="{Binding NextCommand, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}">
@@ -124,7 +124,7 @@
                     <material:MaterialIcon Kind="ArrowRight" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
                 </StackPanel>
             </Button>
-            <Button x:Name="FinishButton"
+            <Button AutomationProperties.Name="{Binding FinishText, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}" x:Name="FinishButton"
                     Grid.Column="4"
                     Classes="success-button"
                     Content="{Binding FinishText, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}"

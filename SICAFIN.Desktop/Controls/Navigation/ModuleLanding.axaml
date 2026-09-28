@@ -35,7 +35,7 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="nav:LandingLink">
-                                    <Button Command="{Binding $parent[UserControl].((nav:ModuleLandingViewModel)DataContext).NavegarCommand}"
+                                    <Button AutomationProperties.Name="{Binding Titulo}" Command="{Binding $parent[UserControl].((nav:ModuleLandingViewModel)DataContext).NavegarCommand}"
                                             CommandParameter="{Binding RouteKey}"
                                             Background="Transparent"
                                             BorderThickness="0"

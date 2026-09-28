@@ -21,7 +21,7 @@
                         <TextBlock Text="{Binding SocioSolicitante.NombreCompleto, FallbackValue='Sin seleccionar'}" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                         <TextBlock Text="{Binding SocioSolicitante.NumeroDocumento, FallbackValue=''}" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                     </StackPanel>
-                    <Button Grid.Column="1"
+                    <Button AutomationProperties.Name="Buscar socio" Grid.Column="1"
                             Classes="secondary-button"
                             Command="{Binding AbrirSelectorSolicitanteCommand}"
                             VerticalAlignment="Center">
@@ -34,7 +34,7 @@
 
                 <StackPanel Spacing="6">
                     <TextBlock Text="Línea de crédito *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                    <ComboBox ItemsSource="{Binding Productos}"
+                    <ComboBox AutomationProperties.Name="Línea de crédito" ItemsSource="{Binding Productos}"
                               SelectedValue="{Binding ProductoId}"
                               SelectedValueBinding="{Binding Id}"
                               HorizontalAlignment="Stretch"
@@ -57,7 +57,7 @@
                                        Amount="{Binding MontoSolicitado, Mode=TwoWay}" />
                     <StackPanel Grid.Column="1" Spacing="6">
                         <TextBlock Text="Plazo (meses) *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <NumericUpDown Value="{Binding PlazoMeses, Mode=TwoWay}" Minimum="1" Maximum="360" Increment="1" FormatString="N0" />
+                        <NumericUpDown AutomationProperties.Name="Plazo (meses)" Value="{Binding PlazoMeses, Mode=TwoWay}" Minimum="1" Maximum="360" Increment="1" FormatString="N0" />
                     </StackPanel>
                 </Grid>
             </StackPanel>
@@ -67,7 +67,7 @@
             <StackPanel Spacing="12">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <TextBlock Grid.Column="0" Text="Garantes solidarios" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                    <Button Grid.Column="1"
+                    <Button AutomationProperties.Name="Agregar garante" Grid.Column="1"
                             Classes="secondary-button"
                             Command="{Binding AbrirSelectorGaranteCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -90,7 +90,7 @@
                                         <TextBlock Text="{Binding Nombres}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                                         <TextBlock Text="{Binding Cedula}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                                     </StackPanel>
-                                    <Button Grid.Column="1"
+                                    <Button AutomationProperties.Name="Quitar garante" Grid.Column="1"
                                             Classes="table-action"
                                             Command="{Binding $parent[UserControl].((vm:CreditoSolicitudViewModel)DataContext).QuitarGaranteCommand}"
                                             CommandParameter="{Binding}"
@@ -112,10 +112,10 @@
                 <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Descripción" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox Text="{Binding DescripcionGarantia}" PlaceholderText="Pagaré, hipoteca, vehículo..." />
+                        <TextBox AutomationProperties.Name="Descripción" Text="{Binding DescripcionGarantia}" PlaceholderText="Pagaré, hipoteca, vehículo..." />
                     </StackPanel>
                     <forms:AmountInput Grid.Column="1" Label="Valor declarado" Symbol="$" Amount="{Binding ValorDeclaradoGarantia, Mode=TwoWay}" />
-                    <Button Grid.Column="2"
+                    <Button AutomationProperties.Name="Agregar" Grid.Column="2"
                             Classes="secondary-button"
                             Command="{Binding AgregarGarantiaCommand}"
                             VerticalAlignment="Bottom"
@@ -135,7 +135,7 @@
                                         <TextBlock Text="{Binding Descripcion}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                                         <TextBlock Text="{Binding Valor, StringFormat={}Valor $ {0:N2}}" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" />
                                     </StackPanel>
-                                    <Button Grid.Column="1"
+                                    <Button AutomationProperties.Name="Quitar garantía" Grid.Column="1"
                                             Classes="table-action"
                                             Command="{Binding $parent[UserControl].((vm:CreditoSolicitudViewModel)DataContext).QuitarGarantiaCommand}"
                                             CommandParameter="{Binding}"
@@ -150,10 +150,10 @@
                 </ItemsControl>
 
                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,6,0,0">
-                    <Button Classes="secondary-button"
+                    <Button AutomationProperties.Name="Cancelar" Classes="secondary-button"
                             Content="Cancelar"
                             Command="{Binding CancelarCommand}" />
-                    <Button Classes="primary-button"
+                    <Button AutomationProperties.Name="Registrar solicitud" Classes="primary-button"
                             Command="{Binding RegistrarCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                             <material:MaterialIcon Kind="FileDocumentEditOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />

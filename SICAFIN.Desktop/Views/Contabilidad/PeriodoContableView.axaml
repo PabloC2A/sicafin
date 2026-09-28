@@ -19,18 +19,18 @@
                 <Grid ColumnDefinitions="*,*,Auto,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Año" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <NumericUpDown Value="{Binding Anio, Mode=TwoWay}" Minimum="2000" Maximum="2100" Increment="1" FormatString="N0" />
+                        <NumericUpDown AutomationProperties.Name="Año" Value="{Binding Anio, Mode=TwoWay}" Minimum="2000" Maximum="2100" Increment="1" FormatString="N0" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
                         <TextBlock Text="Mes" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <NumericUpDown Value="{Binding Mes, Mode=TwoWay}" Minimum="1" Maximum="12" Increment="1" FormatString="N0" />
+                        <NumericUpDown AutomationProperties.Name="Mes" Value="{Binding Mes, Mode=TwoWay}" Minimum="1" Maximum="12" Increment="1" FormatString="N0" />
                     </StackPanel>
-                    <Button Grid.Column="2"
+                    <Button AutomationProperties.Name="Reabrir" Grid.Column="2"
                             Classes="secondary-button"
                             Command="{Binding AbrirPeriodoCommand}"
                             VerticalAlignment="Bottom"
                             Content="Reabrir" />
-                    <Button Grid.Column="3"
+                    <Button AutomationProperties.Name="Cerrar período" Grid.Column="3"
                             Classes="danger-button"
                             Command="{Binding CerrarPeriodoCommand}"
                             VerticalAlignment="Bottom"
@@ -45,7 +45,7 @@
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Agencia *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <ComboBox ItemsSource="{Binding Sucursales}"
+                        <ComboBox AutomationProperties.Name="Agencia" ItemsSource="{Binding Sucursales}"
                                   SelectedValue="{Binding SucursalId}"
                                   SelectedValueBinding="{Binding Id}"
                                   HorizontalAlignment="Stretch"
@@ -61,10 +61,10 @@
                 </Grid>
                 <StackPanel Spacing="6">
                     <TextBlock Text="Comentario" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                    <TextBox Text="{Binding ComentarioCierre}" PlaceholderText="Opcional..." />
+                    <TextBox AutomationProperties.Name="Comentario" Text="{Binding ComentarioCierre}" PlaceholderText="Opcional..." />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
-                    <Button Classes="primary-button"
+                    <Button AutomationProperties.Name="Registrar candado" Classes="primary-button"
                             Command="{Binding CerrarAgenciaCommand}"
                             Content="Registrar candado" />
                 </StackPanel>

@@ -22,7 +22,7 @@
             <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                 <CheckBox Content="Mostrar inactivos"
                           IsChecked="{Binding MostrarInactivos, Mode=TwoWay}" />
-                <Button Classes="secondary-button"
+                <Button AutomationProperties.Name="Aplicar" Classes="secondary-button"
                         Command="{Binding CargarCommand}"
                         Padding="10,6" MinHeight="34">
                     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -67,7 +67,7 @@
                                         <primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="6" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                        <Button Classes="table-action"
+                                        <Button AutomationProperties.Name="Desactivar" Classes="table-action"
                                                 Command="{Binding $parent[UserControl].((vm:PersonalViewModel)DataContext).DesactivarCommand}"
                                                 CommandParameter="{Binding Id}"
                                                 IsVisible="{Binding Activo}"

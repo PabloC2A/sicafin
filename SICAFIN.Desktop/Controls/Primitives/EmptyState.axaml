@@ -32,7 +32,7 @@
                        HorizontalAlignment="Center"
                        TextWrapping="Wrap"
                        TextAlignment="Center" />
-            <Button x:Name="ActionButton"
+            <Button AutomationProperties.Name="{Binding ActionText, RelativeSource={RelativeSource AncestorType=controls:EmptyState}}" x:Name="ActionButton"
                     Classes="primary-button"
                     Content="{Binding ActionText, RelativeSource={RelativeSource AncestorType=controls:EmptyState}}"
                     Command="{Binding ActionCommand, RelativeSource={RelativeSource AncestorType=controls:EmptyState}}"

@@ -53,7 +53,7 @@
                         Orientation="Horizontal"
                         Spacing="4"
                         VerticalAlignment="Center">
-                <Button Classes="toolbar-icon"
+                <Button AutomationProperties.Name="Contraer / expandir menú" Classes="toolbar-icon"
                         Command="{Binding ToggleSidebarCommand}"
                         ToolTip.Tip="Contraer / expandir menú">
                     <material:MaterialIcon Kind="{Binding SidebarChevronKind}" Width="24" Height="24" />
@@ -63,7 +63,7 @@
                         Background="{DynamicResource OnPrimarySelectedColor}"
                         VerticalAlignment="Center" Margin="8,0" />
 
-                <Button Classes="toolbar-link tab-socios" Classes.activo="{Binding EsModuloSocios}"
+                <Button AutomationProperties.Name="Socios" Classes="toolbar-link tab-socios" Classes.activo="{Binding EsModuloSocios}"
                         ToolTip.Tip="Socios">
                     <Button.Flyout>
                         <MenuFlyout Placement="Bottom">
@@ -92,7 +92,7 @@
                         <TextBlock Text="Socios" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
-                <Button Classes="toolbar-link tab-creditos" Classes.activo="{Binding EsModuloCreditos}"
+                <Button AutomationProperties.Name="Créditos" Classes="toolbar-link tab-creditos" Classes.activo="{Binding EsModuloCreditos}"
                         ToolTip.Tip="Créditos">
                     <Button.Flyout>
                         <MenuFlyout Placement="Bottom">
@@ -133,7 +133,7 @@
                         <TextBlock Text="Créditos" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
-                <Button Classes="toolbar-link tab-captaciones" Classes.activo="{Binding EsModuloCaptaciones}"
+                <Button AutomationProperties.Name="Captaciones" Classes="toolbar-link tab-captaciones" Classes.activo="{Binding EsModuloCaptaciones}"
                         ToolTip.Tip="Captaciones">
                     <Button.Flyout>
                         <MenuFlyout Placement="Bottom">
@@ -180,7 +180,7 @@
                         <TextBlock Text="Captaciones" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
-                <Button Classes="toolbar-link tab-caja" Classes.activo="{Binding EsModuloCaja}"
+                <Button AutomationProperties.Name="Caja" Classes="toolbar-link tab-caja" Classes.activo="{Binding EsModuloCaja}"
                         ToolTip.Tip="Caja">
                     <Button.Flyout>
                         <MenuFlyout Placement="Bottom">
@@ -215,7 +215,7 @@
                         <TextBlock Text="Caja" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
-                <Button Classes="toolbar-link tab-contabilidad" Classes.activo="{Binding EsModuloContabilidad}"
+                <Button AutomationProperties.Name="Contabilidad" Classes="toolbar-link tab-contabilidad" Classes.activo="{Binding EsModuloContabilidad}"
                         ToolTip.Tip="Contabilidad">
                     <Button.Flyout>
                         <MenuFlyout Placement="Bottom">
@@ -262,7 +262,7 @@
                         <TextBlock Text="Contabilidad" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
-                <Button Classes="toolbar-link tab-reportes" Classes.activo="{Binding EsModuloReportes}"
+                <Button AutomationProperties.Name="Reportes" Classes="toolbar-link tab-reportes" Classes.activo="{Binding EsModuloReportes}"
                         ToolTip.Tip="Reportes">
                     <Button.Flyout>
                         <MenuFlyout Placement="Bottom">
@@ -297,7 +297,7 @@
                         <TextBlock Text="Reportes" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
-                <Button Classes="toolbar-link tab-admin" Classes.activo="{Binding EsModuloAdmin}"
+                <Button AutomationProperties.Name="Admin" Classes="toolbar-link tab-admin" Classes.activo="{Binding EsModuloAdmin}"
                         ToolTip.Tip="Administración">
                     <Button.Flyout>
                         <MenuFlyout Placement="Bottom">
@@ -387,7 +387,7 @@
                     <TextBlock Text="En línea" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource OnPrimaryColor}" FontWeight="SemiBold" VerticalAlignment="Center" />
                 </StackPanel>
 
-                <Button Classes="toolbar-icon"
+                <Button AutomationProperties.Name="Búsqueda global" Classes="toolbar-icon"
                         Command="{Binding AbrirBusquedaCommand}"
                         ToolTip.Tip="Búsqueda global">
                     <material:MaterialIcon Kind="Magnify" Width="22" Height="22" />
@@ -423,7 +423,7 @@
                     </notifications:NotificationsTray.NotificationTemplate>
                 </notifications:NotificationsTray>
 
-                <Button Background="Transparent"
+                <Button AutomationProperties.Name="{Binding SidebarViewModel.UserInitial}" Background="Transparent"
                         BorderThickness="0"
                         Padding="4"
                         Cursor="Hand"

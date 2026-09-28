@@ -25,7 +25,7 @@
                         <primitives:StatusBadge Text="{Binding MoraTexto}" Kind="{Binding MoraBadgeKind}" />
                     </StackPanel>
                 </StackPanel>
-                <Button Grid.Column="1"
+                <Button AutomationProperties.Name="Actualizar" Grid.Column="1"
                         Classes="secondary-button"
                         Command="{Binding RecargarCommand}"
                         VerticalAlignment="Center"
@@ -100,7 +100,7 @@
                    FontWeight="Bold"
                    Foreground="{DynamicResource PrimaryColor}" />
         <UniformGrid Columns="3" HorizontalAlignment="Stretch">
-            <Button Classes="secondary-button" Command="{Binding IrVentanillaCommand}"
+            <Button AutomationProperties.Name="Ventanilla" Classes="secondary-button" Command="{Binding IrVentanillaCommand}"
                     Margin="0,0,12,12" Padding="12"
                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
                 <StackPanel Spacing="6" HorizontalAlignment="Center">
@@ -111,7 +111,7 @@
                                TextWrapping="Wrap" TextAlignment="Center" />
                 </StackPanel>
             </Button>
-            <Button Classes="secondary-button" Command="{Binding IrCobroCommand}"
+            <Button AutomationProperties.Name="Cobrar cuota" Classes="secondary-button" Command="{Binding IrCobroCommand}"
                     Margin="0,0,12,12" Padding="12"
                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
                 <StackPanel Spacing="6" HorizontalAlignment="Center">
@@ -122,7 +122,7 @@
                                TextWrapping="Wrap" TextAlignment="Center" />
                 </StackPanel>
             </Button>
-            <Button Classes="secondary-button" Command="{Binding IrSolicitudCommand}"
+            <Button AutomationProperties.Name="Solicitud de crédito" Classes="secondary-button" Command="{Binding IrSolicitudCommand}"
                     Margin="0,0,0,12" Padding="12"
                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
                 <StackPanel Spacing="6" HorizontalAlignment="Center">
@@ -133,7 +133,7 @@
                                TextWrapping="Wrap" TextAlignment="Center" />
                 </StackPanel>
             </Button>
-            <Button Classes="secondary-button" Command="{Binding IrAperturaAhorroCommand}"
+            <Button AutomationProperties.Name="Apertura de libreta" Classes="secondary-button" Command="{Binding IrAperturaAhorroCommand}"
                     Margin="0,0,12,0" Padding="12"
                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
                 <StackPanel Spacing="6" HorizontalAlignment="Center">
@@ -144,7 +144,7 @@
                                TextWrapping="Wrap" TextAlignment="Center" />
                 </StackPanel>
             </Button>
-            <Button Classes="secondary-button" Command="{Binding IrCarteraCommand}"
+            <Button AutomationProperties.Name="Cartera y cobranza" Classes="secondary-button" Command="{Binding IrCarteraCommand}"
                     Margin="0,0,12,0" Padding="12"
                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
                 <StackPanel Spacing="6" HorizontalAlignment="Center">
@@ -155,7 +155,7 @@
                                TextWrapping="Wrap" TextAlignment="Center" />
                 </StackPanel>
             </Button>
-            <Button Classes="secondary-button" Command="{Binding IrReportesCommand}"
+            <Button AutomationProperties.Name="Reportes" Classes="secondary-button" Command="{Binding IrReportesCommand}"
                     Margin="0,0,0,0" Padding="12"
                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
                 <StackPanel Spacing="6" HorizontalAlignment="Center">

@@ -33,14 +33,14 @@
                                 <Grid ColumnDefinitions="*,*,Auto,Auto" ColumnSpacing="12">
                                     <StackPanel Grid.Column="0" Spacing="6">
                                         <TextBlock Text="Código *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                                        <TextBox Text="{Binding NuevaCuentaCodigo}" PlaceholderText="2.1.01.35.05" />
+                                        <TextBox AutomationProperties.Name="Código" Text="{Binding NuevaCuentaCodigo}" PlaceholderText="2.1.01.35.05" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Spacing="6">
                                         <TextBlock Text="Nombre *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                                        <TextBox Text="{Binding NuevaCuentaNombre}" PlaceholderText="Nombre de la cuenta" />
+                                        <TextBox AutomationProperties.Name="Nombre" Text="{Binding NuevaCuentaNombre}" PlaceholderText="Nombre de la cuenta" />
                                     </StackPanel>
                                     <CheckBox Grid.Column="2" Content="Posteable" IsChecked="{Binding NuevaCuentaPosteable}" VerticalAlignment="Bottom" />
-                                    <Button Grid.Column="3"
+                                    <Button AutomationProperties.Name="Crear cuenta" Grid.Column="3"
                                             Classes="primary-button"
                                             Command="{Binding CrearCuentaCommand}"
                                             VerticalAlignment="Bottom"
@@ -73,7 +73,7 @@
                                                         <TextBlock Text="Sí" FontSize="{DynamicResource DenseTextFontSize}" IsVisible="{Binding Posteable}" />
                                                         <TextBlock Text="No" FontSize="{DynamicResource DenseTextFontSize}" IsVisible="{Binding !Posteable}" />
                                                     </StackPanel>
-                                                    <Button Grid.Column="5"
+                                                    <Button AutomationProperties.Name="Desactivar cuenta" Grid.Column="5"
                                                             Classes="table-action"
                                                             Command="{Binding $parent[UserControl].((vm:PlanCuentasViewModel)DataContext).DesactivarCuentaCommand}"
                                                             CommandParameter="{Binding Codigo}"
@@ -108,29 +108,29 @@
                                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
                                     <StackPanel Grid.Column="0" Spacing="6">
                                         <TextBlock Text="Operación *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                                        <TextBox Text="{Binding NuevoMapeoOperacion}" PlaceholderText="PGCA" />
+                                        <TextBox AutomationProperties.Name="Operación" Text="{Binding NuevoMapeoOperacion}" PlaceholderText="PGCA" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Spacing="6">
                                         <TextBlock Text="Cuenta debe *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                                        <TextBox Text="{Binding NuevoMapeoDebe}" PlaceholderText="1.1.01.01" />
+                                        <TextBox AutomationProperties.Name="Cuenta debe" Text="{Binding NuevoMapeoDebe}" PlaceholderText="1.1.01.01" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Spacing="6">
                                         <TextBlock Text="Cuenta haber *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                                        <TextBox Text="{Binding NuevoMapeoHaber}" PlaceholderText="4.1.01.01" />
+                                        <TextBox AutomationProperties.Name="Cuenta haber" Text="{Binding NuevoMapeoHaber}" PlaceholderText="4.1.01.01" />
                                     </StackPanel>
                                 </Grid>
                                 <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                                     <StackPanel Grid.Column="0" Spacing="6">
                                         <TextBlock Text="Id de producto (opcional, vacío = global)" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                                        <TextBox Text="{Binding NuevoMapeoProductoId}" PlaceholderText="Guid del producto o vacío" />
+                                        <TextBox AutomationProperties.Name="Id de producto (opcional, vacío = global)" Text="{Binding NuevoMapeoProductoId}" PlaceholderText="Guid del producto o vacío" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Spacing="6">
                                         <TextBlock Text="Descripción" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                                        <TextBox Text="{Binding NuevoMapeoDescripcion}" PlaceholderText="Opcional..." />
+                                        <TextBox AutomationProperties.Name="Descripción" Text="{Binding NuevoMapeoDescripcion}" PlaceholderText="Opcional..." />
                                     </StackPanel>
                                 </Grid>
                                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
-                                    <Button Classes="primary-button"
+                                    <Button AutomationProperties.Name="Crear mapeo" Classes="primary-button"
                                             Command="{Binding CrearMapeoCommand}"
                                             Content="Crear mapeo" />
                                 </StackPanel>
@@ -181,7 +181,7 @@
                                 <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
                                     <StackPanel Grid.Column="0" Spacing="6">
                                         <TextBlock Text="Medio de pago *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                                        <ComboBox ItemsSource="{Binding MediosPago}"
+                                        <ComboBox AutomationProperties.Name="Medio de pago" ItemsSource="{Binding MediosPago}"
                                                   SelectedValue="{Binding NuevoMapeoMedioId}"
                                                   SelectedValueBinding="{Binding Id}"
                                                   HorizontalAlignment="Stretch"
@@ -195,9 +195,9 @@
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Spacing="6">
                                         <TextBlock Text="Cuenta contable *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                                        <TextBox Text="{Binding NuevoMapeoCuenta}" PlaceholderText="1.1.01.01" />
+                                        <TextBox AutomationProperties.Name="Cuenta contable" Text="{Binding NuevoMapeoCuenta}" PlaceholderText="1.1.01.01" />
                                     </StackPanel>
-                                    <Button Grid.Column="2"
+                                    <Button AutomationProperties.Name="Asignar" Grid.Column="2"
                                             Classes="primary-button"
                                             Command="{Binding CrearMapeoMedioCommand}"
                                             VerticalAlignment="Bottom"

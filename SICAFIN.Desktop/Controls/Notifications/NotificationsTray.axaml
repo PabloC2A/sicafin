@@ -5,7 +5,7 @@
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Controls.Notifications.NotificationsTray">
     <Grid>
-        <Button x:Name="BellButton"
+        <Button AutomationProperties.Name="Notificaciones" x:Name="BellButton"
                 Background="Transparent"
                 BorderThickness="0"
                 Padding="8"
@@ -59,7 +59,7 @@
                                    FontWeight="Bold"
                                    Foreground="{DynamicResource PrimaryColor}"
                                    VerticalAlignment="Center" />
-                        <Button Grid.Column="1"
+                        <Button AutomationProperties.Name="{Binding MarkAllReadText, RelativeSource={RelativeSource AncestorType=controls:NotificationsTray}}" Grid.Column="1"
                                 Classes="table-action"
                                 Content="{Binding MarkAllReadText, RelativeSource={RelativeSource AncestorType=controls:NotificationsTray}}"
                                 Command="{Binding MarkAllReadCommand, RelativeSource={RelativeSource AncestorType=controls:NotificationsTray}}"

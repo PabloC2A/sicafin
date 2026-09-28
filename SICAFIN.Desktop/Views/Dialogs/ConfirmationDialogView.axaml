@@ -30,14 +30,14 @@
         <StackPanel Orientation="Horizontal"
                     HorizontalAlignment="Right"
                     Spacing="12">
-            <Button Classes="secondary-button"
+            <Button AutomationProperties.Name="Cancelar" Classes="secondary-button"
                     Content="Cancelar"
                     Command="{Binding CancelCommand}" />
-            <Button Classes="primary-button"
+            <Button AutomationProperties.Name="{Binding ConfirmText}" Classes="primary-button"
                     Content="{Binding ConfirmText}"
                     Command="{Binding ConfirmCommand}"
                     IsVisible="{Binding IsStandard}" />
-            <Button Classes="danger-button"
+            <Button AutomationProperties.Name="{Binding ConfirmText}" Classes="danger-button"
                     Content="{Binding ConfirmText}"
                     Command="{Binding ConfirmCommand}"
                     IsVisible="{Binding IsDanger}" />

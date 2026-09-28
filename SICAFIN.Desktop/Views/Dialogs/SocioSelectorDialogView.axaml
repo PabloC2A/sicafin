@@ -14,7 +14,7 @@
         <!-- 1. Encabezado institucional -->
         <StackPanel Grid.Row="0" Spacing="4">
             <TextBlock Text="Buscar Socio" Classes="dialog-title" FontSize="{DynamicResource SectionTitleFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-            <TextBlock Text="Seleccione un socio del catálogo por número, documento (cédula/RUC) o apellidos."
+            <TextBlock Text="Seleccione un socio del catÃ¡logo por nÃºmero, documento (cÃ©dula/RUC) o apellidos."
                        FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
         </StackPanel>
 
@@ -31,9 +31,9 @@
 
         <!-- 3. Buscador interactivo -->
         <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="12">
-            <TextBox Grid.Column="0"
+            <TextBox AutomationProperties.Name="Escriba nÃºmero de socio, cÃ©dula o apellidos..." Grid.Column="0"
                      Text="{Binding SearchText}"
-                      PlaceholderText="Escriba número de socio, cédula o apellidos..."
+                      PlaceholderText="Escriba nÃºmero de socio, cÃ©dula o apellidos..."
                      MinHeight="40">
                 <TextBox.InnerLeftContent>
                     <material:MaterialIcon Kind="Magnify"
@@ -43,11 +43,11 @@
                 </TextBox.InnerLeftContent>
             </TextBox>
 
-            <Button Grid.Column="1"
+            <Button AutomationProperties.Name="Recargar" Grid.Column="1"
                     Classes="secondary-button"
                     Command="{Binding CargarCommand}"
                     IsEnabled="{Binding !IsBusy}"
-                    ToolTip.Tip="Recargar catálogo">
+                    ToolTip.Tip="Recargar catÃ¡logo">
                 <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <material:MaterialIcon Kind="Refresh" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
                     <TextBlock Text="Recargar" VerticalAlignment="Center" />
@@ -55,18 +55,18 @@
             </Button>
         </Grid>
 
-        <!-- 4. Tabla de Socios con paginación -->
+        <!-- 4. Tabla de Socios con paginaciÃ³n -->
         <Border Grid.Row="3" Classes="card" Padding="0" ClipToBounds="True">
             <Grid RowDefinitions="Auto,*">
                 <!-- Cabecera de la tabla -->
                 <Border Grid.Row="0" Background="{DynamicResource MutedSurfaceColor}" Padding="16,10" BorderBrush="{DynamicResource BorderSubtleColor}" BorderThickness="0,0,0,1">
                     <Grid ColumnDefinitions="1.2*,1.4*,2.5*,1.2*,1.2*,Auto">
-                        <TextBlock Grid.Column="0" Text="Nº SOCIO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="0" Text="NÂº SOCIO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="1" Text="DOCUMENTO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="2" Text="NOMBRES Y APELLIDOS" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="3" Text="CIUDAD" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="4" Text="ESTADO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="5" Text="ACCIÓN" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="5" Text="ACCIÃ“N" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Grid>
                 </Border>
 
@@ -109,7 +109,7 @@
                                         <TextBlock Text="{Binding Estado}" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                                     </Border>
 
-                                    <Button Grid.Column="5"
+                                    <Button AutomationProperties.Name="Seleccionar" Grid.Column="5"
                                             Classes="secondary-button"
                                             Command="{Binding #root.((vm:SocioSelectorDialogViewModel)DataContext).SeleccionarCommand}"
                                             CommandParameter="{Binding}"
@@ -128,11 +128,11 @@
             </Grid>
         </Border>
 
-        <!-- 5. Barra Inferior: Paginación y Cancelar -->
+        <!-- 5. Barra Inferior: PaginaciÃ³n y Cancelar -->
         <Grid Grid.Row="4" ColumnDefinitions="*,Auto" ColumnSpacing="16" VerticalAlignment="Center">
             <controls:PaginationControl Grid.Column="0" VerticalAlignment="Center" />
 
-            <Button Grid.Column="1"
+            <Button AutomationProperties.Name="Cancelar" Grid.Column="1"
                     Classes="secondary-button"
                     Content="Cancelar"
                     Command="{Binding CancelarCommand}"

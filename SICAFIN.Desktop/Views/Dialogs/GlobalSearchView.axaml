@@ -18,7 +18,7 @@
             <ItemsControl ItemsSource="{Binding Resultados}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:ResultadoBusqueda">
-                        <Button Command="{Binding $parent[UserControl].((vm:GlobalSearchViewModel)DataContext).ElegirCommand}"
+                        <Button AutomationProperties.Name="{Binding Titulo}" Command="{Binding $parent[UserControl].((vm:GlobalSearchViewModel)DataContext).ElegirCommand}"
                                 CommandParameter="{Binding}"
                                 Background="Transparent"
                                 BorderThickness="0"

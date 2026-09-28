@@ -30,7 +30,7 @@
                 </TextBlock>
                 <TextBlock Text="Al aprobar se genera la tabla de amortización francesa." FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
-                    <Button Classes="primary-button"
+                    <Button AutomationProperties.Name="Aprobar crédito" Classes="primary-button"
                             Command="{Binding AprobarCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                             <material:MaterialIcon Kind="CheckDecagramOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
@@ -46,10 +46,10 @@
                 <TextBlock Text="Rechazar solicitud" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                 <StackPanel Spacing="6">
                     <TextBlock Text="Motivo del rechazo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                    <TextBox Text="{Binding MotivoRechazo}" PlaceholderText="Justificación del rechazo..." />
+                    <TextBox AutomationProperties.Name="Motivo del rechazo" Text="{Binding MotivoRechazo}" PlaceholderText="Justificación del rechazo..." />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
-                    <Button Classes="danger-button"
+                    <Button AutomationProperties.Name="Rechazar solicitud" Classes="danger-button"
                             Command="{Binding RechazarCommand}"
                             Content="Rechazar solicitud" />
                 </StackPanel>
@@ -63,7 +63,7 @@
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Medio de pago *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <ComboBox ItemsSource="{Binding MediosPago}"
+                        <ComboBox AutomationProperties.Name="Medio de pago" ItemsSource="{Binding MediosPago}"
                                   SelectedValue="{Binding MedioPagoDesembolsoId}"
                                   SelectedValueBinding="{Binding Id}"
                                   HorizontalAlignment="Stretch"
@@ -75,7 +75,7 @@
                             </ComboBox.ItemTemplate>
                         </ComboBox>
                     </StackPanel>
-                    <Button Grid.Column="1"
+                    <Button AutomationProperties.Name="Desembolsar" Grid.Column="1"
                             Classes="primary-button"
                             Command="{Binding DesembolsarCommand}"
                             VerticalAlignment="Bottom">

@@ -20,26 +20,26 @@
                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="14">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Tipo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <ComboBox ItemsSource="{Binding TiposAsiento}"
+                        <ComboBox AutomationProperties.Name="Tipo" ItemsSource="{Binding TiposAsiento}"
                                   SelectedItem="{Binding TipoAsiento}"
                                   HorizontalAlignment="Stretch" />
                     </StackPanel>
                     <forms:DateField Grid.Column="1" Label="Fecha *" SelectedDate="{Binding Fecha, Mode=TwoWay}" />
                     <StackPanel Grid.Column="2" Spacing="6">
                         <TextBlock Text="Beneficiario" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox Text="{Binding Beneficiario}" PlaceholderText="Opcional..." />
+                        <TextBox AutomationProperties.Name="Beneficiario" Text="{Binding Beneficiario}" PlaceholderText="Opcional..." />
                     </StackPanel>
                 </Grid>
 
                 <StackPanel Spacing="6">
                     <TextBlock Text="Detalle *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                    <TextBox Text="{Binding Detalle}" PlaceholderText="Concepto del asiento..." />
+                    <TextBox AutomationProperties.Name="Detalle" Text="{Binding Detalle}" PlaceholderText="Concepto del asiento..." />
                 </StackPanel>
 
                 <accounting:JournalEntryTable Lines="{Binding Lineas}" />
 
                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,6,0,0">
-                    <Button Classes="primary-button"
+                    <Button AutomationProperties.Name="Registrar asiento" Classes="primary-button"
                             Command="{Binding RegistrarCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                             <material:MaterialIcon Kind="BookPlusOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />

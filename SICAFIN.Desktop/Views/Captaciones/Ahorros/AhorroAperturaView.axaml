@@ -21,7 +21,7 @@
                         <TextBlock Text="{Binding Socio.NombreCompleto, FallbackValue='Sin seleccionar'}" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                         <TextBlock Text="{Binding Socio.NumeroDocumento, FallbackValue=''}" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                     </StackPanel>
-                    <Button Grid.Column="1"
+                    <Button AutomationProperties.Name="Buscar socio" Grid.Column="1"
                             Classes="secondary-button"
                             Command="{Binding AbrirSelectorSocioCommand}"
                             VerticalAlignment="Center">
@@ -35,7 +35,7 @@
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Producto de ahorro *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <ComboBox ItemsSource="{Binding Productos}"
+                        <ComboBox AutomationProperties.Name="Producto de ahorro" ItemsSource="{Binding Productos}"
                                   SelectedValue="{Binding ProductoId}"
                                   SelectedValueBinding="{Binding Id}"
                                   HorizontalAlignment="Stretch"
@@ -67,7 +67,7 @@
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
                             <StackPanel Grid.Column="0" Spacing="6">
                                 <TextBlock Text="Plazo (días) *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                                <NumericUpDown Value="{Binding PlazoDias, Mode=TwoWay}" Minimum="1" Maximum="3650" Increment="30" FormatString="N0" />
+                                <NumericUpDown AutomationProperties.Name="Plazo (días)" Value="{Binding PlazoDias, Mode=TwoWay}" Minimum="1" Maximum="3650" Increment="30" FormatString="N0" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Bottom">
                                 <TextBlock Text="{Binding VencimientoTexto}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" />
@@ -78,10 +78,10 @@
                 </Border>
 
                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,6,0,0">
-                    <Button Classes="secondary-button"
+                    <Button AutomationProperties.Name="Cancelar" Classes="secondary-button"
                             Content="Cancelar"
                             Command="{Binding CancelarCommand}" />
-                    <Button Classes="primary-button"
+                    <Button AutomationProperties.Name="Abrir libreta" Classes="primary-button"
                             Command="{Binding RegistrarCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                             <material:MaterialIcon Kind="PiggyBankOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />

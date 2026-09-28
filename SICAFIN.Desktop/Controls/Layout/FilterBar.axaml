@@ -15,7 +15,7 @@
             <ContentControl Grid.Column="1"
                             Content="{Binding Filters, RelativeSource={RelativeSource AncestorType=controls:FilterBar}}"
                             VerticalAlignment="Center" />
-            <Button Grid.Column="2"
+            <Button AutomationProperties.Name="Filtrar" Grid.Column="2"
                     Classes="secondary-button"
                     Command="{Binding SearchCommand, RelativeSource={RelativeSource AncestorType=controls:FilterBar}}"
                     CommandParameter="{Binding SearchText, RelativeSource={RelativeSource AncestorType=controls:FilterBar}}"
@@ -25,7 +25,7 @@
                     <TextBlock Text="Filtrar" VerticalAlignment="Center" FontWeight="SemiBold" />
                 </StackPanel>
             </Button>
-            <Button x:Name="ClearButton"
+            <Button AutomationProperties.Name="Limpiar filtros" x:Name="ClearButton"
                     Grid.Column="3"
                     Classes="icon-button"
                     Command="{Binding ClearCommand, RelativeSource={RelativeSource AncestorType=controls:FilterBar}}"

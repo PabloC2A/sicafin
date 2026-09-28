@@ -12,17 +12,17 @@
                 <StackPanel Grid.Column="0" Spacing="2">
                     <TextBlock Text="Terminales de Caja" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold"
                                Foreground="{DynamicResource PrimaryColor}" />
-                    <TextBlock Text="Gestione los puntos físicos de caja (ventanillas) de la institución."
+                    <TextBlock Text="Gestione los puntos fÃ­sicos de caja (ventanillas) de la instituciÃ³n."
                                FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                    <Button Classes="secondary-button" Command="{Binding CargarCajasCommand}">
+                    <Button AutomationProperties.Name="Actualizar" Classes="secondary-button" Command="{Binding CargarCajasCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <material:MaterialIcon Kind="Refresh" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
                             <TextBlock Text="Actualizar" />
                         </StackPanel>
                     </Button>
-                    <Button Classes="primary-button" Command="{Binding AbrirFormularioCommand}">
+                    <Button AutomationProperties.Name="Nueva Terminal" Classes="primary-button" Command="{Binding AbrirFormularioCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <material:MaterialIcon Kind="Plus" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
                             <TextBlock Text="Nueva Terminal" FontWeight="SemiBold" />
@@ -52,16 +52,16 @@
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Nombre de la Terminal" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" />
-                        <TextBox Text="{Binding NombreNuevaCaja}" PlaceholderText="Ej: Caja 1 — Planta Baja" MinHeight="40" />
+                        <TextBox AutomationProperties.Name="Nombre de la Terminal" Text="{Binding NombreNuevaCaja}" PlaceholderText="Ej: Caja 1 â€” Planta Baja" MinHeight="40" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
-                        <TextBlock Text="Descripción (Opcional)" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" />
-                        <TextBox Text="{Binding DescripcionNuevaCaja}" PlaceholderText="Ej: Ventanilla principal de agencia..." MinHeight="40" />
+                        <TextBlock Text="DescripciÃ³n (Opcional)" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" />
+                        <TextBox AutomationProperties.Name="DescripciÃ³n (Opcional)" Text="{Binding DescripcionNuevaCaja}" PlaceholderText="Ej: Ventanilla principal de agencia..." MinHeight="40" />
                     </StackPanel>
                 </Grid>
                 <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-                    <Button Classes="secondary-button" Content="Cancelar" Command="{Binding CerrarFormularioCommand}" />
-                    <Button Classes="primary-button" Command="{Binding CrearCajaCommand}">
+                    <Button AutomationProperties.Name="Cancelar" Classes="secondary-button" Content="Cancelar" Command="{Binding CerrarFormularioCommand}" />
+                    <Button AutomationProperties.Name="Guardar Terminal" Classes="primary-button" Command="{Binding CrearCajaCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <material:MaterialIcon Kind="ContentSave" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
                             <TextBlock Text="Guardar Terminal" FontWeight="SemiBold" />
@@ -92,13 +92,13 @@
                           IsVisible="{Binding Cajas.Count}">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Nombre" Binding="{Binding Nombre}" Width="2*" MinWidth="180" />
-                        <DataGridTextColumn Header="Descripción" Binding="{Binding Descripcion}" Width="2.5*" MinWidth="200" />
+                        <DataGridTextColumn Header="DescripciÃ³n" Binding="{Binding Descripcion}" Width="2.5*" MinWidth="200" />
                         <DataGridTextColumn Header="Vigente Desde" Binding="{Binding VigenteDesde}" Width="1.2*" MinWidth="120" />
                         <DataGridTextColumn Header="Estado" Binding="{Binding Activa}" Width="1*" MinWidth="90" />
                         <DataGridTemplateColumn Header="Acciones" Width="1.5*" MinWidth="140">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate x:DataType="caja:CajaDto">
-                                    <Button Classes="danger-button" Content="Desactivar" Padding="10,4" Margin="8,0"
+                                    <Button AutomationProperties.Name="Desactivar" Classes="danger-button" Content="Desactivar" Padding="10,4" Margin="8,0"
                                             IsVisible="{Binding Activa}"
                                             Command="{Binding $parent[DataGrid].((vm:ConfiguracionCajasViewModel)DataContext).DesactivarCajaCommand}" />
                                 </DataTemplate>

@@ -32,7 +32,7 @@
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Medio de pago *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <ComboBox ItemsSource="{Binding MediosPago}"
+                        <ComboBox AutomationProperties.Name="Medio de pago" ItemsSource="{Binding MediosPago}"
                                   SelectedValue="{Binding MedioPagoId}"
                                   SelectedValueBinding="{Binding Id}"
                                   HorizontalAlignment="Stretch"
@@ -47,20 +47,20 @@
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6" IsVisible="{Binding RequiereBancoYReferencia}">
                         <TextBlock Text="Banco" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox Text="{Binding Banco}" PlaceholderText="Banco emisor" />
+                        <TextBox AutomationProperties.Name="Banco" Text="{Binding Banco}" PlaceholderText="Banco emisor" />
                     </StackPanel>
                 </Grid>
 
                 <StackPanel Spacing="6" IsVisible="{Binding RequiereBancoYReferencia}">
                     <TextBlock Text="Referencia / comprobante *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                    <TextBox Text="{Binding Referencia}" PlaceholderText="Número de referencia" />
+                    <TextBox AutomationProperties.Name="Referencia / comprobante" Text="{Binding Referencia}" PlaceholderText="Número de referencia" />
                 </StackPanel>
 
                 <CheckBox Content="Permitir excedente (abono mayor a la cuota)"
                           IsChecked="{Binding PermitirExcedente}" />
 
                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,6,0,0">
-                    <Button Classes="primary-button"
+                    <Button AutomationProperties.Name="Cobrar cuota" Classes="primary-button"
                             Command="{Binding ConfirmarCobroCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                             <material:MaterialIcon Kind="CashCheck" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
@@ -77,10 +77,10 @@
                 <TextBlock Text="Requiere turno de caja abierto. Reabre las cuotas y crea el asiento espejo." FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                 <StackPanel Spacing="6">
                     <TextBlock Text="Motivo formal *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                    <TextBox Text="{Binding MotivoReversion}" PlaceholderText="Justificación de la reversión..." />
+                    <TextBox AutomationProperties.Name="Motivo formal" Text="{Binding MotivoReversion}" PlaceholderText="Justificación de la reversión..." />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
-                    <Button Classes="danger-button"
+                    <Button AutomationProperties.Name="Reversar último pago" Classes="danger-button"
                             Command="{Binding ReversarCommand}"
                             Content="Reversar último pago" />
                 </StackPanel>

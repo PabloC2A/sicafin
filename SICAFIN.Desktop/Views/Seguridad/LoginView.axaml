@@ -133,7 +133,8 @@
                                                FontWeight="SemiBold"
                                                Foreground="{DynamicResource TextPrimaryColor}" />
                                 </StackPanel>
-                                <TextBox Text="{Binding CodigoCajero, Mode=TwoWay}"
+                                <TextBox x:Name="UsuarioInput"
+                                         AutomationProperties.Name="Usuario" Text="{Binding CodigoCajero, Mode=TwoWay}"
                                          PlaceholderText="admin"
                                          IsEnabled="{Binding !IsBusy}"
                                          MinHeight="44" />
@@ -148,7 +149,7 @@
                                                Foreground="{DynamicResource TextPrimaryColor}" />
                                 </StackPanel>
                                 <Grid ColumnDefinitions="*,Auto">
-                                    <TextBox Grid.Column="0"
+                                    <TextBox AutomationProperties.Name="Contraseña" Grid.Column="0"
                                              Text="{Binding Password, Mode=TwoWay}"
                                              PasswordChar="•"
                                              PlaceholderText="••••••••"
@@ -156,14 +157,14 @@
                                              MinHeight="44"
                                              Padding="14,10,44,10"
                                              IsVisible="{Binding !IsPasswordVisible}" />
-                                    <TextBox Grid.Column="0"
+                                    <TextBox AutomationProperties.Name="Contraseña" Grid.Column="0"
                                              Text="{Binding Password, Mode=TwoWay}"
                                              PlaceholderText="Contraseña"
                                              IsEnabled="{Binding !IsBusy}"
                                              MinHeight="44"
                                              Padding="14,10,44,10"
                                              IsVisible="{Binding IsPasswordVisible}" />
-                                    <Button Grid.Column="1"
+                                    <Button AutomationProperties.Name="Mostrar u ocultar contraseña" Grid.Column="1"
                                             Classes="table-action"
                                             Width="36"
                                             Height="36"
@@ -218,7 +219,7 @@
                                 </Grid>
                             </Border>
 
-                            <Button Classes="primary-button"
+                            <Button AutomationProperties.Name="Iniciar Sesión" Classes="primary-button"
                                     HorizontalAlignment="Stretch"
                                     HorizontalContentAlignment="Center"
                                     FontSize="{DynamicResource HighlightTextFontSize}"

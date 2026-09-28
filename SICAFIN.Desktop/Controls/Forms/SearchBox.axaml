@@ -6,16 +6,17 @@
     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
         <TextBox x:Name="SearchInput"
                  Grid.Column="0"
+                 AutomationProperties.Name="{Binding Watermark, RelativeSource={RelativeSource AncestorType=controls:SearchBox}}"
                  Text="{Binding SearchText, RelativeSource={RelativeSource AncestorType=controls:SearchBox}, Mode=TwoWay}"
                  PlaceholderText="{Binding Watermark, RelativeSource={RelativeSource AncestorType=controls:SearchBox}}" />
-        <Button Grid.Column="1"
+        <Button AutomationProperties.Name="Buscar" Grid.Column="1"
                 Classes="icon-button"
                 ToolTip.Tip="Buscar"
                 Command="{Binding SearchCommand, RelativeSource={RelativeSource AncestorType=controls:SearchBox}}"
                 CommandParameter="{Binding SearchText, RelativeSource={RelativeSource AncestorType=controls:SearchBox}}">
             <material:MaterialIcon Kind="Magnify" Width="20" Height="20" />
         </Button>
-        <Button x:Name="ClearButton"
+        <Button AutomationProperties.Name="Limpiar" x:Name="ClearButton"
                 Grid.Column="2"
                 Classes="icon-button"
                 ToolTip.Tip="Limpiar"

@@ -57,7 +57,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="models:NavigationItem">
-                                <Button Command="{Binding $parent[components:Sidebar].((vm:SidebarViewModel)DataContext).NavigateCommand}"
+                                <Button AutomationProperties.Name="{Binding Title}" Command="{Binding $parent[components:Sidebar].((vm:SidebarViewModel)DataContext).NavigateCommand}"
                                         CommandParameter="{Binding RouteKey}"
                                         ToolTip.Tip="{Binding Title}"
                                         Background="{DynamicResource MutedSurfaceColor}"
@@ -98,7 +98,7 @@
                         <!-- Plantilla para los Items -->
                         <DataTemplate DataType="models:NavigationItem">
                             <StackPanel>
-                                <Button Classes="sidebar-item"
+                                <Button AutomationProperties.Name="{Binding Title}" Classes="sidebar-item"
                                          Classes.selected="{Binding IsSelected}"
                                          Command="{Binding $parent[components:Sidebar].((vm:SidebarViewModel)DataContext).NavigateCommand}"
                                          CommandParameter="{Binding RouteKey}"
@@ -144,7 +144,7 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate DataType="models:NavigationItem">
                                             <Grid>
-                                                <Button x:Name="Level2ItemBtn"
+                                                <Button AutomationProperties.Name="{Binding Title}" x:Name="Level2ItemBtn"
                                                         Classes="sidebar-item"
                                                         Classes.selected="{Binding IsSelected}"
                                                         Command="{Binding $parent[components:Sidebar].((vm:SidebarViewModel)DataContext).NavigateCommand}"
@@ -187,7 +187,7 @@
                                                         <ItemsControl ItemsSource="{Binding Children}">
                                                             <ItemsControl.ItemTemplate>
                                                                 <DataTemplate DataType="models:NavigationItem">
-                                                                    <Button Classes="sidebar-item"
+                                                                    <Button AutomationProperties.Name="{Binding Title}" Classes="sidebar-item"
                                                                             Classes.selected="{Binding IsSelected}"
                                                                             Command="{Binding $parent[components:Sidebar].((vm:SidebarViewModel)DataContext).NavigateCommand}"
                                                                             CommandParameter="{Binding RouteKey}"
@@ -256,7 +256,7 @@
                 </StackPanel>
 
                 <!-- Salir Button -->
-                <Button Grid.Column="2"
+                <Button AutomationProperties.Name="Salir" Grid.Column="2"
                         Background="Transparent"
                         BorderThickness="0"
                         Padding="4,8"

@@ -40,11 +40,11 @@
         </StackPanel>
 
         <StackPanel Classes="form-actions form-actions-right">
-            <Button x:Name="CancelButton"
+            <Button AutomationProperties.Name="{Binding CancelText, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}" x:Name="CancelButton"
                     Classes="secondary-button"
                     Content="{Binding CancelText, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}"
                     Command="{Binding CancelCommand, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}" />
-            <Button x:Name="AcceptButton"
+            <Button AutomationProperties.Name="{Binding AcceptText, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}" x:Name="AcceptButton"
                     Classes="primary-button"
                     Content="{Binding AcceptText, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}"
                     Command="{Binding AcceptCommand, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}"

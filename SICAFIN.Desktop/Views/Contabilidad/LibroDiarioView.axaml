@@ -20,7 +20,7 @@
             <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
                 <forms:DateField Grid.Column="0" Label="Desde" SelectedDate="{Binding Desde, Mode=TwoWay}" />
                 <forms:DateField Grid.Column="1" Label="Hasta" SelectedDate="{Binding Hasta, Mode=TwoWay}" />
-                <Button Grid.Column="2"
+                <Button AutomationProperties.Name="Consultar" Grid.Column="2"
                         Classes="primary-button"
                         Command="{Binding ConsultarCommand}"
                         VerticalAlignment="Bottom"
@@ -33,7 +33,7 @@
             <StackPanel Spacing="12">
                 <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="16" VerticalAlignment="Center">
                     <TextBlock Grid.Column="0" Text="Movimientos" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                    <TextBox Grid.Column="1"
+                    <TextBox AutomationProperties.Name="Movimientos" Grid.Column="1"
                              Text="{Binding SearchText, Mode=TwoWay}"
                              PlaceholderText="Buscar detalle, cuenta o tipo..."
                              MinWidth="200"
@@ -90,9 +90,9 @@
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Motivo del reverso *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox Text="{Binding MotivoReverso}" PlaceholderText="Justificación del reverso..." />
+                        <TextBox AutomationProperties.Name="Motivo del reverso" Text="{Binding MotivoReverso}" PlaceholderText="Justificación del reverso..." />
                     </StackPanel>
-                    <Button Grid.Column="1"
+                    <Button AutomationProperties.Name="Reversar" Grid.Column="1"
                             Classes="danger-button"
                             Command="{Binding ReversarCommand}"
                             VerticalAlignment="Bottom"

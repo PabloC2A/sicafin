@@ -17,11 +17,11 @@
         <Border Classes="card" Padding="14,12">
             <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
                 <TextBlock Grid.Column="0" Text="Libreta:" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                <TextBox Grid.Column="1"
+                <TextBox AutomationProperties.Name="Libreta:" Grid.Column="1"
                          Text="{Binding BusquedaNumeroCuenta, Mode=TwoWay}"
                          PlaceholderText="Ingrese número de libreta (ej: AHO-01-000001)..."
                          MinHeight="40" />
-                <Button Grid.Column="2"
+                <Button AutomationProperties.Name="Socio" Grid.Column="2"
                         Classes="secondary-button"
                         Command="{Binding AbrirSelectorSocioCommand}"
                         ToolTip.Tip="Buscar libretas por socio"
@@ -31,7 +31,7 @@
                         <TextBlock Text="Socio" VerticalAlignment="Center" FontWeight="SemiBold" />
                     </StackPanel>
                 </Button>
-                <Button Grid.Column="3"
+                <Button AutomationProperties.Name="Consultar" Grid.Column="3"
                         Classes="primary-button"
                         Command="{Binding BuscarCommand}"
                         MinHeight="40">
@@ -59,7 +59,7 @@
                                       BadgeKind="{Binding BadgeKind}">
                 <layout:AccountHeaderCard.Actions>
                     <StackPanel Orientation="Horizontal" Spacing="10">
-                        <Button Classes="primary-button"
+                        <Button AutomationProperties.Name="Depositar" Classes="primary-button"
                                 Command="{Binding DepositarCommand}"
                                 IsVisible="{Binding PuedeOperar}">
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -67,7 +67,7 @@
                                 <TextBlock Text="Depositar" VerticalAlignment="Center" FontWeight="SemiBold" />
                             </StackPanel>
                         </Button>
-                        <Button Classes="secondary-button"
+                        <Button AutomationProperties.Name="Retirar" Classes="secondary-button"
                                 Command="{Binding RetirarCommand}"
                                 IsVisible="{Binding PuedeOperar}">
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -75,7 +75,7 @@
                                 <TextBlock Text="Retirar" VerticalAlignment="Center" FontWeight="SemiBold" />
                             </StackPanel>
                         </Button>
-                        <Button Classes="secondary-button"
+                        <Button AutomationProperties.Name="Liquidar DPF" Classes="secondary-button"
                                 Command="{Binding LiquidarDpfCommand}"
                                 IsVisible="{Binding PuedeLiquidarDpf}"
                                 ToolTip.Tip="Capitaliza interés, entrega el total y cierra">
@@ -84,7 +84,7 @@
                                 <TextBlock Text="Liquidar DPF" VerticalAlignment="Center" FontWeight="SemiBold" />
                             </StackPanel>
                         </Button>
-                        <Button Classes="secondary-button"
+                        <Button AutomationProperties.Name="Mantenimiento" Classes="secondary-button"
                                 Command="{Binding IrMantenimientoCommand}"
                                 ToolTip.Tip="Capitalización, cargos y cierre">
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -179,7 +179,7 @@
                                                     <Run Text="Saldo $ " /><Run Text="{Binding Saldo, StringFormat={}{0:N2}}" /><Run Text=" · " /><Run Text="{Binding Estado}" />
                                                 </TextBlock>
                                             </StackPanel>
-                                            <Button Grid.Column="2"
+                                            <Button AutomationProperties.Name="Ver" Grid.Column="2"
                                                     Classes="secondary-button"
                                                     Command="{Binding $parent[UserControl].((vm:AhorroFichaViewModel)DataContext).SeleccionarCuentaCommand}"
                                                     CommandParameter="{Binding}"
