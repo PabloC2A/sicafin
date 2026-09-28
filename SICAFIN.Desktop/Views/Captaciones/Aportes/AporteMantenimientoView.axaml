@@ -19,19 +19,19 @@
 
         <Border Classes="card" IsVisible="{Binding Cuenta, Converter={x:Static ObjectConverters.IsNotNull}}">
             <StackPanel Spacing="12">
-                <TextBlock Text="Liquidación y cierre" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Liquidación y cierre" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                 <Border Classes="toolbar-card" Padding="14,10">
                     <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Cuenta.NumeroCuenta}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                        <TextBlock FontSize="13" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Cuenta.NumeroCuenta}" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                        <TextBlock FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center">
                             <Run Text="{Binding Cuenta.Certificados}" /><Run Text=" cert. · Total $ " FontWeight="SemiBold" /><Run Text="{Binding Cuenta.Total, StringFormat={}{0:N2}}" FontWeight="SemiBold" />
                         </TextBlock>
-                        <TextBlock Text="{Binding Cuenta.Estado}" FontSize="13" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Cuenta.Estado}" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
                     </StackPanel>
                 </Border>
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Medio de pago de la devolución *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Medio de pago de la devolución *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <ComboBox ItemsSource="{Binding MediosPago}"
                                   SelectedValue="{Binding MedioPagoLiquidacionId}"
                                   SelectedValueBinding="{Binding Id}"
@@ -39,11 +39,11 @@
                                   PlaceholderText="Seleccione medio">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="medio:MedioPagoDto">
-                                    <TextBlock Text="{Binding Nombre}" FontSize="13" />
+                                    <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" />
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
-                        <TextBlock Text="{Binding TurnoTexto}" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                        <TextBlock Text="{Binding TurnoTexto}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                     </StackPanel>
                     <Button Grid.Column="1"
                             Classes="danger-button"
@@ -56,10 +56,10 @@
 
         <Border Classes="card">
             <StackPanel Spacing="12">
-                <TextBlock Text="Distribución de excedentes de asamblea" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Distribución de excedentes de asamblea" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                 <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Ejercicio" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Ejercicio" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <NumericUpDown Value="{Binding Ejercicio, Mode=TwoWay}" Minimum="2000" Maximum="2100" Increment="1" FormatString="N0" />
                     </StackPanel>
                     <forms:AmountInput Grid.Column="1" Label="Monto total a distribuir" Symbol="$" Amount="{Binding MontoTotalExcedentes, Mode=TwoWay}" />
@@ -78,15 +78,15 @@
 
         <Border Classes="card">
             <StackPanel Spacing="12">
-                <TextBlock Text="Pago de dividendos en ventanilla" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                <TextBlock Text="{Binding AvisoExcedentes}" FontSize="13" Foreground="{DynamicResource TextSecondaryColor}" />
+                <TextBlock Text="Pago de dividendos en ventanilla" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="{Binding AvisoExcedentes}" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                 <controls:StandardTable>
                     <controls:StandardTable.Header>
                         <Grid ColumnDefinitions="*,120,150,Auto" Margin="16,0">
-                            <TextBlock Grid.Column="0" Text="CUENTA" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" Text="CERTIF." FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="2" Text="DIVIDENDO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="3" Text="" FontSize="11" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="0" Text="CUENTA" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="CERTIF." FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="2" Text="DIVIDENDO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="3" Text="" FontSize="{DynamicResource MicroLabelFontSize}" VerticalAlignment="Center" />
                         </Grid>
                     </controls:StandardTable.Header>
                     <controls:StandardTable.Rows>
@@ -97,9 +97,9 @@
                                 <DataTemplate x:DataType="aporte:FilaExcedenteDto">
                                     <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
                                         <Grid ColumnDefinitions="*,120,150,Auto">
-                                            <TextBlock Grid.Column="0" Text="{Binding NumeroCuenta}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="1" Text="{Binding Certificados}" FontSize="13" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="2" Text="{Binding ExcedentePorPagar, StringFormat={}$ {0:N2}}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="0" Text="{Binding NumeroCuenta}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Certificados}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Text="{Binding ExcedentePorPagar, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
                                             <Button Grid.Column="3"
                                                     Classes="secondary-button"
                                                     Command="{Binding $parent[UserControl].((vm:AporteMantenimientoViewModel)DataContext).PagarDividendoCommand}"
@@ -117,7 +117,7 @@
                 </controls:StandardTable>
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Medio de pago del dividendo *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Medio de pago del dividendo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <ComboBox ItemsSource="{Binding MediosPago}"
                                   SelectedValue="{Binding MedioPagoDividendoId}"
                                   SelectedValueBinding="{Binding Id}"
@@ -125,7 +125,7 @@
                                   PlaceholderText="Seleccione medio">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="medio:MedioPagoDto">
-                                    <TextBlock Text="{Binding Nombre}" FontSize="13" />
+                                    <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" />
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>

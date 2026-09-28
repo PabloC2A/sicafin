@@ -32,7 +32,7 @@
                             BorderThickness="1"
                             CornerRadius="20"
                             Padding="36,32"
-                            BoxShadow="0 4 24 0 #33000000">
+                             BoxShadow="{DynamicResource BrandScrimShadow}">
                         <StackPanel Spacing="20">
                             <Image Source="/Assets/Logos/sicafinSidebar.png"
                                    Height="120"
@@ -40,12 +40,12 @@
                                    HorizontalAlignment="Center" />
 
                             <TextBlock Text="SICAFIN"
-                                       FontSize="44"
+                                       FontSize="{DynamicResource MarcaFontSize}"
                                        FontWeight="Bold"
                                        Foreground="White"
                                        HorizontalAlignment="Center" />
 
-                            <TextBlock FontSize="16"
+                            <TextBlock FontSize="{DynamicResource CardTitleFontSize}"
                                        LineHeight="26"
                                        TextWrapping="Wrap"
                                        TextAlignment="Center"
@@ -58,15 +58,15 @@
                             <StackPanel Spacing="10" Margin="0,4,0,0">
                                 <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
                                     <material:MaterialIcon Kind="ShieldCheckOutline" Width="22" Height="22" Foreground="{DynamicResource SecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Text="Seguro y confiable" FontSize="14" FontWeight="Medium" Foreground="White" VerticalAlignment="Center" />
+                                    <TextBlock Text="Seguro y confiable" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Medium" Foreground="White" VerticalAlignment="Center" />
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
                                     <material:MaterialIcon Kind="BankOutline" Width="22" Height="22" Foreground="{DynamicResource SecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Text="Contabilidad SEPS por partida doble" FontSize="14" FontWeight="Medium" Foreground="White" VerticalAlignment="Center" />
+                                    <TextBlock Text="Contabilidad SEPS por partida doble" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Medium" Foreground="White" VerticalAlignment="Center" />
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
                                     <material:MaterialIcon Kind="LockOutline" Width="22" Height="22" Foreground="{DynamicResource SecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Text="Datos cifrados con AES-256" FontSize="14" FontWeight="Medium" Foreground="White" VerticalAlignment="Center" />
+                                    <TextBlock Text="Datos cifrados con AES-256" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Medium" Foreground="White" VerticalAlignment="Center" />
                                 </StackPanel>
                             </StackPanel>
                         </StackPanel>
@@ -75,7 +75,7 @@
 
                 <TextBlock Grid.Row="1"
                            Text="© 2026 SICAFIN"
-                           FontSize="11"
+                           FontSize="{DynamicResource MicroLabelFontSize}"
                            Foreground="{DynamicResource OnPrimarySubtleColor}"
                            HorizontalAlignment="Center"
                            VerticalAlignment="Bottom"
@@ -95,7 +95,7 @@
 
                     <Border Classes="card"
                             Padding="36,28"
-                            BoxShadow="0 8 32 0 #22000000">
+                             BoxShadow="{DynamicResource CardShadow}">
                         <StackPanel Spacing="16">
 
                             <!-- Logo -->
@@ -105,7 +105,7 @@
                                        Stretch="Uniform"
                                        HorizontalAlignment="Center" />
                                 <TextBlock Text="SICAFIN"
-                                           FontSize="22"
+                                           FontSize="{DynamicResource KpiFontSize}"
                                            FontWeight="Bold"
                                            Foreground="{DynamicResource PrimaryColor}"
                                            HorizontalAlignment="Center" />
@@ -117,11 +117,11 @@
                             <!-- Formulario -->
                             <StackPanel Spacing="6">
                                 <TextBlock Text="Iniciar Sesión"
-                                           FontSize="20"
+                                           FontSize="{DynamicResource SectionTitleFontSize}"
                                            FontWeight="Bold"
                                            Foreground="{DynamicResource PrimaryColor}" />
                                 <TextBlock Text="Ingresa tus datos para acceder al sistema"
-                                           FontSize="13"
+                                           FontSize="{DynamicResource DenseTextFontSize}"
                                            Foreground="{DynamicResource TextSecondaryColor}" />
                             </StackPanel>
 
@@ -129,7 +129,7 @@
                                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                     <material:MaterialIcon Kind="Account" Width="16" Height="16" Foreground="{DynamicResource TextPrimaryColor}" />
                                     <TextBlock Text="Usuario"
-                                               FontSize="13"
+                                               FontSize="{DynamicResource DenseTextFontSize}"
                                                FontWeight="SemiBold"
                                                Foreground="{DynamicResource TextPrimaryColor}" />
                                 </StackPanel>
@@ -143,7 +143,7 @@
                                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                     <material:MaterialIcon Kind="Lock" Width="16" Height="16" Foreground="{DynamicResource TextPrimaryColor}" />
                                     <TextBlock Text="Contraseña"
-                                               FontSize="13"
+                                               FontSize="{DynamicResource DenseTextFontSize}"
                                                FontWeight="SemiBold"
                                                Foreground="{DynamicResource TextPrimaryColor}" />
                                 </StackPanel>
@@ -210,7 +210,7 @@
                                                            VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="1"
                                                Text="{Binding ErrorMessage}"
-                                               FontSize="13"
+                                               FontSize="{DynamicResource DenseTextFontSize}"
                                                FontWeight="Medium"
                                                Foreground="{DynamicResource ErrorTextColor}"
                                                TextWrapping="Wrap"
@@ -221,7 +221,7 @@
                             <Button Classes="primary-button"
                                     HorizontalAlignment="Stretch"
                                     HorizontalContentAlignment="Center"
-                                    FontSize="15"
+                                    FontSize="{DynamicResource HighlightTextFontSize}"
                                     MinHeight="48"
                                     Command="{Binding LoginCommand}"
                                     IsEnabled="{Binding !IsBusy}"
@@ -230,7 +230,7 @@
                     </Border>
 
                     <TextBlock Text="© 2026 SICAFIN - Sistema de Cajas de Ahorro"
-                               FontSize="11"
+                               FontSize="{DynamicResource MicroLabelFontSize}"
                                Foreground="{DynamicResource TextSecondaryColor}"
                                HorizontalAlignment="Center" />
                 </StackPanel>

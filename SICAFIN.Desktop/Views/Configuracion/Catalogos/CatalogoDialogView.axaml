@@ -17,11 +17,11 @@
                 <!-- Medio de pago -->
                 <StackPanel Spacing="12" IsVisible="{Binding EsMedio}">
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Nombre *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Nombre *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox Text="{Binding Padre.NombreMedioPago}" PlaceholderText="Ej: Efectivo ventanilla" />
                     </StackPanel>
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Descripción" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Descripción" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox Text="{Binding Padre.DescripcionMedioPago}" />
                     </StackPanel>
                     <CheckBox Content="Es efectivo (pasa por ventanilla)"
@@ -31,22 +31,22 @@
                 <!-- Cargo -->
                 <StackPanel Spacing="12" IsVisible="{Binding EsCargo}">
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Nombre *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Nombre *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox Text="{Binding Padre.NombreCargo}" PlaceholderText="Ej: Comisión por desembolso" />
                     </StackPanel>
                     <forms:AmountInput Label="Monto *" Symbol="$" Amount="{Binding Padre.MontoCargo, Mode=TwoWay}" />
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="6">
-                            <TextBlock Text="Aplica a *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBlock Text="Aplica a *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                             <ComboBox ItemsSource="{Binding Padre.AplicaCargoOpciones}" SelectedItem="{Binding Padre.AplicaCargoA}" HorizontalAlignment="Stretch" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="6">
-                            <TextBlock Text="Momento *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBlock Text="Momento *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                             <ComboBox ItemsSource="{Binding Padre.MomentoCargoOpciones}" SelectedItem="{Binding Padre.MomentoCargo}" HorizontalAlignment="Stretch" />
                         </StackPanel>
                     </Grid>
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Descripción" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Descripción" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox Text="{Binding Padre.DescripcionCargo}" />
                     </StackPanel>
                     <CheckBox Content="Es multa"
@@ -56,7 +56,7 @@
                 <!-- Feriado -->
                 <StackPanel Spacing="12" IsVisible="{Binding EsFeriado}">
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Nombre *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Nombre *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox Text="{Binding Padre.NombreFeriado}" PlaceholderText="Ej: Feriado nacional" />
                     </StackPanel>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">

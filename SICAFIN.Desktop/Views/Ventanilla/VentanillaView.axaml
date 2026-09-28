@@ -21,7 +21,7 @@
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
                 <TextBlock Grid.Column="0"
                            Text="{Binding EstadoTexto}"
-                           FontSize="14"
+                           FontSize="{DynamicResource BodyTextFontSize}"
                            FontWeight="Bold"
                            Foreground="{DynamicResource PrimaryColor}"
                            VerticalAlignment="Center" />
@@ -49,17 +49,17 @@
         <StackPanel Spacing="16" IsVisible="{Binding HayTurnoAbierto}">
             <Border Classes="card">
                 <StackPanel Spacing="12">
-                    <TextBlock Text="Registrar movimiento de efectivo" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                    <TextBlock Text="Registrar movimiento de efectivo" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                     <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="6">
-                            <TextBlock Text="Tipo *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBlock Text="Tipo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                             <ComboBox ItemsSource="{Binding TiposMovimiento}"
                                       SelectedItem="{Binding TipoMovimiento}"
                                       HorizontalAlignment="Stretch" />
                         </StackPanel>
                         <forms:AmountInput Grid.Column="1" Label="Monto *" Symbol="$" Amount="{Binding MontoMovimiento, Mode=TwoWay}" />
                         <StackPanel Grid.Column="2" Spacing="6">
-                            <TextBlock Text="Descripción" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBlock Text="Descripción" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                             <TextBox Text="{Binding DescripcionMovimiento}" PlaceholderText="Obligatoria en ajustes..." />
                         </StackPanel>
                     </Grid>
@@ -78,7 +78,7 @@
             <Border Classes="card">
                 <StackPanel Spacing="12">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <TextBlock Grid.Column="0" Text="Movimientos del turno" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="0" Text="Movimientos del turno" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
                         <Button Grid.Column="1"
                                 Classes="table-action"
                                 Command="{Binding RefrescarCommand}"
@@ -89,11 +89,11 @@
                     <controls:StandardTable>
                         <controls:StandardTable.Header>
                             <Grid ColumnDefinitions="150,120,130,130,*" Margin="16,0">
-                                <TextBlock Grid.Column="0" Text="FECHA" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="1" Text="TIPO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="2" Text="MONTO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="3" Text="EFECTO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="4" Text="DESCRIPCIÓN" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="0" Text="FECHA" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="TIPO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="2" Text="MONTO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="3" Text="EFECTO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="4" Text="DESCRIPCIÓN" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
                             </Grid>
                         </controls:StandardTable.Header>
                         <controls:StandardTable.Rows>
@@ -102,11 +102,11 @@
                                     <DataTemplate x:DataType="mov:MovimientoCajaDto">
                                         <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
                                             <Grid ColumnDefinitions="150,120,130,130,*">
-                                                <TextBlock Grid.Column="0" Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy HH:mm}}" FontSize="13" VerticalAlignment="Center" />
-                                                <TextBlock Grid.Column="1" Text="{Binding Tipo}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                                                <TextBlock Grid.Column="2" Text="{Binding Monto, StringFormat={}$ {0:N2}}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                                <TextBlock Grid.Column="3" Text="{Binding Efecto, StringFormat={}$ {0:N2}}" FontSize="13" VerticalAlignment="Center" />
-                                                <TextBlock Grid.Column="4" Text="{Binding Descripcion, FallbackValue='-'}" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="0" Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy HH:mm}}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Tipo}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="2" Text="{Binding Monto, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="3" Text="{Binding Efecto, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="4" Text="{Binding Descripcion, FallbackValue='-'}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                             </Grid>
                                         </Border>
                                     </DataTemplate>

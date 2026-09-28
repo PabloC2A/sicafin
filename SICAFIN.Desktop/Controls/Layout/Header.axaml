@@ -373,7 +373,7 @@
                 <TextBlock Text="{Binding CurrentDateTimeDisplay}"
                            Foreground="{DynamicResource OnPrimaryMutedColor}"
                            VerticalAlignment="Center"
-                           FontSize="14"
+                           FontSize="{DynamicResource BodyTextFontSize}"
                            FontWeight="Medium" />
 
                 <Border Width="1"
@@ -384,7 +384,7 @@
                 <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <Ellipse Width="10" Height="10"
                              Fill="{DynamicResource SuccessColor}" />
-                    <TextBlock Text="En línea" FontSize="13" Foreground="{DynamicResource OnPrimaryColor}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock Text="En línea" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource OnPrimaryColor}" FontWeight="SemiBold" VerticalAlignment="Center" />
                 </StackPanel>
 
                 <Button Classes="toolbar-icon"
@@ -407,15 +407,15 @@
                                     Margin="0,0,0,4">
                                 <StackPanel Spacing="4">
                                     <TextBlock Text="{Binding Tipo}"
-                                               FontSize="12"
+                                               FontSize="{DynamicResource CaptionTextFontSize}"
                                                FontWeight="Bold"
                                                Foreground="{DynamicResource PrimaryColor}" />
                                     <TextBlock Text="{Binding Mensaje}"
-                                               FontSize="13"
+                                               FontSize="{DynamicResource DenseTextFontSize}"
                                                Foreground="{DynamicResource TextPrimaryColor}"
                                                TextWrapping="Wrap" />
                                     <TextBlock Text="{Binding Fecha}"
-                                               FontSize="11"
+                                               FontSize="{DynamicResource MicroLabelFontSize}"
                                                Foreground="{DynamicResource TextSecondaryColor}" />
                                 </StackPanel>
                             </Border>
@@ -442,7 +442,7 @@
                             CornerRadius="20"
                             Background="{DynamicResource SidebarAccentColor}">
                         <TextBlock Text="{Binding SidebarViewModel.UserInitial}"
-                                   FontSize="17"
+                                   FontSize="{DynamicResource CardTitleFontSize}"
                                    FontWeight="Bold"
                                    Foreground="{DynamicResource PrimaryColor}"
                                    HorizontalAlignment="Center"

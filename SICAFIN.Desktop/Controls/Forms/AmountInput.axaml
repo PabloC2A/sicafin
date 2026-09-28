@@ -5,7 +5,7 @@
     <StackPanel Spacing="6">
         <TextBlock x:Name="LabelText"
                    Text="{Binding Label, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}"
-                   FontSize="13"
+                   FontSize="{DynamicResource DenseTextFontSize}"
                    FontWeight="SemiBold"
                    Foreground="{DynamicResource TextPrimaryColor}" />
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="0">
@@ -17,7 +17,7 @@
                     Padding="14,0"
                     VerticalAlignment="Stretch">
                 <TextBlock Text="{Binding Symbol, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}"
-                           FontSize="14"
+                           FontSize="{DynamicResource BodyTextFontSize}"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource TextSecondaryColor}"
                            VerticalAlignment="Center" />

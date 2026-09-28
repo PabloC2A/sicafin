@@ -22,7 +22,7 @@
         <Border Classes="card">
             <StackPanel Spacing="12">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                    <TextBlock Grid.Column="0" Text="Cartera vencida por mora" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="0" Text="Cartera vencida por mora" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
                     <Button Grid.Column="1"
                             Classes="secondary-button"
                             Command="{Binding ExportarCarteraPdfCommand}"
@@ -36,11 +36,11 @@
                 <controls:StandardTable>
                     <controls:StandardTable.Header>
                         <Grid ColumnDefinitions="*,130,110,150,150" Margin="16,0">
-                            <TextBlock Grid.Column="0" Text="OPERACIÓN" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" Text="SALDO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="2" Text="DÍAS MORA" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="3" Text="RANGO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="4" Text="TOTAL ADEUDADO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="0" Text="OPERACIÓN" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="SALDO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="2" Text="DÍAS MORA" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="3" Text="RANGO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="4" Text="TOTAL ADEUDADO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
                         </Grid>
                     </controls:StandardTable.Header>
                     <controls:StandardTable.Rows>
@@ -49,11 +49,11 @@
                                 <DataTemplate x:DataType="cart:FilaCarteraDto">
                                     <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
                                         <Grid ColumnDefinitions="*,130,110,150,150">
-                                            <TextBlock Grid.Column="0" Text="{Binding NumeroCredito}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="1" Text="{Binding SaldoCapital, StringFormat={}$ {0:N2}}" FontSize="13" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="2" Text="{Binding DiasMora}" FontSize="13" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="3" Text="{Binding Rango}" FontSize="13" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="4" Text="{Binding TotalAdeudado, StringFormat={}$ {0:N2}}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="0" Text="{Binding NumeroCredito}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{Binding SaldoCapital, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Text="{Binding DiasMora}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="3" Text="{Binding Rango}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="4" Text="{Binding TotalAdeudado, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
                                         </Grid>
                                     </Border>
                                 </DataTemplate>
@@ -66,19 +66,19 @@
 
         <Border Classes="card" IsVisible="{Binding PuedeReestructurar}">
             <StackPanel Spacing="12">
-                <TextBlock Text="Solicitar reestructuración" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                <TextBlock Text="{Binding Credito.NumeroCredito, StringFormat={}Operación {0}}" FontSize="13" Foreground="{DynamicResource TextSecondaryColor}" />
+                <TextBlock Text="Solicitar reestructuración" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="{Binding Credito.NumeroCredito, StringFormat={}Operación {0}}" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Meses extra" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Meses extra" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <NumericUpDown Value="{Binding MesesExtra, Mode=TwoWay}" Minimum="1" Maximum="120" Increment="1" FormatString="N0" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
-                        <TextBlock Text="Meses de gracia" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Meses de gracia" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <NumericUpDown Value="{Binding MesesGracia, Mode=TwoWay}" Minimum="0" Maximum="24" Increment="1" FormatString="N0" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Spacing="6">
-                        <TextBlock Text="Justificación *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Justificación *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox Text="{Binding MotivoReestructura}" PlaceholderText="Motivo técnico..." />
                     </StackPanel>
                 </Grid>
@@ -88,7 +88,7 @@
                             Content="Enviar a gerencia" />
                 </StackPanel>
 
-                <TextBlock Text="Solicitudes del crédito (cuatro ojos)" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" Margin="0,6,0,0" />
+                <TextBlock Text="Solicitudes del crédito (cuatro ojos)" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" Margin="0,6,0,0" />
                 <TextBox Text="{Binding MotivoRechazo}" PlaceholderText="Motivo del rechazo (obligatorio para rechazar)..." />
                 <ItemsControl ItemsSource="{Binding Solicitudes}">
                     <ItemsControl.ItemTemplate>
@@ -101,10 +101,10 @@
                                     Margin="0,0,0,8">
                                 <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="12">
                                     <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                        <TextBlock FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}">
+                                        <TextBlock FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}">
                                             <Run Text="{Binding Tipo}" /><Run Text=" · +" /><Run Text="{Binding MesesExtra}" /><Run Text=" meses" />
                                         </TextBlock>
-                                        <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryColor}">
+                                        <TextBlock FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}">
                                             <Run Text="{Binding Estado}" /><Run Text=" · " /><Run Text="{Binding Motivo}" />
                                         </TextBlock>
                                     </StackPanel>
@@ -142,16 +142,16 @@
 
         <Border Classes="card" IsVisible="{Binding TieneGarantes}">
             <StackPanel Spacing="12">
-                <TextBlock Text="Ejecución de garante solidario" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Ejecución de garante solidario" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                 <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Garante" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Garante" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <ComboBox ItemsSource="{Binding Credito.Garantes}"
                                   SelectedIndex="{Binding IndiceGarante}"
                                   HorizontalAlignment="Stretch">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="cred:GaranteDto">
-                                    <TextBlock Text="{Binding Nombres}" FontSize="13" />
+                                    <TextBlock Text="{Binding Nombres}" FontSize="{DynamicResource DenseTextFontSize}" />
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
@@ -168,10 +168,10 @@
 
         <Border Classes="card" IsVisible="{Binding PuedeReestructurar}">
             <StackPanel Spacing="12">
-                <TextBlock Text="Cargos del crédito" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Cargos del crédito" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                 <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Cargo del catálogo *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Cargo del catálogo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <ComboBox ItemsSource="{Binding CargosCatalogo}"
                                   SelectedValue="{Binding CargoCreditoCatalogoId}"
                                   SelectedValueBinding="{Binding Id}"
@@ -179,7 +179,7 @@
                                   PlaceholderText="Seleccione cargo">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="catalog:CargoDto">
-                                    <TextBlock FontSize="13">
+                                    <TextBlock FontSize="{DynamicResource DenseTextFontSize}">
                                         <Run Text="{Binding Nombre}" /><Run Text=" — $" /><Run Text="{Binding Monto}" />
                                     </TextBlock>
                                 </DataTemplate>
@@ -187,15 +187,15 @@
                         </ComboBox>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
-                        <TextBlock Text="Tipo *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Tipo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <ComboBox ItemsSource="{Binding TiposCargoCredito}" SelectedItem="{Binding CargoCreditoTipo}" HorizontalAlignment="Stretch" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Spacing="6">
-                        <TextBlock Text="Momento *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Momento *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <ComboBox ItemsSource="{Binding MomentosCargoCredito}" SelectedItem="{Binding CargoCreditoMomento}" HorizontalAlignment="Stretch" />
                     </StackPanel>
                     <StackPanel Grid.Column="3" Spacing="6">
-                        <TextBlock Text="N.° cuota (si es por cuota)" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="N.° cuota (si es por cuota)" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <NumericUpDown Value="{Binding CargoCreditoCuota, Mode=TwoWay}" Minimum="0" Maximum="360" Increment="1" FormatString="N0" />
                     </StackPanel>
                 </Grid>
@@ -218,18 +218,18 @@
                                     Margin="0,0,0,8">
                                 <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="16">
                                     <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Nombre}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                                        <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryColor}">
+                                        <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                        <TextBlock FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}">
                                             <Run Text="{Binding Tipo}" /><Run Text=" · " /><Run Text="{Binding Estado}" />
                                         </TextBlock>
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Spacing="2">
-                                        <TextBlock Text="MONTO" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
-                                        <TextBlock Text="{Binding Monto, StringFormat={}{0:N2}}" FontSize="13" FontWeight="SemiBold" />
+                                        <TextBlock Text="MONTO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                        <TextBlock Text="{Binding Monto, StringFormat={}{0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Spacing="2">
-                                        <TextBlock Text="SALDO" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
-                                        <TextBlock Text="{Binding Saldo, StringFormat={}{0:N2}}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ErrorColor}" />
+                                        <TextBlock Text="SALDO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                        <TextBlock Text="{Binding Saldo, StringFormat={}{0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource ErrorColor}" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                                         <Button Classes="table-action"
@@ -255,13 +255,13 @@
 
         <Border Classes="card" IsVisible="{Binding PuedeReestructurar}">
             <StackPanel Spacing="12">
-                <TextBlock Text="Pausa de mora" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                <TextBlock Text="Mientras cubre la fecha operativa, el proceso diario no sube el peldaño de mora." FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                <TextBlock Text="Pausa de mora" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Mientras cubre la fecha operativa, el proceso diario no sube el peldaño de mora." FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                 <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="12">
                     <forms:DateField Grid.Column="0" Label="Desde *" SelectedDate="{Binding PausaDesdeFecha, Mode=TwoWay}" />
                     <forms:DateField Grid.Column="1" Label="Hasta *" SelectedDate="{Binding PausaHastaFecha, Mode=TwoWay}" />
                     <StackPanel Grid.Column="2" Spacing="6">
-                        <TextBlock Text="Motivo *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Motivo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox Text="{Binding MotivoPausa}" PlaceholderText="Demanda, calamidad, arreglo formal..." />
                     </StackPanel>
                     <Button Grid.Column="3"
@@ -280,10 +280,10 @@
                                     Padding="12,10"
                                     Margin="0,0,0,8">
                                 <StackPanel Spacing="2">
-                                    <TextBlock FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}">
+                                    <TextBlock FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}">
                                         <Run Text="{Binding Desde, StringFormat={}{0:dd/MM/yyyy}}" /><Run Text=" — " /><Run Text="{Binding Hasta, StringFormat={}{0:dd/MM/yyyy}}" />
                                     </TextBlock>
-                                    <TextBlock Text="{Binding Motivo}" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                                    <TextBlock Text="{Binding Motivo}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                                 </StackPanel>
                             </Border>
                         </DataTemplate>
@@ -294,19 +294,19 @@
 
         <Border Classes="card" IsVisible="{Binding PuedeReestructurar}">
             <StackPanel Spacing="12">
-                <TextBlock Text="Verificación de buró" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                <TextBlock Text="Score bajo el mínimo exige garante adicional o doble aprobación." FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                <TextBlock Text="Verificación de buró" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Score bajo el mínimo exige garante adicional o doble aprobación." FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                 <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Fuente *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Fuente *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox Text="{Binding BuroFuente}" PlaceholderText="Central de riesgos..." />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
-                        <TextBlock Text="Score (0-1000)" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Score (0-1000)" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <NumericUpDown Value="{Binding BuroScore, Mode=TwoWay}" Minimum="0" Maximum="1000" Increment="10" FormatString="N0" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Spacing="6">
-                        <TextBlock Text="Score mínimo" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Score mínimo" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <NumericUpDown Value="{Binding BuroScoreMinimo, Mode=TwoWay}" Minimum="0" Maximum="1000" Increment="10" FormatString="N0" />
                     </StackPanel>
                     <Button Grid.Column="3"
@@ -316,7 +316,7 @@
                             Content="Registrar" />
                 </Grid>
                 <StackPanel Spacing="6">
-                    <TextBlock Text="Respuesta / observaciones" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                    <TextBlock Text="Respuesta / observaciones" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                     <TextBox Text="{Binding BuroRespuesta}" PlaceholderText="Opcional..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
                 </StackPanel>
                 <ItemsControl ItemsSource="{Binding Gestion.VerificacionesBuro}">
@@ -330,18 +330,18 @@
                                     Margin="0,0,0,8">
                                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="16">
                                     <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Fuente}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                                        <TextBlock Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy}}" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                                        <TextBlock Text="{Binding Fuente}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                        <TextBlock Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy}}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Spacing="2">
-                                        <TextBlock Text="SCORE" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
-                                        <TextBlock Text="{Binding Score}" FontSize="13" FontWeight="SemiBold" />
+                                        <TextBlock Text="SCORE" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                        <TextBlock Text="{Binding Score}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Spacing="2">
-                                        <TextBlock Text="GARANTE ADIC." FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                        <TextBlock Text="GARANTE ADIC." FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="Sí" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ErrorColor}" IsVisible="{Binding ExigeGaranteAdicional}" />
-                                            <TextBlock Text="No" FontSize="13" IsVisible="{Binding !ExigeGaranteAdicional}" />
+                                            <TextBlock Text="Sí" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource ErrorColor}" IsVisible="{Binding ExigeGaranteAdicional}" />
+                                            <TextBlock Text="No" FontSize="{DynamicResource DenseTextFontSize}" IsVisible="{Binding !ExigeGaranteAdicional}" />
                                         </StackPanel>
                                     </StackPanel>
                                 </Grid>
@@ -354,12 +354,12 @@
 
         <Border Classes="card" IsVisible="{Binding PuedeReestructurar}">
             <StackPanel Spacing="12">
-                <TextBlock FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}">
+                <TextBlock FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}">
                     <Run Text="Oficial de cartera · " /><Run Text="{Binding OficialActualTexto}" />
                 </TextBlock>
                 <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Nuevo oficial *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Nuevo oficial *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <ComboBox ItemsSource="{Binding Oficiales}"
                                   SelectedValue="{Binding NuevoOficialId}"
                                   SelectedValueBinding="{Binding Id}"
@@ -367,13 +367,13 @@
                                   PlaceholderText="Seleccione oficial">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="personal:PersonalDto">
-                                    <TextBlock Text="{Binding NombreCompleto}" FontSize="13" />
+                                    <TextBlock Text="{Binding NombreCompleto}" FontSize="{DynamicResource DenseTextFontSize}" />
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
-                        <TextBlock Text="Motivo *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Motivo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox Text="{Binding MotivoReasignacion}" PlaceholderText="Motivo del cambio..." />
                     </StackPanel>
                     <Button Grid.Column="2"
@@ -392,10 +392,10 @@
                                     Padding="12,10"
                                     Margin="0,0,0,8">
                                 <StackPanel Spacing="2">
-                                    <TextBlock FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}">
+                                    <TextBlock FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}">
                                         <Run Text="{Binding NombreAnterior, FallbackValue='—'}" /><Run Text=" → " /><Run Text="{Binding NombreNuevo, FallbackValue='—'}" />
                                     </TextBlock>
-                                    <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryColor}">
+                                    <TextBlock FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}">
                                         <Run Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy}}" /><Run Text=" · " /><Run Text="{Binding Motivo}" />
                                     </TextBlock>
                                 </StackPanel>
@@ -408,11 +408,11 @@
 
         <Border Classes="card">
             <StackPanel Spacing="12">
-                <TextBlock Text="Traspaso de cartera entre oficiales" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                <TextBlock Text="Mueve todos los créditos activos del oficial origen al destino." FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                <TextBlock Text="Traspaso de cartera entre oficiales" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Mueve todos los créditos activos del oficial origen al destino." FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                 <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Oficial origen *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Oficial origen *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <ComboBox ItemsSource="{Binding Oficiales}"
                                   SelectedValue="{Binding CarteraOrigenId}"
                                   SelectedValueBinding="{Binding Id}"
@@ -420,13 +420,13 @@
                                   PlaceholderText="Origen">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="personal:PersonalDto">
-                                    <TextBlock Text="{Binding NombreCompleto}" FontSize="13" />
+                                    <TextBlock Text="{Binding NombreCompleto}" FontSize="{DynamicResource DenseTextFontSize}" />
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
-                        <TextBlock Text="Oficial destino *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Oficial destino *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <ComboBox ItemsSource="{Binding Oficiales}"
                                   SelectedValue="{Binding CarteraDestinoId}"
                                   SelectedValueBinding="{Binding Id}"
@@ -434,13 +434,13 @@
                                   PlaceholderText="Destino">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="personal:PersonalDto">
-                                    <TextBlock Text="{Binding NombreCompleto}" FontSize="13" />
+                                    <TextBlock Text="{Binding NombreCompleto}" FontSize="{DynamicResource DenseTextFontSize}" />
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
                     </StackPanel>
                     <StackPanel Grid.Column="2" Spacing="6">
-                        <TextBlock Text="Motivo *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Motivo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox Text="{Binding MotivoReasignacionCartera}" PlaceholderText="Motivo del traspaso..." />
                     </StackPanel>
                     <Button Grid.Column="3"

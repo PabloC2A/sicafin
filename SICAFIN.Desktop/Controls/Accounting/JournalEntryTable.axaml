@@ -62,19 +62,19 @@
                         Spacing="16"
                         VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <TextBlock Text="Debe:" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                    <TextBlock Text="Debe:" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding TotalDebit, RelativeSource={RelativeSource AncestorType=accounting:JournalEntryTable}, StringFormat={}{0:N2}}"
-                               FontSize="14" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                               FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <TextBlock Text="Haber:" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                    <TextBlock Text="Haber:" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding TotalCredit, RelativeSource={RelativeSource AncestorType=accounting:JournalEntryTable}, StringFormat={}{0:N2}}"
-                               FontSize="14" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                               FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <TextBlock Text="Diferencia:" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                    <TextBlock Text="Diferencia:" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding Difference, RelativeSource={RelativeSource AncestorType=accounting:JournalEntryTable}, StringFormat={}{0:N2}}"
-                               FontSize="14" FontWeight="Bold" Foreground="{DynamicResource ErrorColor}" VerticalAlignment="Center" />
+                               FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource ErrorColor}" VerticalAlignment="Center" />
                 </StackPanel>
                 <primitives:StatusBadge Text="{Binding BalanceText, RelativeSource={RelativeSource AncestorType=accounting:JournalEntryTable}}"
                                         Kind="{Binding BalanceKind, RelativeSource={RelativeSource AncestorType=accounting:JournalEntryTable}}"

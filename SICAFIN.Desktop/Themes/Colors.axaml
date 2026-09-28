@@ -35,6 +35,11 @@
         <SolidColorBrush x:Key="OverlayScrimColor" Color="#80000000" />
         <SolidColorBrush x:Key="OverlayLightScrimColor" Color="#4D000000" />
 
+        <!-- Sombras de elevación (BoxShadow no acepta recursos dentro del
+             literal: se tokeniza la sombra completa, no el color) -->
+        <BoxShadows x:Key="CardShadow">0 8 32 0 #22000000</BoxShadows>
+        <BoxShadows x:Key="BrandScrimShadow">0 4 24 0 #33000000</BoxShadows>
+
         <!-- Sobre fondo de marca (header y login): blancos translúcidos y degradado -->
         <Color x:Key="BrandGradientStart">#1B4965</Color>
         <Color x:Key="BrandGradientEnd">#123042</Color>

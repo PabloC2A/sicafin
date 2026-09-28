@@ -10,13 +10,13 @@
         
         <!-- Info: "Mostrando 1–8 de 12 registros" -->
         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-            <TextBlock Text="Mostrando" Foreground="{DynamicResource TextSecondaryColor}" FontSize="13" />
-            <TextBlock Text="{Binding ShowingFrom}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" FontSize="13" />
-            <TextBlock Text="–" Foreground="{DynamicResource TextSecondaryColor}" FontSize="13" />
-            <TextBlock Text="{Binding ShowingTo}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" FontSize="13" />
-            <TextBlock Text="de" Foreground="{DynamicResource TextSecondaryColor}" FontSize="13" />
-            <TextBlock Text="{Binding TotalItems}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" FontSize="13" />
-            <TextBlock Text="registros" Foreground="{DynamicResource TextSecondaryColor}" FontSize="13" />
+            <TextBlock Text="Mostrando" Foreground="{DynamicResource TextSecondaryColor}" FontSize="{DynamicResource DenseTextFontSize}" />
+            <TextBlock Text="{Binding ShowingFrom}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" FontSize="{DynamicResource DenseTextFontSize}" />
+            <TextBlock Text="–" Foreground="{DynamicResource TextSecondaryColor}" FontSize="{DynamicResource DenseTextFontSize}" />
+            <TextBlock Text="{Binding ShowingTo}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" FontSize="{DynamicResource DenseTextFontSize}" />
+            <TextBlock Text="de" Foreground="{DynamicResource TextSecondaryColor}" FontSize="{DynamicResource DenseTextFontSize}" />
+            <TextBlock Text="{Binding TotalItems}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" FontSize="{DynamicResource DenseTextFontSize}" />
+            <TextBlock Text="registros" Foreground="{DynamicResource TextSecondaryColor}" FontSize="{DynamicResource DenseTextFontSize}" />
         </StackPanel>
 
         <!-- Botones de paginación -->
@@ -28,7 +28,7 @@
                     Command="{Binding PreviousPageCommand}">
                 <StackPanel Orientation="Horizontal" Spacing="4">
                     <material:MaterialIcon Kind="ChevronLeft" Width="16" Height="16"/>
-                    <TextBlock Text="Anterior" VerticalAlignment="Center" FontSize="13"/>
+                    <TextBlock Text="Anterior" VerticalAlignment="Center" FontSize="{DynamicResource DenseTextFontSize}"/>
                 </StackPanel>
             </Button>
             
@@ -44,7 +44,7 @@
                         <Button MinWidth="34" MinHeight="34" Padding="8,6"
                                 HorizontalContentAlignment="Center"
                                 CornerRadius="8"
-                                FontSize="13" FontWeight="SemiBold"
+                                FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold"
                                 Cursor="Hand"
                                 Content="{Binding}"
                                 Command="{Binding $parent[controls:PaginationControl].((nav:IPaginable)DataContext).GoToPageCommand}"
@@ -66,7 +66,7 @@
                     Padding="10,6" MinHeight="34" MinWidth="0"
                     Command="{Binding NextPageCommand}">
                 <StackPanel Orientation="Horizontal" Spacing="4">
-                    <TextBlock Text="Siguiente" VerticalAlignment="Center" FontSize="13"/>
+                    <TextBlock Text="Siguiente" VerticalAlignment="Center" FontSize="{DynamicResource DenseTextFontSize}"/>
                     <material:MaterialIcon Kind="ChevronRight" Width="16" Height="16"/>
                 </StackPanel>
             </Button>

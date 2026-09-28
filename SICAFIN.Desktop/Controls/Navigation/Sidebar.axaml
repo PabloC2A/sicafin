@@ -42,7 +42,7 @@
                         Margin="20,12,20,0"
                         Spacing="8">
                 <TextBlock Text="Accesos frecuentes"
-                           FontSize="12"
+                           FontSize="{DynamicResource CaptionTextFontSize}"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource TextSecondaryColor}"
                            IsVisible="{Binding IsExpanded}" />
@@ -87,7 +87,7 @@
                         <DataTemplate DataType="models:NavigationSection">
                             <StackPanel Margin="0,16,0,8">
                                 <TextBlock Text="{Binding Title}"
-                                           FontSize="12"
+                                           FontSize="{DynamicResource CaptionTextFontSize}"
                                            FontWeight="SemiBold"
                                            Foreground="{DynamicResource TextSecondaryColor}"
                                            Margin="20,0,20,4"
@@ -265,7 +265,7 @@
                         Command="{Binding LogoutCommand}">
                     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                         <material:MaterialIcon Kind="Logout" Width="18" Height="18" Foreground="{DynamicResource SidebarForegroundColor}"/>
-                        <TextBlock Text="Salir" FontSize="13" Foreground="{DynamicResource SidebarForegroundColor}" FontWeight="Bold" VerticalAlignment="Center"
+                        <TextBlock Text="Salir" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource SidebarForegroundColor}" FontWeight="Bold" VerticalAlignment="Center"
                                    IsVisible="{Binding IsExpanded}" />
                     </StackPanel>
                 </Button>

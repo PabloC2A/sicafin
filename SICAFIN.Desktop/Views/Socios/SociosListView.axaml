@@ -25,7 +25,7 @@
                           ClearCommand="{Binding BuscarCommand}">
             <layout:FilterBar.Filters>
                 <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                    <TextBlock Text="Estado:" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" />
+                    <TextBlock Text="Estado:" VerticalAlignment="Center" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" />
                     <ComboBox ItemsSource="{Binding EstadosFiltro}"
                               SelectedItem="{Binding EstadoFiltro}"
                               MinWidth="140" />
@@ -36,12 +36,12 @@
         <controls:StandardTable>
             <controls:StandardTable.Header>
                 <Grid ColumnDefinitions="130,140,*,120,130,130" Margin="16,0">
-                    <TextBlock Grid.Column="0" Text="N° SOCIO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1" Text="DOCUMENTO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="2" Text="NOMBRES Y APELLIDOS" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="3" Text="CELULAR" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="4" Text="CIUDAD" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="5" Text="ESTADO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="0" Text="N° SOCIO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="DOCUMENTO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Text="NOMBRES Y APELLIDOS" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="3" Text="CELULAR" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="4" Text="CIUDAD" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="5" Text="ESTADO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
                 </Grid>
             </controls:StandardTable.Header>
             <controls:StandardTable.Rows>
@@ -52,11 +52,11 @@
                         <DataTemplate x:DataType="dto:ClienteDto">
                             <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
                                 <Grid ColumnDefinitions="130,140,*,120,130,130">
-                                    <TextBlock Grid.Column="0" Text="{Binding NumeroCliente}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="1" Text="{Binding NumeroDocumento}" FontSize="13" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="2" Text="{Binding NombreCompleto}" FontSize="13" FontWeight="Medium" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0" />
-                                    <TextBlock Grid.Column="3" Text="{Binding Celular, FallbackValue='-'}" FontSize="13" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="4" Text="{Binding Ciudad, FallbackValue='-'}" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="0" Text="{Binding NumeroCliente}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{Binding NumeroDocumento}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Text="{Binding NombreCompleto}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Medium" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                    <TextBlock Grid.Column="3" Text="{Binding Celular, FallbackValue='-'}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="4" Text="{Binding Ciudad, FallbackValue='-'}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
                                     <primitives:StatusBadge Grid.Column="5"
                                                             Text="{Binding Estado}"
                                                             Kind="{Binding Estado}"

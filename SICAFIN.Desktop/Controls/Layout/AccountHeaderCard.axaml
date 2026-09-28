@@ -11,7 +11,7 @@
                     Background="{DynamicResource SidebarAccentColor}"
                     VerticalAlignment="Center">
                 <TextBlock Text="{Binding Initials, RelativeSource={RelativeSource AncestorType=controls:AccountHeaderCard}}"
-                           FontSize="20"
+                           FontSize="{DynamicResource SectionTitleFontSize}"
                            FontWeight="Bold"
                            Foreground="{DynamicResource PrimaryColor}"
                            HorizontalAlignment="Center"
@@ -21,7 +21,7 @@
             <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
                     <TextBlock Text="{Binding DisplayName, RelativeSource={RelativeSource AncestorType=controls:AccountHeaderCard}}"
-                               FontSize="18"
+                               FontSize="{DynamicResource MontoDestacadoFontSize}"
                                FontWeight="Bold"
                                Foreground="{DynamicResource PrimaryColor}"
                                VerticalAlignment="Center" />
@@ -32,18 +32,18 @@
                 <StackPanel Orientation="Horizontal" Spacing="16">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <TextBlock Text="{Binding AccountCodeLabel, RelativeSource={RelativeSource AncestorType=controls:AccountHeaderCard}}"
-                                   FontSize="12"
+                                   FontSize="{DynamicResource CaptionTextFontSize}"
                                    FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextSecondaryColor}"
                                    VerticalAlignment="Center" />
                         <TextBlock Text="{Binding AccountCode, RelativeSource={RelativeSource AncestorType=controls:AccountHeaderCard}}"
-                                   FontSize="13"
+                                   FontSize="{DynamicResource DenseTextFontSize}"
                                    FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextPrimaryColor}"
                                    VerticalAlignment="Center" />
                     </StackPanel>
                     <TextBlock Text="{Binding DocumentInfo, RelativeSource={RelativeSource AncestorType=controls:AccountHeaderCard}}"
-                               FontSize="13"
+                               FontSize="{DynamicResource DenseTextFontSize}"
                                Foreground="{DynamicResource TextSecondaryColor}"
                                VerticalAlignment="Center" />
                 </StackPanel>

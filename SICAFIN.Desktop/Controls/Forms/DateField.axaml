@@ -5,7 +5,7 @@
     <StackPanel Spacing="6">
         <TextBlock x:Name="LabelText"
                    Text="{Binding Label, RelativeSource={RelativeSource AncestorType=controls:DateField}}"
-                   FontSize="13"
+                   FontSize="{DynamicResource DenseTextFontSize}"
                    FontWeight="SemiBold"
                    Foreground="{DynamicResource TextPrimaryColor}" />
         <CalendarDatePicker SelectedDate="{Binding SelectedDate, RelativeSource={RelativeSource AncestorType=controls:DateField}, Mode=TwoWay}"

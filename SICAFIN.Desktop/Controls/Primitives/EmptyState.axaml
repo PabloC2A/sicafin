@@ -20,14 +20,14 @@
                                        VerticalAlignment="Center" />
             </Border>
             <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=controls:EmptyState}}"
-                       FontSize="16"
+                       FontSize="{DynamicResource CardTitleFontSize}"
                        FontWeight="SemiBold"
                        Foreground="{DynamicResource TextPrimaryColor}"
                        HorizontalAlignment="Center"
                        TextWrapping="Wrap"
                        TextAlignment="Center" />
             <TextBlock Text="{Binding Message, RelativeSource={RelativeSource AncestorType=controls:EmptyState}}"
-                       FontSize="13"
+                       FontSize="{DynamicResource DenseTextFontSize}"
                        Foreground="{DynamicResource TextSecondaryColor}"
                        HorizontalAlignment="Center"
                        TextWrapping="Wrap"

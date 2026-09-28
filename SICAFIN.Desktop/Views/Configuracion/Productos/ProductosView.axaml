@@ -36,12 +36,12 @@
                         <controls:StandardTable>
                             <controls:StandardTable.Header>
                                 <Grid ColumnDefinitions="*,110,130,90,110,110" Margin="16,0">
-                                    <TextBlock Grid.Column="0" Text="NOMBRE" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="1" Text="TASA" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="2" Text="MONTO MÁXIMO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="3" Text="PLAZO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="4" Text="ESTADO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="5" Text="ACCIONES" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="0" Text="NOMBRE" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="TASA" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Text="MONTO MÁXIMO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="3" Text="PLAZO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="4" Text="ESTADO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="5" Text="ACCIONES" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Grid>
                             </controls:StandardTable.Header>
                             <controls:StandardTable.Rows>
@@ -51,12 +51,12 @@
                                             <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
                                                 <Grid ColumnDefinitions="*,110,130,90,110,110">
                                                     <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Nombre}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                                                        <TextBlock Text="{Binding Descripcion, FallbackValue=''}" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                                        <TextBlock Text="{Binding Descripcion, FallbackValue=''}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" TextTrimming="CharacterEllipsis" />
                                                     </StackPanel>
-                                                    <TextBlock Grid.Column="1" Text="{Binding TasaInteresAnual, StringFormat={}{0:N2} %}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Column="2" Text="{Binding MontoMaximo, StringFormat={}$ {0:N2}}" FontSize="13" VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Column="3" FontSize="13" VerticalAlignment="Center">
+                                                    <TextBlock Grid.Column="1" Text="{Binding TasaInteresAnual, StringFormat={}{0:N2} %}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding MontoMaximo, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="3" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center">
                                                         <Run Text="{Binding PlazoMaximoMeses}" /><Run Text=" m." />
                                                     </TextBlock>
                                                     <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
@@ -107,12 +107,12 @@
                         <controls:StandardTable>
                             <controls:StandardTable.Header>
                                 <Grid ColumnDefinitions="*,120,110,130,110,110" Margin="16,0">
-                                    <TextBlock Grid.Column="0" Text="NOMBRE" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="1" Text="TIPO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="2" Text="TASA" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="3" Text="SALDO MÍNIMO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="4" Text="ESTADO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="5" Text="ACCIONES" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="0" Text="NOMBRE" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="TIPO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Text="TASA" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="3" Text="SALDO MÍNIMO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="4" Text="ESTADO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="5" Text="ACCIONES" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Grid>
                             </controls:StandardTable.Header>
                             <controls:StandardTable.Rows>
@@ -121,10 +121,10 @@
                                         <DataTemplate x:DataType="dto:ProductoAhorroDto">
                                             <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
                                                 <Grid ColumnDefinitions="*,120,110,130,110,110">
-                                                    <TextBlock Grid.Column="0" Text="{Binding Nombre}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Column="1" Text="{Binding Tipo}" FontSize="13" VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Column="2" Text="{Binding TasaInteresAnual, StringFormat={}{0:N2} %}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Column="3" Text="{Binding SaldoMinimoApertura, StringFormat={}$ {0:N2}}" FontSize="13" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="0" Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Tipo}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding TasaInteresAnual, StringFormat={}{0:N2} %}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="3" Text="{Binding SaldoMinimoApertura, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                                                     <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
                                                         <primitives:StatusBadge Text="Activo" Kind="active" IsVisible="{Binding Activo}" />
                                                         <primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}" />
@@ -173,11 +173,11 @@
                         <controls:StandardTable>
                             <controls:StandardTable.Header>
                                 <Grid ColumnDefinitions="*,140,140,110,110" Margin="16,0">
-                                    <TextBlock Grid.Column="0" Text="NOMBRE" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="1" Text="VALOR NOMINAL" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="2" Text="MÍN. CERTIFICADOS" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="3" Text="ESTADO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="4" Text="ACCIONES" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="0" Text="NOMBRE" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="VALOR NOMINAL" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Text="MÍN. CERTIFICADOS" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="3" Text="ESTADO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="4" Text="ACCIONES" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Grid>
                             </controls:StandardTable.Header>
                             <controls:StandardTable.Rows>
@@ -186,9 +186,9 @@
                                         <DataTemplate x:DataType="dto:ProductoAporteDto">
                                             <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
                                                 <Grid ColumnDefinitions="*,140,140,110,110">
-                                                    <TextBlock Grid.Column="0" Text="{Binding Nombre}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Column="1" Text="{Binding ValorNominal, StringFormat={}$ {0:N2}}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Column="2" Text="{Binding MinimoCertificados}" FontSize="13" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="0" Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding ValorNominal, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding MinimoCertificados}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                                                     <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
                                                         <primitives:StatusBadge Text="Activo" Kind="active" IsVisible="{Binding Activo}" />
                                                         <primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}" />

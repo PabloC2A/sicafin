@@ -29,7 +29,7 @@
                         VerticalAlignment="Top"
                         Margin="0,-6,-6,0">
                     <TextBlock x:Name="CountText"
-                               FontSize="10"
+                               FontSize="{DynamicResource MicroLabelFontSize}"
                                FontWeight="Bold"
                                Foreground="{DynamicResource SurfaceColor}"
                                HorizontalAlignment="Center"
@@ -55,7 +55,7 @@
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                         <TextBlock Grid.Column="0"
                                    Text="{Binding Title, RelativeSource={RelativeSource AncestorType=controls:NotificationsTray}}"
-                                   FontSize="16"
+                                   FontSize="{DynamicResource CardTitleFontSize}"
                                    FontWeight="Bold"
                                    Foreground="{DynamicResource PrimaryColor}"
                                    VerticalAlignment="Center" />

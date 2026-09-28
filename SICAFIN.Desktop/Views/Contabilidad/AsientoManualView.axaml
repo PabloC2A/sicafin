@@ -19,20 +19,20 @@
             <StackPanel Spacing="14">
                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="14">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Tipo *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Tipo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <ComboBox ItemsSource="{Binding TiposAsiento}"
                                   SelectedItem="{Binding TipoAsiento}"
                                   HorizontalAlignment="Stretch" />
                     </StackPanel>
                     <forms:DateField Grid.Column="1" Label="Fecha *" SelectedDate="{Binding Fecha, Mode=TwoWay}" />
                     <StackPanel Grid.Column="2" Spacing="6">
-                        <TextBlock Text="Beneficiario" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Beneficiario" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox Text="{Binding Beneficiario}" PlaceholderText="Opcional..." />
                     </StackPanel>
                 </Grid>
 
                 <StackPanel Spacing="6">
-                    <TextBlock Text="Detalle *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                    <TextBlock Text="Detalle *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                     <TextBox Text="{Binding Detalle}" PlaceholderText="Concepto del asiento..." />
                 </StackPanel>
 

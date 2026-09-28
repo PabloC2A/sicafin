@@ -31,10 +31,10 @@
                         CornerRadius="8"
                         Padding="12,8">
                     <StackPanel Orientation="Horizontal" Spacing="16">
-                        <TextBlock FontSize="13">
+                        <TextBlock FontSize="{DynamicResource DenseTextFontSize}">
                             <Run Text="N° Socio: " FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" /><Run Text="{Binding NumeroSocio}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                         </TextBlock>
-                        <TextBlock FontSize="13">
+                        <TextBlock FontSize="{DynamicResource DenseTextFontSize}">
                             <Run Text="Documento: " FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" /><Run Text="{Binding Documento}" FontWeight="SemiBold" />
                         </TextBlock>
                     </StackPanel>
@@ -42,46 +42,46 @@
 
                 <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="14" RowDefinitions="Auto,Auto,Auto" RowSpacing="12">
                     <StackPanel Grid.Column="0" Grid.Row="0" Spacing="6">
-                        <TextBlock Text="Nombres *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Nombres *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox Text="{Binding Nombres}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Grid.Row="0" Spacing="6">
-                        <TextBlock Text="Apellidos *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Apellidos *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox Text="{Binding Apellidos}" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Grid.Row="0" Spacing="6">
-                        <TextBlock Text="Género" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Género" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <ComboBox ItemsSource="{Binding GenerosDisponibles}" SelectedItem="{Binding Genero}" HorizontalAlignment="Stretch" />
                     </StackPanel>
                     <StackPanel Grid.Column="3" Grid.Row="0" Spacing="6">
                         <forms:DateField Label="Fecha de nacimiento" SelectedDate="{Binding FechaNacimientoFecha, Mode=TwoWay}" />
                     </StackPanel>
                     <StackPanel Grid.Column="0" Grid.Row="1" Spacing="6">
-                        <TextBlock Text="Celular" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Celular" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox Text="{Binding Celular}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Grid.Row="1" Spacing="6">
-                        <TextBlock Text="Teléfono fijo" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Teléfono fijo" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox Text="{Binding Telefono}" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Grid.Row="1" Spacing="6">
-                        <TextBlock Text="Correo electrónico" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Correo electrónico" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox Text="{Binding Email}" />
                     </StackPanel>
                     <StackPanel Grid.Column="3" Grid.Row="1" Spacing="6">
-                        <TextBlock Text="Ciudad / Cantón" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Ciudad / Cantón" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox Text="{Binding Ciudad}" />
                     </StackPanel>
                     <StackPanel Grid.Column="0" Grid.Row="2" Spacing="6">
-                        <TextBlock Text="Provincia" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Provincia" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox Text="{Binding Provincia}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Grid.Row="2" Spacing="6">
-                        <TextBlock Text="Dirección / Calle" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Dirección / Calle" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox Text="{Binding Calle}" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Grid.Row="2" Grid.ColumnSpan="2" Spacing="6">
-                        <TextBlock Text="Observaciones" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Observaciones" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox Text="{Binding Observaciones}" />
                     </StackPanel>
                 </Grid>

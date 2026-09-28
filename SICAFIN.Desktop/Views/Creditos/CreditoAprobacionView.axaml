@@ -24,11 +24,11 @@
 
         <Border Classes="card" IsVisible="{Binding PuedeAprobar}">
             <StackPanel Spacing="12">
-                <TextBlock Text="Aprobar solicitud" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                <TextBlock FontSize="13">
+                <TextBlock Text="Aprobar solicitud" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock FontSize="{DynamicResource DenseTextFontSize}">
                     <Run Text="Monto solicitado $ " /><Run Text="{Binding Credito.MontoSolicitado, StringFormat={}{0:N2}}" FontWeight="SemiBold" /><Run Text=" · Plazo " /><Run Text="{Binding Credito.PlazoMeses}" /><Run Text=" meses · Tasa " /><Run Text="{Binding Credito.TasaAnual}" /><Run Text=" %" />
                 </TextBlock>
-                <TextBlock Text="Al aprobar se genera la tabla de amortización francesa." FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                <TextBlock Text="Al aprobar se genera la tabla de amortización francesa." FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
                     <Button Classes="primary-button"
                             Command="{Binding AprobarCommand}">
@@ -43,9 +43,9 @@
 
         <Border Classes="card" IsVisible="{Binding PuedeAprobar}">
             <StackPanel Spacing="12">
-                <TextBlock Text="Rechazar solicitud" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Rechazar solicitud" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                 <StackPanel Spacing="6">
-                    <TextBlock Text="Motivo del rechazo *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                    <TextBlock Text="Motivo del rechazo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                     <TextBox Text="{Binding MotivoRechazo}" PlaceholderText="Justificación del rechazo..." />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
@@ -58,11 +58,11 @@
 
         <Border Classes="card" IsVisible="{Binding PuedeDesembolsar}">
             <StackPanel Spacing="12">
-                <TextBlock Text="Desembolso de fondos" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                <TextBlock Text="{Binding Credito.MontoAprobado, StringFormat={}Monto aprobado $ {0:N2}}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Desembolso de fondos" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="{Binding Credito.MontoAprobado, StringFormat={}Monto aprobado $ {0:N2}}" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Medio de pago *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Medio de pago *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <ComboBox ItemsSource="{Binding MediosPago}"
                                   SelectedValue="{Binding MedioPagoDesembolsoId}"
                                   SelectedValueBinding="{Binding Id}"
@@ -70,7 +70,7 @@
                                   PlaceholderText="Seleccione medio">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="medio:MedioPagoDto">
-                                    <TextBlock Text="{Binding Nombre}" FontSize="13" />
+                                    <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" />
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>

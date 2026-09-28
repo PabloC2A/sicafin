@@ -1,4 +1,4 @@
-ï»¿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Cajas"
              xmlns:caja="using:SICAFIN.Application.Caja.Dtos"
@@ -10,10 +10,10 @@
         <Border Classes="card" Padding="16,12">
             <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Grid.Column="0" Spacing="2">
-                    <TextBlock Text="Terminales de Caja" FontSize="18" FontWeight="Bold"
+                    <TextBlock Text="Terminales de Caja" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold"
                                Foreground="{DynamicResource PrimaryColor}" />
-                    <TextBlock Text="Gestione los puntos fÃ­sicos de caja (ventanillas) de la instituciÃ³n."
-                               FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                    <TextBlock Text="Gestione los puntos físicos de caja (ventanillas) de la institución."
+                               FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
                     <Button Classes="secondary-button" Command="{Binding CargarCajasCommand}">
@@ -47,15 +47,15 @@
         <!-- Formulario de alta -->
         <Border Classes="card" IsVisible="{Binding MostrarFormulario}">
             <StackPanel Spacing="16">
-                <TextBlock Text="Registrar Nueva Terminal" FontSize="14" FontWeight="Bold"
+                <TextBlock Text="Registrar Nueva Terminal" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold"
                            Foreground="{DynamicResource PrimaryColor}" />
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Nombre de la Terminal" FontSize="12" FontWeight="SemiBold" />
-                        <TextBox Text="{Binding NombreNuevaCaja}" PlaceholderText="Ej: Caja 1 â€” Planta Baja" MinHeight="40" />
+                        <TextBlock Text="Nombre de la Terminal" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" />
+                        <TextBox Text="{Binding NombreNuevaCaja}" PlaceholderText="Ej: Caja 1 — Planta Baja" MinHeight="40" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
-                        <TextBlock Text="DescripciÃ³n (Opcional)" FontSize="12" FontWeight="SemiBold" />
+                        <TextBlock Text="Descripción (Opcional)" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" />
                         <TextBox Text="{Binding DescripcionNuevaCaja}" PlaceholderText="Ej: Ventanilla principal de agencia..." MinHeight="40" />
                     </StackPanel>
                 </Grid>
@@ -92,7 +92,7 @@
                           IsVisible="{Binding Cajas.Count}">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Nombre" Binding="{Binding Nombre}" Width="2*" MinWidth="180" />
-                        <DataGridTextColumn Header="DescripciÃ³n" Binding="{Binding Descripcion}" Width="2.5*" MinWidth="200" />
+                        <DataGridTextColumn Header="Descripción" Binding="{Binding Descripcion}" Width="2.5*" MinWidth="200" />
                         <DataGridTextColumn Header="Vigente Desde" Binding="{Binding VigenteDesde}" Width="1.2*" MinWidth="120" />
                         <DataGridTextColumn Header="Estado" Binding="{Binding Activa}" Width="1*" MinWidth="90" />
                         <DataGridTemplateColumn Header="Acciones" Width="1.5*" MinWidth="140">

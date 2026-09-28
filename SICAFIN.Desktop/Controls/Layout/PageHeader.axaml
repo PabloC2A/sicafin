@@ -7,7 +7,7 @@
         <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
             <TextBlock x:Name="BreadcrumbText"
                        Text="{Binding Breadcrumb, RelativeSource={RelativeSource AncestorType=controls:PageHeader}}"
-                       FontSize="12"
+                       FontSize="{DynamicResource CaptionTextFontSize}"
                        Foreground="{DynamicResource TextSecondaryColor}"
                        TextWrapping="Wrap" />
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
@@ -19,7 +19,7 @@
                         Margin="0,2" />
                 <TextBlock Grid.Column="1"
                            Text="{Binding Title, RelativeSource={RelativeSource AncestorType=controls:PageHeader}}"
-                           FontSize="22"
+                           FontSize="{DynamicResource KpiFontSize}"
                            FontWeight="Bold"
                            Foreground="{DynamicResource PrimaryColor}"
                            TextWrapping="Wrap"
@@ -27,7 +27,7 @@
             </Grid>
             <TextBlock x:Name="SubtitleText"
                        Text="{Binding Subtitle, RelativeSource={RelativeSource AncestorType=controls:PageHeader}}"
-                       FontSize="13"
+                       FontSize="{DynamicResource DenseTextFontSize}"
                        Foreground="{DynamicResource TextSecondaryColor}"
                        TextWrapping="Wrap" />
         </StackPanel>

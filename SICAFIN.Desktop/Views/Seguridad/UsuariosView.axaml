@@ -20,8 +20,8 @@
             <StackPanel Spacing="14">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="Registrar nuevo usuario" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                        <TextBlock Text="Complete los datos para conceder credenciales de acceso" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                        <TextBlock Text="Registrar nuevo usuario" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                        <TextBlock Text="Complete los datos para conceder credenciales de acceso" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                     </StackPanel>
                     <Button Grid.Column="1"
                             Classes="table-action"
@@ -33,19 +33,19 @@
                 </Grid>
                 <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="14">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Código *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Código *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox Text="{Binding Codigo}" PlaceholderText="Ej: jlopez" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
-                        <TextBlock Text="Nombres *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Nombres *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox Text="{Binding Nombres}" PlaceholderText="Ej: Juan López" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Spacing="6">
-                        <TextBlock Text="Clave inicial *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Clave inicial *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox Text="{Binding Clave}" PasswordChar="•" PlaceholderText="Mínimo 6" />
                     </StackPanel>
                     <StackPanel Grid.Column="3" Spacing="6">
-                        <TextBlock Text="Rol *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Rol *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <ComboBox ItemsSource="{Binding Roles}"
                                   SelectedValue="{Binding RolId}"
                                   SelectedValueBinding="{Binding Id}"
@@ -53,7 +53,7 @@
                                   PlaceholderText="Seleccione rol">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="seg:RolDto">
-                                    <TextBlock Text="{Binding Nombre}" FontSize="13" />
+                                    <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" />
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
@@ -70,7 +70,7 @@
         <Border Classes="card">
             <StackPanel Spacing="12">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                    <TextBlock Grid.Column="0" Text="Cuentas registradas" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="0" Text="Cuentas registradas" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" IsEnabled="{Binding PuedeGestionar}">
                         <Button Classes="secondary-button" Command="{Binding BloquearCommand}" ToolTip.Tip="Bloquear temporalmente">
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -92,11 +92,11 @@
                 <controls:StandardTable>
                     <controls:StandardTable.Header>
                         <Grid ColumnDefinitions="130,*,170,160,140" Margin="16,0">
-                            <TextBlock Grid.Column="0" Text="CÓDIGO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" Text="NOMBRES" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="2" Text="ROL" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="3" Text="ÚLTIMO ACCESO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="4" Text="ESTADO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="0" Text="CÓDIGO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="NOMBRES" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="2" Text="ROL" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="3" Text="ÚLTIMO ACCESO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="4" Text="ESTADO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
                         </Grid>
                     </controls:StandardTable.Header>
                     <controls:StandardTable.Rows>
@@ -107,10 +107,10 @@
                                 <DataTemplate x:DataType="seg:UsuarioDto">
                                     <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
                                         <Grid ColumnDefinitions="130,*,170,160,140">
-                                            <TextBlock Grid.Column="0" Text="{Binding Codigo}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="1" Text="{Binding Nombres}" FontSize="13" VerticalAlignment="Center" Margin="0,0,12,0" />
-                                            <TextBlock Grid.Column="2" Text="{Binding Rol}" FontSize="13" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="3" Text="{Binding UltimoAcceso, StringFormat={}{0:dd/MM/yyyy HH:mm}}" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="0" Text="{Binding Codigo}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Nombres}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                            <TextBlock Grid.Column="2" Text="{Binding Rol}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="3" Text="{Binding UltimoAcceso, StringFormat={}{0:dd/MM/yyyy HH:mm}}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
                                             <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
                                                 <primitives:StatusBadge Text="Bloqueado"
                                                                         Kind="cancelled"
@@ -131,7 +131,7 @@
                 </controls:StandardTable>
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                        <TextBlock Text="Asignar rol al seleccionado:" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                        <TextBlock Text="Asignar rol al seleccionado:" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
                         <Button Classes="secondary-button"
                                 Command="{Binding AsignarRolCommand}"
                                 IsEnabled="{Binding PuedeGestionar}"

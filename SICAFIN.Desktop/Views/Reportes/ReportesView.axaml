@@ -18,24 +18,24 @@
                 Padding="14,12">
             <StackPanel Spacing="10">
                 <TextBlock Text="Parámetros"
-                           FontSize="14"
+                           FontSize="{DynamicResource BodyTextFontSize}"
                            FontWeight="Bold"
                            Foreground="{DynamicResource PrimaryColor}" />
                 <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Libro desde" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Libro desde" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <CalendarDatePicker SelectedDate="{Binding Desde, Mode=TwoWay}" HorizontalAlignment="Stretch" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
-                        <TextBlock Text="Libro hasta" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Libro hasta" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <CalendarDatePicker SelectedDate="{Binding Hasta, Mode=TwoWay}" HorizontalAlignment="Stretch" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Spacing="6">
-                        <TextBlock Text="Balance año" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Balance año" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <NumericUpDown Value="{Binding Anio, Mode=TwoWay}" Minimum="2000" Maximum="2100" HorizontalAlignment="Stretch" />
                     </StackPanel>
                     <StackPanel Grid.Column="3" Spacing="6">
-                        <TextBlock Text="Balance mes" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Balance mes" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <NumericUpDown Value="{Binding Mes, Mode=TwoWay}" Minimum="1" Maximum="12" HorizontalAlignment="Stretch" />
                     </StackPanel>
                 </Grid>
@@ -43,7 +43,7 @@
         </Border>
 
         <TextBlock Text="Contabilidad"
-                   FontSize="14"
+                   FontSize="{DynamicResource BodyTextFontSize}"
                    FontWeight="Bold"
                    Foreground="{DynamicResource PrimaryColor}" />
         <UniformGrid Columns="2" HorizontalAlignment="Stretch">
@@ -56,7 +56,7 @@
                                            Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
                     <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                         <TextBlock Text="Libro diario PDF" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" />
-                        <TextBlock Text="Asientos del rango en PDF" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                        <TextBlock Text="Asientos del rango en PDF" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                     </StackPanel>
                     <material:MaterialIcon Grid.Column="2" Kind="Download" Width="20" Height="20"
                                            Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
@@ -71,7 +71,7 @@
                                            Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
                     <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                         <TextBlock Text="Libro diario Excel" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" />
-                        <TextBlock Text="Asientos del rango en hoja de cálculo" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                        <TextBlock Text="Asientos del rango en hoja de cálculo" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                     </StackPanel>
                     <material:MaterialIcon Grid.Column="2" Kind="Download" Width="20" Height="20"
                                            Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
@@ -86,7 +86,7 @@
                                            Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
                     <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                         <TextBlock Text="Balance PDF" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" />
-                        <TextBlock Text="Sumas y saldos del período en PDF" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                        <TextBlock Text="Sumas y saldos del período en PDF" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                     </StackPanel>
                     <material:MaterialIcon Grid.Column="2" Kind="Download" Width="20" Height="20"
                                            Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
@@ -101,7 +101,7 @@
                                            Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
                     <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                         <TextBlock Text="Balance Excel" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" />
-                        <TextBlock Text="Sumas y saldos del período en hoja de cálculo" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                        <TextBlock Text="Sumas y saldos del período en hoja de cálculo" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                     </StackPanel>
                     <material:MaterialIcon Grid.Column="2" Kind="Download" Width="20" Height="20"
                                            Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
@@ -110,7 +110,7 @@
         </UniformGrid>
 
         <TextBlock Text="Cartera"
-                   FontSize="14"
+                   FontSize="{DynamicResource BodyTextFontSize}"
                    FontWeight="Bold"
                    Foreground="{DynamicResource PrimaryColor}" />
         <UniformGrid Columns="2" HorizontalAlignment="Stretch">
@@ -123,7 +123,7 @@
                                            Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
                     <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                         <TextBlock Text="Cartera vencida PDF" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" />
-                        <TextBlock Text="Mora al corte en PDF" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                        <TextBlock Text="Mora al corte en PDF" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                     </StackPanel>
                     <material:MaterialIcon Grid.Column="2" Kind="Download" Width="20" Height="20"
                                            Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />

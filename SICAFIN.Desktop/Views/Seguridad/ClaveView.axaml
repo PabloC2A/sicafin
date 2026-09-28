@@ -16,21 +16,21 @@
                 HorizontalAlignment="Left">
             <StackPanel Spacing="14">
                 <StackPanel Spacing="6">
-                    <TextBlock Text="Contraseña actual *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                    <TextBlock Text="Contraseña actual *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                     <TextBox Text="{Binding ClaveActual}"
                              PasswordChar="•"
                              PlaceholderText="Ingrese su contraseña actual"
                              MinHeight="42" />
                 </StackPanel>
                 <StackPanel Spacing="6">
-                    <TextBlock Text="Nueva contraseña *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                    <TextBlock Text="Nueva contraseña *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                     <TextBox Text="{Binding ClaveNueva}"
                              PasswordChar="•"
                              PlaceholderText="Mínimo 6 caracteres"
                              MinHeight="42" />
                 </StackPanel>
                 <StackPanel Spacing="6">
-                    <TextBlock Text="Confirmar nueva *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                    <TextBlock Text="Confirmar nueva *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                     <TextBox Text="{Binding Confirmacion}"
                              PasswordChar="•"
                              PlaceholderText="Repita la nueva contraseña"

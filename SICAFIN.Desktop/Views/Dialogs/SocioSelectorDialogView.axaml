@@ -1,4 +1,4 @@
-ï»¿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Dialogs"
              xmlns:dto="using:SICAFIN.Application.Clientes.Dtos"
@@ -13,9 +13,9 @@
     <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Margin="24" RowSpacing="16">
         <!-- 1. Encabezado institucional -->
         <StackPanel Grid.Row="0" Spacing="4">
-            <TextBlock Text="Buscar Socio" Classes="dialog-title" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-            <TextBlock Text="Seleccione un socio del catÃ¡logo por nÃºmero, documento (cÃ©dula/RUC) o apellidos."
-                       FontSize="13" Foreground="{DynamicResource TextSecondaryColor}" />
+            <TextBlock Text="Buscar Socio" Classes="dialog-title" FontSize="{DynamicResource SectionTitleFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+            <TextBlock Text="Seleccione un socio del catálogo por número, documento (cédula/RUC) o apellidos."
+                       FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
         </StackPanel>
 
         <!-- 2. Alerta de error -->
@@ -26,14 +26,14 @@
                 CornerRadius="8"
                 Padding="12,8"
                 IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-            <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource ErrorTextColor}" FontSize="13" />
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource ErrorTextColor}" FontSize="{DynamicResource DenseTextFontSize}" />
         </Border>
 
         <!-- 3. Buscador interactivo -->
         <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="12">
             <TextBox Grid.Column="0"
                      Text="{Binding SearchText}"
-                      PlaceholderText="Escriba nÃºmero de socio, cÃ©dula o apellidos..."
+                      PlaceholderText="Escriba número de socio, cédula o apellidos..."
                      MinHeight="40">
                 <TextBox.InnerLeftContent>
                     <material:MaterialIcon Kind="Magnify"
@@ -47,7 +47,7 @@
                     Classes="secondary-button"
                     Command="{Binding CargarCommand}"
                     IsEnabled="{Binding !IsBusy}"
-                    ToolTip.Tip="Recargar catÃ¡logo">
+                    ToolTip.Tip="Recargar catálogo">
                 <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <material:MaterialIcon Kind="Refresh" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
                     <TextBlock Text="Recargar" VerticalAlignment="Center" />
@@ -55,18 +55,18 @@
             </Button>
         </Grid>
 
-        <!-- 4. Tabla de Socios con paginaciÃ³n -->
+        <!-- 4. Tabla de Socios con paginación -->
         <Border Grid.Row="3" Classes="card" Padding="0" ClipToBounds="True">
             <Grid RowDefinitions="Auto,*">
                 <!-- Cabecera de la tabla -->
                 <Border Grid.Row="0" Background="{DynamicResource MutedSurfaceColor}" Padding="16,10" BorderBrush="{DynamicResource BorderSubtleColor}" BorderThickness="0,0,0,1">
                     <Grid ColumnDefinitions="1.2*,1.4*,2.5*,1.2*,1.2*,Auto">
-                        <TextBlock Grid.Column="0" Text="NÂº SOCIO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1" Text="DOCUMENTO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="2" Text="NOMBRES Y APELLIDOS" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="3" Text="CIUDAD" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="4" Text="ESTADO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="5" Text="ACCIÃ“N" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="0" Text="Nº SOCIO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="DOCUMENTO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="NOMBRES Y APELLIDOS" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="3" Text="CIUDAD" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="4" Text="ESTADO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="5" Text="ACCIÓN" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Grid>
                 </Border>
 
@@ -81,19 +81,19 @@
                                 <Grid ColumnDefinitions="1.2*,1.4*,2.5*,1.2*,1.2*,Auto" MinHeight="40">
                                     <TextBlock Grid.Column="0"
                                                Text="{Binding NumeroCliente}"
-                                               FontSize="13"
+                                               FontSize="{DynamicResource DenseTextFontSize}"
                                                FontWeight="Bold"
                                                Foreground="{DynamicResource PrimaryColor}"
                                                VerticalAlignment="Center" />
 
                                     <TextBlock Grid.Column="1"
                                                Text="{Binding NumeroDocumento}"
-                                               FontSize="13"
+                                               FontSize="{DynamicResource DenseTextFontSize}"
                                                VerticalAlignment="Center" />
 
                                     <TextBlock Grid.Column="2"
                                                Text="{Binding NombreCompleto}"
-                                               FontSize="13"
+                                               FontSize="{DynamicResource DenseTextFontSize}"
                                                FontWeight="Medium"
                                                TextTrimming="CharacterEllipsis"
                                                VerticalAlignment="Center"
@@ -101,12 +101,12 @@
 
                                     <TextBlock Grid.Column="3"
                                                Text="{Binding Ciudad, FallbackValue='-'}"
-                                               FontSize="12"
+                                               FontSize="{DynamicResource CaptionTextFontSize}"
                                                Foreground="{DynamicResource TextSecondaryColor}"
                                                VerticalAlignment="Center" />
 
                                     <Border Grid.Column="4" Classes="badge badge-active" HorizontalAlignment="Left" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Estado}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                        <TextBlock Text="{Binding Estado}" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                                     </Border>
 
                                     <Button Grid.Column="5"
@@ -128,7 +128,7 @@
             </Grid>
         </Border>
 
-        <!-- 5. Barra Inferior: PaginaciÃ³n y Cancelar -->
+        <!-- 5. Barra Inferior: Paginación y Cancelar -->
         <Grid Grid.Row="4" ColumnDefinitions="*,Auto" ColumnSpacing="16" VerticalAlignment="Center">
             <controls:PaginationControl Grid.Column="0" VerticalAlignment="Center" />
 

@@ -22,7 +22,7 @@
         <!-- Buscador de ficha -->
         <Border Classes="card" Padding="14,12">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                <TextBlock Grid.Column="0" Text="Socio:" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="0" Text="Socio:" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
                 <TextBox Grid.Column="1"
                          Text="{Binding BusquedaSocio, Mode=TwoWay}"
                          PlaceholderText="Ingrese número de socio, cédula o apellidos..."
@@ -130,41 +130,41 @@
                     <TabItem Header="General">
                         <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="16" RowDefinitions="Auto,Auto,Auto" RowSpacing="12" Margin="0,8,0,0">
                             <StackPanel Grid.Column="0" Grid.Row="0" Spacing="4">
-                                <TextBlock Text="DOCUMENTO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
-                                <TextBlock Text="{Binding Detalle.NumeroDocumento}" FontSize="14" FontWeight="SemiBold" />
+                                <TextBlock Text="DOCUMENTO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="{Binding Detalle.NumeroDocumento}" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="SemiBold" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Grid.Row="0" Spacing="4">
-                                <TextBlock Text="CELULAR" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
-                                <TextBlock Text="{Binding Detalle.Celular, FallbackValue='-'}" FontSize="13" />
+                                <TextBlock Text="CELULAR" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="{Binding Detalle.Celular, FallbackValue='-'}" FontSize="{DynamicResource DenseTextFontSize}" />
                             </StackPanel>
                             <StackPanel Grid.Column="2" Grid.Row="0" Spacing="4">
-                                <TextBlock Text="CORREO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
-                                <TextBlock Text="{Binding Detalle.Email, FallbackValue='-'}" FontSize="13" />
+                                <TextBlock Text="CORREO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="{Binding Detalle.Email, FallbackValue='-'}" FontSize="{DynamicResource DenseTextFontSize}" />
                             </StackPanel>
                             <StackPanel Grid.Column="3" Grid.Row="0" Spacing="4">
-                                <TextBlock Text="CIUDAD" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
-                                <TextBlock Text="{Binding Detalle.Ciudad, FallbackValue='-'}" FontSize="13" />
+                                <TextBlock Text="CIUDAD" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="{Binding Detalle.Ciudad, FallbackValue='-'}" FontSize="{DynamicResource DenseTextFontSize}" />
                             </StackPanel>
                             <StackPanel Grid.Column="0" Grid.Row="1" Spacing="4">
-                                <TextBlock Text="DIRECCIÓN" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
-                                <TextBlock Text="{Binding Detalle.Calle, FallbackValue='-'}" FontSize="13" />
+                                <TextBlock Text="DIRECCIÓN" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="{Binding Detalle.Calle, FallbackValue='-'}" FontSize="{DynamicResource DenseTextFontSize}" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Grid.Row="1" Spacing="4">
-                                <TextBlock Text="FECHA NACIMIENTO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
-                                <TextBlock Text="{Binding Detalle.FechaNacimiento}" FontSize="13" />
+                                <TextBlock Text="FECHA NACIMIENTO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="{Binding Detalle.FechaNacimiento}" FontSize="{DynamicResource DenseTextFontSize}" />
                             </StackPanel>
                             <StackPanel Grid.Column="2" Grid.Row="1" Spacing="4">
-                                <TextBlock Text="FECHA INGRESO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
-                                <TextBlock Text="{Binding Detalle.FechaIngreso}" FontSize="13" />
+                                <TextBlock Text="FECHA INGRESO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="{Binding Detalle.FechaIngreso}" FontSize="{DynamicResource DenseTextFontSize}" />
                             </StackPanel>
                             <StackPanel Grid.Column="3" Grid.Row="1" Spacing="4">
-                                <TextBlock Text="GÉNERO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
-                                <TextBlock Text="{Binding Detalle.Genero, FallbackValue='-'}" FontSize="13" />
+                                <TextBlock Text="GÉNERO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="{Binding Detalle.Genero, FallbackValue='-'}" FontSize="{DynamicResource DenseTextFontSize}" />
                             </StackPanel>
                             <StackPanel Grid.Column="0" Grid.Row="2" Spacing="4">
-                                <TextBlock Text="OFICIAL ENCARGADO" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="OFICIAL ENCARGADO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
                                 <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <TextBlock Text="{Binding NombreOficial}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding NombreOficial}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
                                     <Button Classes="table-action"
                                             Command="{Binding AbrirAsignarOficialCommand}"
                                             ToolTip.Tip="Asignar o cambiar oficial">
@@ -173,8 +173,8 @@
                                 </StackPanel>
                             </StackPanel>
                             <StackPanel Grid.Column="1" Grid.Row="2" Grid.ColumnSpan="3" Spacing="4">
-                                <TextBlock Text="OBSERVACIONES" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
-                                <TextBlock Text="{Binding Detalle.Observaciones, FallbackValue='Sin observaciones'}" FontSize="13" TextWrapping="Wrap" />
+                                <TextBlock Text="OBSERVACIONES" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="{Binding Detalle.Observaciones, FallbackValue='Sin observaciones'}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
                             </StackPanel>
                         </Grid>
                     </TabItem>
@@ -201,12 +201,12 @@
                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                             <StackPanel Grid.Column="0" Spacing="4">
                                                 <StackPanel Orientation="Horizontal" Spacing="10">
-                                                    <TextBlock Text="{Binding Tipo}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                                    <TextBlock Text="{Binding Tipo}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                                                     <primitives:StatusBadge Text="Activa" Kind="active" IsVisible="{Binding EsActiva}" />
                                                     <primitives:StatusBadge Text="Inactiva" Kind="cancelled" IsVisible="{Binding !EsActiva}" />
                                                 </StackPanel>
-                                                <TextBlock Text="{Binding Calle, FallbackValue=''}" FontSize="13" />
-                                                <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryColor}">
+                                                <TextBlock Text="{Binding Calle, FallbackValue=''}" FontSize="{DynamicResource DenseTextFontSize}" />
+                                                <TextBlock FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}">
                                                     <Run Text="{Binding Ciudad}" /><Run Text=", " /><Run Text="{Binding Provincia}" />
                                                 </TextBlock>
                                             </StackPanel>
@@ -248,8 +248,8 @@
                                             Margin="0,0,0,8">
                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                             <StackPanel Grid.Column="0" Spacing="4">
-                                                <TextBlock Text="{Binding NombreCompleto}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                                                <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryColor}">
+                                                <TextBlock Text="{Binding NombreCompleto}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                                <TextBlock FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}">
                                                     <Run Text="{Binding Parentesco}" /><Run Text=" · " /><Run Text="{Binding Telefono, FallbackValue='Sin teléfono'}" />
                                                 </TextBlock>
                                             </StackPanel>
@@ -291,10 +291,10 @@
                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                             <StackPanel Grid.Column="0" Spacing="4">
                                                 <StackPanel Orientation="Horizontal" Spacing="10">
-                                                    <TextBlock Text="{Binding TipoDocumento}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                                                    <TextBlock Text="{Binding Estado}" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                                                    <TextBlock Text="{Binding TipoDocumento}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                                    <TextBlock Text="{Binding Estado}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                                                 </StackPanel>
-                                                <TextBlock Text="{Binding Numero}" FontSize="14" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding Numero}" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="SemiBold" />
                                             </StackPanel>
                                             <Button Grid.Column="1"
                                                     Classes="table-action"
@@ -323,7 +323,7 @@
                                 </StackPanel>
                             </Button>
                             <TextBlock Text="Solo los cargos pendientes admiten cobro, exoneración o anulación."
-                                       FontSize="12"
+                                       FontSize="{DynamicResource CaptionTextFontSize}"
                                        Foreground="{DynamicResource TextSecondaryColor}" />
                             <ItemsControl ItemsSource="{Binding Cargos}">
                                 <ItemsControl.ItemTemplate>
@@ -336,20 +336,20 @@
                                                 Margin="0,0,0,8">
                                             <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="16">
                                                 <StackPanel Grid.Column="0" Spacing="2">
-                                                    <TextBlock Text="{Binding Nombre}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                                                    <TextBlock Text="{Binding Estado}" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                                                    <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                                    <TextBlock Text="{Binding Estado}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                                                 </StackPanel>
                                                 <StackPanel Grid.Column="1" Spacing="2">
-                                                    <TextBlock Text="MONTO" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
-                                                    <TextBlock Text="{Binding Monto, StringFormat={}{0:N2}}" FontSize="13" FontWeight="SemiBold" />
+                                                    <TextBlock Text="MONTO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                                    <TextBlock Text="{Binding Monto, StringFormat={}{0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" />
                                                 </StackPanel>
                                                 <StackPanel Grid.Column="2" Spacing="2">
-                                                    <TextBlock Text="PAGADO" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
-                                                    <TextBlock Text="{Binding MontoPagado, StringFormat={}{0:N2}}" FontSize="13" />
+                                                    <TextBlock Text="PAGADO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                                    <TextBlock Text="{Binding MontoPagado, StringFormat={}{0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" />
                                                 </StackPanel>
                                                 <StackPanel Grid.Column="3" Spacing="2">
-                                                    <TextBlock Text="SALDO" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
-                                                    <TextBlock Text="{Binding SaldoPendiente, StringFormat={}{0:N2}}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ErrorColor}" />
+                                                    <TextBlock Text="SALDO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                                    <TextBlock Text="{Binding SaldoPendiente, StringFormat={}{0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource ErrorColor}" />
                                                 </StackPanel>
                                                 <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                                                     <Button Classes="table-action"
@@ -390,13 +390,13 @@
                                             Padding="12,10"
                                             Margin="0,0,0,8">
                                         <StackPanel Spacing="4">
-                                            <TextBlock FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}">
+                                            <TextBlock FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}">
                                                 <Run Text="{Binding EstadoAnterior}" /><Run Text=" → " /><Run Text="{Binding EstadoNuevo}" />
                                             </TextBlock>
-                                            <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryColor}">
+                                            <TextBlock FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}">
                                                 <Run Text="{Binding FechaCambio}" /><Run Text=" · " /><Run Text="{Binding UsuarioId}" />
                                             </TextBlock>
-                                            <TextBlock Text="{Binding Motivo, FallbackValue=''}" FontSize="12" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Motivo, FallbackValue=''}" FontSize="{DynamicResource CaptionTextFontSize}" TextWrapping="Wrap" />
                                         </StackPanel>
                                     </Border>
                                 </DataTemplate>

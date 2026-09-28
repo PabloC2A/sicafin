@@ -19,16 +19,16 @@
             <StackPanel Grid.Column="0" Spacing="14">
                 <Border Classes="card" IsVisible="{Binding MostrarFormulario}">
                     <StackPanel Spacing="12">
-                        <TextBlock Text="Crear nuevo rol" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                        <TextBlock Text="Crear nuevo rol" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                         <StackPanel Spacing="6">
-                            <TextBlock Text="Nombre *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBlock Text="Nombre *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                             <TextBox Text="{Binding NombreRol}" PlaceholderText="Ej: Oficial de Crédito" />
                         </StackPanel>
                         <StackPanel Spacing="6">
-                            <TextBlock Text="Descripción" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBlock Text="Descripción" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                             <TextBox Text="{Binding DescripcionRol}" PlaceholderText="Ej: Análisis y aprobación" />
                         </StackPanel>
-                        <TextBlock Text="Marque los permisos en el panel derecho antes de guardar." FontSize="11" Foreground="{DynamicResource TextSecondaryColor}" TextWrapping="Wrap" />
+                        <TextBlock Text="Marque los permisos en el panel derecho antes de guardar." FontSize="{DynamicResource MicroLabelFontSize}" Foreground="{DynamicResource TextSecondaryColor}" TextWrapping="Wrap" />
                         <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
                             <Button Classes="secondary-button" Content="Cancelar" Command="{Binding AlternarFormularioCommand}" />
                             <Button Classes="primary-button" Content="Crear rol" Command="{Binding CrearRolCommand}" />
@@ -38,7 +38,7 @@
 
                 <Border Classes="card" Padding="8">
                     <StackPanel Spacing="8">
-                        <TextBlock Text="Perfiles registrados" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" Margin="8,4,8,0" />
+                        <TextBlock Text="Perfiles registrados" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" Margin="8,4,8,0" />
                         <ListBox ItemsSource="{Binding Roles}"
                                  SelectedItem="{Binding RolSeleccionado}"
                                  MinHeight="250"
@@ -47,8 +47,8 @@
                                 <DataTemplate x:DataType="seg:RolDto">
                                     <Grid ColumnDefinitions="*,Auto" Margin="8,6" ColumnSpacing="8">
                                         <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Nombre}" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource TextPrimaryColor}" />
-                                            <TextBlock Text="{Binding Descripcion}" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Nombre}" FontWeight="SemiBold" FontSize="{DynamicResource BodyTextFontSize}" Foreground="{DynamicResource TextPrimaryColor}" />
+                                            <TextBlock Text="{Binding Descripcion}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
                                         <primitives:StatusBadge Grid.Column="1"
                                                                 Text="Activo"
@@ -78,8 +78,8 @@
                 <Border Classes="card">
                     <StackPanel Spacing="12">
                         <StackPanel Spacing="4">
-                            <TextBlock Text="Matriz de permisos" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                            <TextBlock Text="Marque los permisos que concederá al crear un nuevo rol" FontSize="12" Foreground="{DynamicResource TextSecondaryColor}" />
+                            <TextBlock Text="Matriz de permisos" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                            <TextBlock Text="Marque los permisos que concederá al crear un nuevo rol" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                         </StackPanel>
                         <ItemsControl ItemsSource="{Binding Permisos}">
                             <ItemsControl.ItemsPanel>
@@ -98,7 +98,7 @@
                                             MinWidth="200">
                                         <CheckBox Content="{Binding Nombre}"
                                                   IsChecked="{Binding Seleccionado}"
-                                                  FontSize="13" />
+                                                  FontSize="{DynamicResource DenseTextFontSize}" />
                                     </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -108,7 +108,7 @@
 
                 <Border Classes="card" IsVisible="{Binding RolSeleccionado, Converter={x:Static ObjectConverters.IsNotNull}}">
                     <StackPanel Spacing="8">
-                        <TextBlock Text="{Binding RolSeleccionado.Nombre, StringFormat={}Permisos de {0}}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                        <TextBlock Text="{Binding RolSeleccionado.Nombre, StringFormat={}Permisos de {0}}" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                         <ItemsControl ItemsSource="{Binding PermisosDelSeleccionado}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -120,7 +120,7 @@
                                             Margin="0,0,0,6">
                                         <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                             <material:MaterialIcon Kind="Check" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
-                                            <TextBlock Text="{Binding}" FontSize="13" />
+                                            <TextBlock Text="{Binding}" FontSize="{DynamicResource DenseTextFontSize}" />
                                         </StackPanel>
                                     </Border>
                                 </DataTemplate>

@@ -64,7 +64,7 @@
                                             <TextBlock Text="{Binding Badge}" />
                                         </Border>
                                         <TextBlock Text="{Binding Title}"
-                                                   FontSize="13"
+                                                   FontSize="{DynamicResource DenseTextFontSize}"
                                                    FontWeight="SemiBold"
                                                    Foreground="{DynamicResource TextPrimaryColor}"
                                                    VerticalAlignment="Center" />
@@ -80,7 +80,7 @@
                 </ItemsControl>
                 <TextBlock Grid.Column="1"
                            Text="{Binding CounterText, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}"
-                           FontSize="12"
+                           FontSize="{DynamicResource CaptionTextFontSize}"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource TextSecondaryColor}"
                            VerticalAlignment="Center" />

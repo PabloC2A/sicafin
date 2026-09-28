@@ -14,10 +14,10 @@
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                 <StackPanel Grid.Column="0" Spacing="6" VerticalAlignment="Center">
                     <TextBlock Text="{Binding Saludo}"
-                               FontSize="26"
+                               FontSize="{DynamicResource HeroFontSize}"
                                FontWeight="Bold"
                                Foreground="White" />
-                    <TextBlock FontSize="13" Foreground="{DynamicResource OnPrimaryMutedColor}">
+                    <TextBlock FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource OnPrimaryMutedColor}">
                         <Run Text="{Binding RolUsuario}" /><Run Text=" · " /><Run Text="{Binding FechaActual}" />
                     </TextBlock>
                     <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
@@ -47,9 +47,9 @@
                 <StackPanel Spacing="4">
                     <material:MaterialIcon Kind="AccountGroupOutline" Width="24" Height="24"
                                            Foreground="{DynamicResource SecondaryColor}" />
-                    <TextBlock Text="{Binding TotalSocios}" FontSize="22" FontWeight="Bold"
+                    <TextBlock Text="{Binding TotalSocios}" FontSize="{DynamicResource KpiFontSize}" FontWeight="Bold"
                                Foreground="{DynamicResource PrimaryColor}" />
-                    <TextBlock Text="Socios registrados" FontSize="12"
+                    <TextBlock Text="Socios registrados" FontSize="{DynamicResource CaptionTextFontSize}"
                                Foreground="{DynamicResource TextSecondaryColor}" />
                 </StackPanel>
             </Border>
@@ -60,9 +60,9 @@
                 <StackPanel Spacing="4">
                     <material:MaterialIcon Kind="Finance" Width="24" Height="24"
                                            Foreground="{DynamicResource SecondaryColor}" />
-                    <TextBlock Text="{Binding CreditosEnMora}" FontSize="22" FontWeight="Bold"
+                    <TextBlock Text="{Binding CreditosEnMora}" FontSize="{DynamicResource KpiFontSize}" FontWeight="Bold"
                                Foreground="{DynamicResource PrimaryColor}" />
-                    <TextBlock Text="Créditos en mora" FontSize="12"
+                    <TextBlock Text="Créditos en mora" FontSize="{DynamicResource CaptionTextFontSize}"
                                Foreground="{DynamicResource TextSecondaryColor}" />
                 </StackPanel>
             </Border>
@@ -73,9 +73,9 @@
                 <StackPanel Spacing="4">
                     <material:MaterialIcon Kind="CashRegister" Width="24" Height="24"
                                            Foreground="{DynamicResource SecondaryColor}" />
-                    <TextBlock Text="{Binding TurnoKpi}" FontSize="22" FontWeight="Bold"
+                    <TextBlock Text="{Binding TurnoKpi}" FontSize="{DynamicResource KpiFontSize}" FontWeight="Bold"
                                Foreground="{DynamicResource PrimaryColor}" />
-                    <TextBlock Text="{Binding TurnoKpiDetalle}" FontSize="12"
+                    <TextBlock Text="{Binding TurnoKpiDetalle}" FontSize="{DynamicResource CaptionTextFontSize}"
                                Foreground="{DynamicResource TextSecondaryColor}" />
                 </StackPanel>
             </Border>
@@ -86,9 +86,9 @@
                 <StackPanel Spacing="4">
                     <material:MaterialIcon Kind="CalendarMonthOutline" Width="24" Height="24"
                                            Foreground="{DynamicResource SecondaryColor}" />
-                    <TextBlock Text="{Binding FechaActual}" FontSize="15" FontWeight="Bold"
+                    <TextBlock Text="{Binding FechaActual}" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold"
                                Foreground="{DynamicResource PrimaryColor}" TextWrapping="Wrap" />
-                    <TextBlock Text="Día operativo" FontSize="12"
+                    <TextBlock Text="Día operativo" FontSize="{DynamicResource CaptionTextFontSize}"
                                Foreground="{DynamicResource TextSecondaryColor}" />
                 </StackPanel>
             </Border>
@@ -96,7 +96,7 @@
 
         <!-- Accesos rápidos -->
         <TextBlock Text="Accesos rápidos"
-                   FontSize="15"
+                   FontSize="{DynamicResource HighlightTextFontSize}"
                    FontWeight="Bold"
                    Foreground="{DynamicResource PrimaryColor}" />
         <UniformGrid Columns="3" HorizontalAlignment="Stretch">

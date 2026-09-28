@@ -33,7 +33,7 @@
                          Foreground="{DynamicResource SecondaryColor}"
                          VerticalAlignment="Center" />
             <TextBlock Text="{Binding BusyMessage, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}"
-                       FontSize="13"
+                       FontSize="{DynamicResource DenseTextFontSize}"
                        FontWeight="SemiBold"
                        Foreground="{DynamicResource TextPrimaryColor}"
                        VerticalAlignment="Center" />

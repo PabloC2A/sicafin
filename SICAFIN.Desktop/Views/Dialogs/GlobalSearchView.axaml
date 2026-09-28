@@ -40,10 +40,10 @@
                                                            VerticalAlignment="Center" />
                                     <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding Titulo}"
-                                                   FontSize="14"
+                                                   FontSize="{DynamicResource BodyTextFontSize}"
                                                    FontWeight="SemiBold"
                                                    Foreground="{DynamicResource PrimaryColor}" />
-                                        <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryColor}">
+                                        <TextBlock FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}">
                                             <Run Text="{Binding Grupo}" /><Run Text=" · " /><Run Text="{Binding Detalle}" />
                                         </TextBlock>
                                     </StackPanel>
@@ -61,7 +61,7 @@
         </ScrollViewer>
 
         <TextBlock Text="Sin resultados. Pruebe con otro texto."
-                   FontSize="13"
+                   FontSize="{DynamicResource DenseTextFontSize}"
                    Foreground="{DynamicResource TextSecondaryColor}"
                    IsVisible="{Binding SinResultados}" />
     </StackPanel>

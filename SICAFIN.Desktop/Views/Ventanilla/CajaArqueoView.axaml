@@ -23,10 +23,10 @@
         <StackPanel Spacing="16" IsVisible="{Binding HayTurnoAbierto}">
             <Border Classes="toolbar-card" Padding="14,10">
                 <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
-                    <TextBlock FontSize="14" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center">
+                    <TextBlock FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center">
                         <Run Text="Turno del " /><Run Text="{Binding TurnoAbierto.AperturaEn, StringFormat={}{0:dd/MM/yyyy HH:mm}}" />
                     </TextBlock>
-                    <TextBlock FontSize="13" VerticalAlignment="Center">
+                    <TextBlock FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center">
                         <Run Text="Abierto por " /><Run Text="{Binding TurnoAbierto.AbiertoPor}" />
                     </TextBlock>
                 </StackPanel>
@@ -36,17 +36,17 @@
                 <StackPanel Spacing="14">
                     <Grid ColumnDefinitions="*,*,*" ColumnSpacing="14">
                         <StackPanel Grid.Column="0" Spacing="4">
-                            <TextBlock Text="SALDO SISTEMA" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
-                            <TextBlock Text="{Binding TurnoAbierto.SaldoSistema, StringFormat={}$ {0:N2}}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                            <TextBlock Text="SALDO SISTEMA" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                            <TextBlock Text="{Binding TurnoAbierto.SaldoSistema, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                         </StackPanel>
                         <forms:AmountInput Grid.Column="1" Label="Conteo físico *" Symbol="$" Amount="{Binding ConteoFisico, Mode=TwoWay}" />
                         <StackPanel Grid.Column="2" Spacing="4">
-                            <TextBlock Text="DIFERENCIA" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
-                            <TextBlock Text="{Binding Diferencia, StringFormat={}$ {0:N2}}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                            <TextBlock Text="DIFERENCIA" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                            <TextBlock Text="{Binding Diferencia, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                         </StackPanel>
                     </Grid>
 
-                    <TextBlock Text="{Binding DiferenciaTexto}" FontSize="13" Foreground="{DynamicResource TextSecondaryColor}" />
+                    <TextBlock Text="{Binding DiferenciaTexto}" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
 
                     <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,6,0,0">
                         <Button Classes="danger-button"

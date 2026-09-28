@@ -41,6 +41,9 @@ public sealed partial class FitnessLimpiezaPresentacionTests
     [GeneratedRegex(@"""#[0-9A-Fa-f]{3,8}""")]
     private static partial Regex ColorHexLiteral();
 
+    [GeneratedRegex(@"FontSize=""[0-9]")]
+    private static partial Regex FontSizeLiteral();
+
     [Fact]
     public void Xaml_ColoresSaleDelTemaYNoDeHexLiterales()
     {
@@ -77,6 +80,19 @@ public sealed partial class FitnessLimpiezaPresentacionTests
     public void ViewModels_NoTienenConstructoresDeDisenadorConDependenciasNulas()
     {
         Assert.Empty(Buscar("*.cs", ConstructorDeDisenador()));
+    }
+
+    [Fact]
+    public void Xaml_FontSizeSaleDelTemaYNoDeLiterales()
+    {
+        var literales = Archivos("*.axaml")
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}Themes{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .SelectMany(f => File.ReadAllLines(f).Select((l, i) => (Archivo: Path.GetFileName(f), Linea: i + 1, Texto: l)))
+            .Where(x => FontSizeLiteral().IsMatch(x.Texto))
+            .Select(x => $"{x.Archivo}:{x.Linea}: {x.Texto.Trim()}")
+            .ToList();
+
+        Assert.Empty(literales);
     }
 
     [Fact]

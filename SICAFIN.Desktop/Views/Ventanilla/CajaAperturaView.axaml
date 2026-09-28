@@ -20,7 +20,7 @@
             <StackPanel Spacing="14">
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Terminal de caja *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Terminal de caja *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <ComboBox ItemsSource="{Binding Cajas}"
                                   SelectedValue="{Binding CajaId}"
                                   SelectedValueBinding="{Binding Id}"
@@ -28,13 +28,13 @@
                                   PlaceholderText="Seleccione terminal">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="caja:CajaDto">
-                                    <TextBlock Text="{Binding Nombre}" FontSize="13" />
+                                    <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" />
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
-                        <TextBlock Text="Cajero responsable *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Cajero responsable *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <ComboBox ItemsSource="{Binding Cajeros}"
                                   SelectedValue="{Binding CajeroId}"
                                   SelectedValueBinding="{Binding Id}"
@@ -42,7 +42,7 @@
                                   PlaceholderText="Seleccione cajero">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="per:PersonalDto">
-                                    <TextBlock Text="{Binding NombreCompleto}" FontSize="13" />
+                                    <TextBlock Text="{Binding NombreCompleto}" FontSize="{DynamicResource DenseTextFontSize}" />
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
