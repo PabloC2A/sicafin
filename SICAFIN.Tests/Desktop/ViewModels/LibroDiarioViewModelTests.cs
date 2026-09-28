@@ -14,11 +14,11 @@ namespace SICAFIN.Tests.Desktop.ViewModels;
 
 public sealed class LibroDiarioViewModelTests
 {
-    private static LineaDiarioDto Linea(int numero, decimal debe, decimal haber, Guid? asientoId = null) => new(
+    private static LineaDiarioDto Linea(int numero, decimal debe, decimal haber, Guid? asientoId = null, string detalle = "Depósito de prueba") => new(
         Fecha: new DateOnly(2026, 9, 1),
         Numero: numero,
         Tipo: "Manual",
-        Detalle: "Depósito de prueba",
+        Detalle: detalle,
         CuentaCodigo: "1.1.01.05.05",
         CuentaNombre: "EFECTIVO OFICINA",
         Debe: debe,
@@ -140,5 +140,51 @@ public sealed class LibroDiarioViewModelTests
         Assert.True(navigationStore.IsModalOpen);
         var dialogo = Assert.IsType<ConfirmationDialogViewModel>(navigationStore.CurrentModalViewModel);
         Assert.Contains("42", dialogo.Message);
+    }
+
+    private static async Task EsperarDiarioAsync(LibroDiarioViewModel vm, int lineasEsperadas)
+    {
+        for (int i = 0; i < 200 && vm.TotalItems != lineasEsperadas; i++)
+        {
+            await Task.Delay(25);
+        }
+    }
+
+    [Fact]
+    public async Task Diario_PaginaOchoLineas_DeDiez()
+    {
+        var lineas = Enumerable.Range(1, 10).Select(i => Linea(i, 100m, 0m)).ToList();
+        var mediador = Substitute.For<IMediator>();
+        mediador.Send(Arg.Any<ConsultarLibroDiario>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<LineaDiarioDto>>.Exitoso(lineas));
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore);
+        await EsperarDiarioAsync(vm, lineasEsperadas: 10);
+
+        Assert.Equal(10, vm.Diario.Count);
+        Assert.Equal(2, vm.TotalPages);
+        Assert.Equal(8, vm.DisplayedItems.Count);
+
+        vm.NextPageCommand.Execute(null);
+
+        Assert.Equal(2, vm.DisplayedItems.Count);
+    }
+
+    [Fact]
+    public async Task Diario_Busqueda_FiltraPorDetalle()
+    {
+        var lineas = Enumerable.Range(1, 9).Select(i => Linea(i, 100m, 0m)).ToList();
+        lineas.Add(Linea(10, 50m, 0m, detalle: "ARRIENDO OFICINA"));
+        var mediador = Substitute.For<IMediator>();
+        mediador.Send(Arg.Any<ConsultarLibroDiario>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<LineaDiarioDto>>.Exitoso(lineas));
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore);
+        await EsperarDiarioAsync(vm, lineasEsperadas: 10);
+
+        vm.SearchText = "arriendo";
+
+        Assert.Equal(1, vm.TotalItems);
+        Assert.Equal(10, vm.DisplayedItems[0].Numero);
     }
 }

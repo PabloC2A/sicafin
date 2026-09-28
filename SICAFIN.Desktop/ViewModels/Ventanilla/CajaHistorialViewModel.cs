@@ -17,7 +17,7 @@ namespace SICAFIN.Desktop.ViewModels.Ventanilla;
 /// <summary>
 /// Historial de turnos con filtro por terminal y detalle de movimientos.
 /// </summary>
-public sealed partial class CajaHistorialViewModel : ViewModelBase
+public sealed partial class CajaHistorialViewModel : PagedViewModelBase<TurnoCajaDto>
 {
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
@@ -32,6 +32,23 @@ public sealed partial class CajaHistorialViewModel : ViewModelBase
     public ObservableCollection<CajaDto> Cajas { get; } = [];
     public ObservableCollection<TurnoCajaDto> Turnos { get; } = [];
     public ObservableCollection<MovimientoCajaDto> Movimientos { get; } = [];
+
+    /// <summary>
+    /// El historial se pagina en memoria (DisplayedItems): la fuente
+    /// completa queda en <see cref="Turnos"/> para el orden y el detalle.
+    /// </summary>
+    protected override IEnumerable<TurnoCajaDto> FilterItems(string search)
+    {
+        if (string.IsNullOrWhiteSpace(search))
+        {
+            return Turnos;
+        }
+
+        var filtro = search.Trim();
+        return Turnos.Where(t =>
+            t.AbiertoPor.Contains(filtro, StringComparison.OrdinalIgnoreCase) ||
+            t.Estado.Contains(filtro, StringComparison.OrdinalIgnoreCase));
+    }
 
     public CajaHistorialViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
@@ -108,6 +125,8 @@ public sealed partial class CajaHistorialViewModel : ViewModelBase
             {
                 Turnos.Add(t);
             }
+
+            UpdatePagination();
 
             if (Turnos.Count == 0)
             {

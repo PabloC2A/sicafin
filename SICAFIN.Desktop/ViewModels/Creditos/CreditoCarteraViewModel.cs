@@ -24,7 +24,7 @@ namespace SICAFIN.Desktop.ViewModels.Creditos;
 /// Dividido en partials por sub-dominio: Reestructura, Gestion (pausas,
 /// cargos, buró, reasignación) y Garantes (ver archivos adjuntos).
 /// </summary>
-public sealed partial class CreditoCarteraViewModel : ViewModelBase
+public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCarteraDto>
 {
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
@@ -42,6 +42,23 @@ public sealed partial class CreditoCarteraViewModel : ViewModelBase
 
     public bool PuedeReestructurar => Credito?.PuedeReestructurarse == true;
     public bool TieneGarantes => Credito != null && Credito.Garantes.Count > 0;
+
+    /// <summary>
+    /// La tabla de mora se pagina en memoria (DisplayedItems): la fuente
+    /// completa queda en <see cref="CarteraVencida"/> para el PDF.
+    /// </summary>
+    protected override IEnumerable<FilaCarteraDto> FilterItems(string search)
+    {
+        if (string.IsNullOrWhiteSpace(search))
+        {
+            return CarteraVencida;
+        }
+
+        var filtro = search.Trim();
+        return CarteraVencida.Where(f =>
+            f.NumeroCredito.Contains(filtro, StringComparison.OrdinalIgnoreCase) ||
+            f.Rango.Contains(filtro, StringComparison.OrdinalIgnoreCase));
+    }
 
     public CreditoCarteraViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes, NavigationStore navigationStore)
     {
@@ -145,5 +162,7 @@ public sealed partial class CreditoCarteraViewModel : ViewModelBase
         {
             CarteraVencida.Add(fila);
         }
+
+        UpdatePagination();
     }
 }

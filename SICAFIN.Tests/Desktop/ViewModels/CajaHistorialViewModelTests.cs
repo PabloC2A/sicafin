@@ -11,9 +11,9 @@ namespace SICAFIN.Tests.Desktop.ViewModels;
 
 public sealed class CajaHistorialViewModelTests
 {
-    private static TurnoCajaDto Turno(DateTime apertura) => new(
+    private static TurnoCajaDto Turno(DateTime apertura, string abiertoPor = "cajero1") => new(
         Id: Guid.NewGuid(), CajaId: Guid.NewGuid(), PersonalId: Guid.NewGuid(),
-        AperturaEn: apertura, AbiertoPor: "cajero1",
+        AperturaEn: apertura, AbiertoPor: abiertoPor,
         SaldoInicial: 500m, SaldoSistema: 650m, Estado: "Cerrado",
         CierreEn: apertura.AddHours(8), CerradoPor: "cajero1", SaldoConteo: 650m, Diferencia: 0m,
         Movimientos:
@@ -91,5 +91,58 @@ public sealed class CajaHistorialViewModelTests
         vm.LimpiarFiltroCommand.Execute(null);
 
         Assert.Null(vm.CajaFiltroId);
+    }
+
+    [Fact]
+    public async Task Turnos_PaginaOchoTurnos_DeDiez()
+    {
+        var turnos = Enumerable.Range(1, 10)
+            .Select(i => Turno(new DateTime(2026, 9, i, 8, 0, 0)))
+            .ToList();
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearHistorial(mediador, navigationStore, turnos);
+        await EsperarTurnosAsync(vm, navigationStore);
+
+        Assert.Equal(10, vm.TotalItems);
+        Assert.Equal(2, vm.TotalPages);
+        Assert.Equal(8, vm.DisplayedItems.Count);
+
+        vm.NextPageCommand.Execute(null);
+
+        Assert.Equal(2, vm.DisplayedItems.Count);
+    }
+
+    [Fact]
+    public async Task Turnos_Busqueda_FiltraPorCajero()
+    {
+        var turnos = Enumerable.Range(1, 9)
+            .Select(i => Turno(new DateTime(2026, 9, i, 8, 0, 0)))
+            .ToList();
+        turnos.Add(Turno(new DateTime(2026, 9, 28, 8, 0, 0), abiertoPor: "cajero2"));
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearHistorial(mediador, navigationStore, turnos);
+        await EsperarTurnosAsync(vm, navigationStore);
+
+        vm.SearchText = "cajero2";
+
+        Assert.Equal(1, vm.TotalItems);
+        Assert.Equal("cajero2", vm.DisplayedItems[0].AbiertoPor);
+    }
+
+    [Fact]
+    public async Task Turnos_MuchasPaginas_VentanaMaximoCincoBotones()
+    {
+        var turnos = Enumerable.Range(1, 50)
+            .Select(i => Turno(new DateTime(2026, 9, (i % 28) + 1, 8, 0, 0)))
+            .ToList();
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearHistorial(mediador, navigationStore, turnos);
+        await EsperarTurnosAsync(vm, navigationStore);
+
+        Assert.Equal(7, vm.TotalPages);
+        Assert.True(vm.PageNumbers.Count <= 5);
     }
 }

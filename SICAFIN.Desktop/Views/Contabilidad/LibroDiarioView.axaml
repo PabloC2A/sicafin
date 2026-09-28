@@ -31,12 +31,17 @@
 
         <Border Classes="card">
             <StackPanel Spacing="12">
-                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="16" VerticalAlignment="Center">
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="16" VerticalAlignment="Center">
                     <TextBlock Grid.Column="0" Text="Movimientos" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center">
+                    <TextBox Grid.Column="1"
+                             Text="{Binding SearchText, Mode=TwoWay}"
+                             PlaceholderText="Buscar detalle, cuenta o tipo..."
+                             MinWidth="200"
+                             VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center">
                         <Run Text="Debe $ " /><Run Text="{Binding TotalDebe, StringFormat={}{0:N2}}" FontWeight="Bold" />
                     </TextBlock>
-                    <TextBlock Grid.Column="2" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center">
+                    <TextBlock Grid.Column="3" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center">
                         <Run Text="Haber $ " /><Run Text="{Binding TotalHaber, StringFormat={}{0:N2}}" FontWeight="Bold" />
                     </TextBlock>
                 </Grid>
@@ -53,7 +58,7 @@
                         </Grid>
                     </controls:StandardTable.Header>
                     <controls:StandardTable.Rows>
-                        <ListBox ItemsSource="{Binding Diario}"
+                        <ListBox ItemsSource="{Binding DisplayedItems}"
                                  SelectedItem="{Binding Seleccionada}"
                                  MaxHeight="420">
                             <ListBox.ItemTemplate>
@@ -74,6 +79,7 @@
                         </ListBox>
                     </controls:StandardTable.Rows>
                 </controls:StandardTable>
+                <controls:PaginationControl HorizontalAlignment="Stretch" />
             </StackPanel>
         </Border>
 

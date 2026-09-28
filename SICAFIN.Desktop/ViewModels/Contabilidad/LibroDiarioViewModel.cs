@@ -22,7 +22,7 @@ namespace SICAFIN.Desktop.ViewModels.Contabilidad;
 /// <summary>
 /// Libro diario por rango de fechas con reverso motivado de asientos.
 /// </summary>
-public sealed partial class LibroDiarioViewModel : ViewModelBase
+public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiarioDto>
 {
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
@@ -45,6 +45,24 @@ public sealed partial class LibroDiarioViewModel : ViewModelBase
 
     public decimal TotalDebe => Diario.Sum(l => l.Debe);
     public decimal TotalHaber => Diario.Sum(l => l.Haber);
+
+    /// <summary>
+    /// El diario se pagina en memoria (DisplayedItems): la fuente completa
+    /// queda en <see cref="Diario"/> para los totales y el PDF.
+    /// </summary>
+    protected override IEnumerable<LineaDiarioDto> FilterItems(string search)
+    {
+        if (string.IsNullOrWhiteSpace(search))
+        {
+            return Diario;
+        }
+
+        var filtro = search.Trim();
+        return Diario.Where(l =>
+            l.Detalle.Contains(filtro, StringComparison.OrdinalIgnoreCase) ||
+            l.CuentaCodigo.Contains(filtro, StringComparison.OrdinalIgnoreCase) ||
+            l.Tipo.Contains(filtro, StringComparison.OrdinalIgnoreCase));
+    }
 
     public LibroDiarioViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes, NavigationStore navigationStore, IFechaOperativa fecha)
     {
@@ -92,6 +110,7 @@ public sealed partial class LibroDiarioViewModel : ViewModelBase
 
             OnPropertyChanged(nameof(TotalDebe));
             OnPropertyChanged(nameof(TotalHaber));
+            UpdatePagination();
         }, _navigationStore.MostrarErrorInesperado);
     }
 

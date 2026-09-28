@@ -47,14 +47,16 @@ public sealed class CreditoCarteraViewModelTests
         Id: Guid.NewGuid(), Nombre: "Efectivo", Descripcion: null, EsEfectivo: true, Orden: 1, Activo: true);
 
     private static CreditoCarteraViewModel CrearViewModel(
-        IMediator mediador, NavigationStore navigationStore, MedioPagoDto[]? medios = null)
+        IMediator mediador, NavigationStore navigationStore, MedioPagoDto[]? medios = null, FilaCarteraDto[]? cartera = null)
     {
         mediador.Send(Arg.Any<ListarMediosPago>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<MedioPagoDto>>.Exitoso(medios ?? []));
         mediador.Send(Arg.Any<ListarTurnos>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<TurnoCajaDto>>.Exitoso([]));
+        mediador.Send(Arg.Any<ObtenerTurnoDelOperador>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<TurnoCajaDto?>.Exitoso(null));
         mediador.Send(Arg.Any<ListarCarteraVencida>(), Arg.Any<CancellationToken>())
-            .Returns(Resultado<IReadOnlyList<FilaCarteraDto>>.Exitoso([]));
+            .Returns(Resultado<IReadOnlyList<FilaCarteraDto>>.Exitoso(cartera ?? []));
         return new CreditoCarteraViewModel(
             mediador, new SesionActual(), Substitute.For<IServicioReportes>(), navigationStore);
     }
@@ -232,5 +234,57 @@ public sealed class CreditoCarteraViewModelTests
 
         Assert.True(navigationStore.IsModalOpen);
         Assert.IsType<ConfirmationDialogViewModel>(navigationStore.CurrentModalViewModel);
+    }
+
+    private static FilaCarteraDto FilaMora(int i) => new(
+        CreditoId: Guid.NewGuid(),
+        NumeroCredito: $"CRE-01-{i:000000}",
+        ClienteId: Guid.NewGuid(),
+        SaldoCapital: 1000m + i,
+        DiasMora: 30 + i,
+        Rango: "31-60",
+        TotalAdeudado: 1100m + i);
+
+    private static async Task EsperarCarteraAsync(CreditoCarteraViewModel vm, int filasEsperadas)
+    {
+        for (int i = 0; i < 200 && vm.TotalItems != filasEsperadas; i++)
+        {
+            await Task.Delay(25);
+        }
+    }
+
+    [Fact]
+    public async Task CarteraVencida_PaginaOchoFilas_DeDiez()
+    {
+        var filas = Enumerable.Range(1, 10).Select(FilaMora).ToArray();
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore, cartera: filas);
+        await EsperarCarteraAsync(vm, filasEsperadas: 10);
+
+        Assert.Equal(10, vm.TotalItems);
+        Assert.Equal(2, vm.TotalPages);
+        Assert.Equal(8, vm.DisplayedItems.Count);
+        Assert.Equal("CRE-01-000001", vm.DisplayedItems[0].NumeroCredito);
+
+        vm.NextPageCommand.Execute(null);
+
+        Assert.Equal(2, vm.DisplayedItems.Count);
+        Assert.Equal("CRE-01-000009", vm.DisplayedItems[0].NumeroCredito);
+    }
+
+    [Fact]
+    public async Task CarteraVencida_Busqueda_FiltraPorNumero()
+    {
+        var filas = Enumerable.Range(1, 10).Select(FilaMora).ToArray();
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore, cartera: filas);
+        await EsperarCarteraAsync(vm, filasEsperadas: 10);
+
+        vm.SearchText = "000002";
+
+        Assert.Equal(1, vm.TotalItems);
+        Assert.Single(vm.DisplayedItems);
     }
 }

@@ -21,9 +21,14 @@
 
         <Border Classes="card">
             <StackPanel Spacing="12">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
                     <TextBlock Grid.Column="0" Text="Cartera vencida por mora" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                    <Button Grid.Column="1"
+                    <TextBox Grid.Column="1"
+                             Text="{Binding SearchText, Mode=TwoWay}"
+                             PlaceholderText="Buscar operación o rango..."
+                             MinWidth="220"
+                             VerticalAlignment="Center" />
+                    <Button Grid.Column="2"
                             Classes="secondary-button"
                             Command="{Binding ExportarCarteraPdfCommand}"
                             ToolTip.Tip="Exportar reporte en PDF">
@@ -44,7 +49,7 @@
                         </Grid>
                     </controls:StandardTable.Header>
                     <controls:StandardTable.Rows>
-                        <ListBox ItemsSource="{Binding CarteraVencida}" MaxHeight="300">
+                        <ListBox ItemsSource="{Binding DisplayedItems}" MaxHeight="300">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="cart:FilaCarteraDto">
                                     <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
@@ -61,6 +66,7 @@
                         </ListBox>
                     </controls:StandardTable.Rows>
                 </controls:StandardTable>
+                <controls:PaginationControl HorizontalAlignment="Stretch" />
             </StackPanel>
         </Border>
 

@@ -15,7 +15,7 @@
                            PrimaryActionCommand="{Binding VolverCommand}" />
 
         <Border Classes="card" Padding="14,12">
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+            <Grid ColumnDefinitions="*,*,Auto,Auto" ColumnSpacing="12">
                 <ComboBox Grid.Column="0"
                           ItemsSource="{Binding Cajas}"
                           SelectedValue="{Binding CajaFiltroId}"
@@ -28,12 +28,16 @@
                         </DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>
-                <Button Grid.Column="1"
+                <TextBox Grid.Column="1"
+                         Text="{Binding SearchText, Mode=TwoWay}"
+                         PlaceholderText="Buscar por cajero o estado..."
+                         VerticalAlignment="Center" />
+                <Button Grid.Column="2"
                         Classes="primary-button"
                         Command="{Binding FiltrarCommand}"
                         MinHeight="40"
                         Content="Filtrar" />
-                <Button Grid.Column="2"
+                <Button Grid.Column="3"
                         Classes="secondary-button"
                         Command="{Binding LimpiarFiltroCommand}"
                         MinHeight="40"
@@ -45,7 +49,7 @@
             <Border Grid.Column="0" Classes="card">
                 <StackPanel Spacing="12">
                     <TextBlock Text="Turnos" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                    <ListBox ItemsSource="{Binding Turnos}"
+                    <ListBox ItemsSource="{Binding DisplayedItems}"
                              SelectedItem="{Binding TurnoSeleccionado}"
                              MaxHeight="480">
                         <ListBox.ItemTemplate>
@@ -62,6 +66,7 @@
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
+                    <controls:PaginationControl HorizontalAlignment="Stretch" />
                 </StackPanel>
             </Border>
 

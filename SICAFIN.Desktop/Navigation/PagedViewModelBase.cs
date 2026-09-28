@@ -77,7 +77,12 @@ public abstract partial class PagedViewModelBase<T> : SICAFIN.Desktop.ViewModels
 
         ShowingFrom = TotalItems == 0 ? 0 : (CurrentPage - 1) * ItemsPerPage + 1;
         ShowingTo = Math.Min(CurrentPage * ItemsPerPage, TotalItems);
-        PageNumbers = new ObservableCollection<int>(Enumerable.Range(1, TotalPages));
+
+        // Ventana deslizante de 5 páginas: con miles de filas, renderizar un
+        // botón por página colgaría el paginador (PaginationControl).
+        var inicio = Math.Max(1, Math.Min(CurrentPage - 2, TotalPages - 4));
+        var fin = Math.Min(TotalPages, inicio + 4);
+        PageNumbers = new ObservableCollection<int>(Enumerable.Range(inicio, fin - inicio + 1));
     }
 
     partial void OnSearchTextChanged(string value)
