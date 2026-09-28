@@ -8,7 +8,7 @@
              x:Class="SICAFIN.Desktop.Views.Captaciones.Aportes.AporteCompraView"
              x:DataType="vm:AporteCompraViewModel">
 
-    <StackPanel Spacing="16" Margin="0,0,0,24">
+    <StackPanel Spacing="16" Margin="0,0,0,24" MaxWidth="1100" HorizontalAlignment="Center">
         <layout:PageHeader Title="Compra de certificados"
                            Breadcrumb="Inicio › Captaciones › Compra"
                            Subtitle="Emisión de certificados en ventanilla con validación de caja"

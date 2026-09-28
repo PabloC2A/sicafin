@@ -9,7 +9,7 @@
              x:Class="SICAFIN.Desktop.Views.Captaciones.Ahorros.AhorroOperacionView"
              x:DataType="vm:AhorroOperacionViewModel">
 
-    <StackPanel Spacing="16" Margin="0,0,0,24">
+    <StackPanel Spacing="16" Margin="0,0,0,24" MaxWidth="1100" HorizontalAlignment="Center">
         <layout:PageHeader Title="{Binding Titulo}"
                            Breadcrumb="Inicio › Captaciones › Operación"
                            Subtitle="Operación de ventanilla con validación de caja"

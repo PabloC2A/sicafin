@@ -8,7 +8,7 @@
              x:Class="SICAFIN.Desktop.Views.Captaciones.Ahorros.AhorroMantenimientoView"
              x:DataType="vm:AhorroMantenimientoViewModel">
 
-    <StackPanel Spacing="16" Margin="0,0,0,24">
+    <StackPanel Spacing="16" Margin="0,0,0,24" MaxWidth="1100" HorizontalAlignment="Center">
         <layout:PageHeader Title="Mantenimiento de libreta"
                            Breadcrumb="Inicio › Captaciones › Mantenimiento"
                            Subtitle="Capitalización de intereses, cargos, cierre e interés mensual" />

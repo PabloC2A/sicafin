@@ -8,7 +8,7 @@
              x:Class="SICAFIN.Desktop.Views.Socios.SocioEditarView"
              x:DataType="vm:SocioEditarViewModel">
 
-    <StackPanel Spacing="16" Margin="0,0,0,24">
+    <StackPanel Spacing="16" Margin="0,0,0,24" MaxWidth="1100" HorizontalAlignment="Center">
         <layout:PageHeader Title="Editar socio"
                            Breadcrumb="Inicio › Socios › Editar"
                            Subtitle="Actualice la información de contacto y personal del socio"

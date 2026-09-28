@@ -9,14 +9,15 @@
              x:Class="SICAFIN.Desktop.Views.Socios.SocioRegistroView"
              x:DataType="vm:SocioRegistroViewModel">
 
-    <StackPanel Spacing="16" Margin="0,0,0,24">
+    <StackPanel Spacing="16" Margin="0,0,0,24" MaxWidth="1100" HorizontalAlignment="Center">
         <layout:PageHeader Title="Registrar socio"
                            Breadcrumb="Inicio › Socios › Registrar"
                            Subtitle="Alta de socio en estado Pendiente. La aprobación se realiza desde la ficha." />
 
         <wizard:StepperWizard FinishText="Registrar socio"
                               FinishCommand="{Binding RegistrarCommand}"
-                              CancelCommand="{Binding CancelarCommand}">
+                              CancelCommand="{Binding CancelarCommand}"
+                              StepValidator="{Binding ValidadorPaso}">
             <wizard:StepperWizard.Steps>
                 <wizard:WizardStep Title="Datos personales">
                     <Border Classes="card">
@@ -51,7 +52,7 @@
                             </StackPanel>
                             <StackPanel Grid.Column="1" Grid.Row="2" Spacing="6">
                                 <TextBlock Text="Género" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                                <ComboBox AutomationProperties.Name="Género" ItemsSource="{Binding GenerosDisponibles}" SelectedItem="{Binding Genero}" HorizontalAlignment="Stretch" PlaceholderText="Seleccione" />
+                                <ComboBox AutomationProperties.Name="Género" ItemsSource="{Binding GenerosDisponibles}" SelectedItem="{Binding Genero}" HorizontalAlignment="Stretch" PlaceholderText="Seleccione género" />
                             </StackPanel>
                         </Grid>
                     </Border>

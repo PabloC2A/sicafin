@@ -92,6 +92,23 @@ public sealed class SocioRegistroViewModelTests
     }
 
     [Fact]
+    public async Task ValidadorPaso_ValidaPorEtapaDelWizard()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearRegistro(mediador, navigationStore, sucursales: []);
+
+        Assert.False(vm.ValidadorPaso(0));
+
+        CompletarDatos(vm);
+
+        Assert.True(vm.ValidadorPaso(0));
+        Assert.False(vm.ValidadorPaso(1));
+
+        await Task.CompletedTask;
+    }
+
+    [Fact]
     public async Task Registrar_BotonSeDeshabilitaConErroresYSeRehabilitaAlCorregir()
     {
         var mediador = Substitute.For<IMediator>();

@@ -8,7 +8,7 @@
              x:Class="SICAFIN.Desktop.Views.Creditos.CreditoAprobacionView"
              x:DataType="vm:CreditoAprobacionViewModel">
 
-    <StackPanel Spacing="16" Margin="0,0,0,24">
+    <StackPanel Spacing="16" Margin="0,0,0,24" MaxWidth="1100" HorizontalAlignment="Center">
         <layout:PageHeader Title="Aprobación y desembolso"
                            Breadcrumb="Inicio › Créditos › Aprobación"
                            Subtitle="Revisión gerencial con principio de cuatro ojos"

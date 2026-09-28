@@ -9,7 +9,7 @@
              x:Class="SICAFIN.Desktop.Views.Contabilidad.AsientoManualView"
              x:DataType="vm:AsientoManualViewModel">
 
-    <StackPanel Spacing="16" Margin="0,0,0,24">
+    <StackPanel Spacing="16" Margin="0,0,0,24" MaxWidth="1100" HorizontalAlignment="Center">
         <layout:PageHeader Title="Asiento manual"
                            Breadcrumb="Inicio › Contabilidad › Asiento"
                            Subtitle="Partida doble con balanceo automático"

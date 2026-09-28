@@ -26,6 +26,9 @@ public sealed partial class StepperWizard : UserControl
     public static readonly StyledProperty<int> CurrentStepIndexProperty =
         AvaloniaProperty.Register<StepperWizard, int>(nameof(CurrentStepIndex), 0);
 
+    public static readonly StyledProperty<System.Func<int, bool>?> StepValidatorProperty =
+        AvaloniaProperty.Register<StepperWizard, System.Func<int, bool>?>(nameof(StepValidator));
+
     public static readonly StyledProperty<string> BackTextProperty =
         AvaloniaProperty.Register<StepperWizard, string>(nameof(BackText), "Atrás");
 
@@ -72,6 +75,19 @@ public sealed partial class StepperWizard : UserControl
     {
         get => GetValue(CurrentStepIndexProperty);
         set => SetValue(CurrentStepIndexProperty, value);
+    }
+
+    /// <summary>
+    /// Validador del paso actual (recibe el índice 0-based, devuelve si se puede
+    /// avanzar). Típicamente <c>{Binding ValidadorPaso}</c> donde el VM expone
+    /// <c>Func&lt;int, bool&gt;</c>. Si falla, no se avanza: el VM ya pinta sus
+    /// errores inline con la validación de Fase 1. Null = avance libre (Mifos
+    /// linear-stepper bloquea igual por defecto).
+    /// </summary>
+    public System.Func<int, bool>? StepValidator
+    {
+        get => GetValue(StepValidatorProperty);
+        set => SetValue(StepValidatorProperty, value);
     }
 
     public string BackText
@@ -235,7 +251,13 @@ public sealed partial class StepperWizard : UserControl
 
     private void GoToStep(int index)
     {
-        if (index >= 0 && index < Steps.Count)
+        if (index < 0 || index >= Steps.Count)
+        {
+            return;
+        }
+
+        // Atrás siempre; adelante solo con el paso actual válido.
+        if (index <= CurrentStepIndex || PasoActualValido())
         {
             CurrentStepIndex = index;
         }
@@ -251,11 +273,13 @@ public sealed partial class StepperWizard : UserControl
 
     private void GoNext()
     {
-        if (CurrentStepIndex < Steps.Count - 1)
+        if (CurrentStepIndex < Steps.Count - 1 && PasoActualValido())
         {
             CurrentStepIndex++;
         }
     }
+
+    private bool PasoActualValido() => StepValidator?.Invoke(CurrentStepIndex) != false;
 
     private void RefreshWizardState()
     {

@@ -117,6 +117,22 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase
 
     private bool PuedeRegistrar() => !HasErrors;
 
+    /// <summary>
+    /// Validador por paso para el StepperWizard (no se avanza con el paso inválido):
+    /// paso 0 = identidad, paso 1 = sucursal, paso 2 = confirmación (la valida el Registrar).
+    /// </summary>
+    public Func<int, bool> ValidadorPaso => ValidarPaso;
+
+    private bool ValidarPaso(int paso)
+    {
+        return paso switch
+        {
+            0 => ValidarNumeroDocumento() & ValidarNombres() & ValidarApellidos(),
+            1 => ValidarSucursal(),
+            _ => true,
+        };
+    }
+
     private bool ValidarFormulario()
     {
         LimpiarErrores();

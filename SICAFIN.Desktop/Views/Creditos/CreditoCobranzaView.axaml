@@ -9,7 +9,7 @@
              x:Class="SICAFIN.Desktop.Views.Creditos.CreditoCobranzaView"
              x:DataType="vm:CreditoCobranzaViewModel">
 
-    <StackPanel Spacing="16" Margin="0,0,0,24">
+    <StackPanel Spacing="16" Margin="0,0,0,24" MaxWidth="1100" HorizontalAlignment="Center">
         <layout:PageHeader Title="Cobro de cuota"
                            Breadcrumb="Inicio › Créditos › Cobro"
                            Subtitle="Ventanilla con validación de caja y reversión"
