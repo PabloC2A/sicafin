@@ -25,11 +25,11 @@ public sealed partial class MainShellViewModel
     [NotifyPropertyChangedFor(nameof(EsModuloAdmin))]
     private string? _moduloActual;
 
-    public bool EsModuloSocios => ModuloActual == "Socios";
-    public bool EsModuloCreditos => ModuloActual == "Creditos";
-    public bool EsModuloCaptaciones => ModuloActual == "Captaciones";
-    public bool EsModuloCaja => ModuloActual == "Caja";
-    public bool EsModuloReportes => ModuloActual == "Reportes";
-    public bool EsModuloContabilidad => ModuloActual == "Contabilidad";
-    public bool EsModuloAdmin => ModuloActual == "Admin";
+    public bool EsModuloSocios => ModuloActual == Modulos.Socios;
+    public bool EsModuloCreditos => ModuloActual == Modulos.Creditos;
+    public bool EsModuloCaptaciones => ModuloActual == Modulos.Captaciones;
+    public bool EsModuloCaja => ModuloActual == Modulos.Caja;
+    public bool EsModuloReportes => ModuloActual == Modulos.Reportes;
+    public bool EsModuloContabilidad => ModuloActual == Modulos.Contabilidad;
+    public bool EsModuloAdmin => ModuloActual == Modulos.Admin;
 }

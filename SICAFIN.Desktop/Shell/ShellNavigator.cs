@@ -49,6 +49,19 @@ public sealed partial class ShellNavigator
     }
 
     /// <summary>
+    /// Módulo de topbar de la ruta (nulo si no pertenece a ninguno).
+    /// Lectura pública de la tabla ruta→módulo (ver ShellNavigator.Rutas.cs).
+    /// </summary>
+    public static string? ModuloDe(string routeKey)
+        => ModulosPorRuta.TryGetValue(routeKey, out var modulo) ? modulo : null;
+
+    /// <summary>
+    /// Indica si la ruta está registrada (tiene fábrica de pantalla).
+    /// </summary>
+    public bool ExisteRuta(string routeKey)
+        => _routeFactories.ContainsKey(routeKey);
+
+    /// <summary>
     /// Navega a la ruta indicada con el parámetro dado. Devuelve true si la
     /// ruta existe; <paramref name="modulo"/> es el módulo de topbar de la
     /// ruta (nulo si no pertenece a ninguno o la ruta no existe).
@@ -78,7 +91,7 @@ public sealed partial class ShellNavigator
 
             _navigationStore.CurrentViewModel = factory();
             _sidebar.SelectItem(routeKey);
-            modulo = ModulosPorRuta.TryGetValue(routeKey, out var m) ? m : null;
+            modulo = ModuloDe(routeKey);
             return true;
         }
         finally

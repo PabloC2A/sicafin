@@ -1,0 +1,100 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using NSubstitute;
+using SICAFIN.Desktop.Bootstrap;
+using SICAFIN.Desktop.Navigation;
+using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Navigation.ViewModels;
+using SICAFIN.Desktop.Shell;
+
+namespace SICAFIN.Tests.Desktop;
+
+/// <summary>
+/// P0 riesgo funcional: las tres tablas de ruteo (fábricas, módulos,
+/// permisos) deben cubrir cada ruta declarada en <see cref="Rutas"/>.
+/// Sin este candado, una pantalla nueva queda visible para todos
+/// (PermisosPorRuta permite por defecto lo no listado) o sin módulo
+/// en la topbar. Si este test falla al agregar una ruta, hay que
+/// registrarla en ShellNavigator.Rutas, asignarle módulo y permiso.
+/// </summary>
+public sealed class RutasSeguridadFitnessTests
+{
+    private static List<string> TodasLasRutas() =>
+        typeof(Rutas).GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Where(f => f.IsLiteral && f.FieldType == typeof(string))
+            .Select(f => (string)f.GetRawConstantValue()!)
+            .OrderBy(r => r)
+            .ToList();
+
+    // Portadas y utilidades: solo exigen sesión, por diseño (ver PermisosPorRuta).
+    private static readonly HashSet<string> SoloSesion = new(StringComparer.OrdinalIgnoreCase)
+    {
+        Rutas.Dashboard, Rutas.CambiarClave,
+        Rutas.MenuSocios, Rutas.MenuPrestamos, Rutas.MenuAhorros, Rutas.MenuAportes,
+        Rutas.MenuDPF, Rutas.MenuVentanilla, Rutas.MenuProductos, Rutas.MenuPuntosCaja,
+        Rutas.MenuCatalogos, Rutas.Caja, Rutas.Contabilidad, Rutas.Administracion,
+    };
+
+    private static readonly HashSet<string> ModulosConocidos = new(StringComparer.Ordinal)
+    {
+        Modulos.Socios, Modulos.Creditos, Modulos.Captaciones, Modulos.Caja,
+        Modulos.Reportes, Modulos.Contabilidad, Modulos.Admin,
+    };
+
+    private static ShellNavigator CrearNavegadorDenegado(NavigationStore store) =>
+        new(store,
+            new SidebarViewModel("test", "Usuario", _ => false),
+            Substitute.For<IViewModelFactory>(),
+            "test", "Usuario", _ => false);
+
+    [Fact]
+    public void TodaRutaDeclarada_EstaRegistradaConFabrica()
+    {
+        using var store = new NavigationStore();
+        var navegador = CrearNavegadorDenegado(store);
+
+        Assert.All(TodasLasRutas(), ruta =>
+            Assert.True(navegador.ExisteRuta(ruta), $"Ruta '{ruta}' sin fábrica en ShellNavigator.Rutas."));
+    }
+
+    [Fact]
+    public void TodaRutaOperativa_ExigePermisoExplicito()
+    {
+        var operativas = TodasLasRutas().Where(r => !SoloSesion.Contains(r)).ToList();
+
+        Assert.NotEmpty(operativas);
+        Assert.All(operativas, ruta =>
+            Assert.False(string.IsNullOrEmpty(PermisosPorRuta.Requerido(ruta)),
+                $"Ruta '{ruta}' sin permiso explícito: quedaría visible para todos."));
+    }
+
+    [Fact]
+    public void TodaRuta_ResuelveModuloConocido_ExceptoDashboard()
+    {
+        var conModulo = TodasLasRutas().Where(r => r != Rutas.Dashboard).ToList();
+
+        Assert.All(conModulo, ruta =>
+        {
+            var modulo = ShellNavigator.ModuloDe(ruta);
+            Assert.NotNull(modulo);
+            Assert.Contains(modulo, ModulosConocidos);
+        });
+    }
+
+    [Fact]
+    public void RutaProtegida_SinPermiso_BloqueaNavegacionYConservaPantalla()
+    {
+        using var store = new NavigationStore();
+        var navegador = CrearNavegadorDenegado(store);
+
+        var navego = navegador.NavegarA(Rutas.AprobacionCredito, null, out var modulo);
+
+        Assert.False(navego);
+        Assert.Null(modulo);
+        Assert.Null(store.CurrentViewModel);
+        Assert.True(store.IsNotificationOpen);
+        Assert.Equal("Acceso restringido", store.NotificationTitle);
+    }
+}
