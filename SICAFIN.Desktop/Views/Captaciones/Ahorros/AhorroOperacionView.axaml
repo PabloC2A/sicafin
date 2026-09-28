@@ -9,7 +9,7 @@
              x:Class="SICAFIN.Desktop.Views.Captaciones.Ahorros.AhorroOperacionView"
              x:DataType="vm:AhorroOperacionViewModel">
 
-    <StackPanel Spacing="16" Margin="0,0,0,24" MaxWidth="1100" HorizontalAlignment="Center">
+    <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="{Binding Titulo}"
                            Breadcrumb="Inicio › Captaciones › Operación"
                            Subtitle="Operación de ventanilla con validación de caja"
@@ -29,9 +29,6 @@
                 <forms:AmountInput x:Name="montoInput" Label="Monto de la operación *"
                                    Symbol="$"
                                    Amount="{Binding MontoOperacion, Mode=TwoWay}" />
-                <TextBlock Classes="field-error"
-                           Text="{Binding #montoInput.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                           IsVisible="{Binding #montoInput.(DataValidationErrors.HasErrors)}" />
 
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
                     <StackPanel Grid.Column="0" Spacing="6">
@@ -47,9 +44,6 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #campoMedio.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #campoMedio.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6" IsVisible="{Binding RequiereBancoYReferencia}">
                         <TextBlock Text="Banco" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
@@ -60,9 +54,6 @@
                 <StackPanel Spacing="6" IsVisible="{Binding RequiereBancoYReferencia}">
                     <TextBlock Text="Referencia / comprobante *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                     <TextBox x:Name="campoReferencia" AutomationProperties.Name="Referencia / comprobante" Text="{Binding Referencia}" PlaceholderText="Número de referencia" />
-                    <TextBlock Classes="field-error"
-                               Text="{Binding #campoReferencia.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                               IsVisible="{Binding #campoReferencia.(DataValidationErrors.HasErrors)}" />
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,6,0,0">

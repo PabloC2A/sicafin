@@ -87,9 +87,6 @@
                     <StackPanel Grid.Column="2" Spacing="6">
                         <TextBlock Text="Justificación *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox x:Name="campoJustificacion" AutomationProperties.Name="Justificación" Text="{Binding MotivoReestructura}" PlaceholderText="Motivo técnico..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #campoJustificacion.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #campoJustificacion.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                 </Grid>
                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
@@ -100,9 +97,6 @@
 
                 <TextBlock Text="Solicitudes del crédito (cuatro ojos)" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" Margin="0,6,0,0" />
                 <TextBox x:Name="campoMotivoRechazo" AutomationProperties.Name="Solicitudes del crédito (cuatro ojos)" Text="{Binding MotivoRechazo}" PlaceholderText="Motivo del rechazo (obligatorio para rechazar)..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
-                <TextBlock Classes="field-error"
-                           Text="{Binding #campoMotivoRechazo.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                           IsVisible="{Binding #campoMotivoRechazo.(DataValidationErrors.HasErrors)}" />
                 <ItemsControl ItemsSource="{Binding Solicitudes}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="cart:SolicitudReestructuraDto">
@@ -168,15 +162,9 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #campoGarante.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #campoGarante.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="0">
                         <forms:AmountInput x:Name="montoEjecucionInput" Label="Monto a ejecutar" Symbol="$" Amount="{Binding MontoEjecucionGarante, Mode=TwoWay}" />
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #montoEjecucionInput.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #montoEjecucionInput.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <Button AutomationProperties.Name="Ejecutar" Grid.Column="2"
                             Classes="danger-button"
@@ -206,9 +194,6 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #campoCargoCatalogo.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #campoCargoCatalogo.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
                         <TextBlock Text="Tipo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
@@ -221,17 +206,11 @@
                     <StackPanel Grid.Column="3" Spacing="6">
                         <TextBlock Text="N.° cuota (si es por cuota)" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <NumericUpDown x:Name="campoCuotaCargo" AutomationProperties.Name="N.° cuota (si es por cuota)" Value="{Binding CargoCreditoCuota, Mode=TwoWay}" Minimum="0" Maximum="360" Increment="1" FormatString="N0" />
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #campoCuotaCargo.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #campoCuotaCargo.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                 </Grid>
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="0">
                         <forms:AmountInput x:Name="montoCargoInput" Label="Monto del cargo *" Symbol="$" Amount="{Binding CargoCreditoMonto, Mode=TwoWay}" />
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #montoCargoInput.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #montoCargoInput.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <Button AutomationProperties.Name="Aplicar cargo" Grid.Column="1"
                             Classes="primary-button"
@@ -292,22 +271,13 @@
                 <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="0">
                         <forms:DateField x:Name="pausaDesdeInput" Label="Desde *" SelectedDate="{Binding PausaDesdeFecha, Mode=TwoWay}" />
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #pausaDesdeInput.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #pausaDesdeInput.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="0">
                         <forms:DateField x:Name="pausaHastaInput" Label="Hasta *" SelectedDate="{Binding PausaHastaFecha, Mode=TwoWay}" />
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #pausaHastaInput.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #pausaHastaInput.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Spacing="6">
                         <TextBlock Text="Motivo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox x:Name="campoMotivoPausa" AutomationProperties.Name="Motivo" Text="{Binding MotivoPausa}" PlaceholderText="Demanda, calamidad, arreglo formal..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #campoMotivoPausa.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #campoMotivoPausa.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <Button AutomationProperties.Name="Registrar pausa" Grid.Column="3"
                             Classes="primary-button"
@@ -345,16 +315,10 @@
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Fuente *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox x:Name="campoFuente" AutomationProperties.Name="Fuente" Text="{Binding BuroFuente}" PlaceholderText="Central de riesgos..." />
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #campoFuente.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #campoFuente.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
                         <TextBlock Text="Score (0-1000)" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <NumericUpDown x:Name="campoScore" AutomationProperties.Name="Score (0-1000)" Value="{Binding BuroScore, Mode=TwoWay}" Minimum="0" Maximum="1000" Increment="10" FormatString="N0" />
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #campoScore.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #campoScore.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Spacing="6">
                         <TextBlock Text="Score mínimo" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
@@ -422,16 +386,10 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #campoNuevoOficial.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #campoNuevoOficial.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
                         <TextBlock Text="Motivo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox x:Name="campoMotivoReasignacion" AutomationProperties.Name="Motivo" Text="{Binding MotivoReasignacion}" PlaceholderText="Motivo del cambio..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #campoMotivoReasignacion.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #campoMotivoReasignacion.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <Button AutomationProperties.Name="Reasignar" Grid.Column="2"
                             Classes="primary-button"
@@ -481,9 +439,6 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #campoOrigen.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #campoOrigen.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
                         <TextBlock Text="Oficial destino *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
@@ -498,16 +453,10 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #campoDestino.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #campoDestino.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Spacing="6">
                         <TextBlock Text="Motivo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox x:Name="campoMotivoTraspaso" AutomationProperties.Name="Motivo" Text="{Binding MotivoReasignacionCartera}" PlaceholderText="Motivo del traspaso..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #campoMotivoTraspaso.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #campoMotivoTraspaso.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <Button AutomationProperties.Name="Traspasar" Grid.Column="3"
                             Classes="danger-button"

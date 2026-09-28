@@ -20,16 +20,10 @@
                 <StackPanel Grid.Column="0" Spacing="6">
                     <TextBlock Text="Año" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                     <NumericUpDown x:Name="campoAnio" AutomationProperties.Name="Año" Value="{Binding Anio, Mode=TwoWay}" Minimum="2000" Maximum="2100" Increment="1" FormatString="N0" />
-                    <TextBlock Classes="field-error"
-                               Text="{Binding #campoAnio.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                               IsVisible="{Binding #campoAnio.(DataValidationErrors.HasErrors)}" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Spacing="6">
                     <TextBlock Text="Mes" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                     <NumericUpDown x:Name="campoMes" AutomationProperties.Name="Mes" Value="{Binding Mes, Mode=TwoWay}" Minimum="1" Maximum="12" Increment="1" FormatString="N0" />
-                    <TextBlock Classes="field-error"
-                               Text="{Binding #campoMes.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                               IsVisible="{Binding #campoMes.(DataValidationErrors.HasErrors)}" />
                 </StackPanel>
                 <Button AutomationProperties.Name="Consultar" Grid.Column="2"
                         Classes="primary-button"

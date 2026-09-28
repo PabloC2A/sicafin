@@ -21,15 +21,9 @@
             <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
                 <StackPanel Grid.Column="0" Spacing="0">
                     <forms:DateField x:Name="desdeInput" Label="Desde" SelectedDate="{Binding Desde, Mode=TwoWay}" />
-                    <TextBlock Classes="field-error"
-                               Text="{Binding #desdeInput.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                               IsVisible="{Binding #desdeInput.(DataValidationErrors.HasErrors)}" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Spacing="0">
                     <forms:DateField x:Name="hastaInput" Label="Hasta" SelectedDate="{Binding Hasta, Mode=TwoWay}" />
-                    <TextBlock Classes="field-error"
-                               Text="{Binding #hastaInput.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                               IsVisible="{Binding #hastaInput.(DataValidationErrors.HasErrors)}" />
                 </StackPanel>
                 <Button AutomationProperties.Name="Consultar" Grid.Column="2"
                         Classes="primary-button"
@@ -102,9 +96,6 @@
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Motivo del reverso *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox x:Name="campoMotivo" AutomationProperties.Name="Motivo del reverso" Text="{Binding MotivoReverso}" PlaceholderText="Justificación del reverso..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #campoMotivo.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #campoMotivo.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <Button AutomationProperties.Name="Reversar" Grid.Column="1"
                             Classes="danger-button"

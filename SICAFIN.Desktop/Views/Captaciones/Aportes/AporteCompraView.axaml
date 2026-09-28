@@ -8,7 +8,7 @@
              x:Class="SICAFIN.Desktop.Views.Captaciones.Aportes.AporteCompraView"
              x:DataType="vm:AporteCompraViewModel">
 
-    <StackPanel Spacing="16" Margin="0,0,0,24" MaxWidth="1100" HorizontalAlignment="Center">
+    <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Compra de certificados"
                            Breadcrumb="Inicio › Captaciones › Compra"
                            Subtitle="Emisión de certificados en ventanilla con validación de caja"
@@ -29,9 +29,6 @@
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Certificados a comprar *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <NumericUpDown x:Name="campoCertificados" AutomationProperties.Name="Certificados a comprar" Value="{Binding Certificados, Mode=TwoWay}" Minimum="1" Maximum="100000" Increment="1" FormatString="N0" />
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #campoCertificados.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #campoCertificados.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
                         <TextBlock Text="TOTAL CALCULADO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
@@ -54,9 +51,6 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #campoMedio.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #campoMedio.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6" IsVisible="{Binding RequiereBancoYReferencia}">
                         <TextBlock Text="Banco" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
@@ -67,9 +61,6 @@
                 <StackPanel Spacing="6" IsVisible="{Binding RequiereBancoYReferencia}">
                     <TextBlock Text="Referencia / comprobante *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                     <TextBox x:Name="campoReferencia" AutomationProperties.Name="Referencia / comprobante" Text="{Binding Referencia}" PlaceholderText="Número de referencia" />
-                    <TextBlock Classes="field-error"
-                               Text="{Binding #campoReferencia.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                               IsVisible="{Binding #campoReferencia.(DataValidationErrors.HasErrors)}" />
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,6,0,0">

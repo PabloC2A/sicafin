@@ -132,28 +132,6 @@
         <Setter Property="BorderThickness" Value="2" />
     </Style>
 
-    <!-- Variante por clase: los compuestos (AmountInput/DateField) propagan el
-         error a su input interno vía Classes, ya que PseudoClasses es protegido -->
-    <Style Selector="NumericUpDown.error">
-        <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor}" />
-        <Setter Property="BorderThickness" Value="2" />
-    </Style>
-    <Style Selector="CalendarDatePicker.error">
-        <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor}" />
-        <Setter Property="BorderThickness" Value="2" />
-    </Style>
-
-    <!-- Texto de error inline bajo el campo (mat-error Mifos).
-         Receta: <TextBlock Classes="field-error"
-         Text="{Binding #campo.(DataValidationErrors.Errors),
-         Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-         IsVisible="{Binding #campo.(DataValidationErrors.HasErrors)}" /> -->
-    <Style Selector="TextBlock.field-error">
-        <Setter Property="Foreground" Value="{DynamicResource ErrorColor}" />
-        <Setter Property="FontSize" Value="{DynamicResource DenseTextFontSize}" />
-        <Setter Property="Margin" Value="2,2,0,0" />
-    </Style>
-
     <Style Selector="CheckBox">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
         <Setter Property="MinHeight" Value="32" />

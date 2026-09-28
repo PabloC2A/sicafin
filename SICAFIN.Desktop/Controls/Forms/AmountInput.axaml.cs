@@ -96,9 +96,14 @@ public sealed partial class AmountInput : UserControl
         }
         else if (change.Property == DataValidationErrors.HasErrorsProperty)
         {
-            // El :error cae en este UserControl (dueño del binding a la VM):
-            // se propaga como clase al input interno para que pinte el borde rojo.
-            this.FindControl<NumericUpDown>("NumeroInterno")?.Classes.Set("error", change.GetNewValue<bool>());
+            // Los errores caen en este UserControl (dueño del binding a la VM):
+            // se reenvían al input interno para que su template nativo pinte
+            // borde + mensaje vía DataValidationErrors (igual que :error).
+            var input = this.FindControl<NumericUpDown>("NumeroInterno");
+            if (input is not null)
+            {
+                DataValidationErrors.SetErrors(input, DataValidationErrors.GetErrors(this));
+            }
         }
     }
 

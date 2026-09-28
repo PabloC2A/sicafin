@@ -8,7 +8,7 @@
              x:Class="SICAFIN.Desktop.Views.Socios.SocioEditarView"
              x:DataType="vm:SocioEditarViewModel">
 
-    <StackPanel Spacing="16" Margin="0,0,0,24" MaxWidth="1100" HorizontalAlignment="Center">
+    <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Editar socio"
                            Breadcrumb="Inicio › Socios › Editar"
                            Subtitle="Actualice la información de contacto y personal del socio"
@@ -45,16 +45,10 @@
                     <StackPanel Grid.Column="0" Grid.Row="0" Spacing="6">
                         <TextBlock Text="Nombres *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox x:Name="campoNombres" AutomationProperties.Name="Nombres" Text="{Binding Nombres}" />
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #campoNombres.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #campoNombres.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Grid.Row="0" Spacing="6">
                         <TextBlock Text="Apellidos *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox x:Name="campoApellidos" AutomationProperties.Name="Apellidos" Text="{Binding Apellidos}" />
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #campoApellidos.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #campoApellidos.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <StackPanel Grid.Column="0" Grid.Row="1" Spacing="6">
                         <TextBlock Text="Género" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />

@@ -8,7 +8,7 @@
              x:Class="SICAFIN.Desktop.Views.Captaciones.Aportes.AporteAperturaView"
              x:DataType="vm:AporteAperturaViewModel">
 
-    <StackPanel Spacing="16" Margin="0,0,0,24" MaxWidth="1100" HorizontalAlignment="Center">
+    <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Apertura de cuenta de aportes"
                            Breadcrumb="Inicio › Captaciones › Apertura aporte"
                            Subtitle="Nueva cuenta de certificados vinculada a socio y producto" />
@@ -50,9 +50,6 @@
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
-                    <TextBlock Classes="field-error"
-                               Text="{Binding #campoProducto.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                               IsVisible="{Binding #campoProducto.(DataValidationErrors.HasErrors)}" />
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,6,0,0">

@@ -8,7 +8,7 @@
              x:Class="SICAFIN.Desktop.Views.Contabilidad.PeriodoContableView"
              x:DataType="vm:PeriodoContableViewModel">
 
-    <StackPanel Spacing="16" Margin="0,0,0,24" MaxWidth="1100" HorizontalAlignment="Center">
+    <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Periodo contable"
                            Breadcrumb="Inicio › Contabilidad › Período"
                            Subtitle="Cierre mensual y candado por agencia" />
@@ -21,16 +21,10 @@
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Año" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <NumericUpDown x:Name="campoAnio" AutomationProperties.Name="Año" Value="{Binding Anio, Mode=TwoWay}" Minimum="2000" Maximum="2100" Increment="1" FormatString="N0" />
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #campoAnio.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #campoAnio.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
                         <TextBlock Text="Mes" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <NumericUpDown x:Name="campoMes" AutomationProperties.Name="Mes" Value="{Binding Mes, Mode=TwoWay}" Minimum="1" Maximum="12" Increment="1" FormatString="N0" />
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #campoMes.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #campoMes.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <Button AutomationProperties.Name="Reabrir" Grid.Column="2"
                             Classes="secondary-button"
@@ -63,15 +57,9 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #campoAgencia.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #campoAgencia.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="0">
                         <forms:DateField x:Name="fechaInput" Label="Fecha del candado *" SelectedDate="{Binding FechaCierre, Mode=TwoWay}" />
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #fechaInput.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #fechaInput.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                 </Grid>
                 <StackPanel Spacing="6">

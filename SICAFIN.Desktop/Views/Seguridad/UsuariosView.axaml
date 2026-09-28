@@ -36,23 +36,14 @@
                     <StackPanel Grid.Column="0" Grid.Row="0" Spacing="6">
                         <TextBlock Text="Código *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox x:Name="campoCodigo" AutomationProperties.Name="Código" Text="{Binding Codigo}" PlaceholderText="Ej: jlopez" />
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #campoCodigo.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #campoCodigo.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Grid.Row="0" Spacing="6">
                         <TextBlock Text="Nombres *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox x:Name="campoNombres" AutomationProperties.Name="Nombres" Text="{Binding Nombres}" PlaceholderText="Ej: Juan López" />
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #campoNombres.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #campoNombres.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <StackPanel Grid.Column="0" Grid.Row="1" Spacing="6">
                         <TextBlock Text="Clave inicial *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox x:Name="campoClave" AutomationProperties.Name="Clave inicial" Text="{Binding Clave}" PasswordChar="•" PlaceholderText="Mínimo 6" />
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #campoClave.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #campoClave.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Grid.Row="1" Spacing="6">
                         <TextBlock Text="Rol *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
@@ -67,9 +58,6 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #campoRol.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #campoRol.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                 </Grid>
                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">

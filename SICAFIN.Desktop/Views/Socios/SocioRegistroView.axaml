@@ -9,7 +9,7 @@
              x:Class="SICAFIN.Desktop.Views.Socios.SocioRegistroView"
              x:DataType="vm:SocioRegistroViewModel">
 
-    <StackPanel Spacing="16" Margin="0,0,0,24" MaxWidth="1100" HorizontalAlignment="Center">
+    <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Registrar socio"
                            Breadcrumb="Inicio › Socios › Registrar"
                            Subtitle="Alta de socio en estado Pendiente. La aprobación se realiza desde la ficha." />
@@ -29,23 +29,14 @@
                             <StackPanel Grid.Column="1" Grid.Row="0" Spacing="6">
                                 <TextBlock Text="Número de Documento *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                                 <TextBox x:Name="campoDocumento" AutomationProperties.Name="Número de Documento" Text="{Binding NumeroDocumento}" PlaceholderText="Cédula 10 dígitos o RUC" />
-                                <TextBlock Classes="field-error"
-                                           Text="{Binding #campoDocumento.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                           IsVisible="{Binding #campoDocumento.(DataValidationErrors.HasErrors)}" />
                             </StackPanel>
                             <StackPanel Grid.Column="0" Grid.Row="1" Spacing="6">
                                 <TextBlock Text="Nombres *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                                 <TextBox x:Name="campoNombres" AutomationProperties.Name="Nombres" Text="{Binding Nombres}" PlaceholderText="Ej: Carlos Eduardo" />
-                                <TextBlock Classes="field-error"
-                                           Text="{Binding #campoNombres.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                           IsVisible="{Binding #campoNombres.(DataValidationErrors.HasErrors)}" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Grid.Row="1" Spacing="6">
                                 <TextBlock Text="Apellidos *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                                 <TextBox x:Name="campoApellidos" AutomationProperties.Name="Apellidos" Text="{Binding Apellidos}" PlaceholderText="Ej: Mendoza Andrade" />
-                                <TextBlock Classes="field-error"
-                                           Text="{Binding #campoApellidos.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                           IsVisible="{Binding #campoApellidos.(DataValidationErrors.HasErrors)}" />
                             </StackPanel>
                             <StackPanel Grid.Column="0" Grid.Row="2" Spacing="6">
                                 <forms:DateField Label="Fecha de nacimiento" SelectedDate="{Binding FechaNacimientoFecha, Mode=TwoWay}" />
@@ -74,9 +65,6 @@
                                         </DataTemplate>
                                     </ComboBox.ItemTemplate>
                                 </ComboBox>
-                                <TextBlock Classes="field-error"
-                                           Text="{Binding #campoSucursal.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                           IsVisible="{Binding #campoSucursal.(DataValidationErrors.HasErrors)}" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Grid.Row="0" Spacing="6">
                                 <TextBlock Text="Celular" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />

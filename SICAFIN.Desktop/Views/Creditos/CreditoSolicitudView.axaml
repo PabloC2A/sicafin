@@ -9,7 +9,7 @@
              x:Class="SICAFIN.Desktop.Views.Creditos.CreditoSolicitudView"
              x:DataType="vm:CreditoSolicitudViewModel">
 
-    <StackPanel Spacing="16" Margin="0,0,0,24" MaxWidth="1100" HorizontalAlignment="Center">
+    <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Solicitud de crédito"
                            Breadcrumb="Inicio › Créditos › Solicitud"
                            Subtitle="Registro formal con garante solidario y garantías" />
@@ -51,9 +51,6 @@
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
-                    <TextBlock Classes="field-error"
-                               Text="{Binding #campoProducto.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                               IsVisible="{Binding #campoProducto.(DataValidationErrors.HasErrors)}" />
                     <TextBlock Text="{Binding ProductoSeleccionado.Descripcion, FallbackValue=''}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                 </StackPanel>
 
@@ -63,16 +60,10 @@
                                            Label="Monto solicitado *"
                                            Symbol="$"
                                            Amount="{Binding MontoSolicitado, Mode=TwoWay}" />
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #montoInput.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #montoInput.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
                         <TextBlock Text="Plazo (meses) *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <NumericUpDown x:Name="campoPlazo" AutomationProperties.Name="Plazo (meses)" Value="{Binding PlazoMeses, Mode=TwoWay}" Minimum="1" Maximum="360" Increment="1" FormatString="N0" />
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #campoPlazo.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #campoPlazo.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                 </Grid>
             </StackPanel>
@@ -131,15 +122,9 @@
                     <StackPanel Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="0" Spacing="6">
                         <TextBlock Text="Descripción" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox x:Name="campoDescripcionGarantia" AutomationProperties.Name="Descripción" Text="{Binding DescripcionGarantia}" PlaceholderText="Pagaré, hipoteca, vehículo..." />
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #campoDescripcionGarantia.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #campoDescripcionGarantia.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <StackPanel Grid.Column="0" Grid.Row="1" Spacing="0">
                         <forms:AmountInput x:Name="valorGarantiaInput" Label="Valor declarado" Symbol="$" Amount="{Binding ValorDeclaradoGarantia, Mode=TwoWay}" />
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #valorGarantiaInput.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #valorGarantiaInput.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <Button AutomationProperties.Name="Agregar" Grid.Column="1" Grid.Row="1"
                             Classes="secondary-button"

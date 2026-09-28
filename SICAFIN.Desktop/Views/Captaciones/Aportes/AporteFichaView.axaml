@@ -22,9 +22,6 @@
                          Text="{Binding BusquedaNumeroCuenta, Mode=TwoWay}"
                          PlaceholderText="Ingrese número de cuenta (ej: APO-01-000001)..."
                          MinHeight="40" />
-                <TextBlock Grid.Column="1" Grid.Row="1" Grid.ColumnSpan="3" Classes="field-error"
-                           Text="{Binding #campoBusqueda.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                           IsVisible="{Binding #campoBusqueda.(DataValidationErrors.HasErrors)}" />
                 <Button AutomationProperties.Name="Socio" Grid.Column="2"
                         Classes="secondary-button"
                         Command="{Binding AbrirSelectorSocioCommand}"

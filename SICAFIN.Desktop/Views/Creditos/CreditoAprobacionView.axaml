@@ -8,7 +8,7 @@
              x:Class="SICAFIN.Desktop.Views.Creditos.CreditoAprobacionView"
              x:DataType="vm:CreditoAprobacionViewModel">
 
-    <StackPanel Spacing="16" Margin="0,0,0,24" MaxWidth="1100" HorizontalAlignment="Center">
+    <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Aprobación y desembolso"
                            Breadcrumb="Inicio › Créditos › Aprobación"
                            Subtitle="Revisión gerencial con principio de cuatro ojos"
@@ -48,9 +48,6 @@
                 <StackPanel Spacing="6">
                     <TextBlock Text="Motivo del rechazo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                     <TextBox x:Name="campoMotivo" AutomationProperties.Name="Motivo del rechazo" Text="{Binding MotivoRechazo}" PlaceholderText="Justificación del rechazo..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
-                    <TextBlock Classes="field-error"
-                               Text="{Binding #campoMotivo.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                               IsVisible="{Binding #campoMotivo.(DataValidationErrors.HasErrors)}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
                     <Button AutomationProperties.Name="Rechazar solicitud" Classes="danger-button"

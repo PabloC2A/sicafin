@@ -9,7 +9,7 @@
              x:Class="SICAFIN.Desktop.Views.Contabilidad.AsientoManualView"
              x:DataType="vm:AsientoManualViewModel">
 
-    <StackPanel Spacing="16" Margin="0,0,0,24" MaxWidth="1100" HorizontalAlignment="Center">
+    <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Asiento manual"
                            Breadcrumb="Inicio › Contabilidad › Asiento"
                            Subtitle="Partida doble con balanceo automático"
@@ -27,9 +27,6 @@
                     </StackPanel>
                     <StackPanel Grid.Column="1" Grid.Row="0" Spacing="0">
                         <forms:DateField x:Name="fechaInput" Label="Fecha *" SelectedDate="{Binding Fecha, Mode=TwoWay}" />
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #fechaInput.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #fechaInput.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <StackPanel Grid.Column="0" Grid.Row="1" Grid.ColumnSpan="2" Spacing="6">
                         <TextBlock Text="Beneficiario" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
@@ -40,9 +37,6 @@
                 <StackPanel Spacing="6">
                     <TextBlock Text="Detalle *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                     <TextBox x:Name="campoDetalle" AutomationProperties.Name="Detalle" Text="{Binding Detalle}" PlaceholderText="Concepto del asiento..." />
-                    <TextBlock Classes="field-error"
-                               Text="{Binding #campoDetalle.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                               IsVisible="{Binding #campoDetalle.(DataValidationErrors.HasErrors)}" />
                 </StackPanel>
 
                 <accounting:JournalEntryTable Lines="{Binding Lineas}" />

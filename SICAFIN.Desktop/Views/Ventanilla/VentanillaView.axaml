@@ -60,16 +60,10 @@
                         </StackPanel>
                         <StackPanel Grid.Column="1" Grid.Row="0" Spacing="0">
                             <forms:AmountInput x:Name="montoInput" Label="Monto *" Symbol="$" Amount="{Binding MontoMovimiento, Mode=TwoWay}" />
-                            <TextBlock Classes="field-error"
-                                       Text="{Binding #montoInput.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                       IsVisible="{Binding #montoInput.(DataValidationErrors.HasErrors)}" />
                         </StackPanel>
                         <StackPanel Grid.Column="0" Grid.Row="1" Grid.ColumnSpan="2" Spacing="6">
                             <TextBlock Text="Descripción" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                             <TextBox x:Name="campoDescripcion" AutomationProperties.Name="Descripción" Text="{Binding DescripcionMovimiento}" PlaceholderText="Obligatoria en ajustes..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
-                            <TextBlock Classes="field-error"
-                                       Text="{Binding #campoDescripcion.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                       IsVisible="{Binding #campoDescripcion.(DataValidationErrors.HasErrors)}" />
                         </StackPanel>
                     </Grid>
                     <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">

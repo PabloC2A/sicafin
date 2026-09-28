@@ -8,7 +8,7 @@
              x:Class="SICAFIN.Desktop.Views.Captaciones.Ahorros.AhorroMantenimientoView"
              x:DataType="vm:AhorroMantenimientoViewModel">
 
-    <StackPanel Spacing="16" Margin="0,0,0,24" MaxWidth="1100" HorizontalAlignment="Center">
+    <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Mantenimiento de libreta"
                            Breadcrumb="Inicio › Captaciones › Mantenimiento"
                            Subtitle="Capitalización de intereses, cargos, cierre e interés mensual" />
@@ -20,9 +20,6 @@
                          Text="{Binding BusquedaNumeroCuenta, Mode=TwoWay}"
                          PlaceholderText="Ingrese número de libreta..."
                          MinHeight="40" />
-                <TextBlock Grid.Column="1" Grid.Row="1" Grid.ColumnSpan="2" Classes="field-error"
-                           Text="{Binding #campoBusqueda.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                           IsVisible="{Binding #campoBusqueda.(DataValidationErrors.HasErrors)}" />
                 <Button AutomationProperties.Name="Consultar" Grid.Column="2" Grid.Row="0"
                         Classes="primary-button"
                         Command="{Binding BuscarCommand}"
@@ -49,9 +46,6 @@
                         <StackPanel Grid.Column="0" Spacing="6">
                             <TextBlock Text="Días a liquidar" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                             <NumericUpDown x:Name="campoDias" AutomationProperties.Name="Días a liquidar" Value="{Binding DiasInteres, Mode=TwoWay}" Minimum="1" Maximum="3650" Increment="1" FormatString="N0" />
-                            <TextBlock Classes="field-error"
-                                       Text="{Binding #campoDias.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                       IsVisible="{Binding #campoDias.(DataValidationErrors.HasErrors)}" />
                         </StackPanel>
                         <Button AutomationProperties.Name="Capitalizar" Grid.Column="1"
                                 Classes="primary-button"
@@ -75,9 +69,6 @@
                     <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="0">
                             <forms:AmountInput x:Name="montoInput" Label="Monto" Symbol="$" Amount="{Binding MontoCargo, Mode=TwoWay}" />
-                            <TextBlock Classes="field-error"
-                                       Text="{Binding #montoInput.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                       IsVisible="{Binding #montoInput.(DataValidationErrors.HasErrors)}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="6">
                             <TextBlock Text="Concepto" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />

@@ -8,7 +8,7 @@
              x:Class="SICAFIN.Desktop.Views.Ventanilla.CajaArqueoView"
              x:DataType="vm:CajaArqueoViewModel">
 
-    <StackPanel Spacing="16" Margin="0,0,0,24" MaxWidth="1100" HorizontalAlignment="Center">
+    <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Arqueo y cierre"
                            Breadcrumb="Inicio › Caja › Arqueo"
                            Subtitle="Conteo físico contra saldo del sistema"
@@ -42,9 +42,6 @@
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="0">
                             <forms:AmountInput x:Name="conteoInput" Label="Conteo físico *" Symbol="$" Amount="{Binding ConteoFisico, Mode=TwoWay}" />
-                            <TextBlock Classes="field-error"
-                                       Text="{Binding #conteoInput.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                       IsVisible="{Binding #conteoInput.(DataValidationErrors.HasErrors)}" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Spacing="4">
                             <TextBlock Text="DIFERENCIA" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />

@@ -44,9 +44,6 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #campoMedioLiquidacion.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #campoMedioLiquidacion.(DataValidationErrors.HasErrors)}" />
                         <TextBlock Text="{Binding TurnoTexto}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                     </StackPanel>
                     <Button AutomationProperties.Name="Liquidar y cerrar" Grid.Column="1"
@@ -68,9 +65,6 @@
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="0">
                         <forms:AmountInput x:Name="montoInput" Label="Monto total a distribuir" Symbol="$" Amount="{Binding MontoTotalExcedentes, Mode=TwoWay}" />
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #montoInput.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #montoInput.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                     <Button AutomationProperties.Name="Distribuir" Grid.Column="2"
                             Classes="primary-button"
@@ -138,9 +132,6 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
-                        <TextBlock Classes="field-error"
-                                   Text="{Binding #campoMedioDividendo.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                   IsVisible="{Binding #campoMedioDividendo.(DataValidationErrors.HasErrors)}" />
                     </StackPanel>
                 </Grid>
             </StackPanel>

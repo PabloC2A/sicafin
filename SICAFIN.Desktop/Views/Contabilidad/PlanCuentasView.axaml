@@ -35,16 +35,10 @@
                                     <StackPanel Grid.Column="0" Spacing="6">
                                         <TextBlock Text="Código *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                                         <TextBox x:Name="campoCodigo" AutomationProperties.Name="Código" Text="{Binding NuevaCuentaCodigo}" PlaceholderText="2.1.01.35.05" />
-                                        <TextBlock Classes="field-error"
-                                                   Text="{Binding #campoCodigo.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                                   IsVisible="{Binding #campoCodigo.(DataValidationErrors.HasErrors)}" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Spacing="6">
                                         <TextBlock Text="Nombre *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                                         <TextBox x:Name="campoNombre" AutomationProperties.Name="Nombre" Text="{Binding NuevaCuentaNombre}" PlaceholderText="Nombre de la cuenta" />
-                                        <TextBlock Classes="field-error"
-                                                   Text="{Binding #campoNombre.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                                   IsVisible="{Binding #campoNombre.(DataValidationErrors.HasErrors)}" />
                                     </StackPanel>
                                     <CheckBox Grid.Column="2" Content="Posteable" IsChecked="{Binding NuevaCuentaPosteable}" VerticalAlignment="Bottom" />
                                     <Button AutomationProperties.Name="Crear cuenta" Grid.Column="3"
@@ -116,32 +110,20 @@
                                     <StackPanel Grid.Column="0" Spacing="6">
                                         <TextBlock Text="Operación *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                                         <TextBox x:Name="campoOperacion" AutomationProperties.Name="Operación" Text="{Binding NuevoMapeoOperacion}" PlaceholderText="PGCA" />
-                                        <TextBlock Classes="field-error"
-                                                   Text="{Binding #campoOperacion.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                                   IsVisible="{Binding #campoOperacion.(DataValidationErrors.HasErrors)}" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Spacing="6">
                                         <TextBlock Text="Cuenta debe *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                                         <TextBox x:Name="campoDebe" AutomationProperties.Name="Cuenta debe" Text="{Binding NuevoMapeoDebe}" PlaceholderText="1.1.01.01" />
-                                        <TextBlock Classes="field-error"
-                                                   Text="{Binding #campoDebe.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                                   IsVisible="{Binding #campoDebe.(DataValidationErrors.HasErrors)}" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Spacing="6">
                                         <TextBlock Text="Cuenta haber *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                                         <TextBox x:Name="campoHaber" AutomationProperties.Name="Cuenta haber" Text="{Binding NuevoMapeoHaber}" PlaceholderText="4.1.01.01" />
-                                        <TextBlock Classes="field-error"
-                                                   Text="{Binding #campoHaber.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                                   IsVisible="{Binding #campoHaber.(DataValidationErrors.HasErrors)}" />
                                     </StackPanel>
                                 </Grid>
                                 <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                                     <StackPanel Grid.Column="0" Spacing="6">
                                         <TextBlock Text="Id de producto (opcional, vacío = global)" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                                         <TextBox x:Name="campoProductoId" AutomationProperties.Name="Id de producto (opcional, vacío = global)" Text="{Binding NuevoMapeoProductoId}" PlaceholderText="Guid del producto o vacío" />
-                                        <TextBlock Classes="field-error"
-                                                   Text="{Binding #campoProductoId.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                                   IsVisible="{Binding #campoProductoId.(DataValidationErrors.HasErrors)}" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Spacing="6">
                                         <TextBlock Text="Descripción" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
@@ -211,16 +193,10 @@
                                                 </DataTemplate>
                                             </ComboBox.ItemTemplate>
                                         </ComboBox>
-                                        <TextBlock Classes="field-error"
-                                                   Text="{Binding #campoMedio.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                                   IsVisible="{Binding #campoMedio.(DataValidationErrors.HasErrors)}" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Spacing="6">
                                         <TextBlock Text="Cuenta contable *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                                         <TextBox x:Name="campoCuenta" AutomationProperties.Name="Cuenta contable" Text="{Binding NuevoMapeoCuenta}" PlaceholderText="1.1.01.01" />
-                                        <TextBlock Classes="field-error"
-                                                   Text="{Binding #campoCuenta.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                                   IsVisible="{Binding #campoCuenta.(DataValidationErrors.HasErrors)}" />
                                     </StackPanel>
                                     <Button AutomationProperties.Name="Asignar" Grid.Column="2"
                                             Classes="primary-button"

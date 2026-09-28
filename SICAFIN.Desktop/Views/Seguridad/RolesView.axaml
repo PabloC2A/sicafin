@@ -24,9 +24,6 @@
                         <StackPanel Spacing="6">
                             <TextBlock Text="Nombre *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                             <TextBox x:Name="campoNombre" AutomationProperties.Name="Nombre" Text="{Binding NombreRol}" PlaceholderText="Ej: Oficial de Crédito" />
-                            <TextBlock Classes="field-error"
-                                       Text="{Binding #campoNombre.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                                       IsVisible="{Binding #campoNombre.(DataValidationErrors.HasErrors)}" />
                         </StackPanel>
                         <StackPanel Spacing="6">
                             <TextBlock Text="Descripción" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />

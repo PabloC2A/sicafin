@@ -22,9 +22,6 @@
                              PasswordChar="•"
                              PlaceholderText="Ingrese su contraseña actual"
                              MinHeight="42" />
-                    <TextBlock Classes="field-error"
-                               Text="{Binding #campoActual.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                               IsVisible="{Binding #campoActual.(DataValidationErrors.HasErrors)}" />
                 </StackPanel>
                 <StackPanel Spacing="6">
                     <TextBlock Text="Nueva contraseña *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
@@ -32,9 +29,6 @@
                              PasswordChar="•"
                              PlaceholderText="Mínimo 6 caracteres"
                              MinHeight="42" />
-                    <TextBlock Classes="field-error"
-                               Text="{Binding #campoNueva.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                               IsVisible="{Binding #campoNueva.(DataValidationErrors.HasErrors)}" />
                 </StackPanel>
                 <StackPanel Spacing="6">
                     <TextBlock Text="Confirmar nueva *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
@@ -42,9 +36,6 @@
                              PasswordChar="•"
                              PlaceholderText="Repita la nueva contraseña"
                              MinHeight="42" />
-                    <TextBlock Classes="field-error"
-                               Text="{Binding #campoConfirmacion.(DataValidationErrors.Errors), Converter={x:Static nav:PrimerErrorConverter.Instancia}}"
-                               IsVisible="{Binding #campoConfirmacion.(DataValidationErrors.HasErrors)}" />
                 </StackPanel>
                 <Button AutomationProperties.Name="Actualizar contraseña" Classes="primary-button"
                         HorizontalAlignment="Stretch"
