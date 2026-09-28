@@ -1,0 +1,152 @@
+using MediatR;
+using NSubstitute;
+using SICAFIN.Application.Caja.Consultas;
+using SICAFIN.Application.Caja.Dtos;
+using SICAFIN.Application.Catalogos.Dtos;
+using SICAFIN.Application.Creditos.Dtos;
+using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Services;
+using SICAFIN.Desktop.ViewModels.Creditos;
+using SICAFIN.Desktop.ViewModels.Dialogs;
+
+namespace SICAFIN.Tests.Desktop.ViewModels;
+
+public sealed class CreditoCobranzaViewModelTests
+{
+    private static CuotaDto CuotaPendiente() => new(
+        Numero: 1, Vencimiento: new DateOnly(2026, 10, 5),
+        Capital: 200m, Interes: 25m, Total: 225m, Estado: "Pendiente");
+
+    private static CreditoDto Credito(string estado = "Activo") => new(
+        Id: Guid.NewGuid(), NumeroCredito: "CRE-01-000123", ClienteId: Guid.NewGuid(),
+        ProductoCreditoId: Guid.NewGuid(), MontoSolicitado: 5000m, MontoAprobado: 5000m,
+        TasaAnual: 15.60m, PlazoMeses: 24, Estado: estado,
+        FechaSolicitud: new DateOnly(2026, 3, 1), FechaAprobacion: new DateOnly(2026, 3, 5),
+        FechaDesembolso: new DateOnly(2026, 3, 6), SaldoCapital: 4200m,
+        Cuotas: [CuotaPendiente()], Garantes: [], Garantias: [], Transacciones: []);
+
+    private static MedioPagoDto Efectivo() => new(
+        Id: Guid.NewGuid(), Nombre: "Efectivo", Descripcion: null, EsEfectivo: true, Orden: 1, Activo: true);
+
+    private static TurnoCajaDto Turno() => new(
+        Id: Guid.NewGuid(), CajaId: Guid.NewGuid(), PersonalId: Guid.NewGuid(),
+        AperturaEn: new DateTime(2026, 9, 28, 8, 0, 0), AbiertoPor: "cajero1",
+        SaldoInicial: 500m, SaldoSistema: 500m, Estado: "Abierto",
+        CierreEn: null, CerradoPor: null, SaldoConteo: null, Diferencia: null, Movimientos: []);
+
+    private static CreditoCobranzaViewModel CrearCobro(
+        IMediator mediador, NavigationStore navigationStore, CreditoDto credito, TurnoCajaDto? turno)
+    {
+        var vm = new CreditoCobranzaViewModel(mediador, new SesionActual(), navigationStore);
+        vm.Credito = credito;
+        vm.MediosPago.Add(Efectivo());
+        vm.MedioPagoId = vm.MediosPago[0].Id;
+        vm.TurnoActivo = turno;
+        return vm;
+    }
+
+    [Fact]
+    public async Task ConfirmarCobro_SinCredito_MuestraError()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = new CreditoCobranzaViewModel(mediador, new SesionActual(), navigationStore);
+
+        await vm.ConfirmarCobroCommand.ExecuteAsync(null);
+
+        Assert.Equal("Consulte un crédito activo primero.", navigationStore.NotificationMessage);
+    }
+
+    [Fact]
+    public async Task ConfirmarCobro_CreditoNoCobrable_MuestraError()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearCobro(mediador, navigationStore, Credito(estado: "Solicitado"), Turno());
+        vm.MontoCobro = 225m;
+
+        await vm.ConfirmarCobroCommand.ExecuteAsync(null);
+
+        Assert.Contains("Solo se cobran cuotas a créditos activos", navigationStore.NotificationMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ConfirmarCobro_EfectivoSinTurno_BloqueaPorReglaDeCaja()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearCobro(mediador, navigationStore, Credito(), turno: null);
+        vm.MontoCobro = 225m;
+
+        await vm.ConfirmarCobroCommand.ExecuteAsync(null);
+
+        Assert.Equal(
+            "Regla de Caja: El pago en efectivo exige un turno de caja abierto.",
+            navigationStore.NotificationMessage);
+    }
+
+    [Fact]
+    public async Task ConfirmarCobro_Valido_PideConfirmacionExplicita()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearCobro(mediador, navigationStore, Credito(), Turno());
+        vm.MontoCobro = 225m;
+
+        await vm.ConfirmarCobroCommand.ExecuteAsync(null);
+
+        Assert.IsType<ConfirmationDialogViewModel>(navigationStore.CurrentModalViewModel);
+    }
+
+    [Fact]
+    public void ProximaCuotaTexto_ConCuotaPendiente_DescribeCuota()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearCobro(mediador, navigationStore, Credito(), Turno());
+
+        Assert.Contains("Cuota 1", vm.ProximaCuotaTexto, StringComparison.Ordinal);
+        Assert.Contains("05/10/2026", vm.ProximaCuotaTexto, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Reversar_SinTurno_MuestraError()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearCobro(mediador, navigationStore, Credito(), turno: null);
+        vm.MotivoReversion = "Cobro duplicado";
+
+        await vm.ReversarCommand.ExecuteAsync(null);
+
+        Assert.Equal(
+            "Se requiere un turno de caja abierto para registrar la reversión del pago.",
+            navigationStore.NotificationMessage);
+    }
+
+    [Fact]
+    public async Task Reversar_SinMotivo_MuestraError()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearCobro(mediador, navigationStore, Credito(), Turno());
+        vm.MotivoReversion = "   ";
+
+        await vm.ReversarCommand.ExecuteAsync(null);
+
+        Assert.Equal("Debe especificar el motivo formal de la reversión.", navigationStore.NotificationMessage);
+    }
+
+    [Fact]
+    public async Task Reversar_Valida_PideConfirmacionPeligrosa()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearCobro(mediador, navigationStore, Credito(), Turno());
+        vm.MotivoReversion = "Cobro duplicado en ventanilla";
+
+        await vm.ReversarCommand.ExecuteAsync(null);
+
+        Assert.IsType<ConfirmationDialogViewModel>(navigationStore.CurrentModalViewModel);
+    }
+}

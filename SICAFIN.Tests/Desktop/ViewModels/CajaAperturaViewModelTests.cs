@@ -1,0 +1,118 @@
+using MediatR;
+using NSubstitute;
+using SICAFIN.Application.Caja.Comandos;
+using SICAFIN.Application.Caja.Consultas;
+using SICAFIN.Application.Caja.Dtos;
+using SICAFIN.Application.Personal.Consultas;
+using SICAFIN.Application.Personal.Dtos;
+using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Services;
+using SICAFIN.Desktop.ViewModels.Ventanilla;
+using SICAFIN.Domain.Common;
+
+namespace SICAFIN.Tests.Desktop.ViewModels;
+
+public sealed class CajaAperturaViewModelTests
+{
+    private static CajaDto Caja() => new(
+        Id: Guid.NewGuid(), Nombre: "Caja 01", Descripcion: null, SucursalId: Guid.NewGuid(),
+        Activa: true, VigenteDesde: null, VigenteHasta: null);
+
+    private static PersonalDto Cajero() => new(
+        Id: Guid.NewGuid(), Nombres: "Carla", Apellidos: "Cajera", NombreCompleto: "Carla Cajera",
+        Cedula: "0923456784", Celular: "0999999999", Email: null, SucursalId: Guid.NewGuid(),
+        EsOficialCredito: false, Puesto: "Cajera", FechaIngreso: null, UsuarioId: null, Activo: true);
+
+    private static CajaAperturaViewModel CrearApertura(IMediator mediador, NavigationStore navigationStore)
+    {
+        mediador.Send(Arg.Any<ListarCajas>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<CajaDto>>.Exitoso([Caja()]));
+        mediador.Send(Arg.Any<ListarPersonal>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<PersonalDto>>.Exitoso([Cajero()]));
+        return new CajaAperturaViewModel(mediador, new SesionActual(), navigationStore);
+    }
+
+    private static async Task EsperarCatalogosAsync(CajaAperturaViewModel vm)
+    {
+        for (int i = 0; i < 200 && (vm.Cajas.Count == 0 || vm.Cajeros.Count == 0); i++)
+        {
+            await Task.Delay(25);
+        }
+    }
+
+    [Fact]
+    public async Task Cargar_PreseleccionaPrimeraCajaYCajero()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearApertura(mediador, navigationStore);
+        await EsperarCatalogosAsync(vm);
+
+        Assert.Single(vm.Cajas);
+        Assert.Single(vm.Cajeros);
+        Assert.NotEqual(Guid.Empty, vm.CajaId);
+        Assert.NotEqual(Guid.Empty, vm.CajeroId);
+    }
+
+    [Fact]
+    public async Task Abrir_SinCaja_MuestraError()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearApertura(mediador, navigationStore);
+        await EsperarCatalogosAsync(vm);
+        vm.CajaId = Guid.Empty;
+        vm.CajeroId = Guid.NewGuid();
+        vm.FondoInicial = 500m;
+
+        await vm.AbrirCommand.ExecuteAsync(null);
+
+        Assert.Equal("Seleccione una terminal de caja para abrir el turno.", navigationStore.NotificationMessage);
+    }
+
+    [Fact]
+    public async Task Abrir_FondoNegativo_MuestraError()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearApertura(mediador, navigationStore);
+        await EsperarCatalogosAsync(vm);
+        vm.FondoInicial = -50m;
+
+        await vm.AbrirCommand.ExecuteAsync(null);
+
+        Assert.Equal("El fondo inicial no puede ser negativo.", navigationStore.NotificationMessage);
+    }
+
+    [Fact]
+    public async Task Abrir_Valido_ConfirmaApertura()
+    {
+        var mediador = Substitute.For<IMediator>();
+        mediador.Send(Arg.Any<AbrirTurno>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<Guid>.Exitoso(Guid.NewGuid()));
+        using var navigationStore = new NavigationStore();
+        var vm = CrearApertura(mediador, navigationStore);
+        await EsperarCatalogosAsync(vm);
+        vm.FondoInicial = 500m;
+
+        await vm.AbrirCommand.ExecuteAsync(null);
+
+        Assert.Contains("Turno abierto correctamente", navigationStore.NotificationMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Abrir_ErrorNegocio_MuestraMensaje()
+    {
+        var mediador = Substitute.For<IMediator>();
+        mediador.Send(Arg.Any<AbrirTurno>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<Guid>.Fallido(new DomainError("TURNO_ABIERTO", "Ya tiene un turno abierto.")));
+        using var navigationStore = new NavigationStore();
+        var vm = CrearApertura(mediador, navigationStore);
+        await EsperarCatalogosAsync(vm);
+        vm.FondoInicial = 500m;
+
+        await vm.AbrirCommand.ExecuteAsync(null);
+
+        Assert.Equal("Ya tiene un turno abierto.", navigationStore.NotificationMessage);
+    }
+}

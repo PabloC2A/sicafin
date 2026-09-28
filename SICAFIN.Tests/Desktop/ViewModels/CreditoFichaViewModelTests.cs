@@ -1,0 +1,143 @@
+using MediatR;
+using NSubstitute;
+using SICAFIN.Application.Clientes.Consultas;
+using SICAFIN.Application.Clientes.Dtos;
+using SICAFIN.Application.Creditos.Consultas;
+using SICAFIN.Application.Creditos.Dtos;
+using SICAFIN.Application.Productos.Consultas;
+using SICAFIN.Application.Productos.Dtos;
+using SICAFIN.Application.Reporting;
+using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Services;
+using SICAFIN.Desktop.ViewModels.Creditos;
+using SICAFIN.Domain.Common;
+
+namespace SICAFIN.Tests.Desktop.ViewModels;
+
+public sealed class CreditoFichaViewModelTests
+{
+    private static CreditoDto Credito(string estado = "Activo") => new(
+        Id: Guid.NewGuid(), NumeroCredito: "CRE-01-000123", ClienteId: Guid.NewGuid(),
+        ProductoCreditoId: Guid.NewGuid(), MontoSolicitado: 5000m, MontoAprobado: 5000m,
+        TasaAnual: 15.60m, PlazoMeses: 24, Estado: estado,
+        FechaSolicitud: new DateOnly(2026, 3, 1), FechaAprobacion: new DateOnly(2026, 3, 5),
+        FechaDesembolso: new DateOnly(2026, 3, 6), SaldoCapital: 4200m,
+        Cuotas:
+        [
+            new CuotaDto(1, new DateOnly(2026, 4, 5), 200m, 25m, 225m, "Pagada"),
+            new CuotaDto(2, new DateOnly(2026, 5, 5), 200m, 25m, 225m, "Pendiente"),
+        ],
+        Garantes: [], Garantias: [], Transacciones: []);
+
+    private static ClienteDto Titular() => new(
+        Id: Guid.NewGuid(), NumeroCliente: "CLI-01-000042", NumeroDocumento: "1710034065",
+        TipoDocumento: "Cédula", Nombres: "María", Apellidos: "Pérez",
+        NombreCompleto: "María Pérez", FechaNacimiento: null, Genero: null, Estado: "Activo",
+        Calle: null, Numero: null, Ciudad: "Quito", Provincia: "Pichincha",
+        Telefono: null, Email: null, Celular: null, SucursalId: Guid.NewGuid(), OficialId: null,
+        FechaIngreso: new DateOnly(2026, 1, 5), Observaciones: null,
+        FechaAprobacion: null, AprobadoPorUsuarioId: null, FechaRechazo: null,
+        RechazadoPorUsuarioId: null, MotivoRechazo: null, FechaCierre: null,
+        CerradoPorUsuarioId: null, MotivoCierre: null, Historial: [],
+        Identificadores: [], Direcciones: [], Familiares: [],
+        CreadoEn: DateTime.UtcNow);
+
+    private static CreditoFichaViewModel CrearFicha(
+        IMediator mediador, NavigationStore navigationStore, IDialogService? dialogos = null)
+        => new(mediador, new SesionActual(), Substitute.For<IServicioReportes>(),
+            navigationStore, dialogos ?? Substitute.For<IDialogService>());
+
+    private static void ConfigurarCargaExitosa(IMediator mediador, CreditoDto credito)
+    {
+        mediador.Send(Arg.Any<ObtenerCredito>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<CreditoDto>.Exitoso(credito));
+        mediador.Send(Arg.Any<ConsultarCliente>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<ClienteDto>.Exitoso(Titular()));
+        mediador.Send(Arg.Any<ListarProductosCredito>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<ProductoCreditoDto>>.Exitoso([]));
+    }
+
+    private static async Task EsperarCreditoAsync(CreditoFichaViewModel vm)
+    {
+        for (int i = 0; i < 200 && vm.Credito is null; i++)
+        {
+            await Task.Delay(25);
+        }
+    }
+
+    [Fact]
+    public async Task Buscar_NumeroVacio_MuestraError()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearFicha(mediador, navigationStore);
+        vm.BusquedaNumeroCredito = "   ";
+
+        await vm.BuscarCommand.ExecuteAsync(null);
+
+        Assert.Equal(
+            "Ingrese un número de operación de crédito (ej: CRE-01-000001).",
+            navigationStore.NotificationMessage);
+    }
+
+    [Fact]
+    public async Task CargarPorId_Exito_PueblaFichaCuotasYAccesos()
+    {
+        var credito = Credito();
+        var mediador = Substitute.For<IMediator>();
+        ConfigurarCargaExitosa(mediador, credito);
+        using var navigationStore = new NavigationStore();
+        var vm = CrearFicha(mediador, navigationStore);
+        vm.CargarPorId(credito.Id);
+        await EsperarCreditoAsync(vm);
+
+        Assert.NotNull(vm.Credito);
+        Assert.Equal(2, vm.Cuotas.Count);
+        Assert.Equal("María Pérez", vm.EncabezadoNombre);
+        Assert.Equal("success", vm.BadgeKind);
+        Assert.True(vm.PuedeCobrar);
+        Assert.False(vm.PuedeAprobar);
+    }
+
+    [Theory]
+    [InlineData("Solicitado", "pending")]
+    [InlineData("Aprobado", "active")]
+    [InlineData("Activo", "success")]
+    [InlineData("Rechazado", "cancelled")]
+    public void BadgeKind_SegunEstado_EvaluaCorrectamente(string estado, string esperado)
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearFicha(mediador, navigationStore);
+        vm.Credito = Credito(estado);
+
+        Assert.Equal(esperado, vm.BadgeKind);
+    }
+
+    [Fact]
+    public void AbrirSelectorSocio_PideDialogoAlServicio()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var dialogos = Substitute.For<IDialogService>();
+        var vm = CrearFicha(mediador, navigationStore, dialogos);
+
+        vm.AbrirSelectorSocioCommand.Execute(null);
+
+        dialogos.Received(1).MostrarSelectorSocio(Arg.Any<Action<ClienteDto>>(), Arg.Any<string>());
+    }
+
+    [Fact]
+    public async Task ExportarTablaPdf_SinCredito_MuestraError()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearFicha(mediador, navigationStore);
+
+        await vm.ExportarTablaPdfCommand.ExecuteAsync(null);
+
+        Assert.Equal(
+            "Consulte un crédito primero para generar su tabla de amortización.",
+            navigationStore.NotificationMessage);
+    }
+}

@@ -1,0 +1,106 @@
+using MediatR;
+using NSubstitute;
+using SICAFIN.Application.Caja.Comandos;
+using SICAFIN.Application.Caja.Consultas;
+using SICAFIN.Application.Caja.Dtos;
+using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Services;
+using SICAFIN.Desktop.ViewModels.Dialogs;
+using SICAFIN.Desktop.ViewModels.Ventanilla;
+using SICAFIN.Domain.Common;
+
+namespace SICAFIN.Tests.Desktop.ViewModels;
+
+public sealed class CajaArqueoViewModelTests
+{
+    private static TurnoCajaDto Turno(decimal saldo = 650m) => new(
+        Id: Guid.NewGuid(), CajaId: Guid.NewGuid(), PersonalId: Guid.NewGuid(),
+        AperturaEn: new DateTime(2026, 9, 28, 8, 0, 0), AbiertoPor: "cajero1",
+        SaldoInicial: 500m, SaldoSistema: saldo, Estado: "Abierto",
+        CierreEn: null, CerradoPor: null, SaldoConteo: null, Diferencia: null,
+        Movimientos: []);
+
+    private static CajaArqueoViewModel CrearArqueo(
+        IMediator mediador, NavigationStore navigationStore, TurnoCajaDto? turno)
+    {
+        mediador.Send(Arg.Any<ObtenerTurnoDelOperador>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<TurnoCajaDto?>.Exitoso(turno));
+        return new CajaArqueoViewModel(mediador, new SesionActual(), navigationStore);
+    }
+
+    [Fact]
+    public void DiferenciaTexto_SinConteo_PideConteo()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearArqueo(mediador, navigationStore, Turno());
+
+        Assert.Equal("Ingrese el conteo físico para comparar.", vm.DiferenciaTexto);
+    }
+
+    [Fact]
+    public void DiferenciaTexto_ArqueoCuadrado_ConfirmaSinDiferencias()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearArqueo(mediador, navigationStore, Turno(saldo: 650m));
+        vm.TurnoAbierto = Turno(saldo: 650m);
+        vm.ConteoFisico = 650m;
+
+        Assert.Equal(0m, vm.Diferencia);
+        Assert.Equal("Arqueo cuadrado, sin diferencias.", vm.DiferenciaTexto);
+    }
+
+    [Fact]
+    public void DiferenciaTexto_ConFaltante_IndicaFaltante()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearArqueo(mediador, navigationStore, Turno(saldo: 650m));
+        vm.TurnoAbierto = Turno(saldo: 650m);
+        vm.ConteoFisico = 600m;
+
+        Assert.Equal(50m, vm.Diferencia);
+        Assert.Contains("Faltante", vm.DiferenciaTexto, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Cerrar_SinTurno_MuestraError()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearArqueo(mediador, navigationStore, turno: null);
+        vm.ConteoFisico = 500m;
+
+        await vm.CerrarCommand.ExecuteAsync(null);
+
+        Assert.Equal("No hay turno abierto para cerrar.", navigationStore.NotificationMessage);
+    }
+
+    [Fact]
+    public async Task Cerrar_SinConteo_MuestraError()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearArqueo(mediador, navigationStore, Turno());
+        vm.TurnoAbierto = Turno();
+
+        await vm.CerrarCommand.ExecuteAsync(null);
+
+        Assert.Equal("Ingrese el conteo físico del efectivo en caja.", navigationStore.NotificationMessage);
+    }
+
+    [Fact]
+    public async Task Cerrar_Valido_PideConfirmacionExplicita()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearArqueo(mediador, navigationStore, Turno());
+        vm.TurnoAbierto = Turno();
+        vm.ConteoFisico = 650m;
+
+        await vm.CerrarCommand.ExecuteAsync(null);
+
+        Assert.IsType<ConfirmationDialogViewModel>(navigationStore.CurrentModalViewModel);
+    }
+}

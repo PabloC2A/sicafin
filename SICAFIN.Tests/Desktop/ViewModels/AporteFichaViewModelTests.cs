@@ -1,0 +1,113 @@
+using MediatR;
+using NSubstitute;
+using SICAFIN.Application.Aportes.Consultas;
+using SICAFIN.Application.Aportes.Dtos;
+using SICAFIN.Application.Clientes.Consultas;
+using SICAFIN.Application.Clientes.Dtos;
+using SICAFIN.Application.Productos.Consultas;
+using SICAFIN.Application.Productos.Dtos;
+using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Services;
+using SICAFIN.Desktop.ViewModels.Captaciones.Aportes;
+using SICAFIN.Domain.Common;
+
+namespace SICAFIN.Tests.Desktop.ViewModels;
+
+public sealed class AporteFichaViewModelTests
+{
+    private static CuentaAporteDto Cuenta() => new(
+        Id: Guid.NewGuid(), NumeroCuenta: "APO-01-000001", ClienteId: Guid.NewGuid(),
+        ProductoAporteId: Guid.NewGuid(), SucursalId: Guid.NewGuid(), ValorNominal: 10m,
+        Certificados: 50, Total: 500m, Estado: "Activa",
+        FechaApertura: new DateOnly(2026, 2, 1), Movimientos: []);
+
+    private static ClienteDto Titular() => new(
+        Id: Guid.NewGuid(), NumeroCliente: "CLI-01-000042", NumeroDocumento: "1710034065",
+        TipoDocumento: "Cédula", Nombres: "María", Apellidos: "Pérez",
+        NombreCompleto: "María Pérez", FechaNacimiento: null, Genero: null, Estado: "Activo",
+        Calle: null, Numero: null, Ciudad: "Quito", Provincia: "Pichincha",
+        Telefono: null, Email: null, Celular: null, SucursalId: Guid.NewGuid(), OficialId: null,
+        FechaIngreso: new DateOnly(2026, 1, 5), Observaciones: null,
+        FechaAprobacion: null, AprobadoPorUsuarioId: null, FechaRechazo: null,
+        RechazadoPorUsuarioId: null, MotivoRechazo: null, FechaCierre: null,
+        CerradoPorUsuarioId: null, MotivoCierre: null, Historial: [],
+        Identificadores: [], Direcciones: [], Familiares: [],
+        CreadoEn: DateTime.UtcNow);
+
+    private static AporteFichaViewModel CrearFicha(
+        IMediator mediador, NavigationStore navigationStore, IDialogService? dialogos = null)
+        => new(mediador, new SesionActual(), navigationStore,
+            dialogos ?? Substitute.For<IDialogService>());
+
+    [Fact]
+    public async Task Buscar_NumeroVacio_MuestraError()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearFicha(mediador, navigationStore);
+        vm.BusquedaNumeroCuenta = "   ";
+
+        await vm.BuscarCommand.ExecuteAsync(null);
+
+        Assert.Equal(
+            "Ingrese un número de cuenta de aportes o seleccione un socio con la lupa.",
+            navigationStore.NotificationMessage);
+    }
+
+    [Fact]
+    public async Task CargarPorSocio_Exito_PueblaCuentaYTitular()
+    {
+        var cuenta = Cuenta();
+        var mediador = Substitute.For<IMediator>();
+        mediador.Send(Arg.Any<ListarCuentasAporte>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<CuentaAporteDto>>.Exitoso([cuenta]));
+        mediador.Send(Arg.Any<ConsultarCliente>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<ClienteDto>.Exitoso(Titular()));
+        mediador.Send(Arg.Any<ListarProductosAporte>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<ProductoAporteDto>>.Exitoso([]));
+        using var navigationStore = new NavigationStore();
+        var vm = CrearFicha(mediador, navigationStore);
+        vm.CargarPorSocio(Guid.NewGuid());
+        for (int i = 0; i < 200 && vm.Cuenta is null; i++)
+        {
+            await Task.Delay(25);
+        }
+
+        Assert.NotNull(vm.Cuenta);
+        Assert.Equal(cuenta.NumeroCuenta, vm.Cuenta.NumeroCuenta);
+        Assert.Equal("María Pérez", vm.SocioTitular?.NombreCompleto);
+        Assert.True(vm.PuedeOperar);
+    }
+
+    [Fact]
+    public async Task CargarPorSocio_SinCuentas_MuestraError()
+    {
+        var mediador = Substitute.For<IMediator>();
+        mediador.Send(Arg.Any<ListarCuentasAporte>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<CuentaAporteDto>>.Exitoso([]));
+        using var navigationStore = new NavigationStore();
+        var vm = CrearFicha(mediador, navigationStore);
+        vm.CargarPorSocio(Guid.NewGuid());
+        for (int i = 0; i < 200 && !navigationStore.IsNotificationOpen; i++)
+        {
+            await Task.Delay(25);
+        }
+
+        Assert.Equal(
+            "El socio seleccionado no posee cuentas de aportación registradas.",
+            navigationStore.NotificationMessage);
+    }
+
+    [Fact]
+    public void AbrirSelectorSocio_PideDialogoAlServicio()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var dialogos = Substitute.For<IDialogService>();
+        var vm = CrearFicha(mediador, navigationStore, dialogos);
+
+        vm.AbrirSelectorSocioCommand.Execute(null);
+
+        dialogos.Received(1).MostrarSelectorSocio(Arg.Any<Action<ClienteDto>>(), Arg.Any<string>());
+    }
+}

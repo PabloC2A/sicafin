@@ -1,0 +1,137 @@
+using MediatR;
+using NSubstitute;
+using SICAFIN.Application.Ahorros.Comandos;
+using SICAFIN.Application.Ahorros.Consultas;
+using SICAFIN.Application.Ahorros.Dtos;
+using SICAFIN.Application.Clientes.Dtos;
+using SICAFIN.Application.Productos.Consultas;
+using SICAFIN.Application.Productos.Dtos;
+using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Services;
+using SICAFIN.Desktop.ViewModels.Captaciones.Ahorros;
+using SICAFIN.Domain.Common;
+
+namespace SICAFIN.Tests.Desktop.ViewModels;
+
+public sealed class AhorroAperturaViewModelTests
+{
+    private static ClienteDto Socio() => new(
+        Id: Guid.NewGuid(), NumeroCliente: "CLI-01-000042", NumeroDocumento: "1710034065",
+        TipoDocumento: "Cédula", Nombres: "María", Apellidos: "Pérez",
+        NombreCompleto: "María Pérez", FechaNacimiento: null, Genero: null, Estado: "Activo",
+        Calle: null, Numero: null, Ciudad: "Quito", Provincia: "Pichincha",
+        Telefono: null, Email: null, Celular: null, SucursalId: Guid.NewGuid(), OficialId: null,
+        FechaIngreso: new DateOnly(2026, 1, 5), Observaciones: null,
+        FechaAprobacion: null, AprobadoPorUsuarioId: null, FechaRechazo: null,
+        RechazadoPorUsuarioId: null, MotivoRechazo: null, FechaCierre: null,
+        CerradoPorUsuarioId: null, MotivoCierre: null, Historial: [],
+        Identificadores: [], Direcciones: [], Familiares: [],
+        CreadoEn: DateTime.UtcNow);
+
+    private static ProductoAhorroDto ProductoVista() => new(
+        Id: Guid.NewGuid(), Nombre: "Ahorro a la vista", Descripcion: null, Tipo: "Vista",
+        TasaInteresAnual: 3.5m, SaldoMinimoApertura: 5m, PlazoMeses: null, Activo: true);
+
+    private static CuentaAhorroDto Cuenta(Guid id) => new(
+        Id: id, NumeroCuenta: "AHO-01-000001", ClienteId: Guid.NewGuid(),
+        ProductoAhorroId: Guid.NewGuid(), SucursalId: Guid.NewGuid(), TasaPactada: 3.5m,
+        Saldo: 0m, Estado: "Activa", FechaApertura: new DateOnly(2026, 9, 28),
+        FechaUltimoInteres: new DateOnly(2026, 9, 28), PlazoDias: null,
+        FechaVencimiento: null, Movimientos: []);
+
+    private static AhorroAperturaViewModel CrearApertura(
+        IMediator mediador, NavigationStore navigationStore, ProductoAhorroDto? producto = null)
+    {
+        mediador.Send(Arg.Any<ListarProductosAhorro>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<ProductoAhorroDto>>.Exitoso(
+                producto is null ? [] : [producto]));
+        return new AhorroAperturaViewModel(
+            mediador, new SesionActual(), navigationStore, FechaFija.Defecto, Substitute.For<IDialogService>());
+    }
+
+    private static async Task EsperarProductosAsync(AhorroAperturaViewModel vm)
+    {
+        for (int i = 0; i < 200 && vm.Productos.Count == 0; i++)
+        {
+            await Task.Delay(25);
+        }
+    }
+
+    [Fact]
+    public async Task Registrar_SinSocio_MuestraError()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearApertura(mediador, navigationStore, ProductoVista());
+
+        await vm.RegistrarCommand.ExecuteAsync(null);
+
+        Assert.Equal("Debe seleccionar un socio aprobado.", navigationStore.NotificationMessage);
+    }
+
+    [Fact]
+    public async Task Registrar_SinProducto_MuestraError()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearApertura(mediador, navigationStore, producto: null);
+        vm.Socio = Socio();
+
+        await vm.RegistrarCommand.ExecuteAsync(null);
+
+        Assert.Equal("Debe seleccionar un producto de ahorro.", navigationStore.NotificationMessage);
+    }
+
+    [Fact]
+    public async Task Registrar_DepositoNegativo_MuestraError()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearApertura(mediador, navigationStore, ProductoVista());
+        vm.Socio = Socio();
+        await EsperarProductosAsync(vm);
+        vm.ProductoId = vm.Productos[0].Id;
+        vm.DepositoInicial = -10m;
+
+        await vm.RegistrarCommand.ExecuteAsync(null);
+
+        Assert.Equal("El depósito inicial no puede ser negativo.", navigationStore.NotificationMessage);
+    }
+
+    [Fact]
+    public async Task Registrar_CuentaVistaSinDeposito_ExitoNavegaAFicha()
+    {
+        var nuevaId = Guid.NewGuid();
+        var mediador = Substitute.For<IMediator>();
+        mediador.Send(Arg.Any<AbrirCuentaAhorro>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<Guid>.Exitoso(nuevaId));
+        mediador.Send(Arg.Any<ListarCuentasAhorro>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<CuentaAhorroDto>>.Exitoso([Cuenta(nuevaId)]));
+        using var navigationStore = new NavigationStore();
+        var vm = CrearApertura(mediador, navigationStore, ProductoVista());
+        vm.Socio = Socio();
+        await EsperarProductosAsync(vm);
+        vm.ProductoId = vm.Productos[0].Id;
+
+        await vm.RegistrarCommand.ExecuteAsync(null);
+
+        Assert.Equal("Libreta de ahorro creada exitosamente.", navigationStore.NotificationMessage);
+    }
+
+    [Fact]
+    public async Task Registrar_ErrorNegocio_MuestraMensaje()
+    {
+        var mediador = Substitute.For<IMediator>();
+        mediador.Send(Arg.Any<AbrirCuentaAhorro>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<Guid>.Fallido(new DomainError("AHORRO_MINIMO", "El depósito no cubre el saldo mínimo.")));
+        using var navigationStore = new NavigationStore();
+        var vm = CrearApertura(mediador, navigationStore, ProductoVista());
+        vm.Socio = Socio();
+        await EsperarProductosAsync(vm);
+        vm.ProductoId = vm.Productos[0].Id;
+
+        await vm.RegistrarCommand.ExecuteAsync(null);
+
+        Assert.Equal("El depósito no cubre el saldo mínimo.", navigationStore.NotificationMessage);
+    }
+}
