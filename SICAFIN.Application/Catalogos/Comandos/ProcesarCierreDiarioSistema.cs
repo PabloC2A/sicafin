@@ -1,4 +1,6 @@
 using SICAFIN.Application.Common;
+using SICAFIN.Application.Common.Autorizacion;
+using Permisos = SICAFIN.Domain.Seguridad.Permisos;
 
 namespace SICAFIN.Application.Catalogos.Comandos;
 
@@ -16,4 +18,5 @@ public sealed record ResumenCierreDiario(
 /// MORA-DIARIA → INTERES-AHORRO-MENSUAL (solo día de cierre). Cada paso
 /// guarda su propia unidad de trabajo y bitácora; el cierre solo coordina.
 /// </summary>
+[RequierePermiso(Permisos.ContabilidadRegistrar)]
 public sealed record ProcesarCierreDiarioSistema(string UsuarioId) : IComando<ResumenCierreDiario>;

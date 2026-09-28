@@ -1,3 +1,5 @@
+using SICAFIN.Domain.Aportes;
+
 namespace SICAFIN.Application.Aportes.Dtos;
 
 public sealed record MovimientoAporteDto(
@@ -21,4 +23,8 @@ public sealed record CuentaAporteDto(
     decimal Total,
     string Estado,
     DateOnly FechaApertura,
-    IReadOnlyList<MovimientoAporteDto> Movimientos);
+    IReadOnlyList<MovimientoAporteDto> Movimientos)
+{
+    /// <summary>La cuenta admite compra de certificados y liquidación.</summary>
+    public bool EstaActiva => Estado == nameof(EstadoCuentaAporte.Activa);
+}

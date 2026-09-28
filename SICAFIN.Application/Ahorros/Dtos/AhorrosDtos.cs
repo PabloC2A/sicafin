@@ -1,3 +1,5 @@
+using SICAFIN.Domain.Ahorros;
+
 namespace SICAFIN.Application.Ahorros.Dtos;
 
 public sealed record MovimientoAhorroDto(
@@ -24,4 +26,11 @@ public sealed record CuentaAhorroDto(
     DateOnly FechaUltimoInteres,
     int? PlazoDias,
     DateOnly? FechaVencimiento,
-    IReadOnlyList<MovimientoAhorroDto> Movimientos);
+    IReadOnlyList<MovimientoAhorroDto> Movimientos)
+{
+    /// <summary>La libreta admite depósitos, retiros y mantenimiento.</summary>
+    public bool EstaActiva => Estado == nameof(EstadoCuentaAhorro.Activa);
+
+    /// <summary>El DPF está activo y vencido a la fecha operativa indicada.</summary>
+    public bool PuedeLiquidarseEl(DateOnly fecha) => EstaActiva && FechaVencimiento <= fecha;
+}

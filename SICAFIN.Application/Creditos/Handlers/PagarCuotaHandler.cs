@@ -32,7 +32,7 @@ internal sealed class PagarCuotaHandler(
             return DomainError.NotFound("Crédito", comando.CreditoId);
 
         var ventanilla = await Ventanilla.ResolverAsync(medios, turnos,
-            comando.MedioPagoId, comando.TurnoId, ct, comando.Referencia, comando.Banco);
+            comando.MedioPagoId, comando.TurnoId, comando.UsuarioId, ct, comando.Referencia, comando.Banco);
         if (!ventanilla.EsExitoso)
             return Resultado<Guid>.Fallido(ventanilla.Errores);
         var (medio, turno) = ventanilla.Valor;

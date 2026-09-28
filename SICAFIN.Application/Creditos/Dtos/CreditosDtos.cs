@@ -1,3 +1,5 @@
+using SICAFIN.Domain.Creditos;
+
 namespace SICAFIN.Application.Creditos.Dtos;
 
 public sealed record CuotaDto(
@@ -6,7 +8,10 @@ public sealed record CuotaDto(
     decimal Capital,
     decimal Interes,
     decimal Total,
-    string Estado);
+    string Estado)
+{
+    public bool EstaPendiente => Estado == nameof(EstadoCuota.Pendiente);
+}
 
 public sealed record GaranteDto(Guid ClienteId, string Nombres, string Cedula, decimal MontoGarantia);
 
@@ -39,4 +44,15 @@ public sealed record CreditoDto(
     IReadOnlyList<CuotaDto> Cuotas,
     IReadOnlyList<GaranteDto> Garantes,
     IReadOnlyList<GarantiaDto> Garantias,
-    IReadOnlyList<TransaccionDto> Transacciones);
+    IReadOnlyList<TransaccionDto> Transacciones)
+{
+    // Precondiciones de las transiciones de Credito (fuente: el agregado de dominio).
+    public bool EstaActivo => Estado == nameof(EstadoCredito.Activo);
+    public bool PuedeAprobarse => Estado == nameof(EstadoCredito.Solicitado);
+    public bool PuedeDesembolsarse => Estado == nameof(EstadoCredito.Aprobado);
+    public bool PuedeCobrarse => EstaActivo;
+    public bool PuedeReestructurarse => EstaActivo;
+
+    /// <summary>Primera cuota pendiente según el cronograma.</summary>
+    public CuotaDto? ProximaCuota => Cuotas.Where(c => c.EstaPendiente).MinBy(c => c.Numero);
+}

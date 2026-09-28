@@ -2,7 +2,9 @@ using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using SICAFIN.Application.Common;
+using SICAFIN.Application.Common.Autorizacion;
 using SICAFIN.Application.Common.Behaviors;
 using SICAFIN.Application.Reporting;
 using SICAFIN.Application.Respaldo;
@@ -48,9 +50,14 @@ public static class DependencyInjection
         services.AddMediatR(cfg =>
         {
             cfg.RegisterServicesFromAssemblyContaining<IUnitOfWork>();
+            // Orden: auditoría (registra también los accesos denegados) → autorización (RBAC) → validación
             cfg.AddOpenBehavior(typeof(AuditLoggingBehavior<,>));
+            cfg.AddOpenBehavior(typeof(AutorizacionBehavior<,>));
             cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
         });
+
+        // Sin sesión por defecto: la presentación registra su propia IUsuarioActual (SesionActual).
+        services.TryAddSingleton<IUsuarioActual, UsuarioNoAutenticado>();
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IClienteRepositorio, ClienteRepositorio>();

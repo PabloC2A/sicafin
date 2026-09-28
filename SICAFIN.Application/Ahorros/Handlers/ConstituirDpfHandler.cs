@@ -61,7 +61,7 @@ internal sealed class ConstituirDpfHandler(
             return DomainError.NotFound("Sucursal", cliente.SucursalId);
 
         var ventanilla = await Ventanilla.ResolverAsync(medios, turnos,
-            comando.MedioPagoId, comando.TurnoId, ct, comando.Referencia, comando.Banco);
+            comando.MedioPagoId, comando.TurnoId, comando.UsuarioId, ct, comando.Referencia, comando.Banco);
         if (!ventanilla.EsExitoso)
             return Resultado<Guid>.Fallido(ventanilla.Errores);
         var (medio, turno) = ventanilla.Valor;

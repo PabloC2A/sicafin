@@ -17,6 +17,8 @@ internal sealed class RegistrarMovimientoTurnoHandler(
         var turno = await turnos.ObtenerPorIdAsync(comando.TurnoId, ct);
         if (turno is null)
             return DomainError.NotFound("Turno", comando.TurnoId);
+        if (!turno.PerteneceA(comando.UsuarioId))
+            return DomainError.Forbidden("El turno de caja pertenece a otro cajero.");
 
         try
         {

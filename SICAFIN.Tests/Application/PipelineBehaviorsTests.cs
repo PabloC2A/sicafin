@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 using SICAFIN.Application.Common;
+using SICAFIN.Application.Common.Autorizacion;
 using SICAFIN.Application.Common.Behaviors;
 using SICAFIN.Domain.Auditoria;
 using SICAFIN.Domain.Common;
@@ -94,7 +95,7 @@ public sealed class PipelineBehaviorsTests
         var fechaOperativa = Substitute.For<IFechaOperativa>();
         fechaOperativa.Hoy.Returns(new DateOnly(2026, 1, 15));
 
-        var behavior = new AuditLoggingBehavior<ComandoPrueba, Resultado<Guid>>(logger, auditoria, uow, fechaOperativa);
+        var behavior = new AuditLoggingBehavior<ComandoPrueba, Resultado<Guid>>(logger, auditoria, uow, fechaOperativa, new UsuarioNoAutenticado());
 
         var comando = new ComandoPrueba("COD-001", "operador1");
         var esperadoId = Guid.CreateVersion7();
@@ -127,7 +128,7 @@ public sealed class PipelineBehaviorsTests
         var fechaOperativa = Substitute.For<IFechaOperativa>();
         fechaOperativa.Hoy.Returns(new DateOnly(2026, 1, 15));
 
-        var behavior = new AuditLoggingBehavior<ComandoPrueba, Resultado<Guid>>(logger, auditoria, uow, fechaOperativa);
+        var behavior = new AuditLoggingBehavior<ComandoPrueba, Resultado<Guid>>(logger, auditoria, uow, fechaOperativa, new UsuarioNoAutenticado());
 
         var comando = new ComandoPrueba("COD-001", "operador2");
 
@@ -157,7 +158,7 @@ public sealed class PipelineBehaviorsTests
         var uow = Substitute.For<IUnitOfWork>();
         var fechaOperativa = Substitute.For<IFechaOperativa>();
 
-        var behavior = new AuditLoggingBehavior<ConsultaPrueba, Resultado<string>>(logger, auditoria, uow, fechaOperativa);
+        var behavior = new AuditLoggingBehavior<ConsultaPrueba, Resultado<string>>(logger, auditoria, uow, fechaOperativa, new UsuarioNoAutenticado());
 
         var consulta = new ConsultaPrueba("buscar");
 
@@ -184,7 +185,7 @@ public sealed class PipelineBehaviorsTests
         var fechaOperativa = Substitute.For<IFechaOperativa>();
         fechaOperativa.Hoy.Returns(new DateOnly(2026, 1, 15));
 
-        var behavior = new AuditLoggingBehavior<ComandoPrueba, Resultado<Guid>>(logger, auditoria, uow, fechaOperativa);
+        var behavior = new AuditLoggingBehavior<ComandoPrueba, Resultado<Guid>>(logger, auditoria, uow, fechaOperativa, new UsuarioNoAutenticado());
 
         var comando = new ComandoPrueba("COD-001", "operador3");
 
@@ -243,7 +244,7 @@ public sealed class PipelineBehaviorsTests
         var fechaOperativa = Substitute.For<IFechaOperativa>();
         fechaOperativa.Hoy.Returns(new DateOnly(2026, 3, 20));
 
-        var behavior = new AuditLoggingBehavior<ComandoConEjecutadoPor, Resultado<Guid>>(logger, auditoria, uow, fechaOperativa);
+        var behavior = new AuditLoggingBehavior<ComandoConEjecutadoPor, Resultado<Guid>>(logger, auditoria, uow, fechaOperativa, new UsuarioNoAutenticado());
 
         var comando = new ComandoConEjecutadoPor(Guid.NewGuid(), "auditor_seguridad");
 
@@ -274,7 +275,7 @@ public sealed class PipelineBehaviorsTests
 
         var validador = new ValidadorComandoPrueba();
         var validationBehavior = new ValidationBehavior<ComandoPrueba, Resultado<Guid>>([validador]);
-        var auditBehavior = new AuditLoggingBehavior<ComandoPrueba, Resultado<Guid>>(logger, auditoria, uow, fechaOperativa);
+        var auditBehavior = new AuditLoggingBehavior<ComandoPrueba, Resultado<Guid>>(logger, auditoria, uow, fechaOperativa, new UsuarioNoAutenticado());
 
         // Simulamos la cadena: AuditLogging -> Validation -> Handler
         var comandoVacio = new ComandoPrueba("", "");
@@ -316,6 +317,7 @@ public sealed class PipelineBehaviorsTests
 
         services.AddSingleton(auditoriaMock);
         services.AddSingleton(fechaOperativaMock);
+        services.AddSingleton<IUsuarioActual, UsuarioNoAutenticado>();
 
         // Mocks para las dependencias que necesitaría RegistrarClienteHandler si llegara a ejecutarse
         var clientesMock = Substitute.For<SICAFIN.Domain.Clientes.IClienteRepositorio>();
@@ -381,6 +383,7 @@ public sealed class PipelineBehaviorsTests
 
         services.AddSingleton(auditoriaMock);
         services.AddSingleton(fechaOperativaMock);
+        services.AddSingleton<IUsuarioActual, UsuarioNoAutenticado>();
 
         var asientosMock = Substitute.For<SICAFIN.Domain.Contabilidad.IAsientoRepositorio>();
         var cuentasMock = Substitute.For<SICAFIN.Domain.Contabilidad.ICuentaContableRepositorio>();

@@ -69,6 +69,12 @@ public sealed class TurnoCaja : AgregadoRaiz
     public bool EstaAbierto => Estado == EstadoTurno.Abierto;
 
     /// <summary>
+    /// El turno es de quien lo abrió: solo ese usuario mueve su efectivo.
+    /// </summary>
+    public bool PerteneceA(string usuarioId)
+        => string.Equals(AbiertoPor, usuarioId?.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
     /// Registra una entrada/salida/ajuste. Por aquí pasarán los depósitos,
     /// retiros y cobros de los módulos de Ahorros y Créditos.
     /// </summary>

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using MediatR;
 using Microsoft.Extensions.Logging;
+using SICAFIN.Application.Common.Autorizacion;
 using SICAFIN.Domain.Auditoria;
 using SICAFIN.Domain.Common;
 
@@ -10,12 +11,15 @@ namespace SICAFIN.Application.Common.Behaviors;
 /// <summary>
 /// Pipeline behavior de MediatR que intercepta comandos que mutan el estado
 /// registrando la traza de ejecución en Serilog y en AuditoriaComando (m_portfolio_command_source).
+/// El "quién" sale de la sesión (<see cref="IUsuarioActual"/>), no del request: el
+/// UsuarioId del comando solo se usa sin sesión (p. ej. AutenticarUsuario).
 /// </summary>
 public sealed class AuditLoggingBehavior<TRequest, TResponse>(
     ILogger<AuditLoggingBehavior<TRequest, TResponse>> logger,
     IAuditoriaRepositorio auditoria,
     IUnitOfWork uow,
-    IFechaOperativa fechaOperativa)
+    IFechaOperativa fechaOperativa,
+    IUsuarioActual usuarioActual)
     : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
 {
@@ -71,6 +75,9 @@ public sealed class AuditLoggingBehavior<TRequest, TResponse>(
             stopwatch.Stop();
             Log.ErrorAlProcesar(logger, NombreComando, stopwatch.ElapsedMilliseconds, ex);
 
+            // El guardado de auditoría no debe arrastrar las mutaciones a medias del comando.
+            uow.DescartarCambios();
+
             await RegistrarAuditoriaAsync(
                 usuarioId,
                 NombreComando,
@@ -94,6 +101,9 @@ public sealed class AuditLoggingBehavior<TRequest, TResponse>(
         else
         {
             Log.ComandoRechazado(logger, NombreComando, errorMensaje, stopwatch.ElapsedMilliseconds);
+
+            // Comando fallido: sus cambios pendientes se descartan antes de guardar la auditoría.
+            uow.DescartarCambios();
         }
 
         await RegistrarAuditoriaAsync(
@@ -149,8 +159,11 @@ public sealed class AuditLoggingBehavior<TRequest, TResponse>(
         }
     }
 
-    private static string ExtraerUsuarioId(TRequest request)
+    private string ExtraerUsuarioId(TRequest request)
     {
+        if (usuarioActual.Autenticado)
+            return usuarioActual.Codigo;
+
         if (PropEjecutado is not null && PropEjecutado.GetValue(request) is string ejecutadoPor && !string.IsNullOrWhiteSpace(ejecutadoPor))
             return ejecutadoPor.Trim();
 

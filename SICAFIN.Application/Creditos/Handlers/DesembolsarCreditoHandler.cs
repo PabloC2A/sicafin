@@ -28,7 +28,7 @@ internal sealed class DesembolsarCreditoHandler(
         if (credito is null)
             return DomainError.NotFound("Crédito", comando.CreditoId);
 
-        var ventanilla = await Ventanilla.ResolverAsync(medios, turnos, comando.MedioPagoId, comando.TurnoId, ct);
+        var ventanilla = await Ventanilla.ResolverAsync(medios, turnos, comando.MedioPagoId, comando.TurnoId, comando.UsuarioId, ct);
         if (!ventanilla.EsExitoso)
             return Resultado<Guid>.Fallido(ventanilla.Errores);
         var (medio, turno) = ventanilla.Valor;

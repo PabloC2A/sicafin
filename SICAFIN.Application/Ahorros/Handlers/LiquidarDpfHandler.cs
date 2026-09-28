@@ -42,7 +42,7 @@ internal sealed class LiquidarDpfHandler(
                 $"El depósito vence el {cuenta.FechaVencimiento:dd/MM/yyyy}; aún no se puede liquidar.");
 
         var ventanilla = await Ventanilla.ResolverAsync(medios, turnos,
-            comando.MedioPagoId, comando.TurnoId, ct, comando.Referencia, comando.Banco);
+            comando.MedioPagoId, comando.TurnoId, comando.UsuarioId, ct, comando.Referencia, comando.Banco);
         if (!ventanilla.EsExitoso)
             return Resultado<decimal>.Fallido(ventanilla.Errores);
         var (medio, turno) = ventanilla.Valor;

@@ -1,4 +1,6 @@
 using SICAFIN.Application.Common;
+using SICAFIN.Application.Common.Autorizacion;
+using Permisos = SICAFIN.Domain.Seguridad.Permisos;
 
 namespace SICAFIN.Application.Catalogos.Consultas;
 
@@ -10,4 +12,5 @@ public sealed record FilaTableroProcesoDto(
     string? UltimoEstado,
     string? UltimoError);
 
+[RequierePermiso(Permisos.CatalogosGestionar)]
 public sealed record TableroProcesos : IConsulta<IReadOnlyList<FilaTableroProcesoDto>>;

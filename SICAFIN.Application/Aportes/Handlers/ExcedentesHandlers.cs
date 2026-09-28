@@ -84,7 +84,7 @@ internal sealed class PagarDividendoHandler(
     {
         var cuenta = await cuentas.ObtenerPorIdAsync(c.CuentaId, ct);
         if (cuenta is null) return DomainError.NotFound("Cuenta de aportes", c.CuentaId);
-        var van = await Common.Ventanilla.ResolverAsync(medios, turnos, c.MedioPagoId, c.TurnoId, ct);
+        var van = await Common.Ventanilla.ResolverAsync(medios, turnos, c.MedioPagoId, c.TurnoId, c.UsuarioId, ct);
         if (!van.EsExitoso) return Resultado<decimal>.Fallido(van.Errores);
         var (_, turno) = van.Valor;
 

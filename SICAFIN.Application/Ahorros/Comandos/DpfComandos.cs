@@ -1,4 +1,6 @@
 using SICAFIN.Application.Common;
+using SICAFIN.Application.Common.Autorizacion;
+using Permisos = SICAFIN.Domain.Seguridad.Permisos;
 
 namespace SICAFIN.Application.Ahorros.Comandos;
 
@@ -7,6 +9,7 @@ namespace SICAFIN.Application.Ahorros.Comandos;
 /// deposita el monto y lo contabiliza. El plazo en días es obligatorio
 /// y debe coincidir con el del producto (PlazoMeses × 30).
 /// </summary>
+[RequierePermiso(Permisos.AhorrosOperar)]
 public sealed record ConstituirDpf(
     Guid ClienteId,
     Guid ProductoAhorroId,
@@ -22,6 +25,7 @@ public sealed record ConstituirDpf(
 /// Liquida un DPF vencido en la misma cuenta: capitaliza el interés
 /// pendiente (con retención), retira el total y cierra la cuenta.
 /// </summary>
+[RequierePermiso(Permisos.AhorrosOperar)]
 public sealed record LiquidarDpf(
     Guid CuentaId,
     Guid MedioPagoId,

@@ -1,3 +1,5 @@
+using SICAFIN.Domain.Clientes;
+
 namespace SICAFIN.Application.Clientes.Dtos;
 
 public sealed record CambioEstadoDto(
@@ -77,4 +79,14 @@ public sealed record ClienteDto(
     IReadOnlyList<IdentificadorDto> Identificadores,
     IReadOnlyList<DireccionClienteDto> Direcciones,
     IReadOnlyList<FamiliarDto> Familiares,
-    DateTime CreadoEn);
+    DateTime CreadoEn)
+{
+    // Precondiciones de las transiciones de Cliente (fuente: el agregado de dominio).
+    public bool EstaActivo => Estado == nameof(EstadoCliente.Activo);
+    public bool EstaSuspendido => Estado == nameof(EstadoCliente.Suspendido);
+    public bool PuedeAprobarse => Estado == nameof(EstadoCliente.Pendiente);
+    public bool PuedeSuspenderse => EstaActivo;
+    public bool PuedeReactivarse => EstaSuspendido;
+    public bool PuedeCerrarse => EstaActivo || EstaSuspendido;
+    public bool PuedeRetirarse => EstaActivo || EstaSuspendido;
+}

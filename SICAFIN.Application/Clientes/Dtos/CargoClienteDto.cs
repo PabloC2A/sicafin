@@ -1,3 +1,5 @@
+using SICAFIN.Domain.Clientes;
+
 namespace SICAFIN.Application.Clientes.Dtos;
 
 public sealed record AbonoCargoDto(
@@ -23,4 +25,10 @@ public sealed record CargoClienteDto(
     decimal MontoExonerado,
     decimal SaldoPendiente,
     string Estado,
-    IReadOnlyList<AbonoCargoDto> Abonos);
+    IReadOnlyList<AbonoCargoDto> Abonos)
+{
+    public bool EstaPendiente => Estado == nameof(EstadoCargoCliente.Pendiente);
+
+    /// <summary>Admite cobro o exoneración: pendiente y con saldo.</summary>
+    public bool AdmiteAbonos => EstaPendiente && SaldoPendiente > 0;
+}

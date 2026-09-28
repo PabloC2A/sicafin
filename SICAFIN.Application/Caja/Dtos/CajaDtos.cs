@@ -1,3 +1,5 @@
+using SICAFIN.Domain.Caja;
+
 namespace SICAFIN.Application.Caja.Dtos;
 
 public sealed record CajaDto(
@@ -30,4 +32,7 @@ public sealed record TurnoCajaDto(
     string? CerradoPor,
     decimal? SaldoConteo,
     decimal? Diferencia,
-    IReadOnlyList<MovimientoCajaDto> Movimientos);
+    IReadOnlyList<MovimientoCajaDto> Movimientos)
+{
+    public bool EstaAbierto => Estado == nameof(EstadoTurno.Abierto);
+}

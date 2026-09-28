@@ -51,6 +51,22 @@ internal sealed class SolicitarCreditoHandler(
                 producto.RequiereGarante, comando.Monto, comando.PlazoMeses, fecha.Hoy,
                 producto.BaseMoraAnualDias);
             credito.EstablecerCreadoPor(comando.UsuarioId.Trim());
+
+            foreach (var solicitado in comando.Garantes ?? [])
+            {
+                var garante = await clientes.ObtenerPorIdAsync(solicitado.ClienteGaranteId, ct);
+                if (garante is null)
+                    return DomainError.NotFound("Cliente garante", solicitado.ClienteGaranteId);
+                if (!garante.EstaActivo)
+                    return DomainError.BusinessRule($"El garante {garante.NombreCompleto} debe ser un socio activo.");
+
+                credito.AgregarGarante(garante.Id, garante.NombreCompleto, garante.NumeroDocumento,
+                    solicitado.MontoGarantia);
+            }
+
+            foreach (var garantia in comando.Garantias ?? [])
+                credito.AgregarGarantia(garantia.Descripcion.Trim(), garantia.ValorDeclarado);
+
             await creditos.AgregarAsync(credito, ct);
             await unitOfWork.GuardarCambiosAsync(ct);
             return credito.Id;

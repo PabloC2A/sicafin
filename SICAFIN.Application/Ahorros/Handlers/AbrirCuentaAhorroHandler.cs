@@ -1,8 +1,11 @@
 using SICAFIN.Application.Common;
 using SICAFIN.Application.Ahorros.Comandos;
 using SICAFIN.Domain.Ahorros;
+using SICAFIN.Domain.Caja;
+using SICAFIN.Domain.Catalogos;
 using SICAFIN.Domain.Clientes;
 using SICAFIN.Domain.Common;
+using SICAFIN.Domain.Contabilidad;
 using SICAFIN.Domain.Productos;
 
 namespace SICAFIN.Application.Ahorros.Handlers;
@@ -13,6 +16,12 @@ internal sealed class AbrirCuentaAhorroHandler(
     ISucursalRepositorio sucursales,
     ISecuenciaCuenta secuencias,
     ICuentaAhorroRepositorio cuentas,
+    IMedioPagoRepositorio medios,
+    ITurnoCajaRepositorio turnos,
+    IAsientoRepositorio asientos,
+    ICuentaContableRepositorio planCuentas,
+    IPeriodoRepositorio periodos,
+    IMapeoContableRepositorio mapeos,
     IUnitOfWork unitOfWork,
     IFechaOperativa fecha)
     : IManejadorComando<AbrirCuentaAhorro, Guid>
@@ -35,6 +44,18 @@ internal sealed class AbrirCuentaAhorroHandler(
         if (sucursal is null)
             return DomainError.NotFound("Sucursal", cliente.SucursalId);
 
+        // El medio y el turno del depósito inicial se resuelven ANTES de consumir el
+        // secuencial: un depósito inválido no debe dejar números de cuenta huérfanos.
+        (MedioPago Medio, TurnoCaja? Turno)? ventanilla = null;
+        if (comando.DepositoInicial is > 0)
+        {
+            var resuelto = await Ventanilla.ResolverAsync(medios, turnos,
+                comando.MedioPagoId.GetValueOrDefault(), comando.TurnoId, comando.UsuarioId, ct);
+            if (!resuelto.EsExitoso)
+                return Resultado<Guid>.Fallido(resuelto.Errores);
+            ventanilla = resuelto.Valor;
+        }
+
         try
         {
             var secuencial = await secuencias.SiguienteAsync("AHO", sucursal.Id, ct);
@@ -43,10 +64,21 @@ internal sealed class AbrirCuentaAhorroHandler(
             if (await cuentas.ObtenerPorNumeroAsync(numero, ct) is not null)
                 return DomainError.Conflict($"Ya existe la cuenta '{numero}'.");
 
+            var usuarioId = comando.UsuarioId.Trim();
             var cuenta = CuentaAhorro.Abrir(numero, cliente.Id, producto.Id,
                 sucursal.Id, producto.TasaInteresAnual, fecha.Hoy);
-            cuenta.EstablecerCreadoPor(comando.UsuarioId.Trim());
+            cuenta.EstablecerCreadoPor(usuarioId);
             await cuentas.AgregarAsync(cuenta, ct);
+
+            if (ventanilla is var (medio, turno))
+            {
+                var contabilizado = await DepositoAhorro.AplicarAsync(
+                    cuenta, comando.DepositoInicial!.Value, medio, turno, null, null,
+                    usuarioId, turnos, asientos, planCuentas, periodos, mapeos, fecha.Hoy, ct);
+                if (!contabilizado.EsExitoso)
+                    return Resultado<Guid>.Fallido(contabilizado.Errores);
+            }
+
             await unitOfWork.GuardarCambiosAsync(ct);
             return cuenta.Id;
         }

@@ -24,5 +24,22 @@ internal sealed class SolicitarCreditoValidator : AbstractValidator<SolicitarCre
 
         RuleFor(x => x.UsuarioId)
             .NotEmpty().WithMessage("El usuario que registra es obligatorio.");
+
+        RuleForEach(x => x.Garantes).ChildRules(garante =>
+        {
+            garante.RuleFor(g => g.ClienteGaranteId)
+                .NotEmpty().WithMessage("El cliente garante es obligatorio.");
+            garante.RuleFor(g => g.MontoGarantia)
+                .MontoPositivoMoneda("El monto de la garantía debe ser mayor a cero.");
+        });
+
+        RuleForEach(x => x.Garantias).ChildRules(garantia =>
+        {
+            garantia.RuleFor(g => g.Descripcion)
+                .NotEmpty().WithMessage("La descripción de la garantía es obligatoria.")
+                .MaximumLength(200).WithMessage("La descripción no puede superar 200 caracteres.");
+            garantia.RuleFor(g => g.ValorDeclarado)
+                .MontoPositivoMoneda();
+        });
     }
 }

@@ -27,7 +27,7 @@ internal sealed class CerrarCuentaAporteHandler(
         if (cuenta is null)
             return DomainError.NotFound("Cuenta de aporte", comando.CuentaId);
 
-        var ventanilla = await Ventanilla.ResolverAsync(medios, turnos, comando.MedioPagoId, comando.TurnoId, ct);
+        var ventanilla = await Ventanilla.ResolverAsync(medios, turnos, comando.MedioPagoId, comando.TurnoId, comando.UsuarioId, ct);
         if (!ventanilla.EsExitoso)
             return Resultado<Guid>.Fallido(ventanilla.Errores);
         var (_, turno) = ventanilla.Valor;

@@ -6,7 +6,8 @@ namespace SICAFIN.Application.Common;
 
 /// <summary>
 /// Regla de ventanilla compartida: el efectivo físico pasa por un turno
-/// abierto (y lo mueve); otros medios no tocan caja.
+/// abierto (y lo mueve); otros medios no tocan caja. El turno pertenece a
+/// quien lo abrió: nadie mueve el efectivo de la caja de otro cajero.
 /// </summary>
 internal static class Ventanilla
 {
@@ -15,6 +16,7 @@ internal static class Ventanilla
         ITurnoCajaRepositorio turnos,
         Guid medioPagoId,
         Guid? turnoId,
+        string operador,
         CancellationToken ct,
         string? referencia = null,
         string? banco = null)
@@ -38,6 +40,8 @@ internal static class Ventanilla
                 return DomainError.NotFound("Turno", turnoId.Value);
             if (!turno.EstaAbierto)
                 return DomainError.BusinessRule("El turno de caja está cerrado.");
+            if (!turno.PerteneceA(operador))
+                return DomainError.Forbidden("El turno de caja pertenece a otro cajero.");
         }
 
         return (medio, turno);

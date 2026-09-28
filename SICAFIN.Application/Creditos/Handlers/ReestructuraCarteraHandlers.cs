@@ -136,7 +136,7 @@ internal sealed class EjecutarGaranteHandler(
     {
         var credito = await creditos.ObtenerPorIdAsync(c.CreditoId, ct);
         if (credito is null) return DomainError.NotFound("Crédito", c.CreditoId);
-        var van = await Ventanilla.ResolverAsync(medios, turnos, c.MedioPagoId, c.TurnoId, ct);
+        var van = await Ventanilla.ResolverAsync(medios, turnos, c.MedioPagoId, c.TurnoId, c.UsuarioId, ct);
         if (!van.EsExitoso) return Resultado<Guid>.Fallido(van.Errores);
         var (_, turno) = van.Valor;
 

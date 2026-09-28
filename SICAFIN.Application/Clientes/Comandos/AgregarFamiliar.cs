@@ -1,10 +1,13 @@
 using SICAFIN.Application.Common;
+using SICAFIN.Application.Common.Autorizacion;
+using Permisos = SICAFIN.Domain.Seguridad.Permisos;
 
 namespace SICAFIN.Application.Clientes.Comandos;
 
 /// <summary>
 /// Agrega un familiar / referencia (equiv. POST m_family_members).
 /// </summary>
+[RequierePermiso(Permisos.ClientesEditar)]
 public sealed record AgregarFamiliar(
     Guid ClienteId,
     string Nombres,

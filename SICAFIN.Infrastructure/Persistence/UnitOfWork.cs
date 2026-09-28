@@ -13,6 +13,8 @@ internal sealed class UnitOfWork(SicafinDbContext context, IMediator mediator) :
         return resultado;
     }
 
+    public void DescartarCambios() => context.ChangeTracker.Clear();
+
     private async Task PublicarEventosAsync(CancellationToken ct)
     {
         var agregados = context.ChangeTracker

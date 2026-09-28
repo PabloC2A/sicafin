@@ -13,4 +13,7 @@ public sealed record DomainError(string Codigo, string Mensaje)
 
     public static DomainError BusinessRule(string mensaje)
         => new("BUSINESS_RULE", mensaje);
+
+    public static DomainError Forbidden(string mensaje)
+        => new("FORBIDDEN", mensaje);
 }
