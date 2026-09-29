@@ -49,23 +49,25 @@
             <Border Grid.Column="0" Classes="card">
                 <StackPanel Spacing="12">
                     <TextBlock Text="Turnos" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                    <ListBox ItemsSource="{Binding DisplayedItems}"
-                             SelectedItem="{Binding TurnoSeleccionado}"
-                             MaxHeight="480">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate x:DataType="caja:TurnoCajaDto">
-                                <Border Padding="12,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
-                                    <StackPanel Spacing="2">
-                                        <TextBlock Text="{Binding AperturaEn, StringFormat={}{0:dd/MM/yyyy HH:mm}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                                        <TextBlock FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}">
-                                            <Run Text="{Binding Estado}" /><Run Text=" · Sistema $ " /><Run Text="{Binding SaldoSistema, StringFormat={}{0:N2}}" />
-                                        </TextBlock>
-                                        <TextBlock Text="{Binding AbiertoPor, StringFormat={}Abierto por {0}}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
-                                    </StackPanel>
-                                </Border>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
+                    <Border Classes="data-card">
+                        <ListBox Classes="virtualized-table entity-list" ItemsSource="{Binding DisplayedItems}"
+                                 SelectedItem="{Binding TurnoSeleccionado}"
+                                 MaxHeight="480">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="caja:TurnoCajaDto">
+                                    <Border Classes="data-row">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="{Binding AperturaEn, StringFormat={}{0:dd/MM/yyyy HH:mm}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                            <TextBlock FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}">
+                                                <Run Text="{Binding Estado}" /><Run Text=" · Sistema $ " /><Run Text="{Binding SaldoSistema, StringFormat={}{0:N2}}" />
+                                            </TextBlock>
+                                            <TextBlock Text="{Binding AbiertoPor, StringFormat={}Abierto por {0}}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Border>
                     <controls:PaginationControl HorizontalAlignment="Stretch" />
                 </StackPanel>
             </Border>
@@ -76,21 +78,21 @@
                     <controls:StandardTable>
                         <controls:StandardTable.Header>
                             <Grid ColumnDefinitions="120,90,110,*" Margin="16,0">
-                                <TextBlock Grid.Column="0" Text="FECHA" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="1" Text="TIPO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="2" Text="MONTO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="3" Text="DESCRIPCIÓN" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="0" Classes="entity-list-header" Text="FECHA" />
+                                <TextBlock Grid.Column="1" Classes="entity-list-header" Text="TIPO" />
+                                <TextBlock Grid.Column="2" Classes="entity-list-header" Text="MONTO" HorizontalAlignment="Right" />
+                                <TextBlock Grid.Column="3" Classes="entity-list-header" Text="DESCRIPCIÓN" />
                             </Grid>
                         </controls:StandardTable.Header>
                         <controls:StandardTable.Rows>
-                            <ListBox ItemsSource="{Binding Movimientos}" MaxHeight="420">
+                            <ListBox Classes="virtualized-table" ItemsSource="{Binding Movimientos}" MaxHeight="420">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate x:DataType="caja:MovimientoCajaDto">
-                                        <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                                        <Border Classes="data-row">
                                             <Grid ColumnDefinitions="120,90,110,*">
-                                                <TextBlock Grid.Column="0" Text="{Binding Fecha, StringFormat={}{0:dd/MM HH:mm}}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding Fecha, StringFormat={}{0:dd/MM HH:mm}}" VerticalAlignment="Center" />
                                                 <TextBlock Grid.Column="1" Text="{Binding Tipo}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                                                <TextBlock Grid.Column="2" Text="{Binding Monto, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="2" Classes="entity-mono" Text="{Binding Monto, StringFormat={}$ {0:N2}}" TextAlignment="Right" VerticalAlignment="Center" />
                                                 <TextBlock Grid.Column="3" Text="{Binding Descripcion, FallbackValue='-'}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                             </Grid>
                                         </Border>
