@@ -55,7 +55,7 @@
                         <TextBox AutomationProperties.Name="Provincia" Text="{Binding NuevaProvincia}" PlaceholderText="Opcional..." />
                     </StackPanel>
                 </Grid>
-                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
+                <StackPanel Classes="form-actions form-actions-right">
                     <Button AutomationProperties.Name="Crear sucursal" Classes="primary-button"
                             Command="{Binding CrearCommand}"
                             Content="Crear sucursal" />
@@ -66,7 +66,7 @@
         <Border Classes="card">
             <StackPanel Spacing="12">
                 <TextBlock Text="Cambiar jerarquía" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                <TextBlock Text="Ubica una sucursal bajo otra, o déjala suelta para que sea oficina principal." FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                <TextBlock Text="Ubica una sucursal bajo otra, o déjala suelta para que sea oficina principal." Classes="caption-text" />
                 <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Sucursal *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />

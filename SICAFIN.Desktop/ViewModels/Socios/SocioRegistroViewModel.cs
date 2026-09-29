@@ -156,9 +156,7 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase
 
     private bool ValidarSucursal()
     {
-        bool valido = SucursalId != Guid.Empty;
-        AsignarError(nameof(SucursalId), valido ? null : "Elija la sucursal.");
-        return valido;
+        return ValidarSeleccion(SucursalId, nameof(SucursalId), "Elija la sucursal.");
     }
 
     [RelayCommand(CanExecute = nameof(PuedeRegistrar))]
@@ -193,14 +191,14 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase
             }
 
             _navigationStore.ShowSuccess("Socio registrado exitosamente con estado Pendiente.");
-            _navigationStore.SolicitarNavegacion(Rutas.FichaSocio, r.Valor);
+            _navigationStore.IrAFichaSocio(r.Valor);
         }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
     private void Cancelar()
     {
-        _navigationStore.SolicitarNavegacion(Rutas.Socios);
+        _navigationStore.IrASocios();
     }
 
     private async Task CargarSucursalesAsync(CancellationToken ct)

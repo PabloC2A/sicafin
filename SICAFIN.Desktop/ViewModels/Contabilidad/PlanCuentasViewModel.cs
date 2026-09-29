@@ -155,8 +155,8 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
 
     private bool ValidarMapeoMedio()
     {
-        bool valido = NuevoMapeoMedioId != Guid.Empty;
-        AsignarError(nameof(NuevoMapeoMedioId), valido ? null : "Elija la forma de pago.");
+        bool valido = ValidarSeleccion(NuevoMapeoMedioId, nameof(NuevoMapeoMedioId), TextosValidacion.ElijaFormaPago);
+        
         valido &= ValidarRequerido(NuevoMapeoCuenta, nameof(NuevoMapeoCuenta), "cuenta");
         return valido;
     }

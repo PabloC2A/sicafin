@@ -95,27 +95,18 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase
 
     private bool ValidarMontoOperacion()
     {
-        bool valido = MontoOperacion is > 0;
-        AsignarError(nameof(MontoOperacion), valido ? null : "El monto de la transacción debe ser mayor a $ 0.00.");
-        return valido;
+        return ValidarMontoPositivo(MontoOperacion, nameof(MontoOperacion), "monto de la transacción");
     }
 
     private bool ValidarMedioPago()
     {
-        bool valido = MediosPago.Any(m => m.Id == MedioPagoId);
-        AsignarError(nameof(MedioPagoId), valido ? null : "Seleccione la forma de pago.");
-        return valido;
+        return ValidarSeleccion(MediosPago.Select(m => m.Id), MedioPagoId, nameof(MedioPagoId), TextosValidacion.ElijaFormaPago);
     }
 
     private bool ValidarReferencia()
     {
         var medio = MediosPago.FirstOrDefault(m => m.Id == MedioPagoId);
-        bool exige = medio is not null && !medio.EsEfectivo;
-        bool valido = !exige || !string.IsNullOrWhiteSpace(Referencia);
-        AsignarError(
-            nameof(Referencia),
-            valido ? null : "Para pagos no en efectivo ingrese el número de referencia o comprobante.");
-        return valido;
+        return ValidarReferenciaNoEfectivo(Referencia, medio is not null && !medio.EsEfectivo, nameof(Referencia));
     }
 
     partial void OnTurnoActivoChanged(TurnoCajaDto? value) => OnPropertyChanged(nameof(TurnoTexto));
@@ -193,11 +184,11 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase
     {
         if (Cuenta is null)
         {
-            _navigationStore.SolicitarNavegacion(Rutas.Ahorros);
+            _navigationStore.IrAAhorros();
             return;
         }
 
-        _navigationStore.SolicitarNavegacion(Rutas.Ahorros, Cuenta.NumeroCuenta);
+        _navigationStore.IrAAhorros(Cuenta.NumeroCuenta);
     }
 
     private async Task CargarAsync(string numeroCuenta, CancellationToken ct)
@@ -273,7 +264,7 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase
                 _navigationStore.ShowSuccess($"Retiro de $ {monto:N2} debitado correctamente.");
             }
 
-            _navigationStore.SolicitarNavegacion(Rutas.Ahorros, numeroCuenta);
+            _navigationStore.IrAAhorros(numeroCuenta);
         }, _navigationStore.MostrarErrorInesperado);
     }
 }

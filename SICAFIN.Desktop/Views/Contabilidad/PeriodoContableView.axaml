@@ -16,7 +16,7 @@
         <Border Classes="card">
             <StackPanel Spacing="12">
                 <TextBlock Text="Cierre de período mensual" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                <TextBlock Text="Al cerrar no se podrán registrar movimientos en ese mes. Si un cierre fue erróneo, reabra el período." FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                <TextBlock Text="Al cerrar no se podrán registrar movimientos en ese mes. Si un cierre fue erróneo, reabra el período." Classes="caption-text" />
                 <Grid ColumnDefinitions="*,*,Auto,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Año" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
@@ -59,14 +59,14 @@
                         </ComboBox>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="0">
-                        <forms:DateField x:Name="fechaInput" Label="Fecha del candado *" SelectedDate="{Binding FechaCierre, Mode=TwoWay}" />
+                        <forms:DateField x:Name="fechaInput" Label="Fecha del cierre *" SelectedDate="{Binding FechaCierre, Mode=TwoWay}" />
                     </StackPanel>
                 </Grid>
                 <StackPanel Spacing="6">
                     <TextBlock Text="Comentario" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                     <TextBox AutomationProperties.Name="Comentario" Text="{Binding ComentarioCierre}" PlaceholderText="Opcional..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
+                <StackPanel Classes="form-actions form-actions-right">
                     <Button AutomationProperties.Name="Cerrar sucursal" Classes="primary-button"
                             Command="{Binding CerrarAgenciaCommand}"
                             Content="Cerrar sucursal" />

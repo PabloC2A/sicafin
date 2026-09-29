@@ -27,10 +27,7 @@
                         Command="{Binding AbrirSelectorSocioCommand}"
                         ToolTip.Tip="Buscar libretas por socio"
                         MinHeight="40">
-                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                        <material:MaterialIcon Kind="Magnify" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
-                        <TextBlock Text="Socio" VerticalAlignment="Center" FontWeight="SemiBold" />
-                    </StackPanel>
+                    <primitives:IconLabel Icon="Magnify" Text="$4" IconBrush="Socio" />
                 </Button>
                 <Button AutomationProperties.Name="Consultar" Grid.Column="3"
                         Classes="primary-button"
@@ -138,7 +135,7 @@
                                                 <TextBlock Grid.Column="1" Text="{Binding Tipo}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
                                                 <TextBlock Grid.Column="2" Text="{Binding Descripcion, FallbackValue='-'}" FontSize="{DynamicResource DenseTextFontSize}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0" />
                                                 <TextBlock Grid.Column="3" Classes="entity-mono" Text="{Binding Monto, StringFormat={}$ {0:N2}}" FontWeight="SemiBold" TextAlignment="Right" VerticalAlignment="Center" />
-                                                <TextBlock Grid.Column="4" Text="{Binding Referencia, FallbackValue='-'}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="4" Text="{Binding Referencia, FallbackValue='-'}" Classes="caption-text" VerticalAlignment="Center" />
                                             </Grid>
                                         </Border>
                                     </DataTemplate>
@@ -202,7 +199,7 @@
                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                             <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding NumeroCuenta}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                                                <TextBlock FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}">
+                                                <TextBlock Classes="caption-text">
                                                     <Run Text="Saldo $ " /><Run Text="{Binding Saldo, StringFormat={}{0:N2}}" /><Run Text=" · " /><Run Text="{Binding Estado}" />
                                                 </TextBlock>
                                             </StackPanel>

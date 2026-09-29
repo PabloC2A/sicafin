@@ -51,7 +51,7 @@
 
                     <TextBlock Text="{Binding DiferenciaTexto}" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
 
-                    <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,6,0,0">
+                    <StackPanel Classes="form-actions form-actions-right" Margin="0,6,0,0">
                         <Button AutomationProperties.Name="Cerrar turno" Classes="danger-button"
                                 Command="{Binding CerrarCommand}"
                                 Content="Cerrar turno" />

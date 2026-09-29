@@ -76,9 +76,7 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase
 
     private bool ValidarProducto()
     {
-        bool valido = ProductoId != Guid.Empty;
-        AsignarError(nameof(ProductoId), valido ? null : "Elija el tipo de aporte.");
-        return valido;
+        return ValidarSeleccion(ProductoId, nameof(ProductoId), "Elija el tipo de aporte.");
     }
 
     [RelayCommand]
@@ -119,14 +117,14 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase
             }
 
             _navigationStore.ShowSuccess("¡Cuenta de aportaciones aperturada exitosamente!");
-            _navigationStore.SolicitarNavegacion(Rutas.Aportes, socio.Id);
+            _navigationStore.IrAAportes(socio.Id);
         }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
     private void Cancelar()
     {
-        _navigationStore.SolicitarNavegacion(Rutas.Aportes);
+        _navigationStore.IrAAportes();
     }
 
     private async Task CargarAsync(CancellationToken ct)

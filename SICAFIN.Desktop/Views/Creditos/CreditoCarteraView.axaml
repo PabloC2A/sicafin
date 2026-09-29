@@ -178,7 +178,7 @@
                         <TextBox x:Name="campoJustificacion" AutomationProperties.Name="Justificación" Text="{Binding MotivoReestructura}" PlaceholderText="Motivo técnico..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
                     </StackPanel>
                 </Grid>
-                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
+                <StackPanel Classes="form-actions form-actions-right">
                     <Button AutomationProperties.Name="Enviar a gerencia" Classes="primary-button"
                             Command="{Binding SolicitarReestructuraCommand}"
                             Content="Enviar a gerencia" />
@@ -196,7 +196,7 @@
                                             <TextBlock FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}">
                                                 <Run Text="{Binding Tipo}" /><Run Text=" · +" /><Run Text="{Binding MesesExtra}" /><Run Text=" meses" />
                                             </TextBlock>
-                                            <TextBlock FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}">
+                                            <TextBlock Classes="caption-text">
                                                 <Run Text="{Binding Estado}" /><Run Text=" · " /><Run Text="{Binding Motivo}" />
                                             </TextBlock>
                                         </StackPanel>
@@ -321,7 +321,7 @@
                                         <Grid ColumnDefinitions="*,110,110,130" ColumnSpacing="16">
                                             <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                                                <TextBlock FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}">
+                                                <TextBlock Classes="caption-text">
                                                     <Run Text="{Binding Tipo}" /><Run Text=" · " /><Run Text="{Binding Estado}" />
                                                 </TextBlock>
                                             </StackPanel>
@@ -354,7 +354,7 @@
         <Border Classes="card" IsVisible="{Binding PuedeReestructurar}">
             <StackPanel Spacing="12">
                 <TextBlock Text="Pausar el atraso" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                <TextBlock Text="Mientras cubre la fecha de trabajo, el proceso diario no aumenta los días de atraso." FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                <TextBlock Text="Mientras cubre la fecha de trabajo, el proceso diario no aumenta los días de atraso." Classes="caption-text" />
                 <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="0">
                         <forms:DateField x:Name="pausaDesdeInput" Label="Desde *" SelectedDate="{Binding PausaDesdeFecha, Mode=TwoWay}" />
@@ -385,7 +385,7 @@
                                     <TextBlock FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}">
                                         <Run Text="{Binding Desde, StringFormat={}{0:dd/MM/yyyy}}" /><Run Text=" — " /><Run Text="{Binding Hasta, StringFormat={}{0:dd/MM/yyyy}}" />
                                     </TextBlock>
-                                    <TextBlock Text="{Binding Motivo}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                                    <TextBlock Text="{Binding Motivo}" Classes="caption-text" />
                                 </StackPanel>
                             </Border>
                         </DataTemplate>
@@ -397,7 +397,7 @@
         <Border Classes="card" IsVisible="{Binding PuedeReestructurar}">
             <StackPanel Spacing="12">
                 <TextBlock Text="Verificación de buró" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                <TextBlock Text="Si el puntaje está bajo el mínimo se pide otro respaldo o doble aprobación." FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                <TextBlock Text="Si el puntaje está bajo el mínimo se pide otro respaldo o doble aprobación." Classes="caption-text" />
                 <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Fuente *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
@@ -433,7 +433,7 @@
                                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="16">
                                     <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding Fuente}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                                        <TextBlock Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy}}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                                        <TextBlock Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy}}" Classes="caption-text" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Spacing="2">
                                         <TextBlock Text="SCORE" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
@@ -497,7 +497,7 @@
                                     <TextBlock FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}">
                                         <Run Text="{Binding NombreAnterior, FallbackValue='—'}" /><Run Text=" → " /><Run Text="{Binding NombreNuevo, FallbackValue='—'}" />
                                     </TextBlock>
-                                    <TextBlock FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}">
+                                    <TextBlock Classes="caption-text">
                                         <Run Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy}}" /><Run Text=" · " /><Run Text="{Binding Motivo}" />
                                     </TextBlock>
                                 </StackPanel>
@@ -511,7 +511,7 @@
         <Border Classes="card">
             <StackPanel Spacing="12">
                 <TextBlock Text="Traspaso de créditos entre oficiales" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                <TextBlock Text="Mueve todos los créditos activos del oficial origen al destino." FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                <TextBlock Text="Mueve todos los créditos activos del oficial origen al destino." Classes="caption-text" />
                 <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Oficial origen *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />

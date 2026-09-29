@@ -87,22 +87,20 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
 
     private bool ValidarDias()
     {
-        bool valido = DiasInteres is > 0;
-        AsignarError(nameof(DiasInteres), valido ? null : "Los días a liquidar deben ser mayores a 0.");
+        bool valido = ValidarEnteroPositivo(DiasInteres, nameof(DiasInteres), "número de días");
+        
         return valido;
     }
 
     private bool ValidarMontoCargo()
     {
-        bool valido = MontoCargo is > 0;
-        AsignarError(nameof(MontoCargo), valido ? null : "El monto del cargo debe ser mayor a $ 0.00.");
-        return valido;
+        return ValidarMontoPositivo(MontoCargo, nameof(MontoCargo), "monto del cargo");
     }
 
     private bool ValidarDiasMensual()
     {
-        bool valido = DiasInteres is > 0;
-        AsignarError(nameof(DiasInteres), valido ? null : "Indique los días del período mensual.");
+        bool valido = ValidarEnteroPositivo(DiasInteres, nameof(DiasInteres), "número de días");
+        
         return valido;
     }
 

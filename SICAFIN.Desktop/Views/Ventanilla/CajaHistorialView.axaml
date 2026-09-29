@@ -58,10 +58,10 @@
                                     <Border Classes="data-row">
                                         <StackPanel Spacing="2">
                                             <TextBlock Text="{Binding AperturaEn, StringFormat={}{0:dd/MM/yyyy HH:mm}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                                            <TextBlock FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}">
+                                            <TextBlock Classes="caption-text">
                                                 <Run Text="{Binding Estado}" /><Run Text=" · Sistema $ " /><Run Text="{Binding SaldoSistema, StringFormat={}{0:N2}}" />
                                             </TextBlock>
-                                            <TextBlock Text="{Binding AbiertoPor, StringFormat={}Abierto por {0}}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                                            <TextBlock Text="{Binding AbiertoPor, StringFormat={}Abierto por {0}}" Classes="caption-text" />
                                         </StackPanel>
                                     </Border>
                                 </DataTemplate>
@@ -93,7 +93,7 @@
                                                 <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding Fecha, StringFormat={}{0:dd/MM HH:mm}}" VerticalAlignment="Center" />
                                                 <TextBlock Grid.Column="1" Text="{Binding Tipo}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
                                                 <TextBlock Grid.Column="2" Classes="entity-mono" Text="{Binding Monto, StringFormat={}$ {0:N2}}" TextAlignment="Right" VerticalAlignment="Center" />
-                                                <TextBlock Grid.Column="3" Text="{Binding Descripcion, FallbackValue='-'}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="3" Text="{Binding Descripcion, FallbackValue='-'}" Classes="caption-text" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                             </Grid>
                                         </Border>
                                     </DataTemplate>

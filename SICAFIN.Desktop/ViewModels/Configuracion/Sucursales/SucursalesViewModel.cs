@@ -100,7 +100,7 @@ public sealed partial class SucursalesViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Agencia {NuevaNombre.Trim()} creada.");
+            _navigationStore.ShowSuccess($"Sucursal {NuevaNombre.Trim()} creada.");
             NuevaNombre = string.Empty;
             NuevaCodigo = string.Empty;
             NuevaCalle = null;
@@ -108,7 +108,7 @@ public sealed partial class SucursalesViewModel : ViewModelBase
             NuevaProvincia = null;
             NuevaPadreId = null;
             await CargarAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Creando agencia...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Creando sucursal...");
     }
 
     [RelayCommand]
@@ -132,7 +132,7 @@ public sealed partial class SucursalesViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess("Jerarquía de la agencia actualizada.");
+            _navigationStore.ShowSuccess("Jerarquía de la sucursal actualizada.");
             await CargarAsync(ct);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Actualizando jerarquía...");
     }

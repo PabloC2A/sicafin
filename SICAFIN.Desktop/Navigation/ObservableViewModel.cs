@@ -136,7 +136,7 @@ public abstract partial class ObservableViewModel : ObservableObject, INotifyDat
         ArgumentNullException.ThrowIfNull(nombreCampo);
 
         bool valido = !string.IsNullOrWhiteSpace(valor);
-        AsignarError(propiedad, valido ? null : $"El campo {nombreCampo} es obligatorio.");
+        AsignarError(propiedad, valido ? null : TextosValidacion.Escriba(nombreCampo));
         return valido;
     }
 
@@ -150,7 +150,151 @@ public abstract partial class ObservableViewModel : ObservableObject, INotifyDat
         ArgumentNullException.ThrowIfNull(nombreCampo);
 
         bool valido = valor > 0;
-        AsignarError(propiedad, valido ? null : $"El campo {nombreCampo} debe ser mayor que cero.");
+        AsignarError(propiedad, valido ? null : TextosValidacion.MontoMayorACero(nombreCampo));
+        return valido;
+    }
+
+    /// <summary>
+    /// La opción elegida debe existir (el id no puede ser vacío).
+    /// Cubre ValidarSucursal/Caja/Cajero/Rol/MedioPago/etc. en todas las pantallas.
+    /// </summary>
+    /// <returns>True si es válido.</returns>
+    protected bool ValidarSeleccion(Guid seleccionadoId, string propiedad, string mensaje)
+    {
+        ArgumentNullException.ThrowIfNull(propiedad);
+        ArgumentNullException.ThrowIfNull(mensaje);
+
+        bool valido = seleccionadoId != Guid.Empty;
+        AsignarError(propiedad, valido ? null : mensaje);
+        return valido;
+    }
+
+    /// <summary>
+    /// La opción elegida debe existir (variante para id anulable).
+    /// </summary>
+    /// <returns>True si es válido.</returns>
+    protected bool ValidarSeleccion(Guid? seleccionadoId, string propiedad, string mensaje)
+    {
+        ArgumentNullException.ThrowIfNull(propiedad);
+        ArgumentNullException.ThrowIfNull(mensaje);
+
+        bool valido = seleccionadoId is not null && seleccionadoId != Guid.Empty;
+        AsignarError(propiedad, valido ? null : mensaje);
+        return valido;
+    }
+
+    /// <summary>
+    /// La opción elegida debe existir dentro del catálogo (variante para
+    /// validar contra la lista, ej.: formas de pago disponibles).
+    /// </summary>
+    /// <returns>True si es válido.</returns>
+    protected bool ValidarSeleccion(System.Collections.Generic.IEnumerable<Guid> idsDisponibles, Guid seleccionadoId, string propiedad, string mensaje)
+    {
+        ArgumentNullException.ThrowIfNull(idsDisponibles);
+        ArgumentNullException.ThrowIfNull(propiedad);
+        ArgumentNullException.ThrowIfNull(mensaje);
+
+        bool valido = System.Linq.Enumerable.Contains(idsDisponibles, seleccionadoId);
+        AsignarError(propiedad, valido ? null : mensaje);
+        return valido;
+    }
+
+    /// <summary>
+    /// El monto debe ser mayor a $ 0.00. Cubre los 10 validadores de monto clonados.
+    /// </summary>
+    /// <returns>True si es válido.</returns>
+    protected bool ValidarMontoPositivo(decimal? monto, string propiedad, string nombre = "monto")
+    {
+        ArgumentNullException.ThrowIfNull(propiedad);
+        ArgumentNullException.ThrowIfNull(nombre);
+
+        bool valido = monto is > 0;
+        AsignarError(propiedad, valido ? null : TextosValidacion.MontoMayorACero(nombre));
+        return valido;
+    }
+
+    /// <summary>
+    /// El monto no puede ser negativo (pero sí cero o vacío).
+    /// Cubre fondo inicial, depósito inicial y conteo de caja.
+    /// </summary>
+    /// <returns>True si es válido.</returns>
+    protected bool ValidarMontoNoNegativo(decimal? monto, string propiedad, string nombre = "monto")
+    {
+        ArgumentNullException.ThrowIfNull(propiedad);
+        ArgumentNullException.ThrowIfNull(nombre);
+
+        bool valido = monto is null or >= 0;
+        AsignarError(propiedad, valido ? null : $"El {nombre} no puede ser negativo.");
+        return valido;
+    }
+
+    /// <summary>
+    /// El número entero debe ser mayor a cero (plazos, días).
+    /// </summary>
+    /// <returns>True si es válido.</returns>
+    protected bool ValidarEnteroPositivo(int? valor, string propiedad, string nombre = "valor")
+    {
+        ArgumentNullException.ThrowIfNull(propiedad);
+        ArgumentNullException.ThrowIfNull(nombre);
+
+        bool valido = valor is > 0;
+        AsignarError(propiedad, valido ? null : $"El {nombre} debe ser mayor a cero.");
+        return valido;
+    }
+
+    /// <summary>
+    /// Rango de fechas válido: ambas fechas elegidas y fin posterior al inicio.
+    /// Cubre pausa de atraso, feriados y libro diario.
+    /// </summary>
+    /// <returns>True si el rango es válido.</returns>
+    protected bool ValidarRangoFechas(DateOnly? desde, DateOnly? hasta, string propiedadDesde, string propiedadHasta)
+    {
+        ArgumentNullException.ThrowIfNull(propiedadDesde);
+        ArgumentNullException.ThrowIfNull(propiedadHasta);
+
+        if (desde is null || hasta is null)
+        {
+            AsignarError(propiedadDesde, desde is null ? TextosValidacion.ElijaFechaInicio : null);
+            AsignarError(propiedadHasta, hasta is null ? TextosValidacion.ElijaFechaFin : null);
+            return false;
+        }
+
+        if (hasta < desde)
+        {
+            AsignarError(propiedadDesde, TextosValidacion.RangoFechasInvalido);
+            AsignarError(propiedadHasta, null);
+            return false;
+        }
+
+        AsignarError(propiedadDesde, null);
+        AsignarError(propiedadHasta, null);
+        return true;
+    }
+
+    /// <summary>
+    /// Rango de fechas válido (variante DateTime). Misma regla que <see cref="ValidarRangoFechas(DateOnly?, DateOnly?, string, string)"/>.
+    /// </summary>
+    /// <returns>True si el rango es válido.</returns>
+    protected bool ValidarRangoFechas(DateTime? desde, DateTime? hasta, string propiedadDesde, string propiedadHasta)
+    {
+        ArgumentNullException.ThrowIfNull(propiedadDesde);
+        ArgumentNullException.ThrowIfNull(propiedadHasta);
+
+        DateOnly? d = desde.HasValue ? DateOnly.FromDateTime(desde.Value) : null;
+        DateOnly? h = hasta.HasValue ? DateOnly.FromDateTime(hasta.Value) : null;
+        return ValidarRangoFechas(d, h, propiedadDesde, propiedadHasta);
+    }
+
+    /// <summary>
+    /// Si el pago no es en efectivo, exige número de referencia o comprobante.
+    /// </summary>
+    /// <returns>True si es válido.</returns>
+    protected bool ValidarReferenciaNoEfectivo(string? referencia, bool exigeReferencia, string propiedad)
+    {
+        ArgumentNullException.ThrowIfNull(propiedad);
+
+        bool valido = !exigeReferencia || !string.IsNullOrWhiteSpace(referencia);
+        AsignarError(propiedad, valido ? null : TextosValidacion.ReferenciaNoEfectivo);
         return valido;
     }
 

@@ -44,7 +44,7 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
-                        <TextBlock Text="{Binding TurnoTexto}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                        <TextBlock Text="{Binding TurnoTexto}" Classes="caption-text" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6" IsVisible="{Binding RequiereBancoYReferencia}">
                         <TextBlock Text="Banco" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
@@ -60,7 +60,7 @@
                 <CheckBox Content="Permitir excedente (abono mayor a la cuota)"
                           IsChecked="{Binding PermitirExcedente}" />
 
-                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,6,0,0">
+                <StackPanel Classes="form-actions form-actions-right" Margin="0,6,0,0">
                     <Button AutomationProperties.Name="Cobrar cuota" Classes="primary-button"
                             Command="{Binding ConfirmarCobroCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -75,12 +75,12 @@
         <Border Classes="card">
             <StackPanel Spacing="12">
                 <TextBlock Text="Devolución del último pago" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                <TextBlock Text="Pide turno de caja abierto. Vuelve a abrir las cuotas y crea el movimiento contrario." FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                <TextBlock Text="Pide turno de caja abierto. Vuelve a abrir las cuotas y crea el movimiento contrario." Classes="caption-text" />
                 <StackPanel Spacing="6">
                     <TextBlock Text="Motivo formal *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                     <TextBox x:Name="campoMotivo" AutomationProperties.Name="Motivo" Text="{Binding MotivoReversion}" PlaceholderText="Por qué se devuelve el pago..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
+                <StackPanel Classes="form-actions form-actions-right">
                     <Button AutomationProperties.Name="Devolver último pago" Classes="danger-button"
                             Command="{Binding ReversarCommand}"
                             Content="Devolver último pago" />

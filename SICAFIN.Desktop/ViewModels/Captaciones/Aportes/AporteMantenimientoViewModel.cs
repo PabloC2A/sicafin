@@ -108,10 +108,7 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase
 
     private bool ValidarMontoExcedentes()
     {
-        bool valido = MontoTotalExcedentes is > 0;
-        AsignarError(
-            nameof(MontoTotalExcedentes),
-            valido ? null : "El monto total a distribuir debe ser mayor a cero.");
+        bool valido = ValidarMontoPositivo(MontoTotalExcedentes, nameof(MontoTotalExcedentes), "monto total a distribuir");
         return valido;
     }
 
@@ -134,11 +131,11 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase
     {
         if (Cuenta is null)
         {
-            _navigationStore.SolicitarNavegacion(Rutas.Aportes);
+            _navigationStore.IrAAportes();
             return;
         }
 
-        _navigationStore.SolicitarNavegacion(Rutas.Aportes, Cuenta.ClienteId);
+        _navigationStore.IrAAportes(Cuenta.ClienteId);
     }
 
     [RelayCommand(CanExecute = nameof(PuedeLiquidar))]
@@ -333,7 +330,7 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase
             }
 
             _navigationStore.ShowSuccess("La cuenta de aportaciones ha sido cerrada y liquidada formalmente.");
-            _navigationStore.SolicitarNavegacion(Rutas.Aportes, socioId);
+            _navigationStore.IrAAportes(socioId);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Liquidando y cerrando cuenta de aportes...");
     }
 }

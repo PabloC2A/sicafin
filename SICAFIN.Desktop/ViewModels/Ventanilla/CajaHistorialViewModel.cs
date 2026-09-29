@@ -87,7 +87,7 @@ public sealed partial class CajaHistorialViewModel : PagedViewModelBase<TurnoCaj
     [RelayCommand]
     private void Volver()
     {
-        _navigationStore.SolicitarNavegacion(Rutas.TurnoCaja);
+        _navigationStore.IrATurno();
     }
 
     private async Task CargarAsync(CancellationToken ct)

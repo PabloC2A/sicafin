@@ -100,20 +100,13 @@ public sealed partial class AporteCompraViewModel : ViewModelBase
 
     private bool ValidarMedioPago()
     {
-        bool valido = MediosPago.Any(m => m.Id == MedioPagoId);
-        AsignarError(nameof(MedioPagoId), valido ? null : "Seleccione la forma de pago.");
-        return valido;
+        return ValidarSeleccion(MediosPago.Select(m => m.Id), MedioPagoId, nameof(MedioPagoId), TextosValidacion.ElijaFormaPago);
     }
 
     private bool ValidarReferencia()
     {
         var medio = MediosPago.FirstOrDefault(m => m.Id == MedioPagoId);
-        bool exige = medio is not null && !medio.EsEfectivo;
-        bool valido = !exige || !string.IsNullOrWhiteSpace(Referencia);
-        AsignarError(
-            nameof(Referencia),
-            valido ? null : "Para pagos no en efectivo ingrese el número de referencia o comprobante.");
-        return valido;
+        return ValidarReferenciaNoEfectivo(Referencia, medio is not null && !medio.EsEfectivo, nameof(Referencia));
     }
 
     partial void OnTurnoActivoChanged(TurnoCajaDto? value) => OnPropertyChanged(nameof(TurnoTexto));
@@ -180,11 +173,11 @@ public sealed partial class AporteCompraViewModel : ViewModelBase
     {
         if (Cuenta is null)
         {
-            _navigationStore.SolicitarNavegacion(Rutas.Aportes);
+            _navigationStore.IrAAportes();
             return;
         }
 
-        _navigationStore.SolicitarNavegacion(Rutas.Aportes, Cuenta.ClienteId);
+        _navigationStore.IrAAportes(Cuenta.ClienteId);
     }
 
     private async Task CargarAsync(AporteCuentaParams parametros, CancellationToken ct)
@@ -248,7 +241,7 @@ public sealed partial class AporteCompraViewModel : ViewModelBase
             }
 
             _navigationStore.ShowSuccess($"¡Compra de {cantidad} certificado(s) registrada con éxito!");
-            _navigationStore.SolicitarNavegacion(Rutas.Aportes, socioId);
+            _navigationStore.IrAAportes(socioId);
         }, _navigationStore.MostrarErrorInesperado);
     }
 }

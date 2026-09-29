@@ -38,9 +38,7 @@ public sealed partial class CreditoCarteraViewModel
 
     private bool ValidarMontoEjecucion()
     {
-        bool valido = MontoEjecucionGarante is > 0;
-        AsignarError(nameof(MontoEjecucionGarante), valido ? null : "El monto a ejecutar debe ser mayor a $ 0.00.");
-        return valido;
+        return ValidarMontoPositivo(MontoEjecucionGarante, nameof(MontoEjecucionGarante), "monto a ejecutar");
     }
 
     private bool ValidarIndiceGarante()

@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Creditos"
              xmlns:prod="using:SICAFIN.Application.Productos.Dtos"
@@ -26,10 +27,7 @@
                             Classes="secondary-button"
                             Command="{Binding AbrirSelectorSolicitanteCommand}"
                             VerticalAlignment="Center">
-                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                            <material:MaterialIcon Kind="Magnify" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
-                            <TextBlock Text="Buscar socio" VerticalAlignment="Center" FontWeight="SemiBold" />
-                        </StackPanel>
+                        <primitives:IconLabel Icon="Magnify" Text="$4" IconBrush="Buscar socio" />
                     </Button>
                 </Grid>
                 <TextBlock Classes="field-error"
@@ -51,7 +49,7 @@
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
-                    <TextBlock Text="{Binding ProductoSeleccionado.Descripcion, FallbackValue=''}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                    <TextBlock Text="{Binding ProductoSeleccionado.Descripcion, FallbackValue=''}" Classes="caption-text" />
                 </StackPanel>
 
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
@@ -97,7 +95,7 @@
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                     <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding Nombres}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                                        <TextBlock Text="{Binding Cedula}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                                        <TextBlock Text="{Binding Cedula}" Classes="caption-text" />
                                     </StackPanel>
                                     <Button AutomationProperties.Name="Quitar respaldo" Grid.Column="1"
                                             Classes="table-action"
@@ -160,7 +158,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,6,0,0">
+                <StackPanel Classes="form-actions form-actions-right" Margin="0,6,0,0">
                     <Button AutomationProperties.Name="Cancelar" Classes="secondary-button"
                             Content="Cancelar"
                             Command="{Binding CancelarCommand}" />

@@ -222,7 +222,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
     [RelayCommand]
     private void Volver()
     {
-        _navigationStore.SolicitarNavegacion(Rutas.Socios);
+        _navigationStore.IrASocios();
     }
 
     private async Task CargarDetalleAsync(Guid socioId, CancellationToken ct)

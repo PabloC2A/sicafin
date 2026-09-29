@@ -156,29 +156,27 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
 
     private bool ValidarProducto()
     {
-        bool valido = ProductoId != Guid.Empty;
-        AsignarError(nameof(ProductoId), valido ? null : "Elija el tipo de ahorro.");
-        return valido;
+        return ValidarSeleccion(ProductoId, nameof(ProductoId), "Elija el tipo de ahorro.");
     }
 
     private bool ValidarDeposito()
     {
-        bool valido = DepositoInicial is null or >= 0;
-        AsignarError(nameof(DepositoInicial), valido ? null : "El depósito inicial no puede ser negativo.");
+        bool valido = ValidarMontoNoNegativo(DepositoInicial, nameof(DepositoInicial), "depósito inicial");
+        
         return valido;
     }
 
     private bool ValidarMontoDpf()
     {
-        bool valido = DepositoInicial is > 0;
-        AsignarError(nameof(DepositoInicial), valido ? null : "El DPF exige un monto mayor a cero.");
+        bool valido = ValidarMontoPositivo(DepositoInicial, nameof(DepositoInicial), "depósito inicial del plazo fijo");
+        
         return valido;
     }
 
     private bool ValidarPlazoDpf()
     {
-        bool valido = PlazoDias is > 0;
-        AsignarError(nameof(PlazoDias), valido ? null : "El DPF exige el plazo en días.");
+        bool valido = ValidarEnteroPositivo(PlazoDias, nameof(PlazoDias), "plazo en días");
+        
         return valido;
     }
 
@@ -261,18 +259,18 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
                 : null;
             if (nueva is null)
             {
-                _navigationStore.SolicitarNavegacion(Rutas.Ahorros);
+                _navigationStore.IrAAhorros();
                 return;
             }
 
-            _navigationStore.SolicitarNavegacion(Rutas.Ahorros, nueva.NumeroCuenta);
+            _navigationStore.IrAAhorros(nueva.NumeroCuenta);
         }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
     private void Cancelar()
     {
-        _navigationStore.SolicitarNavegacion(Rutas.Ahorros);
+        _navigationStore.IrAAhorros();
     }
 
     private async Task RegistrarDpfAsync(string usuarioId, CancellationToken ct)
@@ -316,11 +314,11 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
             : null;
         if (nueva is null)
         {
-            _navigationStore.SolicitarNavegacion(Rutas.Ahorros);
+            _navigationStore.IrAAhorros();
             return;
         }
 
-        _navigationStore.SolicitarNavegacion(Rutas.Ahorros, nueva.NumeroCuenta);
+        _navigationStore.IrAAhorros(nueva.NumeroCuenta);
     }
 
     /// <summary>

@@ -150,7 +150,7 @@
 
                 <!-- Cobro de cargo -->
                 <StackPanel Spacing="12" IsVisible="{Binding EsCobroCargo}">
-                    <TextBlock Text="{Binding Padre.TurnoCobroTexto}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                    <TextBlock Text="{Binding Padre.TurnoCobroTexto}" Classes="caption-text" />
                     <forms:AmountInput Label="Monto a cobrar *"
                                        Symbol="$"
                                        Amount="{Binding Padre.DlgCobroMonto, Mode=TwoWay}" />
@@ -202,7 +202,7 @@
                 <!-- Anulación de cargo -->
                 <StackPanel Spacing="12" IsVisible="{Binding EsAnularCargo}">
                     <TextBlock Text="Solo cargos intactos (sin pagos ni exoneraciones) pueden anularse."
-                               FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" TextWrapping="Wrap" />
+                               Classes="caption-text" TextWrapping="Wrap" />
                     <StackPanel Spacing="6">
                         <TextBlock Text="Motivo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox AutomationProperties.Name="Motivo" Text="{Binding Padre.DlgCobroMotivo}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" />

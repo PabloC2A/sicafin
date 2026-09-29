@@ -152,15 +152,15 @@
                     <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
                         <TextBlock Text="Flujo neto diario" Classes="card-title" VerticalAlignment="Center" />
                         <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                            <TextBlock Text="Ingresos" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Text="Ingresos" Classes="caption-text" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding FlujoIngresos}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource SuccessDarkColor}" VerticalAlignment="Center" />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                            <TextBlock Text="Egresos" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Text="Egresos" Classes="caption-text" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding FlujoEgresos}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource ErrorTextColor}" VerticalAlignment="Center" />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                            <TextBlock Text="Neto" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Text="Neto" Classes="caption-text" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding FlujoNeto}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
                         </StackPanel>
                     </StackPanel>
@@ -188,7 +188,7 @@
                                 <material:MaterialIcon Grid.Column="0" Kind="{Binding Icono}" Width="22" Height="22" Foreground="{DynamicResource WarningColor}" VerticalAlignment="Center" />
                                 <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding Titulo}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryColor}" />
-                                    <TextBlock Text="{Binding Detalle}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                                    <TextBlock Text="{Binding Detalle}" Classes="caption-text" />
                                 </StackPanel>
                                 <Button Grid.Column="2" AutomationProperties.Name="{Binding AccionTexto}" Classes="secondary-button"
                                         Content="{Binding AccionTexto}" Command="{Binding Accion}"
@@ -203,22 +203,13 @@
         <!-- Acciones frecuentes -->
         <StackPanel Orientation="Horizontal" Spacing="12">
             <Button AutomationProperties.Name="Ventanilla" Classes="secondary-button" Command="{Binding IrVentanillaCommand}">
-                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <material:MaterialIcon Kind="CashRegister" Width="18" Height="18" Foreground="{DynamicResource SecondaryColor}" />
-                    <TextBlock Text="Ventanilla" VerticalAlignment="Center" FontWeight="SemiBold" />
-                </StackPanel>
+                <primitives:IconLabel Icon="CashRegister" Text="$4" IconBrush="Ventanilla" />
             </Button>
             <Button AutomationProperties.Name="Cobrar cuota" Classes="secondary-button" Command="{Binding IrCobroCommand}">
-                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <material:MaterialIcon Kind="CashCheck" Width="18" Height="18" Foreground="{DynamicResource SecondaryColor}" />
-                    <TextBlock Text="Cobrar cuota" VerticalAlignment="Center" FontWeight="SemiBold" />
-                </StackPanel>
+                <primitives:IconLabel Icon="CashCheck" Text="$4" IconBrush="Cobrar cuota" />
             </Button>
             <Button AutomationProperties.Name="Solicitud de crédito" Classes="secondary-button" Command="{Binding IrSolicitudCommand}">
-                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <material:MaterialIcon Kind="FileDocumentEditOutline" Width="18" Height="18" Foreground="{DynamicResource SecondaryColor}" />
-                    <TextBlock Text="Solicitud de crédito" VerticalAlignment="Center" FontWeight="SemiBold" />
-                </StackPanel>
+                <primitives:IconLabel Icon="FileDocumentEditOutline" Text="$4" IconBrush="Solicitud de crédito" />
             </Button>
         </StackPanel>
     </StackPanel></UserControl>

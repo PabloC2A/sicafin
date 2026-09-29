@@ -67,8 +67,8 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase
 
     private bool ValidarConteo()
     {
-        bool valido = ConteoFisico is >= 0;
-        AsignarError(nameof(ConteoFisico), valido ? null : "Ingrese el conteo físico del efectivo en caja.");
+        bool valido = ValidarMontoNoNegativo(ConteoFisico, nameof(ConteoFisico), "dinero contado");
+        
         return valido;
     }
 
@@ -116,7 +116,7 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase
     [RelayCommand]
     private void Volver()
     {
-        _navigationStore.SolicitarNavegacion(Rutas.TurnoCaja);
+        _navigationStore.IrATurno();
     }
 
     private async Task CargarAsync(CancellationToken ct)

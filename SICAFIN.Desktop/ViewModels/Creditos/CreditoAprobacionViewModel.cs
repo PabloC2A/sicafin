@@ -114,7 +114,7 @@ public sealed partial class CreditoAprobacionViewModel : ViewModelBase
             }
 
             _navigationStore.ShowSuccess($"Operación {Credito.NumeroCredito} aprobada con éxito. Tabla de amortización generada.", "Crédito Aprobado");
-            _navigationStore.SolicitarNavegacion(Rutas.Prestamos, new CreditoParams(Credito.Id));
+            _navigationStore.IrACreditos(Credito.Id);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Aprobando operación y generando tabla francesa...");
     }
 
@@ -150,7 +150,7 @@ public sealed partial class CreditoAprobacionViewModel : ViewModelBase
             }
 
             _navigationStore.ShowSuccess($"Solicitud {Credito.NumeroCredito} rechazada.");
-            _navigationStore.SolicitarNavegacion(Rutas.Prestamos, new CreditoParams(Credito.Id));
+            _navigationStore.IrACreditos(Credito.Id);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Registrando rechazo de la solicitud...");
     }
 
@@ -206,11 +206,11 @@ public sealed partial class CreditoAprobacionViewModel : ViewModelBase
     {
         if (Credito is null)
         {
-            _navigationStore.SolicitarNavegacion(Rutas.Prestamos);
+            _navigationStore.IrACreditos();
             return;
         }
 
-        _navigationStore.SolicitarNavegacion(Rutas.Prestamos, new CreditoParams(Credito.Id));
+        _navigationStore.IrACreditos(Credito.Id);
     }
 
     private async Task CargarAsync(Guid creditoId, CancellationToken ct)
@@ -264,7 +264,7 @@ public sealed partial class CreditoAprobacionViewModel : ViewModelBase
             }
 
             _navigationStore.ShowSuccess($"¡Crédito {numero} entregado! Ya puedes cobrar sus cuotas.", "Entrega lista");
-            _navigationStore.SolicitarNavegacion(Rutas.Prestamos, new CreditoParams(creditoId));
+            _navigationStore.IrACreditos(creditoId);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Entregando el dinero y activando el crédito...");
     }
 }

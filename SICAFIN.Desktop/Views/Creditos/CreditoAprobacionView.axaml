@@ -29,8 +29,8 @@
                 <TextBlock FontSize="{DynamicResource DenseTextFontSize}">
                     <Run Text="Monto solicitado $ " /><Run Text="{Binding Credito.MontoSolicitado, StringFormat={}{0:N2}}" FontWeight="SemiBold" /><Run Text=" · Plazo " /><Run Text="{Binding Credito.PlazoMeses}" /><Run Text=" meses · Tasa " /><Run Text="{Binding Credito.TasaAnual}" /><Run Text=" %" />
                 </TextBlock>
-                <TextBlock Text="Al aprobar se crea el plan de pagos en cuotas." FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
-                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
+                <TextBlock Text="Al aprobar se crea el plan de pagos en cuotas." Classes="caption-text" />
+                <StackPanel Classes="form-actions form-actions-right">
                     <Button AutomationProperties.Name="Aprobar crédito" Classes="primary-button"
                             Command="{Binding AprobarCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -49,7 +49,7 @@
                     <TextBlock Text="Motivo del rechazo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                     <TextBox x:Name="campoMotivo" AutomationProperties.Name="Motivo del rechazo" Text="{Binding MotivoRechazo}" PlaceholderText="Justificación del rechazo..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
+                <StackPanel Classes="form-actions form-actions-right">
                     <Button AutomationProperties.Name="Rechazar solicitud" Classes="danger-button"
                             Command="{Binding RechazarCommand}"
                             Content="Rechazar solicitud" />

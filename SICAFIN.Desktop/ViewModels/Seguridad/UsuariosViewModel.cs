@@ -126,9 +126,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
 
     private bool ValidarRol()
     {
-        bool valido = RolId != Guid.Empty;
-        AsignarError(nameof(RolId), valido ? null : "Elija el rol del usuario.");
-        return valido;
+        return ValidarSeleccion(RolId, nameof(RolId), "Elija el rol del usuario.");
     }
 
     [RelayCommand(CanExecute = nameof(PuedeRegistrar))]
@@ -224,7 +222,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
         var codigo = UsuarioSeleccionado.Codigo;
         _navigationStore.ShowConfirmation(
             title: "Desactivar usuario",
-            message: $"¿Confirma dar de baja al usuario {codigo}? Perderá el acceso al sistema.",
+            message: $"¿Desactivar al usuario {codigo}? Ya no podrá entrar al sistema.",
             confirmText: "Desactivar",
             confirmCommand: new AsyncRelayCommand(async token => await EjecutarDesactivarAsync(id, codigo, token)),
             isDanger: true,

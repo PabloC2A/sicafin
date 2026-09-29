@@ -232,7 +232,7 @@ public sealed partial class HomeViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void IrVentanilla() => _navigationStore.SolicitarNavegacion(Rutas.TurnoCaja);
+    private void IrVentanilla() => _navigationStore.IrATurno();
 
     [RelayCommand]
     private void IrCobro() => _navigationStore.SolicitarNavegacion(Rutas.CobroCredito);

@@ -49,7 +49,7 @@
                                     <Grid ColumnDefinitions="*,Auto" Margin="8,6" ColumnSpacing="8">
                                         <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Nombre}" FontWeight="SemiBold" FontSize="{DynamicResource BodyTextFontSize}" Foreground="{DynamicResource TextPrimaryColor}" />
-                                            <TextBlock Text="{Binding Descripcion}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Descripcion}" Classes="caption-text" TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
                                         <primitives:StatusBadge Grid.Column="1"
                                                                 Text="Activo"
@@ -80,7 +80,7 @@
                     <StackPanel Spacing="12">
                         <StackPanel Spacing="4">
                             <TextBlock Text="Tabla de permisos" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                            <TextBlock Text="Marque los permisos que concederá al crear un nuevo rol" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                            <TextBlock Text="Marque los permisos que concederá al crear un nuevo rol" Classes="caption-text" />
                         </StackPanel>
                         <ItemsControl ItemsSource="{Binding Permisos}">
                             <ItemsControl.ItemsPanel>

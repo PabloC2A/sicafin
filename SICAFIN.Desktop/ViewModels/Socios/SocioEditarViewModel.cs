@@ -160,7 +160,7 @@ public sealed partial class SocioEditarViewModel : ViewModelBase
             }
 
             _navigationStore.ShowSuccess($"Socio {NumeroSocio} actualizado correctamente.");
-            _navigationStore.SolicitarNavegacion(Rutas.FichaSocio, SocioId.Value);
+            _navigationStore.IrAFichaSocio(SocioId.Value);
         }, _navigationStore.MostrarErrorInesperado);
     }
 
@@ -169,11 +169,11 @@ public sealed partial class SocioEditarViewModel : ViewModelBase
     {
         if (SocioId.HasValue)
         {
-            _navigationStore.SolicitarNavegacion(Rutas.FichaSocio, SocioId.Value);
+            _navigationStore.IrAFichaSocio(SocioId.Value);
         }
         else
         {
-            _navigationStore.SolicitarNavegacion(Rutas.Socios);
+            _navigationStore.IrASocios();
         }
     }
 

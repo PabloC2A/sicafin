@@ -69,22 +69,18 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
 
     private bool ValidarCaja()
     {
-        bool valido = CajaId != Guid.Empty;
-        AsignarError(nameof(CajaId), valido ? null : "Elija un equipo de caja para abrir el turno.");
-        return valido;
+        return ValidarSeleccion(CajaId, nameof(CajaId), "Elija un equipo de caja para abrir el turno.");
     }
 
     private bool ValidarCajero()
     {
-        bool valido = CajeroId != Guid.Empty;
-        AsignarError(nameof(CajeroId), valido ? null : "Elija el cajero responsable del turno.");
-        return valido;
+        return ValidarSeleccion(CajeroId, nameof(CajeroId), "Elija el cajero responsable del turno.");
     }
 
     private bool ValidarFondo()
     {
-        bool valido = FondoInicial is >= 0;
-        AsignarError(nameof(FondoInicial), valido ? null : "El fondo inicial no puede ser negativo.");
+        bool valido = ValidarMontoNoNegativo(FondoInicial, nameof(FondoInicial), "fondo inicial");
+        
         return valido;
     }
 
@@ -120,14 +116,14 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
             }
 
             _navigationStore.ShowSuccess($"Turno abierto correctamente con fondo de $ {fondoValor:N2}.");
-            _navigationStore.SolicitarNavegacion(Rutas.TurnoCaja);
+            _navigationStore.IrATurno();
         }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
     private void Volver()
     {
-        _navigationStore.SolicitarNavegacion(Rutas.TurnoCaja);
+        _navigationStore.IrATurno();
     }
 
     private async Task CargarAsync(CancellationToken ct)
@@ -164,6 +160,6 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
                     CajeroId = Cajeros[0].Id;
                 }
             }
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Cargando terminales de caja y cajeros...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Cargando equipos de caja y cajeros...");
     }
 }

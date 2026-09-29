@@ -44,7 +44,7 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
-                        <TextBlock Text="{Binding TurnoTexto}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                        <TextBlock Text="{Binding TurnoTexto}" Classes="caption-text" />
                     </StackPanel>
                     <Button AutomationProperties.Name="Liquidar y cerrar" Grid.Column="1"
                             Classes="danger-button"

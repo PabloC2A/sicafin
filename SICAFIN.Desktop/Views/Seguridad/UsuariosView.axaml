@@ -22,7 +22,7 @@
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="2">
                         <TextBlock Text="Registrar nuevo usuario" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                        <TextBlock Text="Complete los datos para conceder credenciales de acceso" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                        <TextBlock Text="Complete los datos para conceder credenciales de acceso" Classes="caption-text" />
                     </StackPanel>
                     <Button AutomationProperties.Name="Cerrar formulario" Grid.Column="1"
                             Classes="row-action"
@@ -60,7 +60,7 @@
                         </ComboBox>
                     </StackPanel>
                 </Grid>
-                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
+                <StackPanel Classes="form-actions form-actions-right">
                     <Button AutomationProperties.Name="Guardar usuario" Classes="primary-button"
                             Command="{Binding RegistrarCommand}"
                             Content="Guardar usuario" />
@@ -111,7 +111,7 @@
                                             <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding Codigo}" FontWeight="Bold" VerticalAlignment="Center" />
                                             <TextBlock Grid.Column="1" Text="{Binding Nombres}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" Margin="0,0,12,0" />
                                             <TextBlock Grid.Column="2" Text="{Binding Rol}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="3" Text="{Binding UltimoAcceso, StringFormat={}{0:dd/MM/yyyy HH:mm}}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="3" Text="{Binding UltimoAcceso, StringFormat={}{0:dd/MM/yyyy HH:mm}}" Classes="caption-text" VerticalAlignment="Center" />
                                             <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
                                                 <primitives:StatusBadge Text="Bloqueado"
                                                                         Kind="cancelled"
@@ -132,7 +132,7 @@
                 </controls:StandardTable>
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                        <TextBlock Text="Asignar rol al seleccionado:" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                        <TextBlock Text="Asignar rol al seleccionado:" Classes="caption-text" VerticalAlignment="Center" />
                         <Button AutomationProperties.Name="Asignar rol" Classes="secondary-button"
                                 Command="{Binding AsignarRolCommand}"
                                 IsEnabled="{Binding PuedeGestionar}"

@@ -136,11 +136,11 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
     {
         if (Credito is null)
         {
-            _navigationStore.SolicitarNavegacion(Rutas.Prestamos);
+            _navigationStore.IrACreditos();
             return;
         }
 
-        _navigationStore.SolicitarNavegacion(Rutas.Prestamos, new CreditoParams(Credito.Id));
+        _navigationStore.IrACreditos(Credito.Id);
     }
 
     [RelayCommand]

@@ -53,7 +53,7 @@
                                                         <TextBlock Grid.Column="0" Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
                                                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                                             <primitives:StatusBadge Text="Efectivo" Kind="info" IsVisible="{Binding EsEfectivo}" />
-                                                            <TextBlock Text="No efectivo" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" IsVisible="{Binding !EsEfectivo}" />
+                                                            <TextBlock Text="No efectivo" Classes="caption-text" VerticalAlignment="Center" IsVisible="{Binding !EsEfectivo}" />
                                                         </StackPanel>
                                                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                                                             <primitives:StatusBadge Text="Activo" Kind="active" IsVisible="{Binding Activo}" />
@@ -305,7 +305,7 @@
                                                 <Grid ColumnDefinitions="*,220,150,110">
                                                     <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
                                                         <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                                                        <TextBlock Text="{Binding Descripcion, FallbackValue=''}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding Descripcion, FallbackValue=''}" Classes="caption-text" TextTrimming="CharacterEllipsis" />
                                                     </StackPanel>
                                                     <TextBlock Grid.Column="1" Text="{Binding ExpresionCron}" FontSize="{DynamicResource CaptionTextFontSize}" VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="2" Text="{Binding ProximaEjecucion}" FontSize="{DynamicResource CaptionTextFontSize}" VerticalAlignment="Center" />

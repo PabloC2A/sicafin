@@ -155,7 +155,7 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
             return;
         }
 
-        _navigationStore.SolicitarNavegacion(Rutas.FichaSocio, Seleccionado.Id);
+        _navigationStore.IrAFichaSocio(Seleccionado.Id);
     }
 
     [RelayCommand]

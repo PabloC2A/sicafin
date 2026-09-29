@@ -187,9 +187,7 @@ public sealed partial class PersonalViewModel : ViewModelBase
 
     private bool ValidarSucursal()
     {
-        bool valido = SucursalId != Guid.Empty;
-        AsignarError(nameof(SucursalId), valido ? null : "Elija la sucursal.");
-        return valido;
+        return ValidarSeleccion(SucursalId, nameof(SucursalId), "Elija la sucursal.");
     }
 
     [RelayCommand(CanExecute = nameof(PuedeConfirmar))]

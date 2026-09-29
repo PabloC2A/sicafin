@@ -112,27 +112,18 @@ public sealed partial class CreditoCobranzaViewModel : ViewModelBase
 
     private bool ValidarMontoCobro()
     {
-        bool valido = MontoCobro is > 0;
-        AsignarError(nameof(MontoCobro), valido ? null : "El monto a pagar debe ser mayor a $ 0.00.");
-        return valido;
+        return ValidarMontoPositivo(MontoCobro, nameof(MontoCobro), "monto a pagar");
     }
 
     private bool ValidarMedioPago()
     {
-        bool valido = MediosPago.Any(m => m.Id == MedioPagoId);
-        AsignarError(nameof(MedioPagoId), valido ? null : "Elija la forma de pago.");
-        return valido;
+        return ValidarSeleccion(MediosPago.Select(m => m.Id), MedioPagoId, nameof(MedioPagoId), TextosValidacion.ElijaFormaPago);
     }
 
     private bool ValidarReferencia()
     {
         var medio = MediosPago.FirstOrDefault(m => m.Id == MedioPagoId);
-        bool exige = medio is not null && !medio.EsEfectivo;
-        bool valido = !exige || !string.IsNullOrWhiteSpace(Referencia);
-        AsignarError(
-            nameof(Referencia),
-            valido ? null : "Para pagos no en efectivo debe ingresar el número de referencia / comprobante.");
-        return valido;
+        return ValidarReferenciaNoEfectivo(Referencia, medio is not null && !medio.EsEfectivo, nameof(Referencia));
     }
 
     private bool ValidarMotivoReversion()
@@ -248,11 +239,11 @@ public sealed partial class CreditoCobranzaViewModel : ViewModelBase
     {
         if (Credito is null)
         {
-            _navigationStore.SolicitarNavegacion(Rutas.Prestamos);
+            _navigationStore.IrACreditos();
             return;
         }
 
-        _navigationStore.SolicitarNavegacion(Rutas.Prestamos, new CreditoParams(Credito.Id));
+        _navigationStore.IrACreditos(Credito.Id);
     }
 
     private async Task CargarAsync(Guid creditoId, CancellationToken ct)
@@ -311,7 +302,7 @@ public sealed partial class CreditoCobranzaViewModel : ViewModelBase
             }
 
             _navigationStore.ShowSuccess($"Pago de $ {monto:N2} acreditado y contabilizado exitosamente.");
-            _navigationStore.SolicitarNavegacion(Rutas.Prestamos, new CreditoParams(creditoId));
+            _navigationStore.IrACreditos(creditoId);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Procesando pago y asiento contable de cartera...");
     }
 
@@ -331,7 +322,7 @@ public sealed partial class CreditoCobranzaViewModel : ViewModelBase
             }
 
             _navigationStore.ShowSuccess("¡Último pago reversado exitosamente! Las cuotas fueron restauradas.");
-            _navigationStore.SolicitarNavegacion(Rutas.Prestamos, new CreditoParams(creditoId));
+            _navigationStore.IrACreditos(creditoId);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Reversando pago y reabriendo cuotas...");
     }
 }

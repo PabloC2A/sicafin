@@ -43,7 +43,7 @@
                                                    FontSize="{DynamicResource BodyTextFontSize}"
                                                    FontWeight="SemiBold"
                                                    Foreground="{DynamicResource PrimaryColor}" />
-                                        <TextBlock FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}">
+                                        <TextBlock Classes="caption-text">
                                             <Run Text="{Binding Grupo}" /><Run Text=" · " /><Run Text="{Binding Detalle}" />
                                         </TextBlock>
                                     </StackPanel>

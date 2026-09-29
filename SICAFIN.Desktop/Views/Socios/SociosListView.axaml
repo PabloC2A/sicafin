@@ -151,7 +151,7 @@
                                         <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding NumeroCliente}" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="1" Classes="entity-mono" Text="{Binding NumeroDocumento}" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="2" Text="{Binding Celular, FallbackValue='-'}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="3" Text="{Binding Ciudad, FallbackValue='-'}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="3" Text="{Binding Ciudad, FallbackValue='-'}" Classes="caption-text" VerticalAlignment="Center" />
                                     </Grid>
                                 </tables:EntityListRow.Columnas>
                             </tables:EntityListRow>

@@ -350,14 +350,14 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
             var nuevoCreditoId = r.Valor;
 
             _navigationStore.ShowSuccess("¡Solicitud de crédito ingresada exitosamente! Lista para revisión gerencial.", "Solicitud Registrada");
-            _navigationStore.SolicitarNavegacion(Rutas.Prestamos, new CreditoParams(nuevoCreditoId));
+            _navigationStore.IrACreditos(nuevoCreditoId);
         }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
     private void Cancelar()
     {
-        _navigationStore.SolicitarNavegacion(Rutas.Prestamos);
+        _navigationStore.IrACreditos();
     }
 
     private async Task CargarAsync(CancellationToken ct)

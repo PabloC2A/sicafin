@@ -101,9 +101,7 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase
 
     private bool ValidarSucursal()
     {
-        bool valido = SucursalId != Guid.Empty;
-        AsignarError(nameof(SucursalId), valido ? null : "Elija la sucursal para el cierre.");
-        return valido;
+        return ValidarSeleccion(SucursalId, nameof(SucursalId), "Elija la sucursal para el cierre.");
     }
 
     private bool ValidarFechaCierre()
@@ -168,7 +166,7 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase
             }
 
             _navigationStore.ShowSuccess($"Candado al {FechaCierre:yyyy-MM-dd} registrado.");
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Registrando candado de agencia...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Cerrando sucursal...");
     }
 
     private async Task CargarSucursalesAsync(CancellationToken ct)

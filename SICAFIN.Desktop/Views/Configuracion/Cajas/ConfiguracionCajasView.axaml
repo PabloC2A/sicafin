@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Cajas"
              xmlns:caja="using:SICAFIN.Application.Caja.Dtos"
@@ -13,7 +14,7 @@
                     <TextBlock Text="Equipos de caja" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold"
                                Foreground="{DynamicResource PrimaryColor}" />
                     <TextBlock Text="Gestione los puntos físicos de caja (ventanillas) de la institución."
-                               FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                               Classes="caption-text" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
                     <Button AutomationProperties.Name="Actualizar" Classes="secondary-button" Command="{Binding CargarCajasCommand}">
@@ -24,8 +25,7 @@
                     </Button>
                     <Button AutomationProperties.Name="Nuevo equipo" Classes="primary-button" Command="{Binding AbrirFormularioCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <material:MaterialIcon Kind="Plus" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
-                            <TextBlock Text="Nuevo equipo" FontWeight="SemiBold" />
+                            <primitives:IconLabel Icon="Plus" Text="Nuevo equipo" IconBrush="{DynamicResource PrimaryActionForegroundColor}" IconSize="16" />
                         </StackPanel>
                     </Button>
                 </StackPanel>
@@ -63,8 +63,7 @@
                     <Button AutomationProperties.Name="Cancelar" Classes="secondary-button" Content="Cancelar" Command="{Binding CerrarFormularioCommand}" />
                     <Button AutomationProperties.Name="Guardar equipo" Classes="primary-button" Command="{Binding CrearCajaCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <material:MaterialIcon Kind="ContentSave" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
-                            <TextBlock Text="Guardar equipo" FontWeight="SemiBold" />
+                            <primitives:IconLabel Icon="ContentSave" Text="Guardar equipo" IconBrush="{DynamicResource PrimaryActionForegroundColor}" IconSize="16" />
                         </StackPanel>
                     </Button>
                 </StackPanel>

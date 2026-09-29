@@ -30,7 +30,7 @@
                             <StackPanel Spacing="12">
                                 <TextBlock Text="Nueva cuenta" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                                 <TextBlock Text="Código con puntos (ej.: 2.1.01.35.05). Las cuentas grupo crean subcuentas; las cuentas finales reciben movimientos."
-                                           FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" TextWrapping="Wrap" />
+                                           Classes="caption-text" TextWrapping="Wrap" />
                                 <Grid ColumnDefinitions="*,*,Auto,Auto" ColumnSpacing="12">
                                     <StackPanel Grid.Column="0" Spacing="6">
                                         <TextBlock Text="Código *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
@@ -105,7 +105,7 @@
                             <StackPanel Spacing="12">
                                 <TextBlock Text="Nueva equivalencia" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                                 <TextBlock Text="Convierte un movimiento (ej.: cobro de un cargo, cobro a la persona que respalda) en débito y crédito contable. Sin tipo de cuenta = aplica a todos."
-                                           FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" TextWrapping="Wrap" />
+                                           Classes="caption-text" TextWrapping="Wrap" />
                                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
                                     <StackPanel Grid.Column="0" Spacing="6">
                                         <TextBlock Text="Movimiento *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
@@ -130,7 +130,7 @@
                                         <TextBox AutomationProperties.Name="Descripción" Text="{Binding NuevoMapeoDescripcion}" PlaceholderText="Opcional..." />
                                     </StackPanel>
                                 </Grid>
-                                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
+                                <StackPanel Classes="form-actions form-actions-right">
                                     <Button AutomationProperties.Name="Crear equivalencia" Classes="primary-button"
                                             Command="{Binding CrearMapeoCommand}"
                                             Content="Crear equivalencia" />
@@ -178,7 +178,7 @@
                             <StackPanel Spacing="12">
                                 <TextBlock Text="Asignar cuenta a medio de pago" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                                 <TextBlock Text="Cada forma de cobro se conecta a una cuenta final: el efectivo cuadra contra ventanilla, transferencias y cheques contra bancos."
-                                           FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" TextWrapping="Wrap" />
+                                           Classes="caption-text" TextWrapping="Wrap" />
                                 <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
                                     <StackPanel Grid.Column="0" Spacing="6">
                                         <TextBlock Text="Medio de pago *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />

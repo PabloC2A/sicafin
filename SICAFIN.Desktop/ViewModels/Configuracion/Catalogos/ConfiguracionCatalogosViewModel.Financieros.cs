@@ -53,17 +53,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
     private bool ValidarCargo()
     {
         bool valido = ValidarRequerido(NombreCargo, nameof(NombreCargo), "nombre del cargo");
-        if (MontoCargo is null or <= 0)
-        {
-            AsignarError(nameof(MontoCargo), "El monto del cargo debe ser mayor a cero.");
-            valido = false;
-        }
-        else
-        {
-            AsignarError(nameof(MontoCargo), null);
-        }
-
-        return valido;
+        valido &= ValidarMontoPositivo(MontoCargo, nameof(MontoCargo), "monto del cargo"); return valido;
     }
 
     // ---- Medio de pago ----

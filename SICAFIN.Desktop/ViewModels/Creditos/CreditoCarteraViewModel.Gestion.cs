@@ -244,18 +244,18 @@ public sealed partial class CreditoCarteraViewModel
 
     private bool ValidarReasignacionOficial()
     {
-        bool valido = NuevoOficialId is not null && NuevoOficialId != Guid.Empty;
-        AsignarError(nameof(NuevoOficialId), valido ? null : "Elija el nuevo oficial.");
+        bool valido = ValidarSeleccion(NuevoOficialId, nameof(NuevoOficialId), "Elija el nuevo oficial.");
+        
         valido &= ValidarRequerido(MotivoReasignacion, nameof(MotivoReasignacion), "motivo de la reasignación");
         return valido;
     }
 
     private bool ValidarTraspaso()
     {
-        bool valido = CarteraOrigenId is not null && CarteraOrigenId != Guid.Empty;
-        AsignarError(nameof(CarteraOrigenId), valido ? null : "Elija el oficial origen.");
-        bool destinoOk = CarteraDestinoId is not null && CarteraDestinoId != Guid.Empty;
-        AsignarError(nameof(CarteraDestinoId), destinoOk ? null : "Elija el oficial destino.");
+        bool valido = ValidarSeleccion(CarteraOrigenId, nameof(CarteraOrigenId), "Elija el oficial origen.");
+        
+        bool destinoOk = ValidarSeleccion(CarteraDestinoId, nameof(CarteraDestinoId), "Elija el oficial destino.");
+        
         valido &= destinoOk;
         valido &= ValidarRequerido(MotivoReasignacionCartera, nameof(MotivoReasignacionCartera), "motivo del traspaso");
         return valido;

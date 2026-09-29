@@ -28,10 +28,7 @@
                         Command="{Binding AbrirSelectorSocioCommand}"
                         ToolTip.Tip="Buscar créditos por socio"
                         MinHeight="40">
-                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                        <material:MaterialIcon Kind="Magnify" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
-                        <TextBlock Text="Socio" VerticalAlignment="Center" FontWeight="SemiBold" />
-                    </StackPanel>
+                    <primitives:IconLabel Icon="Magnify" Text="$4" IconBrush="Socio" />
                 </Button>
                 <Button AutomationProperties.Name="Consultar" Grid.Column="3"
                         Classes="primary-button"
@@ -190,7 +187,7 @@
                                                         <TextBlock Grid.Column="2" Text="{Binding Monto, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
                                                         <TextBlock Grid.Column="3" Text="{Binding ACapital, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                                                         <TextBlock Grid.Column="4" Text="{Binding AInteres, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                                                        <TextBlock Grid.Column="5" Text="{Binding Referencia, FallbackValue='-'}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="5" Text="{Binding Referencia, FallbackValue='-'}" Classes="caption-text" VerticalAlignment="Center" />
                                                     </Grid>
                                                 </Border>
                                             </DataTemplate>
@@ -216,7 +213,7 @@
                                                     Margin="0,0,0,8">
                                                 <StackPanel Spacing="2">
                                                     <TextBlock Text="{Binding Nombres}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                                                    <TextBlock Text="{Binding Cedula}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                                                    <TextBlock Text="{Binding Cedula}" Classes="caption-text" />
                                                     <TextBlock Text="{Binding MontoGarantia, StringFormat={}Garantía $ {0:N2}}" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" />
                                                 </StackPanel>
                                             </Border>
@@ -260,7 +257,7 @@
                                         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
                                             <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding NumeroCredito}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                                                <TextBlock FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}">
+                                                <TextBlock Classes="caption-text">
                                                     <Run Text="Saldo $ " /><Run Text="{Binding SaldoCapital, StringFormat={}{0:N2}}" /><Run Text=" · " /><Run Text="{Binding Estado}" />
                                                 </TextBlock>
                                             </StackPanel>

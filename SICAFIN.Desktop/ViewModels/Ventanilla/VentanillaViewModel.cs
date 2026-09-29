@@ -116,9 +116,7 @@ public sealed partial class VentanillaViewModel : ViewModelBase
 
     private bool ValidarMonto()
     {
-        bool valido = MontoMovimiento is > 0;
-        AsignarError(nameof(MontoMovimiento), valido ? null : "El monto debe ser mayor a $ 0.00.");
-        return valido;
+        return ValidarMontoPositivo(MontoMovimiento, nameof(MontoMovimiento), "monto");
     }
 
     private bool ValidarDescripcion()

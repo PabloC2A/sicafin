@@ -56,7 +56,7 @@
                                            Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
                     <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                         <TextBlock Text="Libro diario PDF" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" />
-                        <TextBlock Text="Movimientos del período en PDF" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                        <TextBlock Text="Movimientos del período en PDF" Classes="caption-text" />
                     </StackPanel>
                     <material:MaterialIcon Grid.Column="2" Kind="Download" Width="20" Height="20"
                                            Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
@@ -71,7 +71,7 @@
                                            Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
                     <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                         <TextBlock Text="Libro diario Excel" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" />
-                        <TextBlock Text="Movimientos del período en hoja de cálculo" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                        <TextBlock Text="Movimientos del período en hoja de cálculo" Classes="caption-text" />
                     </StackPanel>
                     <material:MaterialIcon Grid.Column="2" Kind="Download" Width="20" Height="20"
                                            Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
@@ -86,7 +86,7 @@
                                            Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
                     <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                         <TextBlock Text="Balance PDF" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" />
-                        <TextBlock Text="Sumas y saldos del período en PDF" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                        <TextBlock Text="Sumas y saldos del período en PDF" Classes="caption-text" />
                     </StackPanel>
                     <material:MaterialIcon Grid.Column="2" Kind="Download" Width="20" Height="20"
                                            Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
@@ -101,7 +101,7 @@
                                            Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
                     <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                         <TextBlock Text="Balance Excel" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" />
-                        <TextBlock Text="Sumas y saldos del período en hoja de cálculo" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                        <TextBlock Text="Sumas y saldos del período en hoja de cálculo" Classes="caption-text" />
                     </StackPanel>
                     <material:MaterialIcon Grid.Column="2" Kind="Download" Width="20" Height="20"
                                            Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
@@ -123,7 +123,7 @@
                                            Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
                     <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                         <TextBlock Text="Créditos atrasados PDF" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" />
-                        <TextBlock Text="Atrasos a la fecha en PDF" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                        <TextBlock Text="Atrasos a la fecha en PDF" Classes="caption-text" />
                     </StackPanel>
                     <material:MaterialIcon Grid.Column="2" Kind="Download" Width="20" Height="20"
                                            Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />

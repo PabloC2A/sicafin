@@ -1,0 +1,15 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:SICAFIN.Desktop.Controls.Primitives"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Controls.Primitives.IconLabel">
+    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+        <material:MaterialIcon x:Name="LabelIcon"
+                               Kind="{Binding Icon, RelativeSource={RelativeSource AncestorType=controls:IconLabel}}"
+                               Width="{Binding IconSize, RelativeSource={RelativeSource AncestorType=controls:IconLabel}}"
+                               Height="{Binding IconSize, RelativeSource={RelativeSource AncestorType=controls:IconLabel}}"
+                               Foreground="{Binding IconBrush, RelativeSource={RelativeSource AncestorType=controls:IconLabel}}" />
+        <TextBlock Text="{Binding Text, RelativeSource={RelativeSource AncestorType=controls:IconLabel}}"
+                   VerticalAlignment="Center" FontWeight="SemiBold" />
+    </StackPanel>
+</UserControl>

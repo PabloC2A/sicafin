@@ -7,7 +7,7 @@
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <StackPanel Spacing="4">
-            <TextBlock FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}">
+            <TextBlock Classes="caption-text">
                 <Run Text="Inicio" /><Run Text=" › " /><Run Text="{Binding Titulo}" />
             </TextBlock>
             <TextBlock Text="{Binding Titulo}"
