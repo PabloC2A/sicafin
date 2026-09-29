@@ -28,7 +28,7 @@
                     </StackPanel>
                     <StackPanel Grid.Column="2" Spacing="6">
                         <TextBlock Text="Depende de (opcional)" Classes="form-label" />
-                        <ComboBox AutomationProperties.Name="Subordinada a (opcional)" ItemsSource="{Binding Sucursales}"
+                        <ComboBox AutomationProperties.Name="Depende de (opcional)" ItemsSource="{Binding Sucursales}"
                                   SelectedValue="{Binding NuevaPadreId}"
                                   SelectedValueBinding="{Binding Sucursal.Id}"
                                   HorizontalAlignment="Stretch"

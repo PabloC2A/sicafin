@@ -82,4 +82,10 @@
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}" />
     </Style>
+
+    <Style Selector="TextBlock.section-subtitle">
+        <Setter Property="FontSize" Value="{DynamicResource BodyTextFontSize}" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}" />
+    </Style>
 </Styles>

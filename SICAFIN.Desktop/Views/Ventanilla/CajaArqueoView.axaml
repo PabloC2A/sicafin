@@ -24,7 +24,7 @@
         <StackPanel Spacing="16" IsVisible="{Binding HayTurnoAbierto}">
             <Border Classes="toolbar-card" Padding="14,10">
                 <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
-                    <TextBlock FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center">
+                    <TextBlock Classes="section-subtitle" VerticalAlignment="Center">
                         <Run Text="Turno del " /><Run Text="{Binding TurnoAbierto.AperturaEn, StringFormat={}{0:dd/MM/yyyy HH:mm}}" />
                     </TextBlock>
                     <TextBlock FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center">

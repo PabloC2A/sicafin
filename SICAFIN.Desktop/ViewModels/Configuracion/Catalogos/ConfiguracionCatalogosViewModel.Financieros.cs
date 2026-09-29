@@ -64,7 +64,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
         DescripcionMedioPago = null;
         EsEfectivo = false;
         _dialogos.MostrarDialogoCatalogo(
-            this, "Nuevo medio de pago", "Medio aceptado en ventanilla y operaciones.",
+            this, "Nueva forma de pago", "Medio aceptado en ventanilla y operaciones.",
             ModoDialogoCatalogo.Medio, ConfirmarMedioPagoCommand, CancelarDialogoCommand, "Crear");
     }
 
@@ -89,13 +89,13 @@ public sealed partial class ConfiguracionCatalogosViewModel
             _navigationStore.CloseModal();
             _navigationStore.ShowSuccess("Medio de pago registrado correctamente.");
             await CargarMediosCargosAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Guardando medio de pago...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Guardando forma de pago...");
     }
 
     [RelayCommand]
     private void DesactivarMedioPago(Guid id)
     {
-        _navigationStore.ConfirmarDesactivar("Desactivar medio de pago", "El medio quedará inactivo y no podrá usarse en operaciones.", new AsyncRelayCommand(async ct => await EjecutarDesactivarMedioAsync(id, ct)));
+        _navigationStore.ConfirmarDesactivar("Desactivar forma de pago", "El medio quedará inactivo y no podrá usarse en operaciones.", new AsyncRelayCommand(async ct => await EjecutarDesactivarMedioAsync(id, ct)));
     }
 
     private async Task EjecutarDesactivarMedioAsync(Guid id, CancellationToken ct)

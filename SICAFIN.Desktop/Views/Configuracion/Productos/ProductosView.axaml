@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:tables="using:SICAFIN.Desktop.Controls.Tables"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Productos"
              xmlns:dto="using:SICAFIN.Application.Productos.Dtos"
@@ -21,25 +22,16 @@
                     <TabItem.Header>
                         <primitives:IconLabel Icon="CreditCardOutline" Text="Líneas de Crédito" IconBrush="{DynamicResource PrimaryColor}" Gap="8" />
                     </TabItem.Header>
-                    <StackPanel Spacing="12" Margin="0,8,0,0">
-                        <Button AutomationProperties.Name="Nueva línea de crédito" Classes="secondary-button"
-                                HorizontalAlignment="Left"
-                                Command="{Binding NuevoProductoCreditoCommand}">
-                            <primitives:IconLabel Icon="Plus" Text="Nueva línea de crédito" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
-                        </Button>
-                        <controls:StandardTable>
-                            <controls:StandardTable.Header>
-                                <Grid ColumnDefinitions="*,110,130,90,110,110" Margin="16,0">
+                    <tables:CrudTable NuevoTexto="Nueva línea de crédito" NuevoCommand="{Binding NuevoProductoCreditoCommand}">
+                        <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,110,130,90,110,110" Margin="16,0">
                                     <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="1" Text="TASA" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="2" Text="MONTO MÁXIMO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="3" Text="PLAZO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="4" Text="ESTADO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="5" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                </Grid>
-                            </controls:StandardTable.Header>
-                            <controls:StandardTable.Rows>
-                                <ListBox Classes="virtualized-table" ItemsSource="{Binding ProductosCredito}" MaxHeight="420">
+                                </Grid></tables:CrudTable.TableHeader>
+                        <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding ProductosCredito}" MaxHeight="420">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="dto:ProductoCreditoDto">
                                             <Border Classes="data-row">
@@ -76,35 +68,24 @@
                                             </Border>
                                         </DataTemplate>
                                     </ListBox.ItemTemplate>
-                                </ListBox>
-                            </controls:StandardTable.Rows>
-                        </controls:StandardTable>
-                    </StackPanel>
+                                </ListBox></tables:CrudTable.TableRows>
+                    </tables:CrudTable>
                 </TabItem>
 
                 <TabItem>
                     <TabItem.Header>
                         <primitives:IconLabel Icon="PiggyBankOutline" Text="Productos de Ahorro" IconBrush="{DynamicResource PrimaryColor}" Gap="8" />
                     </TabItem.Header>
-                    <StackPanel Spacing="12" Margin="0,8,0,0">
-                        <Button AutomationProperties.Name="Nuevo producto de ahorro" Classes="secondary-button"
-                                HorizontalAlignment="Left"
-                                Command="{Binding NuevoProductoAhorroCommand}">
-                            <primitives:IconLabel Icon="Plus" Text="Nuevo producto de ahorro" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
-                        </Button>
-                        <controls:StandardTable>
-                            <controls:StandardTable.Header>
-                                <Grid ColumnDefinitions="*,120,110,130,110,110" Margin="16,0">
+                    <tables:CrudTable NuevoTexto="Nuevo producto de ahorro" NuevoCommand="{Binding NuevoProductoAhorroCommand}">
+                        <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,120,110,130,110,110" Margin="16,0">
                                     <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="1" Text="TIPO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="2" Text="TASA" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="3" Text="SALDO MÍNIMO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="4" Text="ESTADO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="5" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                </Grid>
-                            </controls:StandardTable.Header>
-                            <controls:StandardTable.Rows>
-                                <ListBox Classes="virtualized-table" ItemsSource="{Binding ProductosAhorro}" MaxHeight="420">
+                                </Grid></tables:CrudTable.TableHeader>
+                        <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding ProductosAhorro}" MaxHeight="420">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="dto:ProductoAhorroDto">
                                             <Border Classes="data-row">
@@ -136,34 +117,23 @@
                                             </Border>
                                         </DataTemplate>
                                     </ListBox.ItemTemplate>
-                                </ListBox>
-                            </controls:StandardTable.Rows>
-                        </controls:StandardTable>
-                    </StackPanel>
+                                </ListBox></tables:CrudTable.TableRows>
+                    </tables:CrudTable>
                 </TabItem>
 
                 <TabItem>
                     <TabItem.Header>
                         <primitives:IconLabel Icon="CertificateOutline" Text="Certificados de Aportación" IconBrush="{DynamicResource PrimaryColor}" Gap="8" />
                     </TabItem.Header>
-                    <StackPanel Spacing="12" Margin="0,8,0,0">
-                        <Button AutomationProperties.Name="Nuevo certificado" Classes="secondary-button"
-                                HorizontalAlignment="Left"
-                                Command="{Binding NuevoProductoAporteCommand}">
-                            <primitives:IconLabel Icon="Plus" Text="Nuevo certificado" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
-                        </Button>
-                        <controls:StandardTable>
-                            <controls:StandardTable.Header>
-                                <Grid ColumnDefinitions="*,140,140,110,110" Margin="16,0">
+                    <tables:CrudTable NuevoTexto="Nuevo certificado" NuevoCommand="{Binding NuevoProductoAporteCommand}">
+                        <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,140,140,110,110" Margin="16,0">
                                     <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="1" Text="VALOR NOMINAL" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="2" Text="MÍN. CERTIFICADOS" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="3" Text="ESTADO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="4" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                </Grid>
-                            </controls:StandardTable.Header>
-                            <controls:StandardTable.Rows>
-                                <ListBox Classes="virtualized-table" ItemsSource="{Binding ProductosAporte}" MaxHeight="420">
+                                </Grid></tables:CrudTable.TableHeader>
+                        <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding ProductosAporte}" MaxHeight="420">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="dto:ProductoAporteDto">
                                             <Border Classes="data-row">
@@ -194,10 +164,8 @@
                                             </Border>
                                         </DataTemplate>
                                     </ListBox.ItemTemplate>
-                                </ListBox>
-                            </controls:StandardTable.Rows>
-                        </controls:StandardTable>
-                    </StackPanel>
+                                </ListBox></tables:CrudTable.TableRows>
+                    </tables:CrudTable>
                 </TabItem>
 
             </layout:DetailTabs.Tabs>

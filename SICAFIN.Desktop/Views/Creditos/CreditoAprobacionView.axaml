@@ -58,7 +58,7 @@
         <Border Classes="card" IsVisible="{Binding PuedeDesembolsar}">
             <StackPanel Spacing="12">
                 <TextBlock Text="Entrega del crédito" Classes="card-heading" />
-                <TextBlock Text="{Binding Credito.MontoAprobado, StringFormat={}Monto aprobado $ {0:N2}}" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="{Binding Credito.MontoAprobado, StringFormat={}Monto aprobado $ {0:N2}}" Classes="section-subtitle" />
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Medio de pago *" Classes="form-label" />

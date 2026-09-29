@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:SICAFIN.Desktop.Controls"
+             xmlns:tables="using:SICAFIN.Desktop.Controls.Tables"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             x:Class="SICAFIN.Desktop.Controls.Tables.CrudTable">
+    <StackPanel Spacing="12" Margin="0,8,0,0">
+        <Button x:Name="NuevoButton"
+                AutomationProperties.Name="{Binding NuevoTexto, RelativeSource={RelativeSource AncestorType=tables:CrudTable}}"
+                Classes="secondary-button"
+                HorizontalAlignment="Left"
+                Command="{Binding NuevoCommand, RelativeSource={RelativeSource AncestorType=tables:CrudTable}}">
+            <primitives:IconLabel Icon="Plus"
+                                  Text="{Binding NuevoTexto, RelativeSource={RelativeSource AncestorType=tables:CrudTable}}"
+                                  IconSize="16"
+                                  IconBrush="{DynamicResource PrimaryColor}" />
+        </Button>
+        <controls:StandardTable Header="{Binding TableHeader, RelativeSource={RelativeSource AncestorType=tables:CrudTable}}"
+                                Rows="{Binding TableRows, RelativeSource={RelativeSource AncestorType=tables:CrudTable}}" />
+    </StackPanel>
+</UserControl>

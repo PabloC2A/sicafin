@@ -26,7 +26,7 @@
                     <StackPanel Spacing="12" Margin="0,8,0,0">
                         <Border Classes="card">
                             <StackPanel Spacing="12">
-                                <TextBlock Text="Nueva cuenta" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                <TextBlock Text="Nueva cuenta" Classes="section-subtitle" />
                                 <TextBlock Text="Código con puntos (ej.: 2.1.01.35.05). Las cuentas grupo crean subcuentas; las cuentas finales reciben movimientos."
                                            Classes="caption-text" TextWrapping="Wrap" />
                                 <Grid ColumnDefinitions="*,*,Auto,Auto" ColumnSpacing="12">
@@ -98,7 +98,7 @@
                     <StackPanel Spacing="12" Margin="0,8,0,0">
                         <Border Classes="card">
                             <StackPanel Spacing="12">
-                                <TextBlock Text="Nueva equivalencia" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                <TextBlock Text="Nueva equivalencia" Classes="section-subtitle" />
                                 <TextBlock Text="Convierte un movimiento (ej.: cobro de un cargo, cobro a la persona que respalda) en débito y crédito contable. Sin tipo de cuenta = aplica a todos."
                                            Classes="caption-text" TextWrapping="Wrap" />
                                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
@@ -168,7 +168,7 @@
                     <StackPanel Spacing="12" Margin="0,8,0,0">
                         <Border Classes="card">
                             <StackPanel Spacing="12">
-                                <TextBlock Text="Asignar cuenta a medio de pago" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                <TextBlock Text="Asignar cuenta a medio de pago" Classes="section-subtitle" />
                                 <TextBlock Text="Cada forma de cobro se conecta a una cuenta final: el efectivo cuadra contra ventanilla, transferencias y cheques contra bancos."
                                            Classes="caption-text" TextWrapping="Wrap" />
                                 <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">

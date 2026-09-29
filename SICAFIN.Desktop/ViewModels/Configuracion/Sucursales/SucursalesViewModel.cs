@@ -149,7 +149,7 @@ public sealed partial class SucursalesViewModel : ViewModelBase
                 foreach (var s in r.Valor)
                 {
                     var padre = s.PadreId.HasValue && nombres.TryGetValue(s.PadreId.Value, out var n) ? n : null;
-                    Sucursales.Add(new FilaSucursal(s, s.EsMatriz ? "Matriz" : padre ?? "—"));
+                    Sucursales.Add(new FilaSucursal(s, s.EsMatriz ? "Principal" : padre ?? "—"));
                 }
             }
             else
