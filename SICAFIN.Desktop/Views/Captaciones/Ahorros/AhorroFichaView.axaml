@@ -56,8 +56,20 @@
                                       AccountCodeLabel="N° Libreta"
                                       DocumentInfo="{Binding EncabezadoInfo}"
                                       Initials="{Binding Iniciales}"
-                                      BadgeText="{Binding Cuenta.Estado}"
-                                      BadgeKind="{Binding BadgeKind}">
+                                       BadgeText="{Binding Cuenta.Estado}"
+                                       BadgeKind="{Binding BadgeKind}">
+                <layout:AccountHeaderCard.ExtraInfo>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="TITULAR:" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding SocioTitular.NombreCompleto, FallbackValue='-'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="PRODUCTO:" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding ProductoCuenta.Nombre, FallbackValue='-'}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
+                </layout:AccountHeaderCard.ExtraInfo>
                 <layout:AccountHeaderCard.Actions>
                     <StackPanel Orientation="Horizontal" Spacing="10">
                         <Button AutomationProperties.Name="Depositar" Classes="primary-button"
@@ -99,38 +111,50 @@
 
             <layout:DetailTabs SelectedTabIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
                 <layout:DetailTabs.Tabs>
-                    <TabItem Header="Movimientos">
-                        <controls:StandardTable Margin="0,8,0,0">
-                            <controls:StandardTable.Header>
-                                <Grid ColumnDefinitions="150,*,*,130,150" Margin="16,0">
-                                    <TextBlock Grid.Column="0" Text="FECHA" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="1" Text="TIPO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="2" Text="DESCRIPCIÓN" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="3" Text="MONTO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="4" Text="REFERENCIA" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                </Grid>
-                            </controls:StandardTable.Header>
-                            <controls:StandardTable.Rows>
-                                <ListBox ItemsSource="{Binding Movimientos}" MaxHeight="420">
-                                    <ListBox.ItemTemplate>
-                                        <DataTemplate x:DataType="ahorro:MovimientoAhorroDto">
-                                            <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
-                                                <Grid ColumnDefinitions="150,*,*,130,150">
-                                                    <TextBlock Grid.Column="0" Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy HH:mm}}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Column="1" Text="{Binding Tipo}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Column="2" Text="{Binding Descripcion, FallbackValue='-'}" FontSize="{DynamicResource DenseTextFontSize}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0" />
-                                                    <TextBlock Grid.Column="3" Text="{Binding Monto, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Column="4" Text="{Binding Referencia, FallbackValue='-'}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ListBox.ItemTemplate>
-                                </ListBox>
-                            </controls:StandardTable.Rows>
-                        </controls:StandardTable>
+                    <TabItem>
+                        <TabItem.Header>
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <material:MaterialIcon Kind="Finance" Width="15" Height="15" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="Movimientos" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </TabItem.Header>
+                    <controls:StandardTable Margin="0,8,0,0">
+                        <controls:StandardTable.Header>
+                            <Grid ColumnDefinitions="150,*,*,130,150" Margin="16,0">
+                                <TextBlock Grid.Column="0" Classes="entity-list-header" Text="FECHA" />
+                                <TextBlock Grid.Column="1" Classes="entity-list-header" Text="TIPO" />
+                                <TextBlock Grid.Column="2" Classes="entity-list-header" Text="DESCRIPCIÓN" />
+                                <TextBlock Grid.Column="3" Classes="entity-list-header" Text="MONTO" HorizontalAlignment="Right" />
+                                <TextBlock Grid.Column="4" Classes="entity-list-header" Text="REFERENCIA" />
+                            </Grid>
+                        </controls:StandardTable.Header>
+                        <controls:StandardTable.Rows>
+                            <ListBox Classes="virtualized-table" ItemsSource="{Binding Movimientos}" MaxHeight="420">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="ahorro:MovimientoAhorroDto">
+                                        <Border Classes="data-row">
+                                            <Grid ColumnDefinitions="150,*,*,130,150">
+                                                <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy HH:mm}}" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Tipo}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="2" Text="{Binding Descripcion, FallbackValue='-'}" FontSize="{DynamicResource DenseTextFontSize}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                                <TextBlock Grid.Column="3" Classes="entity-mono" Text="{Binding Monto, StringFormat={}$ {0:N2}}" FontWeight="SemiBold" TextAlignment="Right" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="4" Text="{Binding Referencia, FallbackValue='-'}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </controls:StandardTable.Rows>
+                    </controls:StandardTable>
                     </TabItem>
 
-                    <TabItem Header="Datos de la cuenta">
+                    <TabItem>
+                        <TabItem.Header>
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <material:MaterialIcon Kind="FileDocumentOutline" Width="15" Height="15" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="Datos de la cuenta" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </TabItem.Header>
                         <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="16" RowDefinitions="Auto,Auto" RowSpacing="12" Margin="0,8,0,0">
                             <StackPanel Grid.Column="0" Grid.Row="0" Spacing="4">
                                 <TextBlock Text="TITULAR" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
@@ -163,24 +187,26 @@
                         </Grid>
                     </TabItem>
 
-                    <TabItem Header="Libretas del socio">
-                        <ItemsControl ItemsSource="{Binding CuentasDelSocio}" Margin="0,8,0,0">
+                    <TabItem>
+                        <TabItem.Header>
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <material:MaterialIcon Kind="PiggyBankOutline" Width="15" Height="15" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="Libretas del socio" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </TabItem.Header>
+                    <Border Classes="data-card" Margin="0,8,0,0">
+                        <ItemsControl ItemsSource="{Binding CuentasDelSocio}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="ahorro:CuentaAhorroDto">
-                                    <Border Background="{DynamicResource MutedSurfaceColor}"
-                                            BorderBrush="{DynamicResource BorderColor}"
-                                            BorderThickness="1"
-                                            CornerRadius="8"
-                                            Padding="12,10"
-                                            Margin="0,0,0,8">
-                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                                    <Border Classes="data-row">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                             <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding NumeroCuenta}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                                                 <TextBlock FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}">
                                                     <Run Text="Saldo $ " /><Run Text="{Binding Saldo, StringFormat={}{0:N2}}" /><Run Text=" · " /><Run Text="{Binding Estado}" />
                                                 </TextBlock>
                                             </StackPanel>
-                                            <Button AutomationProperties.Name="Ver" Grid.Column="2"
+                                            <Button AutomationProperties.Name="Ver" Grid.Column="1"
                                                     Classes="secondary-button"
                                                     Command="{Binding $parent[UserControl].((vm:AhorroFichaViewModel)DataContext).SeleccionarCuentaCommand}"
                                                     CommandParameter="{Binding}"
@@ -193,6 +219,7 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                    </Border>
                     </TabItem>
                 </layout:DetailTabs.Tabs>
             </layout:DetailTabs>
