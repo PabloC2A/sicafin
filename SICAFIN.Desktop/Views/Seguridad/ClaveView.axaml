@@ -2,8 +2,9 @@
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Seguridad"
-             xmlns:nav="using:SICAFIN.Desktop.Navigation"
-             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+              xmlns:nav="using:SICAFIN.Desktop.Navigation"
+              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Seguridad.ClaveView"
              x:DataType="vm:ClaveViewModel">
@@ -32,6 +33,7 @@
                     <TextBlock Text="Contraseña actual *" Classes="form-label" />
                     <TextBox x:Name="campoActual" AutomationProperties.Name="Contraseña actual" Text="{Binding ClaveActual}"
                              PasswordChar="•"
+                             forms:EntradaTexto.BloquearPortapapeles="True"
                              PlaceholderText="Ingrese su contraseña actual"
                              MinHeight="42" />
                 </StackPanel>
@@ -39,6 +41,7 @@
                     <TextBlock Text="Nueva contraseña *" Classes="form-label" />
                     <TextBox x:Name="campoNueva" AutomationProperties.Name="Nueva contraseña" Text="{Binding ClaveNueva}"
                              PasswordChar="•"
+                             forms:EntradaTexto.BloquearPortapapeles="True"
                              PlaceholderText="Mínimo 6 caracteres"
                              MinHeight="42" />
                 </StackPanel>
@@ -46,6 +49,7 @@
                     <TextBlock Text="Confirmar nueva *" Classes="form-label" />
                     <TextBox x:Name="campoConfirmacion" AutomationProperties.Name="Confirmar nueva" Text="{Binding Confirmacion}"
                              PasswordChar="•"
+                             forms:EntradaTexto.BloquearPortapapeles="True"
                              PlaceholderText="Repita la nueva contraseña"
                              MinHeight="42" />
                 </StackPanel>

@@ -101,7 +101,7 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <TextBlock Classes="field-error"
+                        <TextBlock Classes="form-error"
                                    Text="{Binding ErrorPermisos}"
                                    IsVisible="{Binding ErrorPermisos, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     </StackPanel>

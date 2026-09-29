@@ -8,7 +8,7 @@
     <Border Classes="kpi-card">
         <Grid ColumnDefinitions="3,*" ColumnSpacing="14">
             <Border Grid.Column="0"
-                    Background="{Binding Acento, RelativeSource={RelativeSource AncestorType=cards:KpiCard}, TargetNullValue={DynamicResource SecondaryColor}}"
+                    Background="{Binding Acento, RelativeSource={RelativeSource AncestorType=cards:KpiCard}, TargetNullValue={StaticResource SecondaryColor}}"
                     CornerRadius="2"
                     Width="3" />
             <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">

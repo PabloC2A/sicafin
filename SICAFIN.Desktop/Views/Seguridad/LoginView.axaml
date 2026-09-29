@@ -1,7 +1,8 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:loginvm="using:SICAFIN.Desktop.ViewModels.Seguridad"
-             xmlns:material="using:Material.Icons.Avalonia"
+              xmlns:loginvm="using:SICAFIN.Desktop.ViewModels.Seguridad"
+              xmlns:material="using:Material.Icons.Avalonia"
+              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              x:DataType="loginvm:LoginViewModel"
              x:Class="SICAFIN.Desktop.Views.Seguridad.LoginView">
 
@@ -152,6 +153,7 @@
                                     <TextBox AutomationProperties.Name="Contraseña" Grid.Column="0"
                                              Text="{Binding Password, Mode=TwoWay}"
                                              PasswordChar="•"
+                                             forms:EntradaTexto.BloquearPortapapeles="True"
                                              PlaceholderText="••••••••"
                                              IsEnabled="{Binding !IsBusy}"
                                              MinHeight="44"
@@ -159,6 +161,7 @@
                                              IsVisible="{Binding !IsPasswordVisible}" />
                                     <TextBox AutomationProperties.Name="Contraseña" Grid.Column="0"
                                              Text="{Binding Password, Mode=TwoWay}"
+                                             forms:EntradaTexto.BloquearPortapapeles="True"
                                              PlaceholderText="Contraseña"
                                              IsEnabled="{Binding !IsBusy}"
                                              MinHeight="44"

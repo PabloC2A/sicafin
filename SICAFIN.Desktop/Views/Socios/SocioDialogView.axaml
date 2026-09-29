@@ -77,7 +77,7 @@
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="6">
                             <TextBlock Text="Teléfono" Classes="form-label" />
-                            <TextBox AutomationProperties.Name="Teléfono" Text="{Binding Padre.DlgFamTelefono}" />
+                            <TextBox AutomationProperties.Name="Teléfono" Text="{Binding Padre.DlgFamTelefono}" forms:EntradaTexto.SoloDigitos="True" forms:EntradaTexto.MaximoDigitos="10" />
                         </StackPanel>
                     </Grid>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
@@ -110,7 +110,7 @@
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="6">
                             <TextBlock Text="Número *" Classes="form-label" />
-                            <TextBox AutomationProperties.Name="Número" Text="{Binding Padre.DlgIdNumero}" />
+                            <TextBox AutomationProperties.Name="Número" Text="{Binding Padre.DlgIdNumero}" forms:EntradaTexto.SoloDigitos="True" forms:EntradaTexto.MaximoDigitos="13" />
                         </StackPanel>
                     </Grid>
                     <StackPanel Spacing="6">

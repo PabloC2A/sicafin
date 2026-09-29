@@ -30,7 +30,7 @@
                         <primitives:IconLabel Icon="Magnify" Text="Buscar socio" IconBrush="{DynamicResource PrimaryColor}" />
                     </Button>
                 </Grid>
-                <TextBlock Classes="field-error"
+                <TextBlock Classes="form-error"
                            Text="{Binding ErrorSocioSolicitante}"
                            IsVisible="{Binding ErrorSocioSolicitante, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
@@ -77,7 +77,7 @@
                         <primitives:IconLabel Icon="AccountPlusOutline" Text="Agregar respaldo" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                     </Button>
                 </Grid>
-                <TextBlock Classes="field-error"
+                <TextBlock Classes="form-error"
                            Text="{Binding ErrorGarantes}"
                            IsVisible="{Binding ErrorGarantes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <ItemsControl ItemsSource="{Binding Garantes}">

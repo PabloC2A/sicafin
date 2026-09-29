@@ -30,7 +30,7 @@
                         <primitives:IconLabel Icon="Magnify" Text="Buscar socio" IconBrush="{DynamicResource PrimaryColor}" />
                     </Button>
                 </Grid>
-                <TextBlock Classes="field-error"
+                <TextBlock Classes="form-error"
                            Text="{Binding ErrorSocio}"
                            IsVisible="{Binding ErrorSocio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 

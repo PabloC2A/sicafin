@@ -106,4 +106,14 @@
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
     </Style>
+
+    <!-- Error de formulario (no de campo): mensaje bajo el bloque que falla,
+         p. ej. socio sin elegir o sin permisos. Reemplaza al field-error
+         huérfano que no tenía estilo y se veía como texto normal. -->
+    <Style Selector="TextBlock.form-error">
+        <Setter Property="FontSize" Value="{DynamicResource DenseTextFontSize}" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource ErrorTextColor}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
 </Styles>

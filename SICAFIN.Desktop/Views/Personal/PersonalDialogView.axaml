@@ -28,11 +28,11 @@
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Cédula *" Classes="form-label" />
-                        <TextBox x:Name="campoCedula" AutomationProperties.Name="Cédula" Text="{Binding Padre.Cedula}" PlaceholderText="10 dígitos" />
+                        <TextBox x:Name="campoCedula" AutomationProperties.Name="Cédula" Text="{Binding Padre.Cedula}" PlaceholderText="10 dígitos" forms:EntradaTexto.SoloDigitos="True" forms:EntradaTexto.MaximoDigitos="10" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
                         <TextBlock Text="Celular *" Classes="form-label" />
-                        <TextBox x:Name="campoCelular" AutomationProperties.Name="Celular" Text="{Binding Padre.Celular}" />
+                        <TextBox x:Name="campoCelular" AutomationProperties.Name="Celular" Text="{Binding Padre.Celular}" forms:EntradaTexto.SoloDigitos="True" forms:EntradaTexto.MaximoDigitos="10" />
                     </StackPanel>
                 </Grid>
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="12">

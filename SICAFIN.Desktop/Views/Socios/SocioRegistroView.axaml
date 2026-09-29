@@ -28,7 +28,7 @@
                             </StackPanel>
                             <StackPanel Grid.Column="1" Grid.Row="0" Spacing="6">
                                 <TextBlock Text="Número de Documento *" Classes="form-label" />
-                                <TextBox x:Name="campoDocumento" AutomationProperties.Name="Número de Documento" Text="{Binding NumeroDocumento}" PlaceholderText="Cédula 10 dígitos o RUC" />
+                                <TextBox x:Name="campoDocumento" AutomationProperties.Name="Número de Documento" Text="{Binding NumeroDocumento}" PlaceholderText="Cédula 10 dígitos o RUC" forms:EntradaTexto.SoloDigitos="True" forms:EntradaTexto.MaximoDigitos="13" />
                             </StackPanel>
                             <StackPanel Grid.Column="0" Grid.Row="1" Spacing="6">
                                 <TextBlock Text="Nombres *" Classes="form-label" />
@@ -68,11 +68,11 @@
                             </StackPanel>
                             <StackPanel Grid.Column="1" Grid.Row="0" Spacing="6">
                                 <TextBlock Text="Celular" Classes="form-label" />
-                                <TextBox AutomationProperties.Name="Celular" Text="{Binding Celular}" PlaceholderText="Ej: 0987654321" />
+                                <TextBox AutomationProperties.Name="Celular" Text="{Binding Celular}" PlaceholderText="Ej: 0987654321" forms:EntradaTexto.SoloDigitos="True" forms:EntradaTexto.MaximoDigitos="10" />
                             </StackPanel>
                             <StackPanel Grid.Column="0" Grid.Row="1" Spacing="6">
                                 <TextBlock Text="Teléfono fijo" Classes="form-label" />
-                                <TextBox AutomationProperties.Name="Teléfono fijo" Text="{Binding Telefono}" PlaceholderText="Ej: 072834567" />
+                                <TextBox AutomationProperties.Name="Teléfono fijo" Text="{Binding Telefono}" PlaceholderText="Ej: 072834567" forms:EntradaTexto.SoloDigitos="True" forms:EntradaTexto.MaximoDigitos="9" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Grid.Row="1" Spacing="6">
                                 <TextBlock Text="Correo electrónico" Classes="form-label" />
