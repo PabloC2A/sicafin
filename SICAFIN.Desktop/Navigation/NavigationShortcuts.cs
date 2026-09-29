@@ -20,30 +20,30 @@ public static class NavigationShortcuts
     public static void IrAAhorros(this NavigationStore store, string? numeroCuenta = null)
     {
         ArgumentNullException.ThrowIfNull(store);
-        store.IrAAhorros(numeroCuenta);
+        store.SolicitarNavegacion(Rutas.Ahorros, numeroCuenta);
     }
 
     public static void IrAAportes(this NavigationStore store, Guid? socioId = null)
     {
         ArgumentNullException.ThrowIfNull(store);
-        store.IrAAportes(socioId);
+        store.SolicitarNavegacion(Rutas.Aportes, socioId);
     }
 
     public static void IrATurno(this NavigationStore store)
     {
         ArgumentNullException.ThrowIfNull(store);
-        store.IrATurno();
+        store.SolicitarNavegacion(Rutas.TurnoCaja);
     }
 
     public static void IrAFichaSocio(this NavigationStore store, Guid socioId)
     {
         ArgumentNullException.ThrowIfNull(store);
-        store.IrAFichaSocio(socioId);
+        store.SolicitarNavegacion(Rutas.FichaSocio, socioId);
     }
 
     public static void IrASocios(this NavigationStore store)
     {
         ArgumentNullException.ThrowIfNull(store);
-        store.IrASocios();
+        store.SolicitarNavegacion(Rutas.Socios);
     }
 }
