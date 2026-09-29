@@ -31,7 +31,7 @@
                     <DataGridTemplateColumn Header="" Width="56">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate DataType="accounting:JournalEntryLine">
-                                <Button AutomationProperties.Name="Quitar línea" Classes="table-action"
+                                <Button AutomationProperties.Name="Quitar línea" Classes="row-action"
                                         Command="{Binding $parent[accounting:JournalEntryTable].RemoveLineCommand}"
                                         CommandParameter="{Binding}"
                                         ToolTip.Tip="Quitar línea">

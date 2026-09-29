@@ -53,30 +53,30 @@
                 <controls:StandardTable>
                     <controls:StandardTable.Header>
                         <Grid ColumnDefinitions="110,70,90,*,150,130,130" Margin="16,0">
-                            <TextBlock Grid.Column="0" Text="FECHA" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" Text="N°" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="2" Text="TIPO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="3" Text="DETALLE" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="4" Text="CUENTA" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="5" Text="DEBE" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="6" Text="HABER" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="0" Classes="entity-list-header" Text="FECHA" />
+                            <TextBlock Grid.Column="1" Classes="entity-list-header" Text="N°" />
+                            <TextBlock Grid.Column="2" Classes="entity-list-header" Text="TIPO" />
+                            <TextBlock Grid.Column="3" Classes="entity-list-header" Text="DETALLE" />
+                            <TextBlock Grid.Column="4" Classes="entity-list-header" Text="CUENTA" />
+                            <TextBlock Grid.Column="5" Classes="entity-list-header" Text="DEBE" HorizontalAlignment="Right" />
+                            <TextBlock Grid.Column="6" Classes="entity-list-header" Text="HABER" HorizontalAlignment="Right" />
                         </Grid>
                     </controls:StandardTable.Header>
                     <controls:StandardTable.Rows>
-                        <ListBox ItemsSource="{Binding DisplayedItems}"
+                        <ListBox Classes="virtualized-table" ItemsSource="{Binding DisplayedItems}"
                                  SelectedItem="{Binding Seleccionada}"
                                  MaxHeight="420">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="cont:LineaDiarioDto">
-                                    <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                                    <Border Classes="data-row">
                                         <Grid ColumnDefinitions="110,70,90,*,150,130,130">
-                                            <TextBlock Grid.Column="0" Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy}}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="1" Text="{Binding Numero}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy}}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Classes="entity-mono" Text="{Binding Numero}" FontWeight="Bold" VerticalAlignment="Center" />
                                             <TextBlock Grid.Column="2" Text="{Binding Tipo}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                                             <TextBlock Grid.Column="3" Text="{Binding Detalle}" FontSize="{DynamicResource DenseTextFontSize}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0" />
-                                            <TextBlock Grid.Column="4" Text="{Binding CuentaCodigo}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="5" Text="{Binding Debe, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="6" Text="{Binding Haber, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="4" Classes="entity-mono" Text="{Binding CuentaCodigo}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="5" Classes="entity-mono" Text="{Binding Debe, StringFormat={}$ {0:N2}}" TextAlignment="Right" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="6" Classes="entity-mono" Text="{Binding Haber, StringFormat={}$ {0:N2}}" TextAlignment="Right" VerticalAlignment="Center" />
                                         </Grid>
                                     </Border>
                                 </DataTemplate>

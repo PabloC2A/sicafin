@@ -48,26 +48,26 @@
                 <controls:StandardTable>
                     <controls:StandardTable.Header>
                         <Grid ColumnDefinitions="140,*,140,140,140,140" Margin="16,0">
-                            <TextBlock Grid.Column="0" Text="CÓDIGO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" Text="CUENTA" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="2" Text="DEBE" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="3" Text="HABER" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="4" Text="SALDO DEUDOR" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="5" Text="SALDO ACREEDOR" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="0" Classes="entity-list-header" Text="CÓDIGO" />
+                            <TextBlock Grid.Column="1" Classes="entity-list-header" Text="CUENTA" />
+                            <TextBlock Grid.Column="2" Classes="entity-list-header" Text="DEBE" HorizontalAlignment="Right" />
+                            <TextBlock Grid.Column="3" Classes="entity-list-header" Text="HABER" HorizontalAlignment="Right" />
+                            <TextBlock Grid.Column="4" Classes="entity-list-header" Text="SALDO DEUDOR" HorizontalAlignment="Right" />
+                            <TextBlock Grid.Column="5" Classes="entity-list-header" Text="SALDO ACREEDOR" HorizontalAlignment="Right" />
                         </Grid>
                     </controls:StandardTable.Header>
                     <controls:StandardTable.Rows>
-                        <ListBox ItemsSource="{Binding Balance}" MaxHeight="480">
+                        <ListBox Classes="virtualized-table" ItemsSource="{Binding Balance}" MaxHeight="480">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="cont:BalanceLineaDto">
-                                    <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                                    <Border Classes="data-row">
                                         <Grid ColumnDefinitions="140,*,140,140,140,140">
-                                            <TextBlock Grid.Column="0" Text="{Binding CuentaCodigo}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding CuentaCodigo}" FontWeight="Bold" VerticalAlignment="Center" />
                                             <TextBlock Grid.Column="1" Text="{Binding CuentaNombre}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" Margin="0,0,12,0" />
-                                            <TextBlock Grid.Column="2" Text="{Binding Debe, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="3" Text="{Binding Haber, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="4" Text="{Binding SaldoDeudor, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="5" Text="{Binding SaldoAcreedor, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Classes="entity-mono" Text="{Binding Debe, StringFormat={}$ {0:N2}}" TextAlignment="Right" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="3" Classes="entity-mono" Text="{Binding Haber, StringFormat={}$ {0:N2}}" TextAlignment="Right" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="4" Classes="entity-mono" Text="{Binding SaldoDeudor, StringFormat={}$ {0:N2}}" FontWeight="SemiBold" TextAlignment="Right" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="5" Classes="entity-mono" Text="{Binding SaldoAcreedor, StringFormat={}$ {0:N2}}" FontWeight="SemiBold" TextAlignment="Right" VerticalAlignment="Center" />
                                         </Grid>
                                     </Border>
                                 </DataTemplate>

@@ -20,9 +20,9 @@
 
                 <TabItem>
                     <TabItem.Header>
-                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <material:MaterialIcon Kind="BookOpenPageVariantOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
-                            <TextBlock Text="Plan de cuentas" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <material:MaterialIcon Kind="BookOpenPageVariantOutline" Width="15" Height="15" Foreground="{DynamicResource TextSecondaryColor}" />
+                            <TextBlock Text="Plan de cuentas" VerticalAlignment="Center" />
                         </StackPanel>
                     </TabItem.Header>
                     <StackPanel Spacing="12" Margin="0,8,0,0">
@@ -52,21 +52,21 @@
                         <controls:StandardTable>
                             <controls:StandardTable.Header>
                                 <Grid ColumnDefinitions="130,*,80,70,110,70" Margin="16,0">
-                                    <TextBlock Grid.Column="0" Text="CÓDIGO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="1" Text="NOMBRE" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="2" Text="TIPO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="3" Text="NIVEL" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="4" Text="POSTEABLE" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="entity-list-header" />
+                                    <TextBlock Grid.Column="1" Text="NOMBRE" Classes="entity-list-header" />
+                                    <TextBlock Grid.Column="2" Text="TIPO" Classes="entity-list-header" />
+                                    <TextBlock Grid.Column="3" Text="NIVEL" Classes="entity-list-header" />
+                                    <TextBlock Grid.Column="4" Text="POSTEABLE" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="5" Text="ACCIÓN" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Grid>
                             </controls:StandardTable.Header>
                             <controls:StandardTable.Rows>
-                                <ListBox ItemsSource="{Binding Cuentas}" MaxHeight="420">
+                                <ListBox Classes="virtualized-table" ItemsSource="{Binding Cuentas}" MaxHeight="420">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="cont:CuentaDto">
-                                            <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                                            <Border Classes="data-row">
                                                 <Grid ColumnDefinitions="130,*,80,70,110,70">
-                                                    <TextBlock Grid.Column="0" Text="{Binding Codigo}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding Codigo}" FontWeight="Bold" VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="1" Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                                     <TextBlock Grid.Column="2" Text="{Binding Tipo}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="3" Text="{Binding Nivel}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
@@ -75,7 +75,7 @@
                                                         <TextBlock Text="No" FontSize="{DynamicResource DenseTextFontSize}" IsVisible="{Binding !Posteable}" />
                                                     </StackPanel>
                                                     <Button AutomationProperties.Name="Desactivar cuenta" Grid.Column="5"
-                                                            Classes="table-action"
+                                                            Classes="row-action"
                                                             Command="{Binding $parent[UserControl].((vm:PlanCuentasViewModel)DataContext).DesactivarCuentaCommand}"
                                                             CommandParameter="{Binding Codigo}"
                                                             ToolTip.Tip="Desactivar cuenta"
@@ -95,8 +95,8 @@
 
                 <TabItem>
                     <TabItem.Header>
-                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <material:MaterialIcon Kind="SwapHorizontal" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <material:MaterialIcon Kind="SwapHorizontal" Width="15" Height="15" Foreground="{DynamicResource TextSecondaryColor}" />
                             <TextBlock Text="Mapeos de operación" FontWeight="SemiBold" VerticalAlignment="Center" />
                         </StackPanel>
                     </TabItem.Header>
@@ -140,22 +140,22 @@
                         <controls:StandardTable>
                             <controls:StandardTable.Header>
                                 <Grid ColumnDefinitions="120,*,130,130" Margin="16,0">
-                                    <TextBlock Grid.Column="0" Text="OPERACIÓN" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="1" Text="DESCRIPCIÓN" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="2" Text="DEBE" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="3" Text="HABER" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="0" Text="OPERACIÓN" Classes="entity-list-header" />
+                                    <TextBlock Grid.Column="1" Text="DESCRIPCIÓN" Classes="entity-list-header" />
+                                    <TextBlock Grid.Column="2" Text="DEBE" Classes="entity-list-header" />
+                                    <TextBlock Grid.Column="3" Text="HABER" Classes="entity-list-header" />
                                 </Grid>
                             </controls:StandardTable.Header>
                             <controls:StandardTable.Rows>
-                                <ListBox ItemsSource="{Binding Mapeos}" MaxHeight="420">
+                                <ListBox Classes="virtualized-table" ItemsSource="{Binding Mapeos}" MaxHeight="420">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="cont:MapeoContableDto">
-                                            <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                                            <Border Classes="data-row">
                                                 <Grid ColumnDefinitions="120,*,130,130">
-                                                    <TextBlock Grid.Column="0" Text="{Binding Operacion}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding Operacion}" FontWeight="Bold" VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="1" Text="{Binding Descripcion, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Grid.Column="2" Text="{Binding CuentaDebeCodigo}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Column="3" Text="{Binding CuentaHaberCodigo}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="2" Classes="entity-mono" Text="{Binding CuentaDebeCodigo}" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="3" Classes="entity-mono" Text="{Binding CuentaHaberCodigo}" VerticalAlignment="Center" />
                                                 </Grid>
                                             </Border>
                                         </DataTemplate>
@@ -168,9 +168,9 @@
 
                 <TabItem>
                     <TabItem.Header>
-                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <material:MaterialIcon Kind="CashMultiple" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
-                            <TextBlock Text="Medios de pago" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <material:MaterialIcon Kind="CashMultiple" Width="15" Height="15" Foreground="{DynamicResource TextSecondaryColor}" />
+                            <TextBlock Text="Medios de pago" VerticalAlignment="Center" />
                         </StackPanel>
                     </TabItem.Header>
                     <StackPanel Spacing="12" Margin="0,8,0,0">
@@ -209,18 +209,18 @@
                         <controls:StandardTable>
                             <controls:StandardTable.Header>
                                 <Grid ColumnDefinitions="*,180" Margin="16,0">
-                                    <TextBlock Grid.Column="0" Text="MEDIO DE PAGO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="1" Text="CUENTA" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="0" Text="MEDIO DE PAGO" Classes="entity-list-header" />
+                                    <TextBlock Grid.Column="1" Text="CUENTA" Classes="entity-list-header" />
                                 </Grid>
                             </controls:StandardTable.Header>
                             <controls:StandardTable.Rows>
-                                <ListBox ItemsSource="{Binding MapeosMedios}" MaxHeight="420">
+                                <ListBox Classes="virtualized-table" ItemsSource="{Binding MapeosMedios}" MaxHeight="420">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="cont:MapeoMedioPagoDto">
-                                            <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                                            <Border Classes="data-row">
                                                 <Grid ColumnDefinitions="*,180">
-                                                    <TextBlock Grid.Column="0" Text="{Binding NombreMedio}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Column="1" Text="{Binding CuentaCodigo}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="0" Text="{Binding NombreMedio}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="1" Classes="entity-mono" Text="{Binding CuentaCodigo}" VerticalAlignment="Center" />
                                                 </Grid>
                                             </Border>
                                         </DataTemplate>
