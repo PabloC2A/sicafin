@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:charts="using:SICAFIN.Desktop.Controls.Charts"
+             xmlns:nav="using:SICAFIN.Desktop.Navigation"
+             x:Class="SICAFIN.Desktop.Controls.Charts.BarChart">
+    <!-- Barras verticales del tablero (Mifos: chart half/wide).
+         El llamador pasa Items + Maximo; el color viene en cada dato. -->
+    <ItemsControl ItemsSource="{Binding Items, RelativeSource={RelativeSource AncestorType=charts:BarChart}}">
+        <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center" VerticalAlignment="Bottom" />
+            </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="charts:DatoGrafico">
+                <StackPanel Spacing="6" Width="72">
+                    <TextBlock Text="{Binding TextoValor}"
+                               FontSize="{DynamicResource CaptionTextFontSize}"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryColor}"
+                               TextAlignment="Center" />
+                    <Border Height="180" VerticalAlignment="Bottom">
+                        <Border CornerRadius="4,4,0,0"
+                                VerticalAlignment="Bottom"
+                                Background="{Binding ColorHex, Converter={x:Static nav:HexAPincelConverter.Instancia}}">
+                            <Border.Height>
+                                <MultiBinding Converter="{x:Static nav:ProporcionConverter.Instancia}" ConverterParameter="180">
+                                    <Binding Path="Valor" />
+                                    <Binding Path="$parent[charts:BarChart].Maximo" />
+                                </MultiBinding>
+                            </Border.Height>
+                        </Border>
+                    </Border>
+                    <TextBlock Text="{Binding Etiqueta}"
+                               FontSize="{DynamicResource CaptionTextFontSize}"
+                               Foreground="{DynamicResource TextSecondaryColor}"
+                               TextAlignment="Center"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </DataTemplate>
+        </ItemsControl.ItemTemplate>
+    </ItemsControl>
+</UserControl>

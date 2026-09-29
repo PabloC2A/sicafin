@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -9,7 +10,9 @@ using SICAFIN.Application.Common;
 using SICAFIN.Application.Caja.Consultas;
 using SICAFIN.Application.Caja.Dtos;
 using SICAFIN.Application.Clientes.Consultas;
+using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Application.Creditos.Consultas;
+using SICAFIN.Desktop.Controls.Charts;
 using SICAFIN.Desktop.Navigation;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Services;
@@ -43,6 +46,21 @@ public sealed partial class HomeViewModel : ViewModelBase
 
     [ObservableProperty]
     private int _totalSocios;
+
+    [ObservableProperty]
+    private DatoGrafico[] _segmentosSocios = [];
+
+    [ObservableProperty]
+    private string _totalSociosTablero = "0";
+
+    [ObservableProperty]
+    private DatoGrafico[] _barrasMora = [];
+
+    [ObservableProperty]
+    private double _maxMora = 1;
+
+    [ObservableProperty]
+    private string _totalMoraTablero = "$0";
 
     public string Saludo => string.IsNullOrWhiteSpace(NombreUsuario)
         ? "Bienvenido a SICAFIN"
@@ -127,12 +145,58 @@ public sealed partial class HomeViewModel : ViewModelBase
                 TurnoActivo = turnos.Valor;
 
             var mora = await _mediador.Send(new ListarCarteraVencida(), ct);
+            IReadOnlyList<FilaCarteraDto> filasMora = [];
             if (mora.EsExitoso)
+            {
                 CreditosEnMora = mora.Valor.Count;
+                filasMora = mora.Valor;
+            }
 
             var socios = await _mediador.Send(new ListarClientes(TamanoPagina: 1), ct);
+            IReadOnlyList<ClienteDto> todos = [];
             if (socios.EsExitoso)
+            {
                 TotalSocios = socios.Valor.Total;
+                if (socios.Valor.Total > 0)
+                {
+                    var completo = await _mediador.Send(new ListarClientes(TamanoPagina: socios.Valor.Total), ct);
+                    if (completo.EsExitoso)
+                    {
+                        todos = completo.Valor.Items;
+                    }
+                }
+            }
+
+            ConstruirTablero(todos, filasMora);
         }, _navigationStore.MostrarErrorInesperado);
+    }
+
+    private void ConstruirTablero(IReadOnlyList<ClienteDto> socios, IReadOnlyList<FilaCarteraDto> mora)
+    {
+        string[] coloresEstado = ["#2E8B57", "#1A73E8", "#D4A017", "#B42318", "#8FA5BC"];
+        var gruposSocios = socios.GroupBy(s => s.Estado)
+            .OrderByDescending(g => g.Count())
+            .ToList();
+        SegmentosSocios = gruposSocios.Select((g, i) => new DatoGrafico(
+            g.Key,
+            g.Count(),
+            g.Count().ToString("N0", CultureInfo.InvariantCulture),
+            coloresEstado[i % coloresEstado.Length])).ToArray();
+        TotalSociosTablero = socios.Count.ToString("N0", CultureInfo.InvariantCulture);
+
+        var tramos = mora.GroupBy(f => f.Rango).OrderBy(g => g.Key, StringComparer.Ordinal).ToList();
+        string[] paletaMora = ["#D4A017", "#B42318", "#1A73E8", "#5DC1B9", "#8FA5BC"];
+        BarrasMora = tramos.Select((g, i) =>
+        {
+            var suma = g.Sum(f => f.TotalAdeudado);
+            return new DatoGrafico(
+                g.Key,
+                (double)suma,
+                $"${suma.ToString("N0", CultureInfo.InvariantCulture)}",
+                paletaMora[i % paletaMora.Length]);
+        }).ToArray();
+        MaxMora = BarrasMora.Length == 0 ? 1 : BarrasMora.Max(b => b.Valor);
+        var totalMora = mora.Sum(f => f.TotalAdeudado);
+        TotalMoraTablero = $"${totalMora.ToString("N0", CultureInfo.InvariantCulture)}";
     }
 }

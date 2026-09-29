@@ -1,0 +1,135 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
+using Avalonia.Media;
+
+namespace SICAFIN.Desktop.Controls.Charts;
+
+public sealed partial class DonutChart : UserControl
+{
+    private const double Diametro = 200;
+    private const double Grosor = 28;
+
+    public static readonly StyledProperty<IList<DatoGrafico>?> SegmentosProperty =
+        AvaloniaProperty.Register<DonutChart, IList<DatoGrafico>?>(nameof(Segmentos));
+
+    public static readonly StyledProperty<string> TextoCentroProperty =
+        AvaloniaProperty.Register<DonutChart, string>(nameof(TextoCentro), string.Empty);
+
+    public static readonly StyledProperty<string> SubCentroProperty =
+        AvaloniaProperty.Register<DonutChart, string>(nameof(SubCentro), string.Empty);
+
+    public IList<DatoGrafico>? Segmentos
+    {
+        get => GetValue(SegmentosProperty);
+        set => SetValue(SegmentosProperty, value);
+    }
+
+    public string TextoCentro
+    {
+        get => GetValue(TextoCentroProperty);
+        set => SetValue(TextoCentroProperty, value);
+    }
+
+    public string SubCentro
+    {
+        get => GetValue(SubCentroProperty);
+        set => SetValue(SubCentroProperty, value);
+    }
+
+    public DonutChart()
+    {
+        InitializeComponent();
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == SegmentosProperty)
+        {
+            Reconstruir();
+        }
+    }
+
+    protected override void OnLoaded(Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        base.OnLoaded(e);
+        Reconstruir();
+    }
+
+    private void Reconstruir()
+    {
+        var lienzo = this.FindControl<Panel>("Anillo");
+        if (lienzo is null)
+        {
+            return;
+        }
+
+        lienzo.Children.Clear();
+        var segmentos = Segmentos?.Where(s => s.Valor > 0).ToList();
+        if (segmentos is null || segmentos.Count == 0)
+        {
+            return;
+        }
+
+        var total = segmentos.Sum(s => s.Valor);
+        if (total <= 0)
+        {
+            return;
+        }
+
+        double radio = (Diametro - Grosor) / 2;
+        double centro = Diametro / 2;
+        double acumulado = 0;
+        foreach (var segmento in segmentos)
+        {
+            double inicio = -90 + (360 * acumulado / total);
+            double barrido = 360 * segmento.Valor / total;
+            acumulado += segmento.Valor;
+            var pincel = new SolidColorBrush(Color.Parse(segmento.ColorHex));
+            if (barrido >= 359.99)
+            {
+                lienzo.Children.Add(new Ellipse
+                {
+                    Width = radio * 2,
+                    Height = radio * 2,
+                    Stroke = pincel,
+                    StrokeThickness = Grosor,
+                });
+            }
+            else
+            {
+                double radianesInicio = inicio * Math.PI / 180;
+                double radianesFin = (inicio + barrido) * Math.PI / 180;
+                var figura = new PathFigure
+                {
+                    StartPoint = new Point(
+                        centro + (radio * Math.Cos(radianesInicio)),
+                        centro + (radio * Math.Sin(radianesInicio))),
+                    IsClosed = false,
+                    Segments =
+                    [
+                        new ArcSegment
+                        {
+                            Point = new Point(
+                                centro + (radio * Math.Cos(radianesFin)),
+                                centro + (radio * Math.Sin(radianesFin))),
+                            Size = new Size(radio, radio),
+                            SweepDirection = SweepDirection.Clockwise,
+                            IsLargeArc = barrido > 180,
+                        },
+                    ],
+                };
+                lienzo.Children.Add(new Avalonia.Controls.Shapes.Path
+                {
+                    Data = new PathGeometry { Figures = [figura] },
+                    Stroke = pincel,
+                    StrokeThickness = Grosor,
+                });
+            }
+        }
+    }
+}
