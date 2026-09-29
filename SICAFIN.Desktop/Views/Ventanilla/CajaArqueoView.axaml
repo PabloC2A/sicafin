@@ -45,7 +45,12 @@
                         </StackPanel>
                         <StackPanel Grid.Column="2" Spacing="4">
                             <TextBlock Text="DIFERENCIA" Classes="micro-header" />
-                            <TextBlock Text="{Binding Diferencia, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                            <TextBlock Text="{Binding Diferencia, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource ErrorTextColor}"
+                                       IsVisible="{Binding HayDiferencia}" />
+                            <TextBlock Text="{Binding Diferencia, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource SuccessColor}"
+                                       IsVisible="{Binding EsCuadrado}" />
+                            <TextBlock Text="$ 0.00" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}"
+                                       IsVisible="{Binding !ConteoIngresado}" />
                         </StackPanel>
                     </Grid>
 
@@ -56,6 +61,41 @@
                                 Command="{Binding CerrarCommand}"
                                 Content="Cerrar turno" />
                     </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="card">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Conteo por denominaciones" Classes="card-heading" />
+                    <TextBlock Text="Anote cuántos billetes y monedas hay de cada valor y copie el total al conteo." Classes="caption-text" />
+                    <Grid ColumnDefinitions="120,*,130" ColumnSpacing="12" Margin="0,0,0,4">
+                        <TextBlock Grid.Column="0" Text="VALOR" Classes="entity-list-header" />
+                        <TextBlock Grid.Column="1" Text="CANTIDAD" Classes="entity-list-header" />
+                        <TextBlock Grid.Column="2" Text="SUBTOTAL" Classes="entity-list-header" HorizontalAlignment="Right" />
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding Denominaciones}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:DenominacionConteo">
+                                <Grid ColumnDefinitions="120,*,130" ColumnSpacing="12" Margin="0,0,0,6">
+                                    <TextBlock Grid.Column="0" Text="{Binding Etiqueta}" Classes="entity-mono" VerticalAlignment="Center" />
+                                    <NumericUpDown Grid.Column="1" AutomationProperties.Name="Cantidad" Value="{Binding Cantidad, Mode=TwoWay}" Minimum="0" Maximum="100000" FormatString="N0" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Subtotal, StringFormat={}$ {0:N2}}" Classes="entity-mono" TextAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="TOTAL DENOMINACIONES" Classes="micro-header" />
+                            <TextBlock Text="{Binding TotalDenominaciones, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                        </StackPanel>
+                        <Button AutomationProperties.Name="Copiar total al conteo" Grid.Column="1"
+                                Classes="secondary-button"
+                                Command="{Binding UsarTotalDenominacionesCommand}"
+                                VerticalAlignment="Center">
+                            <primitives:IconLabel Icon="Calculator" Text="Copiar total al conteo" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
+                        </Button>
+                    </Grid>
                 </StackPanel>
             </Border>
         </StackPanel>

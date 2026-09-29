@@ -5,7 +5,8 @@
              xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:controls="using:SICAFIN.Desktop.Controls"
-             xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
+              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
+              xmlns:wizard="using:SICAFIN.Desktop.Controls.Wizard"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Ventanilla.VentanillaView"
@@ -48,32 +49,62 @@
                                ShowAction="True" />
 
         <StackPanel Spacing="16" IsVisible="{Binding HayTurnoAbierto}">
-            <Border Classes="card">
-                <StackPanel Spacing="12">
-                    <TextBlock Text="Registrar movimiento de efectivo" Classes="card-heading" />
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12" RowDefinitions="Auto,Auto" RowSpacing="4">
-                        <StackPanel Grid.Column="0" Grid.Row="0" Spacing="6">
-                            <TextBlock Text="Tipo *" Classes="form-label" />
-                            <ComboBox x:Name="TipoMovimientoInput" AutomationProperties.Name="Tipo" ItemsSource="{Binding TiposMovimiento}"
-                                      SelectedItem="{Binding TipoMovimiento}"
-                                      HorizontalAlignment="Stretch" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Grid.Row="0" Spacing="0">
-                            <forms:AmountInput x:Name="montoInput" Label="Monto *" Symbol="$" Amount="{Binding MontoMovimiento, Mode=TwoWay}" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="0" Grid.Row="1" Grid.ColumnSpan="2" Spacing="6">
-                            <TextBlock Text="Descripción" Classes="form-label" />
-                            <TextBox x:Name="campoDescripcion" AutomationProperties.Name="Descripción" Text="{Binding DescripcionMovimiento}" PlaceholderText="Obligatoria en ajustes..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
-                        </StackPanel>
-                    </Grid>
-                    <StackPanel Classes="form-actions form-actions-right">
-                        <Button AutomationProperties.Name="Registrar" Classes="primary-button"
-                                Command="{Binding RegistrarMovimientoCommand}">
-                            <primitives:IconLabel Icon="CashPlus" Text="Registrar" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
-                        </Button>
-                    </StackPanel>
-                </StackPanel>
-            </Border>
+            <wizard:StepperWizard FinishText="Registrar movimiento"
+                                   FinishCommand="{Binding RegistrarMovimientoCommand}"
+                                   CancelText="Limpiar"
+                                   CancelCommand="{Binding LimpiarMovimientoCommand}"
+                                   CurrentStepIndex="{Binding PasoMovimiento, Mode=TwoWay}"
+                                   StepValidator="{Binding ValidadorPaso}">
+                <wizard:StepperWizard.Steps>
+                    <wizard:WizardStep Title="Tipo">
+                        <Border Classes="card">
+                            <StackPanel Spacing="12">
+                                <TextBlock Text="¿Qué movimiento va a registrar?" Classes="card-heading" />
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="Tipo *" Classes="form-label" />
+                                    <ComboBox x:Name="TipoMovimientoInput" AutomationProperties.Name="Tipo" ItemsSource="{Binding TiposMovimiento}"
+                                              SelectedItem="{Binding TipoMovimiento}"
+                                              HorizontalAlignment="Stretch" />
+                                </StackPanel>
+                                <TextBlock Text="La entrada suma al saldo, la salida resta y el ajuste exige descripción firmada." Classes="caption-text" />
+                            </StackPanel>
+                        </Border>
+                    </wizard:WizardStep>
+
+                    <wizard:WizardStep Title="Monto">
+                        <Border Classes="card">
+                            <StackPanel Spacing="12">
+                                <TextBlock Text="Monto y descripción" Classes="card-heading" />
+                                <StackPanel Spacing="0">
+                                    <forms:AmountInput x:Name="montoInput" Label="Monto *" Symbol="$" Amount="{Binding MontoMovimiento, Mode=TwoWay}" />
+                                </StackPanel>
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="Descripción" Classes="form-label" />
+                                    <TextBox x:Name="campoDescripcion" AutomationProperties.Name="Descripción" Text="{Binding DescripcionMovimiento}" PlaceholderText="Obligatoria en ajustes..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </wizard:WizardStep>
+
+                    <wizard:WizardStep Title="Confirmación">
+                        <Border Classes="card">
+                            <StackPanel Spacing="12">
+                                <TextBlock Text="Confirme antes de registrar" Classes="card-heading" />
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="MONTO A REGISTRAR" Classes="micro-header" />
+                                    <TextBlock Text="{Binding MontoMovimiento, StringFormat={}$ {0:N2}, FallbackValue='$ 0.00'}" FontSize="{DynamicResource HeroFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                    <TextBlock Text="{Binding TipoMovimiento, StringFormat={}Tipo: {0}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding DescripcionMovimiento, FallbackValue='Sin descripción'}" Classes="caption-text" TextWrapping="Wrap" />
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                                    <TextBlock Grid.Column="0" Text="Saldo resultante:" Classes="dense-label" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{Binding SaldoResultante, StringFormat={}$ {0:N2}, FallbackValue='—'}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </wizard:WizardStep>
+                </wizard:StepperWizard.Steps>
+            </wizard:StepperWizard>
 
             <Border Classes="card">
                 <StackPanel Spacing="12">

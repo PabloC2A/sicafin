@@ -37,6 +37,9 @@ public sealed partial class VentanillaViewModel : ViewModelBase
     [ObservableProperty]
     private string? _descripcionMovimiento;
 
+    [ObservableProperty]
+    private int _pasoMovimiento;
+
     public ObservableCollection<MovimientoCajaDto> Movimientos { get; } = [];
     public ObservableCollection<string> TiposMovimiento { get; } = ["Entrada", "Salida", "Ajuste"];
 
@@ -45,6 +48,33 @@ public sealed partial class VentanillaViewModel : ViewModelBase
     public string EstadoTexto => TurnoAbierto is null
         ? "Ventanilla cerrada — abra un turno para operar"
         : $"Turno abierto desde {TurnoAbierto.AperturaEn:dd/MM/yyyy HH:mm} · Saldo $ {TurnoAbierto.SaldoSistema:N2}";
+
+    /// <summary>
+    /// Saldo que quedaría tras registrar el movimiento (vista previa del paso 3).
+    /// El ajuste depende del signo que firme el cajero, así que no se proyecta.
+    /// </summary>
+    public decimal? SaldoResultante => (TurnoAbierto?.SaldoSistema, MontoMovimiento) switch
+    {
+        (decimal saldo, decimal monto) => TipoMovimiento switch
+        {
+            "Entrada" => saldo + monto,
+            "Salida" => saldo - monto,
+            _ => null,
+        },
+        _ => null,
+    };
+
+    /// <summary>
+    /// Validador por paso del asistente de movimiento: paso 1 exige monto
+    /// y descripción (el ajuste la pide firmada); el resto avanza libre.
+    /// </summary>
+    public Func<int, bool> ValidadorPaso => ValidarPaso;
+
+    private bool ValidarPaso(int paso) => paso switch
+    {
+        1 => ValidarMonto() & ValidarDescripcion(),
+        _ => true,
+    };
 
     public VentanillaViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
@@ -68,6 +98,7 @@ public sealed partial class VentanillaViewModel : ViewModelBase
 
         OnPropertyChanged(nameof(HayTurnoAbierto));
         OnPropertyChanged(nameof(EstadoTexto));
+        OnPropertyChanged(nameof(SaldoResultante));
     }
 
     [RelayCommand]
@@ -96,12 +127,14 @@ public sealed partial class VentanillaViewModel : ViewModelBase
 
     partial void OnTipoMovimientoChanged(string value)
     {
+        OnPropertyChanged(nameof(SaldoResultante));
         RevalidarSiTieneError(nameof(DescripcionMovimiento), ValidarDescripcion);
         RegistrarMovimientoCommand.NotifyCanExecuteChanged();
     }
 
     partial void OnMontoMovimientoChanged(decimal? value)
     {
+        OnPropertyChanged(nameof(SaldoResultante));
         RevalidarSiTieneError(nameof(MontoMovimiento), ValidarMonto);
         RegistrarMovimientoCommand.NotifyCanExecuteChanged();
     }
@@ -113,6 +146,16 @@ public sealed partial class VentanillaViewModel : ViewModelBase
     }
 
     private bool PuedeRegistrarMovimiento() => !HasErrors;
+
+    [RelayCommand]
+    private void LimpiarMovimiento()
+    {
+        TipoMovimiento = "Entrada";
+        MontoMovimiento = null;
+        DescripcionMovimiento = null;
+        LimpiarErrores();
+        PasoMovimiento = 0;
+    }
 
     private bool ValidarMonto()
     {
@@ -159,8 +202,11 @@ public sealed partial class VentanillaViewModel : ViewModelBase
             }
 
             _navigationStore.ShowSuccess($"Movimiento de {TipoMovimiento} por $ {MontoMovimiento:N2} registrado.");
+            TipoMovimiento = "Entrada";
             MontoMovimiento = null;
             DescripcionMovimiento = null;
+            LimpiarErrores();
+            PasoMovimiento = 0;
             await CargarAsync(ct);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Registrando movimiento...");
     }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -29,6 +30,20 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase
     [ObservableProperty]
     private decimal? _conteoFisico;
 
+    /// <summary>
+    /// Desglose del conteo por billetes y monedas de dólar.
+    /// El botón "Copiar total al conteo" lleva la suma al conteo físico.
+    /// </summary>
+    public ObservableCollection<DenominacionConteo> Denominaciones { get; } = [];
+
+    public decimal TotalDenominaciones => Denominaciones.Sum(d => d.Subtotal);
+
+    public bool ConteoIngresado => ConteoFisico is not null;
+
+    public bool HayDiferencia => ConteoIngresado && Diferencia != 0m;
+
+    public bool EsCuadrado => ConteoIngresado && Diferencia == 0m;
+
     public decimal Diferencia => (TurnoAbierto?.SaldoSistema ?? 0m) - (ConteoFisico ?? 0m);
 
     public string DiferenciaTexto => TurnoAbierto is null || ConteoFisico is null
@@ -45,6 +60,17 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
+        foreach (var valor in new[] { 100m, 50m, 20m, 10m, 5m, 1m, 0.50m, 0.25m, 0.10m, 0.05m, 0.01m })
+        {
+            var fila = new DenominacionConteo(valor);
+            fila.AlCambiar = () =>
+            {
+                OnPropertyChanged(nameof(TotalDenominaciones));
+                UsarTotalDenominacionesCommand.NotifyCanExecuteChanged();
+            };
+            Denominaciones.Add(fila);
+        }
+
         IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
     }
 
@@ -53,14 +79,28 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase
         OnPropertyChanged(nameof(HayTurnoAbierto));
         OnPropertyChanged(nameof(Diferencia));
         OnPropertyChanged(nameof(DiferenciaTexto));
+        OnPropertyChanged(nameof(ConteoIngresado));
+        OnPropertyChanged(nameof(HayDiferencia));
+        OnPropertyChanged(nameof(EsCuadrado));
     }
 
     partial void OnConteoFisicoChanged(decimal? value)
     {
         OnPropertyChanged(nameof(Diferencia));
         OnPropertyChanged(nameof(DiferenciaTexto));
+        OnPropertyChanged(nameof(ConteoIngresado));
+        OnPropertyChanged(nameof(HayDiferencia));
+        OnPropertyChanged(nameof(EsCuadrado));
         RevalidarSiTieneError(nameof(ConteoFisico), ValidarConteo);
         CerrarCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeUsarTotal() => TotalDenominaciones > 0m;
+
+    [RelayCommand(CanExecute = nameof(PuedeUsarTotal))]
+    private void UsarTotalDenominaciones()
+    {
+        ConteoFisico = TotalDenominaciones;
     }
 
     private bool PuedeCerrar() => ObtenerError(nameof(ConteoFisico)) is null;
