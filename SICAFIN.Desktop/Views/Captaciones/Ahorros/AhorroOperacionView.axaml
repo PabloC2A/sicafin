@@ -26,6 +26,32 @@
                                   BadgeKind="success" />
 
         <Border Classes="card">
+            <StackPanel Spacing="10">
+                <TextBlock Text="TIPO DE OPERACIÓN" Classes="micro-header" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                    <RadioButton Grid.Column="0" GroupName="TipoOperacion" AutomationProperties.Name="Guardar dinero"
+                                 IsChecked="{Binding EsDeposito, Mode=OneWay}"
+                                 Command="{Binding ElegirDepositoCommand}"
+                                 MinHeight="56" VerticalContentAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <material:MaterialIcon Kind="CashPlus" Width="22" Height="22" Foreground="{DynamicResource SuccessColor}" />
+                            <TextBlock Text="Guardar dinero" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Grid.Column="1" GroupName="TipoOperacion" AutomationProperties.Name="Sacar dinero"
+                                 IsChecked="{Binding !EsDeposito, Mode=OneWay}"
+                                 Command="{Binding ElegirRetiroCommand}"
+                                 MinHeight="56" VerticalContentAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <material:MaterialIcon Kind="CashMinus" Width="22" Height="22" Foreground="{DynamicResource WarningColor}" />
+                            <TextBlock Text="Sacar dinero" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <Border Classes="card">
             <StackPanel Spacing="14">
                 <forms:AmountInput x:Name="montoInput" Label="Monto de la operación *"
                                    Symbol="$"
@@ -55,6 +81,21 @@
                 <StackPanel Spacing="6" IsVisible="{Binding RequiereBancoYReferencia}">
                     <TextBlock Text="Referencia / comprobante *" Classes="form-label" />
                     <TextBox x:Name="campoReferencia" AutomationProperties.Name="Referencia / comprobante" Text="{Binding Referencia}" PlaceholderText="Número de referencia" />
+                </StackPanel>
+
+                <StackPanel Spacing="8" Margin="0,6,0,0">
+                    <TextBlock Text="CONFIRME LA OPERACIÓN" Classes="micro-header" />
+                    <TextBlock Text="{Binding MontoOperacion, StringFormat={}$ {0:N2}, FallbackValue='$ 0.00'}" FontSize="{DynamicResource HeroFontSize}" FontWeight="Bold" Foreground="{DynamicResource SuccessColor}"
+                               IsVisible="{Binding EsDeposito}" />
+                    <TextBlock Text="{Binding MontoOperacion, StringFormat={}$ {0:N2}, FallbackValue='$ 0.00'}" FontSize="{DynamicResource HeroFontSize}" FontWeight="Bold" Foreground="{DynamicResource WarningColor}"
+                               IsVisible="{Binding !EsDeposito}" />
+                    <Grid ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="12">
+                        <TextBlock Grid.Column="0" Text="Saldo actual:" Classes="dense-label" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding Cuenta.Saldo, StringFormat={}$ {0:N2}, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="Saldo resultante:" Classes="dense-label" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="3" Text="{Binding SaldoResultante, StringFormat={}$ {0:N2}, FallbackValue='—'}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                    </Grid>
+                    <TextBlock Text="{Binding MedioPagoNombre, StringFormat={}Forma de pago: {0}, FallbackValue='Elija la forma de pago'}" Classes="caption-text" />
                 </StackPanel>
 
                 <StackPanel Classes="form-actions form-actions-right" Margin="0,6,0,0">

@@ -32,6 +32,9 @@ public abstract partial class MediosPagoBase : TurnoCajaBase
     public bool RequiereBancoYReferencia =>
         MediosPago.FirstOrDefault(m => m.Id == MedioPagoId) is { EsEfectivo: false };
 
+    /// <summary>Nombre de la forma elegida, para los resúmenes de confirmación.</summary>
+    public string? MedioPagoNombre => MediosPago.FirstOrDefault(m => m.Id == MedioPagoId)?.Nombre;
+
     /// <summary>Hook para refrescar CanExecute del comando de cada pantalla.</summary>
     protected virtual void AlCambiarMedioPago()
     {
@@ -51,12 +54,14 @@ public abstract partial class MediosPagoBase : TurnoCajaBase
         if (await TurnoCaja.CargarMediosAsync(mediador, MediosPago, ct))
         {
             MedioPagoId = TurnoCaja.IdEfectivoPorDefecto(MediosPago);
+            OnPropertyChanged(nameof(MedioPagoNombre));
         }
     }
 
     partial void OnMedioPagoIdChanged(Guid value)
     {
         OnPropertyChanged(nameof(RequiereBancoYReferencia));
+        OnPropertyChanged(nameof(MedioPagoNombre));
         RevalidarSiTieneError(nameof(MedioPagoId), ValidarMedioPago);
         RevalidarSiTieneError(nameof(Referencia), ValidarReferencia);
         AlCambiarMedioPago();

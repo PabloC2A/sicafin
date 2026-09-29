@@ -64,6 +64,13 @@
                     <TextBox x:Name="campoReferencia" AutomationProperties.Name="Referencia / comprobante" Text="{Binding Referencia}" PlaceholderText="Número de referencia" />
                 </StackPanel>
 
+                <StackPanel Spacing="8" Margin="0,6,0,0">
+                    <TextBlock Text="CONFIRME LA COMPRA" Classes="micro-header" />
+                    <TextBlock Text="{Binding TotalCalculado, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource HeroFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                    <TextBlock Text="{Binding Certificados, StringFormat={}Usted entrega {0} certificado(s)}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding MedioPagoNombre, StringFormat={}Forma de pago: {0}, FallbackValue='Elija la forma de pago'}" Classes="caption-text" />
+                </StackPanel>
+
                 <StackPanel Classes="form-actions form-actions-right" Margin="0,6,0,0">
                     <Button AutomationProperties.Name="Cancelar" Classes="secondary-button"
                             Content="Cancelar"

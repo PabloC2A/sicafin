@@ -40,6 +40,15 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
 
     public string Titulo => EsDeposito ? "Guardar dinero" : "Sacar dinero";
 
+    /// <summary>
+    /// Saldo que quedaría en la libreta tras la operación (vista previa).
+    /// </summary>
+    public decimal? SaldoResultante => (Cuenta?.Saldo, MontoOperacion) switch
+    {
+        (decimal saldo, decimal monto) => EsDeposito ? saldo + monto : saldo - monto,
+        _ => null,
+    };
+
     public AhorroOperacionViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
         BusyMessage = "Procesando operación...";
@@ -48,12 +57,27 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
         _navigationStore = navigationStore;
     }
 
-    partial void OnEsDepositoChanged(bool value) => OnPropertyChanged(nameof(Titulo));
+    partial void OnEsDepositoChanged(bool value)
+    {
+        BusyMessage = value ? "Guardando el dinero..." : "Entregando el dinero...";
+        OnPropertyChanged(nameof(Titulo));
+        OnPropertyChanged(nameof(SaldoResultante));
+        ConfirmarCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnCuentaChanged(CuentaAhorroDto? value) => OnPropertyChanged(nameof(SaldoResultante));
+
+    [RelayCommand]
+    private void ElegirDeposito() => EsDeposito = true;
+
+    [RelayCommand]
+    private void ElegirRetiro() => EsDeposito = false;
 
     protected override void AlCambiarMedioPago() => ConfirmarCommand.NotifyCanExecuteChanged();
 
     partial void OnMontoOperacionChanged(decimal? value)
     {
+        OnPropertyChanged(nameof(SaldoResultante));
         RevalidarSiTieneError(nameof(MontoOperacion), ValidarMontoOperacion);
         ConfirmarCommand.NotifyCanExecuteChanged();
     }
@@ -117,6 +141,7 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
         }
 
         decimal montoValor = monto.Value;
+        var resultante = EsDeposito ? Cuenta.Saldo + montoValor : Cuenta.Saldo - montoValor;
         _navigationStore.ShowConfirmation(
             title: Titulo,
             message: $"¿{(EsDeposito ? "Guardar" : "Sacar")} $ {montoValor:N2} {(EsDeposito ? "en" : "de")} la libreta?",
@@ -127,6 +152,7 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
             [
                 ("Libreta:", numero),
                 ("Monto:", $"$ {montoValor:N2}"),
+                ("Saldo resultante:", $"$ {resultante:N2}"),
                 ("Medio de pago:", medio.Nombre),
                 ("Turno de caja:", TurnoActivo != null ? "Abierto" : "N/A"),
             ]);
