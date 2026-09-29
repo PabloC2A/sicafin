@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Creditos"
              xmlns:medio="using:SICAFIN.Application.Catalogos.Dtos"
@@ -32,7 +33,7 @@
 
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Medio de pago *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Medio de pago *" Classes="form-label" />
                         <ComboBox x:Name="campoMedio" AutomationProperties.Name="Medio de pago" ItemsSource="{Binding MediosPago}"
                                   SelectedValue="{Binding MedioPagoId}"
                                   SelectedValueBinding="{Binding Id}"
@@ -47,13 +48,13 @@
                         <TextBlock Text="{Binding TurnoTexto}" Classes="caption-text" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6" IsVisible="{Binding RequiereBancoYReferencia}">
-                        <TextBlock Text="Banco" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Banco" Classes="form-label" />
                         <TextBox AutomationProperties.Name="Banco" Text="{Binding Banco}" PlaceholderText="Banco emisor" />
                     </StackPanel>
                 </Grid>
 
                 <StackPanel Spacing="6" IsVisible="{Binding RequiereBancoYReferencia}">
-                    <TextBlock Text="Referencia / comprobante *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                    <TextBlock Text="Referencia / comprobante *" Classes="form-label" />
                     <TextBox x:Name="campoReferencia" AutomationProperties.Name="Referencia / comprobante" Text="{Binding Referencia}" PlaceholderText="Número de referencia" />
                 </StackPanel>
 
@@ -63,10 +64,7 @@
                 <StackPanel Classes="form-actions form-actions-right" Margin="0,6,0,0">
                     <Button AutomationProperties.Name="Cobrar cuota" Classes="primary-button"
                             Command="{Binding ConfirmarCobroCommand}">
-                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                            <material:MaterialIcon Kind="CashCheck" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
-                            <TextBlock Text="Cobrar cuota" VerticalAlignment="Center" FontWeight="SemiBold" />
-                        </StackPanel>
+                        <primitives:IconLabel Icon="CashCheck" Text="Cobrar cuota" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
                     </Button>
                 </StackPanel>
             </StackPanel>
@@ -74,10 +72,10 @@
 
         <Border Classes="card">
             <StackPanel Spacing="12">
-                <TextBlock Text="Devolución del último pago" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Devolución del último pago" Classes="card-heading" />
                 <TextBlock Text="Pide turno de caja abierto. Vuelve a abrir las cuotas y crea el movimiento contrario." Classes="caption-text" />
                 <StackPanel Spacing="6">
-                    <TextBlock Text="Motivo formal *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                    <TextBlock Text="Motivo formal *" Classes="form-label" />
                     <TextBox x:Name="campoMotivo" AutomationProperties.Name="Motivo" Text="{Binding MotivoReversion}" PlaceholderText="Por qué se devuelve el pago..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
                 </StackPanel>
                 <StackPanel Classes="form-actions form-actions-right">

@@ -27,16 +27,13 @@
                         Command="{Binding AbrirSelectorSocioCommand}"
                         ToolTip.Tip="Buscar libretas por socio"
                         MinHeight="40">
-                    <primitives:IconLabel Icon="Magnify" Text="$4" IconBrush="Socio" />
+                    <primitives:IconLabel Icon="Magnify" Text="Socio" IconBrush="{DynamicResource PrimaryColor}" />
                 </Button>
                 <Button AutomationProperties.Name="Consultar" Grid.Column="3"
                         Classes="primary-button"
                         Command="{Binding BuscarCommand}"
                         MinHeight="40">
-                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                        <material:MaterialIcon Kind="FileSearchOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
-                        <TextBlock Text="Consultar" VerticalAlignment="Center" FontWeight="SemiBold" />
-                    </StackPanel>
+                    <primitives:IconLabel Icon="FileSearchOutline" Text="Consultar" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
                 </Button>
             </Grid>
         </Border>
@@ -72,35 +69,23 @@
                         <Button AutomationProperties.Name="Depositar" Classes="primary-button"
                                 Command="{Binding DepositarCommand}"
                                 IsVisible="{Binding PuedeOperar}">
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="CashPlus" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
-                                <TextBlock Text="Depositar" VerticalAlignment="Center" FontWeight="SemiBold" />
-                            </StackPanel>
+                            <primitives:IconLabel Icon="CashPlus" Text="Depositar" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
                         </Button>
                         <Button AutomationProperties.Name="Retirar" Classes="secondary-button"
                                 Command="{Binding RetirarCommand}"
                                 IsVisible="{Binding PuedeOperar}">
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="CashMinus" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
-                                <TextBlock Text="Retirar" VerticalAlignment="Center" FontWeight="SemiBold" />
-                            </StackPanel>
+                            <primitives:IconLabel Icon="CashMinus" Text="Retirar" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                         </Button>
                         <Button AutomationProperties.Name="Cerrar plazo fijo" Classes="secondary-button"
                                 Command="{Binding LiquidarDpfCommand}"
                                 IsVisible="{Binding PuedeLiquidarDpf}"
                                 ToolTip.Tip="Capitaliza interés, entrega el total y cierra">
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="CalendarCheckOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
-                                <TextBlock Text="Cerrar plazo fijo" VerticalAlignment="Center" FontWeight="SemiBold" />
-                            </StackPanel>
+                            <primitives:IconLabel Icon="CalendarCheckOutline" Text="Cerrar plazo fijo" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                         </Button>
                         <Button AutomationProperties.Name="Ajustes" Classes="secondary-button"
                                 Command="{Binding IrMantenimientoCommand}"
                                 ToolTip.Tip="Capitalización, cargos y cierre">
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="CogOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
-                                <TextBlock Text="Ajustes" VerticalAlignment="Center" FontWeight="SemiBold" />
-                            </StackPanel>
+                            <primitives:IconLabel Icon="CogOutline" Text="Ajustes" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                         </Button>
                     </StackPanel>
                 </layout:AccountHeaderCard.Actions>
@@ -110,10 +95,7 @@
                 <layout:DetailTabs.Tabs>
                     <TabItem>
                         <TabItem.Header>
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="Finance" Width="15" Height="15" Foreground="{DynamicResource TextSecondaryColor}" />
-                                <TextBlock Text="Movimientos" VerticalAlignment="Center" />
-                            </StackPanel>
+                            <primitives:IconLabel Icon="Finance" Text="Movimientos" IconSize="15" IconBrush="{DynamicResource TextSecondaryColor}" IsBold="False" />
                         </TabItem.Header>
                     <controls:StandardTable Margin="0,8,0,0">
                         <controls:StandardTable.Header>
@@ -147,38 +129,35 @@
 
                     <TabItem>
                         <TabItem.Header>
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="FileDocumentOutline" Width="15" Height="15" Foreground="{DynamicResource TextSecondaryColor}" />
-                                <TextBlock Text="Datos de la cuenta" VerticalAlignment="Center" />
-                            </StackPanel>
+                            <primitives:IconLabel Icon="FileDocumentOutline" Text="Datos de la cuenta" IconSize="15" IconBrush="{DynamicResource TextSecondaryColor}" IsBold="False" />
                         </TabItem.Header>
                         <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="16" RowDefinitions="Auto,Auto" RowSpacing="12" Margin="0,8,0,0">
                             <StackPanel Grid.Column="0" Grid.Row="0" Spacing="4">
-                                <TextBlock Text="TITULAR" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="TITULAR" Classes="micro-header" />
                                 <TextBlock Text="{Binding SocioTitular.NombreCompleto, FallbackValue='-'}" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="SemiBold" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Grid.Row="0" Spacing="4">
-                                <TextBlock Text="PRODUCTO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="PRODUCTO" Classes="micro-header" />
                                 <TextBlock Text="{Binding ProductoCuenta.Nombre, FallbackValue='-'}" FontSize="{DynamicResource DenseTextFontSize}" />
                             </StackPanel>
                             <StackPanel Grid.Column="2" Grid.Row="0" Spacing="4">
-                                <TextBlock Text="TASA PACTADA" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="TASA PACTADA" Classes="micro-header" />
                                 <TextBlock Text="{Binding Cuenta.TasaPactada, StringFormat={}{0:N2} %}" FontSize="{DynamicResource DenseTextFontSize}" />
                             </StackPanel>
                             <StackPanel Grid.Column="3" Grid.Row="0" Spacing="4">
-                                <TextBlock Text="SALDO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
-                                <TextBlock Text="{Binding Cuenta.Saldo, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                <TextBlock Text="SALDO" Classes="micro-header" />
+                                <TextBlock Text="{Binding Cuenta.Saldo, StringFormat={}$ {0:N2}}" Classes="card-heading" />
                             </StackPanel>
                             <StackPanel Grid.Column="0" Grid.Row="1" Spacing="4">
-                                <TextBlock Text="FECHA APERTURA" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="FECHA APERTURA" Classes="micro-header" />
                                 <TextBlock Text="{Binding Cuenta.FechaApertura}" FontSize="{DynamicResource DenseTextFontSize}" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Grid.Row="1" Spacing="4">
-                                <TextBlock Text="ÚLTIMO INTERÉS" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="ÚLTIMO INTERÉS" Classes="micro-header" />
                                 <TextBlock Text="{Binding Cuenta.FechaUltimoInteres}" FontSize="{DynamicResource DenseTextFontSize}" />
                             </StackPanel>
                             <StackPanel Grid.Column="2" Grid.Row="1" Spacing="4">
-                                <TextBlock Text="ESTADO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="ESTADO" Classes="micro-header" />
                                 <TextBlock Text="{Binding Cuenta.Estado}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" />
                             </StackPanel>
                         </Grid>
@@ -186,10 +165,7 @@
 
                     <TabItem>
                         <TabItem.Header>
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="PiggyBankOutline" Width="15" Height="15" Foreground="{DynamicResource TextSecondaryColor}" />
-                                <TextBlock Text="Libretas del socio" VerticalAlignment="Center" />
-                            </StackPanel>
+                            <primitives:IconLabel Icon="PiggyBankOutline" Text="Libretas del socio" IconSize="15" IconBrush="{DynamicResource TextSecondaryColor}" IsBold="False" />
                         </TabItem.Header>
                     <Border Classes="data-card" Margin="0,8,0,0">
                         <ItemsControl ItemsSource="{Binding CuentasDelSocio}">
@@ -198,7 +174,7 @@
                                     <Border Classes="data-row">
                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                             <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding NumeroCuenta}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                                <TextBlock Text="{Binding NumeroCuenta}" Classes="entity-title" />
                                                 <TextBlock Classes="caption-text">
                                                     <Run Text="Saldo $ " /><Run Text="{Binding Saldo, StringFormat={}{0:N2}}" /><Run Text=" · " /><Run Text="{Binding Estado}" />
                                                 </TextBlock>

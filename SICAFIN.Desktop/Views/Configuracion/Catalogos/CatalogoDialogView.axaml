@@ -18,11 +18,11 @@
                 <!-- Medio de pago -->
                 <StackPanel Spacing="12" IsVisible="{Binding EsMedio}">
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Nombre *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Nombre *" Classes="form-label" />
                         <TextBox x:Name="campoNombreMedio" AutomationProperties.Name="Nombre" Text="{Binding Padre.NombreMedioPago}" PlaceholderText="Ej: Efectivo ventanilla" />
                     </StackPanel>
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Descripción" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Descripción" Classes="form-label" />
                         <TextBox AutomationProperties.Name="Descripción" Text="{Binding Padre.DescripcionMedioPago}" />
                     </StackPanel>
                     <CheckBox Content="Es efectivo (pasa por ventanilla)"
@@ -32,7 +32,7 @@
                 <!-- Cargo -->
                 <StackPanel Spacing="12" IsVisible="{Binding EsCargo}">
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Nombre *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Nombre *" Classes="form-label" />
                         <TextBox x:Name="campoNombreCargo" AutomationProperties.Name="Nombre" Text="{Binding Padre.NombreCargo}" PlaceholderText="Ej.: Costo por entrega del crédito" />
                     </StackPanel>
                     <StackPanel Spacing="0">
@@ -40,16 +40,16 @@
                     </StackPanel>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="6">
-                            <TextBlock Text="Aplica a *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBlock Text="Aplica a *" Classes="form-label" />
                             <ComboBox AutomationProperties.Name="Aplica a" ItemsSource="{Binding Padre.AplicaCargoOpciones}" SelectedItem="{Binding Padre.AplicaCargoA}" HorizontalAlignment="Stretch" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="6">
-                            <TextBlock Text="Momento *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBlock Text="Momento *" Classes="form-label" />
                             <ComboBox AutomationProperties.Name="Momento" ItemsSource="{Binding Padre.MomentoCargoOpciones}" SelectedItem="{Binding Padre.MomentoCargo}" HorizontalAlignment="Stretch" />
                         </StackPanel>
                     </Grid>
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Descripción" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Descripción" Classes="form-label" />
                         <TextBox AutomationProperties.Name="Descripción" Text="{Binding Padre.DescripcionCargo}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
                     </StackPanel>
                     <CheckBox Content="Es multa"
@@ -59,7 +59,7 @@
                 <!-- Feriado -->
                 <StackPanel Spacing="12" IsVisible="{Binding EsFeriado}">
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Nombre *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Nombre *" Classes="form-label" />
                         <TextBox x:Name="campoNombreFeriado" AutomationProperties.Name="Nombre" Text="{Binding Padre.NombreFeriado}" PlaceholderText="Ej: Feriado nacional" />
                     </StackPanel>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">

@@ -50,10 +50,10 @@
         <StackPanel Spacing="16" IsVisible="{Binding HayTurnoAbierto}">
             <Border Classes="card">
                 <StackPanel Spacing="12">
-                    <TextBlock Text="Registrar movimiento de efectivo" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                    <TextBlock Text="Registrar movimiento de efectivo" Classes="card-heading" />
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12" RowDefinitions="Auto,Auto" RowSpacing="4">
                         <StackPanel Grid.Column="0" Grid.Row="0" Spacing="6">
-                            <TextBlock Text="Tipo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBlock Text="Tipo *" Classes="form-label" />
                             <ComboBox x:Name="TipoMovimientoInput" AutomationProperties.Name="Tipo" ItemsSource="{Binding TiposMovimiento}"
                                       SelectedItem="{Binding TipoMovimiento}"
                                       HorizontalAlignment="Stretch" />
@@ -62,17 +62,14 @@
                             <forms:AmountInput x:Name="montoInput" Label="Monto *" Symbol="$" Amount="{Binding MontoMovimiento, Mode=TwoWay}" />
                         </StackPanel>
                         <StackPanel Grid.Column="0" Grid.Row="1" Grid.ColumnSpan="2" Spacing="6">
-                            <TextBlock Text="Descripción" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBlock Text="Descripción" Classes="form-label" />
                             <TextBox x:Name="campoDescripcion" AutomationProperties.Name="Descripción" Text="{Binding DescripcionMovimiento}" PlaceholderText="Obligatoria en ajustes..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
                         </StackPanel>
                     </Grid>
                     <StackPanel Classes="form-actions form-actions-right">
                         <Button AutomationProperties.Name="Registrar" Classes="primary-button"
                                 Command="{Binding RegistrarMovimientoCommand}">
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="CashPlus" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
-                                <TextBlock Text="Registrar" VerticalAlignment="Center" FontWeight="SemiBold" />
-                            </StackPanel>
+                            <primitives:IconLabel Icon="CashPlus" Text="Registrar" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
                         </Button>
                     </StackPanel>
                 </StackPanel>
@@ -81,7 +78,7 @@
             <Border Classes="card">
                 <StackPanel Spacing="12">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <TextBlock Grid.Column="0" Text="Movimientos del turno" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="0" Text="Movimientos del turno" Classes="card-heading" VerticalAlignment="Center" />
                         <Button AutomationProperties.Name="Refrescar" Grid.Column="1"
                                 Classes="row-action"
                                 Command="{Binding RefrescarCommand}"

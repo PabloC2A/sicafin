@@ -16,9 +16,7 @@
                 <DataTemplate x:DataType="charts:DatoGrafico">
                     <StackPanel Spacing="6" Width="72">
                         <TextBlock Text="{Binding TextoValor}"
-                                   FontSize="{DynamicResource CaptionTextFontSize}"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextPrimaryColor}"
+                                   Classes="form-label"
                                    TextAlignment="Center" />
                         <Border Height="180" VerticalAlignment="Bottom">
                             <Border CornerRadius="4,4,0,0"
@@ -39,8 +37,7 @@
                             </Border>
                         </Border>
                         <TextBlock Text="{Binding Etiqueta}"
-                                   FontSize="{DynamicResource CaptionTextFontSize}"
-                                   Foreground="{DynamicResource TextSecondaryColor}"
+                                   Classes="caption-text"
                                    TextAlignment="Center"
                                    TextWrapping="Wrap" />
                     </StackPanel>

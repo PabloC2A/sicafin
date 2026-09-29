@@ -43,46 +43,46 @@
 
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="12">
                     <StackPanel Grid.Column="0" Grid.Row="0" Spacing="6">
-                        <TextBlock Text="Nombres *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Nombres *" Classes="form-label" />
                         <TextBox x:Name="campoNombres" AutomationProperties.Name="Nombres" Text="{Binding Nombres}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Grid.Row="0" Spacing="6">
-                        <TextBlock Text="Apellidos *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Apellidos *" Classes="form-label" />
                         <TextBox x:Name="campoApellidos" AutomationProperties.Name="Apellidos" Text="{Binding Apellidos}" />
                     </StackPanel>
                     <StackPanel Grid.Column="0" Grid.Row="1" Spacing="6">
-                        <TextBlock Text="Género" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Género" Classes="form-label" />
                         <ComboBox AutomationProperties.Name="Género" ItemsSource="{Binding GenerosDisponibles}" SelectedItem="{Binding Genero}" HorizontalAlignment="Stretch" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Grid.Row="1" Spacing="6">
                         <forms:DateField Label="Fecha de nacimiento" SelectedDate="{Binding FechaNacimientoFecha, Mode=TwoWay}" />
                     </StackPanel>
                     <StackPanel Grid.Column="0" Grid.Row="2" Spacing="6">
-                        <TextBlock Text="Celular" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Celular" Classes="form-label" />
                         <TextBox AutomationProperties.Name="Celular" Text="{Binding Celular}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Grid.Row="2" Spacing="6">
-                        <TextBlock Text="Teléfono fijo" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Teléfono fijo" Classes="form-label" />
                         <TextBox AutomationProperties.Name="Teléfono fijo" Text="{Binding Telefono}" />
                     </StackPanel>
                     <StackPanel Grid.Column="0" Grid.Row="3" Spacing="6">
-                        <TextBlock Text="Correo electrónico" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Correo electrónico" Classes="form-label" />
                         <TextBox AutomationProperties.Name="Correo electrónico" Text="{Binding Email}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Grid.Row="3" Spacing="6">
-                        <TextBlock Text="Ciudad / Cantón" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Ciudad / Cantón" Classes="form-label" />
                         <TextBox AutomationProperties.Name="Ciudad / Cantón" Text="{Binding Ciudad}" />
                     </StackPanel>
                     <StackPanel Grid.Column="0" Grid.Row="4" Spacing="6">
-                        <TextBlock Text="Provincia" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Provincia" Classes="form-label" />
                         <TextBox AutomationProperties.Name="Provincia" Text="{Binding Provincia}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Grid.Row="4" Spacing="6">
-                        <TextBlock Text="Dirección / Calle" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Dirección / Calle" Classes="form-label" />
                         <TextBox AutomationProperties.Name="Dirección / Calle" Text="{Binding Calle}" />
                     </StackPanel>
                     <StackPanel Grid.Column="0" Grid.Row="5" Grid.ColumnSpan="2" Spacing="6">
-                        <TextBlock Text="Observaciones" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Observaciones" Classes="form-label" />
                         <TextBox AutomationProperties.Name="Observaciones" Text="{Binding Observaciones}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
                     </StackPanel>
                 </Grid>

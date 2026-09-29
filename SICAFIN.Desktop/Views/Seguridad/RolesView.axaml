@@ -20,16 +20,16 @@
             <StackPanel Grid.Column="0" Spacing="14">
                 <Border Classes="card" IsVisible="{Binding MostrarFormulario}">
                     <StackPanel Spacing="12">
-                        <TextBlock Text="Crear nuevo rol" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                        <TextBlock Text="Crear nuevo rol" Classes="card-heading" />
                         <StackPanel Spacing="6">
-                            <TextBlock Text="Nombre *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBlock Text="Nombre *" Classes="form-label" />
                             <TextBox x:Name="campoNombre" AutomationProperties.Name="Nombre" Text="{Binding NombreRol}" PlaceholderText="Ej: Oficial de Crédito" />
                         </StackPanel>
                         <StackPanel Spacing="6">
-                            <TextBlock Text="Descripción" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBlock Text="Descripción" Classes="form-label" />
                             <TextBox AutomationProperties.Name="Descripción" Text="{Binding DescripcionRol}" PlaceholderText="Ej: Análisis y aprobación" />
                         </StackPanel>
-                        <TextBlock Text="Marque los permisos en el panel derecho antes de guardar." FontSize="{DynamicResource MicroLabelFontSize}" Foreground="{DynamicResource TextSecondaryColor}" TextWrapping="Wrap" />
+                        <TextBlock Text="Marque los permisos en el panel derecho antes de guardar." Classes="micro-text" TextWrapping="Wrap" />
                         <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
                             <Button AutomationProperties.Name="Cancelar" Classes="secondary-button" Content="Cancelar" Command="{Binding AlternarFormularioCommand}" />
                             <Button AutomationProperties.Name="Crear rol" Classes="primary-button" Content="Crear rol" Command="{Binding CrearRolCommand}" />
@@ -39,7 +39,7 @@
 
                 <Border Classes="card" Padding="8">
                     <StackPanel Spacing="8">
-                        <TextBlock Text="Perfiles registrados" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" Margin="8,4,8,0" />
+                        <TextBlock Text="Perfiles registrados" Classes="card-heading" Margin="8,4,8,0" />
                         <ListBox Classes="virtualized-table" ItemsSource="{Binding Roles}"
                                  SelectedItem="{Binding RolSeleccionado}"
                                  MinHeight="250"
@@ -66,10 +66,7 @@
                                 Command="{Binding DesactivarRolCommand}"
                                 IsEnabled="{Binding RolSeleccionado, Converter={x:Static ObjectConverters.IsNotNull}}"
                                 Margin="8,0,8,4">
-                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="Cancel" Width="16" Height="16" />
-                                <TextBlock Text="Desactivar rol" VerticalAlignment="Center" />
-                            </StackPanel>
+                            <primitives:IconLabel Icon="Cancel" Text="Desactivar rol" IconSize="16" Gap="8" IsBold="False" />
                         </Button>
                     </StackPanel>
                 </Border>
@@ -79,7 +76,7 @@
                 <Border Classes="card">
                     <StackPanel Spacing="12">
                         <StackPanel Spacing="4">
-                            <TextBlock Text="Tabla de permisos" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                            <TextBlock Text="Tabla de permisos" Classes="card-heading" />
                             <TextBlock Text="Marque los permisos que concederá al crear un nuevo rol" Classes="caption-text" />
                         </StackPanel>
                         <ItemsControl ItemsSource="{Binding Permisos}">
@@ -112,7 +109,7 @@
 
                 <Border Classes="card" IsVisible="{Binding RolSeleccionado, Converter={x:Static ObjectConverters.IsNotNull}}">
                     <StackPanel Spacing="8">
-                        <TextBlock Text="{Binding RolSeleccionado.Nombre, StringFormat={}Permisos de {0}}" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                        <TextBlock Text="{Binding RolSeleccionado.Nombre, StringFormat={}Permisos de {0}}" Classes="card-heading" />
                         <ItemsControl ItemsSource="{Binding PermisosDelSeleccionado}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>

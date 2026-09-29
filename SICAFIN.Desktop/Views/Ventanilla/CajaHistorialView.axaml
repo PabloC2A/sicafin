@@ -48,7 +48,7 @@
         <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
             <Border Grid.Column="0" Classes="card">
                 <StackPanel Spacing="12">
-                    <TextBlock Text="Turnos" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                    <TextBlock Text="Turnos" Classes="card-heading" />
                     <Border Classes="data-card">
                         <ListBox Classes="virtualized-table entity-list" ItemsSource="{Binding DisplayedItems}"
                                  SelectedItem="{Binding TurnoSeleccionado}"
@@ -57,7 +57,7 @@
                                 <DataTemplate x:DataType="caja:TurnoCajaDto">
                                     <Border Classes="data-row">
                                         <StackPanel Spacing="2">
-                                            <TextBlock Text="{Binding AperturaEn, StringFormat={}{0:dd/MM/yyyy HH:mm}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                            <TextBlock Text="{Binding AperturaEn, StringFormat={}{0:dd/MM/yyyy HH:mm}}" Classes="entity-title" />
                                             <TextBlock Classes="caption-text">
                                                 <Run Text="{Binding Estado}" /><Run Text=" · Sistema $ " /><Run Text="{Binding SaldoSistema, StringFormat={}{0:N2}}" />
                                             </TextBlock>
@@ -74,7 +74,7 @@
 
             <Border Grid.Column="1" Classes="card">
                 <StackPanel Spacing="12">
-                    <TextBlock Text="Movimientos del turno" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                    <TextBlock Text="Movimientos del turno" Classes="card-heading" />
                     <controls:StandardTable>
                         <controls:StandardTable.Header>
                             <Grid ColumnDefinitions="120,90,110,*" Margin="16,0">

@@ -51,10 +51,7 @@
                     Classes="secondary-button"
                     Command="{Binding AddLineCommand, RelativeSource={RelativeSource AncestorType=accounting:JournalEntryTable}}"
                     ToolTip.Tip="Agregar línea al asiento">
-                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <material:MaterialIcon Kind="Plus" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
-                    <TextBlock Text="Agregar línea" VerticalAlignment="Center" FontWeight="SemiBold" />
-                </StackPanel>
+                <primitives:IconLabel Icon="Plus" Text="Agregar línea" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
             </Button>
 
             <StackPanel Grid.Column="2"

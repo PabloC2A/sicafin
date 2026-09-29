@@ -173,10 +173,7 @@
                     Command="{Binding VerFichaCommand}"
                     IsEnabled="{Binding Seleccionado, Converter={x:Static ObjectConverters.IsNotNull}}"
                     ToolTip.Tip="Abrir la ficha del socio seleccionado">
-                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <material:MaterialIcon Kind="FileDocumentOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
-                    <TextBlock Text="Ver ficha" VerticalAlignment="Center" />
-                </StackPanel>
+                <primitives:IconLabel Icon="FileDocumentOutline" Text="Ver ficha" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" IsBold="False" />
             </Button>
 
             <controls:PaginationControl Grid.Column="2" VerticalAlignment="Center" />

@@ -37,14 +37,14 @@
                 <StackPanel Spacing="14">
                     <Grid ColumnDefinitions="*,*,*" ColumnSpacing="14">
                         <StackPanel Grid.Column="0" Spacing="4">
-                            <TextBlock Text="DINERO SEGÚN EL SISTEMA" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                            <TextBlock Text="DINERO SEGÚN EL SISTEMA" Classes="micro-header" />
                             <TextBlock Text="{Binding TurnoAbierto.SaldoSistema, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="0">
                             <forms:AmountInput x:Name="conteoInput" Label="Dinero contado *" Symbol="$" Amount="{Binding ConteoFisico, Mode=TwoWay}" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Spacing="4">
-                            <TextBlock Text="DIFERENCIA" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                            <TextBlock Text="DIFERENCIA" Classes="micro-header" />
                             <TextBlock Text="{Binding Diferencia, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                         </StackPanel>
                     </Grid>

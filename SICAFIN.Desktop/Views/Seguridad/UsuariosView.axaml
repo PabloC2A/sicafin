@@ -21,7 +21,7 @@
             <StackPanel Spacing="14">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="Registrar nuevo usuario" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                        <TextBlock Text="Registrar nuevo usuario" Classes="card-heading" />
                         <TextBlock Text="Complete los datos para conceder credenciales de acceso" Classes="caption-text" />
                     </StackPanel>
                     <Button AutomationProperties.Name="Cerrar formulario" Grid.Column="1"
@@ -34,19 +34,19 @@
                 </Grid>
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14" RowDefinitions="Auto,Auto" RowSpacing="4">
                     <StackPanel Grid.Column="0" Grid.Row="0" Spacing="6">
-                        <TextBlock Text="Código *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Código *" Classes="form-label" />
                         <TextBox x:Name="campoCodigo" AutomationProperties.Name="Código" Text="{Binding Codigo}" PlaceholderText="Ej: jlopez" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Grid.Row="0" Spacing="6">
-                        <TextBlock Text="Nombres *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Nombres *" Classes="form-label" />
                         <TextBox x:Name="campoNombres" AutomationProperties.Name="Nombres" Text="{Binding Nombres}" PlaceholderText="Ej: Juan López" />
                     </StackPanel>
                     <StackPanel Grid.Column="0" Grid.Row="1" Spacing="6">
-                        <TextBlock Text="Clave inicial *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Clave inicial *" Classes="form-label" />
                         <TextBox x:Name="campoClave" AutomationProperties.Name="Clave inicial" Text="{Binding Clave}" PasswordChar="•" PlaceholderText="Mínimo 6" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Grid.Row="1" Spacing="6">
-                        <TextBlock Text="Rol *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Rol *" Classes="form-label" />
                         <ComboBox x:Name="campoRol" AutomationProperties.Name="Rol" ItemsSource="{Binding Roles}"
                                   SelectedValue="{Binding RolId}"
                                   SelectedValueBinding="{Binding Id}"
@@ -71,19 +71,13 @@
         <Border Classes="card">
             <StackPanel Spacing="12">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                    <TextBlock Grid.Column="0" Text="Cuentas registradas" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="0" Text="Cuentas registradas" Classes="card-heading" VerticalAlignment="Center" />
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" IsEnabled="{Binding PuedeGestionar}">
                         <Button AutomationProperties.Name="Bloquear" Classes="secondary-button" Command="{Binding BloquearCommand}" ToolTip.Tip="Bloquear temporalmente">
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="LockOutline" Width="16" Height="16" />
-                                <TextBlock Text="Bloquear" VerticalAlignment="Center" />
-                            </StackPanel>
+                            <primitives:IconLabel Icon="LockOutline" Text="Bloquear" IconSize="16" IsBold="False" />
                         </Button>
                         <Button AutomationProperties.Name="Desbloquear" Classes="secondary-button" Command="{Binding DesbloquearCommand}" ToolTip.Tip="Desbloquear acceso">
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="LockOpenOutline" Width="16" Height="16" />
-                                <TextBlock Text="Desbloquear" VerticalAlignment="Center" />
-                            </StackPanel>
+                            <primitives:IconLabel Icon="LockOpenOutline" Text="Desbloquear" IconSize="16" IsBold="False" />
                         </Button>
                         <Button AutomationProperties.Name="Desactivar" Classes="danger-button" Command="{Binding DesactivarCommand}" ToolTip.Tip="Dar de baja">
                             <TextBlock Text="Desactivar" VerticalAlignment="Center" />

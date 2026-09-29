@@ -16,18 +16,18 @@
 
         <Border Classes="card">
             <StackPanel Spacing="12">
-                <TextBlock Text="Nueva sucursal" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Nueva sucursal" Classes="card-heading" />
                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Nombre *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Nombre *" Classes="form-label" />
                         <TextBox x:Name="campoNombre" AutomationProperties.Name="Nombre" Text="{Binding NuevaNombre}" PlaceholderText="Sucursal Norte" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
-                        <TextBlock Text="Código *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Código *" Classes="form-label" />
                         <TextBox x:Name="campoCodigo" AutomationProperties.Name="Código" Text="{Binding NuevaCodigo}" PlaceholderText="02" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Spacing="6">
-                        <TextBlock Text="Depende de (opcional)" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Depende de (opcional)" Classes="form-label" />
                         <ComboBox AutomationProperties.Name="Subordinada a (opcional)" ItemsSource="{Binding Sucursales}"
                                   SelectedValue="{Binding NuevaPadreId}"
                                   SelectedValueBinding="{Binding Sucursal.Id}"
@@ -43,15 +43,15 @@
                 </Grid>
                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Calle" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Calle" Classes="form-label" />
                         <TextBox AutomationProperties.Name="Calle" Text="{Binding NuevaCalle}" PlaceholderText="Opcional..." />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
-                        <TextBlock Text="Ciudad" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Ciudad" Classes="form-label" />
                         <TextBox AutomationProperties.Name="Ciudad" Text="{Binding NuevaCiudad}" PlaceholderText="Opcional..." />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Spacing="6">
-                        <TextBlock Text="Provincia" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Provincia" Classes="form-label" />
                         <TextBox AutomationProperties.Name="Provincia" Text="{Binding NuevaProvincia}" PlaceholderText="Opcional..." />
                     </StackPanel>
                 </Grid>
@@ -65,11 +65,11 @@
 
         <Border Classes="card">
             <StackPanel Spacing="12">
-                <TextBlock Text="Cambiar jerarquía" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Cambiar jerarquía" Classes="card-heading" />
                 <TextBlock Text="Ubica una sucursal bajo otra, o déjala suelta para que sea oficina principal." Classes="caption-text" />
                 <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Sucursal *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Sucursal *" Classes="form-label" />
                         <ComboBox AutomationProperties.Name="Sucursal" ItemsSource="{Binding Sucursales}"
                                   SelectedValue="{Binding SubordinarSucursalId}"
                                   SelectedValueBinding="{Binding Sucursal.Id}"
@@ -83,7 +83,7 @@
                         </ComboBox>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
-                        <TextBlock Text="Nueva oficina principal (vacío = es principal)" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Nueva oficina principal (vacío = es principal)" Classes="form-label" />
                         <ComboBox AutomationProperties.Name="Nueva oficina principal (vacío = es principal)" ItemsSource="{Binding Sucursales}"
                                   SelectedValue="{Binding SubordinarPadreId}"
                                   SelectedValueBinding="{Binding Sucursal.Id}"

@@ -15,15 +15,15 @@
 
         <Border Classes="card">
             <StackPanel Spacing="12">
-                <TextBlock Text="Cierre de período mensual" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Cierre de período mensual" Classes="card-heading" />
                 <TextBlock Text="Al cerrar no se podrán registrar movimientos en ese mes. Si un cierre fue erróneo, reabra el período." Classes="caption-text" />
                 <Grid ColumnDefinitions="*,*,Auto,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Año" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Año" Classes="form-label" />
                         <NumericUpDown x:Name="campoAnio" AutomationProperties.Name="Año" Value="{Binding Anio, Mode=TwoWay}" Minimum="2000" Maximum="2100" Increment="1" FormatString="N0" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
-                        <TextBlock Text="Mes" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Mes" Classes="form-label" />
                         <NumericUpDown x:Name="campoMes" AutomationProperties.Name="Mes" Value="{Binding Mes, Mode=TwoWay}" Minimum="1" Maximum="12" Increment="1" FormatString="N0" />
                     </StackPanel>
                     <Button AutomationProperties.Name="Reabrir" Grid.Column="2"
@@ -42,10 +42,10 @@
 
         <Border Classes="card">
             <StackPanel Spacing="12">
-                <TextBlock Text="Cierre por sucursal" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Cierre por sucursal" Classes="card-heading" />
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Sucursal *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Sucursal *" Classes="form-label" />
                         <ComboBox x:Name="campoAgencia" AutomationProperties.Name="Sucursal" ItemsSource="{Binding Sucursales}"
                                   SelectedValue="{Binding SucursalId}"
                                   SelectedValueBinding="{Binding Id}"
@@ -63,7 +63,7 @@
                     </StackPanel>
                 </Grid>
                 <StackPanel Spacing="6">
-                    <TextBlock Text="Comentario" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                    <TextBlock Text="Comentario" Classes="form-label" />
                     <TextBox AutomationProperties.Name="Comentario" Text="{Binding ComentarioCierre}" PlaceholderText="Opcional..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
                 </StackPanel>
                 <StackPanel Classes="form-actions form-actions-right">

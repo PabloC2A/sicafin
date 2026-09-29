@@ -19,15 +19,15 @@
             <StackPanel Spacing="14">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="4">
-                        <TextBlock Text="SOCIO TITULAR" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
-                        <TextBlock Text="{Binding Socio.NombreCompleto, FallbackValue='Sin seleccionar'}" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                        <TextBlock Text="SOCIO TITULAR" Classes="micro-header" />
+                        <TextBlock Text="{Binding Socio.NombreCompleto, FallbackValue='Sin seleccionar'}" Classes="card-heading" />
                         <TextBlock Text="{Binding Socio.NumeroDocumento, FallbackValue=''}" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                     </StackPanel>
                     <Button AutomationProperties.Name="Buscar socio" Grid.Column="1"
                             Classes="secondary-button"
                             Command="{Binding AbrirSelectorSocioCommand}"
                             VerticalAlignment="Center">
-                        <primitives:IconLabel Icon="Magnify" Text="$4" IconBrush="Buscar socio" />
+                        <primitives:IconLabel Icon="Magnify" Text="Buscar socio" IconBrush="{DynamicResource PrimaryColor}" />
                     </Button>
                 </Grid>
                 <TextBlock Classes="field-error"
@@ -36,7 +36,7 @@
 
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Producto de ahorro *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Producto de ahorro *" Classes="form-label" />
                         <ComboBox x:Name="campoProducto" AutomationProperties.Name="Producto de ahorro" ItemsSource="{Binding Productos}"
                                   SelectedValue="{Binding ProductoId}"
                                   SelectedValueBinding="{Binding Id}"
@@ -67,10 +67,10 @@
                         IsVisible="{Binding EsPlazoFijo}"
                         Background="{DynamicResource PageColor}">
                     <StackPanel Spacing="10">
-                        <TextBlock Text="DEPÓSITO A PLAZO FIJO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                        <TextBlock Text="DEPÓSITO A PLAZO FIJO" Classes="micro-header" />
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
                             <StackPanel Grid.Column="0" Spacing="6">
-                                <TextBlock Text="Plazo (días) *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                                <TextBlock Text="Plazo (días) *" Classes="form-label" />
                                 <NumericUpDown x:Name="campoPlazo" AutomationProperties.Name="Plazo (días)" Value="{Binding PlazoDias, Mode=TwoWay}" Minimum="1" Maximum="3650" Increment="30" FormatString="N0" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Bottom">
@@ -87,10 +87,7 @@
                             Command="{Binding CancelarCommand}" />
                     <Button AutomationProperties.Name="Abrir libreta" Classes="primary-button"
                             Command="{Binding RegistrarCommand}">
-                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                            <material:MaterialIcon Kind="PiggyBankOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
-                            <TextBlock Text="Abrir libreta" VerticalAlignment="Center" FontWeight="SemiBold" />
-                        </StackPanel>
+                        <primitives:IconLabel Icon="PiggyBankOutline" Text="Abrir libreta" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
                     </Button>
                 </StackPanel>
             </StackPanel>

@@ -19,15 +19,15 @@
             <StackPanel Spacing="14">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="4">
-                        <TextBlock Text="SOCIO SOLICITANTE" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
-                        <TextBlock Text="{Binding SocioSolicitante.NombreCompleto, FallbackValue='Sin seleccionar'}" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                        <TextBlock Text="SOCIO SOLICITANTE" Classes="micro-header" />
+                        <TextBlock Text="{Binding SocioSolicitante.NombreCompleto, FallbackValue='Sin seleccionar'}" Classes="card-heading" />
                         <TextBlock Text="{Binding SocioSolicitante.NumeroDocumento, FallbackValue=''}" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                     </StackPanel>
                     <Button AutomationProperties.Name="Buscar socio" Grid.Column="1"
                             Classes="secondary-button"
                             Command="{Binding AbrirSelectorSolicitanteCommand}"
                             VerticalAlignment="Center">
-                        <primitives:IconLabel Icon="Magnify" Text="$4" IconBrush="Buscar socio" />
+                        <primitives:IconLabel Icon="Magnify" Text="Buscar socio" IconBrush="{DynamicResource PrimaryColor}" />
                     </Button>
                 </Grid>
                 <TextBlock Classes="field-error"
@@ -35,7 +35,7 @@
                            IsVisible="{Binding ErrorSocioSolicitante, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
                 <StackPanel Spacing="6">
-                    <TextBlock Text="Línea de crédito *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                    <TextBlock Text="Línea de crédito *" Classes="form-label" />
                     <ComboBox x:Name="campoProducto" AutomationProperties.Name="Línea de crédito" ItemsSource="{Binding Productos}"
                               SelectedValue="{Binding ProductoId}"
                               SelectedValueBinding="{Binding Id}"
@@ -60,7 +60,7 @@
                                            Amount="{Binding MontoSolicitado, Mode=TwoWay}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
-                        <TextBlock Text="Plazo (meses) *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Plazo (meses) *" Classes="form-label" />
                         <NumericUpDown x:Name="campoPlazo" AutomationProperties.Name="Plazo (meses)" Value="{Binding PlazoMeses, Mode=TwoWay}" Minimum="1" Maximum="360" Increment="1" FormatString="N0" />
                     </StackPanel>
                 </Grid>
@@ -70,14 +70,11 @@
         <Border Classes="card">
             <StackPanel Spacing="12">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                    <TextBlock Grid.Column="0" Text="Personas que respaldan" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="0" Text="Personas que respaldan" Classes="card-heading" VerticalAlignment="Center" />
                     <Button AutomationProperties.Name="Agregar respaldo" Grid.Column="1"
                             Classes="secondary-button"
                             Command="{Binding AbrirSelectorGaranteCommand}">
-                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                            <material:MaterialIcon Kind="AccountPlusOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
-                            <TextBlock Text="Agregar respaldo" VerticalAlignment="Center" FontWeight="SemiBold" />
-                        </StackPanel>
+                        <primitives:IconLabel Icon="AccountPlusOutline" Text="Agregar respaldo" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                     </Button>
                 </Grid>
                 <TextBlock Classes="field-error"
@@ -94,7 +91,7 @@
                                     Margin="0,0,0,8">
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                     <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Nombres}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                        <TextBlock Text="{Binding Nombres}" Classes="entity-title" />
                                         <TextBlock Text="{Binding Cedula}" Classes="caption-text" />
                                     </StackPanel>
                                     <Button AutomationProperties.Name="Quitar respaldo" Grid.Column="1"
@@ -115,10 +112,10 @@
 
         <Border Classes="card">
             <StackPanel Spacing="12">
-                <TextBlock Text="Garantías prendarias" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Garantías prendarias" Classes="card-heading" />
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14" RowDefinitions="Auto,Auto" RowSpacing="4">
                     <StackPanel Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="0" Spacing="6">
-                        <TextBlock Text="Descripción" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Descripción" Classes="form-label" />
                         <TextBox x:Name="campoDescripcionGarantia" AutomationProperties.Name="Descripción" Text="{Binding DescripcionGarantia}" PlaceholderText="Pagaré, hipoteca, vehículo..." />
                     </StackPanel>
                     <StackPanel Grid.Column="0" Grid.Row="1" Spacing="0">
@@ -141,7 +138,7 @@
                                     Margin="0,0,0,8">
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                     <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Descripcion}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                        <TextBlock Text="{Binding Descripcion}" Classes="entity-title" />
                                         <TextBlock Text="{Binding Valor, StringFormat={}Valor $ {0:N2}}" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" />
                                     </StackPanel>
                                     <Button AutomationProperties.Name="Quitar garantía" Grid.Column="1"
@@ -164,10 +161,7 @@
                             Command="{Binding CancelarCommand}" />
                     <Button AutomationProperties.Name="Registrar solicitud" Classes="primary-button"
                             Command="{Binding RegistrarCommand}">
-                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                            <material:MaterialIcon Kind="FileDocumentEditOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
-                            <TextBlock Text="Registrar solicitud" VerticalAlignment="Center" FontWeight="SemiBold" />
-                        </StackPanel>
+                        <primitives:IconLabel Icon="FileDocumentEditOutline" Text="Registrar solicitud" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
                     </Button>
                 </StackPanel>
             </StackPanel>

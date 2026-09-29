@@ -23,19 +23,19 @@
                            Foreground="{DynamicResource PrimaryColor}" />
                 <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Libro desde" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Libro desde" Classes="form-label" />
                         <CalendarDatePicker AutomationProperties.Name="Libro desde" SelectedDate="{Binding Desde, Mode=TwoWay}" HorizontalAlignment="Stretch" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
-                        <TextBlock Text="Libro hasta" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Libro hasta" Classes="form-label" />
                         <CalendarDatePicker AutomationProperties.Name="Libro hasta" SelectedDate="{Binding Hasta, Mode=TwoWay}" HorizontalAlignment="Stretch" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Spacing="6">
-                        <TextBlock Text="Balance año" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Balance año" Classes="form-label" />
                         <NumericUpDown AutomationProperties.Name="Balance año" Value="{Binding Anio, Mode=TwoWay}" Minimum="2000" Maximum="2100" HorizontalAlignment="Stretch" />
                     </StackPanel>
                     <StackPanel Grid.Column="3" Spacing="6">
-                        <TextBlock Text="Balance mes" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Balance mes" Classes="form-label" />
                         <NumericUpDown AutomationProperties.Name="Balance mes" Value="{Binding Mes, Mode=TwoWay}" Minimum="1" Maximum="12" HorizontalAlignment="Stretch" />
                     </StackPanel>
                 </Grid>

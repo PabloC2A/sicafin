@@ -19,40 +19,40 @@
                 <!-- Dirección -->
                 <StackPanel Spacing="12" IsVisible="{Binding EsDireccion}">
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Tipo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Tipo *" Classes="form-label" />
                         <ComboBox AutomationProperties.Name="Tipo" ItemsSource="{Binding Padre.TiposDireccion}" SelectedItem="{Binding Padre.DlgDirTipo}" HorizontalAlignment="Stretch" />
                     </StackPanel>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="6">
-                            <TextBlock Text="Ciudad *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBlock Text="Ciudad *" Classes="form-label" />
                             <TextBox AutomationProperties.Name="Ciudad" Text="{Binding Padre.DlgDirCiudad}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="6">
-                            <TextBlock Text="Provincia *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBlock Text="Provincia *" Classes="form-label" />
                             <TextBox AutomationProperties.Name="Provincia" Text="{Binding Padre.DlgDirProvincia}" />
                         </StackPanel>
                     </Grid>
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Calle" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Calle" Classes="form-label" />
                         <TextBox AutomationProperties.Name="Calle" Text="{Binding Padre.DlgDirCalle}" />
                     </StackPanel>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="6">
-                            <TextBlock Text="Recinto" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBlock Text="Recinto" Classes="form-label" />
                             <TextBox AutomationProperties.Name="Recinto" Text="{Binding Padre.DlgDirRecinto}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="6">
-                            <TextBlock Text="País" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBlock Text="País" Classes="form-label" />
                             <TextBox AutomationProperties.Name="País" Text="{Binding Padre.DlgDirPais}" />
                         </StackPanel>
                     </Grid>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="6">
-                            <TextBlock Text="Código postal" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBlock Text="Código postal" Classes="form-label" />
                             <TextBox AutomationProperties.Name="Código postal" Text="{Binding Padre.DlgDirPostal}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="6">
-                            <TextBlock Text="Observación" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBlock Text="Observación" Classes="form-label" />
                             <TextBox AutomationProperties.Name="Observación" Text="{Binding Padre.DlgDirObservacion}" />
                         </StackPanel>
                     </Grid>
@@ -62,21 +62,21 @@
                 <StackPanel Spacing="12" IsVisible="{Binding EsFamiliar}">
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="6">
-                            <TextBlock Text="Nombres *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBlock Text="Nombres *" Classes="form-label" />
                             <TextBox AutomationProperties.Name="Nombres" Text="{Binding Padre.DlgFamNombres}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="6">
-                            <TextBlock Text="Apellidos" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBlock Text="Apellidos" Classes="form-label" />
                             <TextBox AutomationProperties.Name="Apellidos" Text="{Binding Padre.DlgFamApellidos}" />
                         </StackPanel>
                     </Grid>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="6">
-                            <TextBlock Text="Parentesco *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBlock Text="Parentesco *" Classes="form-label" />
                             <ComboBox AutomationProperties.Name="Parentesco" ItemsSource="{Binding Padre.Parentescos}" SelectedItem="{Binding Padre.DlgFamParentesco}" HorizontalAlignment="Stretch" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="6">
-                            <TextBlock Text="Teléfono" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBlock Text="Teléfono" Classes="form-label" />
                             <TextBox AutomationProperties.Name="Teléfono" Text="{Binding Padre.DlgFamTelefono}" />
                         </StackPanel>
                     </Grid>
@@ -85,13 +85,13 @@
                             <forms:DateField Label="Fecha de nacimiento" SelectedDate="{Binding Padre.DlgFamFechaNacFecha, Mode=TwoWay}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="6">
-                            <TextBlock Text="Género" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBlock Text="Género" Classes="form-label" />
                             <ComboBox AutomationProperties.Name="Género" ItemsSource="{Binding Padre.GenerosDisponibles}" SelectedItem="{Binding Padre.DlgFamGenero}" HorizontalAlignment="Stretch" PlaceholderText="Seleccione" />
                         </StackPanel>
                     </Grid>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="6">
-                            <TextBlock Text="Ocupación" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBlock Text="Ocupación" Classes="form-label" />
                             <TextBox AutomationProperties.Name="Ocupación" Text="{Binding Padre.DlgFamOcupacion}" />
                         </StackPanel>
                         <CheckBox Grid.Column="1"
@@ -105,16 +105,16 @@
                 <StackPanel Spacing="12" IsVisible="{Binding EsIdentificador}">
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="6">
-                            <TextBlock Text="Tipo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBlock Text="Tipo *" Classes="form-label" />
                             <ComboBox AutomationProperties.Name="Tipo" ItemsSource="{Binding Padre.TiposIdentificador}" SelectedItem="{Binding Padre.DlgIdTipo}" HorizontalAlignment="Stretch" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="6">
-                            <TextBlock Text="Número *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBlock Text="Número *" Classes="form-label" />
                             <TextBox AutomationProperties.Name="Número" Text="{Binding Padre.DlgIdNumero}" />
                         </StackPanel>
                     </Grid>
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Descripción" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Descripción" Classes="form-label" />
                         <TextBox AutomationProperties.Name="Descripción" Text="{Binding Padre.DlgIdDescripcion}" />
                     </StackPanel>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
@@ -130,7 +130,7 @@
                 <!-- Cargo -->
                 <StackPanel Spacing="12" IsVisible="{Binding EsCargo}">
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Cargo del catálogo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Cargo del catálogo *" Classes="form-label" />
                         <ComboBox AutomationProperties.Name="Cargo del catálogo" ItemsSource="{Binding Padre.CargosCatalogo}"
                                   SelectedValue="{Binding Padre.DlgCargoId}"
                                   SelectedValueBinding="{Binding Id}"
@@ -155,7 +155,7 @@
                                        Symbol="$"
                                        Amount="{Binding Padre.DlgCobroMonto, Mode=TwoWay}" />
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Forma de pago *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Forma de pago *" Classes="form-label" />
                         <ComboBox AutomationProperties.Name="Forma de pago" ItemsSource="{Binding Padre.MediosPagoCobro}"
                                   SelectedValue="{Binding Padre.DlgCobroMedioId}"
                                   SelectedValueBinding="{Binding Id}"
@@ -168,9 +168,9 @@
                         </ComboBox>
                     </StackPanel>
                     <StackPanel Spacing="6" IsVisible="{Binding Padre.CobroRequiereBancoYReferencia}">
-                        <TextBlock Text="Referencia / comprobante *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Referencia / comprobante *" Classes="form-label" />
                         <TextBox AutomationProperties.Name="Referencia / comprobante" Text="{Binding Padre.DlgCobroReferencia}" />
-                        <TextBlock Text="Banco" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Banco" Classes="form-label" />
                         <TextBox AutomationProperties.Name="Banco" Text="{Binding Padre.DlgCobroBanco}" />
                     </StackPanel>
                 </StackPanel>
@@ -181,7 +181,7 @@
                                        Symbol="$"
                                        Amount="{Binding Padre.DlgCobroMonto, Mode=TwoWay}" />
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Forma de pago asociada *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Forma de pago asociada *" Classes="form-label" />
                         <ComboBox AutomationProperties.Name="Forma de pago asociada" ItemsSource="{Binding Padre.MediosPagoCobro}"
                                   SelectedValue="{Binding Padre.DlgCobroMedioId}"
                                   SelectedValueBinding="{Binding Id}"
@@ -194,7 +194,7 @@
                         </ComboBox>
                     </StackPanel>
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Motivo (auditoría) *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Motivo (auditoría) *" Classes="form-label" />
                         <TextBox AutomationProperties.Name="Motivo (auditoría)" Text="{Binding Padre.DlgCobroMotivo}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" />
                     </StackPanel>
                 </StackPanel>
@@ -204,7 +204,7 @@
                     <TextBlock Text="Solo cargos intactos (sin pagos ni exoneraciones) pueden anularse."
                                Classes="caption-text" TextWrapping="Wrap" />
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Motivo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Motivo *" Classes="form-label" />
                         <TextBox AutomationProperties.Name="Motivo" Text="{Binding Padre.DlgCobroMotivo}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" />
                     </StackPanel>
                 </StackPanel>
@@ -212,7 +212,7 @@
                 <!-- Oficial -->
                 <StackPanel Spacing="12" IsVisible="{Binding EsOficial}">
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Oficial encargado" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Oficial encargado" Classes="form-label" />
                         <ComboBox AutomationProperties.Name="Oficial encargado" ItemsSource="{Binding Padre.Personales}"
                                   SelectedValue="{Binding Padre.DlgOficialId}"
                                   SelectedValueBinding="{Binding Id}"

@@ -31,10 +31,7 @@
                         Classes="primary-button"
                         Command="{Binding ConsultarCommand}"
                         MinHeight="40">
-                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                        <material:MaterialIcon Kind="FileSearchOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
-                        <TextBlock Text="Consultar" VerticalAlignment="Center" FontWeight="SemiBold" />
-                    </StackPanel>
+                    <primitives:IconLabel Icon="FileSearchOutline" Text="Consultar" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
                 </Button>
             </Grid>
         </Border>
@@ -84,54 +81,36 @@
                     <StackPanel Orientation="Horizontal" Spacing="10">
                         <Button AutomationProperties.Name="Editar" Classes="secondary-button"
                                 Command="{Binding EditarCommand}">
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="AccountEditOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
-                                <TextBlock Text="Editar" VerticalAlignment="Center" FontWeight="SemiBold" />
-                            </StackPanel>
+                            <primitives:IconLabel Icon="AccountEditOutline" Text="Editar" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                         </Button>
                         <Button AutomationProperties.Name="Aprobar" Classes="primary-button"
                                 Command="{Binding AprobarCommand}"
                                 IsVisible="{Binding PuedeAprobar}">
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="CheckBold" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
-                                <TextBlock Text="Aprobar" VerticalAlignment="Center" FontWeight="SemiBold" />
-                            </StackPanel>
+                            <primitives:IconLabel Icon="CheckBold" Text="Aprobar" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
                         </Button>
                         <Button AutomationProperties.Name="Suspender" Classes="secondary-button"
                                 Command="{Binding SuspenderCommand}"
                                 IsVisible="{Binding PuedeSuspender}"
                                 ToolTip.Tip="Suspender temporalmente">
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="Pause" Width="16" Height="16" Foreground="{DynamicResource WarningColor}" />
-                                <TextBlock Text="Suspender" VerticalAlignment="Center" FontWeight="SemiBold" />
-                            </StackPanel>
+                            <primitives:IconLabel Icon="Pause" Text="Suspender" IconSize="16" IconBrush="{DynamicResource WarningColor}" />
                         </Button>
                         <Button AutomationProperties.Name="Reactivar" Classes="secondary-button"
                                 Command="{Binding ReactivarCommand}"
                                 IsVisible="{Binding PuedeReactivar}"
                                 ToolTip.Tip="Volver a estado Activo">
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="Play" Width="16" Height="16" Foreground="{DynamicResource SuccessColor}" />
-                                <TextBlock Text="Reactivar" VerticalAlignment="Center" FontWeight="SemiBold" />
-                            </StackPanel>
+                            <primitives:IconLabel Icon="Play" Text="Reactivar" IconSize="16" IconBrush="{DynamicResource SuccessColor}" />
                         </Button>
                         <Button AutomationProperties.Name="Cerrar" Classes="danger-button"
                                 Command="{Binding CerrarCommand}"
                                 IsVisible="{Binding PuedeCerrar}"
                                 ToolTip.Tip="Cerrar la ficha del socio">
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="CloseOctagonOutline" Width="16" Height="16" />
-                                <TextBlock Text="Cerrar" VerticalAlignment="Center" FontWeight="SemiBold" />
-                            </StackPanel>
+                            <primitives:IconLabel Icon="CloseOctagonOutline" Text="Cerrar" IconSize="16" />
                         </Button>
                         <Button AutomationProperties.Name="Retirar" Classes="secondary-button"
                                 Command="{Binding RetirarCommand}"
                                 IsVisible="{Binding PuedeRetirar}"
                                 ToolTip.Tip="Marcar como retirado">
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="AccountRemoveOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
-                                <TextBlock Text="Retirar" VerticalAlignment="Center" FontWeight="SemiBold" />
-                            </StackPanel>
+                            <primitives:IconLabel Icon="AccountRemoveOutline" Text="Retirar" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                         </Button>
                     </StackPanel>
                 </layout:AccountHeaderCard.Actions>
@@ -156,46 +135,43 @@
                 <layout:DetailTabs.Tabs>
                     <TabItem>
                         <TabItem.Header>
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="FileDocumentOutline" Width="15" Height="15" Foreground="{DynamicResource TextSecondaryColor}" />
-                                <TextBlock Text="General" VerticalAlignment="Center" />
-                            </StackPanel>
+                            <primitives:IconLabel Icon="FileDocumentOutline" Text="General" IconSize="15" IconBrush="{DynamicResource TextSecondaryColor}" IsBold="False" />
                         </TabItem.Header>
                         <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="16" RowDefinitions="Auto,Auto,Auto" RowSpacing="12" Margin="0,8,0,0">
                             <StackPanel Grid.Column="0" Grid.Row="0" Spacing="4">
-                                <TextBlock Text="DOCUMENTO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="DOCUMENTO" Classes="micro-header" />
                                 <TextBlock Text="{Binding Detalle.NumeroDocumento}" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="SemiBold" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Grid.Row="0" Spacing="4">
-                                <TextBlock Text="CELULAR" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="CELULAR" Classes="micro-header" />
                                 <TextBlock Text="{Binding Detalle.Celular, FallbackValue='-'}" FontSize="{DynamicResource DenseTextFontSize}" />
                             </StackPanel>
                             <StackPanel Grid.Column="2" Grid.Row="0" Spacing="4">
-                                <TextBlock Text="CORREO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="CORREO" Classes="micro-header" />
                                 <TextBlock Text="{Binding Detalle.Email, FallbackValue='-'}" FontSize="{DynamicResource DenseTextFontSize}" />
                             </StackPanel>
                             <StackPanel Grid.Column="3" Grid.Row="0" Spacing="4">
-                                <TextBlock Text="CIUDAD" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="CIUDAD" Classes="micro-header" />
                                 <TextBlock Text="{Binding Detalle.Ciudad, FallbackValue='-'}" FontSize="{DynamicResource DenseTextFontSize}" />
                             </StackPanel>
                             <StackPanel Grid.Column="0" Grid.Row="1" Spacing="4">
-                                <TextBlock Text="DIRECCIÓN" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="DIRECCIÓN" Classes="micro-header" />
                                 <TextBlock Text="{Binding Detalle.Calle, FallbackValue='-'}" FontSize="{DynamicResource DenseTextFontSize}" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Grid.Row="1" Spacing="4">
-                                <TextBlock Text="FECHA NACIMIENTO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="FECHA NACIMIENTO" Classes="micro-header" />
                                 <TextBlock Text="{Binding Detalle.FechaNacimiento}" FontSize="{DynamicResource DenseTextFontSize}" />
                             </StackPanel>
                             <StackPanel Grid.Column="2" Grid.Row="1" Spacing="4">
-                                <TextBlock Text="FECHA INGRESO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="FECHA INGRESO" Classes="micro-header" />
                                 <TextBlock Text="{Binding Detalle.FechaIngreso}" FontSize="{DynamicResource DenseTextFontSize}" />
                             </StackPanel>
                             <StackPanel Grid.Column="3" Grid.Row="1" Spacing="4">
-                                <TextBlock Text="GÉNERO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="GÉNERO" Classes="micro-header" />
                                 <TextBlock Text="{Binding Detalle.Genero, FallbackValue='-'}" FontSize="{DynamicResource DenseTextFontSize}" />
                             </StackPanel>
                             <StackPanel Grid.Column="0" Grid.Row="2" Spacing="4">
-                                <TextBlock Text="OFICIAL ENCARGADO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="OFICIAL ENCARGADO" Classes="micro-header" />
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <TextBlock Text="{Binding NombreOficial}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
                                     <Button AutomationProperties.Name="Asignar o cambiar oficial" Classes="row-action"
@@ -206,7 +182,7 @@
                                 </StackPanel>
                             </StackPanel>
                             <StackPanel Grid.Column="1" Grid.Row="2" Grid.ColumnSpan="3" Spacing="4">
-                                <TextBlock Text="OBSERVACIONES" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="OBSERVACIONES" Classes="micro-header" />
                                 <TextBlock Text="{Binding Detalle.Observaciones, FallbackValue='Sin observaciones'}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
                             </StackPanel>
                         </Grid>
@@ -214,19 +190,13 @@
 
                     <TabItem>
                         <TabItem.Header>
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="MapMarkerOutline" Width="15" Height="15" Foreground="{DynamicResource TextSecondaryColor}" />
-                                <TextBlock Text="Direcciones" VerticalAlignment="Center" />
-                            </StackPanel>
+                            <primitives:IconLabel Icon="MapMarkerOutline" Text="Direcciones" IconSize="15" IconBrush="{DynamicResource TextSecondaryColor}" IsBold="False" />
                         </TabItem.Header>
                         <StackPanel Spacing="8" Margin="0,8,0,0">
                         <Button AutomationProperties.Name="Agregar dirección" Classes="secondary-button"
                                 HorizontalAlignment="Left"
                                 Command="{Binding AbrirDireccionCommand}">
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="Plus" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
-                                <TextBlock Text="Agregar dirección" VerticalAlignment="Center" FontWeight="SemiBold" />
-                            </StackPanel>
+                            <primitives:IconLabel Icon="Plus" Text="Agregar dirección" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                         </Button>
                         <ItemsControl ItemsSource="{Binding Detalle.Direcciones}">
                             <ItemsControl.ItemTemplate>
@@ -240,7 +210,7 @@
                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                             <StackPanel Grid.Column="0" Spacing="4">
                                                 <StackPanel Orientation="Horizontal" Spacing="10">
-                                                    <TextBlock Text="{Binding Tipo}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                                    <TextBlock Text="{Binding Tipo}" Classes="entity-title" />
                                                     <primitives:StatusBadge Text="Activa" Kind="active" IsVisible="{Binding EsActiva}" />
                                                     <primitives:StatusBadge Text="Inactiva" Kind="cancelled" IsVisible="{Binding !EsActiva}" />
                                                 </StackPanel>
@@ -268,19 +238,13 @@
 
                     <TabItem>
                         <TabItem.Header>
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="AccountGroupOutline" Width="15" Height="15" Foreground="{DynamicResource TextSecondaryColor}" />
-                                <TextBlock Text="Familiares" VerticalAlignment="Center" />
-                            </StackPanel>
+                            <primitives:IconLabel Icon="AccountGroupOutline" Text="Familiares" IconSize="15" IconBrush="{DynamicResource TextSecondaryColor}" IsBold="False" />
                         </TabItem.Header>
                         <StackPanel Spacing="8" Margin="0,8,0,0">
                         <Button AutomationProperties.Name="Agregar familiar" Classes="secondary-button"
                                 HorizontalAlignment="Left"
                                 Command="{Binding AbrirFamiliarCommand}">
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="Plus" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
-                                <TextBlock Text="Agregar familiar" VerticalAlignment="Center" FontWeight="SemiBold" />
-                            </StackPanel>
+                            <primitives:IconLabel Icon="Plus" Text="Agregar familiar" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                         </Button>
                         <ItemsControl ItemsSource="{Binding Detalle.Familiares}">
                             <ItemsControl.ItemTemplate>
@@ -293,7 +257,7 @@
                                             Margin="0,0,0,8">
                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                             <StackPanel Grid.Column="0" Spacing="4">
-                                                <TextBlock Text="{Binding NombreCompleto}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                                <TextBlock Text="{Binding NombreCompleto}" Classes="entity-title" />
                                                 <TextBlock Classes="caption-text">
                                                     <Run Text="{Binding Parentesco}" /><Run Text=" · " /><Run Text="{Binding Telefono, FallbackValue='Sin teléfono'}" />
                                                 </TextBlock>
@@ -316,19 +280,13 @@
 
                     <TabItem>
                         <TabItem.Header>
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="CardAccountDetailsOutline" Width="15" Height="15" Foreground="{DynamicResource TextSecondaryColor}" />
-                                <TextBlock Text="Identificadores" VerticalAlignment="Center" />
-                            </StackPanel>
+                            <primitives:IconLabel Icon="CardAccountDetailsOutline" Text="Identificadores" IconSize="15" IconBrush="{DynamicResource TextSecondaryColor}" IsBold="False" />
                         </TabItem.Header>
                         <StackPanel Spacing="8" Margin="0,8,0,0">
                         <Button AutomationProperties.Name="Agregar identificador" Classes="secondary-button"
                                 HorizontalAlignment="Left"
                                 Command="{Binding AbrirIdentificadorCommand}">
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="Plus" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
-                                <TextBlock Text="Agregar identificador" VerticalAlignment="Center" FontWeight="SemiBold" />
-                            </StackPanel>
+                            <primitives:IconLabel Icon="Plus" Text="Agregar identificador" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                         </Button>
                         <ItemsControl ItemsSource="{Binding Detalle.Identificadores}">
                             <ItemsControl.ItemTemplate>
@@ -342,7 +300,7 @@
                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                             <StackPanel Grid.Column="0" Spacing="4">
                                                 <StackPanel Orientation="Horizontal" Spacing="10">
-                                                    <TextBlock Text="{Binding TipoDocumento}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                                    <TextBlock Text="{Binding TipoDocumento}" Classes="entity-title" />
                                                     <TextBlock Text="{Binding Estado}" Classes="caption-text" />
                                                 </StackPanel>
                                                 <TextBlock Text="{Binding Numero}" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="SemiBold" />
@@ -365,19 +323,13 @@
 
                     <TabItem>
                         <TabItem.Header>
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="CashMultiple" Width="15" Height="15" Foreground="{DynamicResource TextSecondaryColor}" />
-                                <TextBlock Text="Cargos" VerticalAlignment="Center" />
-                            </StackPanel>
+                            <primitives:IconLabel Icon="CashMultiple" Text="Cargos" IconSize="15" IconBrush="{DynamicResource TextSecondaryColor}" IsBold="False" />
                         </TabItem.Header>
                         <StackPanel Spacing="8" Margin="0,8,0,0">
                             <Button AutomationProperties.Name="Aplicar cargo" Classes="secondary-button"
                                     HorizontalAlignment="Left"
                                     Command="{Binding AbrirAplicarCargoCommand}">
-                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                    <material:MaterialIcon Kind="Plus" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
-                                    <TextBlock Text="Aplicar cargo" VerticalAlignment="Center" FontWeight="SemiBold" />
-                                </StackPanel>
+                                <primitives:IconLabel Icon="Plus" Text="Aplicar cargo" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                             </Button>
                             <Border Classes="info-banner">
                                 <TextBlock Classes="info-banner-text"
@@ -400,7 +352,7 @@
                                                 <Border Classes="data-row">
                                                     <Grid ColumnDefinitions="*,110,110,110,130" ColumnSpacing="16">
                                                         <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                                            <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                                            <TextBlock Text="{Binding Nombre}" Classes="entity-title" />
                                                             <TextBlock Text="{Binding Estado}" Classes="caption-text" />
                                                         </StackPanel>
                                                         <TextBlock Grid.Column="1" Classes="entity-mono" Text="{Binding Monto, StringFormat={}{0:N2}}" TextAlignment="Right" VerticalAlignment="Center" />
@@ -438,10 +390,7 @@
 
                     <TabItem>
                         <TabItem.Header>
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="History" Width="15" Height="15" Foreground="{DynamicResource TextSecondaryColor}" />
-                                <TextBlock Text="Historial" VerticalAlignment="Center" />
-                            </StackPanel>
+                            <primitives:IconLabel Icon="History" Text="Historial" IconSize="15" IconBrush="{DynamicResource TextSecondaryColor}" IsBold="False" />
                         </TabItem.Header>
                         <dialogs:AuditTab Entries="{Binding Detalle.Historial}" Margin="0,8,0,0">
                             <dialogs:AuditTab.EntryTemplate>
@@ -453,7 +402,7 @@
                                             Padding="12,10"
                                             Margin="0,0,0,8">
                                         <StackPanel Spacing="4">
-                                            <TextBlock FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}">
+                                            <TextBlock Classes="entity-title">
                                                 <Run Text="{Binding EstadoAnterior}" /><Run Text=" → " /><Run Text="{Binding EstadoNuevo}" />
                                             </TextBlock>
                                             <TextBlock Classes="caption-text">

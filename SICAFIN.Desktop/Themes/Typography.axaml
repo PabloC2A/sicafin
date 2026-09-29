@@ -59,4 +59,27 @@
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
     </Style>
+
+    <Style Selector="TextBlock.micro-header">
+        <Setter Property="FontSize" Value="{DynamicResource MicroLabelFontSize}" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
+    </Style>
+
+    <Style Selector="TextBlock.micro-text">
+        <Setter Property="FontSize" Value="{DynamicResource MicroLabelFontSize}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
+    </Style>
+
+    <Style Selector="TextBlock.card-heading">
+        <Setter Property="FontSize" Value="{DynamicResource HighlightTextFontSize}" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}" />
+    </Style>
+
+    <Style Selector="TextBlock.entity-title">
+        <Setter Property="FontSize" Value="{DynamicResource DenseTextFontSize}" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}" />
+    </Style>
 </Styles>

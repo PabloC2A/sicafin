@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Captaciones.Aportes"
              xmlns:aporte="using:SICAFIN.Application.Aportes.Consultas"
@@ -20,10 +21,10 @@
 
         <Border Classes="card" IsVisible="{Binding Cuenta, Converter={x:Static ObjectConverters.IsNotNull}}">
             <StackPanel Spacing="12">
-                <TextBlock Text="Cierre y devolución" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Cierre y devolución" Classes="card-heading" />
                 <Border Classes="toolbar-card" Padding="14,10">
                     <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Cuenta.NumeroCuenta}" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Cuenta.NumeroCuenta}" Classes="card-heading" VerticalAlignment="Center" />
                         <TextBlock FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center">
                             <Run Text="{Binding Cuenta.Certificados}" /><Run Text=" cert. · Total $ " FontWeight="SemiBold" /><Run Text="{Binding Cuenta.Total, StringFormat={}{0:N2}}" FontWeight="SemiBold" />
                         </TextBlock>
@@ -32,7 +33,7 @@
                 </Border>
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Medio de pago de la devolución *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Medio de pago de la devolución *" Classes="form-label" />
                         <ComboBox x:Name="campoMedioLiquidacion" AutomationProperties.Name="Medio de pago de la devolución" ItemsSource="{Binding MediosPago}"
                                   SelectedValue="{Binding MedioPagoLiquidacionId}"
                                   SelectedValueBinding="{Binding Id}"
@@ -57,10 +58,10 @@
 
         <Border Classes="card">
             <StackPanel Spacing="12">
-                <TextBlock Text="Reparto de ganancias del año" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Reparto de ganancias del año" Classes="card-heading" />
                 <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Ejercicio" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Ejercicio" Classes="form-label" />
                         <NumericUpDown AutomationProperties.Name="Ejercicio" Value="{Binding Ejercicio, Mode=TwoWay}" Minimum="2000" Maximum="2100" Increment="1" FormatString="N0" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="0">
@@ -70,10 +71,7 @@
                             Classes="primary-button"
                             Command="{Binding DistribuirExcedentesCommand}"
                             VerticalAlignment="Bottom">
-                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                            <material:MaterialIcon Kind="PercentOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
-                            <TextBlock Text="Distribuir" VerticalAlignment="Center" FontWeight="SemiBold" />
-                        </StackPanel>
+                        <primitives:IconLabel Icon="PercentOutline" Text="Distribuir" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
                     </Button>
                 </Grid>
             </StackPanel>
@@ -81,14 +79,14 @@
 
         <Border Classes="card">
             <StackPanel Spacing="12">
-                <TextBlock Text="Pago de ganancias en ventanilla" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Pago de ganancias en ventanilla" Classes="card-heading" />
                 <TextBlock Text="{Binding AvisoExcedentes}" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                 <controls:StandardTable>
                     <controls:StandardTable.Header>
                         <Grid ColumnDefinitions="*,120,150,Auto" Margin="16,0">
-                            <TextBlock Grid.Column="0" Text="CUENTA" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" Text="CERTIF." FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="2" Text="GANANCIA" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="0" Text="CUENTA" Classes="micro-header" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="CERTIF." Classes="micro-header" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="2" Text="GANANCIA" Classes="micro-header" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="3" Text="" FontSize="{DynamicResource MicroLabelFontSize}" VerticalAlignment="Center" />
                         </Grid>
                     </controls:StandardTable.Header>
@@ -100,7 +98,7 @@
                                 <DataTemplate x:DataType="aporte:FilaExcedenteDto">
                                     <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
                                         <Grid ColumnDefinitions="*,120,150,Auto">
-                                            <TextBlock Grid.Column="0" Text="{Binding NumeroCuenta}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="0" Text="{Binding NumeroCuenta}" Classes="entity-title" VerticalAlignment="Center" />
                                             <TextBlock Grid.Column="1" Text="{Binding Certificados}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                                             <TextBlock Grid.Column="2" Text="{Binding ExcedentePorPagar, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
                                             <Button AutomationProperties.Name="Pagar" Grid.Column="3"
@@ -120,7 +118,7 @@
                 </controls:StandardTable>
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Cómo se paga la ganancia *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Cómo se paga la ganancia *" Classes="form-label" />
                         <ComboBox x:Name="campoMedioDividendo" AutomationProperties.Name="Cómo se paga la ganancia" ItemsSource="{Binding MediosPago}"
                                   SelectedValue="{Binding MedioPagoDividendoId}"
                                   SelectedValueBinding="{Binding Id}"

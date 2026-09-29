@@ -19,19 +19,13 @@
 
                 <TabItem>
                     <TabItem.Header>
-                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <material:MaterialIcon Kind="CreditCardOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
-                            <TextBlock Text="Líneas de Crédito" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        </StackPanel>
+                        <primitives:IconLabel Icon="CreditCardOutline" Text="Líneas de Crédito" IconBrush="{DynamicResource PrimaryColor}" Gap="8" />
                     </TabItem.Header>
                     <StackPanel Spacing="12" Margin="0,8,0,0">
                         <Button AutomationProperties.Name="Nueva línea de crédito" Classes="secondary-button"
                                 HorizontalAlignment="Left"
                                 Command="{Binding NuevoProductoCreditoCommand}">
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="Plus" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
-                                <TextBlock Text="Nueva línea de crédito" VerticalAlignment="Center" FontWeight="SemiBold" />
-                            </StackPanel>
+                            <primitives:IconLabel Icon="Plus" Text="Nueva línea de crédito" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                         </Button>
                         <controls:StandardTable>
                             <controls:StandardTable.Header>
@@ -41,7 +35,7 @@
                                     <TextBlock Grid.Column="2" Text="MONTO MÁXIMO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="3" Text="PLAZO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="4" Text="ESTADO" Classes="entity-list-header" />
-                                    <TextBlock Grid.Column="5" Text="ACCIONES" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="5" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Grid>
                             </controls:StandardTable.Header>
                             <controls:StandardTable.Rows>
@@ -51,7 +45,7 @@
                                             <Border Classes="data-row">
                                                 <Grid ColumnDefinitions="*,110,130,90,110,110">
                                                     <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                                        <TextBlock Text="{Binding Nombre}" Classes="entity-title" />
                                                         <TextBlock Text="{Binding Descripcion, FallbackValue=''}" Classes="caption-text" TextTrimming="CharacterEllipsis" />
                                                     </StackPanel>
                                                     <TextBlock Grid.Column="1" Text="{Binding TasaInteresAnual, StringFormat={}{0:N2} %}" Classes="entity-mono" FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -90,19 +84,13 @@
 
                 <TabItem>
                     <TabItem.Header>
-                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <material:MaterialIcon Kind="PiggyBankOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
-                            <TextBlock Text="Productos de Ahorro" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        </StackPanel>
+                        <primitives:IconLabel Icon="PiggyBankOutline" Text="Productos de Ahorro" IconBrush="{DynamicResource PrimaryColor}" Gap="8" />
                     </TabItem.Header>
                     <StackPanel Spacing="12" Margin="0,8,0,0">
                         <Button AutomationProperties.Name="Nuevo producto de ahorro" Classes="secondary-button"
                                 HorizontalAlignment="Left"
                                 Command="{Binding NuevoProductoAhorroCommand}">
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="Plus" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
-                                <TextBlock Text="Nuevo producto de ahorro" VerticalAlignment="Center" FontWeight="SemiBold" />
-                            </StackPanel>
+                            <primitives:IconLabel Icon="Plus" Text="Nuevo producto de ahorro" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                         </Button>
                         <controls:StandardTable>
                             <controls:StandardTable.Header>
@@ -112,7 +100,7 @@
                                     <TextBlock Grid.Column="2" Text="TASA" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="3" Text="SALDO MÍNIMO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="4" Text="ESTADO" Classes="entity-list-header" />
-                                    <TextBlock Grid.Column="5" Text="ACCIONES" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="5" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Grid>
                             </controls:StandardTable.Header>
                             <controls:StandardTable.Rows>
@@ -121,7 +109,7 @@
                                         <DataTemplate x:DataType="dto:ProductoAhorroDto">
                                             <Border Classes="data-row">
                                                 <Grid ColumnDefinitions="*,120,110,130,110,110">
-                                                    <TextBlock Grid.Column="0" Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="0" Text="{Binding Nombre}" Classes="entity-title" VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="1" Text="{Binding Tipo}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="2" Text="{Binding TasaInteresAnual, StringFormat={}{0:N2} %}" Classes="entity-mono" FontWeight="SemiBold" VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="3" Text="{Binding SaldoMinimoApertura, StringFormat={}$ {0:N2}}" Classes="entity-mono" VerticalAlignment="Center" />
@@ -156,19 +144,13 @@
 
                 <TabItem>
                     <TabItem.Header>
-                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <material:MaterialIcon Kind="CertificateOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
-                            <TextBlock Text="Certificados de Aportación" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        </StackPanel>
+                        <primitives:IconLabel Icon="CertificateOutline" Text="Certificados de Aportación" IconBrush="{DynamicResource PrimaryColor}" Gap="8" />
                     </TabItem.Header>
                     <StackPanel Spacing="12" Margin="0,8,0,0">
                         <Button AutomationProperties.Name="Nuevo certificado" Classes="secondary-button"
                                 HorizontalAlignment="Left"
                                 Command="{Binding NuevoProductoAporteCommand}">
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="Plus" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
-                                <TextBlock Text="Nuevo certificado" VerticalAlignment="Center" FontWeight="SemiBold" />
-                            </StackPanel>
+                            <primitives:IconLabel Icon="Plus" Text="Nuevo certificado" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                         </Button>
                         <controls:StandardTable>
                             <controls:StandardTable.Header>
@@ -177,7 +159,7 @@
                                     <TextBlock Grid.Column="1" Text="VALOR NOMINAL" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="2" Text="MÍN. CERTIFICADOS" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="3" Text="ESTADO" Classes="entity-list-header" />
-                                    <TextBlock Grid.Column="4" Text="ACCIONES" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="4" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Grid>
                             </controls:StandardTable.Header>
                             <controls:StandardTable.Rows>
@@ -186,7 +168,7 @@
                                         <DataTemplate x:DataType="dto:ProductoAporteDto">
                                             <Border Classes="data-row">
                                                 <Grid ColumnDefinitions="*,140,140,110,110">
-                                                    <TextBlock Grid.Column="0" Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="0" Text="{Binding Nombre}" Classes="entity-title" VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="1" Text="{Binding ValorNominal, StringFormat={}$ {0:N2}}" Classes="entity-mono" FontWeight="SemiBold" VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="2" Text="{Binding MinimoCertificados}" Classes="entity-mono" VerticalAlignment="Center" />
                                                     <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">

@@ -18,11 +18,11 @@
                 <!-- Crédito -->
                 <StackPanel Spacing="12" IsVisible="{Binding EsCredito}">
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Nombre *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Nombre *" Classes="form-label" />
                         <TextBox x:Name="campoNombreCredito" AutomationProperties.Name="Nombre" Text="{Binding Padre.NuevoCreditoNombre}" PlaceholderText="Ej: Microcrédito urbano" />
                     </StackPanel>
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Descripción" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Descripción" Classes="form-label" />
                         <TextBox AutomationProperties.Name="Descripción" Text="{Binding Padre.NuevoCreditoDescripcion}" />
                     </StackPanel>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
@@ -55,12 +55,12 @@
                 <!-- Ahorro -->
                 <StackPanel Spacing="12" IsVisible="{Binding EsAhorro}">
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Nombre *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Nombre *" Classes="form-label" />
                         <TextBox x:Name="campoNombreAhorro" AutomationProperties.Name="Nombre" Text="{Binding Padre.NuevoAhorroNombre}" PlaceholderText="Ej: Ahorro a la vista" />
                     </StackPanel>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="6">
-                            <TextBlock Text="Tipo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBlock Text="Tipo *" Classes="form-label" />
                             <ComboBox AutomationProperties.Name="Tipo" ItemsSource="{Binding Padre.TiposAhorro}" SelectedItem="{Binding Padre.NuevoAhorroTipo}" HorizontalAlignment="Stretch" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="0">
@@ -75,7 +75,7 @@
                         </StackPanel>
                     </Grid>
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Descripción" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Descripción" Classes="form-label" />
                         <TextBox AutomationProperties.Name="Descripción" Text="{Binding Padre.NuevoAhorroDescripcion}" />
                     </StackPanel>
                 </StackPanel>
@@ -83,7 +83,7 @@
                 <!-- Aporte -->
                 <StackPanel Spacing="12" IsVisible="{Binding EsAporte}">
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Nombre *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Nombre *" Classes="form-label" />
                         <TextBox x:Name="campoNombreAporte" AutomationProperties.Name="Nombre" Text="{Binding Padre.NuevoAporteNombre}" PlaceholderText="Ej: Certificado de aportación" />
                     </StackPanel>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
@@ -96,7 +96,7 @@
                         </StackPanel>
                     </Grid>
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Descripción" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Descripción" Classes="form-label" />
                         <TextBox AutomationProperties.Name="Descripción" Text="{Binding Padre.NuevoAporteDescripcion}" />
                     </StackPanel>
                 </StackPanel>

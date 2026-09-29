@@ -18,15 +18,15 @@
             <StackPanel Spacing="14">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="4">
-                        <TextBlock Text="SOCIO TITULAR" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
-                        <TextBlock Text="{Binding Socio.NombreCompleto, FallbackValue='Sin seleccionar'}" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                        <TextBlock Text="SOCIO TITULAR" Classes="micro-header" />
+                        <TextBlock Text="{Binding Socio.NombreCompleto, FallbackValue='Sin seleccionar'}" Classes="card-heading" />
                         <TextBlock Text="{Binding Socio.NumeroDocumento, FallbackValue=''}" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                     </StackPanel>
                     <Button AutomationProperties.Name="Buscar socio" Grid.Column="1"
                             Classes="secondary-button"
                             Command="{Binding AbrirSelectorSocioCommand}"
                             VerticalAlignment="Center">
-                        <primitives:IconLabel Icon="Magnify" Text="$4" IconBrush="Buscar socio" />
+                        <primitives:IconLabel Icon="Magnify" Text="Buscar socio" IconBrush="{DynamicResource PrimaryColor}" />
                     </Button>
                 </Grid>
                 <TextBlock Classes="field-error"
@@ -34,7 +34,7 @@
                            IsVisible="{Binding ErrorSocio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
                 <StackPanel Spacing="6">
-                    <TextBlock Text="Producto de aportación *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                    <TextBlock Text="Producto de aportación *" Classes="form-label" />
                     <ComboBox x:Name="campoProducto" AutomationProperties.Name="Producto de aportación" ItemsSource="{Binding Productos}"
                               SelectedValue="{Binding ProductoId}"
                               SelectedValueBinding="{Binding Id}"
@@ -56,10 +56,7 @@
                             Command="{Binding CancelarCommand}" />
                     <Button AutomationProperties.Name="Abrir cuenta" Classes="primary-button"
                             Command="{Binding RegistrarCommand}">
-                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                            <material:MaterialIcon Kind="CertificateOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
-                            <TextBlock Text="Abrir cuenta" VerticalAlignment="Center" FontWeight="SemiBold" />
-                        </StackPanel>
+                        <primitives:IconLabel Icon="CertificateOutline" Text="Abrir cuenta" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
                     </Button>
                 </StackPanel>
             </StackPanel>

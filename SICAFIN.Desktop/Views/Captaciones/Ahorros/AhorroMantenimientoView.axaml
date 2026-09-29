@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Captaciones.Ahorros"
              xmlns:nav="using:SICAFIN.Desktop.Navigation"
@@ -31,7 +32,7 @@
         <StackPanel Spacing="16" IsVisible="{Binding TieneCuenta}">
             <Border Classes="toolbar-card" Padding="14,10">
                 <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding Cuenta.NumeroCuenta}" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Cuenta.NumeroCuenta}" Classes="card-heading" VerticalAlignment="Center" />
                     <TextBlock FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center">
                         <Run Text="Saldo $ " /><Run Text="{Binding Cuenta.Saldo, StringFormat={}{0:N2}}" FontWeight="SemiBold" />
                     </TextBlock>
@@ -41,10 +42,10 @@
 
             <Border Classes="card">
                 <StackPanel Spacing="12">
-                    <TextBlock Text="Sumar intereses al saldo" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                    <TextBlock Text="Sumar intereses al saldo" Classes="card-heading" />
                     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="6">
-                            <TextBlock Text="Días a liquidar" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBlock Text="Días a liquidar" Classes="form-label" />
                             <NumericUpDown x:Name="campoDias" AutomationProperties.Name="Días a liquidar" Value="{Binding DiasInteres, Mode=TwoWay}" Minimum="1" Maximum="3650" Increment="1" FormatString="N0" />
                         </StackPanel>
                         <Button AutomationProperties.Name="Capitalizar" Grid.Column="1"
@@ -65,13 +66,13 @@
 
             <Border Classes="card">
                 <StackPanel Spacing="12">
-                    <TextBlock Text="Aplicar cargo administrativo" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                    <TextBlock Text="Aplicar cargo administrativo" Classes="card-heading" />
                     <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="0">
                             <forms:AmountInput x:Name="montoInput" Label="Monto" Symbol="$" Amount="{Binding MontoCargo, Mode=TwoWay}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="6">
-                            <TextBlock Text="Concepto" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBlock Text="Concepto" Classes="form-label" />
                             <TextBox AutomationProperties.Name="Concepto" Text="{Binding ConceptoCargo}" MinHeight="42" />
                         </StackPanel>
                         <Button AutomationProperties.Name="Aplicar" Grid.Column="2"
@@ -85,7 +86,7 @@
 
             <Border Classes="card">
                 <StackPanel Spacing="12">
-                    <TextBlock Text="Cierre e interés masivo" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                    <TextBlock Text="Cierre e interés masivo" Classes="card-heading" />
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <Button AutomationProperties.Name="Cerrar libreta" Classes="danger-button"
                                 Command="{Binding CerrarCommand}"
@@ -93,10 +94,7 @@
                         <Button AutomationProperties.Name="Interés mensual masivo" Classes="secondary-button"
                                 Command="{Binding InteresMensualCommand}"
                                 ToolTip.Tip="Liquida interés a todas las libretas activas">
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="PercentOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
-                                <TextBlock Text="Interés mensual masivo" VerticalAlignment="Center" FontWeight="SemiBold" />
-                            </StackPanel>
+                            <primitives:IconLabel Icon="PercentOutline" Text="Interés mensual masivo" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                         </Button>
                     </StackPanel>
                 </StackPanel>

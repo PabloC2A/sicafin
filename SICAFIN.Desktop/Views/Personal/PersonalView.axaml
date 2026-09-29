@@ -52,7 +52,7 @@
                             <Border Classes="data-row">
                                 <Grid ColumnDefinitions="*,130,120,*,110,110,90">
                                     <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding NombreCompleto}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                        <TextBlock Text="{Binding NombreCompleto}" Classes="entity-title" />
                                         <TextBlock Text="{Binding Puesto, FallbackValue=''}" Classes="caption-text" />
                                     </StackPanel>
                                     <TextBlock Grid.Column="1" Classes="entity-mono" Text="{Binding Cedula}" VerticalAlignment="Center" />

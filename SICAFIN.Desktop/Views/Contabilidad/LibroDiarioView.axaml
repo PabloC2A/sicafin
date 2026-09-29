@@ -37,7 +37,7 @@
         <Border Classes="card">
             <StackPanel Spacing="12">
                 <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="16" VerticalAlignment="Center">
-                    <TextBlock Grid.Column="0" Text="Movimientos" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="0" Text="Movimientos" Classes="card-heading" VerticalAlignment="Center" />
                     <TextBox AutomationProperties.Name="Movimientos" Grid.Column="1"
                              Text="{Binding SearchText, Mode=TwoWay}"
                              PlaceholderText="Buscar detalle, cuenta o tipo..."
@@ -90,11 +90,11 @@
 
         <Border Classes="card">
             <StackPanel Spacing="12">
-                <TextBlock Text="Anulación de registro" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Anulación de registro" Classes="card-heading" />
                 <TextBlock Text="Elija un registro. Se crea el movimiento contrario." Classes="caption-text" />
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Motivo de la anulación *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Motivo de la anulación *" Classes="form-label" />
                         <TextBox x:Name="campoMotivo" AutomationProperties.Name="Motivo" Text="{Binding MotivoReverso}" PlaceholderText="Por qué se anula..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
                     </StackPanel>
                     <Button AutomationProperties.Name="Anular registro" Grid.Column="1"

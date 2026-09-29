@@ -19,10 +19,7 @@
 
                 <TabItem>
                     <TabItem.Header>
-                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <material:MaterialIcon Kind="CreditCardMultipleOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
-                            <TextBlock Text="Formas de pago y cargos" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        </StackPanel>
+                        <primitives:IconLabel Icon="CreditCardMultipleOutline" Text="Formas de pago y cargos" IconBrush="{DynamicResource PrimaryColor}" Gap="8" />
                     </TabItem.Header>
                     <StackPanel Spacing="16" Margin="0,8,0,0">
                         <StackPanel Spacing="8">
@@ -30,10 +27,7 @@
                             <Button AutomationProperties.Name="Nuevo medio" Classes="secondary-button"
                                     HorizontalAlignment="Left"
                                     Command="{Binding AbrirMedioCommand}">
-                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                    <material:MaterialIcon Kind="Plus" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
-                                    <TextBlock Text="Nuevo medio" VerticalAlignment="Center" FontWeight="SemiBold" />
-                                </StackPanel>
+                                <primitives:IconLabel Icon="Plus" Text="Nuevo medio" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                             </Button>
                             <controls:StandardTable>
                                 <controls:StandardTable.Header>
@@ -41,7 +35,7 @@
                                         <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
                                         <TextBlock Grid.Column="1" Text="TIPO" Classes="entity-list-header" />
                                         <TextBlock Grid.Column="2" Text="ESTADO" Classes="entity-list-header" />
-                                        <TextBlock Grid.Column="3" Text="ACCIONES" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="3" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Grid>
                                 </controls:StandardTable.Header>
                                 <controls:StandardTable.Rows>
@@ -50,7 +44,7 @@
                                             <DataTemplate x:DataType="catalog:MedioPagoDto">
                                                 <Border Classes="data-row">
                                                     <Grid ColumnDefinitions="*,160,110,110">
-                                                        <TextBlock Grid.Column="0" Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="0" Text="{Binding Nombre}" Classes="entity-title" VerticalAlignment="Center" />
                                                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                                             <primitives:StatusBadge Text="Efectivo" Kind="info" IsVisible="{Binding EsEfectivo}" />
                                                             <TextBlock Text="No efectivo" Classes="caption-text" VerticalAlignment="Center" IsVisible="{Binding !EsEfectivo}" />
@@ -82,10 +76,7 @@
                             <Button AutomationProperties.Name="Nuevo cargo" Classes="secondary-button"
                                     HorizontalAlignment="Left"
                                     Command="{Binding AbrirCargoCommand}">
-                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                    <material:MaterialIcon Kind="Plus" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
-                                    <TextBlock Text="Nuevo cargo" VerticalAlignment="Center" FontWeight="SemiBold" />
-                                </StackPanel>
+                                <primitives:IconLabel Icon="Plus" Text="Nuevo cargo" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                             </Button>
                             <controls:StandardTable>
                                 <controls:StandardTable.Header>
@@ -95,7 +86,7 @@
                                         <TextBlock Grid.Column="2" Text="APLICA A" Classes="entity-list-header" />
                                         <TextBlock Grid.Column="3" Text="MOMENTO" Classes="entity-list-header" />
                                         <TextBlock Grid.Column="4" Text="ESTADO" Classes="entity-list-header" />
-                                        <TextBlock Grid.Column="5" Text="ACCIONES" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="5" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Grid>
                                 </controls:StandardTable.Header>
                                 <controls:StandardTable.Rows>
@@ -104,7 +95,7 @@
                                             <DataTemplate x:DataType="catalog:CargoDto">
                                                 <Border Classes="data-row">
                                                     <Grid ColumnDefinitions="*,110,120,130,110,110">
-                                                        <TextBlock Grid.Column="0" Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="0" Text="{Binding Nombre}" Classes="entity-title" VerticalAlignment="Center" />
                                                         <TextBlock Grid.Column="1" Text="{Binding Monto, StringFormat={}$ {0:N2}}" Classes="entity-mono" VerticalAlignment="Center" />
                                                         <TextBlock Grid.Column="2" Text="{Binding AplicaA}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                                                         <TextBlock Grid.Column="3" Text="{Binding Momento}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
@@ -140,19 +131,13 @@
 
                 <TabItem>
                     <TabItem.Header>
-                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <material:MaterialIcon Kind="CalendarMonthOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
-                            <TextBlock Text="Calendario y Feriados" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        </StackPanel>
+                        <primitives:IconLabel Icon="CalendarMonthOutline" Text="Calendario y Feriados" IconBrush="{DynamicResource PrimaryColor}" Gap="8" />
                     </TabItem.Header>
                     <StackPanel Spacing="12" Margin="0,8,0,0">
                         <Button AutomationProperties.Name="Nuevo feriado" Classes="secondary-button"
                                 HorizontalAlignment="Left"
                                 Command="{Binding AbrirFeriadoCommand}">
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="Plus" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
-                                <TextBlock Text="Nuevo feriado" VerticalAlignment="Center" FontWeight="SemiBold" />
-                            </StackPanel>
+                            <primitives:IconLabel Icon="Plus" Text="Nuevo feriado" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                         </Button>
                         <controls:StandardTable>
                             <controls:StandardTable.Header>
@@ -161,7 +146,7 @@
                                     <TextBlock Grid.Column="1" Text="DESDE" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="2" Text="HASTA" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="3" Text="ESTADO" Classes="entity-list-header" />
-                                    <TextBlock Grid.Column="4" Text="ACCIONES" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="4" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Grid>
                             </controls:StandardTable.Header>
                             <controls:StandardTable.Rows>
@@ -170,7 +155,7 @@
                                         <DataTemplate x:DataType="catalog:FeriadoDto">
                                             <Border Classes="data-row">
                                                 <Grid ColumnDefinitions="*,130,130,110,110">
-                                                    <TextBlock Grid.Column="0" Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="0" Text="{Binding Nombre}" Classes="entity-title" VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="1" Text="{Binding Desde}" Classes="entity-mono" VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="2" Text="{Binding Hasta}" Classes="entity-mono" VerticalAlignment="Center" />
                                                     <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
@@ -205,10 +190,7 @@
 
                 <TabItem>
                     <TabItem.Header>
-                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <material:MaterialIcon Kind="ShieldAlertOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
-                            <TextBlock Text="Riesgo y atrasos" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        </StackPanel>
+                        <primitives:IconLabel Icon="ShieldAlertOutline" Text="Riesgo y atrasos" IconBrush="{DynamicResource PrimaryColor}" Gap="8" />
                     </TabItem.Header>
                     <StackPanel Spacing="16" Margin="0,8,0,0">
                         <StackPanel Spacing="8">
@@ -274,19 +256,13 @@
 
                 <TabItem>
                     <TabItem.Header>
-                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <material:MaterialIcon Kind="CogOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
-                            <TextBlock Text="Procesos Programados" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        </StackPanel>
+                        <primitives:IconLabel Icon="CogOutline" Text="Procesos Programados" IconBrush="{DynamicResource PrimaryColor}" Gap="8" />
                     </TabItem.Header>
                     <StackPanel Spacing="12" Margin="0,8,0,0">
                         <Button AutomationProperties.Name="Ejecutar cierre de hoy" Classes="secondary-button"
                                 HorizontalAlignment="Left"
                                 Command="{Binding EjecutarCierreCommand}">
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <material:MaterialIcon Kind="MoonWaningCrescent" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
-                                <TextBlock Text="Ejecutar cierre de hoy" VerticalAlignment="Center" FontWeight="SemiBold" />
-                            </StackPanel>
+                            <primitives:IconLabel Icon="MoonWaningCrescent" Text="Ejecutar cierre de hoy" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                         </Button>
                         <controls:StandardTable>
                             <controls:StandardTable.Header>
@@ -304,7 +280,7 @@
                                             <Border Classes="data-row">
                                                 <Grid ColumnDefinitions="*,220,150,110">
                                                     <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                                        <TextBlock Text="{Binding Nombre}" Classes="entity-title" />
                                                         <TextBlock Text="{Binding Descripcion, FallbackValue=''}" Classes="caption-text" TextTrimming="CharacterEllipsis" />
                                                     </StackPanel>
                                                     <TextBlock Grid.Column="1" Text="{Binding ExpresionCron}" FontSize="{DynamicResource CaptionTextFontSize}" VerticalAlignment="Center" />

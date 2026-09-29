@@ -23,6 +23,12 @@ public sealed partial class IconLabel : UserControl
     public static readonly StyledProperty<double> IconSizeProperty =
         AvaloniaProperty.Register<IconLabel, double>(nameof(IconSize), 18);
 
+    public static readonly StyledProperty<double> GapProperty =
+        AvaloniaProperty.Register<IconLabel, double>(nameof(Gap), 6);
+
+    public static readonly StyledProperty<bool> IsBoldProperty =
+        AvaloniaProperty.Register<IconLabel, bool>(nameof(IsBold), true);
+
     public MaterialIconKind Icon
     {
         get => GetValue(IconProperty);
@@ -47,8 +53,41 @@ public sealed partial class IconLabel : UserControl
         set => SetValue(IconSizeProperty, value);
     }
 
+    public double Gap
+    {
+        get => GetValue(GapProperty);
+        set => SetValue(GapProperty, value);
+    }
+
+    public bool IsBold
+    {
+        get => GetValue(IsBoldProperty);
+        set => SetValue(IsBoldProperty, value);
+    }
+
     public IconLabel()
     {
         InitializeComponent();
+        UpdateWeight();
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == IsBoldProperty)
+        {
+            UpdateWeight();
+        }
+    }
+
+    private void UpdateWeight()
+    {
+        var label = this.FindControl<TextBlock>("LabelText");
+        if (label is null)
+        {
+            return;
+        }
+
+        label.FontWeight = IsBold ? Avalonia.Media.FontWeight.SemiBold : Avalonia.Media.FontWeight.Normal;
     }
 }

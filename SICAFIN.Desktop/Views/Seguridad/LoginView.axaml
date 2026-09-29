@@ -231,8 +231,7 @@
                     </Border>
 
                     <TextBlock Text="© 2026 SICAFIN - Sistema de Cajas de Ahorro"
-                               FontSize="{DynamicResource MicroLabelFontSize}"
-                               Foreground="{DynamicResource TextSecondaryColor}"
+                               Classes="micro-text"
                                HorizontalAlignment="Center" />
                 </StackPanel>
             </ScrollViewer>

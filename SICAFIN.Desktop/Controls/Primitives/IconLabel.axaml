@@ -3,13 +3,14 @@
              xmlns:controls="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Controls.Primitives.IconLabel">
-    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+    <StackPanel Orientation="Horizontal" Spacing="{Binding Gap, RelativeSource={RelativeSource AncestorType=controls:IconLabel}}" VerticalAlignment="Center">
         <material:MaterialIcon x:Name="LabelIcon"
                                Kind="{Binding Icon, RelativeSource={RelativeSource AncestorType=controls:IconLabel}}"
                                Width="{Binding IconSize, RelativeSource={RelativeSource AncestorType=controls:IconLabel}}"
                                Height="{Binding IconSize, RelativeSource={RelativeSource AncestorType=controls:IconLabel}}"
                                Foreground="{Binding IconBrush, RelativeSource={RelativeSource AncestorType=controls:IconLabel}}" />
-        <TextBlock Text="{Binding Text, RelativeSource={RelativeSource AncestorType=controls:IconLabel}}"
+        <TextBlock x:Name="LabelText"
+                   Text="{Binding Text, RelativeSource={RelativeSource AncestorType=controls:IconLabel}}"
                    VerticalAlignment="Center" FontWeight="SemiBold" />
     </StackPanel>
 </UserControl>

@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Contabilidad"
              xmlns:nav="using:SICAFIN.Desktop.Navigation"
@@ -20,7 +21,7 @@
             <StackPanel Spacing="14">
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14" RowDefinitions="Auto,Auto" RowSpacing="4">
                     <StackPanel Grid.Column="0" Grid.Row="0" Spacing="6">
-                        <TextBlock Text="Tipo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Tipo *" Classes="form-label" />
                         <ComboBox AutomationProperties.Name="Tipo" ItemsSource="{Binding TiposAsiento}"
                                   SelectedItem="{Binding TipoAsiento}"
                                   HorizontalAlignment="Stretch" />
@@ -29,13 +30,13 @@
                         <forms:DateField x:Name="fechaInput" Label="Fecha *" SelectedDate="{Binding Fecha, Mode=TwoWay}" />
                     </StackPanel>
                     <StackPanel Grid.Column="0" Grid.Row="1" Grid.ColumnSpan="2" Spacing="6">
-                        <TextBlock Text="Beneficiario" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Beneficiario" Classes="form-label" />
                         <TextBox AutomationProperties.Name="Beneficiario" Text="{Binding Beneficiario}" PlaceholderText="Opcional..." />
                     </StackPanel>
                 </Grid>
 
                 <StackPanel Spacing="6">
-                    <TextBlock Text="Detalle *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                    <TextBlock Text="Detalle *" Classes="form-label" />
                     <TextBox x:Name="campoDetalle" AutomationProperties.Name="Detalle" Text="{Binding Detalle}" PlaceholderText="Motivo del registro..." />
                 </StackPanel>
 
@@ -44,10 +45,7 @@
                 <StackPanel Classes="form-actions form-actions-right" Margin="0,6,0,0">
                     <Button AutomationProperties.Name="Guardar registro" Classes="primary-button"
                             Command="{Binding RegistrarCommand}">
-                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                            <material:MaterialIcon Kind="BookPlusOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
-                            <TextBlock Text="Guardar registro" VerticalAlignment="Center" FontWeight="SemiBold" />
-                        </StackPanel>
+                        <primitives:IconLabel Icon="BookPlusOutline" Text="Guardar registro" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
                     </Button>
                 </StackPanel>
             </StackPanel>

@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Contabilidad"
              xmlns:cont="using:SICAFIN.Application.Contabilidad.Dtos"
@@ -20,10 +21,7 @@
 
                 <TabItem>
                     <TabItem.Header>
-                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                            <material:MaterialIcon Kind="BookOpenPageVariantOutline" Width="15" Height="15" Foreground="{DynamicResource TextSecondaryColor}" />
-                            <TextBlock Text="Plan de cuentas" VerticalAlignment="Center" />
-                        </StackPanel>
+                        <primitives:IconLabel Icon="BookOpenPageVariantOutline" Text="Plan de cuentas" IconSize="15" IconBrush="{DynamicResource TextSecondaryColor}" IsBold="False" />
                     </TabItem.Header>
                     <StackPanel Spacing="12" Margin="0,8,0,0">
                         <Border Classes="card">
@@ -33,11 +31,11 @@
                                            Classes="caption-text" TextWrapping="Wrap" />
                                 <Grid ColumnDefinitions="*,*,Auto,Auto" ColumnSpacing="12">
                                     <StackPanel Grid.Column="0" Spacing="6">
-                                        <TextBlock Text="Código *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                                        <TextBlock Text="Código *" Classes="form-label" />
                                         <TextBox x:Name="campoCodigo" AutomationProperties.Name="Código" Text="{Binding NuevaCuentaCodigo}" PlaceholderText="2.1.01.35.05" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Spacing="6">
-                                        <TextBlock Text="Nombre *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                                        <TextBlock Text="Nombre *" Classes="form-label" />
                                         <TextBox x:Name="campoNombre" AutomationProperties.Name="Nombre" Text="{Binding NuevaCuentaNombre}" PlaceholderText="Nombre de la cuenta" />
                                     </StackPanel>
                                     <CheckBox Grid.Column="2" Content="Recibe movimientos" IsChecked="{Binding NuevaCuentaPosteable}" VerticalAlignment="Bottom" />
@@ -57,7 +55,7 @@
                                     <TextBlock Grid.Column="2" Text="TIPO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="3" Text="NIVEL" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="4" Text="RECIBE MOVIMIENTOS" Classes="entity-list-header" />
-                                    <TextBlock Grid.Column="5" Text="ACCIÓN" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="5" Text="ACCIÓN" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Grid>
                             </controls:StandardTable.Header>
                             <controls:StandardTable.Rows>
@@ -95,10 +93,7 @@
 
                 <TabItem>
                     <TabItem.Header>
-                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                            <material:MaterialIcon Kind="SwapHorizontal" Width="15" Height="15" Foreground="{DynamicResource TextSecondaryColor}" />
-                            <TextBlock Text="Equivalencias de movimientos" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        </StackPanel>
+                        <primitives:IconLabel Icon="SwapHorizontal" Text="Equivalencias de movimientos" IconSize="15" IconBrush="{DynamicResource TextSecondaryColor}" />
                     </TabItem.Header>
                     <StackPanel Spacing="12" Margin="0,8,0,0">
                         <Border Classes="card">
@@ -108,25 +103,25 @@
                                            Classes="caption-text" TextWrapping="Wrap" />
                                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
                                     <StackPanel Grid.Column="0" Spacing="6">
-                                        <TextBlock Text="Movimiento *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                                        <TextBlock Text="Movimiento *" Classes="form-label" />
                                         <TextBox x:Name="campoOperacion" AutomationProperties.Name="Movimiento" Text="{Binding NuevoMapeoOperacion}" PlaceholderText="PGCA" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Spacing="6">
-                                        <TextBlock Text="Cuenta debe *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                                        <TextBlock Text="Cuenta debe *" Classes="form-label" />
                                         <TextBox x:Name="campoDebe" AutomationProperties.Name="Cuenta debe" Text="{Binding NuevoMapeoDebe}" PlaceholderText="1.1.01.01" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Spacing="6">
-                                        <TextBlock Text="Cuenta haber *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                                        <TextBlock Text="Cuenta haber *" Classes="form-label" />
                                         <TextBox x:Name="campoHaber" AutomationProperties.Name="Cuenta haber" Text="{Binding NuevoMapeoHaber}" PlaceholderText="4.1.01.01" />
                                     </StackPanel>
                                 </Grid>
                                 <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                                     <StackPanel Grid.Column="0" Spacing="6">
-                                        <TextBlock Text="Código de tipo de cuenta (opcional, vacío = todas)" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                                        <TextBlock Text="Código de tipo de cuenta (opcional, vacío = todas)" Classes="form-label" />
                                         <TextBox x:Name="campoProductoId" AutomationProperties.Name="Código de tipo de cuenta (opcional, vacío = todas)" Text="{Binding NuevoMapeoProductoId}" PlaceholderText="Guid del producto o vacío" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Spacing="6">
-                                        <TextBlock Text="Descripción" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                                        <TextBlock Text="Descripción" Classes="form-label" />
                                         <TextBox AutomationProperties.Name="Descripción" Text="{Binding NuevoMapeoDescripcion}" PlaceholderText="Opcional..." />
                                     </StackPanel>
                                 </Grid>
@@ -168,10 +163,7 @@
 
                 <TabItem>
                     <TabItem.Header>
-                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                            <material:MaterialIcon Kind="CashMultiple" Width="15" Height="15" Foreground="{DynamicResource TextSecondaryColor}" />
-                            <TextBlock Text="Formas de pago" VerticalAlignment="Center" />
-                        </StackPanel>
+                        <primitives:IconLabel Icon="CashMultiple" Text="Formas de pago" IconSize="15" IconBrush="{DynamicResource TextSecondaryColor}" IsBold="False" />
                     </TabItem.Header>
                     <StackPanel Spacing="12" Margin="0,8,0,0">
                         <Border Classes="card">
@@ -181,7 +173,7 @@
                                            Classes="caption-text" TextWrapping="Wrap" />
                                 <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
                                     <StackPanel Grid.Column="0" Spacing="6">
-                                        <TextBlock Text="Medio de pago *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                                        <TextBlock Text="Medio de pago *" Classes="form-label" />
                                         <ComboBox x:Name="campoMedio" AutomationProperties.Name="Medio de pago" ItemsSource="{Binding MediosPago}"
                                                   SelectedValue="{Binding NuevoMapeoMedioId}"
                                                   SelectedValueBinding="{Binding Id}"
@@ -195,7 +187,7 @@
                                         </ComboBox>
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Spacing="6">
-                                        <TextBlock Text="Cuenta contable *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                                        <TextBlock Text="Cuenta contable *" Classes="form-label" />
                                         <TextBox x:Name="campoCuenta" AutomationProperties.Name="Cuenta contable" Text="{Binding NuevoMapeoCuenta}" PlaceholderText="1.1.01.01" />
                                     </StackPanel>
                                     <Button AutomationProperties.Name="Asignar" Grid.Column="2"

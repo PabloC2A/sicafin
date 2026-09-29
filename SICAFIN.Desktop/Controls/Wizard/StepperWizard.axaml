@@ -106,12 +106,7 @@
                     Grid.Column="2"
                     Classes="secondary-button"
                     Command="{Binding BackCommand, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}">
-                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <material:MaterialIcon Kind="ArrowLeft" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
-                    <TextBlock Text="{Binding BackText, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}"
-                               VerticalAlignment="Center"
-                               FontWeight="SemiBold" />
-                </StackPanel>
+                <primitives:IconLabel Icon="ArrowLeft" Text="{Binding BackText, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
             </Button>
             <Button AutomationProperties.Name="{Binding NextText, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}" x:Name="NextButton"
                     Grid.Column="3"

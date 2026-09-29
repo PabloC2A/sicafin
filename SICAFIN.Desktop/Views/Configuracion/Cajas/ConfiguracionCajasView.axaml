@@ -18,10 +18,7 @@
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
                     <Button AutomationProperties.Name="Actualizar" Classes="secondary-button" Command="{Binding CargarCajasCommand}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <material:MaterialIcon Kind="Refresh" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
-                            <TextBlock Text="Actualizar" />
-                        </StackPanel>
+                        <primitives:IconLabel Icon="Refresh" Text="Actualizar" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" IsBold="False" />
                     </Button>
                     <Button AutomationProperties.Name="Nuevo equipo" Classes="primary-button" Command="{Binding AbrirFormularioCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="6">

@@ -21,7 +21,7 @@
                     Command="{Binding SearchCommand, RelativeSource={RelativeSource AncestorType=controls:FilterBar}}"
                     CommandParameter="{Binding SearchText, RelativeSource={RelativeSource AncestorType=controls:FilterBar}}"
                     ToolTip.Tip="Aplicar filtros">
-                <primitives:IconLabel Icon="FilterVariant" Text="$4" IconBrush="Filtrar" />
+                <primitives:IconLabel Icon="FilterVariant" Text="Filtrar" IconBrush="{DynamicResource PrimaryColor}" />
             </Button>
             <Button AutomationProperties.Name="Limpiar filtros" x:Name="ClearButton"
                     Grid.Column="3"

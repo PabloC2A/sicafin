@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:shell="using:SICAFIN.Desktop.Shell"
@@ -93,10 +94,7 @@
                             </MenuItem>
                         </MenuFlyout>
                     </Button.Flyout>
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <material:MaterialIcon Kind="AccountGroupOutline" Width="20" Height="20" />
-                        <TextBlock Text="Socios" VerticalAlignment="Center" />
-                    </StackPanel>
+                    <primitives:IconLabel Icon="AccountGroupOutline" Text="Socios" IconSize="20" Gap="8" IsBold="False" />
                 </Button>
                 <Button AutomationProperties.Name="Créditos" Classes="toolbar-link tab-creditos" Classes.activo="{Binding EsModuloCreditos}"
                         ToolTip.Tip="Créditos">
@@ -134,10 +132,7 @@
                             </MenuItem>
                         </MenuFlyout>
                     </Button.Flyout>
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <material:MaterialIcon Kind="CreditCardOutline" Width="20" Height="20" />
-                        <TextBlock Text="Créditos" VerticalAlignment="Center" />
-                    </StackPanel>
+                    <primitives:IconLabel Icon="CreditCardOutline" Text="Créditos" IconSize="20" Gap="8" IsBold="False" />
                 </Button>
                 <Button AutomationProperties.Name="Ahorros y aportes" Classes="toolbar-link tab-captaciones" Classes.activo="{Binding EsModuloCaptaciones}"
                         ToolTip.Tip="Captaciones">
@@ -181,10 +176,7 @@
                             </MenuItem>
                         </MenuFlyout>
                     </Button.Flyout>
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <material:MaterialIcon Kind="PiggyBankOutline" Width="20" Height="20" />
-                        <TextBlock Text="Ahorros y aportes" VerticalAlignment="Center" />
-                    </StackPanel>
+                    <primitives:IconLabel Icon="PiggyBankOutline" Text="Ahorros y aportes" IconSize="20" Gap="8" IsBold="False" />
                 </Button>
                 <Button AutomationProperties.Name="Caja" Classes="toolbar-link tab-caja" Classes.activo="{Binding EsModuloCaja}"
                         ToolTip.Tip="Caja">
@@ -216,10 +208,7 @@
                             </MenuItem>
                         </MenuFlyout>
                     </Button.Flyout>
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <material:MaterialIcon Kind="CashRegister" Width="20" Height="20" />
-                        <TextBlock Text="Caja" VerticalAlignment="Center" />
-                    </StackPanel>
+                    <primitives:IconLabel Icon="CashRegister" Text="Caja" IconSize="20" Gap="8" IsBold="False" />
                 </Button>
                 <Button AutomationProperties.Name="Contabilidad" Classes="toolbar-link tab-contabilidad" Classes.activo="{Binding EsModuloContabilidad}"
                         ToolTip.Tip="Contabilidad">
@@ -263,10 +252,7 @@
                             </MenuItem>
                         </MenuFlyout>
                     </Button.Flyout>
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <material:MaterialIcon Kind="Calculator" Width="20" Height="20" />
-                        <TextBlock Text="Contabilidad" VerticalAlignment="Center" />
-                    </StackPanel>
+                    <primitives:IconLabel Icon="Calculator" Text="Contabilidad" IconSize="20" Gap="8" IsBold="False" />
                 </Button>
                 <Button AutomationProperties.Name="Reportes" Classes="toolbar-link tab-reportes" Classes.activo="{Binding EsModuloReportes}"
                         ToolTip.Tip="Reportes">
@@ -298,10 +284,7 @@
                             </MenuItem>
                         </MenuFlyout>
                     </Button.Flyout>
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <material:MaterialIcon Kind="FileChartOutline" Width="20" Height="20" />
-                        <TextBlock Text="Reportes" VerticalAlignment="Center" />
-                    </StackPanel>
+                    <primitives:IconLabel Icon="FileChartOutline" Text="Reportes" IconSize="20" Gap="8" IsBold="False" />
                 </Button>
                 <Button AutomationProperties.Name="Administración" Classes="toolbar-link tab-admin" Classes.activo="{Binding EsModuloAdmin}"
                         ToolTip.Tip="Administración">
@@ -363,10 +346,7 @@
                             </MenuItem>
                         </MenuFlyout>
                     </Button.Flyout>
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <material:MaterialIcon Kind="CogOutline" Width="20" Height="20" />
-                        <TextBlock Text="Administración" VerticalAlignment="Center" />
-                    </StackPanel>
+                    <primitives:IconLabel Icon="CogOutline" Text="Administración" IconSize="20" Gap="8" IsBold="False" />
                 </Button>
             </StackPanel>
 
@@ -410,8 +390,7 @@
                                                Foreground="{DynamicResource TextPrimaryColor}"
                                                TextWrapping="Wrap" />
                                     <TextBlock Text="{Binding Fecha}"
-                                               FontSize="{DynamicResource MicroLabelFontSize}"
-                                               Foreground="{DynamicResource TextSecondaryColor}" />
+                                               Classes="micro-text" />
                                 </StackPanel>
                             </Border>
                         </DataTemplate>

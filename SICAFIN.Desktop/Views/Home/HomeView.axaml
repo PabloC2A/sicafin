@@ -32,10 +32,7 @@
                         Command="{Binding RecargarCommand}"
                         VerticalAlignment="Center"
                         ToolTip.Tip="Actualizar estado">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <material:MaterialIcon Kind="Refresh" Width="18" Height="18" />
-                        <TextBlock Text="Actualizar" VerticalAlignment="Center" />
-                    </StackPanel>
+                    <primitives:IconLabel Icon="Refresh" Text="Actualizar" Gap="8" IsBold="False" />
                 </Button>
             </Grid>
         </Border>
@@ -161,7 +158,7 @@
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                             <TextBlock Text="Neto" Classes="caption-text" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding FlujoNeto}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding FlujoNeto}" Classes="entity-title" VerticalAlignment="Center" />
                         </StackPanel>
                     </StackPanel>
                     <charts:LineChart Puntos="{Binding PuntosFlujo}"
@@ -203,13 +200,13 @@
         <!-- Acciones frecuentes -->
         <StackPanel Orientation="Horizontal" Spacing="12">
             <Button AutomationProperties.Name="Ventanilla" Classes="secondary-button" Command="{Binding IrVentanillaCommand}">
-                <primitives:IconLabel Icon="CashRegister" Text="$4" IconBrush="Ventanilla" />
+                <primitives:IconLabel Icon="CashRegister" Text="Ventanilla" IconBrush="{DynamicResource SecondaryColor}" />
             </Button>
             <Button AutomationProperties.Name="Cobrar cuota" Classes="secondary-button" Command="{Binding IrCobroCommand}">
-                <primitives:IconLabel Icon="CashCheck" Text="$4" IconBrush="Cobrar cuota" />
+                <primitives:IconLabel Icon="CashCheck" Text="Cobrar cuota" IconBrush="{DynamicResource SecondaryColor}" />
             </Button>
             <Button AutomationProperties.Name="Solicitud de crédito" Classes="secondary-button" Command="{Binding IrSolicitudCommand}">
-                <primitives:IconLabel Icon="FileDocumentEditOutline" Text="$4" IconBrush="Solicitud de crédito" />
+                <primitives:IconLabel Icon="FileDocumentEditOutline" Text="Solicitud de crédito" IconBrush="{DynamicResource SecondaryColor}" />
             </Button>
         </StackPanel>
     </StackPanel></UserControl>
