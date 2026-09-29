@@ -8,12 +8,15 @@
         <Setter Property="FontFamily" Value="{DynamicResource AppFontFamily}" />
     </Style>
 
+    <!-- Pestañas estilo Mifos tabs-redesign: 46px, icono + 13px/500,
+         hover tenue y activo con subrayado de acento -->
     <Style Selector="TabItem">
-        <Setter Property="FontSize" Value="14" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Padding" Value="16,10" />
-        <Setter Property="MinHeight" Value="44" />
-        <Setter Property="Margin" Value="0,0,8,0" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Padding" Value="18,0" />
+        <Setter Property="MinHeight" Value="46" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
@@ -22,11 +25,17 @@
 
     <Style Selector="TabItem:pointerover">
         <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
     </Style>
 
     <Style Selector="TabItem:selected">
         <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="{DynamicResource SecondaryColor}" />
+    </Style>
+
+    <Style Selector="TabItem:selected:pointerover">
+        <Setter Property="Background" Value="Transparent" />
     </Style>
 </Styles>

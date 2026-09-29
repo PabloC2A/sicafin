@@ -51,8 +51,35 @@
                                       AccountCodeLabel="N° Socio"
                                       DocumentInfo="{Binding DocumentoFicha}"
                                       Initials="{Binding Iniciales}"
-                                      BadgeText="{Binding Detalle.Estado}"
-                                      BadgeKind="{Binding BadgeKind}">
+                                       BadgeText="{Binding Detalle.Estado}"
+                                       BadgeKind="{Binding BadgeKind}">
+                <layout:AccountHeaderCard.Menu>
+                    <Button AutomationProperties.Name="Mas acciones" Classes="icon-button"
+                            ToolTip.Tip="Más acciones">
+                        <material:MaterialIcon Kind="DotsVertical" Width="20" Height="20" Foreground="{DynamicResource TextSecondaryColor}" />
+                        <Button.Flyout>
+                            <MenuFlyout>
+                                <MenuItem Header="Asignar oficial" Command="{Binding AbrirAsignarOficialCommand}" />
+                                <MenuItem Header="Aplicar cargo" Command="{Binding AbrirAplicarCargoCommand}" />
+                                <MenuItem Header="Agregar dirección" Command="{Binding AbrirDireccionCommand}" />
+                                <MenuItem Header="Agregar familiar" Command="{Binding AbrirFamiliarCommand}" />
+                                <MenuItem Header="Agregar identificador" Command="{Binding AbrirIdentificadorCommand}" />
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                </layout:AccountHeaderCard.Menu>
+                <layout:AccountHeaderCard.ExtraInfo>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="OFICIAL:" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding NombreOficial}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="INGRESO:" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Detalle.FechaIngreso}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
+                </layout:AccountHeaderCard.ExtraInfo>
                 <layout:AccountHeaderCard.Actions>
                     <StackPanel Orientation="Horizontal" Spacing="10">
                         <Button AutomationProperties.Name="Editar" Classes="secondary-button"
@@ -127,7 +154,13 @@
 
             <layout:DetailTabs SelectedTabIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
                 <layout:DetailTabs.Tabs>
-                    <TabItem Header="General">
+                    <TabItem>
+                        <TabItem.Header>
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <material:MaterialIcon Kind="FileDocumentOutline" Width="15" Height="15" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="General" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </TabItem.Header>
                         <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="16" RowDefinitions="Auto,Auto,Auto" RowSpacing="12" Margin="0,8,0,0">
                             <StackPanel Grid.Column="0" Grid.Row="0" Spacing="4">
                                 <TextBlock Text="DOCUMENTO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
@@ -179,7 +212,13 @@
                         </Grid>
                     </TabItem>
 
-                    <TabItem Header="Direcciones">
+                    <TabItem>
+                        <TabItem.Header>
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <material:MaterialIcon Kind="MapMarkerOutline" Width="15" Height="15" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="Direcciones" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </TabItem.Header>
                         <StackPanel Spacing="8" Margin="0,8,0,0">
                         <Button AutomationProperties.Name="Agregar dirección" Classes="secondary-button"
                                 HorizontalAlignment="Left"
@@ -227,7 +266,13 @@
                         </StackPanel>
                     </TabItem>
 
-                    <TabItem Header="Familiares">
+                    <TabItem>
+                        <TabItem.Header>
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <material:MaterialIcon Kind="AccountGroupOutline" Width="15" Height="15" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="Familiares" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </TabItem.Header>
                         <StackPanel Spacing="8" Margin="0,8,0,0">
                         <Button AutomationProperties.Name="Agregar familiar" Classes="secondary-button"
                                 HorizontalAlignment="Left"
@@ -269,7 +314,13 @@
                         </StackPanel>
                     </TabItem>
 
-                    <TabItem Header="Identificadores">
+                    <TabItem>
+                        <TabItem.Header>
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <material:MaterialIcon Kind="CardAccountDetailsOutline" Width="15" Height="15" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="Identificadores" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </TabItem.Header>
                         <StackPanel Spacing="8" Margin="0,8,0,0">
                         <Button AutomationProperties.Name="Agregar identificador" Classes="secondary-button"
                                 HorizontalAlignment="Left"
@@ -312,7 +363,13 @@
                         </StackPanel>
                     </TabItem>
 
-                    <TabItem Header="Cargos">
+                    <TabItem>
+                        <TabItem.Header>
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <material:MaterialIcon Kind="CashMultiple" Width="15" Height="15" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="Cargos" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </TabItem.Header>
                         <StackPanel Spacing="8" Margin="0,8,0,0">
                             <Button AutomationProperties.Name="Aplicar cargo" Classes="secondary-button"
                                     HorizontalAlignment="Left"
@@ -379,7 +436,13 @@
                         </StackPanel>
                     </TabItem>
 
-                    <TabItem Header="Historial">
+                    <TabItem>
+                        <TabItem.Header>
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <material:MaterialIcon Kind="History" Width="15" Height="15" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Text="Historial" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </TabItem.Header>
                         <dialogs:AuditTab Entries="{Binding Detalle.Historial}" Margin="0,8,0,0">
                             <dialogs:AuditTab.EntryTemplate>
                                 <DataTemplate x:DataType="dto:CambioEstadoDto">

@@ -3,32 +3,41 @@
              xmlns:controls="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              x:Class="SICAFIN.Desktop.Controls.Layout.AccountHeaderCard">
+    <!-- Cabecera de ficha estilo Mifos entity-header: foto 96 + nombre con
+         pill + menú ⋮ + metadata + acciones. Los slots Menu y ExtraInfo son
+         opcionales para no romper las demás fichas. -->
     <Border Classes="card">
-        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
-            <Border Grid.Column="0"
-                    Width="56" Height="56"
-                    CornerRadius="28"
-                    Background="{DynamicResource SidebarAccentColor}"
-                    VerticalAlignment="Center">
+        <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="8">
+            <Border Grid.Row="0" Grid.RowSpan="2" Grid.Column="0"
+                    Width="96" Height="96"
+                    CornerRadius="12"
+                    Background="{DynamicResource EntityAvatarBrush}"
+                    VerticalAlignment="Top">
                 <TextBlock Text="{Binding Initials, RelativeSource={RelativeSource AncestorType=controls:AccountHeaderCard}}"
-                           FontSize="{DynamicResource SectionTitleFontSize}"
+                           FontSize="{DynamicResource PageTitleFontSize}"
                            FontWeight="Bold"
-                           Foreground="{DynamicResource PrimaryColor}"
+                           Foreground="{DynamicResource SurfaceColor}"
                            HorizontalAlignment="Center"
                            VerticalAlignment="Center" />
             </Border>
 
-            <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding DisplayName, RelativeSource={RelativeSource AncestorType=controls:AccountHeaderCard}}"
-                               FontSize="{DynamicResource MontoDestacadoFontSize}"
-                               FontWeight="Bold"
-                               Foreground="{DynamicResource PrimaryColor}"
-                               VerticalAlignment="Center" />
-                    <primitives:StatusBadge Text="{Binding BadgeText, RelativeSource={RelativeSource AncestorType=controls:AccountHeaderCard}}"
-                                            Kind="{Binding BadgeKind, RelativeSource={RelativeSource AncestorType=controls:AccountHeaderCard}}"
-                                            VerticalAlignment="Center" />
-                </StackPanel>
+            <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                <TextBlock Text="{Binding DisplayName, RelativeSource={RelativeSource AncestorType=controls:AccountHeaderCard}}"
+                           FontSize="{DynamicResource MontoDestacadoFontSize}"
+                           FontWeight="Bold"
+                           Foreground="{DynamicResource PrimaryColor}"
+                           VerticalAlignment="Center" />
+                <primitives:StatusBadge Text="{Binding BadgeText, RelativeSource={RelativeSource AncestorType=controls:AccountHeaderCard}}"
+                                        Kind="{Binding BadgeKind, RelativeSource={RelativeSource AncestorType=controls:AccountHeaderCard}}"
+                                        VerticalAlignment="Center" />
+            </StackPanel>
+
+            <ContentControl Grid.Row="0" Grid.Column="2"
+                            Content="{Binding Menu, RelativeSource={RelativeSource AncestorType=controls:AccountHeaderCard}}"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center" />
+
+            <StackPanel Grid.Row="1" Grid.Column="1" Spacing="6" VerticalAlignment="Top">
                 <StackPanel Orientation="Horizontal" Spacing="16">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <TextBlock Text="{Binding AccountCodeLabel, RelativeSource={RelativeSource AncestorType=controls:AccountHeaderCard}}"
@@ -50,9 +59,10 @@
                 <ContentControl Content="{Binding ExtraInfo, RelativeSource={RelativeSource AncestorType=controls:AccountHeaderCard}}" />
             </StackPanel>
 
-            <ContentControl Grid.Column="2"
+            <ContentControl Grid.Row="1" Grid.Column="2"
                             Content="{Binding Actions, RelativeSource={RelativeSource AncestorType=controls:AccountHeaderCard}}"
-                            VerticalAlignment="Center" />
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Bottom" />
         </Grid>
     </Border>
 </UserControl>

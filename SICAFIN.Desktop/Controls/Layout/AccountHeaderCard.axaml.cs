@@ -34,6 +34,9 @@ public sealed partial class AccountHeaderCard : UserControl
     public static readonly StyledProperty<object?> ExtraInfoProperty =
         AvaloniaProperty.Register<AccountHeaderCard, object?>(nameof(ExtraInfo));
 
+    public static readonly StyledProperty<object?> MenuProperty =
+        AvaloniaProperty.Register<AccountHeaderCard, object?>(nameof(Menu));
+
     public static readonly StyledProperty<object?> ActionsProperty =
         AvaloniaProperty.Register<AccountHeaderCard, object?>(nameof(Actions));
 
@@ -83,6 +86,12 @@ public sealed partial class AccountHeaderCard : UserControl
     {
         get => GetValue(ExtraInfoProperty);
         set => SetValue(ExtraInfoProperty, value);
+    }
+
+    public object? Menu
+    {
+        get => GetValue(MenuProperty);
+        set => SetValue(MenuProperty, value);
     }
 
     public object? Actions
