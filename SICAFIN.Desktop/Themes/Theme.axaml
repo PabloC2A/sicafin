@@ -6,6 +6,7 @@
     <StyleInclude Source="avares://SICAFIN.Desktop/Themes/Buttons.axaml" />
     <StyleInclude Source="avares://SICAFIN.Desktop/Themes/Inputs.axaml" />
     <StyleInclude Source="avares://SICAFIN.Desktop/Themes/DataGrid.axaml" />
+    <StyleInclude Source="avares://SICAFIN.Desktop/Themes/EntityList.axaml" />
     <StyleInclude Source="avares://SICAFIN.Desktop/Themes/Tabs.axaml" />
     <StyleInclude Source="avares://SICAFIN.Desktop/Themes/Cards.axaml" />
     <StyleInclude Source="avares://SICAFIN.Desktop/Themes/Dialogs.axaml" />

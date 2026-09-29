@@ -4,8 +4,10 @@
              xmlns:dto="using:SICAFIN.Application.Clientes.Dtos"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
-             xmlns:controls="using:SICAFIN.Desktop.Controls"
-             xmlns:material="using:Material.Icons.Avalonia"
+              xmlns:controls="using:SICAFIN.Desktop.Controls"
+              xmlns:tables="using:SICAFIN.Desktop.Controls.Tables"
+              xmlns:nav="using:SICAFIN.Desktop.Navigation"
+              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Socios.SociosListView"
              x:DataType="vm:SociosListViewModel">
 
@@ -35,34 +37,110 @@
 
         <controls:StandardTable>
             <controls:StandardTable.Header>
-                <Grid ColumnDefinitions="130,140,*,120,130,130" Margin="16,0">
-                    <TextBlock Grid.Column="0" Text="N° SOCIO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1" Text="DOCUMENTO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="2" Text="NOMBRES Y APELLIDOS" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="3" Text="CELULAR" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="4" Text="CIUDAD" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="5" Text="ESTADO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                <!-- Espeja las columnas de EntityListRow: 20 (padding+rail), 44 avatar, * nombre, columnas fijas, 138 pill -->
+                <Grid ColumnDefinitions="20,44,*,130,140,120,130,138" Margin="16,0">
+                    <Button AutomationProperties.Name="Ordenar por nombres" Grid.Column="2" Classes="sort-header"
+                            Command="{Binding OrdenarPorCommand}" CommandParameter="NombreCompleto"
+                            ToolTip.Tip="Ordenar por nombres">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Classes="entity-list-header" Text="NOMBRES Y APELLIDOS" />
+                            <material:MaterialIcon Kind="ChevronUp" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
+                                <material:MaterialIcon.IsVisible>
+                                    <MultiBinding Converter="{x:Static nav:OrdenColumnaConverter.Instancia}" ConverterParameter="NombreCompleto:Asc">
+                                        <Binding Path="ColumnaOrden" />
+                                        <Binding Path="OrdenAscendente" />
+                                    </MultiBinding>
+                                </material:MaterialIcon.IsVisible>
+                            </material:MaterialIcon>
+                            <material:MaterialIcon Kind="ChevronDown" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
+                                <material:MaterialIcon.IsVisible>
+                                    <MultiBinding Converter="{x:Static nav:OrdenColumnaConverter.Instancia}" ConverterParameter="NombreCompleto:Desc">
+                                        <Binding Path="ColumnaOrden" />
+                                        <Binding Path="OrdenAscendente" />
+                                    </MultiBinding>
+                                </material:MaterialIcon.IsVisible>
+                            </material:MaterialIcon>
+                        </StackPanel>
+                    </Button>
+                    <Button AutomationProperties.Name="Ordenar por numero de socio" Grid.Column="3" Classes="sort-header"
+                            Command="{Binding OrdenarPorCommand}" CommandParameter="NumeroCliente"
+                            ToolTip.Tip="Ordenar por número de socio">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Classes="entity-list-header" Text="N° SOCIO" />
+                            <material:MaterialIcon Kind="ChevronUp" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
+                                <material:MaterialIcon.IsVisible>
+                                    <MultiBinding Converter="{x:Static nav:OrdenColumnaConverter.Instancia}" ConverterParameter="NumeroCliente:Asc">
+                                        <Binding Path="ColumnaOrden" />
+                                        <Binding Path="OrdenAscendente" />
+                                    </MultiBinding>
+                                </material:MaterialIcon.IsVisible>
+                            </material:MaterialIcon>
+                            <material:MaterialIcon Kind="ChevronDown" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
+                                <material:MaterialIcon.IsVisible>
+                                    <MultiBinding Converter="{x:Static nav:OrdenColumnaConverter.Instancia}" ConverterParameter="NumeroCliente:Desc">
+                                        <Binding Path="ColumnaOrden" />
+                                        <Binding Path="OrdenAscendente" />
+                                    </MultiBinding>
+                                </material:MaterialIcon.IsVisible>
+                            </material:MaterialIcon>
+                        </StackPanel>
+                    </Button>
+                    <Button AutomationProperties.Name="Ordenar por documento" Grid.Column="4" Classes="sort-header"
+                            Command="{Binding OrdenarPorCommand}" CommandParameter="NumeroDocumento"
+                            ToolTip.Tip="Ordenar por documento">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Classes="entity-list-header" Text="DOCUMENTO" />
+                            <material:MaterialIcon Kind="ChevronUp" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
+                                <material:MaterialIcon.IsVisible>
+                                    <MultiBinding Converter="{x:Static nav:OrdenColumnaConverter.Instancia}" ConverterParameter="NumeroDocumento:Asc">
+                                        <Binding Path="ColumnaOrden" />
+                                        <Binding Path="OrdenAscendente" />
+                                    </MultiBinding>
+                                </material:MaterialIcon.IsVisible>
+                            </material:MaterialIcon>
+                            <material:MaterialIcon Kind="ChevronDown" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
+                                <material:MaterialIcon.IsVisible>
+                                    <MultiBinding Converter="{x:Static nav:OrdenColumnaConverter.Instancia}" ConverterParameter="NumeroDocumento:Desc">
+                                        <Binding Path="ColumnaOrden" />
+                                        <Binding Path="OrdenAscendente" />
+                                    </MultiBinding>
+                                </material:MaterialIcon.IsVisible>
+                            </material:MaterialIcon>
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Grid.Column="5" Classes="entity-list-header" Text="CELULAR" />
+                    <TextBlock Grid.Column="6" Classes="entity-list-header" Text="CIUDAD" />
+                    <TextBlock Grid.Column="7" Classes="entity-list-header" Text="ESTADO" HorizontalAlignment="Center" />
                 </Grid>
             </controls:StandardTable.Header>
             <controls:StandardTable.Rows>
-                <ListBox ItemsSource="{Binding Socios}"
+                <ListBox Classes="virtualized-table entity-list"
+                         ItemsSource="{Binding Socios}"
                          SelectedItem="{Binding Seleccionado}"
                          MaxHeight="460">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="dto:ClienteDto">
-                            <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
-                                <Grid ColumnDefinitions="130,140,*,120,130,130">
-                                    <TextBlock Grid.Column="0" Text="{Binding NumeroCliente}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="1" Text="{Binding NumeroDocumento}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="2" Text="{Binding NombreCompleto}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Medium" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0" />
-                                    <TextBlock Grid.Column="3" Text="{Binding Celular, FallbackValue='-'}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="4" Text="{Binding Ciudad, FallbackValue='-'}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <primitives:StatusBadge Grid.Column="5"
-                                                            Text="{Binding Estado}"
-                                                            Kind="{Binding Estado}"
-                                                            VerticalAlignment="Center" />
-                                </Grid>
-                            </Border>
+                            <tables:EntityListRow
+                                RailBrush="{Binding Estado, Converter={x:Static nav:EstadoARailConverter.Instancia}}"
+                                Iniciales="{Binding NombreCompleto, Converter={x:Static nav:InicialesConverter.Instancia}}"
+                                Nombre="{Binding NombreCompleto}"
+                                EstadoTexto="{Binding Estado}"
+                                EstadoKind="{Binding Estado}">
+                                <tables:EntityListRow.Meta>
+                                    <MultiBinding StringFormat="Ingreso {0:dd/MM/yyyy} · {1}">
+                                        <Binding Path="FechaIngreso" />
+                                        <Binding Path="Ciudad" />
+                                    </MultiBinding>
+                                </tables:EntityListRow.Meta>
+                                <tables:EntityListRow.Columnas>
+                                    <Grid ColumnDefinitions="130,140,120,130">
+                                        <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding NumeroCliente}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Classes="entity-mono" Text="{Binding NumeroDocumento}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" Text="{Binding Celular, FallbackValue='-'}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="3" Text="{Binding Ciudad, FallbackValue='-'}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    </Grid>
+                                </tables:EntityListRow.Columnas>
+                            </tables:EntityListRow>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>

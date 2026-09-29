@@ -18,6 +18,13 @@
         <SolidColorBrush x:Key="InputReadOnlyColor" Color="#F2F5F8" />
         <SolidColorBrush x:Key="FocusBorderColor" Color="#5DC1B9" />
 
+        <!-- Avatar de filas entity-list: Primary → Secondary (los GradientStop
+             exigen Color, así que el hex vive aquí junto a la paleta) -->
+        <LinearGradientBrush x:Key="EntityAvatarBrush" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Offset="0" Color="#1B4965" />
+            <GradientStop Offset="1" Color="#5DC1B9" />
+        </LinearGradientBrush>
+
         <!-- Semantic surfaces -->
         <SolidColorBrush x:Key="OnPrimaryColor" Color="#FFFFFF" />
         <SolidColorBrush x:Key="SuccessSurfaceColor" Color="#F0FDF4" />

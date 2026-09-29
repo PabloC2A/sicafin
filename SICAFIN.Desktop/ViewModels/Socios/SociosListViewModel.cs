@@ -47,6 +47,12 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
     [ObservableProperty]
     private int _tamanoPagina = 12;
 
+    [ObservableProperty]
+    private string? _columnaOrden;
+
+    [ObservableProperty]
+    private bool _ordenAscendente = true;
+
     public ObservableCollection<ClienteDto> Socios { get; } = [];
     public string[] EstadosFiltro { get; } =
     [
@@ -155,6 +161,47 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
         _navigationStore.SolicitarNavegacion(Rutas.RegistrarSocio);
     }
 
+    [RelayCommand]
+    private void OrdenarPor(string columna)
+    {
+        if (ColumnaOrden == columna)
+        {
+            OrdenAscendente = !OrdenAscendente;
+        }
+        else
+        {
+            ColumnaOrden = columna;
+            OrdenAscendente = true;
+        }
+
+        AplicarOrden();
+    }
+
+    private void AplicarOrden()
+    {
+        // Alcance página: el servidor (ListarClientes) no expone orden y
+        // Application es solo lectura, así que se ordena la página cargada.
+        if (ColumnaOrden is null)
+        {
+            return;
+        }
+
+        Func<ClienteDto, string> clave = ColumnaOrden switch
+        {
+            nameof(ClienteDto.NumeroCliente) => s => s.NumeroCliente,
+            nameof(ClienteDto.NumeroDocumento) => s => s.NumeroDocumento,
+            _ => s => s.NombreCompleto,
+        };
+        var ordenados = OrdenAscendente
+            ? Socios.OrderBy(clave).ToList()
+            : Socios.OrderByDescending(clave).ToList();
+        Socios.Clear();
+        foreach (var s in ordenados)
+        {
+            Socios.Add(s);
+        }
+    }
+
     private async Task CargarSociosAsync(CancellationToken ct)
     {
         await EjecutarOperacionAsync(async () =>
@@ -175,6 +222,7 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
 
             TotalRegistros = r.Valor.Total;
             TotalPaginas = r.Valor.TotalPaginas > 0 ? r.Valor.TotalPaginas : 1;
+            AplicarOrden();
         }, _navigationStore.MostrarErrorInesperado);
     }
 }

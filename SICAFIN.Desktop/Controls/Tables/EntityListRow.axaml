@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:tables="using:SICAFIN.Desktop.Controls.Tables"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             x:Class="SICAFIN.Desktop.Controls.Tables.EntityListRow">
+    <!-- Fila rica estilo Mifos entity-list: rail de severidad + avatar con
+         iniciales + bloque nombre/meta + columnas del llamador + pill estado.
+         El llamador fija anchos en Columnas y replica el header con los mismos. -->
+    <Border Classes="entity-list-row">
+        <Grid ColumnDefinitions="4,44,*,520,138" VerticalAlignment="Center">
+            <Border Grid.Column="0"
+                    Background="{Binding RailBrush, RelativeSource={RelativeSource AncestorType=tables:EntityListRow}}"
+                    CornerRadius="2"
+                    Margin="0,8" />
+
+            <Border Grid.Column="1" Classes="entity-avatar">
+                <TextBlock Classes="entity-avatar-text"
+                           Text="{Binding Iniciales, RelativeSource={RelativeSource AncestorType=tables:EntityListRow}}" />
+            </Border>
+
+            <StackPanel Grid.Column="2" Spacing="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                <TextBlock Classes="entity-name"
+                           Text="{Binding Nombre, RelativeSource={RelativeSource AncestorType=tables:EntityListRow}}"
+                           TextTrimming="CharacterEllipsis" />
+                <TextBlock Classes="entity-meta"
+                           Text="{Binding Meta, RelativeSource={RelativeSource AncestorType=tables:EntityListRow}}"
+                           TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+
+            <ContentControl Grid.Column="3"
+                            VerticalAlignment="Center"
+                            Content="{Binding Columnas, RelativeSource={RelativeSource AncestorType=tables:EntityListRow}}" />
+
+            <primitives:StatusBadge Grid.Column="4"
+                                    Width="130"
+                                    Margin="8,0,0,0"
+                                    VerticalAlignment="Center"
+                                    Text="{Binding EstadoTexto, RelativeSource={RelativeSource AncestorType=tables:EntityListRow}}"
+                                    Kind="{Binding EstadoKind, RelativeSource={RelativeSource AncestorType=tables:EntityListRow}}" />
+        </Grid>
+    </Border>
+</UserControl>
