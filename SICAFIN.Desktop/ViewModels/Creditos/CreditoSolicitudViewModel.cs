@@ -49,11 +49,60 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
     [ObservableProperty]
     private decimal? _valorDeclaradoGarantia;
 
+    [ObservableProperty]
+    private int _pasoSolicitud;
+
     public ObservableCollection<ProductoCreditoDto> Productos { get; } = [];
     public ObservableCollection<GaranteSolicitudItem> Garantes { get; } = [];
     public ObservableCollection<GarantiaSolicitudItem> Garantias { get; } = [];
 
     public ProductoCreditoDto? ProductoSeleccionado => Productos.FirstOrDefault(p => p.Id == ProductoId);
+
+    /// <summary>
+    /// Cuota mensual estimada (plan francés, misma fórmula del dominio,
+    /// solo referencial para el resumen previo al registro).
+    /// </summary>
+    public decimal? CuotaEstimada
+    {
+        get
+        {
+            var producto = ProductoSeleccionado;
+            if (producto is null || MontoSolicitado <= 0 || PlazoMeses <= 0 || producto.TasaInteresAnual < 0)
+            {
+                return null;
+            }
+
+            if (producto.TasaInteresAnual == 0)
+            {
+                return Math.Round(MontoSolicitado / PlazoMeses, 2, MidpointRounding.AwayFromZero);
+            }
+
+            var i = producto.TasaInteresAnual / 12m / 100m;
+            var factor = 1m;
+            for (var n = 0; n < PlazoMeses; n++)
+            {
+                factor *= 1 + i;
+            }
+
+            return Math.Round(MontoSolicitado * (i * factor / (factor - 1)), 2, MidpointRounding.AwayFromZero);
+        }
+    }
+
+    public decimal TotalGarantias => Garantias.Sum(g => g.Valor);
+
+    /// <summary>
+    /// Validador por paso del asistente: 0 socio, 1 línea/monto/plazo,
+    /// 2 respaldos, 3 resumen (lo valida el Registrar).
+    /// </summary>
+    public Func<int, bool> ValidadorPaso => ValidarPaso;
+
+    private bool ValidarPaso(int paso) => paso switch
+    {
+        0 => ValidarSocio(),
+        1 => ValidarProducto() & ValidarMonto() & ValidarPlazo(),
+        2 => ValidarGarantes() & ValidarGarantiaPendiente(),
+        _ => true,
+    };
 
     /// <summary>Texto inline bajo el selector de socio (sin control bindeado).</summary>
     public string? ErrorSocioSolicitante => ObtenerError(nameof(SocioSolicitante));
@@ -69,6 +118,11 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
         _navigationStore = navigationStore;
         _dialogos = dialogos;
         Garantes.CollectionChanged += AlCambiarGarantes;
+        Garantias.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(TotalGarantias));
+            RegistrarCommand.NotifyCanExecuteChanged();
+        };
         IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
     }
 
@@ -81,6 +135,7 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
     partial void OnProductoIdChanged(Guid value)
     {
         OnPropertyChanged(nameof(ProductoSeleccionado));
+        OnPropertyChanged(nameof(CuotaEstimada));
         RevalidarSiTieneError(nameof(ProductoId), ValidarProducto);
         RevalidarSiTieneError(nameof(MontoSolicitado), ValidarMonto);
         RevalidarSiTieneError(nameof(PlazoMeses), ValidarPlazo);
@@ -96,13 +151,13 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
 
     partial void OnMontoSolicitadoChanged(decimal value)
     {
-        RevalidarSiTieneError(nameof(MontoSolicitado), ValidarMonto);
+        OnPropertyChanged(nameof(CuotaEstimada));        RevalidarSiTieneError(nameof(MontoSolicitado), ValidarMonto);
         RegistrarCommand.NotifyCanExecuteChanged();
     }
 
     partial void OnPlazoMesesChanged(int value)
     {
-        RevalidarSiTieneError(nameof(PlazoMeses), ValidarPlazo);
+        OnPropertyChanged(nameof(CuotaEstimada));        RevalidarSiTieneError(nameof(PlazoMeses), ValidarPlazo);
         RegistrarCommand.NotifyCanExecuteChanged();
     }
 
