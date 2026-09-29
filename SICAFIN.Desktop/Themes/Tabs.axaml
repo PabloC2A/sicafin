@@ -35,6 +35,12 @@
         <Setter Property="BorderBrush" Value="{DynamicResource SecondaryColor}" />
     </Style>
 
+    <!-- Un solo indicador: el nuestro (teal). Se apaga el pipe azul del
+         tema Fluent (PART_SelectedPipe) que duplicaba la barra. -->
+    <Style Selector="TabItem:selected /template/ Border#PART_SelectedPipe">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+
     <Style Selector="TabItem:selected:pointerover">
         <Setter Property="Background" Value="Transparent" />
     </Style>
