@@ -49,7 +49,7 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase
             if (!r.EsExitoso) { Error = MensajesError.Unir(r.Errores); return; }
             Cajas.Clear();
             foreach (var c in r.Valor) Cajas.Add(c);
-            Aviso = Cajas.Count == 0 ? "No hay terminales registradas." : null;
+            Aviso = Cajas.Count == 0 ? "No hay equipos registrados." : null;
         }, ex => Error = _navigationStore.RegistrarErrorInesperado(ex));
     }
 
@@ -63,7 +63,7 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase
     private async Task CrearCajaAsync(CancellationToken ct)
     {
         Error = null; Aviso = null;
-        if (string.IsNullOrWhiteSpace(NombreNuevaCaja)) { Error = "El nombre de la caja es obligatorio."; return; }
+        if (string.IsNullOrWhiteSpace(NombreNuevaCaja)) { Error = "Escriba el nombre del equipo."; return; }
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new CrearCaja(NombreNuevaCaja, SucursalId, _sesion.UsuarioId, DescripcionNuevaCaja), ct);
@@ -78,7 +78,7 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase
     private async Task DesactivarCajaAsync(CancellationToken ct)
     {
         Error = null; Aviso = null;
-        if (CajaSeleccionada is null) { Error = "Seleccione una caja para desactivar."; return; }
+        if (CajaSeleccionada is null) { Error = "Elija un equipo para desactivar."; return; }
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new DesactivarCaja(CajaSeleccionada.Id, _sesion.UsuarioId), ct);

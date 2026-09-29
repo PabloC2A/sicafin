@@ -39,7 +39,7 @@ public sealed partial class SocioFichaViewModel
         MediosPagoCobro.FirstOrDefault(m => m.Id == DlgCobroMedioId) is { EsEfectivo: false };
 
     public string TurnoCobroTexto => TurnoCobro is null
-        ? "Sin turno abierto (solo medios no efectivos)"
+        ? "Sin turno abierto (solo pagos sin efectivo)"
         : "Turno de caja abierto";
 
     public DateTime? DlgCargoVencimientoFecha
@@ -79,7 +79,7 @@ public sealed partial class SocioFichaViewModel
 
         if (DlgCargoId == Guid.Empty)
         {
-            _navigationStore.ShowError("Debe seleccionar un cargo del catálogo.");
+            _navigationStore.ShowError("Elija un cargo del catálogo.");
             return;
         }
 
@@ -146,7 +146,7 @@ public sealed partial class SocioFichaViewModel
         var medio = MediosPagoCobro.FirstOrDefault(m => m.Id == DlgCobroMedioId);
         if (medio is null)
         {
-            _navigationStore.ShowError("Seleccione la forma de pago.");
+            _navigationStore.ShowError("Elija la forma de pago.");
             return;
         }
 
@@ -231,7 +231,7 @@ public sealed partial class SocioFichaViewModel
         var medio = MediosPagoCobro.FirstOrDefault(m => m.Id == DlgCobroMedioId);
         if (medio is null)
         {
-            _navigationStore.ShowError("Seleccione la forma de pago asociada.");
+            _navigationStore.ShowError("Elija la forma de pago asociada.");
             return;
         }
 
@@ -332,7 +332,7 @@ public sealed partial class SocioFichaViewModel
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore.MostrarErrorInesperado(ex, "No se pudieron cargar los medios de cobro");
+            _navigationStore.MostrarErrorInesperado(ex, "No se pudieron cargar las formas de cobro");
         }
     }
 

@@ -276,7 +276,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
             var r = await _mediador.Send(new ListarCreditos(socioId), ct);
             if (!r.EsExitoso || r.Valor.Count == 0)
             {
-                _navigationStore.ShowError("El socio seleccionado no posee operaciones de crédito registradas.");
+                _navigationStore.ShowError("El socio aún no tiene créditos.");
                 return;
             }
 

@@ -10,7 +10,7 @@
              x:DataType="vm:AsientoManualViewModel">
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader Title="Asiento manual"
+        <layout:PageHeader Title="Registro contable manual"
                            Breadcrumb="Inicio › Contabilidad › Asiento"
                            Subtitle="Partida doble con balanceo automático"
                            PrimaryActionText="Volver al diario"
@@ -36,17 +36,17 @@
 
                 <StackPanel Spacing="6">
                     <TextBlock Text="Detalle *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                    <TextBox x:Name="campoDetalle" AutomationProperties.Name="Detalle" Text="{Binding Detalle}" PlaceholderText="Concepto del asiento..." />
+                    <TextBox x:Name="campoDetalle" AutomationProperties.Name="Detalle" Text="{Binding Detalle}" PlaceholderText="Motivo del registro..." />
                 </StackPanel>
 
                 <accounting:JournalEntryTable Lines="{Binding Lineas}" />
 
                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,6,0,0">
-                    <Button AutomationProperties.Name="Registrar asiento" Classes="primary-button"
+                    <Button AutomationProperties.Name="Guardar registro" Classes="primary-button"
                             Command="{Binding RegistrarCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                             <material:MaterialIcon Kind="BookPlusOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
-                            <TextBlock Text="Registrar asiento" VerticalAlignment="Center" FontWeight="SemiBold" />
+                            <TextBlock Text="Guardar registro" VerticalAlignment="Center" FontWeight="SemiBold" />
                         </StackPanel>
                     </Button>
                 </StackPanel>

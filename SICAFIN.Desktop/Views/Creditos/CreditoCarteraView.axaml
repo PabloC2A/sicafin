@@ -14,17 +14,17 @@
              x:DataType="vm:CreditoCarteraViewModel">
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader Title="Cartera y recuperación"
+        <layout:PageHeader Title="Créditos y cobros"
                            Breadcrumb="Inicio › Créditos › Cartera"
-                           Subtitle="Mora, reestructuración y ejecución de garantes"
+                           Subtitle="Atrasos, arreglos de pago y cobro a respaldos"
                            PrimaryActionText="Volver al crédito"
                            PrimaryActionCommand="{Binding VolverCommand}" />
 
         <Border Classes="card">
             <StackPanel Spacing="12">
                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
-                    <TextBlock Grid.Column="0" Text="Cartera vencida por mora" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                    <TextBox AutomationProperties.Name="Cartera vencida por mora" Grid.Column="1"
+                    <TextBlock Grid.Column="0" Text="Créditos atrasados" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                    <TextBox AutomationProperties.Name="Créditos atrasados" Grid.Column="1"
                              Text="{Binding SearchText, Mode=TwoWay}"
                              PlaceholderText="Buscar operación o rango..."
                              MinWidth="220"
@@ -66,11 +66,11 @@
                                 </StackPanel>
                             </Button>
                             <TextBlock Grid.Column="1" Classes="entity-list-header" Text="SALDO" HorizontalAlignment="Right" />
-                            <Button AutomationProperties.Name="Ordenar por días de mora" Grid.Column="2" Classes="sort-header"
+                            <Button AutomationProperties.Name="Ordenar por días de atraso" Grid.Column="2" Classes="sort-header"
                                     Command="{Binding OrdenarPorCommand}" CommandParameter="DiasMora"
                                     ToolTip.Tip="Ordenar por días de mora">
                                 <StackPanel Orientation="Horizontal" Spacing="4">
-                                    <TextBlock Classes="entity-list-header" Text="DÍAS MORA" />
+                                    <TextBlock Classes="entity-list-header" Text="DÍAS DE ATRASO" />
                                     <material:MaterialIcon Kind="ChevronUp" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
                                         <material:MaterialIcon.IsVisible>
                                             <MultiBinding Converter="{x:Static nav:OrdenColumnaConverter.Instancia}" ConverterParameter="DiasMora:Asc">
@@ -162,7 +162,7 @@
 
         <Border Classes="card" IsVisible="{Binding PuedeReestructurar}">
             <StackPanel Spacing="12">
-                <TextBlock Text="Solicitar reestructuración" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Pedir arreglo de pago" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                 <TextBlock Text="{Binding Credito.NumeroCredito, StringFormat={}Operación {0}}" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
@@ -170,7 +170,7 @@
                         <NumericUpDown AutomationProperties.Name="Meses extra" Value="{Binding MesesExtra, Mode=TwoWay}" Minimum="1" Maximum="120" Increment="1" FormatString="N0" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
-                        <TextBlock Text="Meses de gracia" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Meses de espera (sin pago)" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <NumericUpDown AutomationProperties.Name="Meses de gracia" Value="{Binding MesesGracia, Mode=TwoWay}" Minimum="0" Maximum="24" Increment="1" FormatString="N0" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Spacing="6">
@@ -185,7 +185,7 @@
                 </StackPanel>
 
                 <TextBlock Text="Solicitudes del crédito (cuatro ojos)" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" Margin="0,6,0,0" />
-                <TextBox x:Name="campoMotivoRechazo" AutomationProperties.Name="Solicitudes del crédito (cuatro ojos)" Text="{Binding MotivoRechazo}" PlaceholderText="Motivo del rechazo (obligatorio para rechazar)..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
+                <TextBox x:Name="campoMotivoRechazo" AutomationProperties.Name="Solicitudes del crédito (cuatro ojos)" Text="{Binding MotivoRechazo}" PlaceholderText="Por qué se rechaza..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
                 <Border Classes="data-card">
                     <ItemsControl ItemsSource="{Binding Solicitudes}">
                         <ItemsControl.ItemTemplate>
@@ -235,11 +235,11 @@
 
         <Border Classes="card" IsVisible="{Binding TieneGarantes}">
             <StackPanel Spacing="12">
-                <TextBlock Text="Ejecución de garante solidario" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Cobro a la persona que respalda" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                 <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Garante" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <ComboBox x:Name="campoGarante" AutomationProperties.Name="Garante" ItemsSource="{Binding Credito.Garantes}"
+                        <TextBlock Text="Persona que respalda" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <ComboBox x:Name="campoGarante" AutomationProperties.Name="Persona que respalda" ItemsSource="{Binding Credito.Garantes}"
                                   SelectedIndex="{Binding IndiceGarante}"
                                   HorizontalAlignment="Stretch">
                             <ComboBox.ItemTemplate>
@@ -250,13 +250,13 @@
                         </ComboBox>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="0">
-                        <forms:AmountInput x:Name="montoEjecucionInput" Label="Monto a ejecutar" Symbol="$" Amount="{Binding MontoEjecucionGarante, Mode=TwoWay}" />
+                        <forms:AmountInput x:Name="montoEjecucionInput" Label="Monto a cobrar" Symbol="$" Amount="{Binding MontoEjecucionGarante, Mode=TwoWay}" />
                     </StackPanel>
-                    <Button AutomationProperties.Name="Ejecutar" Grid.Column="2"
+                    <Button AutomationProperties.Name="Cobrar al respaldo" Grid.Column="2"
                             Classes="danger-button"
                             Command="{Binding EjecutarGaranteCommand}"
                             VerticalAlignment="Bottom"
-                            Content="Ejecutar" />
+                            Content="Cobrar" />
                 </Grid>
             </StackPanel>
         </Border>
@@ -353,8 +353,8 @@
 
         <Border Classes="card" IsVisible="{Binding PuedeReestructurar}">
             <StackPanel Spacing="12">
-                <TextBlock Text="Pausa de mora" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                <TextBlock Text="Mientras cubre la fecha operativa, el proceso diario no sube el peldaño de mora." FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                <TextBlock Text="Pausar el atraso" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Mientras cubre la fecha de trabajo, el proceso diario no aumenta los días de atraso." FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                 <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="0">
                         <forms:DateField x:Name="pausaDesdeInput" Label="Desde *" SelectedDate="{Binding PausaDesdeFecha, Mode=TwoWay}" />
@@ -397,7 +397,7 @@
         <Border Classes="card" IsVisible="{Binding PuedeReestructurar}">
             <StackPanel Spacing="12">
                 <TextBlock Text="Verificación de buró" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                <TextBlock Text="Score bajo el mínimo exige garante adicional o doble aprobación." FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                <TextBlock Text="Si el puntaje está bajo el mínimo se pide otro respaldo o doble aprobación." FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                 <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Fuente *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
@@ -440,7 +440,7 @@
                                         <TextBlock Text="{Binding Score}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Spacing="2">
-                                        <TextBlock Text="GARANTE ADIC." FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                        <TextBlock Text="RESPALDO ADIC." FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="Sí" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource ErrorColor}" IsVisible="{Binding ExigeGaranteAdicional}" />
                                             <TextBlock Text="No" FontSize="{DynamicResource DenseTextFontSize}" IsVisible="{Binding !ExigeGaranteAdicional}" />
@@ -457,7 +457,7 @@
         <Border Classes="card" IsVisible="{Binding PuedeReestructurar}">
             <StackPanel Spacing="12">
                 <TextBlock FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}">
-                    <Run Text="Oficial de cartera · " /><Run Text="{Binding OficialActualTexto}" />
+                    <Run Text="Oficial de créditos · " /><Run Text="{Binding OficialActualTexto}" />
                 </TextBlock>
                 <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
@@ -510,7 +510,7 @@
 
         <Border Classes="card">
             <StackPanel Spacing="12">
-                <TextBlock Text="Traspaso de cartera entre oficiales" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Traspaso de créditos entre oficiales" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                 <TextBlock Text="Mueve todos los créditos activos del oficial origen al destino." FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                 <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">

@@ -80,20 +80,20 @@
                                 <TextBlock Text="Comprar" VerticalAlignment="Center" FontWeight="SemiBold" />
                             </StackPanel>
                         </Button>
-                        <Button AutomationProperties.Name="Mantenimiento" Classes="secondary-button"
+                        <Button AutomationProperties.Name="Ajustes" Classes="secondary-button"
                                 Command="{Binding IrCierreCommand}"
                                 ToolTip.Tip="Liquidación y cierre">
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                 <material:MaterialIcon Kind="CogOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
-                                <TextBlock Text="Mantenimiento" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                <TextBlock Text="Ajustes" VerticalAlignment="Center" FontWeight="SemiBold" />
                             </StackPanel>
                         </Button>
-                        <Button AutomationProperties.Name="Excedentes" Classes="secondary-button"
+                        <Button AutomationProperties.Name="Ganancias" Classes="secondary-button"
                                 Command="{Binding IrExcedentesCommand}"
                                 ToolTip.Tip="Excedentes y dividendos">
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                 <material:MaterialIcon Kind="PercentOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
-                                <TextBlock Text="Excedentes" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                <TextBlock Text="Ganancias" VerticalAlignment="Center" FontWeight="SemiBold" />
                             </StackPanel>
                         </Button>
                     </StackPanel>

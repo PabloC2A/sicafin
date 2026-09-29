@@ -10,7 +10,7 @@
              x:DataType="vm:ProductosViewModel">
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader Title="Catálogo de productos"
+        <layout:PageHeader Title="Tipos de crédito y ahorro"
                            Breadcrumb="Inicio › Admin › Productos"
                            Subtitle="Líneas de crédito, productos de ahorro y certificados de aporte" />
 

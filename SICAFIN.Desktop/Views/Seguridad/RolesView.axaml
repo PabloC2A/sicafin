@@ -12,7 +12,7 @@
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Roles y permisos"
                            Breadcrumb="Inicio › Admin › Roles"
-                           Subtitle="Perfiles con matriz de permisos del sistema"
+                           Subtitle="Roles y qué puede hacer cada uno"
                            PrimaryActionText="Nuevo rol"
                            PrimaryActionCommand="{Binding AlternarFormularioCommand}" />
 
@@ -79,7 +79,7 @@
                 <Border Classes="card">
                     <StackPanel Spacing="12">
                         <StackPanel Spacing="4">
-                            <TextBlock Text="Matriz de permisos" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                            <TextBlock Text="Tabla de permisos" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                             <TextBlock Text="Marque los permisos que concederá al crear un nuevo rol" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                         </StackPanel>
                         <ItemsControl ItemsSource="{Binding Permisos}">

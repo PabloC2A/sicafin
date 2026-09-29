@@ -58,7 +58,7 @@ public sealed partial class CreditoCobranzaViewModel : ViewModelBase
         MediosPago.FirstOrDefault(m => m.Id == MedioPagoId) is { EsEfectivo: false };
 
     public string TurnoTexto => TurnoActivo is null
-        ? "Sin turno abierto (solo medios no efectivos)"
+        ? "Sin turno abierto (solo pagos sin efectivo)"
         : "Turno de caja abierto";
 
     public string ProximaCuotaTexto => Credito?.ProximaCuota is { } cuota
@@ -120,7 +120,7 @@ public sealed partial class CreditoCobranzaViewModel : ViewModelBase
     private bool ValidarMedioPago()
     {
         bool valido = MediosPago.Any(m => m.Id == MedioPagoId);
-        AsignarError(nameof(MedioPagoId), valido ? null : "Seleccione la forma de pago.");
+        AsignarError(nameof(MedioPagoId), valido ? null : "Elija la forma de pago.");
         return valido;
     }
 

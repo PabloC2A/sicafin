@@ -9,7 +9,7 @@
              x:DataType="vm:CreditoAprobacionViewModel">
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader Title="Aprobación y desembolso"
+        <layout:PageHeader Title="Aprobación y entrega"
                            Breadcrumb="Inicio › Créditos › Aprobación"
                            Subtitle="Revisión gerencial con principio de cuatro ojos"
                            PrimaryActionText="Volver al crédito"
@@ -29,7 +29,7 @@
                 <TextBlock FontSize="{DynamicResource DenseTextFontSize}">
                     <Run Text="Monto solicitado $ " /><Run Text="{Binding Credito.MontoSolicitado, StringFormat={}{0:N2}}" FontWeight="SemiBold" /><Run Text=" · Plazo " /><Run Text="{Binding Credito.PlazoMeses}" /><Run Text=" meses · Tasa " /><Run Text="{Binding Credito.TasaAnual}" /><Run Text=" %" />
                 </TextBlock>
-                <TextBlock Text="Al aprobar se genera la tabla de amortización francesa." FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                <TextBlock Text="Al aprobar se crea el plan de pagos en cuotas." FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
                     <Button AutomationProperties.Name="Aprobar crédito" Classes="primary-button"
                             Command="{Binding AprobarCommand}">
@@ -59,7 +59,7 @@
 
         <Border Classes="card" IsVisible="{Binding PuedeDesembolsar}">
             <StackPanel Spacing="12">
-                <TextBlock Text="Desembolso de fondos" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Entrega del crédito" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                 <TextBlock Text="{Binding Credito.MontoAprobado, StringFormat={}Monto aprobado $ {0:N2}}" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">

@@ -78,7 +78,7 @@ public sealed partial class LoginViewModel : ViewModelBase
 
         if (string.IsNullOrWhiteSpace(CodigoCajero) || string.IsNullOrWhiteSpace(Password))
         {
-            ErrorMessage = "Código de usuario y contraseña son obligatorios.";
+            ErrorMessage = "Escriba su código y contraseña.";
             return;
         }
 

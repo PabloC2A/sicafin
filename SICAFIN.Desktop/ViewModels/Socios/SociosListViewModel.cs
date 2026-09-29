@@ -151,7 +151,7 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
     {
         if (Seleccionado is null)
         {
-            _navigationStore.ShowError("Seleccione un socio del padrón.");
+            _navigationStore.ShowError("Elija un socio de la lista.");
             return;
         }
 

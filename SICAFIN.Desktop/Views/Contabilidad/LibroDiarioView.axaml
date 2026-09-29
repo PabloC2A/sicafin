@@ -11,9 +11,9 @@
              x:DataType="vm:LibroDiarioViewModel">
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader Title="Libro diario"
+        <layout:PageHeader Title="Movimientos contables"
                            Breadcrumb="Inicio › Contabilidad › Diario"
-                           Subtitle="Movimientos por rango con reverso de asientos"
+                           Subtitle="Movimientos del período con anulación de registros"
                            PrimaryActionText="Exportar PDF"
                            PrimaryActionCommand="{Binding ExportarPdfCommand}" />
 
@@ -90,18 +90,18 @@
 
         <Border Classes="card">
             <StackPanel Spacing="12">
-                <TextBlock Text="Reverso de asiento" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                <TextBlock Text="Seleccione una línea del diario. Se publica el asiento espejo." FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                <TextBlock Text="Anulación de registro" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Elija un registro. Se crea el movimiento contrario." FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Motivo del reverso *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox x:Name="campoMotivo" AutomationProperties.Name="Motivo del reverso" Text="{Binding MotivoReverso}" PlaceholderText="Justificación del reverso..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
+                        <TextBlock Text="Motivo de la anulación *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBox x:Name="campoMotivo" AutomationProperties.Name="Motivo" Text="{Binding MotivoReverso}" PlaceholderText="Por qué se anula..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
                     </StackPanel>
-                    <Button AutomationProperties.Name="Reversar" Grid.Column="1"
+                    <Button AutomationProperties.Name="Anular registro" Grid.Column="1"
                             Classes="danger-button"
                             Command="{Binding ReversarCommand}"
                             VerticalAlignment="Bottom"
-                            Content="Reversar" />
+                            Content="Anular" />
                 </Grid>
             </StackPanel>
         </Border>

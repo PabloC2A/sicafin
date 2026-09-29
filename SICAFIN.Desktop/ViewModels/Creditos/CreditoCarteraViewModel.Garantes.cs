@@ -52,7 +52,7 @@ public sealed partial class CreditoCarteraViewModel
         }
 
         bool valido = IndiceGarante >= 0 && IndiceGarante < Credito.Garantes.Count;
-        AsignarError(nameof(IndiceGarante), valido ? null : "Seleccione un garante válido de la lista.");
+        AsignarError(nameof(IndiceGarante), valido ? null : "Elija la persona que respalda.");
         return valido;
     }
 
@@ -76,7 +76,7 @@ public sealed partial class CreditoCarteraViewModel
         var medio = MediosPago.FirstOrDefault(m => m.EsEfectivo) ?? MediosPago.FirstOrDefault();
         if (medio is null)
         {
-            _navigationStore.ShowError("No hay medios de pago disponibles.");
+            _navigationStore.ShowError("No hay formas de pago disponibles.");
             return;
         }
 

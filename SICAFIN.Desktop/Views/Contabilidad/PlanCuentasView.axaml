@@ -11,9 +11,9 @@
              x:DataType="vm:PlanCuentasViewModel">
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader Title="Plan de cuentas"
+        <layout:PageHeader Title="Cuentas contables"
                            Breadcrumb="Inicio › Contabilidad › Plan"
-                           Subtitle="Cuentas SEPS y amarres contables de operaciones y medios de pago" />
+                           Subtitle="Cuentas exigidas (SEPS) y conexiones con formas de pago" />
 
         <layout:DetailTabs SelectedTabIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
             <layout:DetailTabs.Tabs>
@@ -29,7 +29,7 @@
                         <Border Classes="card">
                             <StackPanel Spacing="12">
                                 <TextBlock Text="Nueva cuenta" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                                <TextBlock Text="Código numérico punteado SEPS (ej: 2.1.01.35.05). Las agrupadoras crean hijos; las posteables reciben movimientos."
+                                <TextBlock Text="Código con puntos (ej.: 2.1.01.35.05). Las cuentas grupo crean subcuentas; las cuentas finales reciben movimientos."
                                            FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" TextWrapping="Wrap" />
                                 <Grid ColumnDefinitions="*,*,Auto,Auto" ColumnSpacing="12">
                                     <StackPanel Grid.Column="0" Spacing="6">
@@ -40,7 +40,7 @@
                                         <TextBlock Text="Nombre *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                                         <TextBox x:Name="campoNombre" AutomationProperties.Name="Nombre" Text="{Binding NuevaCuentaNombre}" PlaceholderText="Nombre de la cuenta" />
                                     </StackPanel>
-                                    <CheckBox Grid.Column="2" Content="Posteable" IsChecked="{Binding NuevaCuentaPosteable}" VerticalAlignment="Bottom" />
+                                    <CheckBox Grid.Column="2" Content="Recibe movimientos" IsChecked="{Binding NuevaCuentaPosteable}" VerticalAlignment="Bottom" />
                                     <Button AutomationProperties.Name="Crear cuenta" Grid.Column="3"
                                             Classes="primary-button"
                                             Command="{Binding CrearCuentaCommand}"
@@ -56,7 +56,7 @@
                                     <TextBlock Grid.Column="1" Text="NOMBRE" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="2" Text="TIPO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="3" Text="NIVEL" Classes="entity-list-header" />
-                                    <TextBlock Grid.Column="4" Text="POSTEABLE" Classes="entity-list-header" />
+                                    <TextBlock Grid.Column="4" Text="RECIBE MOVIMIENTOS" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="5" Text="ACCIÓN" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Grid>
                             </controls:StandardTable.Header>
@@ -97,19 +97,19 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                             <material:MaterialIcon Kind="SwapHorizontal" Width="15" Height="15" Foreground="{DynamicResource TextSecondaryColor}" />
-                            <TextBlock Text="Mapeos de operación" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <TextBlock Text="Equivalencias de movimientos" FontWeight="SemiBold" VerticalAlignment="Center" />
                         </StackPanel>
                     </TabItem.Header>
                     <StackPanel Spacing="12" Margin="0,8,0,0">
                         <Border Classes="card">
                             <StackPanel Spacing="12">
-                                <TextBlock Text="Nuevo mapeo" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                                <TextBlock Text="Traduce una operación (ej: PGCA pago de cargo, CGCR ejecución de garante) a cuentas debe/haber. Producto vacío = mapeo global."
+                                <TextBlock Text="Nueva equivalencia" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                <TextBlock Text="Convierte un movimiento (ej.: cobro de un cargo, cobro a la persona que respalda) en débito y crédito contable. Sin tipo de cuenta = aplica a todos."
                                            FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" TextWrapping="Wrap" />
                                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
                                     <StackPanel Grid.Column="0" Spacing="6">
-                                        <TextBlock Text="Operación *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                                        <TextBox x:Name="campoOperacion" AutomationProperties.Name="Operación" Text="{Binding NuevoMapeoOperacion}" PlaceholderText="PGCA" />
+                                        <TextBlock Text="Movimiento *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                                        <TextBox x:Name="campoOperacion" AutomationProperties.Name="Movimiento" Text="{Binding NuevoMapeoOperacion}" PlaceholderText="PGCA" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Spacing="6">
                                         <TextBlock Text="Cuenta debe *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
@@ -122,8 +122,8 @@
                                 </Grid>
                                 <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                                     <StackPanel Grid.Column="0" Spacing="6">
-                                        <TextBlock Text="Id de producto (opcional, vacío = global)" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                                        <TextBox x:Name="campoProductoId" AutomationProperties.Name="Id de producto (opcional, vacío = global)" Text="{Binding NuevoMapeoProductoId}" PlaceholderText="Guid del producto o vacío" />
+                                        <TextBlock Text="Código de tipo de cuenta (opcional, vacío = todas)" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                                        <TextBox x:Name="campoProductoId" AutomationProperties.Name="Código de tipo de cuenta (opcional, vacío = todas)" Text="{Binding NuevoMapeoProductoId}" PlaceholderText="Guid del producto o vacío" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Spacing="6">
                                         <TextBlock Text="Descripción" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
@@ -131,9 +131,9 @@
                                     </StackPanel>
                                 </Grid>
                                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
-                                    <Button AutomationProperties.Name="Crear mapeo" Classes="primary-button"
+                                    <Button AutomationProperties.Name="Crear equivalencia" Classes="primary-button"
                                             Command="{Binding CrearMapeoCommand}"
-                                            Content="Crear mapeo" />
+                                            Content="Crear equivalencia" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
@@ -170,14 +170,14 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                             <material:MaterialIcon Kind="CashMultiple" Width="15" Height="15" Foreground="{DynamicResource TextSecondaryColor}" />
-                            <TextBlock Text="Medios de pago" VerticalAlignment="Center" />
+                            <TextBlock Text="Formas de pago" VerticalAlignment="Center" />
                         </StackPanel>
                     </TabItem.Header>
                     <StackPanel Spacing="12" Margin="0,8,0,0">
                         <Border Classes="card">
                             <StackPanel Spacing="12">
                                 <TextBlock Text="Asignar cuenta a medio de pago" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                                <TextBlock Text="Cada medio de cobro debe amarrarse a una cuenta posteable: el efectivo cuadra contra ventanilla, transferencias y cheques contra bancos."
+                                <TextBlock Text="Cada forma de cobro se conecta a una cuenta final: el efectivo cuadra contra ventanilla, transferencias y cheques contra bancos."
                                            FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" TextWrapping="Wrap" />
                                 <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
                                     <StackPanel Grid.Column="0" Spacing="6">

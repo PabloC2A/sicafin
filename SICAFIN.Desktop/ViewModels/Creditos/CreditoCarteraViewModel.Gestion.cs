@@ -50,7 +50,7 @@ public sealed partial class CreditoCarteraViewModel
     [ObservableProperty] private string _motivoReasignacionCartera = string.Empty;
 
     public string[] TiposCargoCredito { get; } = ["Apertura", "SeguroDesgravamen", "MoraCuota", "GastoCobranza"];
-    public string[] MomentosCargoCredito { get; } = ["Desembolso", "Cuota", "Vencimiento"];
+    public string[] MomentosCargoCredito { get; } = ["Entrega", "Cuota", "Al vencer"];
 
     public DateTime? PausaDesdeFecha
     {
@@ -178,8 +178,8 @@ public sealed partial class CreditoCarteraViewModel
 
         if (PausaDesde is null || PausaHasta is null)
         {
-            AsignarError(nameof(PausaDesde), PausaDesde is null ? "Seleccione la fecha inicial." : null);
-            AsignarError(nameof(PausaHasta), PausaHasta is null ? "Seleccione la fecha final." : null);
+            AsignarError(nameof(PausaDesde), PausaDesde is null ? "Elija la fecha de inicio." : null);
+            AsignarError(nameof(PausaHasta), PausaHasta is null ? "Elija la fecha de fin." : null);
             return false;
         }
 
@@ -199,7 +199,7 @@ public sealed partial class CreditoCarteraViewModel
     {
         var catalogo = CargosCatalogo.FirstOrDefault(c => c.Id == CargoCreditoCatalogoId);
         bool valido = catalogo is not null;
-        AsignarError(nameof(CargoCreditoCatalogoId), valido ? null : "Seleccione un cargo del catálogo.");
+        AsignarError(nameof(CargoCreditoCatalogoId), valido ? null : "Elija un cargo del catálogo.");
 
         if (CargoCreditoMonto is null or <= 0)
         {
@@ -245,7 +245,7 @@ public sealed partial class CreditoCarteraViewModel
     private bool ValidarReasignacionOficial()
     {
         bool valido = NuevoOficialId is not null && NuevoOficialId != Guid.Empty;
-        AsignarError(nameof(NuevoOficialId), valido ? null : "Seleccione el nuevo oficial.");
+        AsignarError(nameof(NuevoOficialId), valido ? null : "Elija el nuevo oficial.");
         valido &= ValidarRequerido(MotivoReasignacion, nameof(MotivoReasignacion), "motivo de la reasignación");
         return valido;
     }
@@ -253,9 +253,9 @@ public sealed partial class CreditoCarteraViewModel
     private bool ValidarTraspaso()
     {
         bool valido = CarteraOrigenId is not null && CarteraOrigenId != Guid.Empty;
-        AsignarError(nameof(CarteraOrigenId), valido ? null : "Seleccione el oficial origen.");
+        AsignarError(nameof(CarteraOrigenId), valido ? null : "Elija el oficial origen.");
         bool destinoOk = CarteraDestinoId is not null && CarteraDestinoId != Guid.Empty;
-        AsignarError(nameof(CarteraDestinoId), destinoOk ? null : "Seleccione el oficial destino.");
+        AsignarError(nameof(CarteraDestinoId), destinoOk ? null : "Elija el oficial destino.");
         valido &= destinoOk;
         valido &= ValidarRequerido(MotivoReasignacionCartera, nameof(MotivoReasignacionCartera), "motivo del traspaso");
         return valido;
@@ -319,13 +319,13 @@ public sealed partial class CreditoCarteraViewModel
 
         if (!Enum.TryParse<TipoCargoCredito>(CargoCreditoTipo, out var tipo))
         {
-            _navigationStore.ShowError("Tipo de cargo inválido.");
+            _navigationStore.ShowError("Elija un cargo válido.");
             return;
         }
 
         if (!Enum.TryParse<MomentoCargoCredito>(CargoCreditoMomento, out var momento))
         {
-            _navigationStore.ShowError("Momento del cargo inválido.");
+            _navigationStore.ShowError("Elija cuándo se cobra el cargo.");
             return;
         }
 

@@ -10,7 +10,7 @@
         <Border Classes="card" Padding="16,12">
             <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Grid.Column="0" Spacing="2">
-                    <TextBlock Text="Terminales de Caja" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold"
+                    <TextBlock Text="Equipos de caja" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold"
                                Foreground="{DynamicResource PrimaryColor}" />
                     <TextBlock Text="Gestione los puntos físicos de caja (ventanillas) de la institución."
                                FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
@@ -22,10 +22,10 @@
                             <TextBlock Text="Actualizar" />
                         </StackPanel>
                     </Button>
-                    <Button AutomationProperties.Name="Nueva Terminal" Classes="primary-button" Command="{Binding AbrirFormularioCommand}">
+                    <Button AutomationProperties.Name="Nuevo equipo" Classes="primary-button" Command="{Binding AbrirFormularioCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <material:MaterialIcon Kind="Plus" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
-                            <TextBlock Text="Nueva Terminal" FontWeight="SemiBold" />
+                            <TextBlock Text="Nuevo equipo" FontWeight="SemiBold" />
                         </StackPanel>
                     </Button>
                 </StackPanel>
@@ -47,24 +47,24 @@
         <!-- Formulario de alta -->
         <Border Classes="card" IsVisible="{Binding MostrarFormulario}">
             <StackPanel Spacing="16">
-                <TextBlock Text="Registrar Nueva Terminal" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold"
+                <TextBlock Text="Registrar nuevo equipo" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold"
                            Foreground="{DynamicResource PrimaryColor}" />
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Nombre de la Terminal" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" />
-                        <TextBox AutomationProperties.Name="Nombre de la Terminal" Text="{Binding NombreNuevaCaja}" PlaceholderText="Ej: Caja 1 — Planta Baja" MinHeight="40" />
+                        <TextBlock Text="Nombre del equipo" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" />
+                        <TextBox AutomationProperties.Name="Nombre del equipo" Text="{Binding NombreNuevaCaja}" PlaceholderText="Ej: Caja 1 — Planta Baja" MinHeight="40" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
                         <TextBlock Text="Descripción (Opcional)" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" />
-                        <TextBox AutomationProperties.Name="Descripción (Opcional)" Text="{Binding DescripcionNuevaCaja}" PlaceholderText="Ej: Ventanilla principal de agencia..." MinHeight="40" />
+                        <TextBox AutomationProperties.Name="Descripción (Opcional)" Text="{Binding DescripcionNuevaCaja}" PlaceholderText="Ej: Ventanilla principal de la sucursal norte..." MinHeight="40" />
                     </StackPanel>
                 </Grid>
                 <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
                     <Button AutomationProperties.Name="Cancelar" Classes="secondary-button" Content="Cancelar" Command="{Binding CerrarFormularioCommand}" />
-                    <Button AutomationProperties.Name="Guardar Terminal" Classes="primary-button" Command="{Binding CrearCajaCommand}">
+                    <Button AutomationProperties.Name="Guardar equipo" Classes="primary-button" Command="{Binding CrearCajaCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <material:MaterialIcon Kind="ContentSave" Width="16" Height="16" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
-                            <TextBlock Text="Guardar Terminal" FontWeight="SemiBold" />
+                            <TextBlock Text="Guardar equipo" FontWeight="SemiBold" />
                         </StackPanel>
                     </Button>
                 </StackPanel>
@@ -76,14 +76,14 @@
             <Grid RowDefinitions="Auto,Auto,*">
                 <Border Grid.Row="0" Background="{DynamicResource MutedSurfaceColor}" Padding="16,10"
                         BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
-                    <TextBlock Text="Terminales Registradas" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                    <TextBlock Text="Equipos registrados" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                 </Border>
                 <!-- Empty state -->
                 <Border Grid.Row="1" Padding="32" IsVisible="{Binding !Cajas.Count}">
                     <StackPanel HorizontalAlignment="Center" Spacing="8">
                         <material:MaterialIcon Kind="CashRegister" Width="40" Height="40"
                                                Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" />
-                        <TextBlock Text="No hay terminales de caja registradas" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        <TextBlock Text="No hay equipos de caja registrados" FontWeight="SemiBold" HorizontalAlignment="Center" />
                     </StackPanel>
                 </Border>
                 <DataGrid Grid.Row="2" ItemsSource="{Binding Cajas}" SelectedItem="{Binding CajaSeleccionada}"

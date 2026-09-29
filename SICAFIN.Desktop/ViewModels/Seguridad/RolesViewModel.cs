@@ -97,7 +97,7 @@ public sealed partial class RolesViewModel : ViewModelBase
     private bool ValidarNombre()
     {
         bool valido = !string.IsNullOrWhiteSpace(NombreRol);
-        AsignarError(nameof(NombreRol), valido ? null : "El nombre del rol es obligatorio.");
+        AsignarError(nameof(NombreRol), valido ? null : "Escriba el nombre del rol.");
         return valido;
     }
 
@@ -179,7 +179,7 @@ public sealed partial class RolesViewModel : ViewModelBase
     {
         if (RolSeleccionado is null)
         {
-            _navigationStore.ShowError("Seleccione un rol.");
+            _navigationStore.ShowError("Elija un rol.");
             return;
         }
 

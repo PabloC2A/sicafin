@@ -77,7 +77,7 @@
                             </StackPanel>
                             <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Bottom">
                                 <TextBlock Text="{Binding VencimientoTexto}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" />
-                                <TextBlock Text="El monto inicial es obligatorio y no admite retiros anticipados." FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" TextWrapping="Wrap" />
+                                <TextBlock Text="El monto inicial es necesario y no se puede sacar antes de tiempo." FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" TextWrapping="Wrap" />
                             </StackPanel>
                         </Grid>
                     </StackPanel>

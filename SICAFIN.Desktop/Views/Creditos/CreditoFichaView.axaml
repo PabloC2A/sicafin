@@ -10,9 +10,9 @@
              x:DataType="vm:CreditoFichaViewModel">
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader Title="Operación de crédito"
+        <layout:PageHeader Title="Ficha del crédito"
                            Breadcrumb="Inicio › Créditos › Consulta"
-                           Subtitle="Tabla francesa, transacciones, garantes y cobranza"
+                           Subtitle="Plan de pagos, movimientos, respaldo y cobros"
                            PrimaryActionText="Nueva solicitud"
                            PrimaryActionCommand="{Binding IrSolicitudCommand}" />
 
@@ -77,12 +77,12 @@
                                 <TextBlock Text="Aprobar" VerticalAlignment="Center" FontWeight="SemiBold" />
                             </StackPanel>
                         </Button>
-                        <Button AutomationProperties.Name="Cartera" Classes="secondary-button"
+                        <Button AutomationProperties.Name="Cobros" Classes="secondary-button"
                                 Command="{Binding IrCarteraCommand}"
-                                ToolTip.Tip="Cartera y reestructura">
+                                ToolTip.Tip="Créditos y cobros">
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                 <material:MaterialIcon Kind="CogOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
-                                <TextBlock Text="Cartera" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                <TextBlock Text="Cobros" VerticalAlignment="Center" FontWeight="SemiBold" />
                             </StackPanel>
                         </Button>
                         <Button AutomationProperties.Name="PDF" Classes="secondary-button"
@@ -132,7 +132,7 @@
                         </controls:StandardTable>
                     </TabItem>
 
-                    <TabItem Header="Datos y transacciones">
+                    <TabItem Header="Datos y movimientos">
                         <StackPanel Spacing="12" Margin="0,8,0,0">
                             <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="16" RowDefinitions="Auto,Auto" RowSpacing="12">
                                 <StackPanel Grid.Column="0" Grid.Row="0" Spacing="4">
@@ -201,10 +201,10 @@
                         </StackPanel>
                     </TabItem>
 
-                    <TabItem Header="Garantes y garantías">
+                    <TabItem Header="Respaldo">
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="16" Margin="0,8,0,0">
                             <StackPanel Grid.Column="0" Spacing="8">
-                                <TextBlock Text="Garantes solidarios" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                <TextBlock Text="Personas que respaldan" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                                 <ItemsControl ItemsSource="{Binding Garantes}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="cred:GaranteDto">

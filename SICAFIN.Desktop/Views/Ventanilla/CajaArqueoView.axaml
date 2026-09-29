@@ -9,7 +9,7 @@
              x:DataType="vm:CajaArqueoViewModel">
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader Title="Arqueo y cierre"
+        <layout:PageHeader Title="Conteo y cierre de caja"
                            Breadcrumb="Inicio › Caja › Arqueo"
                            Subtitle="Conteo físico contra saldo del sistema"
                            PrimaryActionText="Volver a ventanilla"
@@ -37,11 +37,11 @@
                 <StackPanel Spacing="14">
                     <Grid ColumnDefinitions="*,*,*" ColumnSpacing="14">
                         <StackPanel Grid.Column="0" Spacing="4">
-                            <TextBlock Text="SALDO SISTEMA" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
+                            <TextBlock Text="DINERO SEGÚN EL SISTEMA" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
                             <TextBlock Text="{Binding TurnoAbierto.SaldoSistema, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="0">
-                            <forms:AmountInput x:Name="conteoInput" Label="Conteo físico *" Symbol="$" Amount="{Binding ConteoFisico, Mode=TwoWay}" />
+                            <forms:AmountInput x:Name="conteoInput" Label="Dinero contado *" Symbol="$" Amount="{Binding ConteoFisico, Mode=TwoWay}" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Spacing="4">
                             <TextBlock Text="DIFERENCIA" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />

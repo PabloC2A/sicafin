@@ -149,14 +149,14 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
         bool valido = Guid.TryParse(NuevoMapeoProductoId.Trim(), out _);
         AsignarError(
             nameof(NuevoMapeoProductoId),
-            valido ? null : "El Id de producto no es un Guid válido (vacío = mapeo global).");
+            valido ? null : "Código de tipo de cuenta inválido (vacío = aplica a todos).");
         return valido;
     }
 
     private bool ValidarMapeoMedio()
     {
         bool valido = NuevoMapeoMedioId != Guid.Empty;
-        AsignarError(nameof(NuevoMapeoMedioId), valido ? null : "Seleccione el medio de pago.");
+        AsignarError(nameof(NuevoMapeoMedioId), valido ? null : "Elija la forma de pago.");
         valido &= ValidarRequerido(NuevoMapeoCuenta, nameof(NuevoMapeoCuenta), "cuenta");
         return valido;
     }
@@ -261,14 +261,14 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Mapeo {NuevoMapeoOperacion.Trim().ToUpperInvariant()} creado.");
+            _navigationStore.ShowSuccess($"Equivalencia {NuevoMapeoOperacion.Trim().ToUpperInvariant()} creada.");
             NuevoMapeoOperacion = string.Empty;
             NuevoMapeoProductoId = null;
             NuevoMapeoDebe = string.Empty;
             NuevoMapeoHaber = string.Empty;
             NuevoMapeoDescripcion = null;
             await CargarMapeosAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Creando mapeo contable...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Creando equivalencia contable...");
     }
 
     [RelayCommand(CanExecute = nameof(PuedeCrearMapeoMedio))]
@@ -290,10 +290,10 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess("Cuenta asignada al medio de pago.");
+            _navigationStore.ShowSuccess("Cuenta asignada a la forma de pago.");
             NuevoMapeoCuenta = string.Empty;
             await CargarMapeosMediosAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Asignando cuenta al medio de pago...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Asignando cuenta a la forma de pago...");
     }
 
     private async Task CargarTodoAsync(CancellationToken ct)
@@ -340,7 +340,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore.MostrarErrorInesperado(ex, "No se pudieron cargar los mapeos contables");
+            _navigationStore.MostrarErrorInesperado(ex, "No se pudieron cargar las equivalencias contables");
         }
     }
 
@@ -376,7 +376,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore.MostrarErrorInesperado(ex, "No se pudieron cargar los mapeos de medios de pago");
+            _navigationStore.MostrarErrorInesperado(ex, "No se pudieron cargar las equivalencias de formas de pago");
         }
     }
 }

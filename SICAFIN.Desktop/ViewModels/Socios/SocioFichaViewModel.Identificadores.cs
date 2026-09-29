@@ -64,7 +64,7 @@ public sealed partial class SocioFichaViewModel
 
         if (string.IsNullOrWhiteSpace(DlgIdNumero))
         {
-            _navigationStore.ShowError("El número del identificador es obligatorio.");
+            _navigationStore.ShowError("Escriba el número del documento.");
             return;
         }
 

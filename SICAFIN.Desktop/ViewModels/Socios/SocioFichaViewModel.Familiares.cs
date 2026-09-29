@@ -64,7 +64,7 @@ public sealed partial class SocioFichaViewModel
 
         if (string.IsNullOrWhiteSpace(DlgFamNombres))
         {
-            _navigationStore.ShowError("Los nombres del familiar son obligatorios.");
+            _navigationStore.ShowError("Escriba los nombres del familiar.");
             return;
         }
 

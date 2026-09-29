@@ -57,7 +57,7 @@ public sealed partial class ReportesViewModel : ViewModelBase
         h = default;
         if (Desde is null || Hasta is null)
         {
-            _navigationStore.ShowError("Seleccione el rango de fechas del libro.");
+            _navigationStore.ShowError("Elija el período a consultar.");
             return false;
         }
 
@@ -76,7 +76,7 @@ public sealed partial class ReportesViewModel : ViewModelBase
     {
         if (Anio < 2000 || Anio > 2100 || Mes < 1 || Mes > 12)
         {
-            _navigationStore.ShowError("Año o mes inválido para el balance.");
+            _navigationStore.ShowError("Elija un año y mes válidos.");
             return false;
         }
 
@@ -97,7 +97,7 @@ public sealed partial class ReportesViewModel : ViewModelBase
                 if (!r.EsExitoso)
                     return Resultado<byte[]>.Fallido(r.Errores);
                 if (r.Valor.Count == 0)
-                    return DomainError.BusinessRule("Sin movimientos en el rango.");
+                    return DomainError.BusinessRule("Sin movimientos en el período.");
                 return _reportes.LibroDiarioPdf([.. r.Valor], $"Libro diario {d:yyyy-MM-dd} a {h:yyyy-MM-dd}");
             }, ct);
     }
@@ -116,7 +116,7 @@ public sealed partial class ReportesViewModel : ViewModelBase
                 if (!r.EsExitoso)
                     return Resultado<byte[]>.Fallido(r.Errores);
                 if (r.Valor.Count == 0)
-                    return DomainError.BusinessRule("Sin movimientos en el rango.");
+                    return DomainError.BusinessRule("Sin movimientos en el período.");
                 return _reportes.LibroExcel([.. r.Valor]);
             }, ct);
     }

@@ -12,7 +12,7 @@
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Cobro de cuota"
                            Breadcrumb="Inicio › Créditos › Cobro"
-                           Subtitle="Ventanilla con validación de caja y reversión"
+                           Subtitle="Cobro por ventanilla con devolución"
                            PrimaryActionText="Volver al crédito"
                            PrimaryActionCommand="{Binding VolverCommand}" />
 
@@ -74,16 +74,16 @@
 
         <Border Classes="card">
             <StackPanel Spacing="12">
-                <TextBlock Text="Reversión del último pago" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                <TextBlock Text="Requiere turno de caja abierto. Reabre las cuotas y crea el asiento espejo." FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                <TextBlock Text="Devolución del último pago" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Pide turno de caja abierto. Vuelve a abrir las cuotas y crea el movimiento contrario." FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                 <StackPanel Spacing="6">
                     <TextBlock Text="Motivo formal *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                    <TextBox x:Name="campoMotivo" AutomationProperties.Name="Motivo formal" Text="{Binding MotivoReversion}" PlaceholderText="Justificación de la reversión..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
+                    <TextBox x:Name="campoMotivo" AutomationProperties.Name="Motivo" Text="{Binding MotivoReversion}" PlaceholderText="Por qué se devuelve el pago..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
-                    <Button AutomationProperties.Name="Reversar último pago" Classes="danger-button"
+                    <Button AutomationProperties.Name="Devolver último pago" Classes="danger-button"
                             Command="{Binding ReversarCommand}"
-                            Content="Reversar último pago" />
+                            Content="Devolver último pago" />
                 </StackPanel>
             </StackPanel>
         </Border>

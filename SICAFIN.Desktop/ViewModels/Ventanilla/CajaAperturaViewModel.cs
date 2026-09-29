@@ -70,14 +70,14 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
     private bool ValidarCaja()
     {
         bool valido = CajaId != Guid.Empty;
-        AsignarError(nameof(CajaId), valido ? null : "Seleccione una terminal de caja para abrir el turno.");
+        AsignarError(nameof(CajaId), valido ? null : "Elija un equipo de caja para abrir el turno.");
         return valido;
     }
 
     private bool ValidarCajero()
     {
         bool valido = CajeroId != Guid.Empty;
-        AsignarError(nameof(CajeroId), valido ? null : "Seleccione el cajero responsable del turno.");
+        AsignarError(nameof(CajeroId), valido ? null : "Elija el cajero responsable del turno.");
         return valido;
     }
 

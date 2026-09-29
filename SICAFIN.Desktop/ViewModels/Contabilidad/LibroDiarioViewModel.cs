@@ -93,8 +93,8 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
     {
         if (Desde is null || Hasta is null)
         {
-            AsignarError(nameof(Desde), Desde is null ? "Seleccione la fecha inicial." : null);
-            AsignarError(nameof(Hasta), Hasta is null ? "Seleccione la fecha final." : null);
+            AsignarError(nameof(Desde), Desde is null ? "Elija la fecha de inicio." : null);
+            AsignarError(nameof(Hasta), Hasta is null ? "Elija la fecha de fin." : null);
             return false;
         }
 
@@ -113,7 +113,7 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
     private bool ValidarMotivo()
     {
         bool valido = !string.IsNullOrWhiteSpace(MotivoReverso);
-        AsignarError(nameof(MotivoReverso), valido ? null : "El motivo del reverso es obligatorio.");
+        AsignarError(nameof(MotivoReverso), valido ? null : "Indique por qué se anula.");
         return valido;
     }
 
@@ -173,7 +173,7 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
     {
         if (Seleccionada?.AsientoId is not { } id)
         {
-            _navigationStore.ShowError("Seleccione una línea del diario para reversar.");
+            _navigationStore.ShowError("Elija un registro para anular.");
             return;
         }
 
@@ -186,7 +186,7 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
         var motivo = MotivoReverso.Trim();
         _navigationStore.ShowConfirmation(
             title: "Reverso de asiento",
-            message: $"¿Confirma reversar el asiento N° {Seleccionada.Numero}? Se publica el asiento espejo.",
+            message: $"¿Anular el registro N° {Seleccionada.Numero}? Se crea el movimiento contrario.",
             confirmText: "Reversar",
             confirmCommand: new AsyncRelayCommand(async token => await EjecutarReversoAsync(id, motivo, token)),
             isDanger: true,

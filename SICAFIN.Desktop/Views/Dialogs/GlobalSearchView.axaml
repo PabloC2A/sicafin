@@ -60,7 +60,7 @@
             </ItemsControl>
         </ScrollViewer>
 
-        <TextBlock Text="Sin resultados. Pruebe con otro texto."
+        <TextBlock Text="Sin resultados. Prueba con otras palabras."
                    FontSize="{DynamicResource DenseTextFontSize}"
                    Foreground="{DynamicResource TextSecondaryColor}"
                    IsVisible="{Binding SinResultados}" />

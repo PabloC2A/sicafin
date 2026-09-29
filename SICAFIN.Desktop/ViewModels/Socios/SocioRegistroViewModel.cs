@@ -157,7 +157,7 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase
     private bool ValidarSucursal()
     {
         bool valido = SucursalId != Guid.Empty;
-        AsignarError(nameof(SucursalId), valido ? null : "Debe seleccionar una agencia o sucursal.");
+        AsignarError(nameof(SucursalId), valido ? null : "Elija la sucursal.");
         return valido;
     }
 

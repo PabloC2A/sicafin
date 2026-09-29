@@ -9,9 +9,9 @@
              x:DataType="vm:PeriodoContableViewModel">
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader Title="Periodo contable"
+        <layout:PageHeader Title="Período contable"
                            Breadcrumb="Inicio › Contabilidad › Período"
-                           Subtitle="Cierre mensual y candado por agencia" />
+                           Subtitle="Cierre mensual por sucursal" />
 
         <Border Classes="card">
             <StackPanel Spacing="12">
@@ -42,15 +42,15 @@
 
         <Border Classes="card">
             <StackPanel Spacing="12">
-                <TextBlock Text="Candado por agencia" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Cierre por sucursal" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Agencia *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <ComboBox x:Name="campoAgencia" AutomationProperties.Name="Agencia" ItemsSource="{Binding Sucursales}"
+                        <TextBlock Text="Sucursal *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <ComboBox x:Name="campoAgencia" AutomationProperties.Name="Sucursal" ItemsSource="{Binding Sucursales}"
                                   SelectedValue="{Binding SucursalId}"
                                   SelectedValueBinding="{Binding Id}"
                                   HorizontalAlignment="Stretch"
-                                  PlaceholderText="Seleccione agencia">
+                                  PlaceholderText="Elija la sucursal">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="suc:SucursalDto">
                                     <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" />
@@ -67,9 +67,9 @@
                     <TextBox AutomationProperties.Name="Comentario" Text="{Binding ComentarioCierre}" PlaceholderText="Opcional..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
-                    <Button AutomationProperties.Name="Registrar candado" Classes="primary-button"
+                    <Button AutomationProperties.Name="Cerrar sucursal" Classes="primary-button"
                             Command="{Binding CerrarAgenciaCommand}"
-                            Content="Registrar candado" />
+                            Content="Cerrar sucursal" />
                 </StackPanel>
             </StackPanel>
         </Border>

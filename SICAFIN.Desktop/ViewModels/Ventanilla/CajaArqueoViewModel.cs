@@ -35,7 +35,7 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase
         ? "Ingrese el conteo físico para comparar."
         : Diferencia == 0m
             ? "Arqueo cuadrado, sin diferencias."
-            : $"Diferencia $ {Diferencia:N2} ({(Diferencia > 0 ? "Faltante" : "Sobrante")}).";
+            : $"Diferencia de $ {Diferencia:N2}: {(Diferencia > 0 ? "falta dinero en caja" : "sobra dinero en caja")}.";
 
     public bool HayTurnoAbierto => TurnoAbierto is not null;
 

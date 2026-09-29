@@ -10,9 +10,9 @@
              x:DataType="vm:ConfiguracionCatalogosViewModel">
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader Title="Catálogos del sistema"
+        <layout:PageHeader Title="Configuración general"
                            Breadcrumb="Inicio › Admin › Catálogos"
-                           Subtitle="Medios de pago, cargos, calendario, mora y procesos programados" />
+                           Subtitle="Formas de pago, cargos, calendario, atrasos y procesos automáticos" />
 
         <layout:DetailTabs SelectedTabIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
             <layout:DetailTabs.Tabs>
@@ -21,12 +21,12 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                             <material:MaterialIcon Kind="CreditCardMultipleOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
-                            <TextBlock Text="Medios de Pago y Cargos" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <TextBlock Text="Formas de pago y cargos" FontWeight="SemiBold" VerticalAlignment="Center" />
                         </StackPanel>
                     </TabItem.Header>
                     <StackPanel Spacing="16" Margin="0,8,0,0">
                         <StackPanel Spacing="8">
-                            <TextBlock Text="Medios de pago" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                            <TextBlock Text="Formas de pago" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                             <Button AutomationProperties.Name="Nuevo medio" Classes="secondary-button"
                                     HorizontalAlignment="Left"
                                     Command="{Binding AbrirMedioCommand}">
@@ -207,12 +207,12 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                             <material:MaterialIcon Kind="ShieldAlertOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
-                            <TextBlock Text="Riesgo y Mora" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <TextBlock Text="Riesgo y atrasos" FontWeight="SemiBold" VerticalAlignment="Center" />
                         </StackPanel>
                     </TabItem.Header>
                     <StackPanel Spacing="16" Margin="0,8,0,0">
                         <StackPanel Spacing="8">
-                            <TextBlock Text="Canastas de mora SEPS" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                            <TextBlock Text="Tramos de atraso (SEPS)" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                             <controls:StandardTable>
                                 <controls:StandardTable.Header>
                                     <Grid ColumnDefinitions="120,*,90" Margin="16,0">
@@ -239,7 +239,7 @@
                             </controls:StandardTable>
                         </StackPanel>
                         <StackPanel Spacing="8">
-                            <TextBlock Text="Rangos de mora y provisión" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                            <TextBlock Text="Tramos de atraso y provisión" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                             <controls:StandardTable>
                                 <controls:StandardTable.Header>
                                     <Grid ColumnDefinitions="90,*,130,120" Margin="16,0">

@@ -62,7 +62,7 @@
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
                                     <material:MaterialIcon Kind="BankOutline" Width="22" Height="22" Foreground="{DynamicResource SecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Text="Contabilidad SEPS por partida doble" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Medium" Foreground="White" VerticalAlignment="Center" />
+                                    <TextBlock Text="Contabilidad con partida doble" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Medium" Foreground="White" VerticalAlignment="Center" />
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
                                     <material:MaterialIcon Kind="LockOutline" Width="22" Height="22" Foreground="{DynamicResource SecondaryColor}" VerticalAlignment="Center" />

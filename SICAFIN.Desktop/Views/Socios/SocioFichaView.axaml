@@ -13,7 +13,7 @@
         <layout:PageHeader Title="Ficha del socio"
                            Breadcrumb="Inicio › Socios › Ficha"
                            Subtitle="Información integral, cargos e historial del socio"
-                           PrimaryActionText="Volver al padrón"
+                           PrimaryActionText="Volver a la lista"
                            PrimaryActionCommand="{Binding VolverCommand}"
                            SecondaryActionText="Editar"
                            ShowSecondaryAction="True"

@@ -130,7 +130,7 @@ public sealed partial class CajaHistorialViewModel : PagedViewModelBase<TurnoCaj
 
             if (Turnos.Count == 0)
             {
-                _navigationStore.ShowError("No hay turnos registrados para esta terminal.");
+                _navigationStore.ShowError("No hay turnos registrados en este equipo.");
             }
         }, _navigationStore.MostrarErrorInesperado);
     }

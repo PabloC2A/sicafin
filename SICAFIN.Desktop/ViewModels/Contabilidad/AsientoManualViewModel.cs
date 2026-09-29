@@ -71,14 +71,14 @@ public sealed partial class AsientoManualViewModel : ViewModelBase
     private bool ValidarFecha()
     {
         bool valido = Fecha is not null;
-        AsignarError(nameof(Fecha), valido ? null : "Seleccione la fecha del asiento.");
+        AsignarError(nameof(Fecha), valido ? null : "Elija la fecha del registro.");
         return valido;
     }
 
     private bool ValidarDetalle()
     {
         bool valido = !string.IsNullOrWhiteSpace(Detalle);
-        AsignarError(nameof(Detalle), valido ? null : "El detalle es obligatorio.");
+        AsignarError(nameof(Detalle), valido ? null : "Escriba el detalle.");
         return valido;
     }
 

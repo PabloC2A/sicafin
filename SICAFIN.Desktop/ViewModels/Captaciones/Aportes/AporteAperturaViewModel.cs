@@ -70,14 +70,14 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase
     private bool ValidarSocio()
     {
         bool valido = Socio is not null;
-        AsignarError(nameof(Socio), valido ? null : "Debe seleccionar un socio titular del padrón.");
+        AsignarError(nameof(Socio), valido ? null : "Elija el socio titular.");
         return valido;
     }
 
     private bool ValidarProducto()
     {
         bool valido = ProductoId != Guid.Empty;
-        AsignarError(nameof(ProductoId), valido ? null : "Debe seleccionar un producto de aportación financiero.");
+        AsignarError(nameof(ProductoId), valido ? null : "Elija el tipo de aporte.");
         return valido;
     }
 

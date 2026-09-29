@@ -77,7 +77,7 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase
             return;
         }
 
-        ValidarAnioMes("Año o mes inválido para el cierre.");
+        ValidarAnioMes("Elija un año y mes válidos.");
         CerrarPeriodoCommand.NotifyCanExecuteChanged();
         AbrirPeriodoCommand.NotifyCanExecuteChanged();
     }
@@ -102,21 +102,21 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase
     private bool ValidarSucursal()
     {
         bool valido = SucursalId != Guid.Empty;
-        AsignarError(nameof(SucursalId), valido ? null : "Seleccione la agencia para el candado.");
+        AsignarError(nameof(SucursalId), valido ? null : "Elija la sucursal para el cierre.");
         return valido;
     }
 
     private bool ValidarFechaCierre()
     {
         bool valido = FechaCierre is not null;
-        AsignarError(nameof(FechaCierre), valido ? null : "Seleccione la fecha del candado.");
+        AsignarError(nameof(FechaCierre), valido ? null : "Elija la fecha del cierre.");
         return valido;
     }
 
     [RelayCommand(CanExecute = nameof(PuedeCerrarPeriodo))]
     private async Task CerrarPeriodoAsync(CancellationToken ct)
     {
-        if (!ValidarAnioMes("Año o mes inválido para el cierre."))
+        if (!ValidarAnioMes("Elija un año y mes válidos."))
         {
             CerrarPeriodoCommand.NotifyCanExecuteChanged();
             AbrirPeriodoCommand.NotifyCanExecuteChanged();
@@ -197,7 +197,7 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(PuedeAbrirPeriodo))]
     private async Task AbrirPeriodoAsync(CancellationToken ct)
     {
-        if (!ValidarAnioMes("Año o mes inválido para reabrir."))
+        if (!ValidarAnioMes("Elija un año y mes válidos."))
         {
             CerrarPeriodoCommand.NotifyCanExecuteChanged();
             AbrirPeriodoCommand.NotifyCanExecuteChanged();

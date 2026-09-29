@@ -52,7 +52,7 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase
 
     public ObservableCollection<MedioPagoDto> MediosPago { get; } = [];
 
-    public string Titulo => EsDeposito ? "Depósito de ahorros" : "Retiro de ahorros";
+    public string Titulo => EsDeposito ? "Guardar dinero" : "Sacar dinero";
 
     public bool RequiereBancoYReferencia =>
         MediosPago.FirstOrDefault(m => m.Id == MedioPagoId) is { EsEfectivo: false };
@@ -123,7 +123,7 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase
     public void Inicializar(AhorroOperacionParams parametros)
     {
         EsDeposito = parametros.EsDeposito;
-        BusyMessage = EsDeposito ? "Procesando depósito..." : "Procesando retiro...";
+        BusyMessage = EsDeposito ? "Guardando el dinero..." : "Entregando el dinero...";
         IniciarCarga(ct => CargarAsync(parametros.NumeroCuenta, ct), _navigationStore.MostrarErrorInesperado);
     }
 
@@ -174,8 +174,8 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase
         decimal montoValor = monto.Value;
         _navigationStore.ShowConfirmation(
             title: Titulo,
-            message: $"¿Confirma {(EsDeposito ? "el depósito" : "el retiro")} por $ {montoValor:N2}?",
-            confirmText: EsDeposito ? "Confirmar depósito" : "Confirmar retiro",
+            message: $"¿{(EsDeposito ? "Guardar" : "Sacar")} $ {montoValor:N2} {(EsDeposito ? "en" : "de")} la libreta?",
+            confirmText: EsDeposito ? "Sí, guardar" : "Sí, sacar",
             confirmCommand: new AsyncRelayCommand(async token => await EjecutarAsync(numero, montoValor, medio, token)),
             isDanger: !EsDeposito,
             details:

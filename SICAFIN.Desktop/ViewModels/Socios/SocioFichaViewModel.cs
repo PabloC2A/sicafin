@@ -186,7 +186,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
 
         if (string.IsNullOrWhiteSpace(Motivo))
         {
-            _navigationStore.ShowError("El motivo de rechazo es obligatorio.");
+            _navigationStore.ShowError("Indique por qué se rechaza.");
             return;
         }
 

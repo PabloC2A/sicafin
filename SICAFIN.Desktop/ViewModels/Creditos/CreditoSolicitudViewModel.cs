@@ -229,14 +229,14 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
     private bool ValidarSocio()
     {
         bool valido = SocioSolicitante is not null;
-        AsignarError(nameof(SocioSolicitante), valido ? null : "Debe seleccionar un socio solicitante.");
+        AsignarError(nameof(SocioSolicitante), valido ? null : "Elija el socio.");
         return valido;
     }
 
     private bool ValidarProducto()
     {
         bool valido = ProductoSeleccionado is not null;
-        AsignarError(nameof(ProductoId), valido ? null : "Debe seleccionar una línea de crédito regulada por la SEPS.");
+        AsignarError(nameof(ProductoId), valido ? null : "Elija el tipo de crédito (lista oficial).");
         return valido;
     }
 

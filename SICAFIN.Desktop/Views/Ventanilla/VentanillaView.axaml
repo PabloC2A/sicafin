@@ -31,11 +31,11 @@
                         Command="{Binding IrAperturaCommand}"
                         IsVisible="{Binding !HayTurnoAbierto}"
                         Content="Abrir turno" />
-                <Button AutomationProperties.Name="Arqueo y cierre" Grid.Column="2"
+                <Button AutomationProperties.Name="Conteo y cierre" Grid.Column="2"
                         Classes="secondary-button"
                         Command="{Binding IrArqueoCommand}"
                         IsVisible="{Binding HayTurnoAbierto}"
-                        Content="Arqueo y cierre" />
+                        Content="Conteo y cierre" />
             </Grid>
         </Border>
 

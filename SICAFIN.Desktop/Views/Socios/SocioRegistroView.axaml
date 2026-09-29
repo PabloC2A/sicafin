@@ -12,7 +12,7 @@
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Registrar socio"
                            Breadcrumb="Inicio › Socios › Registrar"
-                           Subtitle="Alta de socio en estado Pendiente. La aprobación se realiza desde la ficha." />
+                           Subtitle="El socio queda Pendiente. Se aprueba desde su ficha." />
 
         <wizard:StepperWizard FinishText="Registrar socio"
                               FinishCommand="{Binding RegistrarCommand}"
@@ -53,12 +53,12 @@
                     <Border Classes="card">
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="14" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="12">
                             <StackPanel Grid.Column="0" Grid.Row="0" Spacing="6">
-                                <TextBlock Text="Agencia / Sucursal *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                                <ComboBox x:Name="campoSucursal" AutomationProperties.Name="Agencia / Sucursal" ItemsSource="{Binding Sucursales}"
+                                <TextBlock Text="Sucursal *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                                <ComboBox x:Name="campoSucursal" AutomationProperties.Name="Sucursal" ItemsSource="{Binding Sucursales}"
                                           SelectedValue="{Binding SucursalId}"
                                           SelectedValueBinding="{Binding Id}"
                                           HorizontalAlignment="Stretch"
-                                          PlaceholderText="Seleccione agencia">
+                                          PlaceholderText="Elija la sucursal">
                                     <ComboBox.ItemTemplate>
                                         <DataTemplate x:DataType="dto:SucursalDto">
                                             <TextBlock Text="{Binding Nombre}" />

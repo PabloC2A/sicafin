@@ -46,7 +46,7 @@ public sealed partial class CreditoAprobacionViewModel : ViewModelBase
     public bool PuedeDesembolsar => Credito?.PuedeDesembolsarse == true;
 
     public string TurnoTexto => TurnoActivo is null
-        ? "Sin turno abierto (solo medios no efectivos)"
+        ? "Sin turno abierto (solo pagos sin efectivo)"
         : "Turno de caja abierto";
 
     public CreditoAprobacionViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
@@ -93,7 +93,7 @@ public sealed partial class CreditoAprobacionViewModel : ViewModelBase
     {
         if (Credito is null)
         {
-            _navigationStore.ShowError("Seleccione un crédito para aprobar.");
+            _navigationStore.ShowError("Elija un crédito para aprobar.");
             return;
         }
 
@@ -123,7 +123,7 @@ public sealed partial class CreditoAprobacionViewModel : ViewModelBase
     {
         if (Credito is null)
         {
-            _navigationStore.ShowError("Seleccione un crédito para rechazar.");
+            _navigationStore.ShowError("Elija un crédito para rechazar.");
             return;
         }
 
@@ -159,7 +159,7 @@ public sealed partial class CreditoAprobacionViewModel : ViewModelBase
     {
         if (Credito is null)
         {
-            _navigationStore.ShowError("Seleccione un crédito para desembolsar.");
+            _navigationStore.ShowError("Elija un crédito para entregar.");
             return;
         }
 
@@ -172,7 +172,7 @@ public sealed partial class CreditoAprobacionViewModel : ViewModelBase
         var medio = MediosPago.FirstOrDefault(m => m.Id == MedioPagoDesembolsoId);
         if (medio is null)
         {
-            _navigationStore.ShowError("No hay medios de pago disponibles para el desembolso.");
+            _navigationStore.ShowError("No hay formas de pago disponibles para la entrega.");
             return;
         }
 
@@ -186,16 +186,16 @@ public sealed partial class CreditoAprobacionViewModel : ViewModelBase
         var numero = Credito.NumeroCredito;
         var monto = Credito.MontoAprobado;
         _navigationStore.ShowConfirmation(
-            title: "Desembolso del crédito",
+            title: "Entrega del crédito",
             message: $"¿Confirma desembolsar $ {monto:N2} de la operación {numero} y activar la cartera?",
-            confirmText: "Desembolsar",
+            confirmText: "Entregar",
             confirmCommand: new AsyncRelayCommand(async token => await EjecutarDesembolsoAsync(creditoId, numero, medio, token)),
             isDanger: false,
             details:
             [
                 ("Operación:", numero),
                 ("Monto:", $"$ {monto:N2}"),
-                ("Medio de pago:", medio.Nombre),
+                ("Forma de pago:", medio.Nombre),
                 ("Turno de caja:", TurnoActivo != null ? "Abierto" : "N/A"),
             ]);
         await Task.CompletedTask;
@@ -263,8 +263,8 @@ public sealed partial class CreditoAprobacionViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"¡Crédito {numero} desembolsado! Ya se encuentra activo para cobro de cuotas.", "Desembolso Exitoso");
+            _navigationStore.ShowSuccess($"¡Crédito {numero} entregado! Ya puedes cobrar sus cuotas.", "Entrega lista");
             _navigationStore.SolicitarNavegacion(Rutas.Prestamos, new CreditoParams(creditoId));
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Desembolsando fondos y activando cartera...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Entregando el dinero y activando el crédito...");
     }
 }

@@ -116,7 +116,7 @@ public sealed partial class SucursalesViewModel : ViewModelBase
     {
         if (SubordinarSucursalId == Guid.Empty)
         {
-            _navigationStore.ShowError("Seleccione la agencia a subordinar.");
+            _navigationStore.ShowError("Elija la sucursal secundaria.");
             return;
         }
 

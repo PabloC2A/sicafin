@@ -112,7 +112,7 @@ public sealed partial class HomeViewModel : ViewModelBase
     private string _carteraRiesgo = "$0";
 
     [ObservableProperty]
-    private string _carteraRiesgoSub = "Sin mora";
+    private string _carteraRiesgoSub = "Sin atrasos";
 
     [ObservableProperty]
     private string _creditosMora = "0";
@@ -124,13 +124,13 @@ public sealed partial class HomeViewModel : ViewModelBase
     private string _diasMoraProm = "—";
 
     [ObservableProperty]
-    private string _diasMoraPromSub = "Sin mora";
+    private string _diasMoraPromSub = "Sin atrasos";
 
     [ObservableProperty]
     private string _sociosEnMora = "0 %";
 
     [ObservableProperty]
-    private string _sociosEnMoraSub = "Sin mora";
+    private string _sociosEnMoraSub = "Sin atrasos";
 
     [ObservableProperty]
     private DatoGrafico[] _puntosAltas = [];
@@ -197,14 +197,14 @@ public sealed partial class HomeViewModel : ViewModelBase
         : $"{TurnoActivo.AbiertoPor}";
 
     public string MoraTexto => CreditosEnMora == 0
-        ? "Cartera al día, sin mora registrada"
-        : $"{CreditosEnMora} crédito(s) en mora";
+        ? "Sin cuotas atrasadas"
+        : $"{CreditosEnMora} con cuotas atrasadas";
 
     public string MoraBadgeKind => CreditosEnMora == 0 ? "success" : "error";
 
     public HomeViewModel(IMediator mediador, NavigationStore navigationStore, IFechaOperativa fecha)
     {
-        BusyMessage = "Cargando portada...";
+        BusyMessage = "Cargando inicio...";
         _navigationStore = navigationStore;
         _mediador = mediador;
         _hoy = fecha.Hoy;
@@ -371,11 +371,11 @@ public sealed partial class HomeViewModel : ViewModelBase
         SociosActivos = activos.ToString("N0", CultureInfo.InvariantCulture);
         (SociosActivosTendencia, SociosActivosTendenciaKind) = altas.Count > 0
             ? ($"+{altas.Count.ToString("N0", CultureInfo.InvariantCulture)} en el período", "buena")
-            : ("Sin altas", "neutra");
+            : ("Sin nuevos socios", "neutra");
 
         AltasPeriodo = altas.Count.ToString("N0", CultureInfo.InvariantCulture);
         (AltasTendencia, AltasTendenciaKind) = altasPrevias == 0
-            ? altas.Count > 0 ? ("Primeros ingresos", "buena") : ("Sin altas", "neutra")
+            ? altas.Count > 0 ? ("Primeros socios", "buena") : ("Sin nuevos socios", "neutra")
             : Porcentaje(altas.Count - altasPrevias, altasPrevias);
 
         var pendientes = _todosSocios.Count(s => s.Estado == nameof(EstadoCliente.Pendiente));
@@ -388,19 +388,19 @@ public sealed partial class HomeViewModel : ViewModelBase
         var totalRiesgo = _filasMora.Sum(f => f.TotalAdeudado);
         CarteraRiesgo = $"${totalRiesgo.ToString("N0", CultureInfo.InvariantCulture)}";
         CarteraRiesgoSub = _filasMora.Count == 0
-            ? "Sin mora"
-            : $"{_filasMora.Count.ToString("N0", CultureInfo.InvariantCulture)} créditos en mora";
+            ? "Sin atrasos"
+            : $"{_filasMora.Count.ToString("N0", CultureInfo.InvariantCulture)} créditos atrasados";
 
         CreditosMora = _filasMora.Count.ToString("N0", CultureInfo.InvariantCulture);
         CreditosMoraSub = _filasMora.Count == 0
             ? "Al día"
-            : $"${totalRiesgo.ToString("N0", CultureInfo.InvariantCulture)} en riesgo";
+            : $"${totalRiesgo.ToString("N0", CultureInfo.InvariantCulture)} en atraso";
 
         DiasMoraProm = _filasMora.Count == 0
             ? "—"
             : $"{_filasMora.Average(f => f.DiasMora).ToString("N1", CultureInfo.InvariantCulture)} días";
         DiasMoraPromSub = _filasMora.Count == 0
-            ? "Sin mora"
+            ? "Sin atrasos"
             : $"Máx. {_filasMora.Max(f => f.DiasMora).ToString("N0", CultureInfo.InvariantCulture)} días";
 
         var sociosMora = _filasMora.Select(f => f.ClienteId).Distinct().Count();
@@ -408,7 +408,7 @@ public sealed partial class HomeViewModel : ViewModelBase
             ? "0 %"
             : $"{(100.0 * sociosMora / _todosSocios.Count).ToString("N1", CultureInfo.InvariantCulture)} %";
         SociosEnMoraSub = sociosMora == 0
-            ? "Sin mora"
+            ? "Sin atrasos"
             : $"{sociosMora.ToString("N0", CultureInfo.InvariantCulture)} socios";
 
         ConstruirLineaAltas(desde, hasta);

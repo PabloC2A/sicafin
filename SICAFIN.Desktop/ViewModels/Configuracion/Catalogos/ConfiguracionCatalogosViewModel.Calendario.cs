@@ -58,8 +58,8 @@ public sealed partial class ConfiguracionCatalogosViewModel
 
         if (FechaFeriadoDesde is null || FechaFeriadoHasta is null)
         {
-            AsignarError(nameof(FechaFeriadoDesde), FechaFeriadoDesde is null ? "Seleccione la fecha inicial." : null);
-            AsignarError(nameof(FechaFeriadoHasta), FechaFeriadoHasta is null ? "Seleccione la fecha final." : null);
+            AsignarError(nameof(FechaFeriadoDesde), FechaFeriadoDesde is null ? "Elija la fecha de inicio." : null);
+            AsignarError(nameof(FechaFeriadoHasta), FechaFeriadoHasta is null ? "Elija la fecha de fin." : null);
             return false;
         }
 

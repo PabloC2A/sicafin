@@ -127,7 +127,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
     private bool ValidarRol()
     {
         bool valido = RolId != Guid.Empty;
-        AsignarError(nameof(RolId), valido ? null : "Seleccione el rol del usuario.");
+        AsignarError(nameof(RolId), valido ? null : "Elija el rol del usuario.");
         return valido;
     }
 
@@ -168,7 +168,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
     {
         if (UsuarioSeleccionado is null)
         {
-            _navigationStore.ShowError("Seleccione un usuario.");
+            _navigationStore.ShowError("Elija un usuario.");
             return;
         }
 
@@ -192,7 +192,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
     {
         if (UsuarioSeleccionado is null)
         {
-            _navigationStore.ShowError("Seleccione un usuario.");
+            _navigationStore.ShowError("Elija un usuario.");
             return;
         }
 
@@ -216,7 +216,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
     {
         if (UsuarioSeleccionado is null)
         {
-            _navigationStore.ShowError("Seleccione un usuario.");
+            _navigationStore.ShowError("Elija un usuario.");
             return;
         }
 
@@ -237,13 +237,13 @@ public sealed partial class UsuariosViewModel : ViewModelBase
     {
         if (UsuarioSeleccionado is null)
         {
-            _navigationStore.ShowError("Seleccione un usuario.");
+            _navigationStore.ShowError("Elija un usuario.");
             return;
         }
 
         if (RolId == Guid.Empty)
         {
-            _navigationStore.ShowError("Seleccione el rol a asignar.");
+            _navigationStore.ShowError("Elija el rol a asignar.");
             return;
         }
 

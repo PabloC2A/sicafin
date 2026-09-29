@@ -45,7 +45,7 @@
                             <NumericUpDown x:Name="campoPlazoCredito" AutomationProperties.Name="Plazo máximo (meses)" Value="{Binding Padre.NuevoCreditoPlazoMaximo, Mode=TwoWay}" Minimum="1" Maximum="360" Increment="1" FormatString="N0" />
                         </StackPanel>
                         <CheckBox Grid.Column="1"
-                                  Content="Requiere garante"
+                                  Content="Pide respaldo"
                                   IsChecked="{Binding Padre.NuevoCreditoRequiereGarante, Mode=TwoWay}"
                                   IsVisible="{Binding !Padre.EsEdicionCredito}"
                                   VerticalAlignment="Bottom" />

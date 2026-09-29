@@ -21,12 +21,12 @@
             <StackPanel Spacing="14">
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Terminal de caja *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <ComboBox x:Name="campoCaja" AutomationProperties.Name="Terminal de caja" ItemsSource="{Binding Cajas}"
+                        <TextBlock Text="Equipo de caja *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <ComboBox x:Name="campoCaja" AutomationProperties.Name="Equipo de caja" ItemsSource="{Binding Cajas}"
                                   SelectedValue="{Binding CajaId}"
                                   SelectedValueBinding="{Binding Id}"
                                   HorizontalAlignment="Stretch"
-                                  PlaceholderText="Seleccione terminal">
+                                  PlaceholderText="Elija el equipo">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="caja:CajaDto">
                                     <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" />

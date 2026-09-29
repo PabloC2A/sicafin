@@ -63,7 +63,7 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
         : $"Vence el {_fecha.Hoy.AddDays(PlazoDias.Value):dd/MM/yyyy} ({PlazoDias} días)";
 
     public string TurnoTexto => TurnoActivo is null
-        ? "Sin turno abierto (el depósito inicial en efectivo exige abrir turno de caja)"
+        ? "Sin turno abierto (para recibir efectivo, abra un turno)"
         : "Turno de caja abierto";
 
     /// <summary>Texto inline bajo el selector de socio (sin control bindeado).</summary>
@@ -150,14 +150,14 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
     private bool ValidarSocio()
     {
         bool valido = Socio is not null;
-        AsignarError(nameof(Socio), valido ? null : "Debe seleccionar un socio aprobado.");
+        AsignarError(nameof(Socio), valido ? null : "Elija el socio.");
         return valido;
     }
 
     private bool ValidarProducto()
     {
         bool valido = ProductoId != Guid.Empty;
-        AsignarError(nameof(ProductoId), valido ? null : "Debe seleccionar un producto de ahorro.");
+        AsignarError(nameof(ProductoId), valido ? null : "Elija el tipo de ahorro.");
         return valido;
     }
 
@@ -307,7 +307,7 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
         }
 
         _navigationStore.ShowSuccess(
-            $"DPF constituido a {PlazoDias} días. {VencimientoTexto}", "DPF constituido");
+            $"Plazo fijo listo: {PlazoDias} días. {VencimientoTexto}", "Plazo fijo listo");
 
         var cuentas = await _mediador.Send(new ListarCuentasAhorro(Socio!.Id), ct);
         var nueva = cuentas.EsExitoso
@@ -339,7 +339,7 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
         var efectivo = medios.Valor.FirstOrDefault(m => m.EsEfectivo);
         if (efectivo is null)
         {
-            _navigationStore.ShowError("No hay un medio de pago en efectivo activo para el depósito.");
+            _navigationStore.ShowError("No hay forma de recibir efectivo activa.");
             return null;
         }
 

@@ -58,8 +58,8 @@ public sealed partial class BalanceViewModel : ViewModelBase
     private bool ValidarPeriodo()
     {
         bool valido = Anio >= 2000 && Anio <= 2100 && Mes >= 1 && Mes <= 12;
-        AsignarError(nameof(Anio), valido ? null : "Año o mes inválido para el balance.");
-        AsignarError(nameof(Mes), valido ? null : "Año o mes inválido para el balance.");
+        AsignarError(nameof(Anio), valido ? null : "Elija un año y mes válidos.");
+        AsignarError(nameof(Mes), valido ? null : "Elija un año y mes válidos.");
         return valido;
     }
 

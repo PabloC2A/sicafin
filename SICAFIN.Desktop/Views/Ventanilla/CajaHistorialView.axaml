@@ -10,18 +10,18 @@
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Historial de turnos"
                            Breadcrumb="Inicio › Caja › Historial"
-                           Subtitle="Turnos cerrados con arqueo auditado"
+                           Subtitle="Turnos cerrados con conteo revisado"
                            PrimaryActionText="Volver a ventanilla"
                            PrimaryActionCommand="{Binding VolverCommand}" />
 
         <Border Classes="card" Padding="14,12">
             <Grid ColumnDefinitions="*,*,Auto,Auto" ColumnSpacing="12">
-                <ComboBox AutomationProperties.Name="Todas las terminales" Grid.Column="0"
+                <ComboBox AutomationProperties.Name="Todos los equipos" Grid.Column="0"
                           ItemsSource="{Binding Cajas}"
                           SelectedValue="{Binding CajaFiltroId}"
                           SelectedValueBinding="{Binding Id}"
                           HorizontalAlignment="Stretch"
-                          PlaceholderText="Todas las terminales">
+                          PlaceholderText="Todos los equipos">
                     <ComboBox.ItemTemplate>
                         <DataTemplate x:DataType="caja:CajaDto">
                             <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" />

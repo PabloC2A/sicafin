@@ -33,7 +33,7 @@
                 <StackPanel Spacing="12" IsVisible="{Binding EsCargo}">
                     <StackPanel Spacing="6">
                         <TextBlock Text="Nombre *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox x:Name="campoNombreCargo" AutomationProperties.Name="Nombre" Text="{Binding Padre.NombreCargo}" PlaceholderText="Ej: Comisión por desembolso" />
+                        <TextBox x:Name="campoNombreCargo" AutomationProperties.Name="Nombre" Text="{Binding Padre.NombreCargo}" PlaceholderText="Ej.: Costo por entrega del crédito" />
                     </StackPanel>
                     <StackPanel Spacing="0">
                         <forms:AmountInput x:Name="montoInput" Label="Monto *" Symbol="$" Amount="{Binding Padre.MontoCargo, Mode=TwoWay}" />

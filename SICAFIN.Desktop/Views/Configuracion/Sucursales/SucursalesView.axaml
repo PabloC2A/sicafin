@@ -10,29 +10,29 @@
              x:DataType="vm:SucursalesViewModel">
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader Title="Agencias y sucursales"
+        <layout:PageHeader Title="Sucursales"
                            Breadcrumb="Inicio › Admin › Sucursales"
-                           Subtitle="Estructura organizacional: matriz y subordinadas" />
+                           Subtitle="Oficina principal y sucursales" />
 
         <Border Classes="card">
             <StackPanel Spacing="12">
-                <TextBlock Text="Nueva agencia" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Nueva sucursal" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Nombre *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <TextBox x:Name="campoNombre" AutomationProperties.Name="Nombre" Text="{Binding NuevaNombre}" PlaceholderText="Agencia Norte" />
+                        <TextBox x:Name="campoNombre" AutomationProperties.Name="Nombre" Text="{Binding NuevaNombre}" PlaceholderText="Sucursal Norte" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
                         <TextBlock Text="Código *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <TextBox x:Name="campoCodigo" AutomationProperties.Name="Código" Text="{Binding NuevaCodigo}" PlaceholderText="02" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Spacing="6">
-                        <TextBlock Text="Subordinada a (opcional)" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <TextBlock Text="Depende de (opcional)" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                         <ComboBox AutomationProperties.Name="Subordinada a (opcional)" ItemsSource="{Binding Sucursales}"
                                   SelectedValue="{Binding NuevaPadreId}"
                                   SelectedValueBinding="{Binding Sucursal.Id}"
                                   HorizontalAlignment="Stretch"
-                                  PlaceholderText="Matriz (sin padre)">
+                                  PlaceholderText="Oficina principal (sin superior)">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:FilaSucursal">
                                     <TextBlock Text="{Binding Sucursal.Nombre}" FontSize="{DynamicResource DenseTextFontSize}" />
@@ -56,9 +56,9 @@
                     </StackPanel>
                 </Grid>
                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
-                    <Button AutomationProperties.Name="Crear agencia" Classes="primary-button"
+                    <Button AutomationProperties.Name="Crear sucursal" Classes="primary-button"
                             Command="{Binding CrearCommand}"
-                            Content="Crear agencia" />
+                            Content="Crear sucursal" />
                 </StackPanel>
             </StackPanel>
         </Border>
@@ -66,15 +66,15 @@
         <Border Classes="card">
             <StackPanel Spacing="12">
                 <TextBlock Text="Cambiar jerarquía" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                <TextBlock Text="Mueve una agencia bajo otra matriz, o déjala sin padre para volverla matriz." FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                <TextBlock Text="Ubica una sucursal bajo otra, o déjala suelta para que sea oficina principal." FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                 <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Agencia *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <ComboBox AutomationProperties.Name="Agencia" ItemsSource="{Binding Sucursales}"
+                        <TextBlock Text="Sucursal *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <ComboBox AutomationProperties.Name="Sucursal" ItemsSource="{Binding Sucursales}"
                                   SelectedValue="{Binding SubordinarSucursalId}"
                                   SelectedValueBinding="{Binding Sucursal.Id}"
                                   HorizontalAlignment="Stretch"
-                                  PlaceholderText="Seleccione agencia">
+                                  PlaceholderText="Elija la sucursal">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:FilaSucursal">
                                     <TextBlock Text="{Binding Sucursal.Nombre}" FontSize="{DynamicResource DenseTextFontSize}" />
@@ -83,12 +83,12 @@
                         </ComboBox>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
-                        <TextBlock Text="Nueva matriz (vacío = matriz)" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <ComboBox AutomationProperties.Name="Nueva matriz (vacío = matriz)" ItemsSource="{Binding Sucursales}"
+                        <TextBlock Text="Nueva oficina principal (vacío = es principal)" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <ComboBox AutomationProperties.Name="Nueva oficina principal (vacío = es principal)" ItemsSource="{Binding Sucursales}"
                                   SelectedValue="{Binding SubordinarPadreId}"
                                   SelectedValueBinding="{Binding Sucursal.Id}"
                                   HorizontalAlignment="Stretch"
-                                  PlaceholderText="Sin padre (matriz)">
+                                  PlaceholderText="Ninguna (es oficina principal)">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:FilaSucursal">
                                     <TextBlock Text="{Binding Sucursal.Nombre}" FontSize="{DynamicResource DenseTextFontSize}" />

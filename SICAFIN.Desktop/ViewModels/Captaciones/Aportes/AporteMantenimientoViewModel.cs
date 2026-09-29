@@ -55,12 +55,12 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase
     public ObservableCollection<FilaExcedenteDto> CuentasConExcedente { get; } = [];
 
     public string TurnoTexto => TurnoActivo is null
-        ? "Sin turno abierto (solo medios no efectivos)"
+        ? "Sin turno abierto (solo pagos sin efectivo)"
         : "Turno de caja abierto";
 
     public string AvisoExcedentes => CuentasConExcedente.Count == 0
-        ? "No existen dividendos pendientes de cobro."
-        : $"{CuentasConExcedente.Count} cuenta(s) con dividendos disponibles.";
+        ? "No hay ganancias por cobrar."
+        : $"{CuentasConExcedente.Count} con ganancias disponibles.";
 
     public AporteMantenimientoViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IFechaOperativa fecha)
     {
@@ -102,7 +102,7 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase
         bool valido = MediosPago.Any(m => m.Id == MedioPagoLiquidacionId);
         AsignarError(
             nameof(MedioPagoLiquidacionId),
-            valido ? null : "Seleccione el medio de pago para liquidar y devolver los haberes.");
+            valido ? null : "Elija cómo devolver el dinero.");
         return valido;
     }
 
@@ -120,7 +120,7 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase
         bool valido = MediosPago.Any(m => m.Id == MedioPagoDividendoId);
         AsignarError(
             nameof(MedioPagoDividendoId),
-            valido ? null : "Seleccione un medio de pago de ventanilla.");
+            valido ? null : "Elija cómo se paga en ventanilla.");
         return valido;
     }
 
@@ -146,7 +146,7 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase
     {
         if (Cuenta is null)
         {
-            _navigationStore.ShowError("Seleccione una cuenta de aportaciones activa.");
+            _navigationStore.ShowError("Elija una cuenta de aportes activa.");
             return;
         }
 
@@ -221,7 +221,7 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase
         var seleccion = fila ?? CuentaExcedenteSeleccionada;
         if (seleccion is null)
         {
-            _navigationStore.ShowError("Seleccione una cuenta de la lista para proceder con el pago del dividendo.");
+            _navigationStore.ShowError("Elija la cuenta para pagar la ganancia.");
             return;
         }
 

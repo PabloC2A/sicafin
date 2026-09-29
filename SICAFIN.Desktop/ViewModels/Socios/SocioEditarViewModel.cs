@@ -125,7 +125,7 @@ public sealed partial class SocioEditarViewModel : ViewModelBase
     {
         if (SocioId is null || SocioId == Guid.Empty)
         {
-            _navigationStore.ShowError("No hay socio cargado para actualizar.");
+            _navigationStore.ShowError("Elija un socio primero.");
             return;
         }
 

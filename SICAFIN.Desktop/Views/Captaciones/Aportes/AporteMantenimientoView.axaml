@@ -12,15 +12,15 @@
              x:DataType="vm:AporteMantenimientoViewModel">
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader Title="Mantenimiento de aportes"
+        <layout:PageHeader Title="Ajustes de aportes"
                            Breadcrumb="Inicio › Captaciones › Mantenimiento aporte"
-                           Subtitle="Liquidación, distribución de excedentes y pago de dividendos"
+                           Subtitle="Cierre, reparto de ganancias y pago de ganancias"
                            PrimaryActionText="Volver a la cuenta"
                            PrimaryActionCommand="{Binding VolverCommand}" />
 
         <Border Classes="card" IsVisible="{Binding Cuenta, Converter={x:Static ObjectConverters.IsNotNull}}">
             <StackPanel Spacing="12">
-                <TextBlock Text="Liquidación y cierre" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Cierre y devolución" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                 <Border Classes="toolbar-card" Padding="14,10">
                     <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
                         <TextBlock Text="{Binding Cuenta.NumeroCuenta}" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
@@ -57,7 +57,7 @@
 
         <Border Classes="card">
             <StackPanel Spacing="12">
-                <TextBlock Text="Distribución de excedentes de asamblea" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Reparto de ganancias del año" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                 <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Ejercicio" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
@@ -81,14 +81,14 @@
 
         <Border Classes="card">
             <StackPanel Spacing="12">
-                <TextBlock Text="Pago de dividendos en ventanilla" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Pago de ganancias en ventanilla" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                 <TextBlock Text="{Binding AvisoExcedentes}" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                 <controls:StandardTable>
                     <controls:StandardTable.Header>
                         <Grid ColumnDefinitions="*,120,150,Auto" Margin="16,0">
                             <TextBlock Grid.Column="0" Text="CUENTA" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="1" Text="CERTIF." FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="2" Text="DIVIDENDO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="2" Text="GANANCIA" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="3" Text="" FontSize="{DynamicResource MicroLabelFontSize}" VerticalAlignment="Center" />
                         </Grid>
                     </controls:StandardTable.Header>
@@ -120,8 +120,8 @@
                 </controls:StandardTable>
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Medio de pago del dividendo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                        <ComboBox x:Name="campoMedioDividendo" AutomationProperties.Name="Medio de pago del dividendo" ItemsSource="{Binding MediosPago}"
+                        <TextBlock Text="Cómo se paga la ganancia *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                        <ComboBox x:Name="campoMedioDividendo" AutomationProperties.Name="Cómo se paga la ganancia" ItemsSource="{Binding MediosPago}"
                                   SelectedValue="{Binding MedioPagoDividendoId}"
                                   SelectedValueBinding="{Binding Id}"
                                   HorizontalAlignment="Stretch"
