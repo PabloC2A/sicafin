@@ -30,14 +30,9 @@
                         <TextBlock Text="Depende de (opcional)" Classes="form-label" />
                         <ComboBox AutomationProperties.Name="Depende de (opcional)" ItemsSource="{Binding Sucursales}"
                                   SelectedValue="{Binding NuevaPadreId}"
-                                  SelectedValueBinding="{Binding Sucursal.Id}"
+                                  SelectedValueBinding="{Binding Sucursal.Id}" DisplayMemberBinding="{Binding Sucursal.Nombre}"
                                   HorizontalAlignment="Stretch"
                                   PlaceholderText="Oficina principal (sin superior)">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate x:DataType="vm:FilaSucursal">
-                                    <TextBlock Text="{Binding Sucursal.Nombre}" FontSize="{DynamicResource DenseTextFontSize}" />
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
                         </ComboBox>
                     </StackPanel>
                 </Grid>
@@ -72,28 +67,18 @@
                         <TextBlock Text="Sucursal *" Classes="form-label" />
                         <ComboBox AutomationProperties.Name="Sucursal" ItemsSource="{Binding Sucursales}"
                                   SelectedValue="{Binding SubordinarSucursalId}"
-                                  SelectedValueBinding="{Binding Sucursal.Id}"
+                                  SelectedValueBinding="{Binding Sucursal.Id}" DisplayMemberBinding="{Binding Sucursal.Nombre}"
                                   HorizontalAlignment="Stretch"
                                   PlaceholderText="Elija la sucursal">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate x:DataType="vm:FilaSucursal">
-                                    <TextBlock Text="{Binding Sucursal.Nombre}" FontSize="{DynamicResource DenseTextFontSize}" />
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
                         </ComboBox>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
                         <TextBlock Text="Nueva oficina principal (vacío = es principal)" Classes="form-label" />
                         <ComboBox AutomationProperties.Name="Nueva oficina principal (vacío = es principal)" ItemsSource="{Binding Sucursales}"
                                   SelectedValue="{Binding SubordinarPadreId}"
-                                  SelectedValueBinding="{Binding Sucursal.Id}"
+                                  SelectedValueBinding="{Binding Sucursal.Id}" DisplayMemberBinding="{Binding Sucursal.Nombre}"
                                   HorizontalAlignment="Stretch"
                                   PlaceholderText="Ninguna (es oficina principal)">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate x:DataType="vm:FilaSucursal">
-                                    <TextBlock Text="{Binding Sucursal.Nombre}" FontSize="{DynamicResource DenseTextFontSize}" />
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
                         </ComboBox>
                     </StackPanel>
                     <Button AutomationProperties.Name="Aplicar" Grid.Column="2"

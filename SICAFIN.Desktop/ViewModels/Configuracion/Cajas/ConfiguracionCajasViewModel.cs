@@ -1,3 +1,4 @@
+using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
@@ -79,9 +80,23 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase
     {
         Error = null; Aviso = null;
         if (CajaSeleccionada is null) { Error = "Elija un equipo para desactivar."; return; }
+        var id = CajaSeleccionada.Id;
+        var nombre = CajaSeleccionada.Nombre;
+        _navigationStore.ConfirmarDesactivar(
+            "Desactivar equipo",
+            $"¿Desactivar el equipo {nombre}? Ya no podrá usarse en ventanilla.",
+            new AsyncRelayCommand(async token => await EjecutarDesactivarCajaAsync(id, token)),
+            details: [("Equipo:", nombre)]);
+        await Task.CompletedTask;
+    }
+
+    private async Task EjecutarDesactivarCajaAsync(Guid id, CancellationToken ct)
+    {
+        Error = null; Aviso = null;
+        _navigationStore.CloseModal();
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new DesactivarCaja(CajaSeleccionada.Id, _sesion.UsuarioId), ct);
+            var r = await _mediador.Send(new DesactivarCaja(id, _sesion.UsuarioId), ct);
             if (!r.EsExitoso) { Error = MensajesError.Unir(r.Errores); return; }
             Aviso = "Equipo desactivado correctamente.";
             CajaSeleccionada = null;

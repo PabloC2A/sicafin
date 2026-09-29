@@ -91,23 +91,7 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
 
     private bool ValidarRango()
     {
-        if (Desde is null || Hasta is null)
-        {
-            AsignarError(nameof(Desde), Desde is null ? "Elija la fecha de inicio." : null);
-            AsignarError(nameof(Hasta), Hasta is null ? "Elija la fecha de fin." : null);
-            return false;
-        }
-
-        if (Desde > Hasta)
-        {
-            AsignarError(nameof(Desde), "La fecha inicial no puede ser posterior a la final.");
-            AsignarError(nameof(Hasta), null);
-            return false;
-        }
-
-        AsignarError(nameof(Desde), null);
-        AsignarError(nameof(Hasta), null);
-        return true;
+        return ValidarRangoFechas(Desde, Hasta, nameof(Desde), nameof(Hasta));
     }
 
     private bool ValidarMotivo()

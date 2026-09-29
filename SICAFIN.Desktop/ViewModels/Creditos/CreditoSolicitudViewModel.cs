@@ -185,10 +185,7 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
             nameof(DescripcionGarantia),
             descripcionOk ? null : "Ingrese la descripción de la garantía (ej: Pagaré, Hipoteca, Vehículo).");
 
-        bool valorOk = ValorDeclaradoGarantia is > 0;
-        AsignarError(
-            nameof(ValorDeclaradoGarantia),
-            valorOk ? null : "El valor declarado de la garantía debe ser mayor a $ 0.00.");
+        bool valorOk = ValidarMontoPositivo(ValorDeclaradoGarantia, nameof(ValorDeclaradoGarantia), "valor declarado de la garantía");
 
         if (!descripcionOk || !valorOk)
         {
@@ -304,14 +301,9 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
             AsignarError(nameof(DescripcionGarantia), null);
         }
 
-        if (ValorDeclaradoGarantia is null or <= 0)
+        if (!ValidarMontoPositivo(ValorDeclaradoGarantia, nameof(ValorDeclaradoGarantia), "valor declarado de la garantía"))
         {
-            AsignarError(nameof(ValorDeclaradoGarantia), "El valor declarado de la garantía debe ser mayor a $ 0.00.");
             valido = false;
-        }
-        else
-        {
-            AsignarError(nameof(ValorDeclaradoGarantia), null);
         }
 
         return valido;

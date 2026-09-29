@@ -75,13 +75,11 @@
                     <TextBlock Text="Equipos registrados" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                 </Border>
                 <!-- Empty state -->
-                <Border Grid.Row="1" Padding="32" IsVisible="{Binding !Cajas.Count}">
-                    <StackPanel HorizontalAlignment="Center" Spacing="8">
-                        <material:MaterialIcon Kind="CashRegister" Width="40" Height="40"
-                                               Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" />
-                        <TextBlock Text="No hay equipos de caja registrados" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                    </StackPanel>
-                </Border>
+                <primitives:EmptyState Grid.Row="1" IsVisible="{Binding !Cajas.Count}"
+                                       IconKind="CashRegister"
+                                       Title="Sin equipos"
+                                       Message="No hay equipos de caja registrados."
+                                       ShowAction="False" />
                 <DataGrid Grid.Row="2" ItemsSource="{Binding Cajas}" SelectedItem="{Binding CajaSeleccionada}"
                           AutoGenerateColumns="False" IsReadOnly="True"
                           GridLinesVisibility="Horizontal" MinHeight="140"

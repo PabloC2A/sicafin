@@ -55,23 +55,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
     private bool ValidarFeriado()
     {
         bool valido = ValidarRequerido(NombreFeriado, nameof(NombreFeriado), "nombre del feriado");
-
-        if (FechaFeriadoDesde is null || FechaFeriadoHasta is null)
-        {
-            AsignarError(nameof(FechaFeriadoDesde), FechaFeriadoDesde is null ? "Elija la fecha de inicio." : null);
-            AsignarError(nameof(FechaFeriadoHasta), FechaFeriadoHasta is null ? "Elija la fecha de fin." : null);
-            return false;
-        }
-
-        if (FechaFeriadoHasta < FechaFeriadoDesde)
-        {
-            AsignarError(nameof(FechaFeriadoDesde), "La fecha inicial no puede ser posterior a la final.");
-            AsignarError(nameof(FechaFeriadoHasta), null);
-            return false;
-        }
-
-        AsignarError(nameof(FechaFeriadoDesde), null);
-        AsignarError(nameof(FechaFeriadoHasta), null);
+        valido &= ValidarRangoFechas(FechaFeriadoDesde, FechaFeriadoHasta, nameof(FechaFeriadoDesde), nameof(FechaFeriadoHasta));
         return valido;
     }
 

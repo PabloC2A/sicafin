@@ -85,7 +85,25 @@
 
     <Style Selector="TextBlock.section-subtitle">
         <Setter Property="FontSize" Value="{DynamicResource BodyTextFontSize}" />
-        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
+    </Style>
+
+    <Style Selector="TextBlock.dense-label">
+        <Setter Property="FontSize" Value="{DynamicResource DenseTextFontSize}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
+    </Style>
+
+    <Style Selector="TextBlock.entity-tipo">
+        <Setter Property="FontSize" Value="{DynamicResource DenseTextFontSize}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}" />
+    </Style>
+
+    <Style Selector="TextBlock.field-caption">
+        <Setter Property="FontSize" Value="{DynamicResource CaptionTextFontSize}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
     </Style>
 </Styles>

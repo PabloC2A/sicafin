@@ -17,7 +17,7 @@
 
         <Border Classes="card" Padding="14,12">
             <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12">
-                <TextBlock Grid.Column="0" Grid.Row="0" Text="Libreta:" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="0" Grid.Row="0" Text="Libreta:" Classes="dense-label" VerticalAlignment="Center" />
                 <TextBox x:Name="campoBusqueda" AutomationProperties.Name="Libreta:" Grid.Column="1" Grid.Row="0"
                          Text="{Binding BusquedaNumeroCuenta, Mode=TwoWay}"
                          PlaceholderText="Ingrese número de libreta (ej: AHO-01-000001)..."
@@ -55,11 +55,11 @@
                 <layout:AccountHeaderCard.ExtraInfo>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <TextBlock Text="TITULAR:" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Text="TITULAR:" Classes="field-caption" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding SocioTitular.NombreCompleto, FallbackValue='-'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                            <TextBlock Text="PRODUCTO:" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Text="PRODUCTO:" Classes="field-caption" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding ProductoCuenta.Nombre, FallbackValue='-'}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                         </StackPanel>
                     </Grid>
@@ -114,7 +114,7 @@
                                         <Border Classes="data-row">
                                             <Grid ColumnDefinitions="150,*,*,130,150">
                                                 <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy HH:mm}}" VerticalAlignment="Center" />
-                                                <TextBlock Grid.Column="1" Text="{Binding Tipo}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Tipo}" Classes="entity-tipo" VerticalAlignment="Center" />
                                                 <TextBlock Grid.Column="2" Text="{Binding Descripcion, FallbackValue='-'}" FontSize="{DynamicResource DenseTextFontSize}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0" />
                                                 <TextBlock Grid.Column="3" Classes="entity-mono" Text="{Binding Monto, StringFormat={}$ {0:N2}}" FontWeight="SemiBold" TextAlignment="Right" VerticalAlignment="Center" />
                                                 <TextBlock Grid.Column="4" Text="{Binding Referencia, FallbackValue='-'}" Classes="caption-text" VerticalAlignment="Center" />

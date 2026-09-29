@@ -40,15 +40,15 @@
         <!-- Período del tablero (altas y tendencias; dona y mora son foto actual) -->
         <Border Classes="card" Padding="14,12">
             <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                <TextBlock Text="Período:" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                <TextBlock Text="Período:" Classes="dense-label" VerticalAlignment="Center" />
                 <ComboBox AutomationProperties.Name="Período:" ItemsSource="{Binding PresetsFiltro}"
                           SelectedItem="{Binding PresetSeleccionado}"
                           Width="180" MinHeight="42" VerticalAlignment="Center" />
-                <TextBlock Text="Desde:" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                <TextBlock Text="Desde:" Classes="dense-label" VerticalAlignment="Center" Margin="8,0,0,0" />
                 <CalendarDatePicker AutomationProperties.Name="Desde:" SelectedDate="{Binding Desde, Mode=TwoWay}"
                                     DisplayDateEnd="{Binding Hasta}" PlaceholderText="dd/mm/aaaa"
                                     Width="170" MinHeight="42" VerticalAlignment="Center" />
-                <TextBlock Text="Hasta:" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                <TextBlock Text="Hasta:" Classes="dense-label" VerticalAlignment="Center" />
                 <CalendarDatePicker AutomationProperties.Name="Hasta:" SelectedDate="{Binding Hasta, Mode=TwoWay}"
                                     DisplayDateStart="{Binding Desde}" PlaceholderText="dd/mm/aaaa"
                                     Width="170" MinHeight="42" VerticalAlignment="Center" />

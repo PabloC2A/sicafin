@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:cards="using:SICAFIN.Desktop.Controls.Cards"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Controls.Cards.ReportDownloadCard">
+    <Button AutomationProperties.Name="{Binding Titulo, RelativeSource={RelativeSource AncestorType=cards:ReportDownloadCard}}"
+            Classes="secondary-button"
+            Command="{Binding Comando, RelativeSource={RelativeSource AncestorType=cards:ReportDownloadCard}}"
+            Padding="14,12"
+            HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+            <material:MaterialIcon Grid.Column="0"
+                                   Kind="{Binding Icono, RelativeSource={RelativeSource AncestorType=cards:ReportDownloadCard}}"
+                                   Width="24" Height="24"
+                                   Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Titulo, RelativeSource={RelativeSource AncestorType=cards:ReportDownloadCard}}"
+                           FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="{Binding Descripcion, RelativeSource={RelativeSource AncestorType=cards:ReportDownloadCard}}"
+                           Classes="caption-text" />
+            </StackPanel>
+            <material:MaterialIcon Grid.Column="2" Kind="Download" Width="20" Height="20"
+                                   Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+        </Grid>
+    </Button>
+</UserControl>

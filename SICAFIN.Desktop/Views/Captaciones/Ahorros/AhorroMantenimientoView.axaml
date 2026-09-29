@@ -16,7 +16,7 @@
 
         <Border Classes="card" Padding="14,12">
             <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12">
-                <TextBlock Grid.Column="0" Grid.Row="0" Text="Libreta:" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="0" Grid.Row="0" Text="Libreta:" Classes="dense-label" VerticalAlignment="Center" />
                 <TextBox x:Name="campoBusqueda" AutomationProperties.Name="Libreta:" Grid.Column="1" Grid.Row="0"
                          Text="{Binding BusquedaNumeroCuenta, Mode=TwoWay}"
                          PlaceholderText="Ingrese número de libreta..."

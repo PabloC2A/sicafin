@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Dialogs"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Dialogs.GlobalSearchView"
              x:DataType="vm:GlobalSearchViewModel"
@@ -60,9 +61,10 @@
             </ItemsControl>
         </ScrollViewer>
 
-        <TextBlock Text="Sin resultados. Prueba con otras palabras."
-                   FontSize="{DynamicResource DenseTextFontSize}"
-                   Foreground="{DynamicResource TextSecondaryColor}"
-                   IsVisible="{Binding SinResultados}" />
+        <primitives:EmptyState IsVisible="{Binding SinResultados}"
+                               IconKind="FileSearchOutline"
+                               Title="Sin resultados"
+                               Message="Prueba con otras palabras."
+                               ShowAction="False" />
     </StackPanel>
 </UserControl>

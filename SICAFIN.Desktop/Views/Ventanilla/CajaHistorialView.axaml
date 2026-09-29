@@ -91,7 +91,7 @@
                                         <Border Classes="data-row">
                                             <Grid ColumnDefinitions="120,90,110,*">
                                                 <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding Fecha, StringFormat={}{0:dd/MM HH:mm}}" VerticalAlignment="Center" />
-                                                <TextBlock Grid.Column="1" Text="{Binding Tipo}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Tipo}" Classes="entity-tipo" VerticalAlignment="Center" />
                                                 <TextBlock Grid.Column="2" Classes="entity-mono" Text="{Binding Monto, StringFormat={}$ {0:N2}}" TextAlignment="Right" VerticalAlignment="Center" />
                                                 <TextBlock Grid.Column="3" Text="{Binding Descripcion, FallbackValue='-'}" Classes="caption-text" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                             </Grid>

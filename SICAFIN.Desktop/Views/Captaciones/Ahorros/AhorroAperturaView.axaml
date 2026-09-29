@@ -74,7 +74,7 @@
                                 <NumericUpDown x:Name="campoPlazo" AutomationProperties.Name="Plazo (días)" Value="{Binding PlazoDias, Mode=TwoWay}" Minimum="1" Maximum="3650" Increment="30" FormatString="N0" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Bottom">
-                                <TextBlock Text="{Binding VencimientoTexto}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" />
+                                <TextBlock Text="{Binding VencimientoTexto}" Classes="entity-tipo" />
                                 <TextBlock Text="El monto inicial es necesario y no se puede sacar antes de tiempo." Classes="caption-text" TextWrapping="Wrap" />
                             </StackPanel>
                         </Grid>

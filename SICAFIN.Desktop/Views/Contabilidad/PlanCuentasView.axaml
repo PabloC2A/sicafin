@@ -211,7 +211,7 @@
                                         <DataTemplate x:DataType="cont:MapeoMedioPagoDto">
                                             <Border Classes="data-row">
                                                 <Grid ColumnDefinitions="*,180">
-                                                    <TextBlock Grid.Column="0" Text="{Binding NombreMedio}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="0" Text="{Binding NombreMedio}" Classes="entity-tipo" VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="1" Classes="entity-mono" Text="{Binding CuentaCodigo}" VerticalAlignment="Center" />
                                                 </Grid>
                                             </Border>

@@ -2,13 +2,14 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Reportes"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+             xmlns:cards="using:SICAFIN.Desktop.Controls.Cards"
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Reportes.ReportesView"
              x:DataType="vm:ReportesViewModel">
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Reportes"
-                           Subtitle="Catálogo de reportes SEPS en PDF y Excel"
+                           Subtitle="Reportes en PDF y Excel"
                            Breadcrumb="Inicio › Reportes" />
 
         <Border Background="{DynamicResource MutedSurfaceColor}"
@@ -17,10 +18,7 @@
                 CornerRadius="8"
                 Padding="14,12">
             <StackPanel Spacing="10">
-                <TextBlock Text="Parámetros"
-                           FontSize="{DynamicResource BodyTextFontSize}"
-                           FontWeight="Bold"
-                           Foreground="{DynamicResource PrimaryColor}" />
+                <TextBlock Text="Parámetros" Classes="section-subtitle" />
                 <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Libro desde" Classes="form-label" />
@@ -42,93 +40,22 @@
             </StackPanel>
         </Border>
 
-        <TextBlock Text="Contabilidad"
-                   FontSize="{DynamicResource BodyTextFontSize}"
-                   FontWeight="Bold"
-                   Foreground="{DynamicResource PrimaryColor}" />
+        <TextBlock Text="Contabilidad" Classes="section-subtitle" />
         <UniformGrid Columns="2" HorizontalAlignment="Stretch">
-            <Button AutomationProperties.Name="Libro diario PDF" Classes="secondary-button"
-                    Command="{Binding GenerarLibroPdfCommand}"
-                    Margin="0,0,12,12" Padding="14,12"
-                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                    <material:MaterialIcon Grid.Column="0" Kind="FilePdfBox" Width="24" Height="24"
-                                           Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                        <TextBlock Text="Libro diario PDF" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" />
-                        <TextBlock Text="Movimientos del período en PDF" Classes="caption-text" />
-                    </StackPanel>
-                    <material:MaterialIcon Grid.Column="2" Kind="Download" Width="20" Height="20"
-                                           Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                </Grid>
-            </Button>
-            <Button AutomationProperties.Name="Libro diario Excel" Classes="secondary-button"
-                    Command="{Binding GenerarLibroExcelCommand}"
-                    Margin="0,0,0,12" Padding="14,12"
-                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                    <material:MaterialIcon Grid.Column="0" Kind="FileExcelBox" Width="24" Height="24"
-                                           Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                        <TextBlock Text="Libro diario Excel" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" />
-                        <TextBlock Text="Movimientos del período en hoja de cálculo" Classes="caption-text" />
-                    </StackPanel>
-                    <material:MaterialIcon Grid.Column="2" Kind="Download" Width="20" Height="20"
-                                           Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                </Grid>
-            </Button>
-            <Button AutomationProperties.Name="Balance PDF" Classes="secondary-button"
-                    Command="{Binding GenerarBalancePdfCommand}"
-                    Margin="0,0,12,0" Padding="14,12"
-                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                    <material:MaterialIcon Grid.Column="0" Kind="FilePdfBox" Width="24" Height="24"
-                                           Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                        <TextBlock Text="Balance PDF" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" />
-                        <TextBlock Text="Sumas y saldos del período en PDF" Classes="caption-text" />
-                    </StackPanel>
-                    <material:MaterialIcon Grid.Column="2" Kind="Download" Width="20" Height="20"
-                                           Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                </Grid>
-            </Button>
-            <Button AutomationProperties.Name="Balance Excel" Classes="secondary-button"
-                    Command="{Binding GenerarBalanceExcelCommand}"
-                    Margin="0,0,0,0" Padding="14,12"
-                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                    <material:MaterialIcon Grid.Column="0" Kind="FileExcelBox" Width="24" Height="24"
-                                           Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                        <TextBlock Text="Balance Excel" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" />
-                        <TextBlock Text="Sumas y saldos del período en hoja de cálculo" Classes="caption-text" />
-                    </StackPanel>
-                    <material:MaterialIcon Grid.Column="2" Kind="Download" Width="20" Height="20"
-                                           Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                </Grid>
-            </Button>
+            <cards:ReportDownloadCard Icono="FilePdfBox" Titulo="Movimientos en PDF" Descripcion="Movimientos del período en PDF"
+                                      Comando="{Binding GenerarLibroPdfCommand}" Margin="0,0,12,12" />
+            <cards:ReportDownloadCard Icono="FileExcelBox" Titulo="Movimientos en Excel" Descripcion="Movimientos del período en hoja de cálculo"
+                                      Comando="{Binding GenerarLibroExcelCommand}" Margin="0,0,0,12" />
+            <cards:ReportDownloadCard Icono="FilePdfBox" Titulo="Balance en PDF" Descripcion="Sumas y saldos del período en PDF"
+                                      Comando="{Binding GenerarBalancePdfCommand}" Margin="0,0,12,0" />
+            <cards:ReportDownloadCard Icono="FileExcelBox" Titulo="Balance en Excel" Descripcion="Sumas y saldos del período en hoja de cálculo"
+                                      Comando="{Binding GenerarBalanceExcelCommand}" Margin="0,0,0,0" />
         </UniformGrid>
 
-        <TextBlock Text="Créditos atrasados"
-                   FontSize="{DynamicResource BodyTextFontSize}"
-                   FontWeight="Bold"
-                   Foreground="{DynamicResource PrimaryColor}" />
+        <TextBlock Text="Créditos atrasados" Classes="section-subtitle" />
         <UniformGrid Columns="2" HorizontalAlignment="Stretch">
-            <Button AutomationProperties.Name="Créditos atrasados PDF" Classes="secondary-button"
-                    Command="{Binding GenerarCarteraPdfCommand}"
-                    Margin="0,0,12,0" Padding="14,12"
-                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                    <material:MaterialIcon Grid.Column="0" Kind="FilePdfBox" Width="24" Height="24"
-                                           Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                        <TextBlock Text="Créditos atrasados PDF" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" />
-                        <TextBlock Text="Atrasos a la fecha en PDF" Classes="caption-text" />
-                    </StackPanel>
-                    <material:MaterialIcon Grid.Column="2" Kind="Download" Width="20" Height="20"
-                                           Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                </Grid>
-            </Button>
+            <cards:ReportDownloadCard Icono="FilePdfBox" Titulo="Atrasos en PDF" Descripcion="Atrasos a la fecha en PDF"
+                                      Comando="{Binding GenerarCarteraPdfCommand}" Margin="0,0,12,0" />
         </UniformGrid>
     </StackPanel>
 </UserControl>

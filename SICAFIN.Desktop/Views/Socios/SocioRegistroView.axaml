@@ -103,23 +103,23 @@
                         <StackPanel Spacing="12">
                             <TextBlock Text="Revise los datos antes de registrar" Classes="card-heading" />
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
-                                <TextBlock Grid.Column="0" Grid.Row="0" Text="Documento:" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Grid.Column="0" Grid.Row="0" Text="Documento:" Classes="dense-label" />
                                 <TextBlock Grid.Column="1" Grid.Row="0" FontSize="{DynamicResource DenseTextFontSize}">
                                     <Run Text="{Binding TipoDocumento}" /><Run Text=" " /><Run Text="{Binding NumeroDocumento}" />
                                 </TextBlock>
-                                <TextBlock Grid.Column="0" Grid.Row="1" Text="Nombres:" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Grid.Column="0" Grid.Row="1" Text="Nombres:" Classes="dense-label" />
                                 <TextBlock Grid.Column="1" Grid.Row="1" FontSize="{DynamicResource DenseTextFontSize}">
                                     <Run Text="{Binding Nombres}" /><Run Text=" " /><Run Text="{Binding Apellidos}" />
                                 </TextBlock>
-                                <TextBlock Grid.Column="0" Grid.Row="2" Text="Contacto:" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Grid.Column="0" Grid.Row="2" Text="Contacto:" Classes="dense-label" />
                                 <TextBlock Grid.Column="1" Grid.Row="2" FontSize="{DynamicResource DenseTextFontSize}">
                                     <Run Text="{Binding Celular, FallbackValue='-'}" /><Run Text=" · " /><Run Text="{Binding Email, FallbackValue='-'}" />
                                 </TextBlock>
-                                <TextBlock Grid.Column="0" Grid.Row="3" Text="Ubicación:" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Grid.Column="0" Grid.Row="3" Text="Ubicación:" Classes="dense-label" />
                                 <TextBlock Grid.Column="1" Grid.Row="3" FontSize="{DynamicResource DenseTextFontSize}">
                                     <Run Text="{Binding Ciudad, FallbackValue='-'}" /><Run Text=", " /><Run Text="{Binding Calle, FallbackValue='-'}" />
                                 </TextBlock>
-                                <TextBlock Grid.Column="0" Grid.Row="4" Text="Estado inicial:" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" />
+                                <TextBlock Grid.Column="0" Grid.Row="4" Text="Estado inicial:" Classes="dense-label" />
                                 <TextBlock Grid.Column="1" Grid.Row="4" Text="Pendiente (requiere aprobación)" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource WarningColor}" />
                             </Grid>
                         </StackPanel>

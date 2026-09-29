@@ -101,24 +101,14 @@ public sealed partial class ProductosViewModel
     private bool ValidarProductoAporte()
     {
         bool valido = ValidarRequerido(NuevoAporteNombre, nameof(NuevoAporteNombre), "nombre");
-        if (NuevoAporteValorNominal is null or <= 0)
+        if (!ValidarMontoPositivo(NuevoAporteValorNominal, nameof(NuevoAporteValorNominal), "valor nominal unitario"))
         {
-            AsignarError(nameof(NuevoAporteValorNominal), "El valor nominal unitario debe ser mayor a $ 0.00.");
             valido = false;
-        }
-        else
-        {
-            AsignarError(nameof(NuevoAporteValorNominal), null);
         }
 
-        if (NuevoAporteMinimoCertificados is null or <= 0)
+        if (!ValidarEnteroPositivo(NuevoAporteMinimoCertificados, nameof(NuevoAporteMinimoCertificados), "mínimo de certificados"))
         {
-            AsignarError(nameof(NuevoAporteMinimoCertificados), "El mínimo de certificados debe ser mayor a 0.");
             valido = false;
-        }
-        else
-        {
-            AsignarError(nameof(NuevoAporteMinimoCertificados), null);
         }
 
         return valido;

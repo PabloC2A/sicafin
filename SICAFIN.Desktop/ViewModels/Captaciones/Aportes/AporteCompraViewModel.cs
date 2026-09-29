@@ -60,9 +60,7 @@ public sealed partial class AporteCompraViewModel : MediosPagoBase
 
     private bool ValidarCertificados()
     {
-        bool valido = Certificados > 0;
-        AsignarError(nameof(Certificados), valido ? null : "La cantidad de certificados a comprar debe ser mayor a 0.");
-        return valido;
+        return ValidarEnteroPositivo(Certificados, nameof(Certificados), "número de certificados a comprar");
     }
 
     public void Inicializar(AporteCuentaParams parametros)

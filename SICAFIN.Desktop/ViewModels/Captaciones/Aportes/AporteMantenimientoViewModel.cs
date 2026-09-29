@@ -230,7 +230,7 @@ public sealed partial class AporteMantenimientoViewModel : TurnoCajaBase
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = _sesion.UsuarioId;
-            var turnoId = medio.EsEfectivo ? TurnoActivo?.Id : null;
+            var turnoId = TurnoCaja.TurnoIdParaEfectivo(TurnoActivo, medio.EsEfectivo);
             var r = await _mediador.Send(new PagarDividendo(
                 seleccion.CuentaId, medio.Id, usuarioId, turnoId), ct);
             if (!r.EsExitoso)
@@ -299,7 +299,7 @@ public sealed partial class AporteMantenimientoViewModel : TurnoCajaBase
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = _sesion.UsuarioId;
-            var turnoId = medio.EsEfectivo ? TurnoActivo?.Id : null;
+            var turnoId = TurnoCaja.TurnoIdParaEfectivo(TurnoActivo, medio.EsEfectivo);
 
             var r = await _mediador.Send(new CerrarCuentaAporte(Cuenta!.Id, medio.Id, usuarioId, turnoId), ct);
             if (!r.EsExitoso)

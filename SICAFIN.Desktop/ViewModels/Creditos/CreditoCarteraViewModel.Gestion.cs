@@ -175,23 +175,7 @@ public sealed partial class CreditoCarteraViewModel
     private bool ValidarPausa()
     {
         bool valido = ValidarRequerido(MotivoPausa, nameof(MotivoPausa), "motivo de la pausa");
-
-        if (PausaDesde is null || PausaHasta is null)
-        {
-            AsignarError(nameof(PausaDesde), PausaDesde is null ? "Elija la fecha de inicio." : null);
-            AsignarError(nameof(PausaHasta), PausaHasta is null ? "Elija la fecha de fin." : null);
-            return false;
-        }
-
-        if (PausaHasta < PausaDesde)
-        {
-            AsignarError(nameof(PausaDesde), "La fecha fin no puede ser anterior al inicio.");
-            AsignarError(nameof(PausaHasta), null);
-            return false;
-        }
-
-        AsignarError(nameof(PausaDesde), null);
-        AsignarError(nameof(PausaHasta), null);
+        valido &= ValidarRangoFechas(PausaDesde, PausaHasta, nameof(PausaDesde), nameof(PausaHasta));
         return valido;
     }
 
@@ -201,14 +185,9 @@ public sealed partial class CreditoCarteraViewModel
         bool valido = catalogo is not null;
         AsignarError(nameof(CargoCreditoCatalogoId), valido ? null : "Elija un cargo del catálogo.");
 
-        if (CargoCreditoMonto is null or <= 0)
+        if (!ValidarMontoPositivo(CargoCreditoMonto, nameof(CargoCreditoMonto), "monto del cargo"))
         {
-            AsignarError(nameof(CargoCreditoMonto), "El monto del cargo debe ser mayor a $ 0.00.");
             valido = false;
-        }
-        else
-        {
-            AsignarError(nameof(CargoCreditoMonto), null);
         }
 
         bool esPorCuota = Enum.TryParse<MomentoCargoCredito>(CargoCreditoMomento, out var momento)

@@ -22,7 +22,7 @@
         <!-- Buscador de ficha -->
         <Border Classes="card" Padding="14,12">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                <TextBlock Grid.Column="0" Text="Socio:" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="0" Text="Socio:" Classes="dense-label" VerticalAlignment="Center" />
                 <TextBox AutomationProperties.Name="Socio:" Grid.Column="1"
                          Text="{Binding BusquedaSocio, Mode=TwoWay}"
                          PlaceholderText="Ingrese número de socio, cédula o apellidos..."
@@ -68,11 +68,11 @@
                 <layout:AccountHeaderCard.ExtraInfo>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <TextBlock Text="OFICIAL:" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Text="OFICIAL:" Classes="field-caption" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding NombreOficial}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                            <TextBlock Text="INGRESO:" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Text="INGRESO:" Classes="field-caption" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding Detalle.FechaIngreso}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                         </StackPanel>
                     </Grid>

@@ -27,7 +27,7 @@
                           ClearCommand="{Binding BuscarCommand}">
             <layout:FilterBar.Filters>
                 <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                    <TextBlock Text="Estado:" VerticalAlignment="Center" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" />
+                    <TextBlock Text="Estado:" VerticalAlignment="Center" Classes="dense-label" />
                     <ComboBox AutomationProperties.Name="Estado:" ItemsSource="{Binding EstadosFiltro}"
                               SelectedItem="{Binding EstadoFiltro}"
                               MinWidth="140" />

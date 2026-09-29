@@ -166,14 +166,9 @@ public sealed partial class ProductosViewModel
             AsignarError(nameof(NuevoCreditoMontoMaximo), null);
         }
 
-        if (NuevoCreditoPlazoMaximo is null or <= 0)
+        if (!ValidarEnteroPositivo(NuevoCreditoPlazoMaximo, nameof(NuevoCreditoPlazoMaximo), "plazo máximo en meses"))
         {
-            AsignarError(nameof(NuevoCreditoPlazoMaximo), "El plazo máximo debe ser mayor a 0 meses.");
             valido = false;
-        }
-        else
-        {
-            AsignarError(nameof(NuevoCreditoPlazoMaximo), null);
         }
 
         return valido;
