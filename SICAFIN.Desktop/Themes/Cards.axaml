@@ -54,6 +54,11 @@
         <Setter Property="FontSize" Value="{DynamicResource MicroLabelFontSize}" />
     </Style>
 
+    <Style Selector="TextBlock.kpi-trend">
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontSize" Value="{DynamicResource CaptionTextFontSize}" />
+    </Style>
+
     <!-- Tabla de datos en tabs (Mifos: data-card + data-table) -->
     <Style Selector="Border.data-card">
         <Setter Property="Background" Value="{DynamicResource SurfaceColor}" />

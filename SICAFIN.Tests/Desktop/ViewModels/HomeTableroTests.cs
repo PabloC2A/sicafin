@@ -17,7 +17,7 @@ namespace SICAFIN.Tests.Desktop.ViewModels;
 /// </summary>
 public sealed class HomeTableroTests
 {
-    private static ClienteDto Cliente(string nombreCompleto, string estado) => new(
+    private static ClienteDto Cliente(string nombreCompleto, string estado, DateOnly? fechaIngreso = null) => new(
         Id: Guid.NewGuid(),
         NumeroCliente: "CLI-01-000001",
         NumeroDocumento: "1710034065",
@@ -37,7 +37,7 @@ public sealed class HomeTableroTests
         Celular: null,
         SucursalId: Guid.NewGuid(),
         OficialId: null,
-        FechaIngreso: new DateOnly(2026, 1, 5),
+        FechaIngreso: fechaIngreso ?? new DateOnly(2026, 1, 5),
         Observaciones: null,
         FechaAprobacion: null,
         AprobadoPorUsuarioId: null,
@@ -52,6 +52,19 @@ public sealed class HomeTableroTests
         Direcciones: [],
         Familiares: [],
         CreadoEn: DateTime.UtcNow);
+
+    private static HomeViewModel CrearTablero(
+        IMediator mediador, IFechaOperativa fecha, NavigationStore store, ClienteDto[] socios, FilaCarteraDto[] mora)
+    {
+        mediador.Send(Arg.Any<ObtenerTurnoDelOperador>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<TurnoCajaDto?>.Exitoso(null));
+        mediador.Send(Arg.Any<ListarClientes>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<ListaPaginada<ClienteDto>>.Exitoso(
+                new ListaPaginada<ClienteDto>(socios, socios.Length, 1, 12, 1)));
+        mediador.Send(Arg.Any<ListarCarteraVencida>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<FilaCarteraDto>>.Exitoso(mora));
+        return new HomeViewModel(mediador, store, fecha);
+    }
 
     private static FilaCarteraDto FilaMora(string rango, decimal total) => new(
         CreditoId: Guid.NewGuid(),
@@ -97,5 +110,55 @@ public sealed class HomeTableroTests
         Assert.Equal("$150", vm.BarrasMora[0].TextoValor);
         Assert.Equal(200, vm.MaxMora);
         Assert.Equal("$350", vm.TotalMoraTablero);
+    }
+
+    [Fact]
+    public async Task Periodo_Preset30Dias_CuentaAltasYTendencias()
+    {
+        var mediador = Substitute.For<IMediator>();
+        var fecha = Substitute.For<IFechaOperativa>();
+        fecha.Hoy.Returns(new DateOnly(2026, 9, 28));
+        var socios = new ClienteDto[]
+        {
+            Cliente("Ana Aguilar", "Activo", new DateOnly(2026, 9, 10)),
+            Cliente("Bruno Mora", "Activo", new DateOnly(2026, 8, 1)),
+            Cliente("Carla Cedeño", "Pendiente", new DateOnly(2026, 9, 15)),
+            Cliente("David Diaz", "Activo", new DateOnly(2026, 4, 1)),
+        };
+        using var navigationStore = new NavigationStore();
+        var vm = CrearTablero(mediador, fecha, navigationStore, socios, []);
+        await vm.RecargarCommand.ExecuteAsync(null);
+
+        vm.PresetSeleccionado = "Últimos 30 días";
+
+        Assert.Equal("3", vm.SociosActivos);
+        Assert.Equal("2", vm.AltasPeriodo);
+        Assert.Equal("+100% vs anterior", vm.AltasTendencia);
+        Assert.Equal("buena", vm.AltasTendenciaKind);
+        Assert.Equal("1", vm.Pendientes);
+        Assert.Equal("+1 nuevos", vm.PendientesTendencia);
+        Assert.Equal("mala", vm.PendientesTendenciaKind);
+        Assert.Equal("$0", vm.CarteraRiesgo);
+        Assert.Equal("—", vm.DiasMoraProm);
+        Assert.Equal("0.0 %", vm.SociosEnMora);
+    }
+
+    [Fact]
+    public async Task Periodo_FechaManual_CambiaAPersonalizado()
+    {
+        var mediador = Substitute.For<IMediator>();
+        var fecha = Substitute.For<IFechaOperativa>();
+        fecha.Hoy.Returns(new DateOnly(2026, 9, 28));
+        using var navigationStore = new NavigationStore();
+        var vm = CrearTablero(
+            mediador, fecha, navigationStore,
+            [Cliente("Ana Aguilar", "Activo", new DateOnly(2026, 9, 10))],
+            []);
+        await vm.RecargarCommand.ExecuteAsync(null);
+
+        vm.Desde = new DateTime(2026, 9, 1);
+
+        Assert.Equal("Personalizado", vm.PresetSeleccionado);
+        Assert.Equal("1", vm.AltasPeriodo);
     }
 }

@@ -25,6 +25,10 @@
                 <TextBlock Classes="kpi-sub"
                            Text="{Binding Subtexto, RelativeSource={RelativeSource AncestorType=cards:KpiCard}}"
                            IsVisible="{Binding Subtexto, RelativeSource={RelativeSource AncestorType=cards:KpiCard}, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <TextBlock Classes="kpi-trend"
+                           Foreground="{Binding TendenciaKind, RelativeSource={RelativeSource AncestorType=cards:KpiCard}, Converter={x:Static cards:TendenciaKindAPincelConverter.Instancia}}"
+                           Text="{Binding TendenciaTexto, RelativeSource={RelativeSource AncestorType=cards:KpiCard}}"
+                           IsVisible="{Binding TendenciaTexto, RelativeSource={RelativeSource AncestorType=cards:KpiCard}, Converter={x:Static ObjectConverters.IsNotNull}}" />
             </StackPanel>
         </Grid>
     </Border>

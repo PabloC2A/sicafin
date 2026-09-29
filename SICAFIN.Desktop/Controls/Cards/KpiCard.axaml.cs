@@ -19,6 +19,12 @@ public sealed partial class KpiCard : UserControl
     public static readonly StyledProperty<string?> SubtextoProperty =
         AvaloniaProperty.Register<KpiCard, string?>(nameof(Subtexto));
 
+    public static readonly StyledProperty<string?> TendenciaTextoProperty =
+        AvaloniaProperty.Register<KpiCard, string?>(nameof(TendenciaTexto));
+
+    public static readonly StyledProperty<string> TendenciaKindProperty =
+        AvaloniaProperty.Register<KpiCard, string>(nameof(TendenciaKind), "neutra");
+
     public static readonly StyledProperty<IBrush?> AcentoProperty =
         AvaloniaProperty.Register<KpiCard, IBrush?>(nameof(Acento));
 
@@ -44,6 +50,18 @@ public sealed partial class KpiCard : UserControl
     {
         get => GetValue(SubtextoProperty);
         set => SetValue(SubtextoProperty, value);
+    }
+
+    public string? TendenciaTexto
+    {
+        get => GetValue(TendenciaTextoProperty);
+        set => SetValue(TendenciaTextoProperty, value);
+    }
+
+    public string TendenciaKind
+    {
+        get => GetValue(TendenciaKindProperty);
+        set => SetValue(TendenciaKindProperty, value);
     }
 
     public IBrush? Acento

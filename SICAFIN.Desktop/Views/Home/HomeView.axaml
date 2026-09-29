@@ -3,6 +3,7 @@
               xmlns:vm="using:SICAFIN.Desktop.ViewModels.Home"
               xmlns:cards="using:SICAFIN.Desktop.Controls.Cards"
               xmlns:charts="using:SICAFIN.Desktop.Controls.Charts"
+              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
               xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Home.HomeView"
@@ -40,25 +41,64 @@
             </Grid>
         </Border>
 
+        <!-- Período del tablero (altas y tendencias; dona y mora son foto actual) -->
+        <Border Classes="card" Padding="14,12">
+            <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                <TextBlock Text="Período:" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                <ComboBox AutomationProperties.Name="Período:" ItemsSource="{Binding PresetsFiltro}"
+                          SelectedItem="{Binding PresetSeleccionado}"
+                          MinWidth="180" />
+                <forms:DateField Label="Desde" SelectedDate="{Binding Desde, Mode=TwoWay}" MaxDate="{Binding Hasta}" />
+                <forms:DateField Label="Hasta" SelectedDate="{Binding Hasta, Mode=TwoWay}" MinDate="{Binding Desde}" />
+            </StackPanel>
+        </Border>
+
         <!-- Indicadores -->
         <UniformGrid Columns="4" HorizontalAlignment="Stretch">
-            <cards:KpiCard Margin="0,0,12,0"
+            <cards:KpiCard Margin="0,0,12,12"
                            IconKind="AccountGroupOutline"
-                           Etiqueta="SOCIOS REGISTRADOS"
-                           Valor="{Binding TotalSocios}" />
+                           Etiqueta="SOCIOS ACTIVOS"
+                           Valor="{Binding SociosActivos}"
+                           TendenciaTexto="{Binding SociosActivosTendencia}"
+                           TendenciaKind="{Binding SociosActivosTendenciaKind}" />
+            <cards:KpiCard Margin="0,0,12,12"
+                           IconKind="AccountPlusOutline"
+                           Etiqueta="ALTAS EN EL PERÍODO"
+                           Valor="{Binding AltasPeriodo}"
+                           TendenciaTexto="{Binding AltasTendencia}"
+                           TendenciaKind="{Binding AltasTendenciaKind}" />
+            <cards:KpiCard Margin="0,0,12,12"
+                           IconKind="AccountClockOutline"
+                           Etiqueta="SOLICITUDES PENDIENTES"
+                           Valor="{Binding Pendientes}"
+                           TendenciaTexto="{Binding PendientesTendencia}"
+                           TendenciaKind="{Binding PendientesTendenciaKind}" />
+            <cards:KpiCard Margin="0,0,0,12"
+                           IconKind="AlertOutline"
+                           Etiqueta="CARTERA EN RIESGO"
+                           Valor="{Binding CarteraRiesgo}"
+                           Subtexto="{Binding CarteraRiesgoSub}"
+                           Acento="{DynamicResource ErrorColor}" />
             <cards:KpiCard Margin="0,0,12,0"
                            IconKind="Finance"
                            Etiqueta="CRÉDITOS EN MORA"
-                           Valor="{Binding CreditosEnMora}"
-                           Acento="{DynamicResource ErrorColor}" />
+                           Valor="{Binding CreditosMora}"
+                           Subtexto="{Binding CreditosMoraSub}" />
             <cards:KpiCard Margin="0,0,12,0"
-                           IconKind="CashRegister"
+                           IconKind="CalendarAlertOutline"
+                           Etiqueta="DÍAS MORA PROMEDIO"
+                           Valor="{Binding DiasMoraProm}"
+                           Subtexto="{Binding DiasMoraPromSub}" />
+            <cards:KpiCard Margin="0,0,12,0"
+                           IconKind="AccountAlertOutline"
+                           Etiqueta="SOCIOS EN MORA"
+                           Valor="{Binding SociosEnMora}"
+                           Subtexto="{Binding SociosEnMoraSub}"
+                           Acento="{DynamicResource WarningColor}" />
+            <cards:KpiCard IconKind="CashRegister"
                            Etiqueta="TURNO"
                            Valor="{Binding TurnoKpi}"
                            Subtexto="{Binding TurnoKpiDetalle}" />
-            <cards:KpiCard IconKind="CalendarMonthOutline"
-                           Etiqueta="DÍA OPERATIVO"
-                           Valor="{Binding FechaActual}" />
         </UniformGrid>
 
         <!-- Tablero -->
