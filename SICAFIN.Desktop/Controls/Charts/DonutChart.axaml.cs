@@ -90,15 +90,18 @@ public sealed partial class DonutChart : UserControl
             double barrido = 360 * segmento.Valor / total;
             acumulado += segmento.Valor;
             var pincel = new SolidColorBrush(Color.Parse(segmento.ColorHex));
+            var ayuda = $"{segmento.Etiqueta}: {segmento.TextoValor}";
             if (barrido >= 359.99)
             {
-                lienzo.Children.Add(new Ellipse
+                var circulo = new Ellipse
                 {
                     Width = radio * 2,
                     Height = radio * 2,
                     Stroke = pincel,
                     StrokeThickness = Grosor,
-                });
+                };
+                circulo.SetValue(ToolTip.TipProperty, ayuda);
+                lienzo.Children.Add(circulo);
             }
             else
             {
@@ -129,6 +132,7 @@ public sealed partial class DonutChart : UserControl
                     Stroke = pincel,
                     StrokeThickness = Grosor,
                 });
+                lienzo.Children[^1].SetValue(ToolTip.TipProperty, ayuda);
             }
         }
     }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Caja.Consultas;
@@ -9,6 +10,7 @@ using SICAFIN.Application.Creditos.Consultas;
 using SICAFIN.Application.Contabilidad.Consultas;
 using SICAFIN.Application.Contabilidad.Dtos;
 using SICAFIN.Desktop.Controls.Charts;
+using SICAFIN.Desktop.Navigation;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.ViewModels.Home;
 using SICAFIN.Domain.Common;
@@ -238,5 +240,38 @@ public sealed class HomeTableroTests
         Assert.True(puntos[1].Y > puntos[2].Y);
         Assert.True(puntos[0].X < puntos[1].X);
         Assert.True(puntos[1].X < puntos[2].X);
+    }
+
+    [Fact]
+    public async Task Alertas_PendientesYMora_GeneranAcciones()
+    {
+        var mediador = Substitute.For<IMediator>();
+        var fecha = Substitute.For<IFechaOperativa>();
+        fecha.Hoy.Returns(new DateOnly(2026, 9, 28));
+        var socios = new[]
+        {
+            Cliente("Carla Cedeño", "Pendiente", new DateOnly(2026, 9, 15)),
+        };
+        var mora = new[] { FilaMora("31-60", 200m) };
+        using var navigationStore = new NavigationStore();
+        var vm = CrearTablero(mediador, fecha, navigationStore, socios, mora, []);
+        await vm.RecargarCommand.ExecuteAsync(null);
+
+        Assert.False(vm.TodoAlDia);
+        Assert.Contains(vm.Alertas, a => a.Titulo == "1 solicitudes pendientes");
+        Assert.Contains(vm.Alertas, a => a.Titulo == "$200 en tramo 31-60");
+        Assert.Contains(vm.Alertas, a => a.Titulo == "Turno de caja cerrado");
+        Assert.All(vm.Alertas, a => Assert.NotNull(a.Accion));
+    }
+
+    private static readonly string[] UnElemento = ["x"];
+
+    [Fact]
+    public void ColeccionVacia_DetectaVaciaYConElementos()
+    {
+        Assert.Equal(true, ColeccionVaciaConverter.Instancia.Convert(
+            Array.Empty<string>(), typeof(bool), null, CultureInfo.InvariantCulture));
+        Assert.Equal(false, ColeccionVaciaConverter.Instancia.Convert(
+            UnElemento, typeof(bool), null, CultureInfo.InvariantCulture));
     }
 }

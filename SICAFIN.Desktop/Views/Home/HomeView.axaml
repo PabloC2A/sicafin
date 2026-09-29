@@ -3,7 +3,6 @@
               xmlns:vm="using:SICAFIN.Desktop.ViewModels.Home"
               xmlns:cards="using:SICAFIN.Desktop.Controls.Cards"
               xmlns:charts="using:SICAFIN.Desktop.Controls.Charts"
-              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
               xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Home.HomeView"
@@ -43,13 +42,19 @@
 
         <!-- Período del tablero (altas y tendencias; dona y mora son foto actual) -->
         <Border Classes="card" Padding="14,12">
-            <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                 <TextBlock Text="Período:" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
                 <ComboBox AutomationProperties.Name="Período:" ItemsSource="{Binding PresetsFiltro}"
                           SelectedItem="{Binding PresetSeleccionado}"
-                          MinWidth="180" />
-                <forms:DateField Label="Desde" SelectedDate="{Binding Desde, Mode=TwoWay}" MaxDate="{Binding Hasta}" />
-                <forms:DateField Label="Hasta" SelectedDate="{Binding Hasta, Mode=TwoWay}" MinDate="{Binding Desde}" />
+                          Width="180" MinHeight="42" VerticalAlignment="Center" />
+                <TextBlock Text="Desde:" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                <CalendarDatePicker AutomationProperties.Name="Desde:" SelectedDate="{Binding Desde, Mode=TwoWay}"
+                                    DisplayDateEnd="{Binding Hasta}" PlaceholderText="dd/mm/aaaa"
+                                    Width="170" MinHeight="42" VerticalAlignment="Center" />
+                <TextBlock Text="Hasta:" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                <CalendarDatePicker AutomationProperties.Name="Hasta:" SelectedDate="{Binding Hasta, Mode=TwoWay}"
+                                    DisplayDateStart="{Binding Desde}" PlaceholderText="dd/mm/aaaa"
+                                    Width="170" MinHeight="42" VerticalAlignment="Center" />
             </StackPanel>
         </Border>
 
@@ -104,7 +109,13 @@
         <!-- Tablero -->
         <TextBlock Text="Tablero"
                    Classes="section-title" />
-        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="16" RowSpacing="16">
+        <Border Classes="data-card" Padding="18,14" IsVisible="{Binding IsBusy}">
+            <StackPanel Spacing="8">
+                <primitives:SkeletonBlock Alto="20" Ancho="220" />
+                <primitives:SkeletonBlock Alto="200" />
+            </StackPanel>
+        </Border>
+        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="16" RowSpacing="16" IsVisible="{Binding !IsBusy}">
             <Border Grid.Row="0" Grid.Column="0" Classes="data-card" Padding="18,14">
                 <StackPanel Spacing="8">
                     <TextBlock Text="Socios por estado" Classes="card-title" />
@@ -162,78 +173,52 @@
             </Border>
         </Grid>
 
-        <!-- Accesos rápidos -->
-        <TextBlock Text="Accesos rápidos"
-                   FontSize="{DynamicResource HighlightTextFontSize}"
-                   FontWeight="Bold"
-                   Foreground="{DynamicResource PrimaryColor}" />
-        <UniformGrid Columns="3" HorizontalAlignment="Stretch">
-            <Button AutomationProperties.Name="Ventanilla" Classes="secondary-button" Command="{Binding IrVentanillaCommand}"
-                    Margin="0,0,12,12" Padding="12"
-                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
-                <StackPanel Spacing="6" HorizontalAlignment="Center">
-                    <material:MaterialIcon Kind="CashRegister" Width="28" Height="28"
-                                           HorizontalAlignment="Center"
-                                           Foreground="{DynamicResource SecondaryColor}" />
-                    <TextBlock Text="Ventanilla" HorizontalAlignment="Center" FontWeight="SemiBold"
-                               TextWrapping="Wrap" TextAlignment="Center" />
+                <!-- Atenci�n requerida -->
+        <TextBlock Text="Atenci�n requerida"
+                   Classes="section-title" />
+        <Border Classes="info-banner" IsVisible="{Binding TodoAlDia}">
+            <TextBlock Classes="info-banner-text" Text="Todo al d�a: sin pendientes, mora ni turnos por abrir." />
+        </Border>
+        <Border Classes="data-card" Padding="8,4" IsVisible="{Binding !TodoAlDia}">
+            <ItemsControl ItemsSource="{Binding Alertas}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:AlertaOperativa">
+                        <Border BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1" Padding="14,10">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                <material:MaterialIcon Grid.Column="0" Kind="{Binding Icono}" Width="22" Height="22" Foreground="{DynamicResource WarningColor}" VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Titulo}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryColor}" />
+                                    <TextBlock Text="{Binding Detalle}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                                </StackPanel>
+                                <Button Grid.Column="2" AutomationProperties.Name="{Binding AccionTexto}" Classes="secondary-button"
+                                        Content="{Binding AccionTexto}" Command="{Binding Accion}"
+                                        Padding="12,6" MinHeight="34" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Border>
+
+        <!-- Acciones frecuentes -->
+        <StackPanel Orientation="Horizontal" Spacing="12">
+            <Button AutomationProperties.Name="Ventanilla" Classes="secondary-button" Command="{Binding IrVentanillaCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <material:MaterialIcon Kind="CashRegister" Width="18" Height="18" Foreground="{DynamicResource SecondaryColor}" />
+                    <TextBlock Text="Ventanilla" VerticalAlignment="Center" FontWeight="SemiBold" />
                 </StackPanel>
             </Button>
-            <Button AutomationProperties.Name="Cobrar cuota" Classes="secondary-button" Command="{Binding IrCobroCommand}"
-                    Margin="0,0,12,12" Padding="12"
-                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
-                <StackPanel Spacing="6" HorizontalAlignment="Center">
-                    <material:MaterialIcon Kind="CashCheck" Width="28" Height="28"
-                                           HorizontalAlignment="Center"
-                                           Foreground="{DynamicResource SecondaryColor}" />
-                    <TextBlock Text="Cobrar cuota" HorizontalAlignment="Center" FontWeight="SemiBold"
-                               TextWrapping="Wrap" TextAlignment="Center" />
+            <Button AutomationProperties.Name="Cobrar cuota" Classes="secondary-button" Command="{Binding IrCobroCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <material:MaterialIcon Kind="CashCheck" Width="18" Height="18" Foreground="{DynamicResource SecondaryColor}" />
+                    <TextBlock Text="Cobrar cuota" VerticalAlignment="Center" FontWeight="SemiBold" />
                 </StackPanel>
             </Button>
-            <Button AutomationProperties.Name="Solicitud de crédito" Classes="secondary-button" Command="{Binding IrSolicitudCommand}"
-                    Margin="0,0,0,12" Padding="12"
-                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
-                <StackPanel Spacing="6" HorizontalAlignment="Center">
-                    <material:MaterialIcon Kind="FileDocumentEditOutline" Width="28" Height="28"
-                                           HorizontalAlignment="Center"
-                                           Foreground="{DynamicResource SecondaryColor}" />
-                    <TextBlock Text="Solicitud de crédito" HorizontalAlignment="Center" FontWeight="SemiBold"
-                               TextWrapping="Wrap" TextAlignment="Center" />
+            <Button AutomationProperties.Name="Solicitud de cr�dito" Classes="secondary-button" Command="{Binding IrSolicitudCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <material:MaterialIcon Kind="FileDocumentEditOutline" Width="18" Height="18" Foreground="{DynamicResource SecondaryColor}" />
+                    <TextBlock Text="Solicitud de cr�dito" VerticalAlignment="Center" FontWeight="SemiBold" />
                 </StackPanel>
             </Button>
-            <Button AutomationProperties.Name="Apertura de libreta" Classes="secondary-button" Command="{Binding IrAperturaAhorroCommand}"
-                    Margin="0,0,12,0" Padding="12"
-                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
-                <StackPanel Spacing="6" HorizontalAlignment="Center">
-                    <material:MaterialIcon Kind="BookPlusOutline" Width="28" Height="28"
-                                           HorizontalAlignment="Center"
-                                           Foreground="{DynamicResource SecondaryColor}" />
-                    <TextBlock Text="Apertura de libreta" HorizontalAlignment="Center" FontWeight="SemiBold"
-                               TextWrapping="Wrap" TextAlignment="Center" />
-                </StackPanel>
-            </Button>
-            <Button AutomationProperties.Name="Cartera y cobranza" Classes="secondary-button" Command="{Binding IrCarteraCommand}"
-                    Margin="0,0,12,0" Padding="12"
-                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
-                <StackPanel Spacing="6" HorizontalAlignment="Center">
-                    <material:MaterialIcon Kind="Finance" Width="28" Height="28"
-                                           HorizontalAlignment="Center"
-                                           Foreground="{DynamicResource SecondaryColor}" />
-                    <TextBlock Text="Cartera y cobranza" HorizontalAlignment="Center" FontWeight="SemiBold"
-                               TextWrapping="Wrap" TextAlignment="Center" />
-                </StackPanel>
-            </Button>
-            <Button AutomationProperties.Name="Reportes" Classes="secondary-button" Command="{Binding IrReportesCommand}"
-                    Margin="0,0,0,0" Padding="12"
-                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
-                <StackPanel Spacing="6" HorizontalAlignment="Center">
-                    <material:MaterialIcon Kind="FileChartOutline" Width="28" Height="28"
-                                           HorizontalAlignment="Center"
-                                           Foreground="{DynamicResource SecondaryColor}" />
-                    <TextBlock Text="Reportes" HorizontalAlignment="Center" FontWeight="SemiBold"
-                               TextWrapping="Wrap" TextAlignment="Center" />
-                </StackPanel>
-            </Button>
-        </UniformGrid>
-    </StackPanel>
-</UserControl>
+        </StackPanel>
+    </StackPanel></UserControl>

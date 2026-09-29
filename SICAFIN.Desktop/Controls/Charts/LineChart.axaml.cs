@@ -24,6 +24,9 @@ public sealed partial class LineChart : UserControl
     public static readonly StyledProperty<string> PrefijoYProperty =
         AvaloniaProperty.Register<LineChart, string>(nameof(PrefijoY), string.Empty);
 
+    public static readonly StyledProperty<string> TextoVacioProperty =
+        AvaloniaProperty.Register<LineChart, string>(nameof(TextoVacio), "Sin datos en el período");
+
     public IList<DatoGrafico>? Puntos
     {
         get => GetValue(PuntosProperty);
@@ -60,6 +63,12 @@ public sealed partial class LineChart : UserControl
         set => SetValue(PrefijoYProperty, value);
     }
 
+    public string TextoVacio
+    {
+        get => GetValue(TextoVacioProperty);
+        set => SetValue(TextoVacioProperty, value);
+    }
+
     public LineChart()
     {
         InitializeComponent();
@@ -89,5 +98,6 @@ public sealed partial class LineChart : UserControl
         Maximo,
         Ancho,
         Alto,
-        PrefijoY);
+        PrefijoY,
+        TextoVacio);
 }

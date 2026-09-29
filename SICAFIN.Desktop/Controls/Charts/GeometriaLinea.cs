@@ -51,7 +51,8 @@ public static class GeometriaLinea
         double maximo,
         double ancho,
         double alto,
-        string prefijoY = "")
+        string prefijoY = "",
+        string textoVacio = "Sin datos en el período")
     {
         if (lienzo is null)
         {
@@ -61,6 +62,17 @@ public static class GeometriaLinea
         lienzo.Children.Clear();
         if (puntos is null || puntos.Count == 0)
         {
+            var vacio = new TextBlock
+            {
+                Text = textoVacio,
+                FontSize = 13,
+                Foreground = new SolidColorBrush(Color.Parse("#5E7480")),
+                TextAlignment = TextAlignment.Center,
+            };
+            Canvas.SetLeft(vacio, 0);
+            Canvas.SetTop(vacio, (alto / 2) - 10);
+            vacio.Width = ancho;
+            lienzo.Children.Add(vacio);
             return;
         }
 

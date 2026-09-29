@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Material.Icons;
 using MediatR;
 using SICAFIN.Application.Common;
 using SICAFIN.Application.Caja.Consultas;
@@ -21,6 +22,16 @@ using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Services;
 
 namespace SICAFIN.Desktop.ViewModels.Home;
+
+/// <summary>
+/// Alerta operativa del Home: título, detalle, icono y acción de navegación.
+/// </summary>
+public sealed record AlertaOperativa(
+    string Titulo,
+    string Detalle,
+    MaterialIconKind Icono,
+    string AccionTexto,
+    System.Windows.Input.ICommand Accion);
 
 /// <summary>
 /// Portada del sistema (equivale al home de bienvenida de Mifos):
@@ -149,6 +160,12 @@ public sealed partial class HomeViewModel : ViewModelBase
     private bool _tieneFlujo;
 
     [ObservableProperty]
+    private AlertaOperativa[] _alertas = [];
+
+    [ObservableProperty]
+    private bool _todoAlDia = true;
+
+    [ObservableProperty]
     private DatoGrafico[] _segmentosSocios = [];
 
     [ObservableProperty]
@@ -224,13 +241,10 @@ public sealed partial class HomeViewModel : ViewModelBase
     private void IrSolicitud() => _navigationStore.SolicitarNavegacion(Rutas.SolicitudCredito);
 
     [RelayCommand]
-    private void IrAperturaAhorro() => _navigationStore.SolicitarNavegacion(Rutas.AperturaAhorro);
-
-    [RelayCommand]
-    private void IrReportes() => _navigationStore.SolicitarNavegacion(Rutas.Reportes);
-
-    [RelayCommand]
     private void IrCartera() => _navigationStore.SolicitarNavegacion(Rutas.CarteraCredito);
+
+    [RelayCommand]
+    private void IrPadron() => _navigationStore.SolicitarNavegacion(Rutas.PadronClientes);
 
     [RelayCommand]
     private async Task RecargarAsync(CancellationToken ct)
@@ -399,6 +413,50 @@ public sealed partial class HomeViewModel : ViewModelBase
 
         ConstruirLineaAltas(desde, hasta);
         ConstruirFlujo(desde, hasta);
+        ConstruirAlertas();
+    }
+
+    private void ConstruirAlertas()
+    {
+        var alertas = new List<AlertaOperativa>();
+        var pendientes = _todosSocios.Count(s => s.Estado == nameof(EstadoCliente.Pendiente));
+        if (pendientes > 0)
+        {
+            alertas.Add(new AlertaOperativa(
+                $"{pendientes.ToString("N0", CultureInfo.InvariantCulture)} solicitudes pendientes",
+                "Socios por aprobar en el padrón",
+                MaterialIconKind.AccountClockOutline,
+                "Ver padrón",
+                IrPadronCommand));
+        }
+
+        var tramoCritico = _filasMora
+            .GroupBy(f => f.Rango)
+            .OrderByDescending(g => g.Sum(f => f.TotalAdeudado))
+            .FirstOrDefault();
+        if (tramoCritico is not null)
+        {
+            var total = tramoCritico.Sum(f => f.TotalAdeudado);
+            alertas.Add(new AlertaOperativa(
+                $"${total.ToString("N0", CultureInfo.InvariantCulture)} en tramo {tramoCritico.Key}",
+                $"{tramoCritico.Count().ToString("N0", CultureInfo.InvariantCulture)} créditos concentran la mora",
+                MaterialIconKind.AlertOutline,
+                "Ver cartera",
+                IrCarteraCommand));
+        }
+
+        if (TurnoActivo is null)
+        {
+            alertas.Add(new AlertaOperativa(
+                "Turno de caja cerrado",
+                "Abra un turno para operar en ventanilla",
+                MaterialIconKind.CashRegister,
+                "Abrir turno",
+                IrVentanillaCommand));
+        }
+
+        Alertas = alertas.ToArray();
+        TodoAlDia = alertas.Count == 0;
     }
 
     private void ConstruirLineaAltas(DateOnly desde, DateOnly hasta)
