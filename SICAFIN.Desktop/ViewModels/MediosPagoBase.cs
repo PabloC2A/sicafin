@@ -9,7 +9,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace SICAFIN.Desktop.ViewModels.Captaciones;
+namespace SICAFIN.Desktop.ViewModels;
 
 /// <summary>
 /// Operaciones con forma de pago + turno (depósito, retiro, compra, cobro).
@@ -48,17 +48,9 @@ public abstract partial class MediosPagoBase : TurnoCajaBase
 
     protected async Task CargarMediosPagoAsync(IMediator mediador, CancellationToken ct)
     {
-        var m = await mediador.Send(new ListarMediosPago(SoloActivos: true), ct);
-        if (m.EsExitoso)
+        if (await TurnoCaja.CargarMediosAsync(mediador, MediosPago, ct))
         {
-            MediosPago.Clear();
-            foreach (var medio in m.Valor)
-            {
-                MediosPago.Add(medio);
-            }
-
-            MedioPagoId = MediosPago.FirstOrDefault(x => x.EsEfectivo)?.Id
-                ?? MediosPago.FirstOrDefault()?.Id ?? Guid.Empty;
+            MedioPagoId = TurnoCaja.IdEfectivoPorDefecto(MediosPago);
         }
     }
 

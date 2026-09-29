@@ -22,7 +22,7 @@ namespace SICAFIN.Desktop.ViewModels.Creditos;
 /// <summary>
 /// Cobro de cuotas en ventanilla y reversión del último pago.
 /// </summary>
-public sealed partial class CreditoCobranzaViewModel : ViewModelBase
+public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
 {
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
@@ -35,31 +35,10 @@ public sealed partial class CreditoCobranzaViewModel : ViewModelBase
     private decimal? _montoCobro;
 
     [ObservableProperty]
-    private Guid _medioPagoId;
-
-    [ObservableProperty]
-    private string? _referencia;
-
-    [ObservableProperty]
-    private string? _banco;
-
-    [ObservableProperty]
     private bool _permitirExcedente;
 
     [ObservableProperty]
     private string _motivoReversion = string.Empty;
-
-    [ObservableProperty]
-    private TurnoCajaDto? _turnoActivo;
-
-    public ObservableCollection<MedioPagoDto> MediosPago { get; } = [];
-
-    public bool RequiereBancoYReferencia =>
-        MediosPago.FirstOrDefault(m => m.Id == MedioPagoId) is { EsEfectivo: false };
-
-    public string TurnoTexto => TurnoActivo is null
-        ? "Sin turno abierto (solo pagos sin efectivo)"
-        : TextosComunes.TurnoAbierto;
 
     public string ProximaCuotaTexto => Credito?.ProximaCuota is { } cuota
         ? $"Cuota {cuota.Numero} · vence {cuota.Vencimiento:dd/MM/yyyy} · $ {cuota.Total:N2}"
@@ -75,23 +54,11 @@ public sealed partial class CreditoCobranzaViewModel : ViewModelBase
 
     partial void OnCreditoChanged(CreditoDto? value) => OnPropertyChanged(nameof(ProximaCuotaTexto));
 
-    partial void OnMedioPagoIdChanged(Guid value)
-    {
-        OnPropertyChanged(nameof(RequiereBancoYReferencia));
-        RevalidarSiTieneError(nameof(MedioPagoId), ValidarMedioPago);
-        RevalidarSiTieneError(nameof(Referencia), ValidarReferencia);
-        ConfirmarCobroCommand.NotifyCanExecuteChanged();
-    }
+    protected override void AlCambiarMedioPago() => ConfirmarCobroCommand.NotifyCanExecuteChanged();
 
     partial void OnMontoCobroChanged(decimal? value)
     {
         RevalidarSiTieneError(nameof(MontoCobro), ValidarMontoCobro);
-        ConfirmarCobroCommand.NotifyCanExecuteChanged();
-    }
-
-    partial void OnReferenciaChanged(string? value)
-    {
-        RevalidarSiTieneError(nameof(Referencia), ValidarReferencia);
         ConfirmarCobroCommand.NotifyCanExecuteChanged();
     }
 
@@ -115,25 +82,12 @@ public sealed partial class CreditoCobranzaViewModel : ViewModelBase
         return ValidarMontoPositivo(MontoCobro, nameof(MontoCobro), "monto a pagar");
     }
 
-    private bool ValidarMedioPago()
-    {
-        return ValidarSeleccion(MediosPago.Select(m => m.Id), MedioPagoId, nameof(MedioPagoId), TextosValidacion.ElijaFormaPago);
-    }
-
-    private bool ValidarReferencia()
-    {
-        var medio = MediosPago.FirstOrDefault(m => m.Id == MedioPagoId);
-        return ValidarReferenciaNoEfectivo(Referencia, medio is not null && !medio.EsEfectivo, nameof(Referencia));
-    }
-
     private bool ValidarMotivoReversion()
     {
         bool valido = !string.IsNullOrWhiteSpace(MotivoReversion);
-        AsignarError(nameof(MotivoReversion), valido ? null : "Debe especificar el motivo formal de la reversión.");
+        AsignarError(nameof(MotivoReversion), valido ? null : "Indique por qué se devuelve el pago.");
         return valido;
     }
-
-    partial void OnTurnoActivoChanged(TurnoCajaDto? value) => OnPropertyChanged(nameof(TurnoTexto));
 
     public void Inicializar(CreditoParams parametros)
     {
@@ -167,7 +121,7 @@ public sealed partial class CreditoCobranzaViewModel : ViewModelBase
         var medio = MediosPago.First(m => m.Id == MedioPagoId);
         if (medio.EsEfectivo && TurnoActivo is null)
         {
-            _navigationStore.ShowError("Regla de Caja: El pago en efectivo exige un turno de caja abierto.");
+            _navigationStore.ShowError("El pago en efectivo necesita un turno de caja abierto.");
             return;
         }
 
@@ -207,7 +161,7 @@ public sealed partial class CreditoCobranzaViewModel : ViewModelBase
 
         if (TurnoActivo is null)
         {
-            _navigationStore.ShowError("Se requiere un turno de caja abierto para registrar la reversión del pago.");
+            _navigationStore.ShowError("Para devolver el pago se necesita un turno de caja abierto.");
             return;
         }
 
@@ -260,24 +214,9 @@ public sealed partial class CreditoCobranzaViewModel : ViewModelBase
             Credito = r.Valor;
             MontoCobro = Credito.ProximaCuota?.Total;
 
-            var m = await _mediador.Send(new ListarMediosPago(SoloActivos: true), ct);
-            if (m.EsExitoso)
-            {
-                MediosPago.Clear();
-                foreach (var medio in m.Valor)
-                {
-                    MediosPago.Add(medio);
-                }
+            await CargarMediosPagoAsync(_mediador, ct);
 
-                MedioPagoId = MediosPago.FirstOrDefault(x => x.EsEfectivo)?.Id
-                    ?? MediosPago.FirstOrDefault()?.Id ?? Guid.Empty;
-            }
-
-            var t = await _mediador.Send(new ObtenerTurnoDelOperador(), ct);
-            if (t.EsExitoso)
-            {
-                TurnoActivo = t.Valor;
-            }
+            await CargarTurnoAsync(_mediador, ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
 
@@ -288,7 +227,7 @@ public sealed partial class CreditoCobranzaViewModel : ViewModelBase
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = _sesion.UsuarioId;
-            var turnoId = medio.EsEfectivo ? TurnoActivo?.Id : null;
+            var turnoId = TurnoIdParaEfectivo(medio.EsEfectivo);
 
             var r = await _mediador.Send(new PagarCuota(
                 creditoId, monto, medio.Id, usuarioId, turnoId,

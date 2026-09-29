@@ -7,7 +7,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace SICAFIN.Desktop.ViewModels.Captaciones;
+namespace SICAFIN.Desktop.ViewModels;
 
 /// <summary>
 /// Pantallas que operan con turno de caja en un solo lugar.
@@ -26,14 +26,14 @@ public abstract partial class TurnoCajaBase : ViewModelBase
     protected virtual string TextoSinTurno => "Sin turno abierto (solo pagos sin efectivo)";
 
     /// <summary>Id del turno para operaciones en efectivo; null si no aplica.</summary>
-    protected Guid? TurnoIdParaEfectivo(bool esEfectivo) => esEfectivo ? TurnoActivo?.Id : null;
+    protected Guid? TurnoIdParaEfectivo(bool esEfectivo) => TurnoCaja.TurnoIdParaEfectivo(TurnoActivo, esEfectivo);
 
     protected async Task CargarTurnoAsync(IMediator mediador, CancellationToken ct)
     {
-        var t = await mediador.Send(new ObtenerTurnoDelOperador(), ct);
-        if (t.EsExitoso)
+        var turno = await TurnoCaja.CargarTurnoAsync(mediador, ct);
+        if (turno is not null)
         {
-            TurnoActivo = t.Valor;
+            TurnoActivo = turno;
         }
     }
 

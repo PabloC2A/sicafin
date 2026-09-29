@@ -167,20 +167,12 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
         await EjecutarOperacionAsync(async () =>
         {
 
-            var m = await _mediador.Send(new ListarMediosPago(SoloActivos: true), ct);
-            if (m.EsExitoso)
-            {
-                MediosPago.Clear();
-                foreach (var medio in m.Valor)
-                {
-                    MediosPago.Add(medio);
-                }
-            }
+            await TurnoCaja.CargarMediosAsync(_mediador, MediosPago, ct);
 
-            var t = await _mediador.Send(new ObtenerTurnoDelOperador(), ct);
-            if (t.EsExitoso)
+            var turno = await TurnoCaja.CargarTurnoAsync(_mediador, ct);
+            if (turno is not null)
             {
-                TurnoActivo = t.Valor;
+                TurnoActivo = turno;
             }
 
             if (creditoId.HasValue)

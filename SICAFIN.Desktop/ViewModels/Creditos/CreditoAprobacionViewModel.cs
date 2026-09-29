@@ -22,7 +22,7 @@ namespace SICAFIN.Desktop.ViewModels.Creditos;
 /// <summary>
 /// Aprobación gerencial, rechazo motivado y desembolso con validación de caja.
 /// </summary>
-public sealed partial class CreditoAprobacionViewModel : ViewModelBase
+public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
 {
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
@@ -37,17 +37,10 @@ public sealed partial class CreditoAprobacionViewModel : ViewModelBase
     [ObservableProperty]
     private Guid _medioPagoDesembolsoId;
 
-    [ObservableProperty]
-    private TurnoCajaDto? _turnoActivo;
-
     public ObservableCollection<MedioPagoDto> MediosPago { get; } = [];
 
     public bool PuedeAprobar => Credito?.PuedeAprobarse == true;
     public bool PuedeDesembolsar => Credito?.PuedeDesembolsarse == true;
-
-    public string TurnoTexto => TurnoActivo is null
-        ? "Sin turno abierto (solo pagos sin efectivo)"
-        : TextosComunes.TurnoAbierto;
 
     public CreditoAprobacionViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
@@ -63,8 +56,6 @@ public sealed partial class CreditoAprobacionViewModel : ViewModelBase
         OnPropertyChanged(nameof(PuedeDesembolsar));
     }
 
-    partial void OnTurnoActivoChanged(TurnoCajaDto? value) => OnPropertyChanged(nameof(TurnoTexto));
-
     partial void OnMotivoRechazoChanged(string value)
     {
         RevalidarSiTieneError(nameof(MotivoRechazo), ValidarMotivoRechazo);
@@ -76,7 +67,7 @@ public sealed partial class CreditoAprobacionViewModel : ViewModelBase
     private bool ValidarMotivoRechazo()
     {
         bool valido = !string.IsNullOrWhiteSpace(MotivoRechazo);
-        AsignarError(nameof(MotivoRechazo), valido ? null : "Debe justificar el motivo del rechazo del crédito.");
+        AsignarError(nameof(MotivoRechazo), valido ? null : "Indique por qué se rechaza.");
         return valido;
     }
 
@@ -178,7 +169,7 @@ public sealed partial class CreditoAprobacionViewModel : ViewModelBase
 
         if (medio.EsEfectivo && TurnoActivo is null)
         {
-            _navigationStore.ShowError("Para desembolsar efectivo en ventanilla se requiere un turno de caja abierto.");
+            _navigationStore.ShowError("Para entregar efectivo en ventanilla se necesita un turno de caja abierto.");
             return;
         }
 
@@ -239,11 +230,7 @@ public sealed partial class CreditoAprobacionViewModel : ViewModelBase
                     ?? MediosPago.FirstOrDefault()?.Id ?? Guid.Empty;
             }
 
-            var t = await _mediador.Send(new ObtenerTurnoDelOperador(), ct);
-            if (t.EsExitoso)
-            {
-                TurnoActivo = t.Valor;
-            }
+            await CargarTurnoAsync(_mediador, ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
 
@@ -254,7 +241,7 @@ public sealed partial class CreditoAprobacionViewModel : ViewModelBase
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = _sesion.UsuarioId;
-            var turnoId = medio.EsEfectivo ? TurnoActivo?.Id : null;
+            var turnoId = TurnoIdParaEfectivo(medio.EsEfectivo);
 
             var r = await _mediador.Send(new DesembolsarCredito(creditoId, medio.Id, usuarioId, turnoId), ct);
             if (!r.EsExitoso)

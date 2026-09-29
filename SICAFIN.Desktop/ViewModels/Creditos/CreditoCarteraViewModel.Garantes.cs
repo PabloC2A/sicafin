@@ -80,14 +80,14 @@ public sealed partial class CreditoCarteraViewModel
 
         if (medio.EsEfectivo && TurnoActivo is null)
         {
-            _navigationStore.ShowError("La ejecución en efectivo exige turno de caja abierto.");
+            _navigationStore.ShowError("El cobro en efectivo necesita un turno de caja abierto.");
             return;
         }
 
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = UsuarioActual();
-            var turnoId = medio.EsEfectivo ? TurnoActivo?.Id : null;
+            var turnoId = TurnoCaja.TurnoIdParaEfectivo(TurnoActivo, medio.EsEfectivo);
             var monto = MontoEjecucionGarante;
             if (monto is null)
             {
