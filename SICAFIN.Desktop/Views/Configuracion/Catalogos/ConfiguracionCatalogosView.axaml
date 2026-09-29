@@ -38,17 +38,17 @@
                             <controls:StandardTable>
                                 <controls:StandardTable.Header>
                                     <Grid ColumnDefinitions="*,160,110,110" Margin="16,0">
-                                        <TextBlock Grid.Column="0" Text="NOMBRE" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="1" Text="TIPO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="2" Text="ESTADO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
+                                        <TextBlock Grid.Column="1" Text="TIPO" Classes="entity-list-header" />
+                                        <TextBlock Grid.Column="2" Text="ESTADO" Classes="entity-list-header" />
                                         <TextBlock Grid.Column="3" Text="ACCIONES" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Grid>
                                 </controls:StandardTable.Header>
                                 <controls:StandardTable.Rows>
-                                    <ListBox ItemsSource="{Binding MediosPago}" MaxHeight="260">
+                                    <ListBox Classes="virtualized-table" ItemsSource="{Binding MediosPago}" MaxHeight="260">
                                         <ListBox.ItemTemplate>
                                             <DataTemplate x:DataType="catalog:MedioPagoDto">
-                                                <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                                                <Border Classes="data-row">
                                                     <Grid ColumnDefinitions="*,160,110,110">
                                                         <TextBlock Grid.Column="0" Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
                                                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -60,7 +60,7 @@
                                                             <primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}" />
                                                         </StackPanel>
                                                         <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                            <Button AutomationProperties.Name="Desactivar" Classes="table-action"
+                                                            <Button AutomationProperties.Name="Desactivar" Classes="row-action"
                                                                     Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).DesactivarMedioPagoCommand}"
                                                                     CommandParameter="{Binding Id}"
                                                                     IsVisible="{Binding Activo}"
@@ -90,22 +90,22 @@
                             <controls:StandardTable>
                                 <controls:StandardTable.Header>
                                     <Grid ColumnDefinitions="*,110,120,130,110,110" Margin="16,0">
-                                        <TextBlock Grid.Column="0" Text="NOMBRE" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="1" Text="MONTO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="2" Text="APLICA A" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="3" Text="MOMENTO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="4" Text="ESTADO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
+                                        <TextBlock Grid.Column="1" Text="MONTO" Classes="entity-list-header" />
+                                        <TextBlock Grid.Column="2" Text="APLICA A" Classes="entity-list-header" />
+                                        <TextBlock Grid.Column="3" Text="MOMENTO" Classes="entity-list-header" />
+                                        <TextBlock Grid.Column="4" Text="ESTADO" Classes="entity-list-header" />
                                         <TextBlock Grid.Column="5" Text="ACCIONES" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Grid>
                                 </controls:StandardTable.Header>
                                 <controls:StandardTable.Rows>
-                                    <ListBox ItemsSource="{Binding Cargos}" MaxHeight="260">
+                                    <ListBox Classes="virtualized-table" ItemsSource="{Binding Cargos}" MaxHeight="260">
                                         <ListBox.ItemTemplate>
                                             <DataTemplate x:DataType="catalog:CargoDto">
-                                                <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                                                <Border Classes="data-row">
                                                     <Grid ColumnDefinitions="*,110,120,130,110,110">
                                                         <TextBlock Grid.Column="0" Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                                                        <TextBlock Grid.Column="1" Text="{Binding Monto, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding Monto, StringFormat={}$ {0:N2}}" Classes="entity-mono" VerticalAlignment="Center" />
                                                         <TextBlock Grid.Column="2" Text="{Binding AplicaA}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                                                         <TextBlock Grid.Column="3" Text="{Binding Momento}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                                                         <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
@@ -113,13 +113,13 @@
                                                             <primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}" />
                                                         </StackPanel>
                                                         <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                            <Button AutomationProperties.Name="Editar" Classes="table-action"
+                                                            <Button AutomationProperties.Name="Editar" Classes="row-action"
                                                                     Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).EditarCargoCommand}"
                                                                     CommandParameter="{Binding}"
                                                                     ToolTip.Tip="Editar">
                                                                 <material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
                                                             </Button>
-                                                            <Button AutomationProperties.Name="Desactivar" Classes="table-action"
+                                                            <Button AutomationProperties.Name="Desactivar" Classes="row-action"
                                                                     Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).DesactivarCargoCommand}"
                                                                     CommandParameter="{Binding Id}"
                                                                     IsVisible="{Binding Activo}"
@@ -157,35 +157,35 @@
                         <controls:StandardTable>
                             <controls:StandardTable.Header>
                                 <Grid ColumnDefinitions="*,130,130,110,110" Margin="16,0">
-                                    <TextBlock Grid.Column="0" Text="NOMBRE" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="1" Text="DESDE" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="2" Text="HASTA" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="3" Text="ESTADO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
+                                    <TextBlock Grid.Column="1" Text="DESDE" Classes="entity-list-header" />
+                                    <TextBlock Grid.Column="2" Text="HASTA" Classes="entity-list-header" />
+                                    <TextBlock Grid.Column="3" Text="ESTADO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="4" Text="ACCIONES" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Grid>
                             </controls:StandardTable.Header>
                             <controls:StandardTable.Rows>
-                                <ListBox ItemsSource="{Binding Feriados}" MaxHeight="420">
+                                <ListBox Classes="virtualized-table" ItemsSource="{Binding Feriados}" MaxHeight="420">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="catalog:FeriadoDto">
-                                            <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                                            <Border Classes="data-row">
                                                 <Grid ColumnDefinitions="*,130,130,110,110">
                                                     <TextBlock Grid.Column="0" Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Column="1" Text="{Binding Desde}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Column="2" Text="{Binding Hasta}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Desde}" Classes="entity-mono" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding Hasta}" Classes="entity-mono" VerticalAlignment="Center" />
                                                     <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
                                                         <primitives:StatusBadge Text="Activo" Kind="active" IsVisible="{Binding Activo}" />
                                                         <primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}" />
                                                     </StackPanel>
                                                     <StackPanel Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                        <Button AutomationProperties.Name="Desactivar" Classes="table-action"
+                                                        <Button AutomationProperties.Name="Desactivar" Classes="row-action"
                                                                 Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).DesactivarFeriadoCommand}"
                                                                 CommandParameter="{Binding Id}"
                                                                 IsVisible="{Binding Activo}"
                                                                 ToolTip.Tip="Desactivar">
                                                             <material:MaterialIcon Kind="ArchiveOffOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
                                                         </Button>
-                                                        <Button AutomationProperties.Name="Reactivar" Classes="table-action"
+                                                        <Button AutomationProperties.Name="Reactivar" Classes="row-action"
                                                                 Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).ReactivarFeriadoCommand}"
                                                                 CommandParameter="{Binding Id}"
                                                                 IsVisible="{Binding !Activo}"
@@ -216,20 +216,20 @@
                             <controls:StandardTable>
                                 <controls:StandardTable.Header>
                                     <Grid ColumnDefinitions="120,*,90" Margin="16,0">
-                                        <TextBlock Grid.Column="0" Text="CÓDIGO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="1" Text="NOMBRE" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="2" Text="ORDEN" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="entity-list-header" />
+                                        <TextBlock Grid.Column="1" Text="NOMBRE" Classes="entity-list-header" />
+                                        <TextBlock Grid.Column="2" Text="ORDEN" Classes="entity-list-header" />
                                     </Grid>
                                 </controls:StandardTable.Header>
                                 <controls:StandardTable.Rows>
-                                    <ListBox ItemsSource="{Binding CanastasMora}" MaxHeight="220">
+                                    <ListBox Classes="virtualized-table" ItemsSource="{Binding CanastasMora}" MaxHeight="220">
                                         <ListBox.ItemTemplate>
                                             <DataTemplate x:DataType="catalog:CanastaMoraDto">
-                                                <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                                                <Border Classes="data-row">
                                                     <Grid ColumnDefinitions="120,*,90">
-                                                        <TextBlock Grid.Column="0" Text="{Binding Codigo}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="0" Text="{Binding Codigo}" Classes="entity-mono" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
                                                         <TextBlock Grid.Column="1" Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                                                        <TextBlock Grid.Column="2" Text="{Binding Orden}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="2" Text="{Binding Orden}" Classes="entity-mono" VerticalAlignment="Center" />
                                                     </Grid>
                                                 </Border>
                                             </DataTemplate>
@@ -243,24 +243,24 @@
                             <controls:StandardTable>
                                 <controls:StandardTable.Header>
                                     <Grid ColumnDefinitions="90,*,130,120" Margin="16,0">
-                                        <TextBlock Grid.Column="0" Text="CÓDIGO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="1" Text="RANGO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="2" Text="DÍAS" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="3" Text="PROVISIÓN %" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="entity-list-header" />
+                                        <TextBlock Grid.Column="1" Text="RANGO" Classes="entity-list-header" />
+                                        <TextBlock Grid.Column="2" Text="DÍAS" Classes="entity-list-header" />
+                                        <TextBlock Grid.Column="3" Text="PROVISIÓN %" Classes="entity-list-header" />
                                     </Grid>
                                 </controls:StandardTable.Header>
                                 <controls:StandardTable.Rows>
-                                    <ListBox ItemsSource="{Binding RangosMora}" MaxHeight="260">
+                                    <ListBox Classes="virtualized-table" ItemsSource="{Binding RangosMora}" MaxHeight="260">
                                         <ListBox.ItemTemplate>
                                             <DataTemplate x:DataType="catalog:RangoMoraDto">
-                                                <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                                                <Border Classes="data-row">
                                                     <Grid ColumnDefinitions="90,*,130,120">
-                                                        <TextBlock Grid.Column="0" Text="{Binding Codigo}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="0" Text="{Binding Codigo}" Classes="entity-mono" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
                                                         <TextBlock Grid.Column="1" Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                                                         <TextBlock Grid.Column="2" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center">
                                                             <Run Text="{Binding DiasDesde}" /><Run Text=" - " /><Run Text="{Binding DiasHasta}" />
                                                         </TextBlock>
-                                                        <TextBlock Grid.Column="3" Text="{Binding ProvisionPorcentaje, StringFormat={}{0:N2} %}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="3" Text="{Binding ProvisionPorcentaje, StringFormat={}{0:N2} %}" Classes="entity-mono" VerticalAlignment="Center" />
                                                     </Grid>
                                                 </Border>
                                             </DataTemplate>
@@ -291,17 +291,17 @@
                         <controls:StandardTable>
                             <controls:StandardTable.Header>
                                 <Grid ColumnDefinitions="*,220,150,110" Margin="16,0">
-                                    <TextBlock Grid.Column="0" Text="PROCESO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="1" Text="CRON" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="2" Text="PRÓXIMA EJECUCIÓN" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="3" Text="ESTADO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="0" Text="PROCESO" Classes="entity-list-header" />
+                                    <TextBlock Grid.Column="1" Text="CRON" Classes="entity-list-header" />
+                                    <TextBlock Grid.Column="2" Text="PRÓXIMA EJECUCIÓN" Classes="entity-list-header" />
+                                    <TextBlock Grid.Column="3" Text="ESTADO" Classes="entity-list-header" />
                                 </Grid>
                             </controls:StandardTable.Header>
                             <controls:StandardTable.Rows>
-                                <ListBox ItemsSource="{Binding Procesos}" MaxHeight="420">
+                                <ListBox Classes="virtualized-table" ItemsSource="{Binding Procesos}" MaxHeight="420">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="catalog:ProcesoProgramadoDto">
-                                            <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                                            <Border Classes="data-row">
                                                 <Grid ColumnDefinitions="*,220,150,110">
                                                     <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
                                                         <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />

@@ -108,20 +108,20 @@
         <controls:StandardTable>
             <controls:StandardTable.Header>
                 <Grid ColumnDefinitions="80,*,*,150,120" Margin="16,0">
-                    <TextBlock Grid.Column="0" Text="CÓDIGO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1" Text="NOMBRE" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="2" Text="UBICACIÓN" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="3" Text="JERARQUÍA" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="4" Text="ESTADO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="entity-list-header" />
+                    <TextBlock Grid.Column="1" Text="NOMBRE" Classes="entity-list-header" />
+                    <TextBlock Grid.Column="2" Text="UBICACIÓN" Classes="entity-list-header" />
+                    <TextBlock Grid.Column="3" Text="JERARQUÍA" Classes="entity-list-header" />
+                    <TextBlock Grid.Column="4" Text="ESTADO" Classes="entity-list-header" />
                 </Grid>
             </controls:StandardTable.Header>
             <controls:StandardTable.Rows>
-                <ListBox ItemsSource="{Binding Sucursales}" MaxHeight="420">
+                <ListBox Classes="virtualized-table" ItemsSource="{Binding Sucursales}" MaxHeight="420">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:FilaSucursal">
-                            <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                            <Border Classes="data-row">
                                 <Grid ColumnDefinitions="80,*,*,150,120">
-                                    <TextBlock Grid.Column="0" Text="{Binding Sucursal.Codigo}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding Sucursal.Codigo}" FontWeight="Bold" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="1" Text="{Binding Sucursal.Nombre}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="2" Text="{Binding Sucursal.Ciudad, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="3" Text="{Binding Jerarquia}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />

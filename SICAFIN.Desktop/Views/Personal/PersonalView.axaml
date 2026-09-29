@@ -36,26 +36,26 @@
         <controls:StandardTable>
             <controls:StandardTable.Header>
                 <Grid ColumnDefinitions="*,130,120,*,110,110,90" Margin="16,0">
-                    <TextBlock Grid.Column="0" Text="NOMBRES Y APELLIDOS" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1" Text="CÉDULA" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="2" Text="CELULAR" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="3" Text="SUCURSAL" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="4" Text="ROL" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="5" Text="ESTADO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="6" Text="ACCIONES" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="0" Text="NOMBRES Y APELLIDOS" Classes="entity-list-header" />
+                    <TextBlock Grid.Column="1" Text="CÉDULA" Classes="entity-list-header" />
+                    <TextBlock Grid.Column="2" Text="CELULAR" Classes="entity-list-header" />
+                    <TextBlock Grid.Column="3" Text="SUCURSAL" Classes="entity-list-header" />
+                    <TextBlock Grid.Column="4" Text="ROL" Classes="entity-list-header" />
+                    <TextBlock Grid.Column="5" Text="ESTADO" Classes="entity-list-header" />
+                    <TextBlock Grid.Column="6" Classes="entity-list-header" Text="ACCIONES" HorizontalAlignment="Center" />
                 </Grid>
             </controls:StandardTable.Header>
             <controls:StandardTable.Rows>
-                <ListBox ItemsSource="{Binding Filas}" MaxHeight="480">
+                <ListBox Classes="virtualized-table" ItemsSource="{Binding Filas}" MaxHeight="480">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:PersonalFila">
-                            <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                            <Border Classes="data-row">
                                 <Grid ColumnDefinitions="*,130,120,*,110,110,90">
                                     <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding NombreCompleto}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                                         <TextBlock Text="{Binding Puesto, FallbackValue=''}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                                     </StackPanel>
-                                    <TextBlock Grid.Column="1" Text="{Binding Cedula}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Classes="entity-mono" Text="{Binding Cedula}" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="2" Text="{Binding Celular}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="3" Text="{Binding Sucursal}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                     <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
@@ -67,7 +67,7 @@
                                         <primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="6" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                        <Button AutomationProperties.Name="Desactivar" Classes="table-action"
+                                        <Button AutomationProperties.Name="Desactivar" Classes="row-action"
                                                 Command="{Binding $parent[UserControl].((vm:PersonalViewModel)DataContext).DesactivarCommand}"
                                                 CommandParameter="{Binding Id}"
                                                 IsVisible="{Binding Activo}"
