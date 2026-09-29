@@ -47,7 +47,7 @@ public sealed partial class AsientoManualViewModel : ViewModelBase
 
     public AsientoManualViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IFechaOperativa fecha)
     {
-        BusyMessage = "Registrando asiento...";
+        BusyMessage = "Guardando registro...";
         Fecha = fecha.Ahora.Date;
         _mediador = mediador;
         _sesion = sesion;
@@ -110,7 +110,7 @@ public sealed partial class AsientoManualViewModel : ViewModelBase
         var haber = partidas.Sum(p => p.Haber);
         if (debe <= 0 || debe != haber)
         {
-            _navigationStore.ShowError($"El asiento no balancea: debe {debe:N2} vs haber {haber:N2}.");
+            _navigationStore.ShowError($"El registro no cuadra: débito {debe:N2} vs crédito {haber:N2}.");
             return;
         }
 

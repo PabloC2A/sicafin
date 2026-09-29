@@ -41,7 +41,7 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase
 
     public CajaArqueoViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
-        BusyMessage = "Cargando arqueo...";
+        BusyMessage = "Cargando conteo...";
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
@@ -99,8 +99,8 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase
         _navigationStore.ShowConfirmation(
             title: "Cierre de turno",
             message: diferencia == 0m
-                ? "¿Confirma el cierre del turno? El arqueo está cuadrado."
-                : $"¿Confirma el cierre con diferencia de $ {diferencia:N2} ({(diferencia > 0 ? "faltante" : "sobrante")})? Quedará auditada.",
+                ? "¿Confirma el cierre del turno? El conteo está cuadrado."
+                : $"¿Confirma el cierre con diferencia de $ {diferencia:N2} ({(diferencia > 0 ? "falta dinero" : "sobra dinero")})? Quedará auditada.",
             confirmText: "Cerrar turno",
             confirmCommand: new AsyncRelayCommand(async token => await EjecutarCierreAsync(turnoId, conteoValor, token)),
             isDanger: diferencia != 0m,
@@ -150,6 +150,6 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase
 
             _navigationStore.ShowSuccess("Turno cerrado. Arqueo registrado y auditado.");
             _navigationStore.SolicitarNavegacion(Rutas.HistorialTurnos);
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Cerrando turno y registrando arqueo...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Cerrando turno y registrando conteo...");
     }
 }

@@ -165,7 +165,7 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Candado al {FechaCierre:yyyy-MM-dd} registrado.");
+            _navigationStore.ShowSuccess($"Cierre al {FechaCierre:yyyy-MM-dd} registrado.");
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Cerrando sucursal...");
     }
 

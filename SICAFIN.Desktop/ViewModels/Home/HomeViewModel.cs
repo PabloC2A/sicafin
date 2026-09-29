@@ -424,9 +424,9 @@ public sealed partial class HomeViewModel : ViewModelBase
         {
             alertas.Add(new AlertaOperativa(
                 $"{pendientes.ToString("N0", CultureInfo.InvariantCulture)} solicitudes pendientes",
-                "Socios por aprobar en el padrón",
+                "Socios por aprobar en la lista",
                 MaterialIconKind.AccountClockOutline,
-                "Ver padrón",
+                "Ver lista",
                 IrPadronCommand));
         }
 
@@ -439,9 +439,9 @@ public sealed partial class HomeViewModel : ViewModelBase
             var total = tramoCritico.Sum(f => f.TotalAdeudado);
             alertas.Add(new AlertaOperativa(
                 $"${total.ToString("N0", CultureInfo.InvariantCulture)} en tramo {tramoCritico.Key}",
-                $"{tramoCritico.Count().ToString("N0", CultureInfo.InvariantCulture)} créditos concentran la mora",
+                $"{tramoCritico.Count().ToString("N0", CultureInfo.InvariantCulture)} créditos concentran el atraso",
                 MaterialIconKind.AlertOutline,
-                "Ver cartera",
+                "Ver atrasos",
                 IrCarteraCommand));
         }
 

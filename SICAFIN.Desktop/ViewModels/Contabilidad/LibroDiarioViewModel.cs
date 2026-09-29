@@ -177,14 +177,14 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
 
         var motivo = MotivoReverso.Trim();
         _navigationStore.ShowConfirmation(
-            title: "Reverso de asiento",
+            title: "Anulación de registro",
             message: $"¿Anular el registro N° {Seleccionada.Numero}? Se crea el movimiento contrario.",
-            confirmText: "Reversar",
+            confirmText: "Anular",
             confirmCommand: new AsyncRelayCommand(async token => await EjecutarReversoAsync(id, motivo, token)),
             isDanger: true,
             details:
             [
-                ("Asiento N°:", Seleccionada.Numero.ToString(CultureInfo.InvariantCulture)),
+                ("Registro N°:", Seleccionada.Numero.ToString(CultureInfo.InvariantCulture)),
                 ("Detalle:", Seleccionada.Detalle),
                 ("Motivo:", motivo),
             ]);
@@ -206,8 +206,8 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
                 [.. Diario], $"Libro diario {Desde:yyyy-MM-dd} a {Hasta:yyyy-MM-dd}");
             var ruta = await GuardadorReportes.GuardarYAbrirAsync(
                 pdf, GuardadorReportes.NombreUnico("libro", "pdf"), ct);
-            _navigationStore.ShowSuccess($"Libro diario exportado en:\n{ruta}", "Reporte Generado");
-        }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al exportar PDF"), mensaje: "Generando libro diario en PDF...", tragarCancelacion: false);
+            _navigationStore.ShowSuccess($"Movimientos exportados en:\n{ruta}", "Reporte generado");
+        }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al exportar PDF"), mensaje: "Generando movimientos en PDF...", tragarCancelacion: false);
     }
 
     private async Task EjecutarReversoAsync(Guid asientoId, string motivo, CancellationToken ct)
@@ -224,9 +224,9 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Reverso {r.Valor} publicado.");
+            _navigationStore.ShowSuccess($"Registro {r.Valor} anulado.");
             MotivoReverso = string.Empty;
             await ConsultarAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Publicando reverso...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Anulando registro...");
     }
 }
