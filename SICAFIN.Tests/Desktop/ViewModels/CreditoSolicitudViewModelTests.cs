@@ -29,7 +29,8 @@ public sealed class CreditoSolicitudViewModelTests
     private static ProductoCreditoDto Producto(bool requiereGarante = false) => new(
         Id: Guid.NewGuid(), Nombre: "Microcrédito", Descripcion: null,
         TasaInteresAnual: 15.60m, TasaMoraAnual: 3m, MontoMinimo: 500m,
-        MontoMaximo: 20000m, PlazoMaximoMeses: 36, RequiereGarante: requiereGarante, Activo: true);
+        MontoMaximo: 20000m, PlazoMaximoMeses: 36, RequiereGarante: requiereGarante, Activo: true,
+        BaseMoraAnualDias: 365);
 
     private static CreditoSolicitudViewModel CrearSolicitud(
         IMediator mediador, NavigationStore navigationStore, ProductoCreditoDto? producto = null)

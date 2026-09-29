@@ -9,6 +9,8 @@ using MediatR;
 using SICAFIN.Application.Caja.Comandos;
 using SICAFIN.Application.Caja.Consultas;
 using SICAFIN.Application.Caja.Dtos;
+using SICAFIN.Application.Clientes.Consultas;
+using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Desktop.Navigation;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Services;
@@ -26,6 +28,7 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase
     [ObservableProperty] private bool _mostrarFormulario;
 
     public ObservableCollection<CajaDto> Cajas { get; } = [];
+    public ObservableCollection<SucursalDto> Sucursales { get; } = [];
     [ObservableProperty] private CajaDto? _cajaSeleccionada;
     [ObservableProperty] private string _nombreNuevaCaja = string.Empty;
     [ObservableProperty] private string? _descripcionNuevaCaja;
@@ -37,7 +40,35 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
-        IniciarCarga(CargarCajasAsync, _navigationStore.MostrarErrorInesperado);
+        IniciarCarga(CargarTodoAsync, _navigationStore.MostrarErrorInesperado);
+    }
+
+    private async Task CargarTodoAsync(CancellationToken ct)
+    {
+        await CargarCajasAsync(ct);
+        await CargarSucursalesAsync(ct);
+    }
+
+    private async Task CargarSucursalesAsync(CancellationToken ct)
+    {
+        var r = await _mediador.Send(new ListarSucursales(), ct);
+        if (!r.EsExitoso)
+        {
+            Error = MensajesError.Unir(r.Errores);
+            return;
+        }
+
+        Sucursales.Clear();
+        foreach (var s in r.Valor)
+        {
+            Sucursales.Add(s);
+        }
+
+        if (SucursalId == Guid.Empty && Sucursales.Count > 0)
+        {
+            SucursalId = Sucursales.FirstOrDefault(x => x.EsMatriz)?.Id
+                ?? Sucursales[0].Id;
+        }
     }
 
     [RelayCommand]
@@ -55,7 +86,7 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void AbrirFormulario() { NombreNuevaCaja = string.Empty; DescripcionNuevaCaja = null; Error = null; Aviso = null; MostrarFormulario = true; }
+    private void AbrirFormulario() { NombreNuevaCaja = string.Empty; DescripcionNuevaCaja = null; SucursalId = Sucursales.FirstOrDefault(x => x.EsMatriz)?.Id ?? Sucursales.FirstOrDefault()?.Id ?? Guid.Empty; Error = null; Aviso = null; MostrarFormulario = true; }
 
     [RelayCommand]
     private void CerrarFormulario() { MostrarFormulario = false; Error = null; }
@@ -65,6 +96,7 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase
     {
         Error = null; Aviso = null;
         if (string.IsNullOrWhiteSpace(NombreNuevaCaja)) { Error = "Escriba el nombre del equipo."; return; }
+        if (SucursalId == Guid.Empty) { Error = "Elija la sucursal del equipo."; return; }
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new CrearCaja(NombreNuevaCaja, SucursalId, _sesion.UsuarioId, DescripcionNuevaCaja), ct);

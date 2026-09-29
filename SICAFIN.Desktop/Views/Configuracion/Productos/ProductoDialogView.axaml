@@ -17,64 +17,72 @@
 
                 <!-- Crédito -->
                 <StackPanel Spacing="12" IsVisible="{Binding EsCredito}">
-                    <StackPanel Spacing="6">
+                    <StackPanel Spacing="6" ToolTip.Tip="Nombre que verá el oficial al solicitar el crédito.">
                         <TextBlock Text="Nombre *" Classes="form-label" />
                         <TextBox x:Name="campoNombreCredito" AutomationProperties.Name="Nombre" Text="{Binding Padre.NuevoCreditoNombre}" PlaceholderText="Ej: Microcrédito urbano" />
                     </StackPanel>
-                    <StackPanel Spacing="6">
+                    <StackPanel Spacing="6" ToolTip.Tip="Detalle interno (opcional).">
                         <TextBlock Text="Descripción" Classes="form-label" />
                         <TextBox AutomationProperties.Name="Descripción" Text="{Binding Padre.NuevoCreditoDescripcion}" />
                     </StackPanel>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-                        <StackPanel Grid.Column="0" Spacing="0">
+                        <StackPanel Grid.Column="0" Spacing="0" ToolTip.Tip="Porcentaje anual que paga el socio por el préstamo.">
                             <forms:AmountInput x:Name="tasaCreditoInput" Label="Tasa interés anual *" Symbol="%" Watermark="15.00" Amount="{Binding Padre.NuevoCreditoTasaInteres, Mode=TwoWay}" />
                         </StackPanel>
-                        <forms:AmountInput Grid.Column="1" Label="Tasa por atraso anual" Symbol="%" Watermark="3.00" Amount="{Binding Padre.NuevoCreditoTasaMora, Mode=TwoWay}" />
+                        <StackPanel Grid.Column="1" Spacing="0" ToolTip.Tip="Recargo anual cuando la cuota se atrasa. Se calcula con la base anual.">
+                            <forms:AmountInput Grid.Column="1" Label="Tasa por atraso anual" Symbol="%" Watermark="3.00" Amount="{Binding Padre.NuevoCreditoTasaMora, Mode=TwoWay}" />
+                        </StackPanel>
                     </Grid>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-                        <StackPanel Grid.Column="0" Spacing="0">
+                        <StackPanel Grid.Column="0" Spacing="0" ToolTip.Tip="Menor dinero que se puede prestar con esta línea.">
                             <forms:AmountInput x:Name="minimoCreditoInput" Label="Monto mínimo *" Symbol="$" Amount="{Binding Padre.NuevoCreditoMontoMinimo, Mode=TwoWay}" />
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="0">
+                        <StackPanel Grid.Column="1" Spacing="0" ToolTip.Tip="Mayor dinero que se puede prestar con esta línea.">
                             <forms:AmountInput x:Name="maximoCreditoInput" Label="Monto máximo *" Symbol="$" Amount="{Binding Padre.NuevoCreditoMontoMaximo, Mode=TwoWay}" />
                         </StackPanel>
                     </Grid>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-                        <StackPanel Grid.Column="0" Spacing="6">
+                        <StackPanel Grid.Column="0" Spacing="6" ToolTip.Tip="Meses máximos para pagar el crédito.">
                             <TextBlock Text="Plazo máximo (meses) *" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                             <NumericUpDown x:Name="campoPlazoCredito" AutomationProperties.Name="Plazo máximo (meses)" Value="{Binding Padre.NuevoCreditoPlazoMaximo, Mode=TwoWay}" Minimum="1" Maximum="360" Increment="1" FormatString="N0" />
                         </StackPanel>
-                        <CheckBox Grid.Column="1"
-                                  Content="Pide respaldo"
-                                  IsChecked="{Binding Padre.NuevoCreditoRequiereGarante, Mode=TwoWay}"
-                                  IsVisible="{Binding !Padre.EsEdicionCredito}"
-                                  VerticalAlignment="Bottom" />
+                        <StackPanel Grid.Column="1" Spacing="6" ToolTip.Tip="Días del año para calcular el atraso: 360 (comercial) o 365 (calendario).">
+                            <TextBlock Text="Base anual mora (días) *" Classes="form-label" />
+                            <NumericUpDown AutomationProperties.Name="Base anual mora (días)" Value="{Binding Padre.NuevoCreditoBaseMoraDias, Mode=TwoWay}" Minimum="1" Maximum="366" Increment="1" FormatString="N0" />
+                        </StackPanel>
                     </Grid>
+                    <CheckBox Content="Pide respaldo"
+                              ToolTip.Tip="Si se marca, el crédito exige una persona que respalde al socio."
+                              IsChecked="{Binding Padre.NuevoCreditoRequiereGarante, Mode=TwoWay}"
+                              IsVisible="{Binding !Padre.EsEdicionCredito}"
+                              VerticalAlignment="Bottom" />
                 </StackPanel>
 
                 <!-- Ahorro -->
                 <StackPanel Spacing="12" IsVisible="{Binding EsAhorro}">
-                    <StackPanel Spacing="6">
+                    <StackPanel Spacing="6" ToolTip.Tip="Nombre que verá el socio en su libreta.">
                         <TextBlock Text="Nombre *" Classes="form-label" />
                         <TextBox x:Name="campoNombreAhorro" AutomationProperties.Name="Nombre" Text="{Binding Padre.NuevoAhorroNombre}" PlaceholderText="Ej: Ahorro a la vista" />
                     </StackPanel>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-                        <StackPanel Grid.Column="0" Spacing="6">
+                        <StackPanel Grid.Column="0" Spacing="6" ToolTip.Tip="Vista: se retira cuando quiera. Plazo fijo: se retira al vencer.">
                             <TextBlock Text="Tipo *" Classes="form-label" />
                             <ComboBox AutomationProperties.Name="Tipo" ItemsSource="{Binding Padre.TiposAhorro}" SelectedItem="{Binding Padre.NuevoAhorroTipo}" HorizontalAlignment="Stretch" />
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="0">
+                        <StackPanel Grid.Column="1" Spacing="0" ToolTip.Tip="Porcentaje anual que gana el socio por su ahorro.">
                             <forms:AmountInput x:Name="tasaAhorroInput" Label="Tasa interés anual *" Symbol="%" Watermark="3.50" Amount="{Binding Padre.NuevoAhorroTasaInteres, Mode=TwoWay}" />
                         </StackPanel>
                     </Grid>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-                        <forms:AmountInput Grid.Column="0" Label="Saldo mínimo apertura" Symbol="$" Watermark="5.00" Amount="{Binding Padre.NuevoAhorroSaldoMinimo, Mode=TwoWay}" />
-                        <StackPanel Grid.Column="1" Spacing="6">
+                        <StackPanel Grid.Column="0" Spacing="0" ToolTip.Tip="Dinero mínimo para abrir la libreta.">
+                            <forms:AmountInput Grid.Column="0" Label="Saldo mínimo apertura" Symbol="$" Watermark="5.00" Amount="{Binding Padre.NuevoAhorroSaldoMinimo, Mode=TwoWay}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="6" ToolTip.Tip="Meses que el dinero queda guardado. Vacío = sin plazo.">
                             <TextBlock Text="Plazo (meses)" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                             <NumericUpDown AutomationProperties.Name="Plazo (meses)" Value="{Binding Padre.NuevoAhorroPlazoMeses, Mode=TwoWay}" Minimum="1" Maximum="360" Increment="1" FormatString="N0" PlaceholderText="Sin plazo" />
                         </StackPanel>
                     </Grid>
-                    <StackPanel Spacing="6">
+                    <StackPanel Spacing="6" ToolTip.Tip="Detalle interno (opcional).">
                         <TextBlock Text="Descripción" Classes="form-label" />
                         <TextBox AutomationProperties.Name="Descripción" Text="{Binding Padre.NuevoAhorroDescripcion}" />
                     </StackPanel>
@@ -82,20 +90,20 @@
 
                 <!-- Aporte -->
                 <StackPanel Spacing="12" IsVisible="{Binding EsAporte}">
-                    <StackPanel Spacing="6">
+                    <StackPanel Spacing="6" ToolTip.Tip="Nombre del certificado que comprará el socio.">
                         <TextBlock Text="Nombre *" Classes="form-label" />
                         <TextBox x:Name="campoNombreAporte" AutomationProperties.Name="Nombre" Text="{Binding Padre.NuevoAporteNombre}" PlaceholderText="Ej: Certificado de aportación" />
                     </StackPanel>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-                        <StackPanel Grid.Column="0" Spacing="0">
+                        <StackPanel Grid.Column="0" Spacing="0" ToolTip.Tip="Precio de cada certificado.">
                             <forms:AmountInput x:Name="nominalAporteInput" Label="Valor nominal *" Symbol="$" Watermark="10.00" Amount="{Binding Padre.NuevoAporteValorNominal, Mode=TwoWay}" />
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="6">
+                        <StackPanel Grid.Column="1" Spacing="6" ToolTip.Tip="Cantidad mínima de certificados que debe comprar el socio.">
                             <TextBlock Text="Mínimo certificados *" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
                             <NumericUpDown x:Name="campoMinimoAporte" AutomationProperties.Name="Mínimo certificados" Value="{Binding Padre.NuevoAporteMinimoCertificados, Mode=TwoWay}" Minimum="1" Maximum="10000" Increment="1" FormatString="N0" />
                         </StackPanel>
                     </Grid>
-                    <StackPanel Spacing="6">
+                    <StackPanel Spacing="6" ToolTip.Tip="Detalle interno (opcional).">
                         <TextBlock Text="Descripción" Classes="form-label" />
                         <TextBox AutomationProperties.Name="Descripción" Text="{Binding Padre.NuevoAporteDescripcion}" />
                     </StackPanel>

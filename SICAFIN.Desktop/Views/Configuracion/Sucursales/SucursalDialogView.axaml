@@ -1,0 +1,76 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Sucursales"
+             xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs"
+             x:Class="SICAFIN.Desktop.Views.Configuracion.Sucursales.SucursalDialogView"
+             x:DataType="vm:SucursalDialogViewModel">
+
+    <dialogs:FormDialogShell Title="{Binding Titulo}"
+                             Subtitle="{Binding Subtitulo}"
+                             AcceptText="{Binding TextoAceptar}"
+                             AcceptCommand="{Binding ConfirmarCommand}"
+                             CancelCommand="{Binding CancelarCommand}">
+        <dialogs:FormDialogShell.FormContent>
+            <StackPanel Spacing="12" MinWidth="420">
+
+                <!-- Crear sucursal -->
+                <StackPanel Spacing="12" IsVisible="{Binding EsCrear}">
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <TextBlock Text="Nombre *" Classes="form-label" />
+                            <TextBox AutomationProperties.Name="Nombre" Text="{Binding Padre.NuevaNombre}" PlaceholderText="Sucursal Norte" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="6">
+                            <TextBlock Text="Código *" Classes="form-label" />
+                            <TextBox AutomationProperties.Name="Código" Text="{Binding Padre.NuevaCodigo}" PlaceholderText="02" />
+                        </StackPanel>
+                    </Grid>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Depende de (opcional)" Classes="form-label" />
+                        <ComboBox AutomationProperties.Name="Depende de (opcional)" ItemsSource="{Binding Padre.Sucursales}"
+                                  SelectedValue="{Binding Padre.NuevaPadreId}"
+                                  SelectedValueBinding="{Binding Sucursal.Id}" DisplayMemberBinding="{Binding Sucursal.Nombre}"
+                                  HorizontalAlignment="Stretch"
+                                  PlaceholderText="Oficina principal (sin superior)" />
+                    </StackPanel>
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <TextBlock Text="Calle" Classes="form-label" />
+                            <TextBox AutomationProperties.Name="Calle" Text="{Binding Padre.NuevaCalle}" PlaceholderText="Opcional..." />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="6">
+                            <TextBlock Text="Ciudad" Classes="form-label" />
+                            <TextBox AutomationProperties.Name="Ciudad" Text="{Binding Padre.NuevaCiudad}" PlaceholderText="Opcional..." />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Spacing="6">
+                            <TextBlock Text="Provincia" Classes="form-label" />
+                            <TextBox AutomationProperties.Name="Provincia" Text="{Binding Padre.NuevaProvincia}" PlaceholderText="Opcional..." />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+
+                <!-- Cambiar jerarquía -->
+                <StackPanel Spacing="12" IsVisible="{Binding EsJerarquia}">
+                    <TextBlock Text="Ubica una sucursal bajo otra, o déjala suelta para que sea oficina principal." Classes="caption-text" TextWrapping="Wrap" />
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Sucursal *" Classes="form-label" />
+                        <ComboBox AutomationProperties.Name="Sucursal" ItemsSource="{Binding Padre.Sucursales}"
+                                  SelectedValue="{Binding Padre.SubordinarSucursalId}"
+                                  SelectedValueBinding="{Binding Sucursal.Id}" DisplayMemberBinding="{Binding Sucursal.Nombre}"
+                                  HorizontalAlignment="Stretch"
+                                  PlaceholderText="Elija la sucursal" />
+                    </StackPanel>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Nueva oficina principal (vacío = es principal)" Classes="form-label" />
+                        <ComboBox AutomationProperties.Name="Nueva oficina principal (vacío = es principal)" ItemsSource="{Binding Padre.Sucursales}"
+                                  SelectedValue="{Binding Padre.SubordinarPadreId}"
+                                  SelectedValueBinding="{Binding Sucursal.Id}" DisplayMemberBinding="{Binding Sucursal.Nombre}"
+                                  HorizontalAlignment="Stretch"
+                                  PlaceholderText="Ninguna (es oficina principal)" />
+                    </StackPanel>
+                </StackPanel>
+
+            </StackPanel>
+        </dialogs:FormDialogShell.FormContent>
+    </dialogs:FormDialogShell>
+</UserControl>

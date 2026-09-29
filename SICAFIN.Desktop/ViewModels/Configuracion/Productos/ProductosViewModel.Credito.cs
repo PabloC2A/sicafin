@@ -44,6 +44,9 @@ public sealed partial class ProductosViewModel
     private int? _nuevoCreditoPlazoMaximo = 36;
 
     [ObservableProperty]
+    private int? _nuevoCreditoBaseMoraDias = 365;
+
+    [ObservableProperty]
     private bool _nuevoCreditoRequiereGarante = true;
 
     [RelayCommand]
@@ -70,6 +73,7 @@ public sealed partial class ProductosViewModel
         NuevoCreditoMontoMinimo = 500m;
         NuevoCreditoMontoMaximo = 20000m;
         NuevoCreditoPlazoMaximo = 36;
+        NuevoCreditoBaseMoraDias = 365;
         NuevoCreditoRequiereGarante = true;
         _dialogos.MostrarDialogoProducto(
             this, "Nueva línea de crédito", "Parámetros del producto crediticio.",
@@ -89,6 +93,7 @@ public sealed partial class ProductosViewModel
         NuevoCreditoMontoMinimo = item.MontoMinimo;
         NuevoCreditoMontoMaximo = item.MontoMaximo;
         NuevoCreditoPlazoMaximo = item.PlazoMaximoMeses;
+        NuevoCreditoBaseMoraDias = item.BaseMoraAnualDias;
         NuevoCreditoRequiereGarante = item.RequiereGarante;
         _dialogos.MostrarDialogoProducto(
             this, "Editar línea de crédito", "Solo tasas, montos y plazo son editables.",
@@ -133,19 +138,26 @@ public sealed partial class ProductosViewModel
         GuardarProductoCreditoCommand.NotifyCanExecuteChanged();
     }
 
+    partial void OnNuevoCreditoBaseMoraDiasChanged(int? value)
+    {
+        RevalidarSiTieneError(nameof(NuevoCreditoBaseMoraDias), ValidarProductoCredito);
+        GuardarProductoCreditoCommand.NotifyCanExecuteChanged();
+    }
+
     private bool PuedeGuardarProductoCredito() =>
         ObtenerError(nameof(NuevoCreditoNombre)) is null
         && ObtenerError(nameof(NuevoCreditoTasaInteres)) is null
         && ObtenerError(nameof(NuevoCreditoMontoMinimo)) is null
         && ObtenerError(nameof(NuevoCreditoMontoMaximo)) is null
-        && ObtenerError(nameof(NuevoCreditoPlazoMaximo)) is null;
+        && ObtenerError(nameof(NuevoCreditoPlazoMaximo)) is null
+        && ObtenerError(nameof(NuevoCreditoBaseMoraDias)) is null;
 
     private bool ValidarProductoCredito()
     {
         bool valido = ValidarRequerido(NuevoCreditoNombre, nameof(NuevoCreditoNombre), "nombre");
         if (NuevoCreditoTasaInteres is null or <= 0)
         {
-            AsignarError(nameof(NuevoCreditoTasaInteres), "La tasa de interés nominal debe ser mayor al 0%.");
+            AsignarError(nameof(NuevoCreditoTasaInteres), "La tasa de interés debe ser mayor a 0%.");
             valido = false;
         }
         else
@@ -167,6 +179,11 @@ public sealed partial class ProductosViewModel
         }
 
         if (!ValidarEnteroPositivo(NuevoCreditoPlazoMaximo, nameof(NuevoCreditoPlazoMaximo), "plazo máximo en meses"))
+        {
+            valido = false;
+        }
+
+        if (!ValidarEnteroPositivo(NuevoCreditoBaseMoraDias, nameof(NuevoCreditoBaseMoraDias), "base anual en días"))
         {
             valido = false;
         }
@@ -196,6 +213,7 @@ public sealed partial class ProductosViewModel
         decimal minimoValor = minimo.Value;
         decimal maximoValor = maximo.Value;
         int plazoValor = plazo.Value;
+        int baseMoraValor = NuevoCreditoBaseMoraDias ?? 365;
         await EjecutarOperacionAsync(async () =>
         {
             BusyMessage = EsEdicionCredito ? "Actualizando línea de crédito..." : "Creando nueva línea de crédito...";
@@ -209,7 +227,8 @@ public sealed partial class ProductosViewModel
                     maximoValor,
                     plazoValor,
                     _sesion.UsuarioId,
-                    NuevoCreditoTasaMora ?? 0);
+                    NuevoCreditoTasaMora ?? 0,
+                    baseMoraValor);
 
                 var r = await _mediador.Send(comando, ct);
                 if (!r.EsExitoso)
@@ -231,7 +250,8 @@ public sealed partial class ProductosViewModel
                     _sesion.UsuarioId,
                     NuevoCreditoTasaMora ?? 0,
                     NuevoCreditoRequiereGarante,
-                    NuevoCreditoDescripcion?.Trim());
+                    NuevoCreditoDescripcion?.Trim(),
+                    baseMoraValor);
 
                 var r = await _mediador.Send(comando, ct);
                 if (!r.EsExitoso)

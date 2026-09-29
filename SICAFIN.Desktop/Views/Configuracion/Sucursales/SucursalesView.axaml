@@ -5,6 +5,7 @@
              xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:controls="using:SICAFIN.Desktop.Controls"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Configuracion.Sucursales.SucursalesView"
              x:DataType="vm:SucursalesViewModel">
@@ -12,83 +13,11 @@
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Sucursales"
                            Breadcrumb="Inicio › Admin › Sucursales"
-                           Subtitle="Oficina principal y sucursales" />
-
-        <Border Classes="card">
-            <StackPanel Spacing="12">
-                <TextBlock Text="Nueva sucursal" Classes="card-heading" />
-                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
-                    <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Nombre *" Classes="form-label" />
-                        <TextBox x:Name="campoNombre" AutomationProperties.Name="Nombre" Text="{Binding NuevaNombre}" PlaceholderText="Sucursal Norte" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Spacing="6">
-                        <TextBlock Text="Código *" Classes="form-label" />
-                        <TextBox x:Name="campoCodigo" AutomationProperties.Name="Código" Text="{Binding NuevaCodigo}" PlaceholderText="02" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="2" Spacing="6">
-                        <TextBlock Text="Depende de (opcional)" Classes="form-label" />
-                        <ComboBox AutomationProperties.Name="Depende de (opcional)" ItemsSource="{Binding Sucursales}"
-                                  SelectedValue="{Binding NuevaPadreId}"
-                                  SelectedValueBinding="{Binding Sucursal.Id}" DisplayMemberBinding="{Binding Sucursal.Nombre}"
-                                  HorizontalAlignment="Stretch"
-                                  PlaceholderText="Oficina principal (sin superior)">
-                        </ComboBox>
-                    </StackPanel>
-                </Grid>
-                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
-                    <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Calle" Classes="form-label" />
-                        <TextBox AutomationProperties.Name="Calle" Text="{Binding NuevaCalle}" PlaceholderText="Opcional..." />
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Spacing="6">
-                        <TextBlock Text="Ciudad" Classes="form-label" />
-                        <TextBox AutomationProperties.Name="Ciudad" Text="{Binding NuevaCiudad}" PlaceholderText="Opcional..." />
-                    </StackPanel>
-                    <StackPanel Grid.Column="2" Spacing="6">
-                        <TextBlock Text="Provincia" Classes="form-label" />
-                        <TextBox AutomationProperties.Name="Provincia" Text="{Binding NuevaProvincia}" PlaceholderText="Opcional..." />
-                    </StackPanel>
-                </Grid>
-                <StackPanel Classes="form-actions form-actions-right">
-                    <Button AutomationProperties.Name="Crear sucursal" Classes="primary-button"
-                            Command="{Binding CrearCommand}"
-                            Content="Crear sucursal" />
-                </StackPanel>
-            </StackPanel>
-        </Border>
-
-        <Border Classes="card">
-            <StackPanel Spacing="12">
-                <TextBlock Text="Cambiar jerarquía" Classes="card-heading" />
-                <TextBlock Text="Ubica una sucursal bajo otra, o déjala suelta para que sea oficina principal." Classes="caption-text" />
-                <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
-                    <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Sucursal *" Classes="form-label" />
-                        <ComboBox AutomationProperties.Name="Sucursal" ItemsSource="{Binding Sucursales}"
-                                  SelectedValue="{Binding SubordinarSucursalId}"
-                                  SelectedValueBinding="{Binding Sucursal.Id}" DisplayMemberBinding="{Binding Sucursal.Nombre}"
-                                  HorizontalAlignment="Stretch"
-                                  PlaceholderText="Elija la sucursal">
-                        </ComboBox>
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Spacing="6">
-                        <TextBlock Text="Nueva oficina principal (vacío = es principal)" Classes="form-label" />
-                        <ComboBox AutomationProperties.Name="Nueva oficina principal (vacío = es principal)" ItemsSource="{Binding Sucursales}"
-                                  SelectedValue="{Binding SubordinarPadreId}"
-                                  SelectedValueBinding="{Binding Sucursal.Id}" DisplayMemberBinding="{Binding Sucursal.Nombre}"
-                                  HorizontalAlignment="Stretch"
-                                  PlaceholderText="Ninguna (es oficina principal)">
-                        </ComboBox>
-                    </StackPanel>
-                    <Button AutomationProperties.Name="Aplicar" Grid.Column="2"
-                            Classes="primary-button"
-                            Command="{Binding SubordinarCommand}"
-                            VerticalAlignment="Bottom"
-                            Content="Aplicar" />
-                </Grid>
-            </StackPanel>
-        </Border>
+                           Subtitle="Oficina principal y sucursales"
+                           PrimaryActionText="Nueva sucursal"
+                           PrimaryActionCommand="{Binding AbrirCrearCommand}"
+                           SecondaryActionText="Cambiar jerarquía"
+                           SecondaryActionCommand="{Binding AbrirJerarquiaCommand}" />
 
         <controls:StandardTable>
             <controls:StandardTable.Header>
@@ -101,7 +30,7 @@
                 </Grid>
             </controls:StandardTable.Header>
             <controls:StandardTable.Rows>
-                <ListBox Classes="virtualized-table" ItemsSource="{Binding Sucursales}" MaxHeight="420">
+                <ListBox Classes="virtualized-table" ItemsSource="{Binding Sucursales}" MaxHeight="480">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:FilaSucursal">
                             <Border Classes="data-row">
@@ -111,8 +40,8 @@
                                     <TextBlock Grid.Column="2" Text="{Binding Sucursal.Ciudad, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="3" Text="{Binding Jerarquia}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                                     <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="Activa" FontSize="{DynamicResource DenseTextFontSize}" IsVisible="{Binding Sucursal.Activa}" />
-                                        <TextBlock Text="Inactiva" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" IsVisible="{Binding !Sucursal.Activa}" />
+                                        <primitives:StatusBadge Text="Activa" Kind="success" IsVisible="{Binding Sucursal.Activa}" />
+                                        <primitives:StatusBadge Text="Inactiva" Kind="cancelled" IsVisible="{Binding !Sucursal.Activa}" />
                                     </StackPanel>
                                 </Grid>
                             </Border>

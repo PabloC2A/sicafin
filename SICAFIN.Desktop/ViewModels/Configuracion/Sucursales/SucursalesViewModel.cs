@@ -23,6 +23,7 @@ public sealed partial class SucursalesViewModel : ViewModelBase
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
+    private readonly IDialogService _dialogos;
 
     public ObservableCollection<FilaSucursal> Sucursales { get; } = [];
 
@@ -36,12 +37,13 @@ public sealed partial class SucursalesViewModel : ViewModelBase
     [ObservableProperty] private Guid _subordinarSucursalId;
     [ObservableProperty] private Guid? _subordinarPadreId;
 
-    public SucursalesViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
+    public SucursalesViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IDialogService dialogos)
     {
         BusyMessage = "Cargando sucursales...";
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
+        _dialogos = dialogos;
         IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
     }
 
@@ -76,6 +78,28 @@ public sealed partial class SucursalesViewModel : ViewModelBase
         await CargarAsync(ct);
     }
 
+    [RelayCommand]
+    private void AbrirCrear()
+    {
+        _dialogos.MostrarDialogoSucursal(
+            this, "Nueva sucursal", "Datos de la sucursal y su superior (opcional).",
+            ModoDialogoSucursal.Crear, CrearCommand, CancelarDialogoCommand, "Crear sucursal");
+    }
+
+    [RelayCommand]
+    private void AbrirJerarquia()
+    {
+        _dialogos.MostrarDialogoSucursal(
+            this, "Cambiar jerarquía", "Ubica una sucursal bajo otra.",
+            ModoDialogoSucursal.Jerarquia, SubordinarCommand, CancelarDialogoCommand, "Aplicar");
+    }
+
+    [RelayCommand]
+    private void CancelarDialogo()
+    {
+        _navigationStore.CloseModal();
+    }
+
     [RelayCommand(CanExecute = nameof(PuedeCrear))]
     private async Task CrearAsync(CancellationToken ct)
     {
@@ -107,6 +131,7 @@ public sealed partial class SucursalesViewModel : ViewModelBase
             NuevaCiudad = null;
             NuevaProvincia = null;
             NuevaPadreId = null;
+            _navigationStore.CloseModal();
             await CargarAsync(ct);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Creando sucursal...");
     }
@@ -133,6 +158,9 @@ public sealed partial class SucursalesViewModel : ViewModelBase
             }
 
             _navigationStore.ShowSuccess("Jerarquía de la sucursal actualizada.");
+            SubordinarSucursalId = Guid.Empty;
+            SubordinarPadreId = null;
+            _navigationStore.CloseModal();
             await CargarAsync(ct);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Actualizando jerarquía...");
     }

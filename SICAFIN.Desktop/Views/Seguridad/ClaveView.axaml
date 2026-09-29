@@ -10,13 +10,24 @@
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Mi contraseña"
-                           Breadcrumb="Inicio › Admin › Mi clave"
+                           Breadcrumb="Inicio › Admin › Mi contraseña"
                            Subtitle="Actualice su clave de acceso" />
 
         <Border Classes="card"
-                MaxWidth="500"
-                HorizontalAlignment="Left">
+                MaxWidth="520"
+                HorizontalAlignment="Center">
             <StackPanel Spacing="14">
+                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                    <Border Background="{DynamicResource SecondarySurfaceColor}" CornerRadius="20" Width="40" Height="40">
+                        <material:MaterialIcon Kind="KeyOutline" Width="20" Height="20"
+                                               Foreground="{DynamicResource PrimaryColor}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Text="Cambie su contraseña" Classes="card-heading" />
+                        <TextBlock Text="Use 6 o más caracteres que solo usted conozca." Classes="caption-text" />
+                    </StackPanel>
+                </StackPanel>
                 <StackPanel Spacing="6">
                     <TextBlock Text="Contraseña actual *" Classes="form-label" />
                     <TextBox x:Name="campoActual" AutomationProperties.Name="Contraseña actual" Text="{Binding ClaveActual}"

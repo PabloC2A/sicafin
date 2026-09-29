@@ -22,7 +22,7 @@ public sealed class SucursalesViewModelTests
     {
         mediador.Send(Arg.Any<ListarSucursales>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<SucursalDto>>.Exitoso(sucursales ?? []));
-        return new SucursalesViewModel(mediador, new SesionActual(), navigationStore);
+        return new SucursalesViewModel(mediador, new SesionActual(), navigationStore, Substitute.For<IDialogService>());
     }
 
     [Fact]

@@ -5,6 +5,7 @@ using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.ViewModels.Configuracion.Catalogos;
 using SICAFIN.Desktop.ViewModels.Configuracion.Productos;
+using SICAFIN.Desktop.ViewModels.Configuracion.Sucursales;
 using SICAFIN.Desktop.ViewModels.Dialogs;
 using SICAFIN.Desktop.ViewModels.Personal;
 using SICAFIN.Desktop.ViewModels.Socios;
@@ -54,6 +55,15 @@ public interface IDialogService
         PersonalViewModel padre,
         string titulo,
         string subtitulo,
+        ICommand confirmarCommand,
+        ICommand cancelarCommand,
+        string textoAceptar = "Guardar");
+
+    void MostrarDialogoSucursal(
+        SucursalesViewModel padre,
+        string titulo,
+        string subtitulo,
+        ModoDialogoSucursal modo,
         ICommand confirmarCommand,
         ICommand cancelarCommand,
         string textoAceptar = "Guardar");
@@ -110,4 +120,15 @@ public sealed class DialogService(IMediator mediador, NavigationStore store) : I
         string textoAceptar = "Guardar")
         => store.ShowModal(new PersonalDialogViewModel(
             padre, titulo, subtitulo, confirmarCommand, cancelarCommand, textoAceptar));
+
+    public void MostrarDialogoSucursal(
+        SucursalesViewModel padre,
+        string titulo,
+        string subtitulo,
+        ModoDialogoSucursal modo,
+        ICommand confirmarCommand,
+        ICommand cancelarCommand,
+        string textoAceptar = "Guardar")
+        => store.ShowModal(new SucursalDialogViewModel(
+            padre, titulo, subtitulo, modo, confirmarCommand, cancelarCommand, textoAceptar));
 }

@@ -20,7 +20,8 @@ public sealed record ProductoCreditoDto(
     decimal MontoMaximo,
     int PlazoMaximoMeses,
     bool RequiereGarante,
-    bool Activo);
+    bool Activo,
+    int BaseMoraAnualDias);
 
 public sealed record ProductoAporteDto(
     Guid Id,
