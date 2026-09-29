@@ -26,7 +26,7 @@ namespace SICAFIN.Desktop.ViewModels.Captaciones.Ahorros;
 /// Apertura de libreta (equivale al create de savings-account de Mifos):
 /// socio + producto + depósito inicial opcional.
 /// </summary>
-public sealed partial class AhorroAperturaViewModel : ViewModelBase
+public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
 {
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
@@ -46,9 +46,6 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
     [ObservableProperty]
     private int? _plazoDias;
 
-    [ObservableProperty]
-    private TurnoCajaDto? _turnoActivo;
-
     public ObservableCollection<ProductoAhorroDto> Productos { get; } = [];
 
     public ProductoAhorroDto? ProductoSeleccionado =>
@@ -62,9 +59,7 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
         ? string.Empty
         : $"Vence el {_fecha.Hoy.AddDays(PlazoDias.Value):dd/MM/yyyy} ({PlazoDias} días)";
 
-    public string TurnoTexto => TurnoActivo is null
-        ? "Sin turno abierto (para recibir efectivo, abra un turno)"
-        : TextosComunes.TurnoAbierto;
+    protected override string TextoSinTurno => "Sin turno abierto (para recibir efectivo, abra un turno)";
 
     /// <summary>Texto inline bajo el selector de socio (sin control bindeado).</summary>
     public string? ErrorSocio => ObtenerError(nameof(Socio));
@@ -79,8 +74,6 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
         _dialogos = dialogos;
         IniciarCarga(CargarCatalogosAsync, _navigationStore.MostrarErrorInesperado);
     }
-
-    partial void OnTurnoActivoChanged(TurnoCajaDto? value) => OnPropertyChanged(nameof(TurnoTexto));
 
     partial void OnProductoIdChanged(Guid value)
     {
@@ -373,11 +366,7 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
     {
         try
         {
-            var t = await _mediador.Send(new ObtenerTurnoDelOperador(), ct);
-            if (t.EsExitoso)
-            {
-                TurnoActivo = t.Valor;
-            }
+            await CargarTurnoAsync(_mediador, ct);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)

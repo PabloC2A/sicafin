@@ -27,7 +27,7 @@ namespace SICAFIN.Desktop.ViewModels.Captaciones.Ahorros;
 /// Ficha de libreta (equivale al detalle de savings-account de Mifos):
 /// buscador, cabecera, movimientos y accesos a operar.
 /// </summary>
-public sealed partial class AhorroFichaViewModel : ViewModelBase
+public sealed partial class AhorroFichaViewModel : FichaCuentaBase
 {
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
@@ -36,13 +36,7 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase
     private readonly IFechaOperativa _fecha;
 
     [ObservableProperty]
-    private string _busquedaNumeroCuenta = string.Empty;
-
-    [ObservableProperty]
     private CuentaAhorroDto? _cuenta;
-
-    [ObservableProperty]
-    private ClienteDto? _socioTitular;
 
     [ObservableProperty]
     private ProductoAhorroDto? _productoCuenta;
@@ -58,20 +52,10 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase
     public string EncabezadoInfo => Cuenta is null
         ? string.Empty
         : $"{ProductoCuenta?.Nombre ?? "Ahorro"} · Saldo $ {Cuenta.Saldo:N2}";
-    public string Iniciales
-    {
-        get
-        {
-            var nombre = SocioTitular?.Nombres;
-            if (string.IsNullOrWhiteSpace(nombre))
-            {
-                return "AH";
-            }
 
-            var ap = SocioTitular?.Apellidos;
-            return nombre[..1].ToUpperInvariant() + (string.IsNullOrWhiteSpace(ap) ? string.Empty : ap[..1].ToUpperInvariant());
-        }
-    }
+    protected override string InicialesPorDefecto => "AH";
+
+    protected override string MensajeBusquedaVacia => TextosComunes.IngreseNumeroCuentaAhorro;
 
     public string BadgeKind => Cuenta?.Estado switch
     {
@@ -103,33 +87,16 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase
         OnPropertyChanged(nameof(PuedeLiquidarDpf));
     }
 
-    partial void OnSocioTitularChanged(ClienteDto? value)
-    {
-        OnPropertyChanged(nameof(EncabezadoNombre));
-        OnPropertyChanged(nameof(Iniciales));
-    }
+    protected override void AlCambiarSocioTitular() => OnPropertyChanged(nameof(EncabezadoNombre));
+
+    protected override void AlCambiarBusqueda() => BuscarCommand.NotifyCanExecuteChanged();
 
     partial void OnProductoCuentaChanged(ProductoAhorroDto? value)
     {
         OnPropertyChanged(nameof(EncabezadoInfo));
     }
 
-    partial void OnBusquedaNumeroCuentaChanged(string value)
-    {
-        RevalidarSiTieneError(nameof(BusquedaNumeroCuenta), ValidarBusqueda);
-        BuscarCommand.NotifyCanExecuteChanged();
-    }
-
     private bool PuedeBuscar() => !HasErrors;
-
-    private bool ValidarBusqueda()
-    {
-        bool valido = !string.IsNullOrWhiteSpace(BusquedaNumeroCuenta);
-        AsignarError(
-            nameof(BusquedaNumeroCuenta),
-            valido ? null : TextosComunes.IngreseNumeroCuentaAhorro);
-        return valido;
-    }
 
     public void CargarPorNumero(string numeroCuenta)
     {

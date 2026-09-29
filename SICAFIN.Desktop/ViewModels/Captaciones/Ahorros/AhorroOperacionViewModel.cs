@@ -23,7 +23,7 @@ namespace SICAFIN.Desktop.ViewModels.Captaciones.Ahorros;
 /// Depósito / retiro en ventanilla (equivale a las acciones de
 /// savings-account de Mifos). Respeta la Regla de Ventanilla.
 /// </summary>
-public sealed partial class AhorroOperacionViewModel : ViewModelBase
+public sealed partial class AhorroOperacionViewModel : MediosPagoBase
 {
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
@@ -38,28 +38,7 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase
     [ObservableProperty]
     private decimal? _montoOperacion;
 
-    [ObservableProperty]
-    private Guid _medioPagoId;
-
-    [ObservableProperty]
-    private string? _referencia;
-
-    [ObservableProperty]
-    private string? _banco;
-
-    [ObservableProperty]
-    private TurnoCajaDto? _turnoActivo;
-
-    public ObservableCollection<MedioPagoDto> MediosPago { get; } = [];
-
     public string Titulo => EsDeposito ? "Guardar dinero" : "Sacar dinero";
-
-    public bool RequiereBancoYReferencia =>
-        MediosPago.FirstOrDefault(m => m.Id == MedioPagoId) is { EsEfectivo: false };
-
-    public string TurnoTexto => TurnoActivo is null
-        ? "Sin turno abierto (solo medios no efectivos)"
-        : TextosComunes.TurnoAbierto;
 
     public AhorroOperacionViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
@@ -71,23 +50,11 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase
 
     partial void OnEsDepositoChanged(bool value) => OnPropertyChanged(nameof(Titulo));
 
-    partial void OnMedioPagoIdChanged(Guid value)
-    {
-        OnPropertyChanged(nameof(RequiereBancoYReferencia));
-        RevalidarSiTieneError(nameof(MedioPagoId), ValidarMedioPago);
-        RevalidarSiTieneError(nameof(Referencia), ValidarReferencia);
-        ConfirmarCommand.NotifyCanExecuteChanged();
-    }
+    protected override void AlCambiarMedioPago() => ConfirmarCommand.NotifyCanExecuteChanged();
 
     partial void OnMontoOperacionChanged(decimal? value)
     {
         RevalidarSiTieneError(nameof(MontoOperacion), ValidarMontoOperacion);
-        ConfirmarCommand.NotifyCanExecuteChanged();
-    }
-
-    partial void OnReferenciaChanged(string? value)
-    {
-        RevalidarSiTieneError(nameof(Referencia), ValidarReferencia);
         ConfirmarCommand.NotifyCanExecuteChanged();
     }
 
@@ -97,19 +64,6 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase
     {
         return ValidarMontoPositivo(MontoOperacion, nameof(MontoOperacion), "monto de la transacción");
     }
-
-    private bool ValidarMedioPago()
-    {
-        return ValidarSeleccion(MediosPago.Select(m => m.Id), MedioPagoId, nameof(MedioPagoId), TextosValidacion.ElijaFormaPago);
-    }
-
-    private bool ValidarReferencia()
-    {
-        var medio = MediosPago.FirstOrDefault(m => m.Id == MedioPagoId);
-        return ValidarReferenciaNoEfectivo(Referencia, medio is not null && !medio.EsEfectivo, nameof(Referencia));
-    }
-
-    partial void OnTurnoActivoChanged(TurnoCajaDto? value) => OnPropertyChanged(nameof(TurnoTexto));
 
     public void Inicializar(AhorroOperacionParams parametros)
     {
@@ -204,24 +158,9 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase
 
             Cuenta = r.Valor;
 
-            var m = await _mediador.Send(new ListarMediosPago(SoloActivos: true), ct);
-            if (m.EsExitoso)
-            {
-                MediosPago.Clear();
-                foreach (var medio in m.Valor)
-                {
-                    MediosPago.Add(medio);
-                }
+            await CargarMediosPagoAsync(_mediador, ct);
 
-                MedioPagoId = MediosPago.FirstOrDefault(x => x.EsEfectivo)?.Id
-                    ?? MediosPago.FirstOrDefault()?.Id ?? Guid.Empty;
-            }
-
-            var t = await _mediador.Send(new ObtenerTurnoDelOperador(), ct);
-            if (t.EsExitoso)
-            {
-                TurnoActivo = t.Valor;
-            }
+            await CargarTurnoAsync(_mediador, ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
 
@@ -233,7 +172,7 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase
         {
             var usuarioId = _sesion.UsuarioId;
             var cuentaId = Cuenta!.Id;
-            var turnoId = medio.EsEfectivo ? TurnoActivo?.Id : null;
+            var turnoId = TurnoIdParaEfectivo(medio.EsEfectivo);
 
             if (EsDeposito)
             {

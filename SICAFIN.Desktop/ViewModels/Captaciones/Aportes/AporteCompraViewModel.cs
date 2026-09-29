@@ -23,7 +23,7 @@ namespace SICAFIN.Desktop.ViewModels.Captaciones.Aportes;
 /// <summary>
 /// Compra de certificados en ventanilla. Respeta la Regla de Ventanilla.
 /// </summary>
-public sealed partial class AporteCompraViewModel : ViewModelBase
+public sealed partial class AporteCompraViewModel : MediosPagoBase
 {
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
@@ -35,28 +35,7 @@ public sealed partial class AporteCompraViewModel : ViewModelBase
     [ObservableProperty]
     private int _certificados = 1;
 
-    [ObservableProperty]
-    private Guid _medioPagoId;
-
-    [ObservableProperty]
-    private string? _referencia;
-
-    [ObservableProperty]
-    private string? _banco;
-
-    [ObservableProperty]
-    private TurnoCajaDto? _turnoActivo;
-
-    public ObservableCollection<MedioPagoDto> MediosPago { get; } = [];
-
     public decimal TotalCalculado => Cuenta != null ? Certificados * Cuenta.ValorNominal : 0m;
-
-    public bool RequiereBancoYReferencia =>
-        MediosPago.FirstOrDefault(m => m.Id == MedioPagoId) is { EsEfectivo: false };
-
-    public string TurnoTexto => TurnoActivo is null
-        ? "Sin turno abierto (solo medios no efectivos)"
-        : TextosComunes.TurnoAbierto;
 
     public AporteCompraViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
@@ -75,19 +54,7 @@ public sealed partial class AporteCompraViewModel : ViewModelBase
 
     partial void OnCuentaChanged(CuentaAporteDto? value) => OnPropertyChanged(nameof(TotalCalculado));
 
-    partial void OnMedioPagoIdChanged(Guid value)
-    {
-        OnPropertyChanged(nameof(RequiereBancoYReferencia));
-        RevalidarSiTieneError(nameof(MedioPagoId), ValidarMedioPago);
-        RevalidarSiTieneError(nameof(Referencia), ValidarReferencia);
-        ConfirmarCommand.NotifyCanExecuteChanged();
-    }
-
-    partial void OnReferenciaChanged(string? value)
-    {
-        RevalidarSiTieneError(nameof(Referencia), ValidarReferencia);
-        ConfirmarCommand.NotifyCanExecuteChanged();
-    }
+    protected override void AlCambiarMedioPago() => ConfirmarCommand.NotifyCanExecuteChanged();
 
     private bool PuedeConfirmar() => !HasErrors;
 
@@ -97,19 +64,6 @@ public sealed partial class AporteCompraViewModel : ViewModelBase
         AsignarError(nameof(Certificados), valido ? null : "La cantidad de certificados a comprar debe ser mayor a 0.");
         return valido;
     }
-
-    private bool ValidarMedioPago()
-    {
-        return ValidarSeleccion(MediosPago.Select(m => m.Id), MedioPagoId, nameof(MedioPagoId), TextosValidacion.ElijaFormaPago);
-    }
-
-    private bool ValidarReferencia()
-    {
-        var medio = MediosPago.FirstOrDefault(m => m.Id == MedioPagoId);
-        return ValidarReferenciaNoEfectivo(Referencia, medio is not null && !medio.EsEfectivo, nameof(Referencia));
-    }
-
-    partial void OnTurnoActivoChanged(TurnoCajaDto? value) => OnPropertyChanged(nameof(TurnoTexto));
 
     public void Inicializar(AporteCuentaParams parametros)
     {
@@ -200,24 +154,9 @@ public sealed partial class AporteCompraViewModel : ViewModelBase
                 return;
             }
 
-            var m = await _mediador.Send(new ListarMediosPago(SoloActivos: true), ct);
-            if (m.EsExitoso)
-            {
-                MediosPago.Clear();
-                foreach (var medio in m.Valor)
-                {
-                    MediosPago.Add(medio);
-                }
+            await CargarMediosPagoAsync(_mediador, ct);
 
-                MedioPagoId = MediosPago.FirstOrDefault(x => x.EsEfectivo)?.Id
-                    ?? MediosPago.FirstOrDefault()?.Id ?? Guid.Empty;
-            }
-
-            var t = await _mediador.Send(new ObtenerTurnoDelOperador(), ct);
-            if (t.EsExitoso)
-            {
-                TurnoActivo = t.Valor;
-            }
+            await CargarTurnoAsync(_mediador, ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
 
@@ -228,7 +167,7 @@ public sealed partial class AporteCompraViewModel : ViewModelBase
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = _sesion.UsuarioId;
-            var turnoId = medio.EsEfectivo ? TurnoActivo?.Id : null;
+            var turnoId = TurnoIdParaEfectivo(medio.EsEfectivo);
 
             var r = await _mediador.Send(new ComprarCertificados(
                 Cuenta!.Id, cantidad, medio.Id, usuarioId, turnoId,

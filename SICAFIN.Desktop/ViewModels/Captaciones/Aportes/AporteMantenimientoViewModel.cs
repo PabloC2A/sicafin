@@ -24,7 +24,7 @@ namespace SICAFIN.Desktop.ViewModels.Captaciones.Aportes;
 /// Mantenimiento de aportaciones: liquidación/cierre y excedentes de asamblea
 /// (distribución masiva y pago de dividendos en ventanilla).
 /// </summary>
-public sealed partial class AporteMantenimientoViewModel : ViewModelBase
+public sealed partial class AporteMantenimientoViewModel : TurnoCajaBase
 {
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
@@ -35,9 +35,6 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase
 
     [ObservableProperty]
     private Guid _medioPagoLiquidacionId;
-
-    [ObservableProperty]
-    private TurnoCajaDto? _turnoActivo;
 
     [ObservableProperty]
     private int _ejercicio;
@@ -54,10 +51,6 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase
     public ObservableCollection<MedioPagoDto> MediosPago { get; } = [];
     public ObservableCollection<FilaExcedenteDto> CuentasConExcedente { get; } = [];
 
-    public string TurnoTexto => TurnoActivo is null
-        ? "Sin turno abierto (solo pagos sin efectivo)"
-        : TextosComunes.TurnoAbierto;
-
     public string AvisoExcedentes => CuentasConExcedente.Count == 0
         ? "No hay ganancias por cobrar."
         : $"{CuentasConExcedente.Count} con ganancias disponibles.";
@@ -70,8 +63,6 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase
         _sesion = sesion;
         _navigationStore = navigationStore;
     }
-
-    partial void OnTurnoActivoChanged(TurnoCajaDto? value) => OnPropertyChanged(nameof(TurnoTexto));
 
     partial void OnMedioPagoLiquidacionIdChanged(Guid value)
     {
@@ -274,11 +265,7 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase
                 MedioPagoDividendoId = efectivo;
             }
 
-            var t = await _mediador.Send(new ObtenerTurnoDelOperador(), ct);
-            if (t.EsExitoso)
-            {
-                TurnoActivo = t.Valor;
-            }
+            await CargarTurnoAsync(_mediador, ct);
 
             if (parametros != null)
             {

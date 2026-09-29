@@ -29,7 +29,7 @@ public sealed record AporteCuentaParams(string NumeroCuenta, Guid SocioId);
 /// Ficha de cuenta de aportaciones: buscador, cabecera, movimientos y
 /// accesos a comprar certificados, liquidar y excedentes.
 /// </summary>
-public sealed partial class AporteFichaViewModel : ViewModelBase
+public sealed partial class AporteFichaViewModel : FichaCuentaBase
 {
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
@@ -37,13 +37,7 @@ public sealed partial class AporteFichaViewModel : ViewModelBase
     private readonly IDialogService _dialogos;
 
     [ObservableProperty]
-    private string _busquedaNumeroCuenta = string.Empty;
-
-    [ObservableProperty]
     private CuentaAporteDto? _cuenta;
-
-    [ObservableProperty]
-    private ClienteDto? _socioTitular;
 
     [ObservableProperty]
     private ProductoAporteDto? _productoCuenta;
@@ -59,20 +53,10 @@ public sealed partial class AporteFichaViewModel : ViewModelBase
     public string EncabezadoInfo => Cuenta is null
         ? string.Empty
         : $"{ProductoCuenta?.Nombre ?? "Aportaciones"} · {Cuenta.Certificados} cert. · Total $ {Cuenta.Total:N2}";
-    public string Iniciales
-    {
-        get
-        {
-            var nombre = SocioTitular?.Nombres;
-            if (string.IsNullOrWhiteSpace(nombre))
-            {
-                return "AP";
-            }
 
-            var ap = SocioTitular?.Apellidos;
-            return nombre[..1].ToUpperInvariant() + (string.IsNullOrWhiteSpace(ap) ? string.Empty : ap[..1].ToUpperInvariant());
-        }
-    }
+    protected override string InicialesPorDefecto => "AP";
+
+    protected override string MensajeBusquedaVacia => "Ingrese un número de cuenta de aportes o seleccione un socio con la lupa.";
 
     public string BadgeKind => Cuenta?.Estado switch
     {
@@ -109,11 +93,9 @@ public sealed partial class AporteFichaViewModel : ViewModelBase
         OnPropertyChanged(nameof(PuedeOperar));
     }
 
-    partial void OnSocioTitularChanged(ClienteDto? value)
-    {
-        OnPropertyChanged(nameof(EncabezadoNombre));
-        OnPropertyChanged(nameof(Iniciales));
-    }
+    protected override void AlCambiarSocioTitular() => OnPropertyChanged(nameof(EncabezadoNombre));
+
+    protected override void AlCambiarBusqueda() => BuscarCommand.NotifyCanExecuteChanged();
 
     partial void OnProductoCuentaChanged(ProductoAporteDto? value)
     {
@@ -125,22 +107,7 @@ public sealed partial class AporteFichaViewModel : ViewModelBase
         IniciarCarga(ct => CargarCuentasDeSocioAsync(socioId, ct), _navigationStore.MostrarErrorInesperado);
     }
 
-    partial void OnBusquedaNumeroCuentaChanged(string value)
-    {
-        RevalidarSiTieneError(nameof(BusquedaNumeroCuenta), ValidarBusqueda);
-        BuscarCommand.NotifyCanExecuteChanged();
-    }
-
     private bool PuedeBuscar() => !HasErrors;
-
-    private bool ValidarBusqueda()
-    {
-        bool valido = !string.IsNullOrWhiteSpace(BusquedaNumeroCuenta);
-        AsignarError(
-            nameof(BusquedaNumeroCuenta),
-            valido ? null : "Ingrese un número de cuenta de aportes o seleccione un socio con la lupa.");
-        return valido;
-    }
 
     public void CargarPorNumero(string numeroCuenta)
     {
