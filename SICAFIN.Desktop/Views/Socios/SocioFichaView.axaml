@@ -379,60 +379,60 @@
                                     <TextBlock Text="Aplicar cargo" VerticalAlignment="Center" FontWeight="SemiBold" />
                                 </StackPanel>
                             </Button>
-                            <TextBlock Text="Solo los cargos pendientes admiten cobro, exoneración o anulación."
-                                       FontSize="{DynamicResource CaptionTextFontSize}"
-                                       Foreground="{DynamicResource TextSecondaryColor}" />
-                            <ItemsControl ItemsSource="{Binding Cargos}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="dto:CargoClienteDto">
-                                        <Border Background="{DynamicResource MutedSurfaceColor}"
-                                                BorderBrush="{DynamicResource BorderColor}"
-                                                BorderThickness="1"
-                                                CornerRadius="8"
-                                                Padding="12,10"
-                                                Margin="0,0,0,8">
-                                            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="16">
-                                                <StackPanel Grid.Column="0" Spacing="2">
-                                                    <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                                                    <TextBlock Text="{Binding Estado}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
-                                                </StackPanel>
-                                                <StackPanel Grid.Column="1" Spacing="2">
-                                                    <TextBlock Text="MONTO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
-                                                    <TextBlock Text="{Binding Monto, StringFormat={}{0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" />
-                                                </StackPanel>
-                                                <StackPanel Grid.Column="2" Spacing="2">
-                                                    <TextBlock Text="PAGADO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
-                                                    <TextBlock Text="{Binding MontoPagado, StringFormat={}{0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" />
-                                                </StackPanel>
-                                                <StackPanel Grid.Column="3" Spacing="2">
-                                                    <TextBlock Text="SALDO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
-                                                    <TextBlock Text="{Binding SaldoPendiente, StringFormat={}{0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource ErrorColor}" />
-                                                </StackPanel>
-                                                <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                                    <Button AutomationProperties.Name="Cobrar cargo" Classes="table-action"
-                                                            Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).AbrirCobroCargoCommand}"
-                                                            CommandParameter="{Binding Id}"
-                                                            ToolTip.Tip="Cobrar cargo">
-                                                        <material:MaterialIcon Kind="CashRegister" Width="18" Height="18" Foreground="{DynamicResource SuccessColor}" />
-                                                    </Button>
-                                                    <Button AutomationProperties.Name="Exonerar cargo" Classes="table-action"
-                                                            Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).AbrirExonerarCargoCommand}"
-                                                            CommandParameter="{Binding Id}"
-                                                            ToolTip.Tip="Exonerar cargo">
-                                                        <material:MaterialIcon Kind="FileDocumentRemoveOutline" Width="18" Height="18" Foreground="{DynamicResource WarningColor}" />
-                                                    </Button>
-                                                    <Button AutomationProperties.Name="Anular cargo" Classes="table-action"
-                                                            Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).AbrirAnularCargoCommand}"
-                                                            CommandParameter="{Binding Id}"
-                                                            ToolTip.Tip="Anular cargo">
-                                                        <material:MaterialIcon Kind="CloseCircleOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
-                                                    </Button>
-                                                </StackPanel>
-                                            </Grid>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                            <Border Classes="info-banner">
+                                <TextBlock Classes="info-banner-text"
+                                           Text="Solo los cargos pendientes admiten cobro, exoneración o anulación." />
+                            </Border>
+                            <Border Classes="data-card">
+                                <StackPanel>
+                                    <Border Classes="data-table-head">
+                                        <Grid ColumnDefinitions="*,110,110,110,130" ColumnSpacing="16">
+                                            <TextBlock Grid.Column="0" Classes="entity-list-header" Text="CARGO / ESTADO" />
+                                            <TextBlock Grid.Column="1" Classes="entity-list-header" Text="MONTO" HorizontalAlignment="Right" />
+                                            <TextBlock Grid.Column="2" Classes="entity-list-header" Text="PAGADO" HorizontalAlignment="Right" />
+                                            <TextBlock Grid.Column="3" Classes="entity-list-header" Text="SALDO" HorizontalAlignment="Right" />
+                                            <TextBlock Grid.Column="4" Classes="entity-list-header" Text="ACCIONES" HorizontalAlignment="Right" />
+                                        </Grid>
+                                    </Border>
+                                    <ItemsControl ItemsSource="{Binding Cargos}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="dto:CargoClienteDto">
+                                                <Border Classes="data-row">
+                                                    <Grid ColumnDefinitions="*,110,110,110,130" ColumnSpacing="16">
+                                                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                                            <TextBlock Text="{Binding Estado}" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                                                        </StackPanel>
+                                                        <TextBlock Grid.Column="1" Classes="entity-mono" Text="{Binding Monto, StringFormat={}{0:N2}}" TextAlignment="Right" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="2" Classes="entity-mono" Text="{Binding MontoPagado, StringFormat={}{0:N2}}" TextAlignment="Right" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="3" Classes="entity-mono" Text="{Binding SaldoPendiente, StringFormat={}{0:N2}}" FontWeight="Bold" Foreground="{DynamicResource ErrorColor}" TextAlignment="Right" VerticalAlignment="Center" />
+                                                        <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                            <Button AutomationProperties.Name="Cobrar cargo" Classes="table-action"
+                                                                    Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).AbrirCobroCargoCommand}"
+                                                                    CommandParameter="{Binding Id}"
+                                                                    ToolTip.Tip="Cobrar cargo">
+                                                                <material:MaterialIcon Kind="CashRegister" Width="18" Height="18" Foreground="{DynamicResource SuccessColor}" />
+                                                            </Button>
+                                                            <Button AutomationProperties.Name="Exonerar cargo" Classes="table-action"
+                                                                    Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).AbrirExonerarCargoCommand}"
+                                                                    CommandParameter="{Binding Id}"
+                                                                    ToolTip.Tip="Exonerar cargo">
+                                                                <material:MaterialIcon Kind="FileDocumentRemoveOutline" Width="18" Height="18" Foreground="{DynamicResource WarningColor}" />
+                                                            </Button>
+                                                            <Button AutomationProperties.Name="Anular cargo" Classes="table-action"
+                                                                    Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).AbrirAnularCargoCommand}"
+                                                                    CommandParameter="{Binding Id}"
+                                                                    ToolTip.Tip="Anular cargo">
+                                                                <material:MaterialIcon Kind="CloseCircleOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
+                                                            </Button>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </TabItem>
 

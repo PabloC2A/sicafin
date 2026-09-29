@@ -23,4 +23,74 @@
         <Setter Property="CornerRadius" Value="{DynamicResource LargeCornerRadius}" />
         <Setter Property="Padding" Value="{DynamicResource Space20}" />
     </Style>
+
+    <!-- KPI estilo Mifos kpi-card -->
+    <Style Selector="Border.kpi-card">
+        <Setter Property="Background" Value="{DynamicResource SurfaceColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="14,14,18,14" />
+        <Setter Property="MinWidth" Value="180" />
+    </Style>
+
+    <Style Selector="TextBlock.kpi-label">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="FontSize" Value="{DynamicResource MicroLabelFontSize}" />
+        <Setter Property="LetterSpacing" Value="0.8" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="TextBlock.kpi-value">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="FontSize" Value="{DynamicResource KpiFontSize}" />
+        <Setter Property="FontFamily" Value="Consolas, Cascadia Mono, Courier New" />
+    </Style>
+
+    <Style Selector="TextBlock.kpi-sub">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
+        <Setter Property="FontSize" Value="{DynamicResource MicroLabelFontSize}" />
+    </Style>
+
+    <!-- Tabla de datos en tabs (Mifos: data-card + data-table) -->
+    <Style Selector="Border.data-card">
+        <Setter Property="Background" Value="{DynamicResource SurfaceColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+
+    <Style Selector="Border.data-table-head">
+        <Setter Property="Background" Value="{DynamicResource MutedSurfaceColor}" />
+        <Setter Property="Padding" Value="14,10" />
+    </Style>
+
+    <Style Selector="Border.data-row">
+        <Setter Property="Background" Value="{DynamicResource SurfaceColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="14,10" />
+    </Style>
+
+    <Style Selector="Border.data-row:pointerover">
+        <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
+    </Style>
+
+    <!-- Banner informativo dentro de tabs (Mifos: info-banner) -->
+    <Style Selector="Border.info-banner">
+        <Setter Property="Background" Value="{DynamicResource MutedSurfaceColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="18,14" />
+    </Style>
+
+    <Style Selector="TextBlock.info-banner-text">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
+        <Setter Property="FontSize" Value="{DynamicResource DenseTextFontSize}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
 </Styles>

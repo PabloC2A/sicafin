@@ -1,7 +1,8 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Home"
-             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Home"
+              xmlns:cards="using:SICAFIN.Desktop.Controls.Cards"
+              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Home.HomeView"
              x:DataType="vm:HomeViewModel">
@@ -40,58 +41,23 @@
 
         <!-- Indicadores -->
         <UniformGrid Columns="4" HorizontalAlignment="Stretch">
-            <Border Background="{DynamicResource MutedSurfaceColor}"
-                    BorderBrush="{DynamicResource BorderColor}"
-                    BorderThickness="1" CornerRadius="8"
-                    Padding="14,12" Margin="0,0,12,0">
-                <StackPanel Spacing="4">
-                    <material:MaterialIcon Kind="AccountGroupOutline" Width="24" Height="24"
-                                           Foreground="{DynamicResource SecondaryColor}" />
-                    <TextBlock Text="{Binding TotalSocios}" FontSize="{DynamicResource KpiFontSize}" FontWeight="Bold"
-                               Foreground="{DynamicResource PrimaryColor}" />
-                    <TextBlock Text="Socios registrados" FontSize="{DynamicResource CaptionTextFontSize}"
-                               Foreground="{DynamicResource TextSecondaryColor}" />
-                </StackPanel>
-            </Border>
-            <Border Background="{DynamicResource MutedSurfaceColor}"
-                    BorderBrush="{DynamicResource BorderColor}"
-                    BorderThickness="1" CornerRadius="8"
-                    Padding="14,12" Margin="0,0,12,0">
-                <StackPanel Spacing="4">
-                    <material:MaterialIcon Kind="Finance" Width="24" Height="24"
-                                           Foreground="{DynamicResource SecondaryColor}" />
-                    <TextBlock Text="{Binding CreditosEnMora}" FontSize="{DynamicResource KpiFontSize}" FontWeight="Bold"
-                               Foreground="{DynamicResource PrimaryColor}" />
-                    <TextBlock Text="Créditos en mora" FontSize="{DynamicResource CaptionTextFontSize}"
-                               Foreground="{DynamicResource TextSecondaryColor}" />
-                </StackPanel>
-            </Border>
-            <Border Background="{DynamicResource MutedSurfaceColor}"
-                    BorderBrush="{DynamicResource BorderColor}"
-                    BorderThickness="1" CornerRadius="8"
-                    Padding="14,12" Margin="0,0,12,0">
-                <StackPanel Spacing="4">
-                    <material:MaterialIcon Kind="CashRegister" Width="24" Height="24"
-                                           Foreground="{DynamicResource SecondaryColor}" />
-                    <TextBlock Text="{Binding TurnoKpi}" FontSize="{DynamicResource KpiFontSize}" FontWeight="Bold"
-                               Foreground="{DynamicResource PrimaryColor}" />
-                    <TextBlock Text="{Binding TurnoKpiDetalle}" FontSize="{DynamicResource CaptionTextFontSize}"
-                               Foreground="{DynamicResource TextSecondaryColor}" />
-                </StackPanel>
-            </Border>
-            <Border Background="{DynamicResource MutedSurfaceColor}"
-                    BorderBrush="{DynamicResource BorderColor}"
-                    BorderThickness="1" CornerRadius="8"
-                    Padding="14,12">
-                <StackPanel Spacing="4">
-                    <material:MaterialIcon Kind="CalendarMonthOutline" Width="24" Height="24"
-                                           Foreground="{DynamicResource SecondaryColor}" />
-                    <TextBlock Text="{Binding FechaActual}" FontSize="{DynamicResource HighlightTextFontSize}" FontWeight="Bold"
-                               Foreground="{DynamicResource PrimaryColor}" TextWrapping="Wrap" />
-                    <TextBlock Text="Día operativo" FontSize="{DynamicResource CaptionTextFontSize}"
-                               Foreground="{DynamicResource TextSecondaryColor}" />
-                </StackPanel>
-            </Border>
+            <cards:KpiCard Margin="0,0,12,0"
+                           IconKind="AccountGroupOutline"
+                           Etiqueta="SOCIOS REGISTRADOS"
+                           Valor="{Binding TotalSocios}" />
+            <cards:KpiCard Margin="0,0,12,0"
+                           IconKind="Finance"
+                           Etiqueta="CRÉDITOS EN MORA"
+                           Valor="{Binding CreditosEnMora}"
+                           Acento="{DynamicResource ErrorColor}" />
+            <cards:KpiCard Margin="0,0,12,0"
+                           IconKind="CashRegister"
+                           Etiqueta="TURNO"
+                           Valor="{Binding TurnoKpi}"
+                           Subtexto="{Binding TurnoKpiDetalle}" />
+            <cards:KpiCard IconKind="CalendarMonthOutline"
+                           Etiqueta="DÍA OPERATIVO"
+                           Valor="{Binding FechaActual}" />
         </UniformGrid>
 
         <!-- Accesos rápidos -->
