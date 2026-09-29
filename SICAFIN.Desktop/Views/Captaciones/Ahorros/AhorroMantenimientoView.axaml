@@ -20,7 +20,7 @@
                 <TextBox x:Name="campoBusqueda" AutomationProperties.Name="Libreta:" Grid.Column="1" Grid.Row="0"
                          Text="{Binding BusquedaNumeroCuenta, Mode=TwoWay}"
                          PlaceholderText="Ingrese número de libreta..."
-                         MinHeight="40" />
+                         MinHeight="40"  MaxWidth="560" HorizontalAlignment="Left"/>
                 <Button AutomationProperties.Name="Consultar" Grid.Column="2" Grid.Row="0"
                         Classes="primary-button"
                         Command="{Binding BuscarCommand}"

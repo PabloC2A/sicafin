@@ -27,7 +27,7 @@
                                    FontSize="{DynamicResource BodyTextFontSize}"
                                    FontWeight="Bold"
                                    Foreground="{DynamicResource PrimaryColor}" />
-                        <ItemsControl ItemsSource="{Binding Links}">
+                        <ItemsControl ItemsSource="{Binding Links}" Margin="0,0,-12,-12">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
                                     <UniformGrid Columns="2" />

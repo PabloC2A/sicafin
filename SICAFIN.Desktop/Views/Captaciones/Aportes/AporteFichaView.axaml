@@ -21,7 +21,7 @@
                 <TextBox x:Name="campoBusqueda" AutomationProperties.Name="Cuenta:" Grid.Column="1" Grid.Row="0"
                          Text="{Binding BusquedaNumeroCuenta, Mode=TwoWay}"
                          PlaceholderText="Ingrese número de cuenta (ej: APO-01-000001)..."
-                         MinHeight="40" />
+                         MinHeight="40"  MaxWidth="560" HorizontalAlignment="Left"/>
                 <Button AutomationProperties.Name="Socio" Grid.Column="2"
                         Classes="secondary-button"
                         Command="{Binding AbrirSelectorSocioCommand}"
@@ -88,9 +88,7 @@
             <layout:DetailTabs SelectedTabIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
                 <layout:DetailTabs.Tabs>
                     <TabItem>
-                        <TabItem.Header>
-                            <primitives:IconLabel Icon="Finance" Text="Movimientos" IconSize="15" IconBrush="{DynamicResource TextSecondaryColor}" IsBold="False" />
-                        </TabItem.Header>
+                        <TabItem.Header><primitives:IconLabel Icon="Finance" Text="Movimientos" Gap="8" /></TabItem.Header>
                     <controls:StandardTable Margin="0,8,0,0">
                         <controls:StandardTable.Header>
                             <Grid ColumnDefinitions="150,*,110,130,130,150" Margin="16,0">
@@ -124,9 +122,7 @@
                     </TabItem>
 
                     <TabItem>
-                        <TabItem.Header>
-                            <primitives:IconLabel Icon="FileDocumentOutline" Text="Datos de la cuenta" IconSize="15" IconBrush="{DynamicResource TextSecondaryColor}" IsBold="False" />
-                        </TabItem.Header>
+                        <TabItem.Header><primitives:IconLabel Icon="FileDocumentOutline" Text="Datos de la cuenta" Gap="8" /></TabItem.Header>
                         <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="16" RowDefinitions="Auto,Auto" RowSpacing="12" Margin="0,8,0,0">
                             <StackPanel Grid.Column="0" Grid.Row="0" Spacing="4">
                                 <TextBlock Text="TITULAR" Classes="micro-header" />
@@ -160,9 +156,7 @@
                     </TabItem>
 
                     <TabItem>
-                        <TabItem.Header>
-                            <primitives:IconLabel Icon="CertificateOutline" Text="Cuentas del socio" IconSize="15" IconBrush="{DynamicResource TextSecondaryColor}" IsBold="False" />
-                        </TabItem.Header>
+                        <TabItem.Header><primitives:IconLabel Icon="CertificateOutline" Text="Cuentas del socio" Gap="8" /></TabItem.Header>
                     <Border Classes="data-card" Margin="0,8,0,0">
                         <ItemsControl ItemsSource="{Binding CuentasDelSocio}">
                             <ItemsControl.ItemTemplate>

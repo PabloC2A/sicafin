@@ -42,7 +42,7 @@
                              Text="{Binding SearchText, Mode=TwoWay}"
                              PlaceholderText="Buscar detalle, cuenta o tipo..."
                              MinWidth="200"
-                             VerticalAlignment="Center" />
+                             VerticalAlignment="Center"  MaxWidth="560" HorizontalAlignment="Left"/>
                     <TextBlock Grid.Column="2" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center">
                         <Run Text="Debe $ " /><Run Text="{Binding TotalDebe, StringFormat={}{0:N2}}" FontWeight="Bold" />
                     </TextBlock>

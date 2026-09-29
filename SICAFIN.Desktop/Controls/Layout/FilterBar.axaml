@@ -8,6 +8,7 @@
     <Border Classes="card" Padding="14,12">
         <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="12">
             <forms:SearchBox Grid.Column="0"
+                             MaxWidth="560" HorizontalAlignment="Left"
                              SearchText="{Binding SearchText, RelativeSource={RelativeSource AncestorType=controls:FilterBar}, Mode=TwoWay}"
                              Watermark="{Binding SearchWatermark, RelativeSource={RelativeSource AncestorType=controls:FilterBar}}"
                              SearchCommand="{Binding SearchCommand, RelativeSource={RelativeSource AncestorType=controls:FilterBar}}"

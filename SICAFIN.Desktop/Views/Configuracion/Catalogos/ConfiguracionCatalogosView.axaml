@@ -19,9 +19,7 @@
             <layout:DetailTabs.Tabs>
 
                 <TabItem>
-                    <TabItem.Header>
-                        <primitives:IconLabel Icon="CreditCardMultipleOutline" Text="Formas de pago y cargos" IconBrush="{DynamicResource PrimaryColor}" Gap="8" />
-                    </TabItem.Header>
+                    <TabItem.Header><primitives:IconLabel Icon="CreditCardMultipleOutline" Text="Formas de pago y cargos" Gap="8" /></TabItem.Header>
                     <StackPanel Spacing="16" Margin="0,8,0,0">
                         <StackPanel Spacing="8">
                             <TextBlock Text="Formas de pago" Classes="section-subtitle" />
@@ -113,9 +111,7 @@
                 </TabItem>
 
                 <TabItem>
-                    <TabItem.Header>
-                        <primitives:IconLabel Icon="CalendarMonthOutline" Text="Calendario y Feriados" IconBrush="{DynamicResource PrimaryColor}" Gap="8" />
-                    </TabItem.Header>
+                    <TabItem.Header><primitives:IconLabel Icon="CalendarMonthOutline" Text="Calendario y Feriados" Gap="8" /></TabItem.Header>
                     <tables:CrudTable NuevoTexto="Nuevo feriado" NuevoCommand="{Binding AbrirFeriadoCommand}">
                         <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,130,130,110,110" Margin="16,0">
                                     <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
@@ -161,9 +157,7 @@
                 </TabItem>
 
                 <TabItem>
-                    <TabItem.Header>
-                        <primitives:IconLabel Icon="ShieldAlertOutline" Text="Riesgo y atrasos" IconBrush="{DynamicResource PrimaryColor}" Gap="8" />
-                    </TabItem.Header>
+                    <TabItem.Header><primitives:IconLabel Icon="ShieldAlertOutline" Text="Riesgo y atrasos" Gap="8" /></TabItem.Header>
                     <StackPanel Spacing="16" Margin="0,8,0,0">
                         <StackPanel Spacing="8">
                             <TextBlock Text="Tramos de atraso (SEPS)" Classes="section-subtitle" />
@@ -219,9 +213,7 @@
                 </TabItem>
 
                 <TabItem>
-                    <TabItem.Header>
-                        <primitives:IconLabel Icon="CogOutline" Text="Procesos Programados" IconBrush="{DynamicResource PrimaryColor}" Gap="8" />
-                    </TabItem.Header>
+                    <TabItem.Header><primitives:IconLabel Icon="CogOutline" Text="Procesos Programados" Gap="8" /></TabItem.Header>
                     <StackPanel Spacing="12" Margin="0,8,0,0">
                         <Button AutomationProperties.Name="Ejecutar cierre de hoy" Classes="secondary-button"
                                 HorizontalAlignment="Left"

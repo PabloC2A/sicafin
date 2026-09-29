@@ -29,7 +29,7 @@
                              Text="{Binding SearchText, Mode=TwoWay}"
                              PlaceholderText="Buscar operación o rango..."
                              MinWidth="220"
-                             VerticalAlignment="Center" />
+                             VerticalAlignment="Center"  MaxWidth="560" HorizontalAlignment="Left"/>
                     <Button AutomationProperties.Name="PDF" Grid.Column="2"
                             Classes="secondary-button"
                             Command="{Binding ExportarCarteraPdfCommand}"

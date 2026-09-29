@@ -22,7 +22,7 @@
                 <TextBox AutomationProperties.Name="Operación:" Grid.Column="1"
                          Text="{Binding BusquedaNumeroCredito, Mode=TwoWay}"
                          PlaceholderText="Ingrese número de operación (ej: CRE-01-000001)..."
-                         MinHeight="40" />
+                         MinHeight="40"  MaxWidth="560" HorizontalAlignment="Left"/>
                 <Button AutomationProperties.Name="Socio" Grid.Column="2"
                         Classes="secondary-button"
                         Command="{Binding AbrirSelectorSocioCommand}"

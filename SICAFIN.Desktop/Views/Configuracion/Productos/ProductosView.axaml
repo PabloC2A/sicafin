@@ -19,9 +19,7 @@
             <layout:DetailTabs.Tabs>
 
                 <TabItem>
-                    <TabItem.Header>
-                        <primitives:IconLabel Icon="CreditCardOutline" Text="Líneas de Crédito" IconBrush="{DynamicResource PrimaryColor}" Gap="8" />
-                    </TabItem.Header>
+                    <TabItem.Header><primitives:IconLabel Icon="CreditCardOutline" Text="Líneas de Crédito" Gap="8" /></TabItem.Header>
                     <tables:CrudTable NuevoTexto="Nueva línea de crédito" NuevoCommand="{Binding NuevoProductoCreditoCommand}">
                         <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,110,130,90,110,110" Margin="16,0">
                                     <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
@@ -73,9 +71,7 @@
                 </TabItem>
 
                 <TabItem>
-                    <TabItem.Header>
-                        <primitives:IconLabel Icon="PiggyBankOutline" Text="Productos de Ahorro" IconBrush="{DynamicResource PrimaryColor}" Gap="8" />
-                    </TabItem.Header>
+                    <TabItem.Header><primitives:IconLabel Icon="PiggyBankOutline" Text="Productos de Ahorro" Gap="8" /></TabItem.Header>
                     <tables:CrudTable NuevoTexto="Nuevo producto de ahorro" NuevoCommand="{Binding NuevoProductoAhorroCommand}">
                         <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,120,110,130,110,110" Margin="16,0">
                                     <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
@@ -122,9 +118,7 @@
                 </TabItem>
 
                 <TabItem>
-                    <TabItem.Header>
-                        <primitives:IconLabel Icon="CertificateOutline" Text="Certificados de Aportación" IconBrush="{DynamicResource PrimaryColor}" Gap="8" />
-                    </TabItem.Header>
+                    <TabItem.Header><primitives:IconLabel Icon="CertificateOutline" Text="Certificados de Aportación" Gap="8" /></TabItem.Header>
                     <tables:CrudTable NuevoTexto="Nuevo certificado" NuevoCommand="{Binding NuevoProductoAporteCommand}">
                         <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,140,140,110,110" Margin="16,0">
                                     <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />

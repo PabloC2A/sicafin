@@ -31,7 +31,7 @@
                 <TextBox AutomationProperties.Name="Buscar por cajero o estado..." Grid.Column="1"
                          Text="{Binding SearchText, Mode=TwoWay}"
                          PlaceholderText="Buscar por cajero o estado..."
-                         VerticalAlignment="Center" />
+                         VerticalAlignment="Center"  MaxWidth="560" HorizontalAlignment="Left"/>
                 <Button AutomationProperties.Name="Filtrar" Grid.Column="2"
                         Classes="primary-button"
                         Command="{Binding FiltrarCommand}"
