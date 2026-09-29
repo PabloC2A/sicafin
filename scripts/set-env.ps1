@@ -22,6 +22,8 @@ param(
 
     [string] $AdminKey,
 
+    [string] $EnvFile,
+
     [switch] $FromEnvFile
 )
 
@@ -37,10 +39,12 @@ function Set-SicafinEnv([string] $Name, [string] $Value) {
     }
 }
 
-if ($FromEnvFile) {
-    $envFile = Join-Path $repoRoot '.env'
+if ($FromEnvFile -or -not [string]::IsNullOrWhiteSpace($EnvFile)) {
+    $archivoObjetivo = if (-not [string]::IsNullOrWhiteSpace($EnvFile)) { $EnvFile } else { '.env' }
+    $envFile = if ([System.IO.Path]::IsPathRooted($archivoObjetivo)) { $archivoObjetivo } else { Join-Path $repoRoot $archivoObjetivo }
+
     if (-not (Test-Path -LiteralPath $envFile)) {
-        Write-Error "No existe $envFile. Copia .env.example a .env y rellena los valores."
+        Write-Error "No existe $envFile. Copia una plantilla .env.*.example a .env o especifica un archivo existente con -EnvFile."
         exit 1
     }
 

@@ -189,6 +189,29 @@ public sealed class ConfigurationFase2Tests
         Assert.True(resultado.Disposed);
     }
 
+    [Theory]
+    [InlineData("Development", "SICAFIN (Desarrollo)", "Debug")]
+    [InlineData("QA", "SICAFIN (QA)", "Debug")]
+    [InlineData("Staging", "SICAFIN (Staging)", "Information")]
+    [InlineData("Production", "SICAFIN", "Warning")]
+    public void CargaConfiguracion_PorEntorno_CargaValoresEsperados(
+        string entorno,
+        string nombreEsperado,
+        string nivelLogEsperado)
+    {
+        string dirDesktop = Path.Combine(RepoRoot.Encontrar(), "SICAFIN.Desktop");
+        IConfigurationRoot config = ConfigurationLoader.Cargar(entorno, [], dirDesktop);
+        try
+        {
+            Assert.Equal(nombreEsperado, config["Application:Name"]);
+            Assert.Equal(nivelLogEsperado, config["Serilog:MinimumLevel:Default"]);
+        }
+        finally
+        {
+            (config as IDisposable)?.Dispose();
+        }
+    }
+
     private sealed class DummyServiceProvider : IServiceProvider
     {
         public object? GetService(Type serviceType) => null;

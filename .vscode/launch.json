@@ -1,0 +1,53 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "SICAFIN Desktop (Development)",
+      "type": "dotnet",
+      "request": "launch",
+      "projectPath": "${workspaceFolder}/SICAFIN.Desktop/SICAFIN.Desktop.csproj",
+      "args": ["--environment", "Development"],
+      "env": {
+        "SICAFIN_ENVIRONMENT": "Development",
+        "DOTNET_ENVIRONMENT": "Development"
+      }
+    },
+    {
+      "name": "SICAFIN Desktop (QA)",
+      "type": "dotnet",
+      "request": "launch",
+      "projectPath": "${workspaceFolder}/SICAFIN.Desktop/SICAFIN.Desktop.csproj",
+      "args": ["--environment", "QA"],
+      "env": {
+        "SICAFIN_ENVIRONMENT": "QA",
+        "DOTNET_ENVIRONMENT": "QA",
+        "SICAFIN_DB_KEY": "sicafin-qa-local-2026",
+        "SICAFIN_ADMIN_KEY": "admin-qa-local-2026"
+      }
+    },
+    {
+      "name": "SICAFIN Desktop (Staging)",
+      "type": "dotnet",
+      "request": "launch",
+      "projectPath": "${workspaceFolder}/SICAFIN.Desktop/SICAFIN.Desktop.csproj",
+      "args": ["--environment", "Staging"],
+      "env": {
+        "SICAFIN_ENVIRONMENT": "Staging",
+        "DOTNET_ENVIRONMENT": "Staging",
+        "SICAFIN_DB_KEY": "sicafin-staging-local-2026",
+        "SICAFIN_ADMIN_KEY": "admin-staging-local-2026"
+      }
+    },
+    {
+      "name": "SICAFIN Desktop (Production)",
+      "type": "dotnet",
+      "request": "launch",
+      "projectPath": "${workspaceFolder}/SICAFIN.Desktop/SICAFIN.Desktop.csproj",
+      "args": ["--environment", "Production"],
+      "env": {
+        "SICAFIN_ENVIRONMENT": "Production",
+        "DOTNET_ENVIRONMENT": "Production"
+      }
+    }
+  ]
+}

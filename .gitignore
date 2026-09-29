@@ -30,6 +30,8 @@ _ReSharper*/
 # ---------- VS Code ----------
 .vscode/*
 !.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
 
 # ---------- Base local de la caja (SQLite) ----------
 *.db
@@ -57,6 +59,7 @@ Desktop.ini
 .env
 .env.*
 !.env.example
+!.env.*.example
 
 # ---------- Referencia Mifos (solo local, no es parte del build) ----------
 src/
