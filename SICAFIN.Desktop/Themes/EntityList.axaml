@@ -68,6 +68,11 @@
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
+    <Style Selector="Border.table-surface.compacta Border.entity-list-row">
+        <Setter Property="Padding" Value="16,4" />
+        <Setter Property="MinHeight" Value="40" />
+    </Style>
+
     <!-- Botón de encabezado ordenable (Mifos: .sortable + .sort-arrow) -->
     <Style Selector="Button.sort-header">
         <Setter Property="Background" Value="Transparent" />

@@ -93,4 +93,20 @@
         <Setter Property="FontSize" Value="{DynamicResource DenseTextFontSize}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
+
+    <!-- Esqueleto de carga con pulso (shimmer sutil por opacidad) -->
+    <Style Selector="Border.skeleton-block">
+        <Setter Property="Background" Value="{DynamicResource SkeletonColor}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Style.Animations>
+            <Animation Duration="0:0:1.2" IterationCount="Infinite" PlaybackDirection="Alternate">
+                <KeyFrame Cue="0%">
+                    <Setter Property="Opacity" Value="0.45" />
+                </KeyFrame>
+                <KeyFrame Cue="100%">
+                    <Setter Property="Opacity" Value="1" />
+                </KeyFrame>
+            </Animation>
+        </Style.Animations>
+    </Style>
 </Styles>

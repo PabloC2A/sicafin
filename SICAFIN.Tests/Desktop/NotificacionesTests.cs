@@ -1,0 +1,116 @@
+using System.Globalization;
+using Avalonia.Media;
+using SICAFIN.Desktop.Navigation;
+using SICAFIN.Desktop.Navigation.Services;
+
+namespace SICAFIN.Tests.Desktop;
+
+/// <summary>
+/// P5 pulidos: toasts de 4 estados y converters de apariencia del tablero.
+/// </summary>
+public sealed class NotificacionesTests
+{
+    [Fact]
+    public void ShowInfo_PublicaAvisoInformativo()
+    {
+        using var store = new NavigationStore();
+
+        store.ShowInfo("Turno por cerrar.");
+
+        Assert.True(store.IsNotificationOpen);
+        Assert.Equal(TipoNotificacion.Informacion, store.NotificationKind);
+        Assert.False(store.IsSuccessNotification);
+        Assert.Equal("Turno por cerrar.", store.NotificationMessage);
+    }
+
+    [Fact]
+    public void ShowWarning_PublicaAdvertencia()
+    {
+        using var store = new NavigationStore();
+
+        store.ShowWarning("Quedan 5 minutos.");
+
+        Assert.Equal(TipoNotificacion.Advertencia, store.NotificationKind);
+        Assert.Equal("Atención", store.NotificationTitle);
+    }
+
+    [Fact]
+    public void ShowSuccess_MarcaExitoCompatible()
+    {
+        using var store = new NavigationStore();
+
+        store.ShowSuccess("Listo.");
+
+        Assert.Equal(TipoNotificacion.Exito, store.NotificationKind);
+        Assert.True(store.IsSuccessNotification);
+    }
+
+    [Fact]
+    public void ClearNotification_CierraElAviso()
+    {
+        using var store = new NavigationStore();
+        store.ShowInfo("Hola.");
+
+        store.ClearNotification();
+
+        Assert.False(store.IsNotificationOpen);
+    }
+
+    [Fact]
+    public void Apariencia_InfoSurface_UsaAzulClaro()
+    {
+        var resultado = TipoNotificacionAPincelConverter.Instancia.Convert(
+            TipoNotificacion.Informacion, typeof(object), "Surface", CultureInfo.InvariantCulture);
+
+        var pincel = Assert.IsType<SolidColorBrush>(resultado);
+        Assert.Equal(Color.Parse("#E8F0FE"), pincel.Color);
+    }
+
+    [Fact]
+    public void Apariencia_AdvertenciaAcento_UsaAmbarOscuro()
+    {
+        var resultado = TipoNotificacionAPincelConverter.Instancia.Convert(
+            TipoNotificacion.Advertencia, typeof(object), "Acento", CultureInfo.InvariantCulture);
+
+        var pincel = Assert.IsType<SolidColorBrush>(resultado);
+        Assert.Equal(Color.Parse("#92400E"), pincel.Color);
+    }
+
+    [Fact]
+    public void Hex_Valido_DevuelvePincel()
+    {
+        var resultado = HexAPincelConverter.Instancia.Convert(
+            "#2E8B57", typeof(object), null, CultureInfo.InvariantCulture);
+
+        var pincel = Assert.IsType<SolidColorBrush>(resultado);
+        Assert.Equal(Color.Parse("#2E8B57"), pincel.Color);
+    }
+
+    [Fact]
+    public void Hex_Invalido_CaeAGrisNeutro()
+    {
+        var resultado = HexAPincelConverter.Instancia.Convert(
+            "no-es-hex", typeof(object), null, CultureInfo.InvariantCulture);
+
+        var pincel = Assert.IsType<SolidColorBrush>(resultado);
+        Assert.Equal(Color.Parse("#8FA5BC"), pincel.Color);
+    }
+
+    [Fact]
+    public void Proporcion_MitadDelMaximo_MitadDeAltura()
+    {
+        var resultado = ProporcionConverter.Instancia.Convert(
+            [100.0, 200.0], typeof(double), "180", CultureInfo.InvariantCulture);
+
+        Assert.Equal(90.0, resultado);
+    }
+
+    [Fact]
+    public void Proporcion_MaximoCero_DevuelveCero()
+    {
+        var resultado = ProporcionConverter.Instancia.Convert(
+            [100.0, 0.0], typeof(double), "180", CultureInfo.InvariantCulture);
+
+        Assert.Equal(0.0, resultado);
+    }
+}

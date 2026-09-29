@@ -10,9 +10,12 @@
         <SolidColorBrush x:Key="TextSecondaryColor" Color="#5E7480" />
         <SolidColorBrush x:Key="SuccessColor" Color="#2E8B57" />
         <SolidColorBrush x:Key="WarningColor" Color="#D4A017" />
+        <SolidColorBrush x:Key="WarningSurfaceColor" Color="#FFFBEB" />
+        <SolidColorBrush x:Key="WarningTextColor" Color="#92400E" />
         <SolidColorBrush x:Key="ErrorColor" Color="#B42318" />
         <SolidColorBrush x:Key="BorderColor" Color="#D7E1E8" />
         <SolidColorBrush x:Key="MutedSurfaceColor" Color="#F4F7FA" />
+        <SolidColorBrush x:Key="SkeletonColor" Color="#E3EAF1" />
         <SolidColorBrush x:Key="InputSurfaceColor" Color="#FBFDFE" />
         <SolidColorBrush x:Key="InputHoverColor" Color="#F4F9FC" />
         <SolidColorBrush x:Key="InputReadOnlyColor" Color="#F2F5F8" />

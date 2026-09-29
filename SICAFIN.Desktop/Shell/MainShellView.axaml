@@ -1,9 +1,10 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
-             xmlns:controls="using:SICAFIN.Desktop.Controls.Navigation"
-             xmlns:shell="using:SICAFIN.Desktop.Shell"
-             xmlns:material="using:Material.Icons.Avalonia"
+              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+              xmlns:controls="using:SICAFIN.Desktop.Controls.Navigation"
+              xmlns:shell="using:SICAFIN.Desktop.Shell"
+              xmlns:nav="using:SICAFIN.Desktop.Navigation"
+              xmlns:material="using:Material.Icons.Avalonia"
              x:DataType="shell:MainShellViewModel"
              x:Class="SICAFIN.Desktop.Shell.MainShellView"
              Background="{DynamicResource BackgroundColor}">
@@ -87,86 +88,31 @@
             </Border>
         </Grid>
 
-        <!-- Notificación Flotante: Error -->
+        <!-- Notificación flotante: una sola tarjeta pintada por severidad
+             (TipoNotificacion: éxito, error, información, advertencia) -->
         <Border ZIndex="1200"
                 HorizontalAlignment="Right"
                 VerticalAlignment="Top"
                 Margin="0,96,28,0"
                 Width="480"
                 Padding="16"
-                Background="{DynamicResource ErrorSurfaceColor}"
-                BorderBrush="{DynamicResource ErrorBorderColor}"
+                Background="{Binding NotificationKind, Converter={x:Static nav:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Surface}"
+                BorderBrush="{Binding NotificationKind, Converter={x:Static nav:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Borde}"
                 BorderThickness="1"
                 CornerRadius="10"
-                BoxShadow="0 8 24 0 #33000000">
-            <Border.IsVisible>
-                <MultiBinding Converter="{x:Static BoolConverters.And}">
-                    <Binding Path="IsNotificationOpen" />
-                    <Binding Path="!IsSuccessNotification" />
-                </MultiBinding>
-            </Border.IsVisible>
+                BoxShadow="0 8 24 0 #33000000"
+                IsVisible="{Binding IsNotificationOpen}">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                 <material:MaterialIcon Grid.Column="0"
-                                       Kind="AlertCircleOutline"
+                                       Kind="{Binding NotificationIcon}"
                                        Width="24"
                                        Height="24"
-                                       Foreground="{DynamicResource ErrorColor}"
+                                       Foreground="{Binding NotificationKind, Converter={x:Static nav:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Acento}"
                                        VerticalAlignment="Top" />
                 <StackPanel Grid.Column="1" Spacing="4">
                     <TextBlock Text="{Binding NotificationTitle}"
                                FontWeight="SemiBold"
-                               Foreground="{DynamicResource ErrorTextColor}" />
-                    <TextBlock Text="{Binding NotificationMessage}"
-                               TextWrapping="Wrap"
-                               Foreground="{DynamicResource TextPrimaryColor}" />
-                </StackPanel>
-                <Button AutomationProperties.Name="Cerrar notificación" Grid.Column="2"
-                        Classes="icon"
-                        Command="{Binding CloseNotificationCommand}"
-                        Background="Transparent"
-                        BorderThickness="0"
-                        Padding="0"
-                        Width="28"
-                        Height="28"
-                        VerticalAlignment="Top"
-                        Cursor="Hand">
-                    <material:MaterialIcon Kind="Close"
-                                           Width="18"
-                                           Height="18"
-                                           Foreground="{DynamicResource TextSecondaryColor}" />
-                </Button>
-            </Grid>
-        </Border>
-
-        <!-- Notificación Flotante: Éxito -->
-        <Border ZIndex="1200"
-                HorizontalAlignment="Right"
-                VerticalAlignment="Top"
-                Margin="0,96,28,0"
-                Width="480"
-                Padding="16"
-                Background="{DynamicResource SuccessSurfaceColor}"
-                BorderBrush="{DynamicResource SuccessDarkColor}"
-                BorderThickness="1"
-                CornerRadius="10"
-                BoxShadow="0 8 24 0 #33000000">
-            <Border.IsVisible>
-                <MultiBinding Converter="{x:Static BoolConverters.And}">
-                    <Binding Path="IsNotificationOpen" />
-                    <Binding Path="IsSuccessNotification" />
-                </MultiBinding>
-            </Border.IsVisible>
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                <material:MaterialIcon Grid.Column="0"
-                                       Kind="CheckCircleOutline"
-                                       Width="24"
-                                       Height="24"
-                                       Foreground="{DynamicResource SuccessDarkColor}"
-                                       VerticalAlignment="Top" />
-                <StackPanel Grid.Column="1" Spacing="4">
-                    <TextBlock Text="{Binding NotificationTitle}"
-                               FontWeight="SemiBold"
-                               Foreground="{DynamicResource SuccessDarkColor}" />
+                               Foreground="{Binding NotificationKind, Converter={x:Static nav:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Acento}" />
                     <TextBlock Text="{Binding NotificationMessage}"
                                TextWrapping="Wrap"
                                Foreground="{DynamicResource TextPrimaryColor}" />

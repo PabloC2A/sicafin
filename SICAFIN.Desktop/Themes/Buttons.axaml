@@ -140,6 +140,34 @@
         <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
     </Style>
 
+    <!-- Acciones de fila uniformes: contenedor + botón icono 30px -->
+    <Style Selector="StackPanel.row-actions">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Spacing" Value="4" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="Button.row-action">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Width" Value="30" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Height" Value="30" />
+    </Style>
+
+    <Style Selector="Button.row-action:pointerover">
+        <Setter Property="Background" Value="{DynamicResource MutedSurfaceColor}" />
+    </Style>
+
+    <Style Selector="Button.row-action:pressed">
+        <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
+    </Style>
+
     <Style Selector="Button.sidebar-item">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource SidebarForegroundColor}" />

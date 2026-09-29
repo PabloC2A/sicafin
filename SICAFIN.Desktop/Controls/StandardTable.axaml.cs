@@ -11,6 +11,9 @@ public sealed partial class StandardTable : UserControl
     public static readonly StyledProperty<object?> RowsProperty =
         AvaloniaProperty.Register<StandardTable, object?>(nameof(Rows));
 
+    public static readonly StyledProperty<bool> EsCompactaProperty =
+        AvaloniaProperty.Register<StandardTable, bool>(nameof(EsCompacta));
+
     public object? Header
     {
         get => GetValue(HeaderProperty);
@@ -21,6 +24,12 @@ public sealed partial class StandardTable : UserControl
     {
         get => GetValue(RowsProperty);
         set => SetValue(RowsProperty, value);
+    }
+
+    public bool EsCompacta
+    {
+        get => GetValue(EsCompactaProperty);
+        set => SetValue(EsCompactaProperty, value);
     }
 
     public StandardTable()

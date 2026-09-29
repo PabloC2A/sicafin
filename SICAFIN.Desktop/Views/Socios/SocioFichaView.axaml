@@ -198,7 +198,7 @@
                                 <TextBlock Text="OFICIAL ENCARGADO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <TextBlock Text="{Binding NombreOficial}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                    <Button AutomationProperties.Name="Asignar o cambiar oficial" Classes="table-action"
+                                    <Button AutomationProperties.Name="Asignar o cambiar oficial" Classes="row-action"
                                             Command="{Binding AbrirAsignarOficialCommand}"
                                             ToolTip.Tip="Asignar o cambiar oficial">
                                         <material:MaterialIcon Kind="AccountSwitchOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
@@ -250,7 +250,7 @@
                                                 </TextBlock>
                                             </StackPanel>
                                             <Button AutomationProperties.Name="Desactivar dirección" Grid.Column="1"
-                                                    Classes="table-action"
+                                                    Classes="row-action"
                                                     Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).DesactivarDireccionCommand}"
                                                     CommandParameter="{Binding Id}"
                                                     IsVisible="{Binding EsActiva}"
@@ -299,7 +299,7 @@
                                                 </TextBlock>
                                             </StackPanel>
                                             <Button AutomationProperties.Name="Eliminar familiar" Grid.Column="1"
-                                                    Classes="table-action"
+                                                    Classes="row-action"
                                                     Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).EliminarFamiliarCommand}"
                                                     CommandParameter="{Binding Id}"
                                                     ToolTip.Tip="Eliminar familiar"
@@ -348,7 +348,7 @@
                                                 <TextBlock Text="{Binding Numero}" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="SemiBold" />
                                             </StackPanel>
                                             <Button AutomationProperties.Name="Desactivar identificador" Grid.Column="1"
-                                                    Classes="table-action"
+                                                    Classes="row-action"
                                                     Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).DesactivarIdentificadorCommand}"
                                                     CommandParameter="{Binding Id}"
                                                     ToolTip.Tip="Desactivar identificador"
@@ -406,20 +406,20 @@
                                                         <TextBlock Grid.Column="1" Classes="entity-mono" Text="{Binding Monto, StringFormat={}{0:N2}}" TextAlignment="Right" VerticalAlignment="Center" />
                                                         <TextBlock Grid.Column="2" Classes="entity-mono" Text="{Binding MontoPagado, StringFormat={}{0:N2}}" TextAlignment="Right" VerticalAlignment="Center" />
                                                         <TextBlock Grid.Column="3" Classes="entity-mono" Text="{Binding SaldoPendiente, StringFormat={}{0:N2}}" FontWeight="Bold" Foreground="{DynamicResource ErrorColor}" TextAlignment="Right" VerticalAlignment="Center" />
-                                                        <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                                            <Button AutomationProperties.Name="Cobrar cargo" Classes="table-action"
+                                                        <StackPanel Grid.Column="4" Classes="row-actions">
+                                                            <Button AutomationProperties.Name="Cobrar cargo" Classes="row-action"
                                                                     Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).AbrirCobroCargoCommand}"
                                                                     CommandParameter="{Binding Id}"
                                                                     ToolTip.Tip="Cobrar cargo">
                                                                 <material:MaterialIcon Kind="CashRegister" Width="18" Height="18" Foreground="{DynamicResource SuccessColor}" />
                                                             </Button>
-                                                            <Button AutomationProperties.Name="Exonerar cargo" Classes="table-action"
+                                                            <Button AutomationProperties.Name="Exonerar cargo" Classes="row-action"
                                                                     Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).AbrirExonerarCargoCommand}"
                                                                     CommandParameter="{Binding Id}"
                                                                     ToolTip.Tip="Exonerar cargo">
                                                                 <material:MaterialIcon Kind="FileDocumentRemoveOutline" Width="18" Height="18" Foreground="{DynamicResource WarningColor}" />
                                                             </Button>
-                                                            <Button AutomationProperties.Name="Anular cargo" Classes="table-action"
+                                                            <Button AutomationProperties.Name="Anular cargo" Classes="row-action"
                                                                     Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).AbrirAnularCargoCommand}"
                                                                     CommandParameter="{Binding Id}"
                                                                     ToolTip.Tip="Anular cargo">

@@ -2,7 +2,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="using:SICAFIN.Desktop.Controls"
              x:Class="SICAFIN.Desktop.Controls.StandardTable">
-    <Border Classes="table-surface" ClipToBounds="True">
+    <Border Classes="table-surface"
+             Classes.compacta="{Binding EsCompacta, RelativeSource={RelativeSource AncestorType=controls:StandardTable}}"
+             ClipToBounds="True">
         <Grid RowDefinitions="Auto,*">
             <Border Grid.Row="0" Classes="table-header">
                 <ContentControl Content="{Binding Header, RelativeSource={RelativeSource AncestorType=controls:StandardTable}}" />

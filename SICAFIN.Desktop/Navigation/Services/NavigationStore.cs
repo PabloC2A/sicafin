@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Threading;
+using Material.Icons;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using SICAFIN.Desktop.Navigation;
@@ -36,7 +37,7 @@ public sealed partial class NavigationStore : ObservableObject, IDisposable
     private string notificationMessage = string.Empty;
     private CancellationTokenSource? notificationAutoCloseCts;
     private ObservableViewModel? currentModalViewModel;
-    private bool isSuccessNotification;
+    private TipoNotificacion tipoNotificacion = TipoNotificacion.Error;
     private bool disposed;
     private readonly ILogger<NavigationStore> logger;
 
@@ -107,7 +108,17 @@ public sealed partial class NavigationStore : ObservableObject, IDisposable
         ? state.BusyMessage
         : "Procesando...";
 
-    public bool IsSuccessNotification => isSuccessNotification;
+    public bool IsSuccessNotification => tipoNotificacion == TipoNotificacion.Exito;
+
+    public TipoNotificacion NotificationKind => tipoNotificacion;
+
+    public MaterialIconKind NotificationIcon => tipoNotificacion switch
+    {
+        TipoNotificacion.Exito => MaterialIconKind.CheckCircleOutline,
+        TipoNotificacion.Error => MaterialIconKind.AlertCircleOutline,
+        TipoNotificacion.Informacion => MaterialIconKind.InformationOutline,
+        _ => MaterialIconKind.AlertOutline,
+    };
 
     public void ShowModal(ObservableViewModel modalViewModel)
     {
@@ -137,30 +148,27 @@ public sealed partial class NavigationStore : ObservableObject, IDisposable
         CurrentModalViewModel = null;
     }
 
-    public void ShowSuccess(string message, string title = "Operación exitosa")
+    public void ShowSuccess(string message, string title = "Operación exitosa") =>
+        MostrarNotificacion(TipoNotificacion.Exito, message, title);
+
+    public void ShowError(string message = UnexpectedErrorMessage, string title = "No se pudo completar") =>
+        MostrarNotificacion(TipoNotificacion.Error, message, title);
+
+    public void ShowInfo(string message, string title = "Para su información") =>
+        MostrarNotificacion(TipoNotificacion.Informacion, message, title);
+
+    public void ShowWarning(string message, string title = "Atención") =>
+        MostrarNotificacion(TipoNotificacion.Advertencia, message, title);
+
+    private void MostrarNotificacion(TipoNotificacion tipo, string message, string title)
     {
         ThrowIfDisposed();
         notificationAutoCloseCts?.Cancel();
-        SetProperty(ref isSuccessNotification, true, nameof(IsSuccessNotification));
-
-        if (SetProperty(ref notificationTitle, title, nameof(NotificationTitle)))
+        if (SetProperty(ref tipoNotificacion, tipo, nameof(NotificationKind)))
         {
-            OnPropertyChanged(nameof(IsNotificationOpen));
+            OnPropertyChanged(nameof(IsSuccessNotification));
+            OnPropertyChanged(nameof(NotificationIcon));
         }
-
-        if (SetProperty(ref notificationMessage, message, nameof(NotificationMessage)))
-        {
-            OnPropertyChanged(nameof(IsNotificationOpen));
-        }
-
-        StartNotificationAutoClose();
-    }
-
-    public void ShowError(string message = UnexpectedErrorMessage, string title = "No se pudo completar")
-    {
-        ThrowIfDisposed();
-        notificationAutoCloseCts?.Cancel();
-        SetProperty(ref isSuccessNotification, false, nameof(IsSuccessNotification));
 
         if (SetProperty(ref notificationTitle, title, nameof(NotificationTitle)))
         {
@@ -207,7 +215,11 @@ public sealed partial class NavigationStore : ObservableObject, IDisposable
     {
         notificationAutoCloseCts?.Cancel();
         notificationAutoCloseCts = null;
-        SetProperty(ref isSuccessNotification, false, nameof(IsSuccessNotification));
+        if (SetProperty(ref tipoNotificacion, TipoNotificacion.Error, nameof(NotificationKind)))
+        {
+            OnPropertyChanged(nameof(IsSuccessNotification));
+            OnPropertyChanged(nameof(NotificationIcon));
+        }
 
         if (SetProperty(ref notificationTitle, string.Empty, nameof(NotificationTitle)))
         {

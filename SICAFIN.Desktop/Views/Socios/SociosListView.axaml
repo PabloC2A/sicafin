@@ -31,11 +31,25 @@
                     <ComboBox AutomationProperties.Name="Estado:" ItemsSource="{Binding EstadosFiltro}"
                               SelectedItem="{Binding EstadoFiltro}"
                               MinWidth="140" />
+                    <CheckBox AutomationProperties.Name="Vista compacta" Content="Compacta"
+                              IsChecked="{Binding VistaCompacta}"
+                              ToolTip.Tip="Filas compactas" />
                 </StackPanel>
             </layout:FilterBar.Filters>
         </layout:FilterBar>
 
-        <controls:StandardTable>
+        <Border Classes="table-surface" Padding="16" IsVisible="{Binding IsBusy}">
+            <StackPanel Spacing="8">
+                <primitives:SkeletonBlock Alto="20" Radio="4" />
+                <primitives:SkeletonBlock Alto="44" Radio="6" />
+                <primitives:SkeletonBlock Alto="44" Radio="6" />
+                <primitives:SkeletonBlock Alto="44" Radio="6" />
+                <primitives:SkeletonBlock Alto="44" Radio="6" />
+                <primitives:SkeletonBlock Alto="44" Radio="6" />
+            </StackPanel>
+        </Border>
+
+        <controls:StandardTable EsCompacta="{Binding VistaCompacta}" IsVisible="{Binding !IsBusy}">
             <controls:StandardTable.Header>
                 <!-- Espeja las columnas de EntityListRow: 20 (padding+rail), 44 avatar, * nombre, columnas fijas, 138 pill -->
                 <Grid ColumnDefinitions="20,44,*,130,140,120,130,138" Margin="16,0">

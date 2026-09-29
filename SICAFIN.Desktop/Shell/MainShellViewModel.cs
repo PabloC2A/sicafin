@@ -108,9 +108,12 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
             OnPropertyChanged(nameof(IsNotificationOpen));
             OnPropertyChanged(nameof(IsSuccessNotification));
         }
-        else if (args.PropertyName == nameof(NavigationStore.IsSuccessNotification))
+        else if (args.PropertyName == nameof(NavigationStore.IsSuccessNotification)
+                 || args.PropertyName == nameof(NavigationStore.NotificationKind))
         {
             OnPropertyChanged(nameof(IsSuccessNotification));
+            OnPropertyChanged(nameof(NotificationKind));
+            OnPropertyChanged(nameof(NotificationIcon));
         }
         else if (args.PropertyName == nameof(NavigationStore.NotificationTitle))
         {
@@ -148,6 +151,8 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
     public bool IsBusy => navigationStore.IsBusy;
     public bool IsNotificationOpen => navigationStore.IsNotificationOpen;
     public bool IsSuccessNotification => navigationStore.IsSuccessNotification;
+    public TipoNotificacion NotificationKind => navigationStore.NotificationKind;
+    public MaterialIconKind NotificationIcon => navigationStore.NotificationIcon;
     public string BusyMessage => navigationStore.BusyMessage;
     public string NotificationTitle => navigationStore.NotificationTitle;
     public string NotificationMessage => navigationStore.NotificationMessage;

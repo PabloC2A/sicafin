@@ -48,6 +48,9 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
     private int _tamanoPagina = 12;
 
     [ObservableProperty]
+    private bool _vistaCompacta;
+
+    [ObservableProperty]
     private string? _columnaOrden;
 
     [ObservableProperty]
