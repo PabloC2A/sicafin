@@ -19,6 +19,6 @@ public sealed partial class ConfiguracionCatalogosViewModel
             var rR = await _mediador.Send(new ListarRangosMora(), ct);
             if (rR.EsExitoso) { RangosMora.Clear(); foreach (var r in rR.Valor) RangosMora.Add(r); }
             else { _navigationStore.MostrarErrores(rR.Errores); }
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Cargando canastas y rangos de mora...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Cargando tramos de atraso...");
     }
 }

@@ -21,7 +21,7 @@ public sealed class CreditosLandingViewModel : ModuleLandingViewModel
     public CreditosLandingViewModel(NavigationStore navigationStore) : base(navigationStore)
     {
         Titulo = "Créditos";
-        Subtitulo = "Solicitud, aprobación, desembolso, cobro y cartera";
+        Subtitulo = "Solicitud, aprobación, entrega, cobro y atrasos";
         AgregarGrupo("Ciclo de crédito",
             new LandingLink("Consulta de créditos", "Ficha, tabla y movimientos", MaterialIconKind.FileDocumentOutline, "Creditos"),
             new LandingLink("Solicitud de crédito", "Datos del socio y su respaldo", MaterialIconKind.CreditCardPlusOutline, "SolicitudCredito"),
@@ -59,7 +59,7 @@ public sealed class CajaLandingViewModel : ModuleLandingViewModel
     public CajaLandingViewModel(NavigationStore navigationStore) : base(navigationStore)
     {
         Titulo = "Caja";
-        Subtitulo = "Turnos de ventanilla, arqueo e historial";
+        Subtitulo = "Turnos de ventanilla, conteo y cierre";
         AgregarGrupo("Ventanilla",
             new LandingLink("Turno de caja", "Movimientos de efectivo", MaterialIconKind.CashRegister, "TurnoCaja"),
             new LandingLink("Conteo y cierre de caja", "Contar el dinero y revisar faltantes o sobrantes", MaterialIconKind.Calculator, "ArqueoCaja"),
@@ -72,7 +72,7 @@ public sealed class ContabilidadLandingViewModel : ModuleLandingViewModel
     public ContabilidadLandingViewModel(NavigationStore navigationStore) : base(navigationStore)
     {
         Titulo = "Contabilidad";
-        Subtitulo = "Diario, asientos, balance y plan de cuentas SEPS";
+        Subtitulo = "Movimientos, registros, balance y cuentas";
         AgregarGrupo("Operación contable",
             new LandingLink("Movimientos contables", "Ver y anular registros contables", MaterialIconKind.BookSearchOutline, "LibroDiario"),
             new LandingLink("Registro contable manual", "Débito y crédito, cuenta por cuenta", MaterialIconKind.BookPlusOutline, "AsientoManual"),

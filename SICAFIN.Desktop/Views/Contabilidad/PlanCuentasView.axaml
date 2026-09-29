@@ -178,7 +178,7 @@
                                                   SelectedValue="{Binding NuevoMapeoMedioId}"
                                                   SelectedValueBinding="{Binding Id}"
                                                   HorizontalAlignment="Stretch"
-                                                  PlaceholderText="Seleccione medio">
+                                                  PlaceholderText="Elija la forma de pago">
                                             <ComboBox.ItemTemplate>
                                                 <DataTemplate x:DataType="catalog:MedioPagoDto">
                                                     <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" />

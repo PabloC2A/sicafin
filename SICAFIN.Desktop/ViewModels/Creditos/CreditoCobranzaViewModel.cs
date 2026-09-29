@@ -175,9 +175,9 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
         var numero = Credito.NumeroCredito;
         var motivo = MotivoReversion.Trim();
         _navigationStore.ShowConfirmation(
-            title: "Reversión de Pago de Crédito",
-            message: $"¿Confirma la anulación del último pago realizado en el crédito {numero}? Se reabrirán las cuotas y se creará el asiento espejo.",
-            confirmText: "Reversar Pago",
+            title: "Devolución del pago",
+            message: $"¿Confirma la anulación del último pago realizado en el crédito {numero}? Se reabrirán las cuotas y se creará el movimiento contrario.",
+            confirmText: "Devolver pago",
             confirmCommand: new AsyncRelayCommand(async token => await EjecutarReversionAsync(creditoId, numero, motivo, token)),
             isDanger: true,
             details:
@@ -242,7 +242,7 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
 
             _navigationStore.ShowSuccess($"Pago de $ {monto:N2} acreditado y contabilizado exitosamente.");
             _navigationStore.IrACreditos(creditoId);
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Procesando pago y asiento contable de cartera...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Procesando pago y movimiento contable del crédito...");
     }
 
     private async Task EjecutarReversionAsync(Guid creditoId, string numero, string motivo, CancellationToken ct)

@@ -51,7 +51,7 @@
                                   SelectedValue="{Binding RolId}"
                                   SelectedValueBinding="{Binding Id}"
                                   HorizontalAlignment="Stretch"
-                                  PlaceholderText="Seleccione rol">
+                                  PlaceholderText="Elija el rol">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="seg:RolDto">
                                     <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" />

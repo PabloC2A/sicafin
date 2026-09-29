@@ -41,7 +41,7 @@
                                   SelectedValue="{Binding CajeroId}"
                                   SelectedValueBinding="{Binding Id}"
                                   HorizontalAlignment="Stretch"
-                                  PlaceholderText="Seleccione cajero">
+                                  PlaceholderText="Elija el cajero">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="per:PersonalDto">
                                     <TextBlock Text="{Binding NombreCompleto}" FontSize="{DynamicResource DenseTextFontSize}" />

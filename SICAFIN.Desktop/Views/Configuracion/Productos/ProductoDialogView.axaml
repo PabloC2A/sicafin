@@ -29,7 +29,7 @@
                         <StackPanel Grid.Column="0" Spacing="0">
                             <forms:AmountInput x:Name="tasaCreditoInput" Label="Tasa interés anual *" Symbol="%" Watermark="15.00" Amount="{Binding Padre.NuevoCreditoTasaInteres, Mode=TwoWay}" />
                         </StackPanel>
-                        <forms:AmountInput Grid.Column="1" Label="Tasa mora anual" Symbol="%" Watermark="3.00" Amount="{Binding Padre.NuevoCreditoTasaMora, Mode=TwoWay}" />
+                        <forms:AmountInput Grid.Column="1" Label="Tasa por atraso anual" Symbol="%" Watermark="3.00" Amount="{Binding Padre.NuevoCreditoTasaMora, Mode=TwoWay}" />
                     </Grid>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="0">

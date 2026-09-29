@@ -15,7 +15,7 @@
         <!-- 1. Encabezado institucional -->
         <StackPanel Grid.Row="0" Spacing="4">
             <TextBlock Text="Buscar Socio" Classes="dialog-title" FontSize="{DynamicResource SectionTitleFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-            <TextBlock Text="Seleccione un socio del catálogo por número, documento (cédula/RUC) o apellidos."
+            <TextBlock Text="Elija un socio de la lista por número, documento o apellidos."
                        FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
         </StackPanel>
 

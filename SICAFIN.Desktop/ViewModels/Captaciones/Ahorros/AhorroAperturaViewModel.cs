@@ -268,16 +268,16 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
 
     private async Task RegistrarDpfAsync(string usuarioId, CancellationToken ct)
     {
-        if (DepositoInicial is null or <= 0)
+        if (DepositoInicial is not > 0)
         {
-            AsignarError(nameof(DepositoInicial), "El DPF exige un monto mayor a cero.");
+            ValidarMontoPositivo(DepositoInicial, nameof(DepositoInicial), "depósito inicial del plazo fijo");
             RegistrarCommand.NotifyCanExecuteChanged();
             return;
         }
 
-        if (PlazoDias is null or <= 0)
+        if (PlazoDias is not > 0)
         {
-            AsignarError(nameof(PlazoDias), "El DPF exige el plazo en días.");
+            ValidarEnteroPositivo(PlazoDias, nameof(PlazoDias), "plazo en días");
             RegistrarCommand.NotifyCanExecuteChanged();
             return;
         }

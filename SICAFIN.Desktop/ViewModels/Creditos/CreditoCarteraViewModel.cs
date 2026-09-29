@@ -157,7 +157,7 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
             var ruta = await GuardadorReportes.GuardarYAbrirAsync(
                 pdf, GuardadorReportes.NombreUnico("cartera-vencida", "pdf"), ct);
             _navigationStore.ShowSuccess($"Reporte de cartera vencida exportado en:\n{ruta}", "Reporte Generado");
-        }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al generar reporte"), mensaje: "Generando reporte de cartera en mora...", tragarCancelacion: false);
+        }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al generar reporte"), mensaje: "Generando reporte de créditos atrasados...", tragarCancelacion: false);
     }
 
     private string UsuarioActual() => _sesion.UsuarioId;

@@ -41,7 +41,7 @@
                                   SelectedValue="{Binding ProductoId}"
                                   SelectedValueBinding="{Binding Id}"
                                   HorizontalAlignment="Stretch"
-                                  PlaceholderText="Seleccione producto">
+                                  PlaceholderText="Elija el producto">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="prod:ProductoAhorroDto">
                                     <TextBlock FontSize="{DynamicResource DenseTextFontSize}">

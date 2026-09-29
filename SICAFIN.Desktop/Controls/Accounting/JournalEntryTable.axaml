@@ -50,7 +50,7 @@
             <Button AutomationProperties.Name="Agregar línea" Grid.Column="0"
                     Classes="secondary-button"
                     Command="{Binding AddLineCommand, RelativeSource={RelativeSource AncestorType=accounting:JournalEntryTable}}"
-                    ToolTip.Tip="Agregar línea al asiento">
+                    ToolTip.Tip="Agregar línea al registro">
                 <primitives:IconLabel Icon="Plus" Text="Agregar línea" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
             </Button>
 

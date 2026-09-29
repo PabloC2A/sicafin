@@ -183,14 +183,14 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
         var vencimiento = Cuenta.FechaVencimiento.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
         if (Cuenta.FechaVencimiento.Value > _fecha.Hoy)
         {
-            _navigationStore.ShowError($"El DPF aún no vence. Vence el {vencimiento}.");
+            _navigationStore.ShowError($"El plazo fijo aún no vence. Se puede cerrar el {vencimiento}.");
             return;
         }
 
         _navigationStore.ShowConfirmation(
-            "Liquidar DPF",
-            $"Capitaliza el interés pendiente, entrega el total y cierra la cuenta. Vence el {vencimiento}.",
-            "Liquidar",
+            "Cerrar plazo fijo",
+            $"Suma los intereses pendientes, entrega el total y cierra la cuenta. Vence el {vencimiento}.",
+            "Cerrar",
             new AsyncRelayCommand(async ct => await EjecutarLiquidarDpfAsync(ct)));
     }
 
@@ -214,7 +214,7 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
                 : Guid.Empty;
             if (medioId == Guid.Empty)
             {
-                _navigationStore.ShowError("No hay medios de pago activos.");
+                _navigationStore.ShowError("No hay formas de pago activas.");
                 return;
             }
 
@@ -227,9 +227,9 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
             }
 
             _navigationStore.CloseModal();
-            _navigationStore.ShowSuccess($"DPF liquidado por $ {r.Valor:N2}.", "Liquidación exitosa");
+            _navigationStore.ShowSuccess($"Plazo fijo cerrado: se entregaron $ {r.Valor:N2}.", "Cierre listo");
             await BuscarAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Liquidando DPF...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Cerrando el plazo fijo...");
     }
 
     private async Task CargarCuentasDeSocioAsync(Guid socioId, CancellationToken ct)

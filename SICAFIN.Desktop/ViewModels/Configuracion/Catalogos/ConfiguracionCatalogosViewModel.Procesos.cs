@@ -27,7 +27,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
     {
         _navigationStore.ShowConfirmation(
             "Ejecutar cierre de hoy",
-            "Corre mora diaria y, si es día de cierre, el interés mensual.",
+            "Actualiza los atrasos del día y, si toca cierre, los intereses del mes.",
             "Ejecutar",
             new AsyncRelayCommand(async ct => await EjecutarCierreAsync(ct)));
     }

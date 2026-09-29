@@ -134,7 +134,7 @@ public sealed partial class AporteFichaViewModel : FichaCuentaBase
                 return;
             }
 
-            _navigationStore.ShowError($"No se encontró la cuenta '{numero}'. Utilice el botón 'Buscar por Socio' para consultar el padrón.");
+            _navigationStore.ShowError($"No se encontró la cuenta '{numero}'. Usa el botón 'Socio' para buscar en la lista.");
         }, _navigationStore.MostrarErrorInesperado);
     }
 

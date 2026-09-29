@@ -42,7 +42,7 @@
                                   SelectedValue="{Binding Padre.SucursalId}"
                                   SelectedValueBinding="{Binding Id}"
                                   HorizontalAlignment="Stretch"
-                                  PlaceholderText="Seleccione sucursal">
+                                  PlaceholderText="Elija la sucursal">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="suc:SucursalDto">
                                     <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" />

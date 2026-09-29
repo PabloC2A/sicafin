@@ -273,10 +273,10 @@ public sealed partial class CreditoCarteraViewModel
                 return;
             }
 
-            _navigationStore.ShowSuccess("Pausa de mora registrada. El proceso diario no subirá el peldaño en ese rango.");
+            _navigationStore.ShowSuccess("Atraso pausado. El proceso diario no sumará días en ese rango.");
             MotivoPausa = string.Empty;
             await CargarGestionAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Registrando pausa de mora...");
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Pausando el atraso...");
     }
 
     [RelayCommand(CanExecute = nameof(PuedeAplicarCargoCredito))]

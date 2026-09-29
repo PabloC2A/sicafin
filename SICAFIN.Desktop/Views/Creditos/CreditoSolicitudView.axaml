@@ -40,7 +40,7 @@
                               SelectedValue="{Binding ProductoId}"
                               SelectedValueBinding="{Binding Id}"
                               HorizontalAlignment="Stretch"
-                              PlaceholderText="Seleccione línea">
+                              PlaceholderText="Elija la línea de crédito">
                         <ComboBox.ItemTemplate>
                             <DataTemplate x:DataType="prod:ProductoCreditoDto">
                                 <TextBlock FontSize="{DynamicResource DenseTextFontSize}">

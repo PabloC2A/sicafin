@@ -66,7 +66,7 @@
                             <TextBlock Grid.Column="1" Classes="entity-list-header" Text="SALDO" HorizontalAlignment="Right" />
                             <Button AutomationProperties.Name="Ordenar por días de atraso" Grid.Column="2" Classes="sort-header"
                                     Command="{Binding OrdenarPorCommand}" CommandParameter="DiasMora"
-                                    ToolTip.Tip="Ordenar por días de mora">
+                                    ToolTip.Tip="Ordenar por días de atraso">
                                 <StackPanel Orientation="Horizontal" Spacing="4">
                                     <TextBlock Classes="entity-list-header" Text="DÍAS DE ATRASO" />
                                     <material:MaterialIcon Kind="ChevronUp" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
@@ -269,7 +269,7 @@
                                   SelectedValue="{Binding CargoCreditoCatalogoId}"
                                   SelectedValueBinding="{Binding Id}"
                                   HorizontalAlignment="Stretch"
-                                  PlaceholderText="Seleccione cargo">
+                                  PlaceholderText="Elija el cargo">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="catalog:CargoDto">
                                     <TextBlock FontSize="{DynamicResource DenseTextFontSize}">
@@ -464,7 +464,7 @@
                                   SelectedValue="{Binding NuevoOficialId}"
                                   SelectedValueBinding="{Binding Id}"
                                   HorizontalAlignment="Stretch"
-                                  PlaceholderText="Seleccione oficial">
+                                  PlaceholderText="Elija el oficial">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="personal:PersonalDto">
                                     <TextBlock Text="{Binding NombreCompleto}" FontSize="{DynamicResource DenseTextFontSize}" />

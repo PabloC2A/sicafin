@@ -43,7 +43,7 @@
                             </StackPanel>
                             <StackPanel Grid.Column="1" Grid.Row="2" Spacing="6">
                                 <TextBlock Text="Género" Classes="form-label" />
-                                <ComboBox AutomationProperties.Name="Género" ItemsSource="{Binding GenerosDisponibles}" SelectedItem="{Binding Genero}" HorizontalAlignment="Stretch" PlaceholderText="Seleccione género" />
+                                <ComboBox AutomationProperties.Name="Género" ItemsSource="{Binding GenerosDisponibles}" SelectedItem="{Binding Genero}" HorizontalAlignment="Stretch" PlaceholderText="Elija el género" />
                             </StackPanel>
                         </Grid>
                     </Border>
@@ -120,7 +120,7 @@
                                     <Run Text="{Binding Ciudad, FallbackValue='-'}" /><Run Text=", " /><Run Text="{Binding Calle, FallbackValue='-'}" />
                                 </TextBlock>
                                 <TextBlock Grid.Column="0" Grid.Row="4" Text="Estado inicial:" Classes="dense-label" />
-                                <TextBlock Grid.Column="1" Grid.Row="4" Text="Pendiente (requiere aprobación)" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource WarningColor}" />
+                                <TextBlock Grid.Column="1" Grid.Row="4" Text="Pendiente (falta aprobar)" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource WarningColor}" />
                             </Grid>
                         </StackPanel>
                     </Border>

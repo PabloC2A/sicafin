@@ -39,7 +39,7 @@
         <primitives:EmptyState IsVisible="{Binding Detalle, Converter={x:Static ObjectConverters.IsNull}}"
                                IconKind="AccountSearchOutline"
                                Title="Ningún socio seleccionado"
-                               Message="Busque un socio arriba o ábralo desde el padrón."
+                               Message="Busque un socio arriba o ábralo desde la lista."
                                ShowAction="False" />
 
         <StackPanel Spacing="16" IsVisible="{Binding Detalle, Converter={x:Static ObjectConverters.IsNotNull}}">
