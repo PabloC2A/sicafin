@@ -290,4 +290,29 @@ public sealed class CreditoCarteraViewModelTests
         Assert.Equal(1, vm.TotalItems);
         Assert.Single(vm.DisplayedItems);
     }
+
+    [Fact]
+    public async Task OrdenarPor_DiasMora_OrdenaAscendenteYDescendente()
+    {
+        var filas = new[]
+        {
+            FilaMora(3),
+            FilaMora(1),
+            FilaMora(2),
+        };
+        var mediador = Substitute.For<IMediator>();
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore, cartera: filas);
+        await EsperarCarteraAsync(vm, filasEsperadas: 3);
+
+        vm.OrdenarPorCommand.Execute("DiasMora");
+
+        Assert.Equal(31, vm.DisplayedItems[0].DiasMora);
+        Assert.Equal(33, vm.DisplayedItems[2].DiasMora);
+
+        vm.OrdenarPorCommand.Execute("DiasMora");
+
+        Assert.Equal(33, vm.DisplayedItems[0].DiasMora);
+        Assert.False(vm.OrdenAscendente);
+    }
 }

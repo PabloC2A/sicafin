@@ -37,6 +37,12 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
     [ObservableProperty]
     private TurnoCajaDto? _turnoActivo;
 
+    [ObservableProperty]
+    private string? _columnaOrden;
+
+    [ObservableProperty]
+    private bool _ordenAscendente = true;
+
     public ObservableCollection<MedioPagoDto> MediosPago { get; } = [];
     public ObservableCollection<FilaCarteraDto> CarteraVencida { get; } = [];
 
@@ -79,6 +85,50 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
     public void Inicializar(CreditoParams? parametros)
     {
         IniciarCarga(ct => CargarAsync(parametros?.CreditoId, ct), _navigationStore.MostrarErrorInesperado);
+    }
+
+    [RelayCommand]
+    private void OrdenarPor(string columna)
+    {
+        if (ColumnaOrden == columna)
+        {
+            OrdenAscendente = !OrdenAscendente;
+        }
+        else
+        {
+            ColumnaOrden = columna;
+            OrdenAscendente = true;
+        }
+
+        AplicarOrden();
+    }
+
+    private void AplicarOrden()
+    {
+        // Alcance página en memoria: la fuente completa vive en CarteraVencida
+        // y el paginador la rebanada (igual que el orden del padrón).
+        if (ColumnaOrden is null)
+        {
+            return;
+        }
+
+        Func<FilaCarteraDto, IComparable> clave = ColumnaOrden switch
+        {
+            nameof(FilaCarteraDto.NumeroCredito) => f => f.NumeroCredito,
+            nameof(FilaCarteraDto.DiasMora) => f => f.DiasMora,
+            nameof(FilaCarteraDto.TotalAdeudado) => f => f.TotalAdeudado,
+            _ => f => f.Rango,
+        };
+        var ordenadas = OrdenAscendente
+            ? CarteraVencida.OrderBy(clave).ToList()
+            : CarteraVencida.OrderByDescending(clave).ToList();
+        CarteraVencida.Clear();
+        foreach (var f in ordenadas)
+        {
+            CarteraVencida.Add(f);
+        }
+
+        UpdatePagination();
     }
 
     [RelayCommand]
@@ -163,6 +213,7 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
             CarteraVencida.Add(fila);
         }
 
+        AplicarOrden();
         UpdatePagination();
     }
 }

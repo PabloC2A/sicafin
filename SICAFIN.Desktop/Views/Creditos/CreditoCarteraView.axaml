@@ -42,24 +42,113 @@
                 <controls:StandardTable>
                     <controls:StandardTable.Header>
                         <Grid ColumnDefinitions="*,130,110,150,150" Margin="16,0">
-                            <TextBlock Grid.Column="0" Text="OPERACIÓN" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" Text="SALDO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="2" Text="DÍAS MORA" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="3" Text="RANGO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="4" Text="TOTAL ADEUDADO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <Button AutomationProperties.Name="Ordenar por operación" Grid.Column="0" Classes="sort-header"
+                                    Command="{Binding OrdenarPorCommand}" CommandParameter="NumeroCredito"
+                                    ToolTip.Tip="Ordenar por operación">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <TextBlock Classes="entity-list-header" Text="OPERACIÓN" />
+                                    <material:MaterialIcon Kind="ChevronUp" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
+                                        <material:MaterialIcon.IsVisible>
+                                            <MultiBinding Converter="{x:Static nav:OrdenColumnaConverter.Instancia}" ConverterParameter="NumeroCredito:Asc">
+                                                <Binding Path="ColumnaOrden" />
+                                                <Binding Path="OrdenAscendente" />
+                                            </MultiBinding>
+                                        </material:MaterialIcon.IsVisible>
+                                    </material:MaterialIcon>
+                                    <material:MaterialIcon Kind="ChevronDown" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
+                                        <material:MaterialIcon.IsVisible>
+                                            <MultiBinding Converter="{x:Static nav:OrdenColumnaConverter.Instancia}" ConverterParameter="NumeroCredito:Desc">
+                                                <Binding Path="ColumnaOrden" />
+                                                <Binding Path="OrdenAscendente" />
+                                            </MultiBinding>
+                                        </material:MaterialIcon.IsVisible>
+                                    </material:MaterialIcon>
+                                </StackPanel>
+                            </Button>
+                            <TextBlock Grid.Column="1" Classes="entity-list-header" Text="SALDO" HorizontalAlignment="Right" />
+                            <Button AutomationProperties.Name="Ordenar por días de mora" Grid.Column="2" Classes="sort-header"
+                                    Command="{Binding OrdenarPorCommand}" CommandParameter="DiasMora"
+                                    ToolTip.Tip="Ordenar por días de mora">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <TextBlock Classes="entity-list-header" Text="DÍAS MORA" />
+                                    <material:MaterialIcon Kind="ChevronUp" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
+                                        <material:MaterialIcon.IsVisible>
+                                            <MultiBinding Converter="{x:Static nav:OrdenColumnaConverter.Instancia}" ConverterParameter="DiasMora:Asc">
+                                                <Binding Path="ColumnaOrden" />
+                                                <Binding Path="OrdenAscendente" />
+                                            </MultiBinding>
+                                        </material:MaterialIcon.IsVisible>
+                                    </material:MaterialIcon>
+                                    <material:MaterialIcon Kind="ChevronDown" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
+                                        <material:MaterialIcon.IsVisible>
+                                            <MultiBinding Converter="{x:Static nav:OrdenColumnaConverter.Instancia}" ConverterParameter="DiasMora:Desc">
+                                                <Binding Path="ColumnaOrden" />
+                                                <Binding Path="OrdenAscendente" />
+                                            </MultiBinding>
+                                        </material:MaterialIcon.IsVisible>
+                                    </material:MaterialIcon>
+                                </StackPanel>
+                            </Button>
+                            <Button AutomationProperties.Name="Ordenar por rango" Grid.Column="3" Classes="sort-header"
+                                    Command="{Binding OrdenarPorCommand}" CommandParameter="Rango"
+                                    ToolTip.Tip="Ordenar por rango">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <TextBlock Classes="entity-list-header" Text="RANGO" />
+                                    <material:MaterialIcon Kind="ChevronUp" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
+                                        <material:MaterialIcon.IsVisible>
+                                            <MultiBinding Converter="{x:Static nav:OrdenColumnaConverter.Instancia}" ConverterParameter="Rango:Asc">
+                                                <Binding Path="ColumnaOrden" />
+                                                <Binding Path="OrdenAscendente" />
+                                            </MultiBinding>
+                                        </material:MaterialIcon.IsVisible>
+                                    </material:MaterialIcon>
+                                    <material:MaterialIcon Kind="ChevronDown" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
+                                        <material:MaterialIcon.IsVisible>
+                                            <MultiBinding Converter="{x:Static nav:OrdenColumnaConverter.Instancia}" ConverterParameter="Rango:Desc">
+                                                <Binding Path="ColumnaOrden" />
+                                                <Binding Path="OrdenAscendente" />
+                                            </MultiBinding>
+                                        </material:MaterialIcon.IsVisible>
+                                    </material:MaterialIcon>
+                                </StackPanel>
+                            </Button>
+                            <Button AutomationProperties.Name="Ordenar por total adeudado" Grid.Column="4" Classes="sort-header"
+                                    Command="{Binding OrdenarPorCommand}" CommandParameter="TotalAdeudado"
+                                    HorizontalAlignment="Right"
+                                    ToolTip.Tip="Ordenar por total adeudado">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <TextBlock Classes="entity-list-header" Text="TOTAL ADEUDADO" />
+                                    <material:MaterialIcon Kind="ChevronUp" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
+                                        <material:MaterialIcon.IsVisible>
+                                            <MultiBinding Converter="{x:Static nav:OrdenColumnaConverter.Instancia}" ConverterParameter="TotalAdeudado:Asc">
+                                                <Binding Path="ColumnaOrden" />
+                                                <Binding Path="OrdenAscendente" />
+                                            </MultiBinding>
+                                        </material:MaterialIcon.IsVisible>
+                                    </material:MaterialIcon>
+                                    <material:MaterialIcon Kind="ChevronDown" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
+                                        <material:MaterialIcon.IsVisible>
+                                            <MultiBinding Converter="{x:Static nav:OrdenColumnaConverter.Instancia}" ConverterParameter="TotalAdeudado:Desc">
+                                                <Binding Path="ColumnaOrden" />
+                                                <Binding Path="OrdenAscendente" />
+                                            </MultiBinding>
+                                        </material:MaterialIcon.IsVisible>
+                                    </material:MaterialIcon>
+                                </StackPanel>
+                            </Button>
                         </Grid>
                     </controls:StandardTable.Header>
                     <controls:StandardTable.Rows>
-                        <ListBox ItemsSource="{Binding DisplayedItems}" MaxHeight="300">
+                        <ListBox Classes="virtualized-table" ItemsSource="{Binding DisplayedItems}" MaxHeight="300">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="cart:FilaCarteraDto">
-                                    <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                                    <Border Classes="data-row">
                                         <Grid ColumnDefinitions="*,130,110,150,150">
-                                            <TextBlock Grid.Column="0" Text="{Binding NumeroCredito}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="1" Text="{Binding SaldoCapital, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="2" Text="{Binding DiasMora}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding NumeroCredito}" FontWeight="Bold" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Classes="entity-mono" Text="{Binding SaldoCapital, StringFormat={}$ {0:N2}}" TextAlignment="Right" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Classes="entity-mono" Text="{Binding DiasMora}" VerticalAlignment="Center" />
                                             <TextBlock Grid.Column="3" Text="{Binding Rango}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="4" Text="{Binding TotalAdeudado, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="4" Classes="entity-mono" Text="{Binding TotalAdeudado, StringFormat={}$ {0:N2}}" FontWeight="Bold" Foreground="{DynamicResource ErrorColor}" TextAlignment="Right" VerticalAlignment="Center" />
                                         </Grid>
                                     </Border>
                                 </DataTemplate>
@@ -97,53 +186,50 @@
 
                 <TextBlock Text="Solicitudes del crédito (cuatro ojos)" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" Margin="0,6,0,0" />
                 <TextBox x:Name="campoMotivoRechazo" AutomationProperties.Name="Solicitudes del crédito (cuatro ojos)" Text="{Binding MotivoRechazo}" PlaceholderText="Motivo del rechazo (obligatorio para rechazar)..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
-                <ItemsControl ItemsSource="{Binding Solicitudes}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="cart:SolicitudReestructuraDto">
-                            <Border Background="{DynamicResource MutedSurfaceColor}"
-                                    BorderBrush="{DynamicResource BorderColor}"
-                                    BorderThickness="1"
-                                    CornerRadius="8"
-                                    Padding="12,10"
-                                    Margin="0,0,0,8">
-                                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="12">
-                                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                        <TextBlock FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}">
-                                            <Run Text="{Binding Tipo}" /><Run Text=" · +" /><Run Text="{Binding MesesExtra}" /><Run Text=" meses" />
-                                        </TextBlock>
-                                        <TextBlock FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}">
-                                            <Run Text="{Binding Estado}" /><Run Text=" · " /><Run Text="{Binding Motivo}" />
-                                        </TextBlock>
-                                    </StackPanel>
-                                    <Button AutomationProperties.Name="Aprobar" Grid.Column="1"
-                                            Classes="secondary-button"
-                                            Command="{Binding $parent[UserControl].((vm:CreditoCarteraViewModel)DataContext).AprobarSolicitudCommand}"
-                                            CommandParameter="{Binding Id}"
-                                            Padding="10,6"
-                                            VerticalAlignment="Center">
-                                        <TextBlock Text="Aprobar" FontWeight="SemiBold" />
-                                    </Button>
-                                    <Button AutomationProperties.Name="Aplicar" Grid.Column="2"
-                                            Classes="primary-button"
-                                            Command="{Binding $parent[UserControl].((vm:CreditoCarteraViewModel)DataContext).AplicarSolicitudCommand}"
-                                            CommandParameter="{Binding Id}"
-                                            Padding="10,6"
-                                            VerticalAlignment="Center">
-                                        <TextBlock Text="Aplicar" FontWeight="SemiBold" />
-                                    </Button>
-                                    <Button AutomationProperties.Name="Rechazar solicitud" Grid.Column="3"
-                                            Classes="table-action"
-                                            Command="{Binding $parent[UserControl].((vm:CreditoCarteraViewModel)DataContext).RechazarSolicitudCommand}"
-                                            CommandParameter="{Binding Id}"
-                                            ToolTip.Tip="Rechazar solicitud"
-                                            VerticalAlignment="Center">
-                                        <material:MaterialIcon Kind="CloseCircleOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
-                                    </Button>
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <Border Classes="data-card">
+                    <ItemsControl ItemsSource="{Binding Solicitudes}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="cart:SolicitudReestructuraDto">
+                                <Border Classes="data-row">
+                                    <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="12">
+                                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}">
+                                                <Run Text="{Binding Tipo}" /><Run Text=" · +" /><Run Text="{Binding MesesExtra}" /><Run Text=" meses" />
+                                            </TextBlock>
+                                            <TextBlock FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}">
+                                                <Run Text="{Binding Estado}" /><Run Text=" · " /><Run Text="{Binding Motivo}" />
+                                            </TextBlock>
+                                        </StackPanel>
+                                        <Button AutomationProperties.Name="Aprobar" Grid.Column="1"
+                                                Classes="secondary-button"
+                                                Command="{Binding $parent[UserControl].((vm:CreditoCarteraViewModel)DataContext).AprobarSolicitudCommand}"
+                                                CommandParameter="{Binding Id}"
+                                                Padding="10,6"
+                                                VerticalAlignment="Center">
+                                            <TextBlock Text="Aprobar" FontWeight="SemiBold" />
+                                        </Button>
+                                        <Button AutomationProperties.Name="Aplicar" Grid.Column="2"
+                                                Classes="primary-button"
+                                                Command="{Binding $parent[UserControl].((vm:CreditoCarteraViewModel)DataContext).AplicarSolicitudCommand}"
+                                                CommandParameter="{Binding Id}"
+                                                Padding="10,6"
+                                                VerticalAlignment="Center">
+                                            <TextBlock Text="Aplicar" FontWeight="SemiBold" />
+                                        </Button>
+                                        <Button AutomationProperties.Name="Rechazar solicitud" Grid.Column="3"
+                                                Classes="row-action"
+                                                Command="{Binding $parent[UserControl].((vm:CreditoCarteraViewModel)DataContext).RechazarSolicitudCommand}"
+                                                CommandParameter="{Binding Id}"
+                                                ToolTip.Tip="Rechazar solicitud"
+                                                VerticalAlignment="Center">
+                                            <material:MaterialIcon Kind="CloseCircleOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
             </StackPanel>
         </Border>
 
@@ -218,49 +304,50 @@
                             VerticalAlignment="Bottom"
                             Content="Aplicar cargo" />
                 </Grid>
-                <ItemsControl ItemsSource="{Binding Gestion.Cargos}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="cred:CargoCreditoDto">
-                            <Border Background="{DynamicResource MutedSurfaceColor}"
-                                    BorderBrush="{DynamicResource BorderColor}"
-                                    BorderThickness="1"
-                                    CornerRadius="8"
-                                    Padding="12,10"
-                                    Margin="0,0,0,8">
-                                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="16">
-                                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                                        <TextBlock FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}">
-                                            <Run Text="{Binding Tipo}" /><Run Text=" · " /><Run Text="{Binding Estado}" />
-                                        </TextBlock>
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="1" Spacing="2">
-                                        <TextBlock Text="MONTO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
-                                        <TextBlock Text="{Binding Monto, StringFormat={}{0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" />
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="2" Spacing="2">
-                                        <TextBlock Text="SALDO" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" />
-                                        <TextBlock Text="{Binding Saldo, StringFormat={}{0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource ErrorColor}" />
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                        <Button AutomationProperties.Name="Exonerar cargo" Classes="table-action"
-                                                Command="{Binding $parent[UserControl].((vm:CreditoCarteraViewModel)DataContext).ExonerarCargoCreditoCommand}"
-                                                CommandParameter="{Binding Indice}"
-                                                ToolTip.Tip="Exonerar cargo">
-                                            <material:MaterialIcon Kind="FileDocumentRemoveOutline" Width="18" Height="18" Foreground="{DynamicResource WarningColor}" />
-                                        </Button>
-                                        <Button AutomationProperties.Name="Anular cargo" Classes="table-action"
-                                                Command="{Binding $parent[UserControl].((vm:CreditoCarteraViewModel)DataContext).AnularCargoCreditoCommand}"
-                                                CommandParameter="{Binding Indice}"
-                                                ToolTip.Tip="Anular cargo">
-                                            <material:MaterialIcon Kind="CloseCircleOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
-                                        </Button>
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <Border Classes="data-card">
+                    <StackPanel>
+                        <Border Classes="data-table-head">
+                            <Grid ColumnDefinitions="*,110,110,130" ColumnSpacing="16">
+                                <TextBlock Grid.Column="0" Classes="entity-list-header" Text="CARGO / ESTADO" />
+                                <TextBlock Grid.Column="1" Classes="entity-list-header" Text="MONTO" HorizontalAlignment="Right" />
+                                <TextBlock Grid.Column="2" Classes="entity-list-header" Text="SALDO" HorizontalAlignment="Right" />
+                                <TextBlock Grid.Column="3" Classes="entity-list-header" Text="ACCIONES" HorizontalAlignment="Right" />
+                            </Grid>
+                        </Border>
+                        <ItemsControl ItemsSource="{Binding Gestion.Cargos}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="cred:CargoCreditoDto">
+                                    <Border Classes="data-row">
+                                        <Grid ColumnDefinitions="*,110,110,130" ColumnSpacing="16">
+                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                                                <TextBlock FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}">
+                                                    <Run Text="{Binding Tipo}" /><Run Text=" · " /><Run Text="{Binding Estado}" />
+                                                </TextBlock>
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Classes="entity-mono" Text="{Binding Monto, StringFormat={}{0:N2}}" TextAlignment="Right" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Classes="entity-mono" Text="{Binding Saldo, StringFormat={}{0:N2}}" FontWeight="Bold" Foreground="{DynamicResource ErrorColor}" TextAlignment="Right" VerticalAlignment="Center" />
+                                            <StackPanel Grid.Column="3" Classes="row-actions">
+                                                <Button AutomationProperties.Name="Exonerar cargo" Classes="row-action"
+                                                        Command="{Binding $parent[UserControl].((vm:CreditoCarteraViewModel)DataContext).ExonerarCargoCreditoCommand}"
+                                                        CommandParameter="{Binding Indice}"
+                                                        ToolTip.Tip="Exonerar cargo">
+                                                    <material:MaterialIcon Kind="FileDocumentRemoveOutline" Width="18" Height="18" Foreground="{DynamicResource WarningColor}" />
+                                                </Button>
+                                                <Button AutomationProperties.Name="Anular cargo" Classes="row-action"
+                                                        Command="{Binding $parent[UserControl].((vm:CreditoCarteraViewModel)DataContext).AnularCargoCreditoCommand}"
+                                                        CommandParameter="{Binding Indice}"
+                                                        ToolTip.Tip="Anular cargo">
+                                                    <material:MaterialIcon Kind="CloseCircleOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
+                                                </Button>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </Border>
 
