@@ -1,5 +1,5 @@
 using System.Windows.Input;
-using SICAFIN.Desktop.Navigation;
+using SICAFIN.Desktop.ViewModels.Dialogs;
 
 namespace SICAFIN.Desktop.ViewModels.Socios;
 
@@ -21,9 +21,9 @@ public enum ModoDialogoSocio
 /// <summary>
 /// Contenedor de los formularios de ficha (dirección, familiar,
 /// identificador, cargo, oficial, cobro/exoneración/anulación de cargo).
-/// La vista muestra un <c>FormDialogShell</c> con el formulario según <see cref="Modo"/>.
+/// La vista muestra un <c>FormDialogShell</c> con el formulario según <see cref="ModoDialogoSocio"/>.
 /// </summary>
-public sealed partial class SocioDialogViewModel : ViewModelBase
+public sealed partial class SocioDialogViewModel : DialogContenedorBase<SocioFichaViewModel, ModoDialogoSocio>
 {
     public SocioDialogViewModel(
         SocioFichaViewModel padre,
@@ -33,30 +33,16 @@ public sealed partial class SocioDialogViewModel : ViewModelBase
         ICommand confirmarCommand,
         ICommand cancelarCommand,
         string textoAceptar = "Guardar")
+        : base(padre, titulo, subtitulo, modo, confirmarCommand, cancelarCommand, textoAceptar)
     {
-        Padre = padre;
-        Titulo = titulo;
-        Subtitulo = subtitulo;
-        Modo = modo;
-        ConfirmarCommand = confirmarCommand;
-        CancelarCommand = cancelarCommand;
-        TextoAceptar = textoAceptar;
     }
 
-    public SocioFichaViewModel Padre { get; }
-    public string Titulo { get; }
-    public string Subtitulo { get; }
-    public ModoDialogoSocio Modo { get; }
-    public ICommand ConfirmarCommand { get; }
-    public ICommand CancelarCommand { get; }
-    public string TextoAceptar { get; }
-
-    public bool EsDireccion => Modo == ModoDialogoSocio.Direccion;
-    public bool EsFamiliar => Modo == ModoDialogoSocio.Familiar;
-    public bool EsIdentificador => Modo == ModoDialogoSocio.Identificador;
-    public bool EsCargo => Modo == ModoDialogoSocio.Cargo;
-    public bool EsOficial => Modo == ModoDialogoSocio.Oficial;
-    public bool EsCobroCargo => Modo == ModoDialogoSocio.CobroCargo;
-    public bool EsExonerarCargo => Modo == ModoDialogoSocio.ExonerarCargo;
-    public bool EsAnularCargo => Modo == ModoDialogoSocio.AnularCargo;
+    public bool EsDireccion => Es(ModoDialogoSocio.Direccion);
+    public bool EsFamiliar => Es(ModoDialogoSocio.Familiar);
+    public bool EsIdentificador => Es(ModoDialogoSocio.Identificador);
+    public bool EsCargo => Es(ModoDialogoSocio.Cargo);
+    public bool EsOficial => Es(ModoDialogoSocio.Oficial);
+    public bool EsCobroCargo => Es(ModoDialogoSocio.CobroCargo);
+    public bool EsExonerarCargo => Es(ModoDialogoSocio.ExonerarCargo);
+    public bool EsAnularCargo => Es(ModoDialogoSocio.AnularCargo);
 }

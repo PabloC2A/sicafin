@@ -1,12 +1,12 @@
 using System.Windows.Input;
-using SICAFIN.Desktop.Navigation;
+using SICAFIN.Desktop.ViewModels.Dialogs;
 
 namespace SICAFIN.Desktop.ViewModels.Personal;
 
 /// <summary>
 /// Contenedor del formulario de alta de personal.
 /// </summary>
-public sealed partial class PersonalDialogViewModel : ViewModelBase
+public sealed partial class PersonalDialogViewModel : DialogContenedorBase<PersonalViewModel>
 {
     public PersonalDialogViewModel(
         PersonalViewModel padre,
@@ -15,19 +15,7 @@ public sealed partial class PersonalDialogViewModel : ViewModelBase
         ICommand confirmarCommand,
         ICommand cancelarCommand,
         string textoAceptar = "Guardar")
+        : base(padre, titulo, subtitulo, confirmarCommand, cancelarCommand, textoAceptar)
     {
-        Padre = padre;
-        Titulo = titulo;
-        Subtitulo = subtitulo;
-        ConfirmarCommand = confirmarCommand;
-        CancelarCommand = cancelarCommand;
-        TextoAceptar = textoAceptar;
     }
-
-    public PersonalViewModel Padre { get; }
-    public string Titulo { get; }
-    public string Subtitulo { get; }
-    public ICommand ConfirmarCommand { get; }
-    public ICommand CancelarCommand { get; }
-    public string TextoAceptar { get; }
 }

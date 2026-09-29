@@ -100,9 +100,9 @@ public sealed partial class SocioFichaViewModel
 
         var id = Detalle.Id;
         _navigationStore.ShowConfirmation(
-            "Eliminar familiar",
+            "Quitar familiar",
             "Se quitará al familiar de la ficha del socio.",
-            "Eliminar",
+            "Quitar",
             new AsyncRelayCommand(async ct => await EjecutarCambioEstadoAsync(
                 new EliminarFamiliar(id, familiarId, UsuarioActual()),
                 "Familiar eliminado.", ct)),

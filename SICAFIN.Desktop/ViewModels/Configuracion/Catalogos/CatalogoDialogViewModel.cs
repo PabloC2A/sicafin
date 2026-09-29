@@ -1,5 +1,5 @@
 using System.Windows.Input;
-using SICAFIN.Desktop.Navigation;
+using SICAFIN.Desktop.ViewModels.Dialogs;
 
 namespace SICAFIN.Desktop.ViewModels.Configuracion.Catalogos;
 
@@ -15,9 +15,9 @@ public enum ModoDialogoCatalogo
 
 /// <summary>
 /// Contenedor de los formularios de catálogos (medio de pago, cargo, feriado).
-/// La vista muestra un <c>FormDialogShell</c> según <see cref="Modo"/>.
+/// La vista muestra un <c>FormDialogShell</c> según <see cref="ModoDialogoCatalogo"/>.
 /// </summary>
-public sealed partial class CatalogoDialogViewModel : ViewModelBase
+public sealed partial class CatalogoDialogViewModel : DialogContenedorBase<ConfiguracionCatalogosViewModel, ModoDialogoCatalogo>
 {
     public CatalogoDialogViewModel(
         ConfiguracionCatalogosViewModel padre,
@@ -27,25 +27,11 @@ public sealed partial class CatalogoDialogViewModel : ViewModelBase
         ICommand confirmarCommand,
         ICommand cancelarCommand,
         string textoAceptar = "Guardar")
+        : base(padre, titulo, subtitulo, modo, confirmarCommand, cancelarCommand, textoAceptar)
     {
-        Padre = padre;
-        Titulo = titulo;
-        Subtitulo = subtitulo;
-        Modo = modo;
-        ConfirmarCommand = confirmarCommand;
-        CancelarCommand = cancelarCommand;
-        TextoAceptar = textoAceptar;
     }
 
-    public ConfiguracionCatalogosViewModel Padre { get; }
-    public string Titulo { get; }
-    public string Subtitulo { get; }
-    public ModoDialogoCatalogo Modo { get; }
-    public ICommand ConfirmarCommand { get; }
-    public ICommand CancelarCommand { get; }
-    public string TextoAceptar { get; }
-
-    public bool EsMedio => Modo == ModoDialogoCatalogo.Medio;
-    public bool EsCargo => Modo == ModoDialogoCatalogo.Cargo;
-    public bool EsFeriado => Modo == ModoDialogoCatalogo.Feriado;
+    public bool EsMedio => Es(ModoDialogoCatalogo.Medio);
+    public bool EsCargo => Es(ModoDialogoCatalogo.Cargo);
+    public bool EsFeriado => Es(ModoDialogoCatalogo.Feriado);
 }

@@ -134,7 +134,7 @@ public sealed partial class SocioFichaViewModel
 
         if (DlgCobroMonto is null or <= 0)
         {
-            _navigationStore.ShowError("El monto a cobrar debe ser mayor a $ 0.00.");
+            _navigationStore.ShowError(TextosValidacion.MontoMayorACero("monto a cobrar"));
             return;
         }
 
@@ -147,19 +147,19 @@ public sealed partial class SocioFichaViewModel
         var medio = MediosPagoCobro.FirstOrDefault(m => m.Id == DlgCobroMedioId);
         if (medio is null)
         {
-            _navigationStore.ShowError("Elija la forma de pago.");
+            _navigationStore.ShowError(TextosValidacion.ElijaFormaPago);
             return;
         }
 
         if (medio.EsEfectivo && TurnoCobro is null)
         {
-            _navigationStore.ShowError("Regla de Caja: El cobro en efectivo exige un turno de caja abierto.");
+            _navigationStore.ShowError("El cobro en efectivo necesita un turno de caja abierto.");
             return;
         }
 
         if (!medio.EsEfectivo && string.IsNullOrWhiteSpace(DlgCobroReferencia))
         {
-            _navigationStore.ShowError("Para cobros no en efectivo debe ingresar el número de referencia / comprobante.");
+            _navigationStore.ShowError("Para cobros sin efectivo escriba el número de referencia o comprobante.");
             return;
         }
 
@@ -167,7 +167,7 @@ public sealed partial class SocioFichaViewModel
         {
             var r = await _mediador.Send(new PagarCargo(
                 DlgCobroCargoId, DlgCobroMonto.Value, medio.Id, UsuarioActual(),
-                medio.EsEfectivo ? TurnoCobro?.Id : null,
+                TurnoCaja.TurnoIdParaEfectivo(TurnoCobro, medio.EsEfectivo),
                 string.IsNullOrWhiteSpace(DlgCobroReferencia) ? null : DlgCobroReferencia.Trim(),
                 string.IsNullOrWhiteSpace(DlgCobroBanco) ? null : DlgCobroBanco.Trim()), ct);
             if (!r.EsExitoso)
@@ -311,23 +311,15 @@ public sealed partial class SocioFichaViewModel
     {
         try
         {
-            var m = await _mediador.Send(new ListarMediosPago(SoloActivos: true), ct);
-            if (m.EsExitoso)
+            if (await TurnoCaja.CargarMediosAsync(_mediador, MediosPagoCobro, ct))
             {
-                MediosPagoCobro.Clear();
-                foreach (var medio in m.Valor)
-                {
-                    MediosPagoCobro.Add(medio);
-                }
-
-                DlgCobroMedioId = MediosPagoCobro.FirstOrDefault(x => x.EsEfectivo)?.Id
-                    ?? MediosPagoCobro.FirstOrDefault()?.Id ?? Guid.Empty;
+                DlgCobroMedioId = TurnoCaja.IdEfectivoPorDefecto(MediosPagoCobro);
             }
 
-            var t = await _mediador.Send(new ObtenerTurnoDelOperador(), ct);
-            if (t.EsExitoso)
+            var turno = await TurnoCaja.CargarTurnoAsync(_mediador, ct);
+            if (turno is not null)
             {
-                TurnoCobro = t.Valor;
+                TurnoCobro = turno;
             }
         }
         catch (OperationCanceledException) { }

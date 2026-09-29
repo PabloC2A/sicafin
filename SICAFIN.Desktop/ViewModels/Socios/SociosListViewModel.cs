@@ -89,7 +89,7 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
 
     public SociosListViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
-        BusyMessage = "Cargando padrón de socios...";
+        BusyMessage = "Cargando lista de socios...";
         _mediador = mediador;
         _navigationStore = navigationStore;
         IniciarCarga(BuscarAsync, _navigationStore.MostrarErrorInesperado);

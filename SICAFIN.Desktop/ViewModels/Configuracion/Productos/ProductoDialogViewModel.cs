@@ -1,5 +1,5 @@
 using System.Windows.Input;
-using SICAFIN.Desktop.Navigation;
+using SICAFIN.Desktop.ViewModels.Dialogs;
 
 namespace SICAFIN.Desktop.ViewModels.Configuracion.Productos;
 
@@ -15,9 +15,9 @@ public enum ModoDialogoProducto
 
 /// <summary>
 /// Contenedor de los formularios de productos (crédito, ahorro, aporte).
-/// La vista muestra un <c>FormDialogShell</c> según <see cref="Modo"/>.
+/// La vista muestra un <c>FormDialogShell</c> según <see cref="ModoDialogoProducto"/>.
 /// </summary>
-public sealed partial class ProductoDialogViewModel : ViewModelBase
+public sealed partial class ProductoDialogViewModel : DialogContenedorBase<ProductosViewModel, ModoDialogoProducto>
 {
     public ProductoDialogViewModel(
         ProductosViewModel padre,
@@ -27,25 +27,11 @@ public sealed partial class ProductoDialogViewModel : ViewModelBase
         ICommand confirmarCommand,
         ICommand cancelarCommand,
         string textoAceptar = "Guardar")
+        : base(padre, titulo, subtitulo, modo, confirmarCommand, cancelarCommand, textoAceptar)
     {
-        Padre = padre;
-        Titulo = titulo;
-        Subtitulo = subtitulo;
-        Modo = modo;
-        ConfirmarCommand = confirmarCommand;
-        CancelarCommand = cancelarCommand;
-        TextoAceptar = textoAceptar;
     }
 
-    public ProductosViewModel Padre { get; }
-    public string Titulo { get; }
-    public string Subtitulo { get; }
-    public ModoDialogoProducto Modo { get; }
-    public ICommand ConfirmarCommand { get; }
-    public ICommand CancelarCommand { get; }
-    public string TextoAceptar { get; }
-
-    public bool EsCredito => Modo == ModoDialogoProducto.Credito;
-    public bool EsAhorro => Modo == ModoDialogoProducto.Ahorro;
-    public bool EsAporte => Modo == ModoDialogoProducto.Aporte;
+    public bool EsCredito => Es(ModoDialogoProducto.Credito);
+    public bool EsAhorro => Es(ModoDialogoProducto.Ahorro);
+    public bool EsAporte => Es(ModoDialogoProducto.Aporte);
 }
