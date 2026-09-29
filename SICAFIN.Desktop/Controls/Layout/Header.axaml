@@ -94,7 +94,7 @@
                             </MenuItem>
                         </MenuFlyout>
                     </Button.Flyout>
-                    <primitives:IconLabel Icon="AccountGroupOutline" Text="Socios" IconSize="20" Gap="8" IsBold="False" />
+                    <primitives:IconLabel Icon="AccountGroupOutline" Text="Socios" IconSize="20" IconBrush="{DynamicResource OnPrimaryColor}" Gap="8" IsBold="False" />
                 </Button>
                 <Button AutomationProperties.Name="Créditos" Classes="toolbar-link tab-creditos" Classes.activo="{Binding EsModuloCreditos}"
                         ToolTip.Tip="Créditos">
@@ -132,7 +132,7 @@
                             </MenuItem>
                         </MenuFlyout>
                     </Button.Flyout>
-                    <primitives:IconLabel Icon="CreditCardOutline" Text="Créditos" IconSize="20" Gap="8" IsBold="False" />
+                    <primitives:IconLabel Icon="CreditCardOutline" Text="Créditos" IconSize="20" IconBrush="{DynamicResource OnPrimaryColor}" Gap="8" IsBold="False" />
                 </Button>
                 <Button AutomationProperties.Name="Ahorros y aportes" Classes="toolbar-link tab-captaciones" Classes.activo="{Binding EsModuloCaptaciones}"
                         ToolTip.Tip="Captaciones">
@@ -176,7 +176,7 @@
                             </MenuItem>
                         </MenuFlyout>
                     </Button.Flyout>
-                    <primitives:IconLabel Icon="PiggyBankOutline" Text="Ahorros y aportes" IconSize="20" Gap="8" IsBold="False" />
+                    <primitives:IconLabel Icon="PiggyBankOutline" Text="Ahorros y aportes" IconSize="20" IconBrush="{DynamicResource OnPrimaryColor}" Gap="8" IsBold="False" />
                 </Button>
                 <Button AutomationProperties.Name="Caja" Classes="toolbar-link tab-caja" Classes.activo="{Binding EsModuloCaja}"
                         ToolTip.Tip="Caja">
@@ -208,7 +208,7 @@
                             </MenuItem>
                         </MenuFlyout>
                     </Button.Flyout>
-                    <primitives:IconLabel Icon="CashRegister" Text="Caja" IconSize="20" Gap="8" IsBold="False" />
+                    <primitives:IconLabel Icon="CashRegister" Text="Caja" IconSize="20" IconBrush="{DynamicResource OnPrimaryColor}" Gap="8" IsBold="False" />
                 </Button>
                 <Button AutomationProperties.Name="Contabilidad" Classes="toolbar-link tab-contabilidad" Classes.activo="{Binding EsModuloContabilidad}"
                         ToolTip.Tip="Contabilidad">
@@ -252,7 +252,7 @@
                             </MenuItem>
                         </MenuFlyout>
                     </Button.Flyout>
-                    <primitives:IconLabel Icon="Calculator" Text="Contabilidad" IconSize="20" Gap="8" IsBold="False" />
+                    <primitives:IconLabel Icon="Calculator" Text="Contabilidad" IconSize="20" IconBrush="{DynamicResource OnPrimaryColor}" Gap="8" IsBold="False" />
                 </Button>
                 <Button AutomationProperties.Name="Reportes" Classes="toolbar-link tab-reportes" Classes.activo="{Binding EsModuloReportes}"
                         ToolTip.Tip="Reportes">
@@ -284,7 +284,7 @@
                             </MenuItem>
                         </MenuFlyout>
                     </Button.Flyout>
-                    <primitives:IconLabel Icon="FileChartOutline" Text="Reportes" IconSize="20" Gap="8" IsBold="False" />
+                    <primitives:IconLabel Icon="FileChartOutline" Text="Reportes" IconSize="20" IconBrush="{DynamicResource OnPrimaryColor}" Gap="8" IsBold="False" />
                 </Button>
                 <Button AutomationProperties.Name="Administración" Classes="toolbar-link tab-admin" Classes.activo="{Binding EsModuloAdmin}"
                         ToolTip.Tip="Administración">
@@ -346,7 +346,7 @@
                             </MenuItem>
                         </MenuFlyout>
                     </Button.Flyout>
-                    <primitives:IconLabel Icon="CogOutline" Text="Administración" IconSize="20" Gap="8" IsBold="False" />
+                    <primitives:IconLabel Icon="CogOutline" Text="Administración" IconSize="20" IconBrush="{DynamicResource OnPrimaryColor}" Gap="8" IsBold="False" />
                 </Button>
             </StackPanel>
 

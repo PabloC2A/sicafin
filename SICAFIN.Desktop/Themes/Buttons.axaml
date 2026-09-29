@@ -179,6 +179,8 @@
         <Setter Property="MinHeight" Value="44" />
         <Setter Property="Margin" Value="12,2" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Cursor" Value="Hand" />
     </Style>
 
