@@ -1,4 +1,4 @@
-# 03.2 — Patrón CQRS con MediatR y Mapeos con Riok.Mapperly
+# 03.2 — Patrón CQRS con MediatR y Mapeadores Estáticos
 
 Este documento establece las directrices para la implementación del patrón **CQRS (Command Query Responsibility Segregation)**, el diseño de contratos, manejadores y transformaciones de datos en **`SICAFIN.Application`**.
 
@@ -17,10 +17,11 @@ SICAFIN separa estrictamente las operaciones que alteran el estado del sistema d
 ┌──────────────────────────────┐ ┌──────────────────────────────┐
 │        WRITE MODEL           │ │         READ MODEL           │
 │   Comandos (IComando<T>)     │ │   Consultas (IConsulta<T>)   │
-│   ValidationBehavior         │ │   .AsNoTracking()            │
-│   AuditLoggingBehavior       │ │   Proyección Directa a DTO   │
-│   Agregados Ricos            │ │   Alto Rendimiento           │
-│   UnitOfWork & Repositorios  │ │   Cero ChangeTracker         │
+│   AuditLoggingBehavior       │ │   .AsNoTracking()            │
+│   AutorizacionBehavior (RBAC)│ │   Proyecciones DTO Tipadas   │
+│   ValidationBehavior         │ │   Alto Rendimiento           │
+│   Agregados Ricos            │ │   Cero ChangeTracker         │
+│   UnitOfWork & Repositorios  │ │   Mappers Estáticos Directos │
 └──────────────────────────────┘ └──────────────────────────────┘
 ```
 
@@ -31,16 +32,20 @@ SICAFIN separa estrictamente las operaciones que alteran el estado del sistema d
 Tanto comandos como consultas se declaran como `public sealed record` inmutables:
 
 ### 2.1 Comandos de Mutación
-Implementan `IComando<TResultado>`:
+Implementan `IComando<TResultado>` y declaran explícitamente sus permisos requeridos mediante atributos:
 ```csharp
+using SICAFIN.Application.Common;
+using SICAFIN.Application.Common.Autorizacion;
+using Permisos = SICAFIN.Domain.Seguridad.Permisos;
+
 namespace SICAFIN.Application.Creditos.Comandos;
 
+[RequierePermiso(Permisos.CreditosDesembolsar)]
 public sealed record DesembolsarCredito(
     Guid CreditoId,
-    Guid CajaId,
-    Guid TurnoCajaId,
+    Guid MedioPagoId,
     string UsuarioId,
-    DateOnly FechaDesembolso) : IComando<Guid>;
+    Guid? TurnoId = null) : IComando<Guid>;
 ```
 
 ### 2.2 Consultas de Lectura
@@ -63,28 +68,59 @@ namespace SICAFIN.Application.Creditos.Handlers;
 
 internal sealed class DesembolsarCreditoHandler(
     ICreditoRepositorio creditos,
+    IMedioPagoRepositorio medios,
     ITurnoCajaRepositorio turnos,
-    IUnitOfWork uow) : IRequestHandler<DesembolsarCredito, Resultado<Guid>>
+    IAsientoRepositorio asientos,
+    ICuentaContableRepositorio planCuentas,
+    IPeriodoRepositorio periodos,
+    IMapeoContableRepositorio mapeos,
+    IUnitOfWork unitOfWork,
+    IFechaOperativa fecha)
+    : IManejadorComando<DesembolsarCredito, Guid>
 {
     public async Task<Resultado<Guid>> Handle(DesembolsarCredito comando, CancellationToken ct)
     {
-        // 1. Carga de raíces agregadas
+        // 1. Carga del agregado
         var credito = await creditos.ObtenerPorIdAsync(comando.CreditoId, ct);
         if (credito is null)
             return DomainError.NotFound("Crédito", comando.CreditoId);
 
-        var turno = await turnos.ObtenerPorIdAsync(comando.TurnoCajaId, ct);
-        if (turno is null)
-            return DomainError.NotFound("Turno de Caja", comando.TurnoCajaId);
+        // 2. Resolución de ventanilla y caja
+        var ventanilla = await Ventanilla.ResolverAsync(medios, turnos, comando.MedioPagoId, comando.TurnoId, comando.UsuarioId, ct);
+        if (!ventanilla.EsExitoso)
+            return Resultado<Guid>.Fallido(ventanilla.Errores);
+        var (medio, turno) = ventanilla.Valor;
 
-        // 2. Invocación de métodos verbo del dominio
-        credito.Desembolsar(comando.FechaDesembolso, comando.UsuarioId);
-        turno.RegistrarEgreso(credito.MontoAprobado, $"Desembolso crédito {credito.NumeroCredito}");
+        try
+        {
+            // 3. Mutación en el dominio
+            credito.Desembolsar(comando.UsuarioId.Trim(), fecha.Hoy, medio.Id, turno?.Id);
+            credito.EstablecerModificadoPor(comando.UsuarioId.Trim());
+            creditos.Actualizar(credito);
 
-        // 3. Confirmación atómica y despacho de eventos de dominio
-        await uow.SaveChangesAsync(ct);
+            turno?.RegistrarMovimiento(TipoMovimientoCaja.Salida, credito.MontoAprobado,
+                comando.UsuarioId.Trim(), $"Desembolso {credito.NumeroCredito}");
+            if (turno is not null)
+                turnos.Actualizar(turno);
 
-        return Resultado<Guid>.Exitoso(credito.Id);
+            // 4. Asiento contable automático
+            var contabilizado = await Contabilizador.ContabilizarAsync(
+                asientos, planCuentas, periodos, mapeos, credito.ProductoCreditoId,
+                [new("DECR", credito.MontoAprobado)],
+                $"Desembolso {credito.NumeroCredito}", null,
+                comando.UsuarioId.Trim(), credito.Id, "DECR", fecha.Hoy, ct);
+            if (!contabilizado.EsExitoso)
+                return Resultado<Guid>.Fallido(contabilizado.Errores);
+
+            // 5. Confirmación transaccional y despacho de eventos
+            await unitOfWork.GuardarCambiosAsync(ct);
+
+            return credito.Id;
+        }
+        catch (DomainException ex)
+        {
+            return DomainError.BusinessRule(ex.Message);
+        }
     }
 }
 ```
@@ -93,40 +129,75 @@ internal sealed class DesembolsarCreditoHandler(
 
 ## 4. Pipeline Behaviors de MediatR
 
-Los servicios transversales se ejecutan de manera transparente en el orden registrado:
+Los servicios transversales se ejecutan de manera transparente en el orden registrado en `SICAFIN.Infrastructure.DependencyInjection`:
 
 ```csharp
 services.AddMediatR(cfg => {
     cfg.RegisterServicesFromAssemblyContaining<IUnitOfWork>();
-    cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
+    // Orden estricto de intercepción:
     cfg.AddOpenBehavior(typeof(AuditLoggingBehavior<,>));
+    cfg.AddOpenBehavior(typeof(AutorizacionBehavior<,>));
+    cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
 });
 ```
 
-1. **`ValidationBehavior<TRequest, TResponse>`**:
+1. **`AuditLoggingBehavior<TRequest, TResponse>`**:
+   Inspecciona la ejecución de comandos. Al completarse exitosamente o fallar (incluso ante rechazos de autorización), crea y persiste un registro en `AuditoriaComando` con la información del actor, comando, trama JSON, fecha operativa y resultado.
+2. **`AutorizacionBehavior<TRequest, TResponse>`**:
+   Evalúa si el usuario autenticado posee el permiso requerido (`[RequierePermiso]`) o si el comando es de acceso libre (`[PermitirAnonimo]`). Valida anti-suplantación comparando el actor declarado en el request con la sesión activa.
+3. **`ValidationBehavior<TRequest, TResponse>`**:
    Ejecuta todos los validadores de `FluentValidation` registrados para el comando. Si existe algún fallo de validación, aborta la ejecución antes de invocar el handler y retorna `Resultado<T>.Fallido(...)`.
-2. **`AuditLoggingBehavior<TRequest, TResponse>`**:
-   Inspecciona la ejecución de comandos. Al completarse exitosamente o fallar, crea y persiste un registro en `AuditoriaComando` con la información del actor, comando, payload JSON y resultado.
 
 ---
 
-## 5. Mapeo Entidad a DTO con Riok.Mapperly
+## 5. Mapeo Entidad a DTO con Mappers Estáticos Tipados
 
-Para proyecciones de alto rendimiento sin sobrecarga de reflexión en tiempo de ejecución:
+Para maximizar el rendimiento y evitar la sobrecarga de reflexión o librerías externas opacas:
 
-- Se utiliza **Riok.Mapperly** mediante Source Generators en tiempo de compilación (`[Mapper]`).
-- Los mapeadores se declaran como `internal static partial class XxxMapper`.
+- Se utilizan **clases de mapeo estáticas manuales** (`internal static class XxxMapper`) ubicadas en la capa de Aplicación de cada módulo.
+- Métodos puros `ADto(Entidad e)` que mapean uno a uno los campos primitivos y proyectan colecciones secundarias.
 
 ```csharp
-using Riok.Mapperly.Abstractions;
 using SICAFIN.Domain.Clientes;
 
-namespace SICAFIN.Application.Clientes.Mapeos;
+namespace SICAFIN.Application.Clientes;
 
-[Mapper]
-internal static partial class ClienteMapper
+internal static class ClienteMapper
 {
-    public static partial ClienteDto AClienteDto(Cliente cliente);
-    public static partial IReadOnlyList<ClienteDto> AListaClienteDto(IEnumerable<Cliente> clientes);
+    public static Dtos.ClienteDto ADto(Cliente cliente) => new(
+        cliente.Id,
+        cliente.NumeroCliente,
+        cliente.NumeroDocumento,
+        cliente.TipoDocumento.ToString(),
+        cliente.Nombres,
+        cliente.Apellidos,
+        cliente.NombreCompleto,
+        cliente.FechaNacimiento,
+        cliente.Genero?.ToString(),
+        cliente.Estado.ToString(),
+        cliente.Direccion?.Calle,
+        cliente.Direccion?.Numero,
+        cliente.Direccion?.Ciudad,
+        cliente.Direccion?.Provincia,
+        cliente.Telefono,
+        cliente.Email,
+        cliente.Celular,
+        cliente.SucursalId,
+        cliente.OficialId,
+        cliente.FechaIngreso,
+        cliente.Observaciones,
+        cliente.FechaAprobacion,
+        cliente.AprobadoPorUsuarioId,
+        cliente.FechaRechazo,
+        cliente.RechazadoPorUsuarioId,
+        cliente.MotivoRechazo,
+        cliente.FechaCierre,
+        cliente.CerradoPorUsuarioId,
+        cliente.MotivoCierre,
+        cliente.HistorialEstados.Select(ADto).ToList().AsReadOnly(),
+        cliente.Identificadores.Select(ADto).ToList().AsReadOnly(),
+        cliente.Direcciones.Select(ADto).ToList().AsReadOnly(),
+        cliente.Familiares.Select(ADto).ToList().AsReadOnly(),
+        cliente.CreadoEn);
 }
 ```

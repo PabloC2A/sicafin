@@ -89,8 +89,8 @@ public async Task<Resultado<Guid>> Handle(AprobarCredito comando, CancellationTo
         return DomainError.BusinessRule("El crédito se encuentra en un estado que no admite aprobación.");
     }
 
-    credito.Aprobar(comando.UsuarioId);
-    await uow.SaveChangesAsync(ct);
+    credito.Aprobar(comando.UsuarioId, fechaOperativa.Hoy);
+    await uow.GuardarCambiosAsync(ct);
 
     return credito.Id; // Conversión implícita a Resultado<Guid>.Exitoso(...)
 }

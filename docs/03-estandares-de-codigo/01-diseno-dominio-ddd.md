@@ -65,30 +65,93 @@ public sealed class Cargo : EntidadBase
 
 ---
 
-## 3. Encapsulación de Colecciones Hijas
+## 3. Encapsulación de Colecciones Hijas y Cascada de Imputación
 
-Para impedir que agentes externos agreguen o eliminen elementos de una raíz agregada omitiendo sus reglas:
+Para impedir que agentes externos agreguen o alteren elementos de una raíz agregada omitiendo sus reglas, las colecciones internas se mantienen privadas y se mutan exclusivamente mediante métodos de negocio:
 
 ```csharp
+namespace SICAFIN.Domain.Creditos;
+
 public sealed class Credito : AgregadoRaiz
 {
-    // Lista de respaldo privada:
+    // Listas de respaldo privadas:
     private readonly List<CuotaCredito> _cuotas = [];
+    private readonly List<TransaccionCredito> _transacciones = [];
+    private readonly List<CargoCredito> _cargos = [];
 
-    // Colección pública de solo lectura:
+    // Colecciones públicas de solo lectura:
     public IReadOnlyList<CuotaCredito> Cuotas => _cuotas.AsReadOnly();
+    public IReadOnlyList<TransaccionCredito> Transacciones => _transacciones.AsReadOnly();
+    public IReadOnlyList<CargoCredito> Cargos => _cargos.AsReadOnly();
 
-    // Mutación controlada exclusivamente mediante método verbo:
-    public void PagarCuota(int numeroCuota, decimal monto, DateOnly fechaPago)
+    /// <summary>
+    /// Imputación en cascada según normativa SEPS: mora → cargos → interés → capital.
+    /// Si el crédito queda completamente saldado, emite CreditoPagado.
+    /// </summary>
+    public (decimal ACapital, decimal AInteres, decimal AMora, decimal ACargo, decimal Sobrepago) AplicarPagoConCargos(
+        decimal monto,
+        DateOnly fechaPago,
+        Guid medioPagoId,
+        string usuarioId,
+        bool permiteExcedente = false,
+        Guid? turnoId = null,
+        string? referencia = null,
+        string? banco = null)
     {
-        var cuota = _cuotas.FirstOrDefault(c => c.Numero == numeroCuota)
-            ?? throw new DomainException($"La cuota número {numeroCuota} no existe en este crédito.");
+        if (Estado != EstadoCredito.Activo)
+            throw new DomainException("Solo se pagan cuotas de créditos activos.");
+        if (monto <= 0)
+            throw new DomainException("El pago debe ser mayor a cero.");
+        if (Math.Round(monto, 2) != monto)
+            throw new DomainException("El pago admite máximo 2 decimales (USD).");
 
-        cuota.AplicarPago(monto, fechaPago);
-        AgregarEvento(new CreditoPagado(Id, numeroCuota, monto, fechaPago));
+        var adeudado = TotalAdeudado(fechaPago);
+        if (monto > adeudado && !permiteExcedente)
+            throw new DomainException($"El pago ({monto:N2}) excede lo adeudado ({adeudado:N2}).");
+
+        var (aCapital, aInteres, aMora, aCargo, resto) = Imputar(monto, fechaPago);
+
+        decimal sobrepago = 0;
+        if (resto > 0)
+        {
+            sobrepago = resto;
+            SaldoAFavor += sobrepago;
+            resto = 0;
+        }
+
+        var pago = new TransaccionCredito(
+            TipoTransaccionCredito.Pago, monto - sobrepago == 0 ? monto : monto - sobrepago,
+            fechaPago, usuarioId.Trim(), turnoId, medioPagoId, referencia, banco);
+        pago.DefinirDesglose(aCapital, aInteres, aMora, aCargo);
+        _transacciones.Add(pago);
+
+        if (sobrepago > 0)
+            _transacciones.Add(new TransaccionCredito(
+                TipoTransaccionCredito.Sobrepago, sobrepago, fechaPago, usuarioId.Trim(), turnoId, medioPagoId, referencia, banco));
+
+        ModificadoEn = DateTime.UtcNow;
+
+        CerrarSiSaldado(fechaPago);
+
+        return (aCapital, aInteres, aMora, aCargo, sobrepago);
+    }
+
+    private void CerrarSiSaldado(DateOnly fecha)
+    {
+        if (TotalAdeudado(fecha) == 0 && Cuotas.All(c => c.Estado == EstadoCuota.Pagada))
+        {
+            Estado = EstadoCredito.Cancelado;
+            FechaCancelacion = fecha;
+            AgregarEvento(new Eventos.CreditoPagado(Id, NumeroCredito));
+        }
     }
 }
 ```
+
+### 3.1 Modelado de Productos con Plazo Fijo (DPF)
+En el agregado `CuentaAhorro`, el soporte para Depósitos a Plazo Fijo se encapsula de manera explícita sin necesidad de jerarquías complejas:
+- Las propiedades `PlazoDias` y `FechaVencimiento` definen si una cuenta es de plazo fijo (`EsPlazoFijo => FechaVencimiento.HasValue`).
+- Métodos verbo como `EstaVencida(DateOnly hoy)` protegen la invariante: un DPF solo puede liquidarse si ha alcanzado su fecha de maduración pactada.
 
 ---
 

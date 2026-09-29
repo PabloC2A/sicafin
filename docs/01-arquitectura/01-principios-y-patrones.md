@@ -57,10 +57,13 @@ Este documento establece las directrices de ingeniería de software, principios 
 
 1. **Mediator & Pipeline**:
    - **MediatR** desacopla completamente el emisor de una acción (UI/ViewModel) de su receptor (Handler).
-   - Los **Pipeline Behaviors** transversales interceptan la ejecución para ejecutar validaciones sintácticas previas (`ValidationBehavior`) y auditoría de comandos (`AuditLoggingBehavior`).
+   - Los **Pipeline Behaviors** transversales interceptan la ejecución en un orden estricto y determinista:
+     1. `AuditLoggingBehavior`: Registra la trama, actor, fecha operativa y resultado (incluidos accesos denegados).
+     2. `AutorizacionBehavior`: Verifica la autenticación activa, evalúa el permiso `[RequierePermiso]` y previene suplantación de identidad (`UsuarioId`/`EjecutadoPor`).
+     3. `ValidationBehavior`: Ejecuta las validaciones declarativas de `FluentValidation` antes de alcanzar el handler.
 2. **CQRS (Command Query Responsibility Segregation)**:
    - **Write Model (Comandos)**: Cargan el agregado completo desde repositorios para proteger invariantes y persistir mutaciones. Retornan `Resultado<T>`.
-   - **Read Model (Consultas)**: Consultas directas proyectadas con `.AsNoTracking()` hacia DTOs inmutables (`sealed record`) mediante Riok.Mapperly, maximizando el rendimiento sin sobrecargar el `ChangeTracker`.
+   - **Read Model (Consultas)**: Consultas directas proyectadas con `.AsNoTracking()` hacia DTOs inmutables (`sealed record`) mediante clases de mapeo estáticas (`XxxMapper`) o proyecciones LINQ directas, maximizando el rendimiento sin sobrecargar el `ChangeTracker`.
 3. **Domain Events (Eventos de Dominio)**:
    - Todo cambio significativo en el estado del negocio emite un evento inmutable (`public sealed record ... : IDominioEvento`).
    - Los agregados acumulan eventos en memoria (`_eventos`) y la infraestructura los despacha al confirmar la transacción.

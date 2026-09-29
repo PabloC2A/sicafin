@@ -15,7 +15,7 @@ Es el núcleo absoluto del sistema. Modela los conceptos financieros, reglas de 
 - **Cálculos Puros**: Las calculadoras financieras (`CalculadoraCredito`, `CalculadoraInteres`) son componentes sin estado ni acceso a bases de datos, 100% verificables en pruebas unitarias en memoria.
 
 ### Bounded Contexts y Módulos
-1. **Ahorros**: Cuentas a la vista, depósitos, retiros con fecha valor, devengamiento de intereses y retención fiscal.
+1. **Ahorros**: Cuentas a la vista y Depósitos a Plazo Fijo (DPF con plazo en días y fecha de vencimiento), depósitos, retiros con fecha valor, devengamiento de intereses y retención fiscal SRI.
 2. **Aportes**: Certificados de aportación cooperativa de capital estatutario y acreditación de dividendos.
 3. **Auditoria**: Entidad inmutable `AuditoriaComando` para el rastro regulatorio de operaciones.
 4. **Caja**: Ventanillas físicas, control de turnos de cajero con balance de apertura y cuadre de efectivo al cierre.
@@ -23,11 +23,11 @@ Es el núcleo absoluto del sistema. Modela los conceptos financieros, reglas de 
 6. **Clientes**: Padrón de socios, personas naturales y jurídicas, cédula/RUC ecuatoriano con validación de dígito verificador, historial laboral, referencias y cargos.
 7. **Common**: Abstracciones base (`EntidadBase`, `AgregadoRaiz`, `ValueObject`, `Money`, `Resultado<T>`, `DomainError`).
 8. **Contabilidad**: Catálogo de cuentas SEPS (63 cuentas), asientos contables por partida doble estricta y candados de periodos contables.
-9. **Creditos**: Cartera de préstamos, tablas de amortización francesas en decimal puro, cuotas, transacciones, garantías, garantes y reestructuras.
+9. **Creditos**: Cartera de préstamos, tablas de amortización francesas en decimal puro, cuotas, transacciones, garantías, garantes, pliego de cargos y reestructuras.
 10. **Notificaciones**: Avisos operativos y administrativos del sistema.
 11. **Personal**: Empleados, cajeros y oficiales de crédito asignados a cartera.
 12. **Productos**: Definición de parámetros para productos de ahorro, aportes y créditos.
-13. **Seguridad**: Usuarios, roles, matriz de 19 permisos atómicos y contratos de cifrado de contraseñas.
+13. **Seguridad**: Usuarios, roles, matriz canónica de 19 permisos atómicos y contratos de cifrado de contraseñas.
 
 ---
 
@@ -39,10 +39,11 @@ Orquesta los casos de uso del sistema. Transforma las intenciones del usuario (c
 - **Bus CQRS (MediatR)**:
   - **Comandos**: Mutan el sistema. Declarados como `public sealed record MiComando(...) : IComando<TResultado>`.
   - **Consultas**: Consultan datos sin alterar estado. Declaradas como `public sealed record MiConsulta(...) : IConsulta<TResultado>`.
-- **Pipeline Behaviors Transversales**:
-  - `ValidationBehavior<TRequest, TResponse>`: Ejecuta validaciones sintácticas y financieras declarativas con FluentValidation antes de tocar los handlers.
-  - `AuditLoggingBehavior<TRequest, TResponse>`: Registra quién, cuándo y con qué parámetros mutó el sistema.
-- **Mapeo de Datos (Riok.Mapperly)**: Generadores de código en tiempo de compilación para transformar entidades a DTOs de lectura sin reflexión en runtime.
+- **Pipeline Behaviors Transversales (Orden de Ejecución)**:
+  1. `AuditLoggingBehavior<TRequest, TResponse>`: Registra quién, cuándo, en qué fecha operativa, con qué trama y con qué resultado mutó el sistema (incluyendo accesos no autorizados).
+  2. `AutorizacionBehavior<TRequest, TResponse>`: Aplica el modelo RBAC validando la sesión activa, permisos `[RequierePermiso]` y consistencia anti-suplantación del actor (`UsuarioId`/`EjecutadoPor`).
+  3. `ValidationBehavior<TRequest, TResponse>`: Ejecuta validaciones sintácticas y financieras declarativas con FluentValidation antes de permitir que la invocación llegue al Handler.
+- **Mapeo de Datos (Mappers Estáticos Tipados)**: Mapeadores manuales optimizados en `Application/<Modulo>/Mappers/` (`ClienteMapper`, `CreditosMapper`, `AhorrosMapper`, etc.) y proyecciones LINQ directas hacia DTOs inmutables (`sealed record`) sin sobrecarga de reflexión en runtime.
 - **Manejadores (Handlers)**: Clases delgadas `internal sealed class` con constructor primario, inmutables y enfocadas exclusivamente en orquestar el flujo de negocio.
 
 ---
@@ -53,8 +54,12 @@ Provee los adaptadores concretos a tecnologías externas, bases de datos y siste
 
 ### Componentes Clave
 - **Persistencia (EF Core 10 + SQLite + SQLCipher AES-256)**:
-  - Mapeos organizados por configuración de tipo modular (`IEntityTypeConfiguration<T>`) bajo `Persistence/Configurations/`.
+  - Repositorios especializados implementados directamente en `Persistence/` (con submódulos en `Contabilidad/` y `Auditoria/`).
+  - Mapeos organizados por configuración de tipo modular (`IEntityTypeConfiguration<T>`) bajo 10 directorios temáticos en `Persistence/Configurations/`.
   - Cifrado transparente de la base de datos en reposo mediante `SQLitePCLRaw.bundle_e_sqlcipher`.
+  - Migraciones de esquema sincronizadas (7 migraciones hasta `FaseD8Dpf`).
+- **Respaldo de Base de Datos**:
+  - `IServicioRespaldo` / `ServicioRespaldo`: Ejecución no bloqueante de `VACUUM INTO` para copias de seguridad consistentes con marca temporal.
 - **Interceptors de EF Core**:
   - `IntegridadContableInterceptor`: Bloquea transacciones donde `TotalDebe != TotalHaber` en asientos publicados.
   - `InmutabilidadFinancieraInterceptor`: Impide que entidades financieras cerradas o publicadas sean alteradas vía `UPDATE` o `DELETE`.
@@ -84,7 +89,7 @@ Interfaz gráfica de usuario multiplataforma construida para ejecutarse en termi
 Garantiza la corrección matemática, la integridad funcional y el cumplimiento estricto de las directrices arquitectónicas.
 
 ### Componentes Clave
-- **xUnit 2.9 + FluentAssertions**: Aserciones expresivas para pruebas unitarias.
+- **xUnit 2.9 (Aserciones Nativas `Assert`)**: Suite determinista de 512 pruebas sin librerías pesadas externas de aserción.
 - **Pruebas Teóricas (`[Theory]`, `[InlineData]`)**: Validación de algoritmos de amortización, cálculo de mora y dígito verificador de cédula/RUC.
-- **NSubstitute**: Creación de dobles de prueba y mocks atómicos para servicios y repositorios.
+- **NSubstitute 6.2**: Creación de dobles de prueba y mocks atómicos para servicios y repositorios.
 - **Fitness Functions (NetArchTest.Rules)**: Pruebas automatizadas de arquitectura que validan de forma continua que ninguna capa viole la regla de dependencias.

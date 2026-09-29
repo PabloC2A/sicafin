@@ -10,7 +10,7 @@ Este apartado define la arquitectura oficial, los límites del sistema, las resp
 
 ### Características del Entorno
 - **Instalación Local / On-Premise**: Base de datos relacional embebida SQLite con **cifrado transparente en reposo SQLCipher AES-256**. Cada puesto o servidor de agencia gestiona su almacenamiento local sin dependencias de infraestructura en la nube obligatoria.
-- **Multiusuario con Control de Acceso Basado en Roles (RBAC)**: Sesión de usuario con roles tipados (`Administrador`, `Gerente`, `Contador`, `Cajero`, `OficialCredito`) y una matriz de 19 permisos atómicos de ejecución.
+- **Multiusuario con Control de Acceso Basado en Roles (RBAC)**: Sesión de usuario con 4 roles tipados (`Administrador`, `Gerente`, `Contador`, `Cajero`) y una matriz canónica de 19 permisos atómicos de ejecución.
 - **Moneda y Sede**: Operación oficial en dólares estadounidenses (USD) con 2 decimales fijos (`MidpointRounding.AwayFromZero`), precisión financiera exacta en base 10 (`decimal`) y estructura organizacional jerárquica con sede matriz (`01 Matriz`).
 
 ---
@@ -20,15 +20,15 @@ Este apartado define la arquitectura oficial, los límites del sistema, las resp
 ```text
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
 │                        UI / PRESENTACIÓN (SICAFIN.Desktop)                             │
-│  Avalonia UI 12.x │ FluentAvalonia │ CommunityToolkit.Mvvm │ LiveCharts2              │
-│  Actores: Cajero, Contador, Oficial de Crédito, Gerente, Administrador                 │
+│  Avalonia UI 12.x │ FluentAvalonia │ CommunityToolkit.Mvvm │ Material Icons            │
+│  Roles Canónicos: Cajero, Contador, Gerente, Administrador                             │
 └───────────────────────────────────────────┬────────────────────────────────────────────┘
                                             │ Comandos / Consultas
                                             ▼
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
 │                        APLICACIÓN (SICAFIN.Application)                                │
-│  MediatR (Bus CQRS) │ FluentValidation 12.x │ Riok.Mapperly 4.x │ Manejo Explícito     │
-│  Pipeline Behaviors: ValidationBehavior │ AuditLoggingBehavior                         │
+│  MediatR (Bus CQRS) │ FluentValidation 12.x │ Mappers Estáticos │ Manejo Explícito     │
+│  Pipeline: AuditLoggingBehavior │ AutorizacionBehavior (RBAC) │ ValidationBehavior     │
 │  Patrones: CQRS, Clean Architecture, Dependency Inversion, Separation of Concerns       │
 └───────────────────────────────────────────┬────────────────────────────────────────────┘
                                             │
@@ -38,7 +38,7 @@ Este apartado define la arquitectura oficial, los límites del sistema, las resp
 │         DOMINIO (SICAFIN.Domain)       │  │     INFRAESTRUCTURA (SICAFIN.Infrastructure)│
 │  Entidades, Value Objects, Reglas e    │  │  Implementa interfaces y puertos           │
 │  Invariantes de Negocio y Eventos      │  │  EF Core 10.x │ SQLite + SQLCipher AES-256 │
-│  (Socios/Clientes, Ahorros, Cartera,   │  │  Serilog │ QuestPDF │ ClosedXML            │
+│  (Socios/Clientes, Ahorros, Cartera,   │  │  Serilog │ QuestPDF │ ClosedXML │ Respaldo │
 │  DPF, Caja, Contabilidad, Seguros)     │  │  Interceptors: Inmutabilidad e Integridad  │
 └────────────────────────────────────────┘  └────────────────────────────────────────────┘
                      ▲                                             ▲
@@ -46,7 +46,7 @@ Este apartado define la arquitectura oficial, los límites del sistema, las resp
                                             │
 ┌───────────────────────────────────────────┴────────────────────────────────────────────┐
 │                        PRUEBAS Y CALIDAD (SICAFIN.Tests)                               │
-│  xUnit 2.9 │ FluentAssertions │ NSubstitute │ NetArchTest.Rules (Fitness Functions)    │
+│  xUnit 2.9 (Assert Nativo) │ NSubstitute 6.2 │ NetArchTest.Rules (Fitness Functions)   │
 └────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 

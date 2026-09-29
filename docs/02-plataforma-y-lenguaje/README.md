@@ -49,4 +49,4 @@ Para facilitar el estudio y la consulta rápida de cada aspecto del lenguaje y l
    `async` / `await`, `ValueTask`, `CancellationToken`, serialización JSON con `System.Text.Json`, y catálogo de novedades C# 14 (`extension` members, `field` keyword, asignación condicional nula, etc.).
 
 5. **[05. Matriz Oficial de Paquetes NuGet y Convenciones por Capa](file:///c:/Users/Pablo/Desktop/dev_sicafin/SICAFIN/docs/02-plataforma-y-lenguaje/05-matriz-paquetes-nuget.md)**:
-   Versiones exactas de librerías oficiales de la solución (EF Core 10.0.12, MediatR 14.2.0, FluentValidation 12.1.1, Riok.Mapperly, QuestPDF, Avalonia UI 12, Serilog) y sus directrices de uso.
+   Versiones exactas de librerías oficiales de la solución (EF Core 10.0.12, MediatR 14.2.0, FluentValidation 12.1.1, QuestPDF, ClosedXML, Avalonia UI 12, Serilog) y sus directrices de uso.

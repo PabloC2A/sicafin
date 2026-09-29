@@ -35,9 +35,9 @@ Este documento establece la lista oficial de paquetes NuGet, versiones fijadas y
 | | `Serilog.Sinks.File` | `7.0.0` | Sink de archivo rotativo diagnóstico con retención (Fase 3). |
 | | `Serilog.Sinks.Console` | `6.1.1` | Sink de consola formateada para diagnósticos (Fase 3). |
 | | `Serilog.Extensions.Logging` | `10.0.0` | Adaptador puente Microsoft.Extensions.Logging hacia Serilog (Fase 4). |
-| **`SICAFIN.Tests`** | `xUnit` | `2.9.3` | Framework de ejecución de pruebas automáticas. |
-| | `FluentAssertions` | `8.x` | Aserciones expresivas y legibles para pruebas de negocio. |
-| | `NSubstitute` | `5.x` | Mocks y dobles de prueba tipados para interfaces. |
+| **`SICAFIN.Tests`** | `xUnit` | `2.9.3` | Framework de ejecución de pruebas automáticas (aserciones nativas `Assert`). |
+| | `NSubstitute` | `6.2.0` | Mocks y dobles de prueba tipados para interfaces. |
+| | `Microsoft.EntityFrameworkCore.InMemory` | `10.0.12` | Base de datos relacional en memoria para tests de integración livianos. |
 | | `NetArchTest.Rules` | `1.3.2` | Pruebas automáticas de arquitectura (*Fitness Functions* F8: T-ARCH-1..4, fronteras de capas). |
 | | `Avalonia.Headless` | `12.0.4` | Setup headless de Avalonia para tests de navegación/ventana (T3 RootNavigator). *No* usar `Avalonia.Headless.XUnit` (trae xUnit v3 e incompatibilidad con v2.9.3). |
 
@@ -63,20 +63,23 @@ Este documento establece la lista oficial de paquetes NuGet, versiones fijadas y
    - `InmutabilidadFinancieraInterceptor`: Bloquea modificaciones (`EntityState.Modified`) o borrados (`EntityState.Deleted`) sobre transacciones financieras confirmadas.
 
 ### 2.2 MediatR (`14.2.0`) y Pipeline CQRS
-1. **Registro Automático Basado en Ensamblado**:
+1. **Registro Automático Basado en Ensamblado y Orden de Behaviors**:
    ```csharp
    services.AddMediatR(cfg => {
        cfg.RegisterServicesFromAssemblyContaining<IUnitOfWork>();
-       cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
+       // Orden: Auditoría regulatoria → Autorización RBAC → Validación de entrada
        cfg.AddOpenBehavior(typeof(AuditLoggingBehavior<,>));
+       cfg.AddOpenBehavior(typeof(AutorizacionBehavior<,>));
+       cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
    });
    ```
 2. **Contratos CQRS Tipados con `sealed record`**:
    - Comandos: implementan `IComando<TResultado>` (hereda de `IRequest<Resultado<TResultado>>`).
    - Consultas: implementan `IConsulta<TResultado>` (hereda de `IRequest<Resultado<TResultado>>`).
 3. **Pipeline Behaviors Transversales**:
+   - `AuditLoggingBehavior`: Registra en `AuditoriaComando` el actor, fecha operativa, comando y resultado (incluso denegaciones).
+   - `AutorizacionBehavior`: Verifica sesión activa, permiso `[RequierePermiso]` y correspondencia de actor anti-suplantación.
    - `ValidationBehavior`: Valida con FluentValidation antes del handler. Si falla, retorna `Resultado<T>.Fallido(...)` de inmediato.
-   - `AuditLoggingBehavior`: Registra en `AuditoriaComando` el usuario, fecha operativa, comando y resultado.
 
 ### 2.3 FluentValidation (`12.1.1`)
 1. Un validador declarativo por cada comando (`AbstractValidator<TComando>`).

@@ -28,17 +28,22 @@ docs/
 ├── 📁 03-estandares-de-codigo/          # Guías Prácticas de Desarrollo Cotidiano
 │   ├── README.md                        # Índice de estándares de codificación
 │   ├── 01-diseno-dominio-ddd.md         # Modelo rico, encapsulación, fábricas estáticas, Value Objects y eventos
-│   ├── 02-cqrs-y-mediatr.md             # Comandos, consultas, pipeline behaviors y Riok.Mapperly
+│   ├── 02-cqrs-y-mediatr.md             # Comandos, consultas, pipeline behaviors y Mapeadores Estáticos
 │   ├── 03-validacion-fluentvalidation.md# Manual completo de FluentValidation 12, reglas monetarias y testing
 │   ├── 04-manejo-resultados-y-errores.md# Resultado<T>, catálogo DomainError y bordes funcionales
 │   ├── 05-persistencia-efcore-sqlite.md # Configuraciones EF Core, .AsNoTracking(), SQLCipher e interceptores
 │   ├── 06-estrategia-pruebas.md         # Pruebas xUnit, Teorías financieras y Fitness Functions (NetArchTest)
 │   └── 07-lenguaje-ubicuo-y-git.md      # Glosario SEPS/Fineract y Conventional Commits v1.0.0
 │
-└── 📁 04-referencia-fineract/           # Alineación con el Estándar Apache Fineract
-    ├── README.md                        # Contexto general y principios heredados
-    ├── 01-mapa-conceptual-fineract.md   # Tabla de correspondencia Fineract vs SICAFIN
-    └── 02-analisis-cliente-socio.md     # Comparativa detallada Fineract Client vs SICAFIN Socio
+├── 📁 04-referencia-fineract/           # Alineación con el Estándar Apache Fineract
+│   ├── README.md                        # Contexto general y principios heredados
+│   ├── 01-mapa-conceptual-fineract.md   # Tabla de correspondencia Fineract vs SICAFIN
+│   └── 02-analisis-cliente-socio.md     # Comparativa detallada Fineract Client vs SICAFIN Socio
+│
+├── 📁 05-qa-y-sonar/                    # Calidad Continua y Análisis Estático
+│   └── README.md                        # Reglas Roslyn, pruebas automatizadas y SonarQube local
+│
+└── 📄 06-entornos-y-configuracion.md    # Configuración de entornos (Dev/Staging/Prod) y perfiles Rider
 ```
 
 ---

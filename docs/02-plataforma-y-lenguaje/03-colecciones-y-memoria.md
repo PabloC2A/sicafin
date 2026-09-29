@@ -29,8 +29,8 @@ private readonly List<IDominioEvento> _eventos = [];
 Permite insertar y combinar secuencias completas dentro de una nueva colección sin llamadas intermedias a `.Concat()`:
 
 ```csharp
-string[] basePermisos = ["Clientes.Ver", "Creditos.Ver"];
-string[] permisosAuditor = [.. basePermisos, "Auditoria.Ver", "Contabilidad.Ver"];
+string[] basePermisos = [Permisos.ClientesConsultar, Permisos.CreditosConsultar];
+string[] permisosAuditor = [.. basePermisos, Permisos.ReportesVer, Permisos.ContabilidadConsultar];
 ```
 
 ---

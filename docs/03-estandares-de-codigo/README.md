@@ -11,8 +11,8 @@ Cada manual de esta sección está diseñado para ser consultado directamente po
 1. **[01. Diseño de Dominio y DDD (Domain-Driven Design)](file:///c:/Users/Pablo/Desktop/dev_sicafin/SICAFIN/docs/03-estandares-de-codigo/01-diseno-dominio-ddd.md)**:
    Entidades ricas, constructores privados, métodos estáticos de fábrica `Crear(...)`, mutación por verbos de negocio, Value Objects inmutables (`Money`, `Direccion`), Eventos de Dominio y encapsulación estricta.
 
-2. **[02. Patrón CQRS con MediatR y Mapeos con Riok.Mapperly](file:///c:/Users/Pablo/Desktop/dev_sicafin/SICAFIN/docs/03-estandares-de-codigo/02-cqrs-y-mediatr.md)**:
-   Segregación de Comandos y Consultas mediante `sealed record`, handlers delgados e inmutables con constructores primarios, pipeline behaviors y mapeo a DTOs en tiempo de compilación.
+2. **[02. Patrón CQRS con MediatR y Mapeadores Estáticos](file:///c:/Users/Pablo/Desktop/dev_sicafin/SICAFIN/docs/03-estandares-de-codigo/02-cqrs-y-mediatr.md)**:
+   Segregación de Comandos y Consultas mediante `sealed record`, handlers delgados e inmutables con constructores primarios, pipeline behaviors transversales y proyecciones a DTOs tipadas de alto rendimiento.
 
 3. **[03. Validación de Entrada con FluentValidation 12](file:///c:/Users/Pablo/Desktop/dev_sicafin/SICAFIN/docs/03-estandares-de-codigo/03-validacion-fluentvalidation.md)**:
    Manual exhaustivo: arquitectura de 3 barreras, cascade mode, reglas para precisión financiera y montos monetarios, validación de colecciones, herencia de validadores, TestHelper y ciclo de vida de validadores.

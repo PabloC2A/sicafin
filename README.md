@@ -97,3 +97,5 @@ La solución sigue rigurosamente los principios de **Clean Architecture**, **Dom
 - [01 — Arquitectura de Software y Diseño del Sistema](docs/01-arquitectura-mvp.md)
 - [02 — Mapa Conceptual Fineract a SICAFIN](docs/02-mapa-fineract-sicafin.md)
 - [03 — Análisis Comparativo: Fineract Client vs SICAFIN Cliente/Socio](docs/03-analisis-fineract-vs-sicafin.md)
+- [05 — QA y SonarQube Local](docs/05-qa-y-sonar/README.md)
+- [06 — Gestión de Entornos y Configuraciones](docs/06-entornos-y-configuracion.md)

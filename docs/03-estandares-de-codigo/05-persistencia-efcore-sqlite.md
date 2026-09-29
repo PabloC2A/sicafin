@@ -6,23 +6,37 @@ Este documento establece las convenciones de acceso a datos, diseño relacional 
 
 ## 1. Organización del Código de Persistencia
 
-Toda la lógica de acceso a datos reside modularizada bajo `SICAFIN.Infrastructure.Persistence`:
+Toda la lógica de acceso a datos reside bajo `SICAFIN.Infrastructure.Persistence`:
 
 ```text
 SICAFIN.Infrastructure/
 └── Persistence/
-    ├── SicafinDbContext.cs
-    ├── SicafinDbContextFactory.cs       # IDesignTimeDbContextFactory
-    ├── UnitOfWork.cs
-    ├── RepositorioBase.cs
-    ├── Interceptors/                    # IntegridadContable, InmutabilidadFinanciera
-    ├── Configurations/                  # IEntityTypeConfiguration<T> modulares
-    │   ├── Clientes/
-    │   ├── Creditos/
-    │   ├── Ahorros/
-    │   ├── Caja/
-    │   └── Contabilidad/
-    └── Repositories/                    # Implementaciones de contratos de repositorio
+    ├── SicafinDbContext.cs              # DbContext principal con ApplyConfigurationsFromAssembly
+    ├── SicafinDbContextFactory.cs       # IDesignTimeDbContextFactory para migraciones CLI
+    ├── UnitOfWork.cs                    # Coordinación atómica y despacho de IDominioEvento
+    ├── RepositorioBase.cs               # Operaciones CRUD atómicas compartidas
+    ├── ClienteRepositorio.cs            # Repositorios concretos directamente en raíz de Persistence
+    ├── CreditoRepositorio.cs
+    ├── CuentaAhorroRepositorio.cs
+    ├── CajaRepositorio.cs
+    ├── ...                              # Resto de repositorios por agregado
+    ├── Interceptors/                    # Interceptores de ChangeTracker
+    │   ├── IntegridadContableInterceptor.cs
+    │   └── InmutabilidadFinancieraInterceptor.cs
+    ├── Configurations/                  # 10 directorios temáticos con IEntityTypeConfiguration<T>
+    │   ├── Ahorros/                     # Cuentas de ahorro, DPF y movimientos
+    │   ├── Aportes/                     # Cuentas de aportación estatutaria
+    │   ├── Auditoria/                   # AuditoriaComando
+    │   ├── Caja/                        # Cajas físicas, turnos y arqueos
+    │   ├── Catalogos/                   # Monedas, impuestos, feriados, mora
+    │   ├── Clientes/                    # Socios, direcciones, familiares
+    │   ├── Contabilidad/                # Asientos, cuentas contables y periodos
+    │   ├── Creditos/                    # Créditos, cuotas, garantías y cargos
+    │   ├── Notificaciones/              # Mensajería y avisos del sistema
+    │   └── Seguridad/                   # Usuarios, roles y sesiones
+    ├── Contabilidad/                    # Repositorios especializados de contabilidad
+    ├── Migrations/                      # Historial sincronizado de 7 migraciones EF Core
+    └── Seeds/                           # Catálogos maestros iniciales (SeedRoles, etc.)
 ```
 
 ---
@@ -119,3 +133,19 @@ Los interceptores actúan como guardianes automáticos en el ciclo de vida de pe
    Inspecciona las entidades `AsientoContable` marcadas como `Publicado`. Si `TotalDebe != TotalHaber`, cancela el guardado y lanza una excepción de integridad financiera.
 2. **`InmutabilidadFinancieraInterceptor`**:
    Comprueba que ninguna entidad financiera confirmada (movimientos de caja, pagos de cuotas, asientos publicados) pase a estado `EntityState.Modified` o `EntityState.Deleted`.
+
+---
+
+## 6. Historial de Migraciones EF Core Sincronizadas
+
+La infraestructura cuenta con **7 migraciones oficiales** ordenadas cronológicamente bajo `SICAFIN.Infrastructure.Persistence.Migrations`:
+
+| # | Migración | Descripción y Alcance |
+| :---: | :--- | :--- |
+| 1 | `20260910150643_Inicial` | Esquema base inicial: clientes, catálogos, contabilidad, cajas, ahorros y créditos. |
+| 2 | `20260910151634_Fase5` | Ajustes de integridad en relaciones de cartera y plan de cuentas. |
+| 3 | `20260910171952_FaseD3Mora` | Tablas de canastas de mora, rangos de días y clasificación regulatoria. |
+| 4 | `20260910172632_FaseD4Cartera` | Provisiones de cartera, reestructuraciones y estados de créditos ampliados. |
+| 5 | `20260910174239_FaseD6Cierre` | Cierres contables mensuales/anuales y resúmenes operativos de caja. |
+| 6 | `20260911201404_FaseD7Integridad` | Refuerzo de claves foráneas, índices de búsqueda y restricciones de inmutabilidad. |
+| 7 | `20260917034925_FaseD8Dpf` | Soporte para Depósitos a Plazo Fijo: campos `PlazoDias` y `FechaVencimiento` en cuentas de ahorro. |

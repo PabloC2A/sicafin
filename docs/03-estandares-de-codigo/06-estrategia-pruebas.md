@@ -31,7 +31,7 @@ Los algoritmos de amortización, interés simple, mora y verificación de cédul
 public void ValidarCedula_CasosBorde_EvaluaCorrectamente(string cedula, bool esperado)
 {
     var resultado = ValidadorIdentificacion.EsCedulaValida(cedula);
-    resultado.Should().Be(esperado);
+    Assert.Equal(esperado, resultado);
 }
 ```
 
@@ -68,24 +68,24 @@ public void Dominio_NoDebeDependerDe_OtrasCapas()
         .HaveDependencyOnAny("SICAFIN.Application", "SICAFIN.Infrastructure", "SICAFIN.Desktop")
         .GetResult();
 
-    resultado.IsSuccessful.Should().BeTrue();
+    Assert.True(resultado.IsSuccessful,
+        string.Join(Environment.NewLine, resultado.FailingTypeNames ?? []));
 }
 
 [Fact]
 public void ComandosYConsultas_DebenSer_SealedRecords()
 {
-    var resultado = Types.InAssembly(typeof(IComando<>).Assembly)
+    var resultado = Types.InAssembly(typeof(AutenticarUsuario).Assembly)
         .That()
-        .ImplementInterface(typeof(IComando<>))
-        .Or()
-        .ImplementInterface(typeof(IConsulta<>))
+        .ImplementInterface(typeof(MediatR.IRequest<>))
         .And()
-        .AreClasses() // excluye las interfaces IComando/IConsulta mismas
+        .AreClasses()
         .Should()
         .BeSealed()
         .GetResult();
 
-    resultado.IsSuccessful.Should().BeTrue();
+    Assert.True(resultado.IsSuccessful,
+        string.Join(Environment.NewLine, resultado.FailingTypeNames ?? []));
 }
 ```
 
