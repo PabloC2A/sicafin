@@ -6,6 +6,9 @@ using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Application.Common;
 using SICAFIN.Application.Creditos.Consultas;
+using SICAFIN.Application.Contabilidad.Consultas;
+using SICAFIN.Application.Contabilidad.Dtos;
+using SICAFIN.Desktop.Controls.Charts;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.ViewModels.Home;
 using SICAFIN.Domain.Common;
@@ -54,7 +57,7 @@ public sealed class HomeTableroTests
         CreadoEn: DateTime.UtcNow);
 
     private static HomeViewModel CrearTablero(
-        IMediator mediador, IFechaOperativa fecha, NavigationStore store, ClienteDto[] socios, FilaCarteraDto[] mora)
+        IMediator mediador, IFechaOperativa fecha, NavigationStore store, ClienteDto[] socios, FilaCarteraDto[] mora, LineaDiarioDto[]? libro = null, bool libroFalla = false)
     {
         mediador.Send(Arg.Any<ObtenerTurnoDelOperador>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<TurnoCajaDto?>.Exitoso(null));
@@ -63,8 +66,22 @@ public sealed class HomeTableroTests
                 new ListaPaginada<ClienteDto>(socios, socios.Length, 1, 12, 1)));
         mediador.Send(Arg.Any<ListarCarteraVencida>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<FilaCarteraDto>>.Exitoso(mora));
+        mediador.Send(Arg.Any<ConsultarLibroDiario>(), Arg.Any<CancellationToken>())
+            .Returns(libroFalla
+                ? Resultado<IReadOnlyList<LineaDiarioDto>>.Fallido(new DomainError("PERMISO", "Sin permiso."))
+                : Resultado<IReadOnlyList<LineaDiarioDto>>.Exitoso(libro ?? []));
         return new HomeViewModel(mediador, store, fecha);
     }
+
+    private static LineaDiarioDto Linea(DateOnly fecha, decimal debe, decimal haber) => new(
+        Fecha: fecha,
+        Numero: 1,
+        Tipo: "Diario",
+        Detalle: "Movimiento",
+        CuentaCodigo: "1.1.01",
+        CuentaNombre: "Caja",
+        Debe: debe,
+        Haber: haber);
 
     private static FilaCarteraDto FilaMora(string rango, decimal total) => new(
         CreditoId: Guid.NewGuid(),
@@ -160,5 +177,66 @@ public sealed class HomeTableroTests
 
         Assert.Equal("Personalizado", vm.PresetSeleccionado);
         Assert.Equal("1", vm.AltasPeriodo);
+    }
+
+    [Fact]
+    public async Task Linea_Y_Flujo_AgrupanPorPeriodo()
+    {
+        var mediador = Substitute.For<IMediator>();
+        var fecha = Substitute.For<IFechaOperativa>();
+        fecha.Hoy.Returns(new DateOnly(2026, 9, 28));
+        var socios = new[]
+        {
+            Cliente("Ana Aguilar", "Activo", new DateOnly(2026, 9, 10)),
+            Cliente("Bruno Mora", "Activo", new DateOnly(2026, 9, 12)),
+            Cliente("Carla Cedeño", "Activo", new DateOnly(2026, 7, 5)),
+        };
+        var libro = new[]
+        {
+            Linea(new DateOnly(2026, 9, 10), 100m, 0m),
+            Linea(new DateOnly(2026, 9, 10), 0m, 250m),
+            Linea(new DateOnly(2026, 9, 12), 50m, 0m),
+            Linea(new DateOnly(2026, 6, 1), 999m, 0m),
+        };
+        using var navigationStore = new NavigationStore();
+        var vm = CrearTablero(mediador, fecha, navigationStore, socios, [], libro);
+        await vm.RecargarCommand.ExecuteAsync(null);
+
+        Assert.Equal(3, vm.PuntosAltas.Sum(p => p.Valor));
+        Assert.Equal(2, vm.PuntosAltas.Max(p => p.Valor));
+        Assert.Equal(90, vm.PuntosFlujo.Length);
+        Assert.Equal("01/07", vm.PuntosFlujo[0].Etiqueta);
+        Assert.Equal(150, vm.PuntosFlujo[71].Valor);
+        Assert.Equal(-50, vm.PuntosFlujo[73].Valor);
+        Assert.Equal("$250", vm.FlujoIngresos);
+        Assert.Equal("$150", vm.FlujoEgresos);
+        Assert.Equal("$100", vm.FlujoNeto);
+        Assert.True(vm.TieneFlujo);
+    }
+
+    [Fact]
+    public async Task Flujo_SinPermiso_OcultaElPanel()
+    {
+        var mediador = Substitute.For<IMediator>();
+        var fecha = Substitute.For<IFechaOperativa>();
+        fecha.Hoy.Returns(new DateOnly(2026, 9, 28));
+        using var navigationStore = new NavigationStore();
+        var vm = CrearTablero(mediador, fecha, navigationStore, [], [], libroFalla: true);
+        await vm.RecargarCommand.ExecuteAsync(null);
+
+        Assert.False(vm.TieneFlujo);
+        Assert.Empty(vm.PuntosFlujo);
+    }
+
+    [Fact]
+    public void Geometria_MapeaValoresACoordenadas()
+    {
+        var puntos = GeometriaLinea.Mapear([0.0, 50.0, 100.0], 0, 100, 560, 220);
+
+        Assert.Equal(3, puntos.Count);
+        Assert.True(puntos[0].Y > puntos[1].Y);
+        Assert.True(puntos[1].Y > puntos[2].Y);
+        Assert.True(puntos[0].X < puntos[1].X);
+        Assert.True(puntos[1].X < puntos[2].X);
     }
 }

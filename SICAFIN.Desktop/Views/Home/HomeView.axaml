@@ -104,8 +104,8 @@
         <!-- Tablero -->
         <TextBlock Text="Tablero"
                    Classes="section-title" />
-        <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
-            <Border Grid.Column="0" Classes="data-card" Padding="18,14">
+        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="16" RowSpacing="16">
+            <Border Grid.Row="0" Grid.Column="0" Classes="data-card" Padding="18,14">
                 <StackPanel Spacing="8">
                     <TextBlock Text="Socios por estado" Classes="card-title" />
                     <charts:DonutChart Segmentos="{Binding SegmentosSocios}"
@@ -113,7 +113,7 @@
                                         SubCentro="socios" />
                 </StackPanel>
             </Border>
-            <Border Grid.Column="1" Classes="data-card" Padding="18,14">
+            <Border Grid.Row="0" Grid.Column="1" Classes="data-card" Padding="18,14">
                 <StackPanel Spacing="8">
                     <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                         <TextBlock Text="Mora por tramo" Classes="card-title" VerticalAlignment="Center" />
@@ -125,6 +125,39 @@
                     </StackPanel>
                     <charts:BarChart Items="{Binding BarrasMora}"
                                      Maximo="{Binding MaxMora}" />
+                </StackPanel>
+            </Border>
+            <Border Grid.Row="1" Grid.ColumnSpan="2" Classes="data-card" Padding="18,14">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Altas de socios" Classes="card-title" />
+                    <charts:LineChart Puntos="{Binding PuntosAltas}"
+                                      Maximo="{Binding MaxAltas}"
+                                      Ancho="900" />
+                </StackPanel>
+            </Border>
+            <Border Grid.Row="2" Grid.ColumnSpan="2" Classes="data-card" Padding="18,14"
+                    IsVisible="{Binding TieneFlujo}">
+                <StackPanel Spacing="8">
+                    <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                        <TextBlock Text="Flujo neto diario" Classes="card-title" VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <TextBlock Text="Ingresos" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding FlujoIngresos}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource SuccessDarkColor}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <TextBlock Text="Egresos" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding FlujoEgresos}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource ErrorTextColor}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <TextBlock Text="Neto" FontSize="{DynamicResource CaptionTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding FlujoNeto}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </StackPanel>
+                    <charts:LineChart Puntos="{Binding PuntosFlujo}"
+                                      Maximo="{Binding MaxFlujo}"
+                                      Minimo="{Binding MinFlujo}"
+                                      PrefijoY="$"
+                                      Ancho="900" />
                 </StackPanel>
             </Border>
         </Grid>

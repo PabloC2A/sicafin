@@ -1,0 +1,12 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:charts="using:SICAFIN.Desktop.Controls.Charts"
+             x:Class="SICAFIN.Desktop.Controls.Charts.LineChart">
+    <!-- Línea de tendencia del tablero (Mifos: line wide): área + línea +
+         puntos + rejilla. La geometría se construye en code-behind
+         (matemática de vista, sin lógica de negocio). -->
+    <Canvas x:Name="Lienzo"
+            Width="{Binding Ancho, RelativeSource={RelativeSource AncestorType=charts:LineChart}}"
+            Height="{Binding Alto, RelativeSource={RelativeSource AncestorType=charts:LineChart}}"
+            Background="Transparent" />
+</UserControl>

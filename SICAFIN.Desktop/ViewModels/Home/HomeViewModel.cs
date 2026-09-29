@@ -12,6 +12,8 @@ using SICAFIN.Application.Caja.Dtos;
 using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Application.Creditos.Consultas;
+using SICAFIN.Application.Contabilidad.Consultas;
+using SICAFIN.Application.Contabilidad.Dtos;
 using SICAFIN.Desktop.Controls.Charts;
 using SICAFIN.Domain.Clientes;
 using SICAFIN.Desktop.Navigation;
@@ -32,6 +34,7 @@ public sealed partial class HomeViewModel : ViewModelBase
     private readonly DateOnly _hoy;
     private IReadOnlyList<ClienteDto> _todosSocios = [];
     private IReadOnlyList<FilaCarteraDto> _filasMora = [];
+    private IReadOnlyList<LineaDiarioDto> _lineasLibro = [];
     private bool _sincronizandoPeriodo;
 
     [ObservableProperty]
@@ -117,6 +120,33 @@ public sealed partial class HomeViewModel : ViewModelBase
 
     [ObservableProperty]
     private string _sociosEnMoraSub = "Sin mora";
+
+    [ObservableProperty]
+    private DatoGrafico[] _puntosAltas = [];
+
+    [ObservableProperty]
+    private double _maxAltas = 1;
+
+    [ObservableProperty]
+    private DatoGrafico[] _puntosFlujo = [];
+
+    [ObservableProperty]
+    private double _maxFlujo = 1;
+
+    [ObservableProperty]
+    private double _minFlujo;
+
+    [ObservableProperty]
+    private string _flujoIngresos = "$0";
+
+    [ObservableProperty]
+    private string _flujoEgresos = "$0";
+
+    [ObservableProperty]
+    private string _flujoNeto = "$0";
+
+    [ObservableProperty]
+    private bool _tieneFlujo;
 
     [ObservableProperty]
     private DatoGrafico[] _segmentosSocios = [];
@@ -283,6 +313,11 @@ public sealed partial class HomeViewModel : ViewModelBase
             }
 
             ConstruirTablero(_todosSocios, _filasMora);
+
+            var libro = await _mediador.Send(new ConsultarLibroDiario(_hoy.AddDays(-364), _hoy), ct);
+            _lineasLibro = libro.EsExitoso ? libro.Valor : [];
+            TieneFlujo = libro.EsExitoso;
+
             AplicarPeriodo();
         }, _navigationStore.MostrarErrorInesperado);
     }
@@ -361,6 +396,89 @@ public sealed partial class HomeViewModel : ViewModelBase
         SociosEnMoraSub = sociosMora == 0
             ? "Sin mora"
             : $"{sociosMora.ToString("N0", CultureInfo.InvariantCulture)} socios";
+
+        ConstruirLineaAltas(desde, hasta);
+        ConstruirFlujo(desde, hasta);
+    }
+
+    private void ConstruirLineaAltas(DateOnly desde, DateOnly hasta)
+    {
+        var dias = (hasta.ToDateTime(TimeOnly.MinValue) - desde.ToDateTime(TimeOnly.MinValue)).Days;
+        var cubetas = new List<(string Etiqueta, int Total)>();
+        if (dias <= 92)
+        {
+            for (var inicio = desde; inicio <= hasta; inicio = inicio.AddDays(7))
+            {
+                var fin = inicio.AddDays(6) > hasta ? hasta : inicio.AddDays(6);
+                var total = _todosSocios.Count(s => s.FechaIngreso >= inicio && s.FechaIngreso <= fin);
+                cubetas.Add(($"{inicio.Day.ToString("00", CultureInfo.InvariantCulture)}/{inicio.Month.ToString("00", CultureInfo.InvariantCulture)}", total));
+            }
+        }
+        else
+        {
+            var cursor = new DateOnly(desde.Year, desde.Month, 1);
+            var ultimo = new DateOnly(hasta.Year, hasta.Month, 1);
+            while (cursor <= ultimo)
+            {
+                var total = _todosSocios.Count(s => s.FechaIngreso.Year == cursor.Year && s.FechaIngreso.Month == cursor.Month);
+                cubetas.Add(($"{cursor.Month.ToString("00", CultureInfo.InvariantCulture)}/{(cursor.Year % 100).ToString("00", CultureInfo.InvariantCulture)}", total));
+                cursor = cursor.AddMonths(1);
+            }
+        }
+
+        PuntosAltas = Diezmar(cubetas, cubeta => new DatoGrafico(
+            cubeta.Etiqueta,
+            cubeta.Total,
+            cubeta.Total.ToString("N0", CultureInfo.InvariantCulture),
+            "#1B4965"));
+        MaxAltas = PuntosAltas.Length == 0 ? 1 : Math.Max(1, PuntosAltas.Max(p => p.Valor));
+    }
+
+    private void ConstruirFlujo(DateOnly desde, DateOnly hasta)
+    {
+        if (!TieneFlujo)
+        {
+            PuntosFlujo = [];
+            return;
+        }
+
+        var lineas = _lineasLibro.Where(l => l.Fecha >= desde && l.Fecha <= hasta).ToList();
+        var cubetas = new List<(string Etiqueta, double Neto, decimal Debe, decimal Haber)>();
+        for (var dia = desde; dia <= hasta; dia = dia.AddDays(1))
+        {
+            var delDia = lineas.Where(l => l.Fecha == dia).ToList();
+            var debe = delDia.Sum(l => l.Debe);
+            var haber = delDia.Sum(l => l.Haber);
+            cubetas.Add(($"{dia.Day.ToString("00", CultureInfo.InvariantCulture)}/{dia.Month.ToString("00", CultureInfo.InvariantCulture)}", (double)(haber - debe), debe, haber));
+        }
+
+        var ingresos = cubetas.Sum(c => c.Haber);
+        var egresos = cubetas.Sum(c => c.Debe);
+        FlujoIngresos = $"${ingresos.ToString("N0", CultureInfo.InvariantCulture)}";
+        FlujoEgresos = $"${egresos.ToString("N0", CultureInfo.InvariantCulture)}";
+        FlujoNeto = $"${(ingresos - egresos).ToString("N0", CultureInfo.InvariantCulture)}";
+
+        PuntosFlujo = Diezmar(cubetas, cubeta => new DatoGrafico(
+            cubeta.Etiqueta,
+            cubeta.Neto,
+            $"${cubeta.Neto.ToString("N0", CultureInfo.InvariantCulture)}",
+            cubeta.Neto >= 0 ? "#2E8B57" : "#B42318"));
+        MaxFlujo = PuntosFlujo.Length == 0 ? 1 : PuntosFlujo.Max(p => p.Valor);
+        MinFlujo = PuntosFlujo.Length == 0 ? 0 : PuntosFlujo.Min(p => p.Valor);
+    }
+
+    private static DatoGrafico[] Diezmar<T>(List<T> cubetas, Func<T, DatoGrafico> proyector)
+    {
+        // Etiqueta solo cada k cubetas para que el eje no se sature.
+        var paso = Math.Max(1, cubetas.Count / 12);
+        var resultado = new DatoGrafico[cubetas.Count];
+        for (var i = 0; i < cubetas.Count; i++)
+        {
+            var dato = proyector(cubetas[i]);
+            resultado[i] = i % paso == 0 || i == cubetas.Count - 1 ? dato : dato with { Etiqueta = string.Empty };
+        }
+
+        return resultado;
     }
 
     private static (string Texto, string Kind) Porcentaje(int diferencia, int previo)
