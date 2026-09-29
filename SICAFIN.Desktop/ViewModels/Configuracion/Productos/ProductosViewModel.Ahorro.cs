@@ -47,18 +47,10 @@ public sealed partial class ProductosViewModel
     {
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ListarProductosAhorro(SoloActivos: false), ct);
-            if (!r.EsExitoso)
-            {
-                _navigationStore.MostrarErrores(r.Errores);
-                return;
-            }
-
-            ProductosAhorro.Clear();
-            foreach (var p in r.Valor)
-            {
-                ProductosAhorro.Add(p);
-            }
+            if (!await CargaColecciones.CargarAsync(ProductosAhorro, token => _mediador.Send(new ListarProductosAhorro(SoloActivos: false), token), _navigationStore, ct))
+        {
+            return;
+        }
         }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al listar productos de ahorro"), mensaje: "Cargando catálogo de productos de ahorro...");
     }
 
@@ -188,12 +180,7 @@ public sealed partial class ProductosViewModel
     [RelayCommand]
     public void DesactivarProductoAhorro(Guid id)
     {
-        _navigationStore.ShowConfirmation(
-            "Desactivar producto",
-            "El producto de ahorro quedará inactivo y no podrá usarse en nuevas aperturas.",
-            "Desactivar",
-            new AsyncRelayCommand(async ct => await EjecutarDesactivarAhorroAsync(id, ct)),
-            isDanger: true);
+        _navigationStore.ConfirmarDesactivar("Desactivar producto", "El producto de ahorro quedará inactivo y no podrá usarse en nuevas aperturas.", new AsyncRelayCommand(async ct => await EjecutarDesactivarAhorroAsync(id, ct)));
     }
 
     private async Task EjecutarDesactivarAhorroAsync(Guid id, CancellationToken ct)

@@ -149,18 +149,10 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
         {
             var d = DateOnly.FromDateTime(desde.Value.Date);
             var h = DateOnly.FromDateTime(hasta.Value.Date);
-            var r = await _mediador.Send(new ConsultarLibroDiario(d, h), ct);
-            if (!r.EsExitoso)
-            {
-                _navigationStore.MostrarErrores(r.Errores);
-                return;
-            }
-
-            Diario.Clear();
-            foreach (var l in r.Valor)
-            {
-                Diario.Add(l);
-            }
+            if (!await CargaColecciones.CargarAsync(Diario, token => _mediador.Send(new ConsultarLibroDiario(d, h), token), _navigationStore, ct))
+        {
+            return;
+        }
 
             OnPropertyChanged(nameof(TotalDebe));
             OnPropertyChanged(nameof(TotalHaber));

@@ -59,7 +59,7 @@ public sealed partial class CreditoCobranzaViewModel : ViewModelBase
 
     public string TurnoTexto => TurnoActivo is null
         ? "Sin turno abierto (solo pagos sin efectivo)"
-        : "Turno de caja abierto";
+        : TextosComunes.TurnoAbierto;
 
     public string ProximaCuotaTexto => Credito?.ProximaCuota is { } cuota
         ? $"Cuota {cuota.Numero} · vence {cuota.Vencimiento:dd/MM/yyyy} · $ {cuota.Total:N2}"

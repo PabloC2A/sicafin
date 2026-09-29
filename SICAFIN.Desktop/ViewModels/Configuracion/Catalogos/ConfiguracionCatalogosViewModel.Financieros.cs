@@ -95,12 +95,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
     [RelayCommand]
     private void DesactivarMedioPago(Guid id)
     {
-        _navigationStore.ShowConfirmation(
-            "Desactivar medio de pago",
-            "El medio quedará inactivo y no podrá usarse en operaciones.",
-            "Desactivar",
-            new AsyncRelayCommand(async ct => await EjecutarDesactivarMedioAsync(id, ct)),
-            isDanger: true);
+        _navigationStore.ConfirmarDesactivar("Desactivar medio de pago", "El medio quedará inactivo y no podrá usarse en operaciones.", new AsyncRelayCommand(async ct => await EjecutarDesactivarMedioAsync(id, ct)));
     }
 
     private async Task EjecutarDesactivarMedioAsync(Guid id, CancellationToken ct)
@@ -214,12 +209,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
     [RelayCommand]
     private void DesactivarCargo(Guid id)
     {
-        _navigationStore.ShowConfirmation(
-            "Desactivar cargo",
-            "El cargo quedará inactivo y no podrá aplicarse.",
-            "Desactivar",
-            new AsyncRelayCommand(async ct => await EjecutarDesactivarCargoAsync(id, ct)),
-            isDanger: true);
+        _navigationStore.ConfirmarDesactivar("Desactivar cargo", "El cargo quedará inactivo y no podrá aplicarse.", new AsyncRelayCommand(async ct => await EjecutarDesactivarCargoAsync(id, ct)));
     }
 
     private async Task EjecutarDesactivarCargoAsync(Guid id, CancellationToken ct)

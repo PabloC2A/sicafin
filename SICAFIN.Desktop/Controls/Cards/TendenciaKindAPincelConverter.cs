@@ -14,20 +14,13 @@ public sealed class TendenciaKindAPincelConverter : IValueConverter
 
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
-        var kind = value as string;
-        var (recurso, hex) = kind switch
+        var (recurso, hex) = (value as string) switch
         {
             "buena" => ("SuccessDarkColor", "#137333"),
             "mala" => ("ErrorTextColor", "#C5221F"),
             _ => ("TextSecondaryColor", "#5E7480"),
         };
-        if (Avalonia.Application.Current?.TryGetResource(recurso, null, out var encontrado) == true
-            && encontrado is IBrush pincel)
-        {
-            return pincel;
-        }
-
-        return new SolidColorBrush(Color.Parse(hex));
+        return SICAFIN.Desktop.Navigation.PincelTema.Resolver(recurso, hex);
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>

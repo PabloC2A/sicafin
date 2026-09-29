@@ -200,17 +200,9 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
 
     private async Task CargarCarteraVencidaAsync(CancellationToken ct)
     {
-        var r = await _mediador.Send(new ListarCarteraVencida(), ct);
-        if (!r.EsExitoso)
+        if (!await CargaColecciones.CargarAsync(CarteraVencida, token => _mediador.Send(new ListarCarteraVencida(), token), _navigationStore, ct))
         {
-            _navigationStore.MostrarErrores(r.Errores);
             return;
-        }
-
-        CarteraVencida.Clear();
-        foreach (var fila in r.Valor)
-        {
-            CarteraVencida.Add(fila);
         }
 
         AplicarOrden();

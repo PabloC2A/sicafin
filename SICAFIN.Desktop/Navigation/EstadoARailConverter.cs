@@ -32,16 +32,10 @@ public sealed class EstadoARailConverter : IValueConverter
         var estado = value as string;
         if (estado is not null && Mapa.TryGetValue(estado, out var entrada))
         {
-            if (Avalonia.Application.Current?.TryGetResource(entrada.Recurso, null, out var recurso) == true
-                && recurso is IBrush pincel)
-            {
-                return pincel;
-            }
-
-            return new SolidColorBrush(Color.Parse(entrada.Hex));
+            return PincelTema.Resolver(entrada.Recurso, entrada.Hex);
         }
 
-        return new SolidColorBrush(Color.Parse("#8FA5BC"));
+        return PincelTema.Neutro();
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>

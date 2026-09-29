@@ -220,13 +220,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
 
         var id = UsuarioSeleccionado.Id;
         var codigo = UsuarioSeleccionado.Codigo;
-        _navigationStore.ShowConfirmation(
-            title: "Desactivar usuario",
-            message: $"¿Desactivar al usuario {codigo}? Ya no podrá entrar al sistema.",
-            confirmText: "Desactivar",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarDesactivarAsync(id, codigo, token)),
-            isDanger: true,
-            details: [("Usuario:", codigo)]);
+        _navigationStore.ConfirmarDesactivar(title: "Desactivar usuario", message: $"¿Desactivar al usuario {codigo}? Ya no podrá entrar al sistema.", confirmCommand: new AsyncRelayCommand(async token => await EjecutarDesactivarAsync(id, codigo, token)), details: [("Usuario:", codigo)]);
         await Task.CompletedTask;
     }
 
@@ -265,18 +259,10 @@ public sealed partial class UsuariosViewModel : ViewModelBase
     {
         await EjecutarOperacionAsync(async () =>
         {
-            var u = await _mediador.Send(new ListarUsuarios(), ct);
-            if (!u.EsExitoso)
-            {
-                _navigationStore.MostrarErrores(u.Errores);
-                return;
-            }
-
-            Usuarios.Clear();
-            foreach (var x in u.Valor)
-            {
-                Usuarios.Add(x);
-            }
+            if (!await CargaColecciones.CargarAsync(Usuarios, token => _mediador.Send(new ListarUsuarios(), token), _navigationStore, ct))
+        {
+            return;
+        }
 
             var r = await _mediador.Send(new ListarRoles(), ct);
             if (r.EsExitoso)

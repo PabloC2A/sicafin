@@ -81,7 +81,7 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
     private bool ValidarBusqueda()
     {
         bool valido = !string.IsNullOrWhiteSpace(BusquedaNumeroCuenta);
-        AsignarError(nameof(BusquedaNumeroCuenta), valido ? null : "Ingrese un número de cuenta para consultar.");
+        AsignarError(nameof(BusquedaNumeroCuenta), valido ? null : TextosComunes.IngreseNumeroCuenta);
         return valido;
     }
 

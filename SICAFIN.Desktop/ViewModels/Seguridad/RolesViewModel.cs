@@ -185,13 +185,7 @@ public sealed partial class RolesViewModel : ViewModelBase
 
         var id = RolSeleccionado.Id;
         var nombre = RolSeleccionado.Nombre;
-        _navigationStore.ShowConfirmation(
-            title: "Desactivar rol",
-            message: $"¿Confirma desactivar el rol {nombre}? Los usuarios con este rol perderán sus permisos.",
-            confirmText: "Desactivar",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarDesactivarAsync(id, nombre, token)),
-            isDanger: true,
-            details: [("Rol:", nombre)]);
+        _navigationStore.ConfirmarDesactivar(title: "Desactivar rol", message: $"¿Confirma desactivar el rol {nombre}? Los usuarios con este rol perderán sus permisos.", confirmCommand: new AsyncRelayCommand(async token => await EjecutarDesactivarAsync(id, nombre, token)), details: [("Rol:", nombre)]);
         await Task.CompletedTask;
     }
 
@@ -199,18 +193,10 @@ public sealed partial class RolesViewModel : ViewModelBase
     {
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ListarRoles(), ct);
-            if (!r.EsExitoso)
-            {
-                _navigationStore.MostrarErrores(r.Errores);
-                return;
-            }
-
-            Roles.Clear();
-            foreach (var x in r.Valor)
-            {
-                Roles.Add(x);
-            }
+            if (!await CargaColecciones.CargarAsync(Roles, token => _mediador.Send(new ListarRoles(), token), _navigationStore, ct))
+        {
+            return;
+        }
         }, _navigationStore.MostrarErrorInesperado);
     }
 

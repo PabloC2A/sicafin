@@ -51,18 +51,10 @@ public sealed partial class ProductosViewModel
     {
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ListarProductosCredito(SoloActivos: false), ct);
-            if (!r.EsExitoso)
-            {
-                _navigationStore.MostrarErrores(r.Errores);
-                return;
-            }
-
-            ProductosCredito.Clear();
-            foreach (var p in r.Valor)
-            {
-                ProductosCredito.Add(p);
-            }
+            if (!await CargaColecciones.CargarAsync(ProductosCredito, token => _mediador.Send(new ListarProductosCredito(SoloActivos: false), token), _navigationStore, ct))
+        {
+            return;
+        }
         }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al listar líneas de crédito"), mensaje: "Cargando catálogo de líneas de crédito...");
     }
 
@@ -264,12 +256,7 @@ public sealed partial class ProductosViewModel
     [RelayCommand]
     public void DesactivarProductoCredito(Guid id)
     {
-        _navigationStore.ShowConfirmation(
-            "Desactivar producto",
-            "La línea de crédito quedará inactiva y no podrá usarse en nuevas solicitudes.",
-            "Desactivar",
-            new AsyncRelayCommand(async ct => await EjecutarDesactivarCreditoAsync(id, ct)),
-            isDanger: true);
+        _navigationStore.ConfirmarDesactivar("Desactivar producto", "La línea de crédito quedará inactiva y no podrá usarse en nuevas solicitudes.", new AsyncRelayCommand(async ct => await EjecutarDesactivarCreditoAsync(id, ct)));
     }
 
     private async Task EjecutarDesactivarCreditoAsync(Guid id, CancellationToken ct)

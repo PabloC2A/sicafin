@@ -96,13 +96,8 @@ public sealed partial class SocioFichaViewModel
         }
 
         var id = Detalle.Id;
-        _navigationStore.ShowConfirmation(
-            "Desactivar identificador",
-            "El identificador quedará inactivo en la ficha del socio.",
-            "Desactivar",
-            new AsyncRelayCommand(async ct => await EjecutarCambioEstadoAsync(
+        _navigationStore.ConfirmarDesactivar("Desactivar identificador", "El identificador quedará inactivo en la ficha del socio.", new AsyncRelayCommand(async ct => await EjecutarCambioEstadoAsync(
                 new DesactivarIdentificador(id, identificadorId, UsuarioActual()),
-                "Identificador desactivado.", ct)),
-            isDanger: true);
+                "Identificador desactivado.", ct)));
     }
 }

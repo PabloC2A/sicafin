@@ -86,18 +86,10 @@ public sealed partial class BalanceViewModel : ViewModelBase
 
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ConsultarBalanceComprobacion(Anio, Mes), ct);
-            if (!r.EsExitoso)
-            {
-                _navigationStore.MostrarErrores(r.Errores);
-                return;
-            }
-
-            Balance.Clear();
-            foreach (var l in r.Valor)
-            {
-                Balance.Add(l);
-            }
+            if (!await CargaColecciones.CargarAsync(Balance, token => _mediador.Send(new ConsultarBalanceComprobacion(Anio, Mes), token), _navigationStore, ct))
+        {
+            return;
+        }
 
             OnPropertyChanged(nameof(TotalDeudor));
             OnPropertyChanged(nameof(TotalAcreedor));

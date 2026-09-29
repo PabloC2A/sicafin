@@ -47,7 +47,7 @@ public sealed partial class CreditoAprobacionViewModel : ViewModelBase
 
     public string TurnoTexto => TurnoActivo is null
         ? "Sin turno abierto (solo pagos sin efectivo)"
-        : "Turno de caja abierto";
+        : TextosComunes.TurnoAbierto;
 
     public CreditoAprobacionViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {

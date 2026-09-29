@@ -59,7 +59,7 @@ public sealed partial class AhorroOperacionViewModel : ViewModelBase
 
     public string TurnoTexto => TurnoActivo is null
         ? "Sin turno abierto (solo medios no efectivos)"
-        : "Turno de caja abierto";
+        : TextosComunes.TurnoAbierto;
 
     public AhorroOperacionViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {

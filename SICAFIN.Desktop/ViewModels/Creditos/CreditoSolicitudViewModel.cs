@@ -229,7 +229,7 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
     private bool ValidarSocio()
     {
         bool valido = SocioSolicitante is not null;
-        AsignarError(nameof(SocioSolicitante), valido ? null : "Elija el socio.");
+        AsignarError(nameof(SocioSolicitante), valido ? null : TextosComunes.ElijaSocio);
         return valido;
     }
 

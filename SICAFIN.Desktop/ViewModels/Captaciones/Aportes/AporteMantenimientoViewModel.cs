@@ -56,7 +56,7 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase
 
     public string TurnoTexto => TurnoActivo is null
         ? "Sin turno abierto (solo pagos sin efectivo)"
-        : "Turno de caja abierto";
+        : TextosComunes.TurnoAbierto;
 
     public string AvisoExcedentes => CuentasConExcedente.Count == 0
         ? "No hay ganancias por cobrar."
@@ -297,17 +297,9 @@ public sealed partial class AporteMantenimientoViewModel : ViewModelBase
 
     private async Task CargarExcedentesAsync(CancellationToken ct)
     {
-        var r = await _mediador.Send(new ListarCuentasConExcedente(), ct);
-        if (!r.EsExitoso)
+        if (!await CargaColecciones.CargarAsync(CuentasConExcedente, token => _mediador.Send(new ListarCuentasConExcedente(), token), _navigationStore, ct))
         {
-            _navigationStore.MostrarErrores(r.Errores);
             return;
-        }
-
-        CuentasConExcedente.Clear();
-        foreach (var f in r.Valor)
-        {
-            CuentasConExcedente.Add(f);
         }
 
         OnPropertyChanged(nameof(AvisoExcedentes));

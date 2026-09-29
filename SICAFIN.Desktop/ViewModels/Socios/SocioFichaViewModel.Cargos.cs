@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Desktop.Navigation;
 using SICAFIN.Application.Caja.Consultas;
 using SICAFIN.Application.Caja.Dtos;
 using SICAFIN.Application.Catalogos.Consultas;
@@ -40,7 +41,7 @@ public sealed partial class SocioFichaViewModel
 
     public string TurnoCobroTexto => TurnoCobro is null
         ? "Sin turno abierto (solo pagos sin efectivo)"
-        : "Turno de caja abierto";
+        : TextosComunes.TurnoAbierto;
 
     public DateTime? DlgCargoVencimientoFecha
     {

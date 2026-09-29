@@ -127,7 +127,7 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase
         bool valido = !string.IsNullOrWhiteSpace(BusquedaNumeroCuenta);
         AsignarError(
             nameof(BusquedaNumeroCuenta),
-            valido ? null : "Ingrese un número de cuenta (ej: AHO-01-000001) para consultar.");
+            valido ? null : TextosComunes.IngreseNumeroCuentaAhorro);
         return valido;
     }
 
@@ -323,7 +323,7 @@ public sealed partial class AhorroFichaViewModel : ViewModelBase
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore.MostrarErrorInesperado(ex, "No se pudieron cargar el titular y el producto de la cuenta");
+            _navigationStore.MostrarErrorInesperado(ex, TextosComunes.TitularYProducto);
         }
     }
 }

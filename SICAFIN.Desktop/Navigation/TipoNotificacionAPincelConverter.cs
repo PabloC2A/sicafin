@@ -34,17 +34,11 @@ public sealed class TipoNotificacionAPincelConverter : IValueConverter
     {
         if (value is not TipoNotificacion tipo)
         {
-            return new SolidColorBrush(Color.Parse("#8FA5BC"));
+            return PincelTema.Neutro();
         }
 
         var entrada = Entrada(tipo, parameter as string ?? "Acento");
-        if (Avalonia.Application.Current?.TryGetResource(entrada.Recurso, null, out var recurso) == true
-            && recurso is IBrush pincel)
-        {
-            return pincel;
-        }
-
-        return new SolidColorBrush(Color.Parse(entrada.Hex));
+        return PincelTema.Resolver(entrada.Recurso, entrada.Hex);
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>

@@ -156,7 +156,7 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase
 
     private bool ValidarSucursal()
     {
-        return ValidarSeleccion(SucursalId, nameof(SucursalId), "Elija la sucursal.");
+        return ValidarSeleccion(SucursalId, nameof(SucursalId), TextosComunes.ElijaSucursal);
     }
 
     [RelayCommand(CanExecute = nameof(PuedeRegistrar))]

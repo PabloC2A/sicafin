@@ -122,12 +122,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
     [RelayCommand]
     private void DesactivarFeriado(Guid id)
     {
-        _navigationStore.ShowConfirmation(
-            "Desactivar feriado",
-            "El día volverá a considerarse laborable.",
-            "Desactivar",
-            new AsyncRelayCommand(async ct => await EjecutarDesactivarFeriadoAsync(id, ct)),
-            isDanger: true);
+        _navigationStore.ConfirmarDesactivar("Desactivar feriado", "El día volverá a considerarse laborable.", new AsyncRelayCommand(async ct => await EjecutarDesactivarFeriadoAsync(id, ct)));
     }
 
     private async Task EjecutarDesactivarFeriadoAsync(Guid id, CancellationToken ct)

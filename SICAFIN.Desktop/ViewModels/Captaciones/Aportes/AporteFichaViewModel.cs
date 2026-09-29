@@ -266,7 +266,7 @@ public sealed partial class AporteFichaViewModel : ViewModelBase
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _navigationStore.MostrarErrorInesperado(ex, "No se pudieron cargar el titular y el producto de la cuenta");
+            _navigationStore.MostrarErrorInesperado(ex, TextosComunes.TitularYProducto);
         }
     }
 }

@@ -187,7 +187,7 @@ public sealed partial class PersonalViewModel : ViewModelBase
 
     private bool ValidarSucursal()
     {
-        return ValidarSeleccion(SucursalId, nameof(SucursalId), "Elija la sucursal.");
+        return ValidarSeleccion(SucursalId, nameof(SucursalId), TextosComunes.ElijaSucursal);
     }
 
     [RelayCommand(CanExecute = nameof(PuedeConfirmar))]
@@ -225,12 +225,7 @@ public sealed partial class PersonalViewModel : ViewModelBase
     [RelayCommand]
     private void Desactivar(Guid id)
     {
-        _navigationStore.ShowConfirmation(
-            "Desactivar personal",
-            "La persona quedará inactiva y no podrá asignarse a turnos.",
-            "Desactivar",
-            new AsyncRelayCommand(async ct => await EjecutarDesactivarAsync(id, ct)),
-            isDanger: true);
+        _navigationStore.ConfirmarDesactivar("Desactivar personal", "La persona quedará inactiva y no podrá asignarse a turnos.", new AsyncRelayCommand(async ct => await EjecutarDesactivarAsync(id, ct)));
     }
 
     private async Task EjecutarDesactivarAsync(Guid id, CancellationToken ct)

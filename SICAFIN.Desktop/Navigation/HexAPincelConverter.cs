@@ -15,19 +15,7 @@ public sealed class HexAPincelConverter : IValueConverter
 
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
-        if (value is string hex && !string.IsNullOrWhiteSpace(hex))
-        {
-            try
-            {
-                return new SolidColorBrush(Color.Parse(hex));
-            }
-            catch (FormatException)
-            {
-                // hex inválido: cae al gris neutro en vez de romper la vista.
-            }
-        }
-
-        return new SolidColorBrush(Color.Parse("#8FA5BC"));
+        return PincelTema.DesdeHex(value as string) ?? PincelTema.Neutro();
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>

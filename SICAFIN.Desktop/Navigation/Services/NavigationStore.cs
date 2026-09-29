@@ -129,7 +129,7 @@ public sealed partial class NavigationStore : ObservableObject, IDisposable
         string title,
         string message,
         string confirmText,
-        ICommand confirmCommand,
+        System.Windows.Input.ICommand confirmCommand,
         bool isDanger = false,
         params (string Label, string Value)[] details)
     {
@@ -142,6 +142,17 @@ public sealed partial class NavigationStore : ObservableObject, IDisposable
             details.Select(detail => new ConfirmationDetail(detail.Label, detail.Value)),
             isDanger));
     }
+
+    /// <summary>
+    /// Diálogo de desactivación en un solo lugar: fija "Desactivar" + peligro.
+    /// Cubre las 12 confirmaciones de desactivación de todos los módulos.
+    /// </summary>
+    public void ConfirmarDesactivar(
+        string title,
+        string message,
+        System.Windows.Input.ICommand confirmCommand,
+        params (string Label, string Value)[] details) =>
+        ShowConfirmation(title, message, "Desactivar", confirmCommand, true, details);
 
     public void CloseModal()
     {

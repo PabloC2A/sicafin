@@ -200,12 +200,10 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
     private async Task DesactivarCuentaAsync(string codigo, CancellationToken ct)
     {
         var cod = codigo;
-        _navigationStore.ShowConfirmation(
+        _navigationStore.ConfirmarDesactivar(
             title: "Desactivar cuenta",
             message: $"¿Confirma desactivar la cuenta {cod}? Solo se permite sin movimientos.",
-            confirmText: "Desactivar",
             confirmCommand: new AsyncRelayCommand(async token => await EjecutarDesactivarCuentaAsync(cod, token)),
-            isDanger: true,
             details:
             [
                 ("Cuenta:", cod),

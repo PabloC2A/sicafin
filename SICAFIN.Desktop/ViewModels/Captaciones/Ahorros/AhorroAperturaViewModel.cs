@@ -64,7 +64,7 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
 
     public string TurnoTexto => TurnoActivo is null
         ? "Sin turno abierto (para recibir efectivo, abra un turno)"
-        : "Turno de caja abierto";
+        : TextosComunes.TurnoAbierto;
 
     /// <summary>Texto inline bajo el selector de socio (sin control bindeado).</summary>
     public string? ErrorSocio => ObtenerError(nameof(Socio));
@@ -150,7 +150,7 @@ public sealed partial class AhorroAperturaViewModel : ViewModelBase
     private bool ValidarSocio()
     {
         bool valido = Socio is not null;
-        AsignarError(nameof(Socio), valido ? null : "Elija el socio.");
+        AsignarError(nameof(Socio), valido ? null : TextosComunes.ElijaSocio);
         return valido;
     }
 

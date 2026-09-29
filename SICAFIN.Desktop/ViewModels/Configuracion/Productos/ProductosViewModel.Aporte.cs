@@ -39,18 +39,10 @@ public sealed partial class ProductosViewModel
     {
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ListarProductosAporte(SoloActivos: false), ct);
-            if (!r.EsExitoso)
-            {
-                _navigationStore.MostrarErrores(r.Errores);
-                return;
-            }
-
-            ProductosAporte.Clear();
-            foreach (var p in r.Valor)
-            {
-                ProductosAporte.Add(p);
-            }
+            if (!await CargaColecciones.CargarAsync(ProductosAporte, token => _mediador.Send(new ListarProductosAporte(SoloActivos: false), token), _navigationStore, ct))
+        {
+            return;
+        }
         }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al listar certificados de aporte"), mensaje: "Cargando catálogo de certificados de aportación...");
     }
 
@@ -193,12 +185,7 @@ public sealed partial class ProductosViewModel
     [RelayCommand]
     public void DesactivarProductoAporte(Guid id)
     {
-        _navigationStore.ShowConfirmation(
-            "Desactivar producto",
-            "El certificado de aporte quedará inactivo.",
-            "Desactivar",
-            new AsyncRelayCommand(async ct => await EjecutarDesactivarAporteAsync(id, ct)),
-            isDanger: true);
+        _navigationStore.ConfirmarDesactivar("Desactivar producto", "El certificado de aporte quedará inactivo.", new AsyncRelayCommand(async ct => await EjecutarDesactivarAporteAsync(id, ct)));
     }
 
     private async Task EjecutarDesactivarAporteAsync(Guid id, CancellationToken ct)

@@ -89,13 +89,8 @@ public sealed partial class SocioFichaViewModel
         }
 
         var id = Detalle.Id;
-        _navigationStore.ShowConfirmation(
-            "Desactivar dirección",
-            "La dirección quedará inactiva en la ficha del socio.",
-            "Desactivar",
-            new AsyncRelayCommand(async ct => await EjecutarCambioEstadoAsync(
+        _navigationStore.ConfirmarDesactivar("Desactivar dirección", "La dirección quedará inactiva en la ficha del socio.", new AsyncRelayCommand(async ct => await EjecutarCambioEstadoAsync(
                 new DesactivarDireccion(id, direccionId, UsuarioActual()),
-                "Dirección desactivada.", ct)),
-            isDanger: true);
+                "Dirección desactivada.", ct)));
     }
 }
