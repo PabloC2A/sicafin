@@ -75,8 +75,10 @@
                             <StackPanel Spacing="12">
                                 <TextBlock Text="Monto y descripción" Classes="card-heading" />
                                 <StackPanel Spacing="0">
-                                    <forms:AmountInput x:Name="montoInput" Label="Monto *" Symbol="$" Amount="{Binding MontoMovimiento, Mode=TwoWay}" />
+                                    <forms:AmountInput x:Name="montoInput" Label="Monto *" Symbol="$" Amount="{Binding MontoMovimiento, Mode=TwoWay}" Minimum="{Binding MinimoMonto}" />
                                 </StackPanel>
+                                <TextBlock Text="En ajustes, el signo suma o resta: use negativo para restar." Classes="caption-text"
+                                           IsVisible="{Binding EsAjuste}" />
                                 <StackPanel Spacing="6">
                                     <TextBlock Text="Descripción" Classes="form-label" />
                                     <TextBox x:Name="campoDescripcion" AutomationProperties.Name="Descripción" Text="{Binding DescripcionMovimiento}" PlaceholderText="Obligatoria en ajustes..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />

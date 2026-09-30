@@ -51,7 +51,7 @@ public sealed partial class VentanillaViewModel : ViewModelBase
 
     /// <summary>
     /// Saldo que quedaría tras registrar el movimiento (vista previa del paso 3).
-    /// El ajuste depende del signo que firme el cajero, así que no se proyecta.
+    /// El ajuste va firmado: suma o resta según su signo.
     /// </summary>
     public decimal? SaldoResultante => (TurnoAbierto?.SaldoSistema, MontoMovimiento) switch
     {
@@ -59,10 +59,16 @@ public sealed partial class VentanillaViewModel : ViewModelBase
         {
             "Entrada" => saldo + monto,
             "Salida" => saldo - monto,
+            "Ajuste" => saldo + monto,
             _ => null,
         },
         _ => null,
     };
+
+    public bool EsAjuste => TipoMovimiento == "Ajuste";
+
+    /// <summary>Mínimo del campo monto: el ajuste admite negativos.</summary>
+    public decimal MinimoMonto => EsAjuste ? -999999999m : 0m;
 
     /// <summary>
     /// Validador por paso del asistente de movimiento: paso 1 exige monto
@@ -128,6 +134,9 @@ public sealed partial class VentanillaViewModel : ViewModelBase
     partial void OnTipoMovimientoChanged(string value)
     {
         OnPropertyChanged(nameof(SaldoResultante));
+        OnPropertyChanged(nameof(EsAjuste));
+        OnPropertyChanged(nameof(MinimoMonto));
+        RevalidarSiTieneError(nameof(MontoMovimiento), ValidarMonto);
         RevalidarSiTieneError(nameof(DescripcionMovimiento), ValidarDescripcion);
         RegistrarMovimientoCommand.NotifyCanExecuteChanged();
     }
@@ -159,6 +168,13 @@ public sealed partial class VentanillaViewModel : ViewModelBase
 
     private bool ValidarMonto()
     {
+        if (EsAjuste)
+        {
+            bool distintoCero = MontoMovimiento is not null && MontoMovimiento.Value != 0;
+            AsignarError(nameof(MontoMovimiento), distintoCero ? null : "El ajuste no puede ser cero (use negativo para restar).");
+            return distintoCero;
+        }
+
         return ValidarMontoPositivo(MontoMovimiento, nameof(MontoMovimiento), "monto");
     }
 
