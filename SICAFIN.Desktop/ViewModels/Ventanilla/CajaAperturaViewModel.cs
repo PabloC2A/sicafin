@@ -126,6 +126,12 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
         _navigationStore.IrATurno();
     }
 
+    [RelayCommand]
+    private void Recargar()
+    {
+        IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
+    }
+
     private async Task CargarAsync(CancellationToken ct)
     {
         await EjecutarOperacionAsync(async () =>

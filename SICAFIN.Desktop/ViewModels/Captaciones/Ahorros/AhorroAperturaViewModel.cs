@@ -55,6 +55,13 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
 
     public int PlazoSugerido => (ProductoSeleccionado?.PlazoMeses ?? 0) * 30;
 
+    /// <summary>Mínimo de apertura del producto elegido (0 = sin mínimo).</summary>
+    public decimal MinimoApertura => ProductoSeleccionado?.SaldoMinimoApertura ?? 0m;
+
+    public string EtiquetaDeposito => MinimoApertura > 0
+        ? $"Depósito inicial * (mínimo $ {MinimoApertura:N2})"
+        : "Depósito inicial (opcional)";
+
     public string VencimientoTexto => !EsPlazoFijo || PlazoDias is null or <= 0
         ? string.Empty
         : $"Vence el {_fecha.Hoy.AddDays(PlazoDias.Value):dd/MM/yyyy} ({PlazoDias} días)";
@@ -78,6 +85,8 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
     partial void OnProductoIdChanged(Guid value)
     {
         OnPropertyChanged(nameof(ProductoSeleccionado));
+        OnPropertyChanged(nameof(MinimoApertura));
+        OnPropertyChanged(nameof(EtiquetaDeposito));
         OnPropertyChanged(nameof(EsPlazoFijo));
         OnPropertyChanged(nameof(PlazoSugerido));
         OnPropertyChanged(nameof(VencimientoTexto));
@@ -154,6 +163,13 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
 
     private bool ValidarDeposito()
     {
+        if (MinimoApertura > 0)
+        {
+            bool cumple = DepositoInicial is not null && DepositoInicial.Value >= MinimoApertura;
+            AsignarError(nameof(DepositoInicial), cumple ? null : $"El depósito inicial mínimo es $ {MinimoApertura:N2}.");
+            return cumple;
+        }
+
         bool valido = ValidarMontoNoNegativo(DepositoInicial, nameof(DepositoInicial), "depósito inicial");
         
         return valido;

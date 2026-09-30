@@ -16,7 +16,10 @@
                            Breadcrumb="Inicio › Caja › Apertura"
                            Subtitle="Fondo inicial y responsable de la ventanilla"
                            PrimaryActionText="Volver a ventanilla"
-                           PrimaryActionCommand="{Binding VolverCommand}" />
+                           PrimaryActionCommand="{Binding VolverCommand}"
+                           SecondaryActionText="Recargar"
+                           ShowSecondaryAction="True"
+                           SecondaryActionCommand="{Binding RecargarCommand}" />
 
         <Border Classes="card">
             <StackPanel Spacing="14">

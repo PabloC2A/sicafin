@@ -53,7 +53,7 @@
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="0">
                         <forms:AmountInput x:Name="depositoInput"
-                                           Label="Depósito inicial (opcional)"
+                                           Label="{Binding EtiquetaDeposito}"
                                            Symbol="$"
                                            Amount="{Binding DepositoInicial, Mode=TwoWay}" />
                     </StackPanel>

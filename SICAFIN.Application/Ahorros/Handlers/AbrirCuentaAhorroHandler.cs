@@ -40,6 +40,10 @@ internal sealed class AbrirCuentaAhorroHandler(
         if (!producto.Activo)
             return DomainError.BusinessRule("El producto de ahorro no está activo.");
 
+        if (producto.SaldoMinimoApertura > 0
+            && (comando.DepositoInicial is null || comando.DepositoInicial < producto.SaldoMinimoApertura))
+            return DomainError.BusinessRule($"El depósito inicial mínimo es $ {producto.SaldoMinimoApertura:N2}.");
+
         var sucursal = await sucursales.ObtenerPorIdAsync(cliente.SucursalId, ct);
         if (sucursal is null)
             return DomainError.NotFound("Sucursal", cliente.SucursalId);

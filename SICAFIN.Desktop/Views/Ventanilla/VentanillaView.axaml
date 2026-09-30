@@ -119,7 +119,7 @@
                     </Grid>
                     <controls:StandardTable>
                         <controls:StandardTable.Header>
-                            <Grid ColumnDefinitions="150,120,130,130,*" Margin="16,0">
+                            <Grid ColumnDefinitions="150,120,130,130,*" ColumnSpacing="16" Margin="16,0">
                                 <TextBlock Grid.Column="0" Classes="entity-list-header" Text="FECHA" />
                                 <TextBlock Grid.Column="1" Classes="entity-list-header" Text="TIPO" />
                                 <TextBlock Grid.Column="2" Classes="entity-list-header" Text="MONTO" HorizontalAlignment="Right" />
@@ -132,7 +132,7 @@
                                 <ListBox.ItemTemplate>
                                     <DataTemplate x:DataType="mov:MovimientoCajaDto">
                                         <Border Classes="data-row">
-                                            <Grid ColumnDefinitions="150,120,130,130,*">
+                                            <Grid ColumnDefinitions="150,120,130,130,*" ColumnSpacing="16">
                                                 <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy HH:mm}}" VerticalAlignment="Center" />
                                                 <TextBlock Grid.Column="1" Text="{Binding Tipo}" Classes="entity-tipo" VerticalAlignment="Center" />
                                                 <TextBlock Grid.Column="2" Classes="entity-mono" Text="{Binding Monto, StringFormat={}$ {0:N2}}" FontWeight="SemiBold" TextAlignment="Right" VerticalAlignment="Center" />

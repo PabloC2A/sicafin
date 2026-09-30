@@ -13,7 +13,7 @@ namespace SICAFIN.Desktop.ViewModels.Socios;
 /// </summary>
 public sealed partial class SocioFichaViewModel
 {
-    public string[] TiposDireccion { get; } = ["Domicilio", "Trabajo", "Negocio", "Otra"];
+    public string[] TiposDireccion { get; } = ["Domicilio", "Negocio", "Referencia", "Correspondencia"];
 
     [ObservableProperty] private string _dlgDirTipo = "Domicilio";
     [ObservableProperty] private string _dlgDirCiudad = string.Empty;

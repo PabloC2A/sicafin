@@ -116,9 +116,13 @@
                         <DataGridTemplateColumn Header="Acciones" Width="1.5*" MinWidth="140">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate x:DataType="caja:CajaDto">
-                                    <Button AutomationProperties.Name="Desactivar" Classes="danger-button" Content="Desactivar" Padding="10,4" Margin="8,0"
+                                    <Button AutomationProperties.Name="Desactivar" Classes="row-action"
                                             IsVisible="{Binding Activa}"
-                                            Command="{Binding $parent[DataGrid].((vm:ConfiguracionCajasViewModel)DataContext).DesactivarCajaCommand}" />
+                                            ToolTip.Tip="Desactivar"
+                                            Padding="10,4" Margin="8,0"
+                                            Command="{Binding $parent[DataGrid].((vm:ConfiguracionCajasViewModel)DataContext).DesactivarCajaCommand}">
+                                        <material:MaterialIcon Kind="ArchiveOffOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
+                                    </Button>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
