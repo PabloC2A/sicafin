@@ -44,6 +44,12 @@
                              forms:EntradaTexto.BloquearPortapapeles="True"
                              PlaceholderText="Mínimo 6 caracteres"
                              MinHeight="42" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <ProgressBar Grid.Column="0" Minimum="0" Maximum="4" Value="{Binding NivelFuerza}"
+                                     MinHeight="6" VerticalAlignment="Center"
+                                     Foreground="{DynamicResource SecondaryColor}" />
+                        <TextBlock Grid.Column="1" Text="{Binding TextoFuerza}" Classes="caption-text" VerticalAlignment="Center" />
+                    </Grid>
                 </StackPanel>
                 <StackPanel Spacing="6">
                     <TextBlock Text="Confirmar nueva *" Classes="form-label" />

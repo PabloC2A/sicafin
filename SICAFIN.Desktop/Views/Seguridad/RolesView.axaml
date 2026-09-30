@@ -79,25 +79,42 @@
                             <TextBlock Text="Tabla de permisos" Classes="card-heading" />
                             <TextBlock Text="Marque los permisos que concederá al crear un nuevo rol" Classes="caption-text" />
                         </StackPanel>
-                        <ItemsControl ItemsSource="{Binding Permisos}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <WrapPanel Orientation="Horizontal" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
+                        <ItemsControl ItemsSource="{Binding GruposPermisos}">
                             <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="vm:PermisoOpcion">
-                                    <Border Background="{DynamicResource MutedSurfaceColor}"
-                                            BorderBrush="{DynamicResource BorderColor}"
-                                            BorderThickness="1"
-                                            CornerRadius="6"
-                                            Padding="10,6"
-                                            Margin="4"
-                                            MinWidth="200">
-                                        <CheckBox Content="{Binding Nombre}"
-                                                  IsChecked="{Binding Seleccionado}"
-                                                  FontSize="{DynamicResource DenseTextFontSize}" />
-                                    </Border>
+                                <DataTemplate x:DataType="vm:GrupoPermisos">
+                                    <Expander IsExpanded="{Binding Expandido, Mode=TwoWay}"
+                                              HorizontalAlignment="Stretch"
+                                              Margin="0,0,0,8"
+                                              Padding="12,8">
+                                        <Expander.Header>
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                                <TextBlock Grid.Column="0" Text="{Binding Nombre}" FontWeight="SemiBold" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextPrimaryColor}" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Resumen}" Classes="caption-text" VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Expander.Header>
+                                        <ItemsControl ItemsSource="{Binding Opciones}" Margin="0,8,0,0">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel Orientation="Horizontal" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:PermisoOpcion">
+                                                    <Border Background="{DynamicResource MutedSurfaceColor}"
+                                                            BorderBrush="{DynamicResource BorderColor}"
+                                                            BorderThickness="1"
+                                                            CornerRadius="6"
+                                                            Padding="10,6"
+                                                            Margin="4"
+                                                            MinWidth="200">
+                                                        <CheckBox Content="{Binding Nombre}"
+                                                                  IsChecked="{Binding Seleccionado}"
+                                                                  FontSize="{DynamicResource DenseTextFontSize}" />
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </Expander>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -110,25 +127,34 @@
                 <Border Classes="card" IsVisible="{Binding RolSeleccionado, Converter={x:Static ObjectConverters.IsNotNull}}">
                     <StackPanel Spacing="8">
                         <TextBlock Text="{Binding RolSeleccionado.Nombre, StringFormat={}Permisos de {0}}" Classes="card-heading" />
-                        <ItemsControl ItemsSource="{Binding PermisosDelSeleccionado}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <UniformGrid Columns="2" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
+                        <ItemsControl ItemsSource="{Binding GruposDelSeleccionado}">
                             <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Background="{DynamicResource MutedSurfaceColor}"
-                                            BorderBrush="{DynamicResource BorderColor}"
-                                            BorderThickness="1"
-                                            CornerRadius="6"
-                                            Padding="10,6"
-                                            Margin="0,0,6,6">
-                                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                            <material:MaterialIcon Kind="Check" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
-                                            <TextBlock Text="{Binding}" FontSize="{DynamicResource DenseTextFontSize}" />
-                                        </StackPanel>
-                                    </Border>
+                                <DataTemplate x:DataType="vm:GrupoPermisosVista">
+                                    <StackPanel Spacing="6" Margin="0,0,0,10">
+                                        <TextBlock Text="{Binding Nombre}" Classes="micro-header" />
+                                        <ItemsControl ItemsSource="{Binding Items}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel Orientation="Horizontal" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Background="{DynamicResource MutedSurfaceColor}"
+                                                            BorderBrush="{DynamicResource BorderColor}"
+                                                            BorderThickness="1"
+                                                            CornerRadius="6"
+                                                            Padding="10,6"
+                                                            Margin="0,0,6,6">
+                                                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                            <material:MaterialIcon Kind="Check" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
+                                                            <TextBlock Text="{Binding}" FontSize="{DynamicResource DenseTextFontSize}" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>

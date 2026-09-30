@@ -27,6 +27,26 @@ public sealed partial class PermisoOpcion : ObservableObject
     public PermisoOpcion(string nombre) => Nombre = nombre;
 }
 
+/// <summary>Permisos de un módulo (clientes, caja, ...) con conteo y colapso.</summary>
+public sealed partial class GrupoPermisos : ObservableObject
+{
+    public string Nombre { get; }
+
+    public ObservableCollection<PermisoOpcion> Opciones { get; } = [];
+
+    [ObservableProperty]
+    private bool _expandido = true;
+
+    public string Resumen => $"{Opciones.Count(o => o.Seleccionado)} de {Opciones.Count}";
+
+    public GrupoPermisos(string nombre) => Nombre = nombre;
+
+    public void NotificarResumen() => OnPropertyChanged(nameof(Resumen));
+}
+
+/// <summary>Permisos concedidos de un módulo, para la ficha del rol.</summary>
+public sealed record GrupoPermisosVista(string Nombre, IReadOnlyList<string> Items);
+
 /// <summary>
 /// Roles y matriz de permisos: creación con permisos y desactivación.
 /// </summary>
@@ -52,7 +72,11 @@ public sealed partial class RolesViewModel : ViewModelBase
     public ObservableCollection<PermisoOpcion> Permisos { get; } =
         [.. SeguridadPermisos.Todos().Select(p => new PermisoOpcion(p))];
 
+    public ObservableCollection<GrupoPermisos> GruposPermisos { get; } = [];
+
     public ObservableCollection<string> PermisosDelSeleccionado { get; } = [];
+
+    public ObservableCollection<GrupoPermisosVista> GruposDelSeleccionado { get; } = [];
 
     /// <summary>Texto inline bajo la lista de permisos (validación de colección).</summary>
     public string? ErrorPermisos => ObtenerError("Permisos");
@@ -68,8 +92,42 @@ public sealed partial class RolesViewModel : ViewModelBase
             permiso.PropertyChanged += AlCambiarPermiso;
         }
 
+        foreach (var grupo in Permisos
+                     .GroupBy(p => p.Nombre.Split('.')[0])
+                     .OrderBy(g => NombreModulo(g.Key)))
+        {
+            var vista = new GrupoPermisos(NombreModulo(grupo.Key));
+            foreach (var permiso in grupo.OrderBy(p => p.Nombre))
+            {
+                vista.Opciones.Add(permiso);
+                permiso.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(PermisoOpcion.Seleccionado))
+                    {
+                        vista.NotificarResumen();
+                    }
+                };
+            }
+
+            GruposPermisos.Add(vista);
+        }
+
         IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
     }
+
+    private static string NombreModulo(string prefijo) => prefijo.ToLowerInvariant() switch
+    {
+        "clientes" => "Socios",
+        "ahorros" => "Ahorros",
+        "aportes" => "Aportes",
+        "creditos" => "Créditos",
+        "caja" => "Caja",
+        "contabilidad" => "Contabilidad",
+        "reportes" => "Reportes",
+        "admin" => "Administración",
+        "catalogos" => "Catálogos",
+        _ => prefijo,
+    };
 
     protected override void AlCambiarError(string propiedad)
     {
@@ -111,11 +169,21 @@ public sealed partial class RolesViewModel : ViewModelBase
     partial void OnRolSeleccionadoChanged(RolDto? value)
     {
         PermisosDelSeleccionado.Clear();
+        GruposDelSeleccionado.Clear();
         if (value != null)
         {
             foreach (var p in value.Permisos)
             {
                 PermisosDelSeleccionado.Add(p);
+            }
+
+            foreach (var grupo in value.Permisos
+                         .GroupBy(p => p.Split('.')[0])
+                         .OrderBy(g => NombreModulo(g.Key)))
+            {
+                GruposDelSeleccionado.Add(new GrupoPermisosVista(
+                    NombreModulo(grupo.Key),
+                    grupo.OrderBy(p => p).ToList()));
             }
         }
     }

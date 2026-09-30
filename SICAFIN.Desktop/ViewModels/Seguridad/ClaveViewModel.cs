@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -29,6 +30,50 @@ public sealed partial class ClaveViewModel : ViewModelBase
     [ObservableProperty]
     private string _confirmacion = string.Empty;
 
+    /// <summary>Medidor de fuerza de la nueva clave (0 a 4).</summary>
+    public int NivelFuerza
+    {
+        get
+        {
+            if (string.IsNullOrEmpty(ClaveNueva))
+            {
+                return 0;
+            }
+
+            var nivel = 1;
+            if (ClaveNueva.Length >= 8)
+            {
+                nivel++;
+            }
+
+            if (ClaveNueva.Any(char.IsLower) && ClaveNueva.Any(char.IsUpper))
+            {
+                nivel++;
+            }
+
+            if (ClaveNueva.Any(char.IsDigit))
+            {
+                nivel++;
+            }
+
+            if (ClaveNueva.Any(c => !char.IsLetterOrDigit(c)))
+            {
+                nivel++;
+            }
+
+            return Math.Min(nivel, 4);
+        }
+    }
+
+    public string TextoFuerza => NivelFuerza switch
+    {
+        0 => "Escriba la nueva clave",
+        1 => "Fuerza: débil",
+        2 => "Fuerza: aceptable",
+        3 => "Fuerza: fuerte",
+        _ => "Fuerza: muy fuerte",
+    };
+
     public ClaveViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
         BusyMessage = "Actualizando clave...";
@@ -46,7 +91,8 @@ public sealed partial class ClaveViewModel : ViewModelBase
 
     partial void OnClaveNuevaChanged(string value)
     {
-        RevalidarSiTieneError(nameof(ClaveActual), ValidarClaves);
+        OnPropertyChanged(nameof(NivelFuerza));
+        OnPropertyChanged(nameof(TextoFuerza));        RevalidarSiTieneError(nameof(ClaveActual), ValidarClaves);
         RevalidarSiTieneError(nameof(ClaveNueva), ValidarClaves);
         RevalidarSiTieneError(nameof(Confirmacion), ValidarConfirmacion);
         CambiarClaveCommand.NotifyCanExecuteChanged();
