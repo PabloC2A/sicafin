@@ -68,6 +68,11 @@
             </StackPanel>
         </Border>
 
+        <layout:FilterBar SearchText="{Binding SearchText, Mode=TwoWay}"
+                          SearchWatermark="Buscar por código, nombres o rol..."
+                          SearchCommand="{Binding AplicarFiltroCommand}"
+                          ClearCommand="{Binding LimpiarFiltrosCommand}" />
+
         <Border Classes="card">
             <StackPanel Spacing="12">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
@@ -95,7 +100,7 @@
                         </Grid>
                     </controls:StandardTable.Header>
                     <controls:StandardTable.Rows>
-                        <ListBox Classes="virtualized-table" ItemsSource="{Binding Usuarios}"
+                        <ListBox Classes="virtualized-table" ItemsSource="{Binding UsuariosVisibles}"
                                  SelectedItem="{Binding UsuarioSeleccionado}"
                                  MaxHeight="420">
                             <ListBox.ItemTemplate>

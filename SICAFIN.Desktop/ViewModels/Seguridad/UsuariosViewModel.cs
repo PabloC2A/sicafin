@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
@@ -45,8 +46,18 @@ public sealed partial class UsuariosViewModel : ViewModelBase
     [ObservableProperty]
     private Guid _rolId;
 
+    [ObservableProperty]
+    private string _searchText = string.Empty;
+
     public ObservableCollection<UsuarioDto> Usuarios { get; } = [];
     public ObservableCollection<RolDto> Roles { get; } = [];
+
+    public IEnumerable<UsuarioDto> UsuariosVisibles => string.IsNullOrWhiteSpace(SearchText)
+        ? Usuarios
+        : Usuarios.Where(u =>
+            u.Codigo.Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase) ||
+            u.Nombres.Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase) ||
+            u.Rol.Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase));
 
     public bool PuedeGestionar => UsuarioSeleccionado != null;
 
@@ -56,9 +67,9 @@ public sealed partial class UsuariosViewModel : ViewModelBase
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
+        Usuarios.CollectionChanged += (_, _) => OnPropertyChanged(nameof(UsuariosVisibles));
         IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
     }
-
     partial void OnUsuarioSeleccionadoChanged(UsuarioDto? value)
     {
         OnPropertyChanged(nameof(PuedeGestionar));
@@ -66,6 +77,23 @@ public sealed partial class UsuariosViewModel : ViewModelBase
         {
             RolId = value.RolId;
         }
+    }
+
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(UsuariosVisibles));
+    }
+
+    [RelayCommand]
+    private void AplicarFiltro()
+    {
+        OnPropertyChanged(nameof(UsuariosVisibles));
+    }
+
+    [RelayCommand]
+    private void LimpiarFiltros()
+    {
+        SearchText = string.Empty;
     }
 
     [RelayCommand]
