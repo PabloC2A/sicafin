@@ -35,7 +35,7 @@ public sealed class ReportesViewModelTests
 
         await vm.GenerarLibroPdfCommand.ExecuteAsync(null);
 
-        Assert.Equal("Seleccione el rango de fechas del libro.", navigationStore.NotificationMessage);
+        Assert.Equal("Elija el período a consultar.", navigationStore.NotificationMessage);
     }
 
     [Fact]
@@ -62,6 +62,6 @@ public sealed class ReportesViewModelTests
 
         await vm.GenerarBalancePdfCommand.ExecuteAsync(null);
 
-        Assert.Equal("Año o mes inválido para el balance.", navigationStore.NotificationMessage);
+        Assert.Equal("Elija un año y mes válidos.", navigationStore.NotificationMessage);
     }
 }

@@ -40,10 +40,10 @@ public sealed class PlanCuentasViewModelTests
         await vm.CrearCuentaCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "El campo código es obligatorio.",
+            "Escriba código.",
             Assert.Single(vm.GetErrors("NuevaCuentaCodigo")));
         Assert.Equal(
-            "El campo nombre es obligatorio.",
+            "Escriba nombre.",
             Assert.Single(vm.GetErrors("NuevaCuentaNombre")));
         Assert.False(vm.CrearCuentaCommand.CanExecute(null));
     }
@@ -89,13 +89,13 @@ public sealed class PlanCuentasViewModelTests
         await vm.CrearMapeoCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "El campo operación es obligatorio.",
+            "Escriba operación.",
             Assert.Single(vm.GetErrors("NuevoMapeoOperacion")));
         Assert.Equal(
-            "El campo cuenta al debe es obligatorio.",
+            "Escriba cuenta al debe.",
             Assert.Single(vm.GetErrors("NuevoMapeoDebe")));
         Assert.Equal(
-            "El campo cuenta al haber es obligatorio.",
+            "Escriba cuenta al haber.",
             Assert.Single(vm.GetErrors("NuevoMapeoHaber")));
     }
 }

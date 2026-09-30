@@ -76,7 +76,7 @@ public sealed class AporteCompraViewModelTests
         await vm.ConfirmarCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "La cantidad de certificados a comprar debe ser mayor a 0.",
+            "El número de certificados a comprar debe ser mayor a cero.",
             Assert.Single(vm.GetErrors("Certificados")));
         Assert.False(vm.ConfirmarCommand.CanExecute(null));
     }

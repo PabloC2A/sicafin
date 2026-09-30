@@ -68,7 +68,7 @@ public sealed class SocioEditarViewModelTests
 
         await vm.GuardarCommand.ExecuteAsync(null);
 
-        Assert.Equal("No hay socio cargado para actualizar.", navigationStore.NotificationMessage);
+        Assert.Equal("Elija un socio primero.", navigationStore.NotificationMessage);
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public sealed class SocioEditarViewModelTests
         await vm.GuardarCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "El campo nombres es obligatorio.",
+            "Escriba nombres.",
             Assert.Single(vm.GetErrors("Nombres")));
         Assert.Empty(vm.GetErrors("Apellidos"));
     }

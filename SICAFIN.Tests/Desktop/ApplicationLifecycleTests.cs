@@ -21,7 +21,7 @@ namespace SICAFIN.Tests.Desktop;
 /// navegación, dispose y contrato de ownership de BootstrapResult.
 /// </summary>
 [Collection("BootstrapLifecycle")]
-public sealed class ApplicationLifecycleFase8Tests
+public sealed class ApplicationLifecycleTests
 {
     [Fact]
     public void T1_CompositionRootUnico_AppNoConstruyeContenedorNiSiembraBD()

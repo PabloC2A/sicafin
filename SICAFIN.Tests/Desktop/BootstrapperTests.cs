@@ -7,7 +7,7 @@ using Xunit;
 namespace SICAFIN.Tests.Desktop;
 
 [Collection("BootstrapLifecycle")]
-public sealed class BootstrapFase1Tests
+public sealed class BootstrapperTests
 {
     [Fact]
     public void Iniciar_ConArgumentosValidos_TransicionaABootstrappedYEntregaResultadoValido()

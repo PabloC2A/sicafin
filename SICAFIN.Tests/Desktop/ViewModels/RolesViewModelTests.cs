@@ -37,7 +37,7 @@ public sealed class RolesViewModelTests
         await vm.CrearRolCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "El nombre del rol es obligatorio.",
+            "Escriba el nombre del rol.",
             Assert.Single(vm.GetErrors("NombreRol")));
         Assert.False(vm.CrearRolCommand.CanExecute(null));
     }
@@ -97,7 +97,7 @@ public sealed class RolesViewModelTests
 
         await vm.DesactivarRolCommand.ExecuteAsync(null);
 
-        Assert.Equal("Seleccione un rol.", navigationStore.NotificationMessage);
+        Assert.Equal("Elija un rol.", navigationStore.NotificationMessage);
     }
 
     [Fact]

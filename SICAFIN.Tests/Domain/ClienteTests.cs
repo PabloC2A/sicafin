@@ -48,9 +48,9 @@ public class ClienteTests
         Assert.Equal(CedulaValida, cliente.NumeroDocumento);
         Assert.Equal("Juan Carlos", cliente.Nombres);
         Assert.Equal("Perez Lopez", cliente.Apellidos);
-        Assert.Equal(EstadoCliente.Pendiente, cliente.Estado);  // Estado inicial: Pendiente
+        Assert.Equal(EstadoCliente.Pendiente, cliente.Estado); // Estado inicial: Pendiente
         Assert.Equal("Juan Carlos Perez Lopez", cliente.NombreCompleto);
-        Assert.False(cliente.EstaActivo);  // No está activo, está pendiente
+        Assert.False(cliente.EstaActivo); // No está activo, está pendiente
         Assert.True(cliente.EstaPendiente);
     }
 
@@ -225,5 +225,18 @@ public class ClienteTests
 
         cliente.Cerrar(UsuarioId);
         Assert.Equal(3, cliente.HistorialEstados.Count);
+    }
+
+    [Fact]
+    public void SuspenderYRetirar_EmitenDesactivado_YCerrarDesdeSuspendido()
+    {
+        var cliente = CrearCliente();
+        cliente.Aprobar(UsuarioId);
+
+        cliente.Suspender(UsuarioId);
+        Assert.Contains(cliente.Eventos, e => e is ClienteDesactivado);
+
+        cliente.Cerrar(UsuarioId);
+        Assert.Equal(EstadoCliente.Cerrado, cliente.Estado);
     }
 }

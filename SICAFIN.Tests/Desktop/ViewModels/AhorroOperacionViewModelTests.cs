@@ -44,7 +44,8 @@ public sealed class AhorroOperacionViewModelTests
         CierreEn: null, CerradoPor: null, SaldoConteo: null, Diferencia: null, Movimientos: []);
 
     private static AhorroOperacionViewModel CrearOperacion(
-        IMediator mediador, NavigationStore navigationStore, CuentaAhorroDto cuenta, MedioPagoDto medio, TurnoCajaDto? turno)
+        IMediator mediador, NavigationStore navigationStore, CuentaAhorroDto cuenta, MedioPagoDto medio,
+        TurnoCajaDto? turno)
     {
         var vm = new AhorroOperacionViewModel(mediador, new SesionActual(), navigationStore);
         vm.Cuenta = cuenta;
@@ -121,7 +122,7 @@ public sealed class AhorroOperacionViewModelTests
         await vm.ConfirmarCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "Para pagos no en efectivo ingrese el número de referencia o comprobante.",
+            "Para pagos sin efectivo escriba el número de referencia o comprobante.",
             Assert.Single(vm.GetErrors("Referencia")));
     }
 
@@ -174,7 +175,7 @@ public sealed class AhorroOperacionViewModelTests
             await Task.Delay(25);
         }
 
-        Assert.Equal("Depósito de ahorros", vm.Titulo);
+        Assert.Equal("Guardar dinero", vm.Titulo);
         Assert.NotNull(vm.Cuenta);
         Assert.Equal(efectivo.Id, vm.MedioPagoId);
         Assert.Equal("Turno de caja abierto", vm.TurnoTexto);

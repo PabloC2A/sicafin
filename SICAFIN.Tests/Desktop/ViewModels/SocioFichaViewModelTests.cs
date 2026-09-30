@@ -169,7 +169,7 @@ public sealed class SocioFichaViewModelTests
 
         await vm.RechazarCommand.ExecuteAsync(null);
 
-        Assert.Equal("El motivo de rechazo es obligatorio.", navigationStore.NotificationMessage);
+        Assert.Equal("Indique por qué se rechaza.", navigationStore.NotificationMessage);
     }
 
     [Fact]

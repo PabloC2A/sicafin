@@ -55,4 +55,41 @@ public sealed class AhorroCuentaTests
     {
         Assert.Equal(2.05m, CalculadoraInteres.InteresPeriodo(1000m, 2.5m, 30));
     }
+
+    [Fact]
+    public void InteresPeriodo_PuntoMedio_RedondeaHaciaArriba()
+    {
+        Assert.Equal(0.01m, CalculadoraInteres.InteresPeriodo(36.50m, 1m, 5));
+    }
+
+    [Fact]
+    public void AplicarCargo_SinSaldo_Lanza()
+    {
+        var cuenta = Abrir();
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() =>
+            cuenta.AplicarCargo(10m, "CAJERO1"));
+    }
+
+    [Fact]
+    public void Movimiento_FechaValor_PorDefectoHoyYAdmiteRetroactiva()
+    {
+        var cuenta = Abrir();
+        cuenta.Depositar(100m, "CAJERO1");
+        cuenta.Retirar(10m, "CAJERO1", fechaValor: new DateOnly(2026, 1, 6));
+
+        Assert.Equal(DateOnly.FromDateTime(DateTime.UtcNow), cuenta.Movimientos[0].FechaValor);
+        Assert.Equal(new DateOnly(2026, 1, 6), cuenta.Movimientos[1].FechaValor);
+    }
+
+    [Fact]
+    public void Ahorro_Cargo_Y_Retencion_Descuentan()
+    {
+        var cuenta = Abrir();
+        cuenta.Depositar(100m, "CAJERO1");
+        cuenta.AplicarCargo(2.50m, "CAJERO1", "Mantenimiento");
+        cuenta.AplicarRetencion(0.50m, "CAJERO1");
+        Assert.Equal(97m, cuenta.Saldo);
+        Assert.Contains(cuenta.Movimientos, m => m.Tipo == TipoMovimientoAhorro.Cargo);
+        Assert.Contains(cuenta.Movimientos, m => m.Tipo == TipoMovimientoAhorro.Retencion);
+    }
 }

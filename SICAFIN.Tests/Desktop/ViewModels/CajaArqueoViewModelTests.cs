@@ -61,7 +61,7 @@ public sealed class CajaArqueoViewModelTests
         vm.ConteoFisico = 600m;
 
         Assert.Equal(50m, vm.Diferencia);
-        Assert.Contains("Faltante", vm.DiferenciaTexto, StringComparison.Ordinal);
+        Assert.Contains("falta dinero en caja", vm.DiferenciaTexto, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

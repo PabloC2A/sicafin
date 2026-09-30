@@ -31,7 +31,7 @@ public sealed class PeriodoContableViewModelTests
         await vm.CerrarPeriodoCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "Año o mes inválido para el cierre.",
+            "Elija un año y mes válidos.",
             Assert.Single(vm.GetErrors("Mes")));
         Assert.False(vm.CerrarPeriodoCommand.CanExecute(null));
     }
@@ -59,7 +59,7 @@ public sealed class PeriodoContableViewModelTests
         await vm.CerrarAgenciaCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "Seleccione la agencia para el candado.",
+            "Elija la sucursal para el cierre.",
             Assert.Single(vm.GetErrors("SucursalId")));
     }
 
@@ -75,7 +75,7 @@ public sealed class PeriodoContableViewModelTests
         await vm.CerrarAgenciaCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "Seleccione la fecha del candado.",
+            "Elija la fecha del cierre.",
             Assert.Single(vm.GetErrors("FechaCierre")));
     }
 
@@ -92,7 +92,7 @@ public sealed class PeriodoContableViewModelTests
 
         await vm.CerrarAgenciaCommand.ExecuteAsync(null);
 
-        Assert.Equal("Candado al 2026-09-30 registrado.", navigationStore.NotificationMessage);
+        Assert.Equal("Cierre al 2026-09-30 registrado.", navigationStore.NotificationMessage);
     }
 
     [Fact]
@@ -106,7 +106,7 @@ public sealed class PeriodoContableViewModelTests
         await vm.AbrirPeriodoCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "Año o mes inválido para reabrir.",
+            "Elija un año y mes válidos.",
             Assert.Single(vm.GetErrors("Anio")));
     }
 

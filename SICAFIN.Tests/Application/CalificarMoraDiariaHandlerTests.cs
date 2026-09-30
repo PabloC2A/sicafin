@@ -1,16 +1,15 @@
 using NSubstitute;
-using SICAFIN.Application.Catalogos.Consultas;
-using SICAFIN.Application.Catalogos.Handlers;
 using SICAFIN.Application.Common;
 using SICAFIN.Application.Creditos.Comandos;
 using SICAFIN.Application.Creditos.Handlers;
 using SICAFIN.Domain.Catalogos;
+using SICAFIN.Domain.Common;
 using SICAFIN.Domain.Creditos;
 using SICAFIN.Domain.Notificaciones;
 
 namespace SICAFIN.Tests.Application;
 
-public sealed class Fase8BitacoraTests
+public sealed class CalificarMoraDiariaHandlerTests
 {
     private static IUnitOfWork Uow()
     {
@@ -44,6 +43,33 @@ public sealed class Fase8BitacoraTests
             RangoMora.Crear("A1", "Al día", 0, 0, 1m, canasta),
             RangoMora.Crear("A2", "De 1 a 15", 1, 15, 2m, canasta)
         ];
+    }
+
+    private static IConfiguracionRepositorio Gracia(string dias)
+    {
+        var cfg = Substitute.For<IConfiguracionRepositorio>();
+        cfg.ObtenerPorClaveAsync("DIAS_GRACIA_MORA", Arg.Any<CancellationToken>())
+            .Returns(ConfiguracionSistema.Crear("DIAS_GRACIA_MORA", dias));
+        return cfg;
+    }
+
+    private static async Task<Resultado<int>> CalificarConGraciaAsync(string gracia)
+    {
+        var hoy = new DateOnly(2026, 2, 16);
+        var credito = CreditoVencido();
+        var creditos = Substitute.For<ICreditoRepositorio>();
+        creditos.ListarActivosAsync(Arg.Any<CancellationToken>()).Returns([credito]);
+        var rangos = Substitute.For<IRangoMoraRepositorio>();
+        rangos.ListarAsync(Arg.Any<CancellationToken>()).Returns(Rangos());
+        var mapas = Substitute.For<IMapeoProductoCanastaRepositorio>();
+        var etiquetas = Substitute.For<IEtiquetaMoraRepositorio>();
+        var pausas = Substitute.For<IPausaMoraRepositorio>();
+
+        var handler = new CalificarMoraDiariaHandler(creditos, rangos, mapas, etiquetas, pausas,
+            Uow(), Fecha(hoy), null, null, null, Gracia(gracia));
+        var r = await handler.Handle(new CalificarMoraDiaria("SISTEMA"), CancellationToken.None);
+        Assert.True(r.EsExitoso);
+        return r;
     }
 
     [Fact]
@@ -100,21 +126,16 @@ public sealed class Fase8BitacoraTests
     }
 
     [Fact]
-    public async Task TableroProcesos_UnaFilaPorProceso()
+    public async Task MoraDiaria_ConGracia3_Califica41Dias()
     {
-        var procesos = Substitute.For<IProcesoProgramadoRepositorio>();
-        var p = ProcesoProgramado.Crear("MORA-DIARIA", "0 22 * * *");
-        procesos.ListarAsync(false, Arg.Any<CancellationToken>()).Returns([p]);
-        var ejecuciones = Substitute.For<IEjecucionProcesoRepositorio>();
-        ejecuciones.ListarPorProcesoAsync(p.Id, 1, Arg.Any<CancellationToken>())
-            .Returns(new List<EjecucionProceso> { EjecucionProceso.Iniciar(p.Id) });
+        var r = await CalificarConGraciaAsync("3");
+        Assert.Equal(1, r.Valor);
+    }
 
-        var handler = new TableroProcesosHandler(procesos, ejecuciones);
-        var r = await handler.Handle(new TableroProcesos(), CancellationToken.None);
-
-        Assert.True(r.EsExitoso);
-        var fila = Assert.Single(r.Valor);
-        Assert.Equal("MORA-DIARIA", fila.Nombre);
-        Assert.Equal("EnCurso", fila.UltimoEstado);
+    [Fact]
+    public async Task MoraDiaria_ConGracia100_Omite41Dias()
+    {
+        var r = await CalificarConGraciaAsync("100");
+        Assert.Equal(0, r.Valor);
     }
 }

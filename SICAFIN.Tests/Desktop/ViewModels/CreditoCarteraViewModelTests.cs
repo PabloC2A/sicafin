@@ -47,7 +47,8 @@ public sealed class CreditoCarteraViewModelTests
         Id: Guid.NewGuid(), Nombre: "Efectivo", Descripcion: null, EsEfectivo: true, Orden: 1, Activo: true);
 
     private static CreditoCarteraViewModel CrearViewModel(
-        IMediator mediador, NavigationStore navigationStore, MedioPagoDto[]? medios = null, FilaCarteraDto[]? cartera = null)
+        IMediator mediador, NavigationStore navigationStore, MedioPagoDto[]? medios = null,
+        FilaCarteraDto[]? cartera = null)
     {
         mediador.Send(Arg.Any<ListarMediosPago>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<MedioPagoDto>>.Exitoso(medios ?? []));
@@ -205,7 +206,7 @@ public sealed class CreditoCarteraViewModelTests
 
         await vm.EjecutarGaranteCommand.ExecuteAsync(null);
 
-        Assert.Equal("La ejecución en efectivo exige turno de caja abierto.",
+        Assert.Equal("El cobro en efectivo necesita un turno de caja abierto.",
             navigationStore.NotificationMessage);
     }
 

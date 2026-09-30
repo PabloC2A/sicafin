@@ -60,9 +60,9 @@ public sealed class CreditoSolicitudViewModelTests
         await vm.RegistrarCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "Debe seleccionar un socio solicitante.",
+            "Elija el socio.",
             Assert.Single(vm.GetErrors("SocioSolicitante")));
-        Assert.Equal("Debe seleccionar un socio solicitante.", vm.ErrorSocioSolicitante);
+        Assert.Equal("Elija el socio.", vm.ErrorSocioSolicitante);
         await mediador.DidNotReceive().Send(Arg.Any<SolicitarCredito>(), Arg.Any<CancellationToken>());
     }
 
@@ -77,7 +77,7 @@ public sealed class CreditoSolicitudViewModelTests
         await vm.RegistrarCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "Debe seleccionar una línea de crédito regulada por la SEPS.",
+            "Elija el tipo de crédito (lista oficial).",
             Assert.Single(vm.GetErrors("ProductoId")));
     }
 

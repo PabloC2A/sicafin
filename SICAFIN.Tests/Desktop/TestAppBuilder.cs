@@ -14,6 +14,15 @@ public sealed class TestApp : Avalonia.Application
 {
     public override void Initialize()
     {
+        Styles.Add(new Avalonia.Themes.Fluent.FluentTheme());
+        Styles.Add(new Avalonia.Markup.Xaml.Styling.StyleInclude(new Uri("avares://SICAFIN.Desktop/Themes/Theme.axaml"))
+        {
+            Source = new Uri("avares://SICAFIN.Desktop/Themes/Theme.axaml")
+        });
+        Styles.Add(new Avalonia.Markup.Xaml.Styling.StyleInclude(new Uri("avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml"))
+        {
+            Source = new Uri("avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml")
+        });
     }
 
     /// <summary>Punto de entrada que usa <see cref="HeadlessUnitTestSession"/>.</summary>

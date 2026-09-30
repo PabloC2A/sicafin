@@ -93,4 +93,16 @@ public class UsuarioTests
 
         Assert.Throws<DomainException>(() => usuario.AsignarRol(Guid.Empty));
     }
+
+    [Fact]
+    public void CambiarClave_Desbloquea()
+    {
+        var usuario = CrearUsuario();
+        usuario.Bloquear("Prueba");
+
+        usuario.CambiarClave("HASH2", "SALT2");
+
+        Assert.False(usuario.Bloqueado);
+        Assert.Equal(0, usuario.IntentosFallidos);
+    }
 }

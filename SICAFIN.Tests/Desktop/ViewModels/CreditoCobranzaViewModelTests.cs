@@ -67,7 +67,8 @@ public sealed class CreditoCobranzaViewModelTests
 
         await vm.ConfirmarCobroCommand.ExecuteAsync(null);
 
-        Assert.Contains("Solo se cobran cuotas a créditos activos", navigationStore.NotificationMessage, StringComparison.Ordinal);
+        Assert.Contains("Solo se cobran cuotas a créditos activos", navigationStore.NotificationMessage,
+            StringComparison.Ordinal);
     }
 
     [Fact]
@@ -81,7 +82,7 @@ public sealed class CreditoCobranzaViewModelTests
         await vm.ConfirmarCobroCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "Regla de Caja: El pago en efectivo exige un turno de caja abierto.",
+            "El pago en efectivo necesita un turno de caja abierto.",
             navigationStore.NotificationMessage);
     }
 
@@ -120,7 +121,7 @@ public sealed class CreditoCobranzaViewModelTests
         await vm.ReversarCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "Se requiere un turno de caja abierto para registrar la reversión del pago.",
+            "Para devolver el pago se necesita un turno de caja abierto.",
             navigationStore.NotificationMessage);
     }
 
@@ -135,7 +136,7 @@ public sealed class CreditoCobranzaViewModelTests
         await vm.ReversarCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "Debe especificar el motivo formal de la reversión.",
+            "Indique por qué se devuelve el pago.",
             Assert.Single(vm.GetErrors("MotivoReversion")));
         Assert.False(vm.ReversarCommand.CanExecute(null));
     }

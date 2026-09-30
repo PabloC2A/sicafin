@@ -8,7 +8,7 @@ using SICAFIN.Domain.Contabilidad;
 
 namespace SICAFIN.Tests.Application;
 
-public sealed class Fase9InteresMasivoTests
+public sealed class EjecutarInteresMensualHandlerTests
 {
     private static IUnitOfWork Uow()
     {

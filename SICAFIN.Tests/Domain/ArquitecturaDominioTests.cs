@@ -1,3 +1,5 @@
+﻿using SICAFIN.Domain.Auditoria;
+using SICAFIN.Domain.Clientes;
 using SICAFIN.Domain.Common;
 using SICAFIN.Domain.Contabilidad;
 using SICAFIN.Domain.Creditos;
@@ -6,17 +8,15 @@ using SICAFIN.Domain.Seguridad;
 namespace SICAFIN.Tests.Domain;
 
 /// <summary>
-/// F-D1 Base: auditables sin set público, Resultado sin estados inválidos
-/// y colecciones de agregados como IReadOnlyList.
+/// Pruebas de invariantes de arquitectura del dominio: inmutabilidad de colecciones,
+/// auditoría de entidades sin set público, constructores y contratos de Resultado y Auditoría.
 /// </summary>
-public sealed class FD1BaseTests
+public sealed class ArquitecturaDominioTests
 {
     [Fact]
     public void Resultado_Exitoso_NulableAceptaNulo()
     {
-        // int? null es éxito legítimo: tolerancia del Contabilizador (sin asiento).
         var r = Resultado<int?>.Exitoso(null);
-
         Assert.True(r.EsExitoso);
         Assert.Null(r.Valor);
     }
@@ -71,5 +71,21 @@ public sealed class FD1BaseTests
         Assert.IsAssignableFrom<IReadOnlyList<string>>(rol.Permisos);
         Assert.IsNotType<List<string>>(rol.Permisos);
         Assert.Equal(new[] { Permisos.ClientesConsultar, Permisos.AhorrosOperar }, rol.Permisos);
+    }
+
+    [Fact]
+    public void HijosDelCliente_SinConstructorPublico()
+    {
+        Assert.Empty(typeof(FamiliarCliente).GetConstructors());
+        Assert.Empty(typeof(IdentificadorCliente).GetConstructors());
+    }
+
+    [Fact]
+    public void Auditoria_ExitoConErrorYFalloSinError_Lanzan()
+    {
+        Assert.Throws<DomainException>(() => AuditoriaComando.Registrar(
+            "ADMIN", "X.Crear", "X", new DateOnly(2026, 1, 5), true, error: "ups"));
+        Assert.Throws<DomainException>(() => AuditoriaComando.Registrar(
+            "ADMIN", "X.Crear", "X", new DateOnly(2026, 1, 5), false));
     }
 }

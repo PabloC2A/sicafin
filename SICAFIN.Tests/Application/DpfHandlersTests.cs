@@ -1,26 +1,17 @@
 using NSubstitute;
 using SICAFIN.Application.Ahorros.Comandos;
 using SICAFIN.Application.Ahorros.Handlers;
-using SICAFIN.Application.Catalogos.Comandos;
-using SICAFIN.Application.Catalogos.Handlers;
 using SICAFIN.Application.Common;
-using SICAFIN.Application.Creditos.Comandos;
-using SICAFIN.Application.Creditos.Handlers;
 using SICAFIN.Domain.Ahorros;
 using SICAFIN.Domain.Catalogos;
 using SICAFIN.Domain.Clientes;
 using SICAFIN.Domain.Common;
 using SICAFIN.Domain.Contabilidad;
-using SICAFIN.Domain.Creditos;
-using SICAFIN.Domain.Notificaciones;
 using SICAFIN.Domain.Productos;
 
 namespace SICAFIN.Tests.Application;
 
-/// <summary>
-/// P2 catálogos y operativa: feriados, gracia de mora, cierre diario y DPF.
-/// </summary>
-public sealed class P2OperativaTests
+public sealed class DpfHandlersTests
 {
     private static int _secuencial;
 
@@ -36,93 +27,6 @@ public sealed class P2OperativaTests
         var f = Substitute.For<IFechaOperativa>();
         f.Hoy.Returns(hoy);
         return f;
-    }
-
-    private static Credito CreditoVencido()
-    {
-        var c = Credito.Solicitar("CRE-01-000031", Guid.CreateVersion7(), Guid.CreateVersion7(),
-            Guid.CreateVersion7(), null, 12m, 6m, 100m, 5000m, 12, requiereGarante: false,
-            1200m, 12, new DateOnly(2026, 1, 5));
-        c.Aprobar("GERENTE1", new DateOnly(2026, 1, 6));
-        c.Desembolsar("CAJERO1", new DateOnly(2026, 1, 6));
-        return c;
-    }
-
-    private static List<RangoMora> Rangos()
-    {
-        var canasta = Guid.CreateVersion7();
-        return
-        [
-            RangoMora.Crear("A1", "Al día", 0, 0, 1m, canasta),
-            RangoMora.Crear("A2", "De 1 a 15", 1, 15, 2m, canasta)
-        ];
-    }
-
-    private static IConfiguracionRepositorio Gracia(string dias)
-    {
-        var cfg = Substitute.For<IConfiguracionRepositorio>();
-        cfg.ObtenerPorClaveAsync("DIAS_GRACIA_MORA", Arg.Any<CancellationToken>())
-            .Returns(ConfiguracionSistema.Crear("DIAS_GRACIA_MORA", dias));
-        return cfg;
-    }
-
-    private static async Task<Resultado<int>> CalificarConGraciaAsync(string gracia)
-    {
-        var hoy = new DateOnly(2026, 2, 16);
-        var credito = CreditoVencido();
-        var creditos = Substitute.For<ICreditoRepositorio>();
-        creditos.ListarActivosAsync(Arg.Any<CancellationToken>()).Returns([credito]);
-        var rangos = Substitute.For<IRangoMoraRepositorio>();
-        rangos.ListarAsync(Arg.Any<CancellationToken>()).Returns(Rangos());
-        var mapas = Substitute.For<IMapeoProductoCanastaRepositorio>();
-        var etiquetas = Substitute.For<IEtiquetaMoraRepositorio>();
-        var pausas = Substitute.For<IPausaMoraRepositorio>();
-
-        var handler = new CalificarMoraDiariaHandler(creditos, rangos, mapas, etiquetas, pausas,
-            Uow(), Fecha(hoy), null, null, null, Gracia(gracia));
-        var r = await handler.Handle(new CalificarMoraDiaria("SISTEMA"), CancellationToken.None);
-        Assert.True(r.EsExitoso);
-        return r;
-    }
-
-    [Fact]
-    public async Task MoraDiaria_ConGracia3_Califica41Dias()
-    {
-        var r = await CalificarConGraciaAsync("3");
-        Assert.Equal(1, r.Valor);
-    }
-
-    [Fact]
-    public async Task MoraDiaria_ConGracia100_Omite41Dias()
-    {
-        var r = await CalificarConGraciaAsync("100");
-        Assert.Equal(0, r.Valor);
-    }
-
-    [Fact]
-    public async Task ReactivarFeriado_Ok()
-    {
-        var feriado = Feriado.Crear("Navidad", new DateOnly(2026, 12, 25), new DateOnly(2026, 12, 25));
-        feriado.Desactivar();
-        var repos = Substitute.For<IFeriadoRepositorio>();
-        repos.ObtenerPorIdAsync(feriado.Id, Arg.Any<CancellationToken>()).Returns(feriado);
-
-        var r = await new ReactivarFeriadoHandler(repos, Uow())
-            .Handle(new ReactivarFeriado(feriado.Id, "ADMIN"), CancellationToken.None);
-
-        Assert.True(r.EsExitoso);
-        Assert.True(feriado.Activo);
-    }
-
-    [Fact]
-    public async Task ReactivarFeriado_Inexistente_NotFound()
-    {
-        var repos = Substitute.For<IFeriadoRepositorio>();
-        var r = await new ReactivarFeriadoHandler(repos, Uow())
-            .Handle(new ReactivarFeriado(Guid.CreateVersion7(), "ADMIN"), CancellationToken.None);
-
-        Assert.False(r.EsExitoso);
-        Assert.Equal("NOT_FOUND", r.Errores[0].Codigo);
     }
 
     private sealed record MundoDpf(
@@ -268,39 +172,5 @@ public sealed class P2OperativaTests
         Assert.True(r.Valor >= 1000m);
         Assert.Equal(EstadoCuentaAhorro.Cerrada, cuenta.Estado);
         Assert.Equal(0m, cuenta.Saldo);
-    }
-
-    [Fact]
-    public async Task CierreDiario_EnDiaDeCierre_OrquestaAmbos()
-    {
-        var mediador = Substitute.For<MediatR.ISender>();
-        mediador.Send(Arg.Any<CalificarMoraDiaria>(), Arg.Any<CancellationToken>())
-            .Returns(SICAFIN.Domain.Common.Resultado<int>.Exitoso(2));
-        mediador.Send(Arg.Any<EjecutarInteresMensual>(), Arg.Any<CancellationToken>())
-            .Returns(SICAFIN.Domain.Common.Resultado<int>.Exitoso(5));
-
-        var handler = new ProcesarCierreDiarioSistemaHandler(mediador, Fecha(new DateOnly(2026, 1, 30)));
-        var r = await handler.Handle(new ProcesarCierreDiarioSistema("SISTEMA"), CancellationToken.None);
-
-        Assert.True(r.EsExitoso);
-        Assert.Equal(2, r.Valor.CalificadosMora);
-        Assert.True(r.Valor.InteresEjecutado);
-        Assert.Equal(5, r.Valor.CuentasConInteres);
-    }
-
-    [Fact]
-    public async Task CierreDiario_FueraDeCierre_SoloMora()
-    {
-        var mediador = Substitute.For<MediatR.ISender>();
-        mediador.Send(Arg.Any<CalificarMoraDiaria>(), Arg.Any<CancellationToken>())
-            .Returns(SICAFIN.Domain.Common.Resultado<int>.Exitoso(2));
-
-        var handler = new ProcesarCierreDiarioSistemaHandler(mediador, Fecha(new DateOnly(2026, 1, 15)));
-        var r = await handler.Handle(new ProcesarCierreDiarioSistema("SISTEMA"), CancellationToken.None);
-
-        Assert.True(r.EsExitoso);
-        Assert.Equal(2, r.Valor.CalificadosMora);
-        Assert.False(r.Valor.InteresEjecutado);
-        await mediador.DidNotReceive().Send(Arg.Any<EjecutarInteresMensual>(), Arg.Any<CancellationToken>());
     }
 }

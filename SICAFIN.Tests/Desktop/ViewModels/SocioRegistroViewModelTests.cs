@@ -63,13 +63,13 @@ public sealed class SocioRegistroViewModelTests
         await vm.RegistrarCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "El campo número de documento es obligatorio.",
+            "Escriba número de documento.",
             Assert.Single(vm.GetErrors("NumeroDocumento")));
         Assert.Equal(
-            "El campo nombres es obligatorio.",
+            "Escriba nombres.",
             Assert.Single(vm.GetErrors("Nombres")));
         Assert.Equal(
-            "El campo apellidos es obligatorio.",
+            "Escriba apellidos.",
             Assert.Single(vm.GetErrors("Apellidos")));
         await mediador.DidNotReceive().Send(Arg.Any<RegistrarCliente>(), Arg.Any<CancellationToken>());
     }
@@ -87,7 +87,7 @@ public sealed class SocioRegistroViewModelTests
         await vm.RegistrarCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "Debe seleccionar una agencia o sucursal.",
+            "Elija la sucursal.",
             Assert.Single(vm.GetErrors("SucursalId")));
     }
 
@@ -146,7 +146,8 @@ public sealed class SocioRegistroViewModelTests
     {
         var mediador = Substitute.For<IMediator>();
         mediador.Send(Arg.Any<RegistrarCliente>(), Arg.Any<CancellationToken>())
-            .Returns(Resultado<Guid>.Fallido(new DomainError("CLIENTE_DUPLICADO", "Ya existe un socio con ese documento.")));
+            .Returns(Resultado<Guid>.Fallido(new DomainError("CLIENTE_DUPLICADO",
+                "Ya existe un socio con ese documento.")));
         using var navigationStore = new NavigationStore();
         var vm = CrearRegistro(mediador, navigationStore);
         await EsperarSucursalesAsync(vm);

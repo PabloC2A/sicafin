@@ -64,7 +64,7 @@ public sealed class AhorroMantenimientoViewModelTests
         await vm.CapitalizarCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "Los días a liquidar deben ser mayores a 0.",
+            "El número de días debe ser mayor a cero.",
             Assert.Single(vm.GetErrors("DiasInteres")));
         Assert.False(vm.CapitalizarCommand.CanExecute(null));
     }

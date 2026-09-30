@@ -43,7 +43,7 @@ public sealed class AporteMantenimientoViewModelTests
 
         await vm.LiquidarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Seleccione una cuenta de aportaciones activa.", navigationStore.NotificationMessage);
+        Assert.Equal("Elija una cuenta de aportes activa.", navigationStore.NotificationMessage);
     }
 
     [Fact]
@@ -57,7 +57,7 @@ public sealed class AporteMantenimientoViewModelTests
         await vm.DistribuirExcedentesCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "El monto total a distribuir debe ser mayor a cero.",
+            "El monto total a distribuir debe ser mayor a $ 0.00.",
             Assert.Single(vm.GetErrors("MontoTotalExcedentes")));
         Assert.False(vm.DistribuirExcedentesCommand.CanExecute(null));
     }
@@ -92,7 +92,7 @@ public sealed class AporteMantenimientoViewModelTests
         await vm.PagarDividendoCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "Seleccione una cuenta de la lista para proceder con el pago del dividendo.",
+            "Elija la cuenta para pagar la ganancia.",
             navigationStore.NotificationMessage);
     }
 
@@ -103,10 +103,10 @@ public sealed class AporteMantenimientoViewModelTests
         using var navigationStore = new NavigationStore();
         var vm = CrearMantenimiento(mediador, navigationStore);
 
-        Assert.Equal("No existen dividendos pendientes de cobro.", vm.AvisoExcedentes);
+        Assert.Equal("No hay ganancias por cobrar.", vm.AvisoExcedentes);
 
         vm.CuentasConExcedente.Add(Fila());
 
-        Assert.Contains("1 cuenta(s) con dividendos disponibles", vm.AvisoExcedentes, StringComparison.Ordinal);
+        Assert.Contains("1 con ganancias disponibles", vm.AvisoExcedentes, StringComparison.Ordinal);
     }
 }

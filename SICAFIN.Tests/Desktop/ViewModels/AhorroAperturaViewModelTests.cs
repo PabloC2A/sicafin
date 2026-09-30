@@ -30,7 +30,7 @@ public sealed class AhorroAperturaViewModelTests
 
     private static ProductoAhorroDto ProductoVista() => new(
         Id: Guid.NewGuid(), Nombre: "Ahorro a la vista", Descripcion: null, Tipo: "Vista",
-        TasaInteresAnual: 3.5m, SaldoMinimoApertura: 5m, PlazoMeses: null, Activo: true);
+        TasaInteresAnual: 3.5m, SaldoMinimoApertura: 0m, PlazoMeses: null, Activo: true);
 
     private static CuentaAhorroDto Cuenta(Guid id) => new(
         Id: id, NumeroCuenta: "AHO-01-000001", ClienteId: Guid.NewGuid(),
@@ -67,7 +67,7 @@ public sealed class AhorroAperturaViewModelTests
         await vm.RegistrarCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "Debe seleccionar un socio aprobado.",
+            "Elija el socio.",
             Assert.Single(vm.GetErrors("Socio")));
         Assert.False(vm.RegistrarCommand.CanExecute(null));
     }
@@ -83,7 +83,7 @@ public sealed class AhorroAperturaViewModelTests
         await vm.RegistrarCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "Debe seleccionar un producto de ahorro.",
+            "Elija el tipo de ahorro.",
             Assert.Single(vm.GetErrors("ProductoId")));
     }
 
@@ -149,7 +149,8 @@ public sealed class AhorroAperturaViewModelTests
     {
         var mediador = Substitute.For<IMediator>();
         mediador.Send(Arg.Any<AbrirCuentaAhorro>(), Arg.Any<CancellationToken>())
-            .Returns(Resultado<Guid>.Fallido(new DomainError("AHORRO_MINIMO", "El depósito no cubre el saldo mínimo.")));
+            .Returns(Resultado<Guid>.Fallido(new DomainError("AHORRO_MINIMO",
+                "El depósito no cubre el saldo mínimo.")));
         using var navigationStore = new NavigationStore();
         var vm = CrearApertura(mediador, navigationStore, ProductoVista());
         vm.Socio = Socio();

@@ -25,9 +25,9 @@ public class GeneradorNumeroClienteTests
     [InlineData("CLI-01-000001", true)]
     [InlineData("CLI-12-999999", true)]
     [InlineData("CLI-01-000000", false)] // secuencial cero
-    [InlineData("CLI-1-000001", false)]  // código de 1 dígito
-    [InlineData("CLI-01-123", false)]    // secuencial corto
-    [InlineData("AH-01-000001", false)]  // prefijo erróneo
+    [InlineData("CLI-1-000001", false)] // código de 1 dígito
+    [InlineData("CLI-01-123", false)] // secuencial corto
+    [InlineData("AH-01-000001", false)] // prefijo erróneo
     [InlineData("", false)]
     public void EsValido_ValidaFormato(string numero, bool esperado)
     {
@@ -44,5 +44,15 @@ public class GeneradorNumeroClienteTests
     public void Generar_LanzaExcepcionConSecuencialNoPositivo()
     {
         Assert.Throws<DomainException>(() => GeneradorNumeroCliente.Generar("01", 0));
+    }
+
+    [Fact]
+    public void Generar_ReglasDeNegocio_ValidadorCoherente()
+    {
+        Assert.True(GeneradorNumeroCliente.EsValido(GeneradorNumeroCliente.Generar("1", 5)));
+        Assert.False(GeneradorNumeroCliente.EsValido("CLI-00-000001"));
+        Assert.Throws<DomainException>(() => GeneradorNumeroCliente.Generar("ABC", 5));
+        Assert.Throws<DomainException>(() => GeneradorNumeroCliente.Generar("01", 1000000));
+        Assert.Throws<DomainException>(() => GeneradorNumeroCliente.Generar("00", 5));
     }
 }

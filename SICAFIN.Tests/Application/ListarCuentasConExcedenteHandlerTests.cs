@@ -1,12 +1,11 @@
 using NSubstitute;
 using SICAFIN.Application.Aportes.Consultas;
 using SICAFIN.Application.Aportes.Handlers;
-using SICAFIN.Application.Common;
 using SICAFIN.Domain.Aportes;
 
 namespace SICAFIN.Tests.Application;
 
-public sealed class Fase7AportesTests
+public sealed class ListarCuentasConExcedenteHandlerTests
 {
     private static CuentaAporte CuentaConExcedente()
     {

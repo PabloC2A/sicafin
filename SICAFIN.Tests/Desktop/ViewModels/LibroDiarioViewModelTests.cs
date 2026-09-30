@@ -40,7 +40,7 @@ public sealed class LibroDiarioViewModelTests
         await vm.ConsultarCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "Seleccione la fecha inicial.",
+            "Elija la fecha de inicio.",
             Assert.Single(vm.GetErrors("Desde")));
         Assert.Empty(vm.Diario);
         Assert.False(vm.ConsultarCommand.CanExecute(null));
@@ -58,7 +58,7 @@ public sealed class LibroDiarioViewModelTests
         await vm.ConsultarCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "La fecha inicial no puede ser posterior a la final.",
+            "La fecha fin no puede ser anterior al inicio.",
             Assert.Single(vm.GetErrors("Desde")));
         Assert.Empty(vm.Diario);
     }
@@ -112,7 +112,7 @@ public sealed class LibroDiarioViewModelTests
 
         await vm.ReversarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Seleccione una línea del diario para reversar.", navigationStore.NotificationMessage);
+        Assert.Equal("Elija un registro para anular.", navigationStore.NotificationMessage);
         Assert.False(navigationStore.IsModalOpen);
     }
 
@@ -128,7 +128,7 @@ public sealed class LibroDiarioViewModelTests
         await vm.ReversarCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "El motivo del reverso es obligatorio.",
+            "Indique por qué se anula.",
             Assert.Single(vm.GetErrors("MotivoReverso")));
         Assert.False(navigationStore.IsModalOpen);
         Assert.False(vm.ReversarCommand.CanExecute(null));

@@ -135,6 +135,14 @@ public sealed class CarteraMejoradaTests
     }
 
     [Fact]
+    public void Provision_DobleAsiento_Lanza()
+    {
+        var provision = ProvisionCartera.Crear(2026, 1, Guid.CreateVersion7(), "A1", 1000m, 1m);
+        provision.MarcarAsiento(7);
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() => provision.MarcarAsiento(8));
+    }
+
+    [Fact]
     public void PausaMora_CubreRango()
     {
         var pausa = PausaMora.Crear(Guid.CreateVersion7(),

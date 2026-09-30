@@ -15,7 +15,7 @@ using Xunit;
 namespace SICAFIN.Tests.Desktop;
 
 [Collection("BootstrapLifecycle")]
-public sealed class IdentityProvisioningFase7Tests
+public sealed class IdentityProvisioningTests
 {
     [Fact]
     public void T1_AprovisionamientoInicial_BaseNueva_CreaSucursalRolesYAdmin()

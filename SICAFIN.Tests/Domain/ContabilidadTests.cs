@@ -121,4 +121,17 @@ public class ContabilidadTests
         Assert.False(periodo.Abierto);
         Assert.Throws<DomainException>(() => periodo.Cerrar("admin"));
     }
+
+    [Fact]
+    public void Partida_TresDecimales_Lanza()
+    {
+        Assert.Throws<DomainException>(() => new Partida("1.1.01.05.05", 100.001m, 0m));
+    }
+
+    [Fact]
+    public void Mapeo_DebeIgualHaber_Lanza()
+    {
+        Assert.Throws<DomainException>(() => MapeoContable.Crear(
+            Guid.Empty, "DECR", "1.1.01.05.05", "1.1.01.05.05"));
+    }
 }

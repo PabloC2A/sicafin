@@ -44,7 +44,7 @@ public sealed class AsientoManualViewModelTests
         await vm.RegistrarCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "Seleccione la fecha del asiento.",
+            "Elija la fecha del registro.",
             Assert.Single(vm.GetErrors("Fecha")));
         Assert.False(vm.RegistrarCommand.CanExecute(null));
     }
@@ -60,7 +60,7 @@ public sealed class AsientoManualViewModelTests
         await vm.RegistrarCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "El detalle es obligatorio.",
+            "Escriba el detalle.",
             Assert.Single(vm.GetErrors("Detalle")));
     }
 
@@ -79,7 +79,7 @@ public sealed class AsientoManualViewModelTests
 
         await vm.RegistrarCommand.ExecuteAsync(null);
 
-        Assert.Contains("no balancea", navigationStore.NotificationMessage, StringComparison.Ordinal);
+        Assert.Contains("no cuadra", navigationStore.NotificationMessage, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

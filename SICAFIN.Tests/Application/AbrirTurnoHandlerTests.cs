@@ -7,15 +7,13 @@ using SICAFIN.Domain.Personal;
 
 namespace SICAFIN.Tests.Application;
 
-/// <summary>
-/// Nivel 2: ventanilla sin vigencia no opera.
-/// </summary>
-public sealed class Nivel2HandlersTests
+public sealed class AbrirTurnoHandlerTests
 {
     private static readonly Guid SucursalId = Guid.CreateVersion7();
     private const string UsuarioId = "GERENTE1";
 
-    private static (ICajaRepositorio Cajas, IPersonalRepositorio Personal, ITurnoCajaRepositorio Turnos, IFechaOperativa Fecha, IUnitOfWork Uow)
+    private static (ICajaRepositorio Cajas, IPersonalRepositorio Personal, ITurnoCajaRepositorio Turnos, IFechaOperativa
+        Fecha, IUnitOfWork Uow)
         Mocks(Caja caja, Personal cajero, DateOnly hoy)
     {
         var cajas = Substitute.For<ICajaRepositorio>();

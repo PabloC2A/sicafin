@@ -14,7 +14,7 @@ using Xunit;
 namespace SICAFIN.Tests.Desktop;
 
 [Collection("BootstrapLifecycle")]
-public sealed class DatabaseInitializationFase6Tests
+public sealed class DatabaseInitializationTests
 {
     [Fact]
     public void T1_Migraciones_BaseDatosNueva_CreaEsquemaYTablasCompletas()

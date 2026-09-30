@@ -50,4 +50,39 @@ public sealed class CatalogosTests
         medio.Desactivar();
         Assert.False(medio.Activo);
     }
+
+    [Fact]
+    public void CrearMoneda_CodigoCorto_Lanza()
+    {
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() => Moneda.Crear("US", "Dólar"));
+    }
+
+    [Fact]
+    public void CrearMoneda_Ok()
+    {
+        var moneda = Moneda.Crear("usd", "Dólar de EE.UU.");
+        Assert.Equal("USD", moneda.Codigo);
+        Assert.Equal(2, moneda.Decimales);
+        Assert.True(moneda.Activa);
+    }
+
+    [Fact]
+    public void CrearFondo_NombreVacio_Lanza()
+    {
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() => Fondo.Crear("  "));
+    }
+
+    [Fact]
+    public void CrearResumen_AnioInvalido_Lanza()
+    {
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() =>
+            ResumenAnual.Crear(1999, "2.1.01", "01", "USD", 100m, 40m));
+    }
+
+    [Fact]
+    public void CrearResumen_SaldoEsDebeMenosHaber()
+    {
+        var resumen = ResumenAnual.Crear(2025, "2.1.01.35.05", "01", "USD", 120000m, 30000m);
+        Assert.Equal(90000m, resumen.SaldoCierre);
+    }
 }

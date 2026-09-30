@@ -8,12 +8,12 @@ namespace SICAFIN.Tests.Persistencia;
 /// <summary>
 /// Nivel 1: hijos del Nivel 0 (propiedades, parámetros, jerarquía).
 /// </summary>
-public sealed class Nivel1SeedTests : IDisposable
+public sealed class ServiciosYParametrosSeedTests : IDisposable
 {
     private readonly SqliteConnection _conexion;
     private readonly SicafinDbContext _context;
 
-    public Nivel1SeedTests()
+    public ServiciosYParametrosSeedTests()
     {
         _conexion = new SqliteConnection("DataSource=:memory:");
         _conexion.Open();

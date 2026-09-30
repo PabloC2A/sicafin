@@ -87,7 +87,7 @@ public sealed class ValidacionViewModelTests
 
         Assert.False(valido);
         Assert.True(vm.HasErrors);
-        Assert.Equal("El campo nombres es obligatorio.", vm.VerError("Nombres"));
+        Assert.Equal("Escriba nombres.", vm.VerError("Nombres"));
     }
 
     [Fact]
@@ -112,7 +112,7 @@ public sealed class ValidacionViewModelTests
         bool valido = vm.CorrePositivo(valor);
 
         Assert.False(valido);
-        Assert.Equal("El campo monto debe ser mayor que cero.", vm.VerError("Monto"));
+        Assert.Equal("El monto debe ser mayor a $ 0.00.", vm.VerError("Monto"));
     }
 
     [Theory]

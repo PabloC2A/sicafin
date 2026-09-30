@@ -68,7 +68,7 @@ public sealed class CajaAperturaViewModelTests
         await vm.AbrirCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "Seleccione una terminal de caja para abrir el turno.",
+            "Elija un equipo de caja para abrir el turno.",
             Assert.Single(vm.GetErrors("CajaId")));
         Assert.False(vm.AbrirCommand.CanExecute(null));
     }

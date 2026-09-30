@@ -41,4 +41,51 @@ public sealed class AporteCuentaTests
         Assert.Equal(50m, total);
         Assert.Equal(EstadoCuentaAporte.Cerrada, cuenta.Estado);
     }
+
+    [Fact]
+    public void Dividendo_PublicaEventoConEjercicio()
+    {
+        var cuenta = Abrir();
+        cuenta.Comprar(10, "CAJERO1");
+        cuenta.AcreditarDividendo(12.50m, "GERENTE1", 2025);
+        var ev = Assert.IsType<SICAFIN.Domain.Aportes.Eventos.DividendoAcreditado>(
+            cuenta.Eventos.OfType<SICAFIN.Domain.Aportes.Eventos.DividendoAcreditado>().Single());
+        Assert.Equal(2025, ev.Ejercicio);
+        Assert.Equal(12.50m, ev.Monto);
+    }
+
+    [Fact]
+    public void Aporte_NominalTresDecimales_Lanza()
+    {
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() => CuentaAporte.Abrir("APO-01-000001",
+            Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(),
+            10.001m, new DateOnly(2026, 1, 5)));
+    }
+
+    [Fact]
+    public void PagarDividendo_DejaMovimientoDePago()
+    {
+        var cuenta = Abrir();
+        cuenta.Comprar(10, "CAJERO1");
+        cuenta.AcreditarDividendo(25m, "CAJERO1", 2025);
+
+        var monto = cuenta.PagarDividendo("CAJERO1");
+
+        Assert.Equal(25m, monto);
+        Assert.Equal(0m, cuenta.ExcedentePorPagar);
+        Assert.Contains(cuenta.Movimientos,
+            m => m.Tipo == TipoMovimientoAporte.PagoDividendo && m.Total == 25m);
+    }
+
+    [Fact]
+    public void Aporte_Dividendo_QuedaPorPagar()
+    {
+        var cuenta = Abrir();
+        cuenta.Comprar(10, "CAJERO1");
+        cuenta.AcreditarDividendo(25.50m, "GERENTE1", 2025);
+        Assert.Equal(25.50m, cuenta.ExcedentePorPagar);
+        var pagado = cuenta.PagarDividendo("CAJERO1");
+        Assert.Equal(25.50m, pagado);
+        Assert.Equal(0m, cuenta.ExcedentePorPagar);
+    }
 }

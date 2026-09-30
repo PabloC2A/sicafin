@@ -9,12 +9,12 @@ namespace SICAFIN.Tests.Persistencia;
 /// <summary>
 /// Verifica que el arranque siembra todo el Nivel 0 y que los UNIQUE frenan duplicados.
 /// </summary>
-public sealed class Nivel0SeedTests : IDisposable
+public sealed class CatalogosSeedTests : IDisposable
 {
     private readonly SqliteConnection _conexion;
     private readonly SicafinDbContext _context;
 
-    public Nivel0SeedTests()
+    public CatalogosSeedTests()
     {
         _conexion = new SqliteConnection("DataSource=:memory:");
         _conexion.Open();

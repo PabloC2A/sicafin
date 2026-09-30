@@ -56,7 +56,7 @@ public sealed class BalanceViewModelTests
         await vm.ConsultarCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "Año o mes inválido para el balance.",
+            "Elija un año y mes válidos.",
             Assert.Single(vm.GetErrors("Anio")));
         Assert.False(vm.ConsultarCommand.CanExecute(null));
     }

@@ -63,10 +63,10 @@ public sealed class UsuariosViewModelTests
         await vm.RegistrarCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "El campo código es obligatorio.",
+            "Escriba código.",
             Assert.Single(vm.GetErrors("Codigo")));
         Assert.Equal(
-            "El campo nombres es obligatorio.",
+            "Escriba nombres.",
             Assert.Single(vm.GetErrors("Nombres")));
         Assert.False(vm.RegistrarCommand.CanExecute(null));
     }
@@ -101,7 +101,7 @@ public sealed class UsuariosViewModelTests
         await vm.RegistrarCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "Seleccione el rol del usuario.",
+            "Elija el rol del usuario.",
             Assert.Single(vm.GetErrors("RolId")));
     }
 
@@ -133,7 +133,7 @@ public sealed class UsuariosViewModelTests
 
         await vm.BloquearCommand.ExecuteAsync(null);
 
-        Assert.Equal("Seleccione un usuario.", navigationStore.NotificationMessage);
+        Assert.Equal("Elija un usuario.", navigationStore.NotificationMessage);
     }
 
     [Fact]

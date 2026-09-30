@@ -8,6 +8,7 @@ public class ValidadorCedulaTests
     [InlineData("1101010104", true)]
     [InlineData("1701234567", true)]
     [InlineData("0912345675", true)]
+    [InlineData("3001234560", true)]
     [InlineData("0102030405", false)]
     [InlineData("2512345678", false)]
     [InlineData("123456789", false)]
@@ -22,9 +23,18 @@ public class ValidadorCedulaTests
         Assert.Equal(esperado, resultado);
     }
 
+    [Fact]
+    public void EsValida_Provincia30Extranjeros_Acepta()
+    {
+        Assert.True(ValidadorCedula.EsValida("3001234560"));
+    }
+
     [Theory]
     [InlineData("1101010104001", true)]
+    [InlineData("1792080339001", true)]
+    [InlineData("1760001550001", true)]
     [InlineData("1101010104002", false)]
+    [InlineData("1770011674001", false)]
     [InlineData("12345", false)]
     [InlineData("", false)]
     public void EsRucValido_RetornaResultadoCorrecto(string ruc, bool esperado)

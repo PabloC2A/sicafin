@@ -107,8 +107,13 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase
 
     private bool ValidarConteo()
     {
+        if (ConteoFisico is null)
+        {
+            AsignarError(nameof(ConteoFisico), "Ingrese el conteo físico del efectivo en caja.");
+            return false;
+        }
+
         bool valido = ValidarMontoNoNegativo(ConteoFisico, nameof(ConteoFisico), "dinero contado");
-        
         return valido;
     }
 

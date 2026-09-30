@@ -38,7 +38,7 @@ using Xunit;
 namespace SICAFIN.Tests.Desktop;
 
 [Collection("BootstrapLifecycle")]
-public sealed class DatabaseInfrastructureFase5Tests
+public sealed class DatabaseInfrastructureTests
 {
     private static readonly string[] OrdenEsperadoLiberacion = ["Services", "Logger", "Configuration"];
 

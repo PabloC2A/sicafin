@@ -112,4 +112,11 @@ public class MoneyTests
         Assert.True(mayor.EsMayorQue(menor));
         Assert.False(menor.EsMayorQue(mayor));
     }
+
+    [Fact]
+    public void MultiplicarDividir_NegativoLanzaExcepcion()
+    {
+        Assert.Throws<DomainException>(() => Money.De(10m).Multiplicar(-1m));
+        Assert.Throws<DomainException>(() => Money.De(10m).Dividir(-2m));
+    }
 }

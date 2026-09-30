@@ -1,17 +1,11 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Threading;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Primitives;
-using SICAFIN.Desktop;
 using SICAFIN.Desktop.Bootstrap;
-using Xunit;
 
 namespace SICAFIN.Tests.Desktop;
 
 [Collection("BootstrapLifecycle")]
-public sealed class ConfigurationFase2Tests
+public sealed class DesktopConfigurationTests
 {
     [Fact]
     public void DeteccionEntorno_SintaxisSeparada_PrevaleceSobreVariablesEntorno()
@@ -20,11 +14,11 @@ public sealed class ConfigurationFase2Tests
             new Dictionary<string, string?>
             {
                 ["SICAFIN_ENVIRONMENT"] = "Staging",
-                ["DOTNET_ENVIRONMENT"] = "Production",
+                ["DOTNET_ENVIRONMENT"] = "Production"
             },
             () =>
             {
-                string entorno = EnvironmentDetector.Detectar(["--environment", "Development"]);
+                var entorno = EnvironmentDetector.Detectar(["--environment", "Development"]);
                 Assert.Equal("Development", entorno);
             });
     }
@@ -36,11 +30,11 @@ public sealed class ConfigurationFase2Tests
             new Dictionary<string, string?>
             {
                 ["SICAFIN_ENVIRONMENT"] = "Development",
-                ["DOTNET_ENVIRONMENT"] = "Production",
+                ["DOTNET_ENVIRONMENT"] = "Production"
             },
             () =>
             {
-                string entorno = EnvironmentDetector.Detectar(["--environment=Staging"]);
+                var entorno = EnvironmentDetector.Detectar(["--environment=Staging"]);
                 Assert.Equal("Staging", entorno);
             });
     }
@@ -51,7 +45,7 @@ public sealed class ConfigurationFase2Tests
         var originales = new Dictionary<string, string?>
         {
             ["SICAFIN_ENVIRONMENT"] = Environment.GetEnvironmentVariable("SICAFIN_ENVIRONMENT"),
-            ["DOTNET_ENVIRONMENT"] = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT"),
+            ["DOTNET_ENVIRONMENT"] = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT")
         };
 
         try
@@ -94,7 +88,7 @@ public sealed class ConfigurationFase2Tests
     [Fact]
     public void Precedencia_ArgumentoCliSobrescribeVariableEntornoYAppSettings()
     {
-        string dir = CrearDirTemporal();
+        var dir = CrearDirTemporal();
         try
         {
             File.WriteAllText(
@@ -126,7 +120,7 @@ public sealed class ConfigurationFase2Tests
     [Fact]
     public void Precedencia_VariableEntornoSobrescribeAppSettings()
     {
-        string dir = CrearDirTemporal();
+        var dir = CrearDirTemporal();
         try
         {
             File.WriteAllText(
@@ -157,13 +151,12 @@ public sealed class ConfigurationFase2Tests
     [Fact]
     public void CargaConfiguracion_ConJsonCorrupto_LanzaFatalBootstrapExceptionConInnerException()
     {
-        string dir = CrearDirTemporal();
+        var dir = CrearDirTemporal();
         try
         {
             File.WriteAllText(Path.Combine(dir, "appsettings.json"), "{ json_invalido: ");
 
-            var ex = Assert.Throws<FatalBootstrapException>(
-                () => ConfigurationLoader.Cargar("Production", [], dir));
+            var ex = Assert.Throws<FatalBootstrapException>(() => ConfigurationLoader.Cargar("Production", [], dir));
             Assert.NotNull(ex.InnerException);
         }
         finally
@@ -199,7 +192,7 @@ public sealed class ConfigurationFase2Tests
         string nombreEsperado,
         string nivelLogEsperado)
     {
-        string dirDesktop = Path.Combine(RepoRoot.Encontrar(), "SICAFIN.Desktop");
+        var dirDesktop = Path.Combine(RepoRoot.Encontrar(), "SICAFIN.Desktop");
         IConfigurationRoot config = ConfigurationLoader.Cargar(entorno, [], dirDesktop);
         try
         {
@@ -220,7 +213,7 @@ public sealed class ConfigurationFase2Tests
     private static void ConVariablesEntorno(IReadOnlyDictionary<string, string?> valores, Action accion)
     {
         var originales = new Dictionary<string, string?>(StringComparer.Ordinal);
-        foreach (string clave in valores.Keys)
+        foreach (var clave in valores.Keys)
         {
             originales[clave] = Environment.GetEnvironmentVariable(clave);
         }
@@ -245,7 +238,7 @@ public sealed class ConfigurationFase2Tests
 
     private static string CrearDirTemporal()
     {
-        string path = Path.Combine(Path.GetTempPath(), "SICAFIN_F2_" + Guid.NewGuid().ToString("N"));
+        var path = Path.Combine(Path.GetTempPath(), "SICAFIN_F2_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(path);
         return path;
     }
@@ -272,18 +265,18 @@ public sealed class ConfigurationFase2Tests
 
         public string? this[string key]
         {
-            get => _datos.TryGetValue(key, out string? valor) ? valor : null;
+            get => _datos.TryGetValue(key, out var valor) ? valor : null;
             set => _datos[key] = value;
         }
 
-        public IEnumerable<IConfigurationProvider> Providers => Array.Empty<IConfigurationProvider>();
+        public IEnumerable<IConfigurationProvider> Providers => [];
 
-        public IEnumerable<IConfigurationSection> GetChildren() => Array.Empty<IConfigurationSection>();
+        public IEnumerable<IConfigurationSection> GetChildren() => [];
 
         public IChangeToken GetReloadToken() => new CancellationChangeToken(CancellationToken.None);
 
         public IConfigurationSection GetSection(string key) =>
-            new ConfigurationSection(new ConfigurationRoot(new List<IConfigurationProvider>()), key);
+            new ConfigurationSection(new ConfigurationRoot([]), key);
 
         public void Reload()
         {
@@ -294,6 +287,4 @@ public sealed class ConfigurationFase2Tests
 }
 
 [CollectionDefinition("BootstrapLifecycle", DisableParallelization = true)]
-public sealed class BootstrapLifecycleDefinition
-{
-}
+public sealed class BootstrapLifecycleDefinition;

@@ -70,4 +70,13 @@ public sealed class ProductosTests
         Assert.Equal(10m, producto.ValorNominal);
         Assert.IsType<SICAFIN.Domain.Productos.Eventos.ProductoAporteCreado>(Assert.Single(producto.Eventos));
     }
+
+    [Fact]
+    public void Producto_SaldoMinimoYCoberturaTresDecimales_Lanzan()
+    {
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() => ProductoAhorro.Crear("Vista",
+            TipoProductoAhorro.Vista, 2m, saldoMinimoApertura: 5.001m));
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() => ProductoCredito.Crear("Consumo",
+            18m, 100m, 5000m, 24, coberturaMinimaPorcentaje: 120.005m));
+    }
 }

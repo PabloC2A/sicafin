@@ -37,10 +37,10 @@ public sealed class SucursalesViewModelTests
         await vm.CrearCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "El campo nombre es obligatorio.",
+            "Escriba nombre.",
             Assert.Single(vm.GetErrors("NuevaNombre")));
         Assert.Equal(
-            "El campo código es obligatorio.",
+            "Escriba código.",
             Assert.Single(vm.GetErrors("NuevaCodigo")));
         Assert.False(vm.CrearCommand.CanExecute(null));
     }
@@ -73,7 +73,7 @@ public sealed class SucursalesViewModelTests
 
         await vm.SubordinarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Seleccione la agencia a subordinar.", navigationStore.NotificationMessage);
+        Assert.Equal("Elija la sucursal secundaria.", navigationStore.NotificationMessage);
     }
 
     [Fact]
@@ -88,6 +88,6 @@ public sealed class SucursalesViewModelTests
 
         await vm.SubordinarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Jerarquía de la agencia actualizada.", navigationStore.NotificationMessage);
+        Assert.Equal("Jerarquía de la sucursal actualizada.", navigationStore.NotificationMessage);
     }
 }

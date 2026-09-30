@@ -1,15 +1,12 @@
 using NSubstitute;
-using SICAFIN.Application.Common;
 using SICAFIN.Application.Catalogos.Comandos;
 using SICAFIN.Application.Catalogos.Handlers;
+using SICAFIN.Application.Common;
 using SICAFIN.Domain.Catalogos;
 
 namespace SICAFIN.Tests.Application;
 
-/// <summary>
-/// Nivel 0: validaciones de entrada y reglas entre catálogos.
-/// </summary>
-public sealed class Nivel0HandlersTests
+public sealed class CatalogosHandlersTests
 {
     private static IUnitOfWork Uow()
     {
@@ -66,7 +63,7 @@ public sealed class Nivel0HandlersTests
         var canasta = CanastaMora.Crear("NORMAL", "Normal", 1);
         var rangos = Substitute.For<IRangoMoraRepositorio>();
         rangos.ListarPorCanastaAsync(canastaId, Arg.Any<CancellationToken>())
-            .Returns(new[] { RangoMora.Crear("A2", "De 1 a 15", 1, 15, 2m, canastaId) });
+            .Returns([RangoMora.Crear("A2", "De 1 a 15", 1, 15, 2m, canastaId)]);
         var canastas = Substitute.For<ICanastaMoraRepositorio>();
         canastas.ObtenerPorIdAsync(canastaId, Arg.Any<CancellationToken>()).Returns(canasta);
         var handler = new CrearRangoMoraHandler(rangos, canastas, Uow());
@@ -83,7 +80,8 @@ public sealed class Nivel0HandlersTests
     public async Task AgregarTramo_Traslapado_ReglaNegocio()
     {
         var grupo = GrupoImpuesto.Crear("IVA");
-        grupo.AgregarTramo("IVA 12%", 12m, new DateOnly(2023, 1, 1), new DateOnly(2024, 3, 31), "1.1.01.05.05", "2.5.05.05");
+        grupo.AgregarTramo("IVA 12%", 12m, new DateOnly(2023, 1, 1), new DateOnly(2024, 3, 31), "1.1.01.05.05",
+            "2.5.05.05");
         var grupos = Substitute.For<IGrupoImpuestoRepositorio>();
         grupos.ObtenerPorIdAsync(grupo.Id, Arg.Any<CancellationToken>()).Returns(grupo);
         var cuentas = Substitute.For<SICAFIN.Domain.Contabilidad.ICuentaContableRepositorio>();
@@ -94,7 +92,8 @@ public sealed class Nivel0HandlersTests
         var handler = new AgregarTramoImpuestoHandler(grupos, cuentas, Uow());
 
         var r = await handler.Handle(
-            new AgregarTramoImpuesto(grupo.Id, "IVA 15%", 15m, new DateOnly(2024, 1, 1), null, "1.1.01.05.05", "2.5.05.05", "admin"),
+            new AgregarTramoImpuesto(grupo.Id, "IVA 15%", 15m, new DateOnly(2024, 1, 1), null, "1.1.01.05.05",
+                "2.5.05.05", "admin"),
             CancellationToken.None);
 
         Assert.False(r.EsExitoso);
@@ -115,7 +114,8 @@ public sealed class Nivel0HandlersTests
         var handler = new AgregarTramoImpuestoHandler(grupos, cuentas, Uow());
 
         var r = await handler.Handle(
-            new AgregarTramoImpuesto(grupo.Id, "IVA 15%", 15m, new DateOnly(2024, 4, 1), null, "2.5", "2.5.05.05", "admin"),
+            new AgregarTramoImpuesto(grupo.Id, "IVA 15%", 15m, new DateOnly(2024, 4, 1), null, "2.5", "2.5.05.05",
+                "admin"),
             CancellationToken.None);
 
         Assert.False(r.EsExitoso);
@@ -233,5 +233,77 @@ public sealed class Nivel0HandlersTests
 
         Assert.False(r.EsExitoso);
         Assert.Equal("INVALID", r.Errores[0].Codigo);
+    }
+
+    [Fact]
+    public async Task DefinirPropiedad_ServicioInexistente_NotFound()
+    {
+        var handler = new DefinirPropiedadServicioHandler(
+            Substitute.For<IServicioExternoRepositorio>(), Uow());
+
+        var r = await handler.Handle(
+            new DefinirPropiedadServicio(Guid.CreateVersion7(), "host", "x", false, "admin"),
+            CancellationToken.None);
+
+        Assert.False(r.EsExitoso);
+        Assert.Equal("NOT_FOUND", r.Errores[0].Codigo);
+    }
+
+    [Fact]
+    public async Task DefinirPropiedad_Ok_Guarda()
+    {
+        var servicio = ServicioExterno.Crear("SMTP-CAJA", TipoServicioExterno.Correo, "smtp://x:587");
+        var servicios = Substitute.For<IServicioExternoRepositorio>();
+        servicios.ObtenerPorIdAsync(servicio.Id, Arg.Any<CancellationToken>()).Returns(servicio);
+        var handler = new DefinirPropiedadServicioHandler(servicios, Uow());
+
+        var r = await handler.Handle(
+            new DefinirPropiedadServicio(servicio.Id, "password", "clave123", true, "admin"),
+            CancellationToken.None);
+
+        Assert.True(r.EsExitoso);
+        Assert.Equal("clave123", servicio.ValorPropiedad("PASSWORD"));
+    }
+
+    [Fact]
+    public async Task QuitarParametro_Inexistente_ReglaNegocio()
+    {
+        var proceso = ProcesoProgramado.Crear("MORA-DIARIA", "0 22 * * *");
+        var procesos = Substitute.For<IProcesoProgramadoRepositorio>();
+        procesos.ObtenerPorIdAsync(proceso.Id, Arg.Any<CancellationToken>()).Returns(proceso);
+        var handler = new QuitarParametroProcesoHandler(procesos, Uow());
+
+        var r = await handler.Handle(
+            new QuitarParametroProceso(proceso.Id, "moneda", "admin"),
+            CancellationToken.None);
+
+        Assert.False(r.EsExitoso);
+        Assert.Equal("BUSINESS_RULE", r.Errores[0].Codigo);
+    }
+
+    [Fact]
+    public async Task ReactivarFeriado_Ok()
+    {
+        var feriado = Feriado.Crear("Navidad", new DateOnly(2026, 12, 25), new DateOnly(2026, 12, 25));
+        feriado.Desactivar();
+        var repos = Substitute.For<IFeriadoRepositorio>();
+        repos.ObtenerPorIdAsync(feriado.Id, Arg.Any<CancellationToken>()).Returns(feriado);
+
+        var r = await new ReactivarFeriadoHandler(repos, Uow())
+            .Handle(new ReactivarFeriado(feriado.Id, "ADMIN"), CancellationToken.None);
+
+        Assert.True(r.EsExitoso);
+        Assert.True(feriado.Activo);
+    }
+
+    [Fact]
+    public async Task ReactivarFeriado_Inexistente_NotFound()
+    {
+        var repos = Substitute.For<IFeriadoRepositorio>();
+        var r = await new ReactivarFeriadoHandler(repos, Uow())
+            .Handle(new ReactivarFeriado(Guid.CreateVersion7(), "ADMIN"), CancellationToken.None);
+
+        Assert.False(r.EsExitoso);
+        Assert.Equal("NOT_FOUND", r.Errores[0].Codigo);
     }
 }

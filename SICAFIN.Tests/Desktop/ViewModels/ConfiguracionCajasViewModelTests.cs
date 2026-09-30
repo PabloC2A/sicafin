@@ -41,7 +41,7 @@ public sealed class ConfiguracionCajasViewModelTests
         await EsperarCargaAsync(vm);
 
         Assert.Empty(vm.Cajas);
-        Assert.Equal("No hay terminales registradas.", vm.Aviso);
+        Assert.Equal("No hay equipos registrados.", vm.Aviso);
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public sealed class ConfiguracionCajasViewModelTests
 
         await vm.CrearCajaCommand.ExecuteAsync(null);
 
-        Assert.Equal("El nombre de la caja es obligatorio.", vm.Error);
+        Assert.Equal("Escriba el nombre del equipo.", vm.Error);
     }
 
     [Fact]
@@ -68,6 +68,7 @@ public sealed class ConfiguracionCajasViewModelTests
         await EsperarCargaAsync(vm);
         vm.MostrarFormulario = true;
         vm.NombreNuevaCaja = "Caja 02";
+        vm.SucursalId = Guid.NewGuid();
 
         await vm.CrearCajaCommand.ExecuteAsync(null);
 
@@ -84,7 +85,7 @@ public sealed class ConfiguracionCajasViewModelTests
 
         await vm.DesactivarCajaCommand.ExecuteAsync(null);
 
-        Assert.Equal("Seleccione una caja para desactivar.", vm.Error);
+        Assert.Equal("Elija un equipo para desactivar.", vm.Error);
     }
 
     [Fact]
@@ -99,6 +100,16 @@ public sealed class ConfiguracionCajasViewModelTests
         vm.CajaSeleccionada = vm.Cajas[0];
 
         await vm.DesactivarCajaCommand.ExecuteAsync(null);
+
+        var modal =
+            Assert.IsType<SICAFIN.Desktop.ViewModels.Dialogs.ConfirmationDialogViewModel>(navigationStore
+                .CurrentModalViewModel);
+        modal.ConfirmCommand.Execute(null);
+
+        for (int i = 0; i < 50 && vm.CajaSeleccionada is not null; i++)
+        {
+            await Task.Delay(25);
+        }
 
         await mediador.Received(1).Send(Arg.Any<DesactivarCaja>(), Arg.Any<CancellationToken>());
         Assert.Null(vm.CajaSeleccionada);

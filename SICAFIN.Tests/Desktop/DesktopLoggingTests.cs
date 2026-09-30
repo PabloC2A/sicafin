@@ -10,7 +10,7 @@ using Xunit;
 namespace SICAFIN.Tests.Desktop;
 
 [Collection("BootstrapLifecycle")]
-public sealed class LoggingFase3Tests
+public sealed class DesktopLoggingTests
 {
     [Fact]
     public void Logging_Development_RegistraMensajesDebugEInformation()

@@ -15,7 +15,7 @@ using Xunit;
 namespace SICAFIN.Tests.Desktop;
 
 [Collection("BootstrapLifecycle")]
-public sealed class CompositionRootFase4Tests
+public sealed class CompositionRootTests
 {
     private static readonly string[] OrdenEsperadoLiberacion = ["Services", "Logger", "Configuration"];
 
@@ -38,7 +38,7 @@ public sealed class CompositionRootFase4Tests
 
             // 2. ILoggerFactory e ILogger<T> vía AddSerilog
             var loggerFactory = bootstrap.Services.GetRequiredService<ILoggerFactory>();
-            var loggerTipado = bootstrap.Services.GetRequiredService<ILogger<CompositionRootFase4Tests>>();
+            var loggerTipado = bootstrap.Services.GetRequiredService<ILogger<CompositionRootTests>>();
             Assert.NotNull(loggerFactory);
             Assert.NotNull(loggerTipado);
 
@@ -136,7 +136,7 @@ public sealed class CompositionRootFase4Tests
         {
             using (var bootstrap = Bootstrapper.Iniciar(["--environment", "Development"], dirLogs, rutaDbOverride: dbPath))
             {
-                var loggerGenerico = bootstrap.Services.GetRequiredService<ILogger<CompositionRootFase4Tests>>();
+                var loggerGenerico = bootstrap.Services.GetRequiredService<ILogger<CompositionRootTests>>();
                 loggerGenerico.LogInformation(mensajeDiagnostico);
             }
 

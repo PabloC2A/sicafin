@@ -15,7 +15,7 @@ namespace SICAFIN.Tests.Desktop;
 /// Fitness Functions (Gate F8): reglas arquitectónicas continuas de
 /// Composition Root único, anti-Service Locator y fronteras de capas.
 /// </summary>
-public sealed class FitnessFunctionsFase8Tests
+public sealed class FitnessFunctionsTests
 {
     [Fact]
     public void T_ARCH_1_ViewModels_NoReferencian_AppServicios()
