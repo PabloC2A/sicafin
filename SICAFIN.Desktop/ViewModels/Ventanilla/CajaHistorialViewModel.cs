@@ -81,6 +81,7 @@ public sealed partial class CajaHistorialViewModel : PagedViewModelBase<TurnoCaj
     private void LimpiarFiltro()
     {
         CajaFiltroId = null;
+        SearchText = string.Empty;
         IniciarCarga(CargarTurnosAsync, _navigationStore.MostrarErrorInesperado);
     }
 
