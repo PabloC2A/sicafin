@@ -1,9 +1,13 @@
 using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
+using SICAFIN.Application.Productos.Dtos;
 using SICAFIN.Desktop.Navigation;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Services;
@@ -32,6 +36,34 @@ public sealed partial class ProductosViewModel : ViewModelBase
     [ObservableProperty]
     private string? _aviso;
 
+    [ObservableProperty]
+    private string _searchText = string.Empty;
+
+    public IEnumerable<ProductoCreditoDto> ProductosCreditoVisibles => FiltrarProducto(
+        ProductosCredito, p => (p.Nombre, p.Descripcion));
+
+    public IEnumerable<ProductoAhorroDto> ProductosAhorroVisibles => FiltrarProducto(
+        ProductosAhorro, p => (p.Nombre, p.Descripcion));
+
+    public IEnumerable<ProductoAporteDto> ProductosAporteVisibles => FiltrarProducto(
+        ProductosAporte, p => (p.Nombre, p.Descripcion));
+
+    private IEnumerable<T> FiltrarProducto<T>(IEnumerable<T> fuente, Func<T, (string Nombre, string? Descripcion)> campos)
+    {
+        if (string.IsNullOrWhiteSpace(SearchText))
+        {
+            return fuente;
+        }
+
+        var filtro = SearchText.Trim();
+        return fuente.Where(p =>
+        {
+            var (nombre, descripcion) = campos(p);
+            return nombre.Contains(filtro, StringComparison.OrdinalIgnoreCase) ||
+                (descripcion ?? string.Empty).Contains(filtro, StringComparison.OrdinalIgnoreCase);
+        });
+    }
+
     public ProductosViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IDialogService dialogos)
     {
         BusyMessage = "Cargando catálogo de productos...";
@@ -39,7 +71,28 @@ public sealed partial class ProductosViewModel : ViewModelBase
         _sesion = sesion;
         _navigationStore = navigationStore;
         _dialogos = dialogos;
+        ProductosCredito.CollectionChanged += (_, _) => NotificarFiltro();
+        ProductosAhorro.CollectionChanged += (_, _) => NotificarFiltro();
+        ProductosAporte.CollectionChanged += (_, _) => NotificarFiltro();
         IniciarCarga(InicializarCatalogosProductosAsync, _navigationStore.MostrarErrorInesperado);
+    }
+
+    partial void OnSearchTextChanged(string value) => NotificarFiltro();
+
+    private void NotificarFiltro()
+    {
+        OnPropertyChanged(nameof(ProductosCreditoVisibles));
+        OnPropertyChanged(nameof(ProductosAhorroVisibles));
+        OnPropertyChanged(nameof(ProductosAporteVisibles));
+    }
+
+    [RelayCommand]
+    private void AplicarFiltro() => NotificarFiltro();
+
+    [RelayCommand]
+    private void LimpiarFiltros()
+    {
+        SearchText = string.Empty;
     }
 
     public void ActivarTab(int tabIndex)

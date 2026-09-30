@@ -13,7 +13,12 @@
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Tipos de crédito y ahorro"
                            Breadcrumb="Inicio › Admin › Productos"
-                           Subtitle="Líneas de crédito, productos de ahorro y certificados de aporte" />
+                            Subtitle="Líneas de crédito, productos de ahorro y certificados de aporte" />
+
+        <layout:FilterBar SearchText="{Binding SearchText, Mode=TwoWay}"
+                          SearchWatermark="Buscar producto por nombre..."
+                          SearchCommand="{Binding AplicarFiltroCommand}"
+                          ClearCommand="{Binding LimpiarFiltrosCommand}" />
 
         <layout:DetailTabs SelectedTabIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
             <layout:DetailTabs.Tabs>
@@ -29,7 +34,7 @@
                                     <TextBlock Grid.Column="4" Text="ESTADO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="5" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Grid></tables:CrudTable.TableHeader>
-                        <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding ProductosCredito}" MaxHeight="420">
+                        <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding ProductosCreditoVisibles}" MaxHeight="420">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="dto:ProductoCreditoDto">
                                             <Border Classes="data-row">
@@ -81,7 +86,7 @@
                                     <TextBlock Grid.Column="4" Text="ESTADO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="5" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Grid></tables:CrudTable.TableHeader>
-                        <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding ProductosAhorro}" MaxHeight="420">
+                        <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding ProductosAhorroVisibles}" MaxHeight="420">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="dto:ProductoAhorroDto">
                                             <Border Classes="data-row">
@@ -127,7 +132,7 @@
                                     <TextBlock Grid.Column="3" Text="ESTADO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="4" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Grid></tables:CrudTable.TableHeader>
-                        <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding ProductosAporte}" MaxHeight="420">
+                        <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding ProductosAporteVisibles}" MaxHeight="420">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="dto:ProductoAporteDto">
                                             <Border Classes="data-row">
