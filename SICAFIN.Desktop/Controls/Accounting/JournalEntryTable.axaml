@@ -16,6 +16,10 @@
                       MinHeight="200"
                       MaxHeight="420">
                 <DataGrid.Columns>
+                    <DataGridTextColumn Header="#"
+                                        Binding="{Binding Numero}"
+                                        Width="44"
+                                        IsReadOnly="True" />
                     <DataGridTextColumn Header="CÓDIGO"
                                         Binding="{Binding AccountCode}"
                                         Width="130" />

@@ -217,6 +217,7 @@ public sealed partial class JournalEntryTable : UserControl
     {
         decimal debit = 0m;
         decimal credit = 0m;
+        var numero = 0;
 
         if (Lines is IEnumerable enumerable)
         {
@@ -224,6 +225,12 @@ public sealed partial class JournalEntryTable : UserControl
             {
                 if (item is JournalEntryLine line)
                 {
+                    numero++;
+                    if (line.Numero != numero)
+                    {
+                        line.Numero = numero;
+                    }
+
                     debit += line.Debit ?? 0m;
                     credit += line.Credit ?? 0m;
                 }

@@ -8,6 +8,9 @@ namespace SICAFIN.Desktop.Controls.Accounting;
 public sealed partial class JournalEntryLine : ObservableObject
 {
     [ObservableProperty]
+    private int _numero;
+
+    [ObservableProperty]
     private string _accountCode = string.Empty;
 
     [ObservableProperty]

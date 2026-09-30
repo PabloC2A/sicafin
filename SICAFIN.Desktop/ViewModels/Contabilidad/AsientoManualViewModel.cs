@@ -1,5 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -45,6 +46,34 @@ public sealed partial class AsientoManualViewModel : ViewModelBase
         new() { AccountCode = "2.1.01.35.05" },
     ];
 
+    /// <summary>
+    /// Balance en vivo para la barra superior y el bloqueo del Guardar:
+    /// solo cuentan las partidas con cuenta y monto (la misma regla del Registrar).
+    /// </summary>
+    public decimal TotalDebe => Lineas.Where(EsPartidaValida).Sum(l => l.Debit ?? 0m);
+
+    public decimal TotalHaber => Lineas.Where(EsPartidaValida).Sum(l => l.Credit ?? 0m);
+
+    public decimal DiferenciaAsiento => TotalDebe - TotalHaber;
+
+    public bool EstaBalanceado =>
+        TotalDebe > 0 && DiferenciaAsiento == 0 && Lineas.Count(EsPartidaValida) >= 2;
+
+    public string BalanceDetalle
+    {
+        get
+        {
+            if (Lineas.Count(EsPartidaValida) < 2)
+            {
+                return "Agregue al menos dos partidas (una al debe y una al haber).";
+            }
+
+            return DiferenciaAsiento == 0m
+                ? "El registro cuadra: ya puede guardar."
+                : $"Diferencia de $ {Math.Abs(DiferenciaAsiento):N2}: ajuste las partidas.";
+        }
+    }
+
     public AsientoManualViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IFechaOperativa fecha)
     {
         BusyMessage = "Guardando registro...";
@@ -52,7 +81,45 @@ public sealed partial class AsientoManualViewModel : ViewModelBase
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
+        Lineas.CollectionChanged += (_, _) =>
+        {
+            SuscribirLineas();
+            NotificarBalance();
+        };
+        SuscribirLineas();
     }
+
+    private void SuscribirLineas()
+    {
+        foreach (var linea in Lineas)
+        {
+            linea.PropertyChanged -= AlCambiarLinea;
+            linea.PropertyChanged += AlCambiarLinea;
+        }
+    }
+
+    private void AlCambiarLinea(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(JournalEntryLine.AccountCode)
+            or nameof(JournalEntryLine.Debit)
+            or nameof(JournalEntryLine.Credit))
+        {
+            NotificarBalance();
+        }
+    }
+
+    private void NotificarBalance()
+    {
+        OnPropertyChanged(nameof(TotalDebe));
+        OnPropertyChanged(nameof(TotalHaber));
+        OnPropertyChanged(nameof(DiferenciaAsiento));
+        OnPropertyChanged(nameof(EstaBalanceado));
+        OnPropertyChanged(nameof(BalanceDetalle));
+        RegistrarCommand.NotifyCanExecuteChanged();
+    }
+
+    private static bool EsPartidaValida(JournalEntryLine l) =>
+        !string.IsNullOrWhiteSpace(l.AccountCode) && ((l.Debit ?? 0m) > 0 || (l.Credit ?? 0m) > 0);
 
     partial void OnFechaChanged(DateTime? value)
     {
@@ -66,7 +133,7 @@ public sealed partial class AsientoManualViewModel : ViewModelBase
         RegistrarCommand.NotifyCanExecuteChanged();
     }
 
-    private bool PuedeRegistrar() => !HasErrors;
+    private bool PuedeRegistrar() => !HasErrors && EstaBalanceado;
 
     private bool ValidarFecha()
     {
@@ -96,8 +163,7 @@ public sealed partial class AsientoManualViewModel : ViewModelBase
         }
 
         var partidas = Lineas
-            .Where(l => !string.IsNullOrWhiteSpace(l.AccountCode)
-                && ((l.Debit ?? 0m) > 0 || (l.Credit ?? 0m) > 0))
+            .Where(EsPartidaValida)
             .Select(l => new PartidaDto(l.AccountCode.Trim(), l.Debit ?? 0m, l.Credit ?? 0m))
             .ToList();
         if (partidas.Count < 2)
