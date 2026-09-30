@@ -51,7 +51,7 @@
 
                 <!-- Cambiar jerarquía -->
                 <StackPanel Spacing="12" IsVisible="{Binding EsJerarquia}">
-                    <TextBlock Text="Ubica una sucursal bajo otra, o déjala suelta para que sea oficina principal." Classes="caption-text" TextWrapping="Wrap" />
+                    <TextBlock Text="Ubique una sucursal bajo otra, o déjela sin superior para que sea oficina principal." Classes="caption-text" TextWrapping="Wrap" />
                     <StackPanel Spacing="6">
                         <TextBlock Text="Sucursal *" Classes="form-label" />
                         <ComboBox AutomationProperties.Name="Sucursal" ItemsSource="{Binding Padre.Sucursales}"

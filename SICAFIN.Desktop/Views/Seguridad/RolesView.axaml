@@ -77,7 +77,6 @@
                     <StackPanel Spacing="12">
                         <StackPanel Spacing="4">
                             <TextBlock Text="Tabla de permisos" Classes="card-heading" />
-                            <TextBlock Text="Marque los permisos que concederá al crear un nuevo rol" Classes="caption-text" />
                         </StackPanel>
                         <ItemsControl ItemsSource="{Binding GruposPermisos}">
                             <ItemsControl.ItemTemplate>

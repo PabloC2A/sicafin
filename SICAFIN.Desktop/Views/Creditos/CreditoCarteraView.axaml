@@ -360,7 +360,7 @@
         <Border Classes="card" IsVisible="{Binding PuedeReestructurar}">
             <StackPanel Spacing="12">
                 <TextBlock Text="Pausar el atraso" Classes="card-heading" />
-                <TextBlock Text="Mientras cubre la fecha de trabajo, el proceso diario no aumenta los días de atraso." Classes="caption-text" />
+                <TextBlock Text="Pausa el conteo de días de atraso entre las fechas indicadas." Classes="caption-text" />
                 <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="0">
                         <forms:DateField x:Name="pausaDesdeInput" Label="Desde *" SelectedDate="{Binding PausaDesdeFecha, Mode=TwoWay}" />
@@ -403,7 +403,7 @@
         <Border Classes="card" IsVisible="{Binding PuedeReestructurar}">
             <StackPanel Spacing="12">
                 <TextBlock Text="Verificación de buró" Classes="card-heading" />
-                <TextBlock Text="Si el puntaje está bajo el mínimo se pide otro respaldo o doble aprobación." Classes="caption-text" />
+                <TextBlock Text="Con puntaje bajo el mínimo se exige otro respaldo o doble aprobación." Classes="caption-text" />
                 <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Fuente *" Classes="form-label" />

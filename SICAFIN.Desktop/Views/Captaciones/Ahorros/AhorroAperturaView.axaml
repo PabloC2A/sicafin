@@ -75,7 +75,7 @@
                             </StackPanel>
                             <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Bottom">
                                 <TextBlock Text="{Binding VencimientoTexto}" Classes="entity-tipo" />
-                                <TextBlock Text="El monto inicial es necesario y no se puede sacar antes de tiempo." Classes="caption-text" TextWrapping="Wrap" />
+                                    <TextBlock Text="El monto queda bloqueado hasta el vencimiento." Classes="caption-text" TextWrapping="Wrap" />
                             </StackPanel>
                         </Grid>
                     </StackPanel>

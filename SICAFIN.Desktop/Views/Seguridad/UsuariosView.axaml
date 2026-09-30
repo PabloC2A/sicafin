@@ -22,7 +22,6 @@
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="2">
                         <TextBlock Text="Registrar nuevo usuario" Classes="card-heading" />
-                        <TextBlock Text="Complete los datos para conceder credenciales de acceso" Classes="caption-text" />
                     </StackPanel>
                     <Button AutomationProperties.Name="Cerrar formulario" Grid.Column="1"
                             Classes="row-action"

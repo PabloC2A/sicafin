@@ -93,7 +93,7 @@
         <Border Classes="card">
             <StackPanel Spacing="12">
                 <TextBlock Text="Anulación de registro" Classes="card-heading" />
-                <TextBlock Text="Elija un registro. Se crea el movimiento contrario." Classes="caption-text" />
+                <TextBlock Text="Elija un registro para anularlo: se crea el movimiento contrario." Classes="caption-text" />
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Motivo de la anulación *" Classes="form-label" />

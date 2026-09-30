@@ -198,7 +198,7 @@
                                 <TextBlock Grid.Column="0" Grid.Row="3" Text="Cuota estimada:" Classes="dense-label" />
                                 <StackPanel Grid.Column="1" Grid.Row="3" Spacing="0">
                                     <TextBlock Text="{Binding CuotaEstimada, StringFormat={}$ {0:N2}, FallbackValue='—'}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                                    <TextBlock Text="Referencial, plan francés" Classes="caption-text" />
+                                    <TextBlock Text="Cálculo referencial con plan francés" Classes="caption-text" />
                                 </StackPanel>
                                 <TextBlock Grid.Column="0" Grid.Row="4" Text="Respaldos:" Classes="dense-label" />
                                 <TextBlock Grid.Column="1" Grid.Row="4" Text="{Binding Garantes.Count, StringFormat={}{0} respaldo(s)}" FontSize="{DynamicResource DenseTextFontSize}" />

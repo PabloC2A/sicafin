@@ -66,7 +66,6 @@
                                               SelectedItem="{Binding TipoMovimiento}"
                                               HorizontalAlignment="Stretch" />
                                 </StackPanel>
-                                <TextBlock Text="La entrada suma al saldo, la salida resta y el ajuste exige descripción firmada." Classes="caption-text" />
                             </StackPanel>
                         </Border>
                     </wizard:WizardStep>

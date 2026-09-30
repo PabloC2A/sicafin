@@ -66,8 +66,8 @@
 
             <Border Classes="card">
                 <StackPanel Spacing="12">
-                    <TextBlock Text="Conteo por denominaciones" Classes="card-heading" />
-                    <TextBlock Text="Anote cuántos billetes y monedas hay de cada valor y copie el total al conteo." Classes="caption-text" />
+                        <TextBlock Text="Conteo por denominaciones" Classes="card-heading" />
+                        <TextBlock Text="Cuente billetes y monedas por denominación; el botón lleva el total al conteo." Classes="caption-text" />
                     <Grid ColumnDefinitions="120,*,130" ColumnSpacing="12" Margin="0,0,0,4">
                         <TextBlock Grid.Column="0" Text="VALOR" Classes="entity-list-header" />
                         <TextBlock Grid.Column="1" Text="CANTIDAD" Classes="entity-list-header" />

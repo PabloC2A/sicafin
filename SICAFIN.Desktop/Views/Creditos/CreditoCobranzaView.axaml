@@ -73,7 +73,7 @@
         <Border Classes="card">
             <StackPanel Spacing="12">
                 <TextBlock Text="Devolución del último pago" Classes="card-heading" />
-                <TextBlock Text="Pide turno de caja abierto. Vuelve a abrir las cuotas y crea el movimiento contrario." Classes="caption-text" />
+                <TextBlock Text="Exige turno de caja abierto. Reabre las cuotas pagadas y crea el movimiento contrario." Classes="caption-text" />
                 <StackPanel Spacing="6">
                     <TextBlock Text="Motivo formal *" Classes="form-label" />
                     <TextBox x:Name="campoMotivo" AutomationProperties.Name="Motivo" Text="{Binding MotivoReversion}" PlaceholderText="Por qué se devuelve el pago..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
