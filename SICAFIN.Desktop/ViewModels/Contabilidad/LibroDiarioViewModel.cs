@@ -113,9 +113,21 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
         IniciarCarga(ConsultarAsync, _navigationStore.MostrarErrorInesperado);
     }
 
-    [RelayCommand(CanExecute = nameof(PuedeConsultar))]
-    private async Task ConsultarAsync(CancellationToken ct)
+    [RelayCommand]
+    private void AplicarFiltro()
     {
+        CurrentPage = 1;
+        UpdatePagination();
+    }
+
+    [RelayCommand]
+    private void LimpiarFiltros()
+    {
+        SearchText = string.Empty;
+    }
+
+    [RelayCommand(CanExecute = nameof(PuedeConsultar))]
+    private async Task ConsultarAsync(CancellationToken ct)    {
         if (!ValidarRango())
         {
             ConsultarCommand.NotifyCanExecuteChanged();

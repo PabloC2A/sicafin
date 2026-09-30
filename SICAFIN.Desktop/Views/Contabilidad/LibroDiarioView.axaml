@@ -36,20 +36,22 @@
 
         <Border Classes="card">
             <StackPanel Spacing="12">
-                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="16" VerticalAlignment="Center">
-                    <TextBlock Grid.Column="0" Text="Movimientos" Classes="card-heading" VerticalAlignment="Center" />
-                    <TextBox AutomationProperties.Name="Movimientos" Grid.Column="1"
-                             Text="{Binding SearchText, Mode=TwoWay}"
-                             PlaceholderText="Buscar detalle, cuenta o tipo..."
-                             MinWidth="200"
-                             VerticalAlignment="Center"  MaxWidth="560" HorizontalAlignment="Left"/>
-                    <TextBlock Grid.Column="2" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center">
-                        <Run Text="Debe $ " /><Run Text="{Binding TotalDebe, StringFormat={}{0:N2}}" FontWeight="Bold" />
-                    </TextBlock>
-                    <TextBlock Grid.Column="3" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center">
-                        <Run Text="Haber $ " /><Run Text="{Binding TotalHaber, StringFormat={}{0:N2}}" FontWeight="Bold" />
-                    </TextBlock>
-                </Grid>
+                <TextBlock Text="Movimientos" Classes="card-heading" />
+                <layout:FilterBar SearchText="{Binding SearchText, Mode=TwoWay}"
+                                  SearchWatermark="Buscar detalle, cuenta o tipo..."
+                                  SearchCommand="{Binding AplicarFiltroCommand}"
+                                  ClearCommand="{Binding LimpiarFiltrosCommand}">
+                    <layout:FilterBar.Filters>
+                        <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                            <TextBlock FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center">
+                                <Run Text="Debe $ " /><Run Text="{Binding TotalDebe, StringFormat={}{0:N2}}" FontWeight="Bold" />
+                            </TextBlock>
+                            <TextBlock FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center">
+                                <Run Text="Haber $ " /><Run Text="{Binding TotalHaber, StringFormat={}{0:N2}}" FontWeight="Bold" />
+                            </TextBlock>
+                        </StackPanel>
+                    </layout:FilterBar.Filters>
+                </layout:FilterBar>
                 <controls:StandardTable>
                     <controls:StandardTable.Header>
                         <Grid ColumnDefinitions="110,70,90,*,150,130,130" Margin="16,0">
