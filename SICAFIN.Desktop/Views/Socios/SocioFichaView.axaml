@@ -137,16 +137,27 @@
                         <TabItem.Header><primitives:IconLabel Icon="FileDocumentOutline" Text="General" Gap="8" /></TabItem.Header>
                         <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="16" RowDefinitions="Auto,Auto,Auto" RowSpacing="12" Margin="0,8,0,0">
                             <StackPanel Grid.Column="0" Grid.Row="0" Spacing="4">
-                                <TextBlock Text="DOCUMENTO" Classes="micro-header" />
-                                <TextBlock Text="{Binding Detalle.NumeroDocumento}" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="SemiBold" />
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Text="DOCUMENTO" Classes="micro-header" VerticalAlignment="Center" />
+                                    <Button AutomationProperties.Name="Mostrar u ocultar datos sensibles" Classes="row-action"
+                                            Command="{Binding AlternarDatosSensiblesCommand}"
+                                            ToolTip.Tip="Mostrar u ocultar datos sensibles"
+                                            Padding="4,2" VerticalAlignment="Center">
+                                        <Grid>
+                                            <material:MaterialIcon Kind="Eye" Width="16" Height="16" Foreground="{DynamicResource TextSecondaryColor}" IsVisible="{Binding !MostrarDatosSensibles}" />
+                                            <material:MaterialIcon Kind="EyeOff" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" IsVisible="{Binding MostrarDatosSensibles}" />
+                                        </Grid>
+                                    </Button>
+                                </StackPanel>
+                                <TextBlock Text="{Binding DocumentoVisible}" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="SemiBold" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Grid.Row="0" Spacing="4">
                                 <TextBlock Text="CELULAR" Classes="micro-header" />
-                                <TextBlock Text="{Binding Detalle.Celular, FallbackValue='-'}" FontSize="{DynamicResource DenseTextFontSize}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding CelularVisible}" FontSize="{DynamicResource DenseTextFontSize}" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                             <StackPanel Grid.Column="2" Grid.Row="0" Spacing="4">
                                 <TextBlock Text="CORREO" Classes="micro-header" />
-                                <TextBlock Text="{Binding Detalle.Email, FallbackValue='-'}" FontSize="{DynamicResource DenseTextFontSize}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding CorreoVisible}" FontSize="{DynamicResource DenseTextFontSize}" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                             <StackPanel Grid.Column="3" Grid.Row="0" Spacing="4">
                                 <TextBlock Text="CIUDAD" Classes="micro-header" />

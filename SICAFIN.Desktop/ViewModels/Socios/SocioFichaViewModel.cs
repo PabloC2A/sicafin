@@ -44,6 +44,9 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
     [ObservableProperty]
     private int _selectedTabIndex;
 
+    [ObservableProperty]
+    private bool _mostrarDatosSensibles;
+
     public ObservableCollection<CargoClienteDto> Cargos { get; } = [];
 
     public string Iniciales
@@ -68,7 +71,56 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
     public bool PuedeRetirar => Detalle?.PuedeRetirarse == true;
 
     public string DocumentoFicha =>
-        Detalle is null ? string.Empty : $"{Detalle.TipoDocumento}: {Detalle.NumeroDocumento}";
+        Detalle is null
+            ? string.Empty
+            : MostrarDatosSensibles
+                ? $"{Detalle.TipoDocumento}: {Detalle.NumeroDocumento}"
+                : $"{Detalle.TipoDocumento}: {EnmascararFinal(Detalle.NumeroDocumento)}";
+
+    /// <summary>
+    /// Datos sensibles enmascarados por defecto (privacidad en ventanilla):
+    /// el ojo los revela solo mientras se mira la ficha.
+    /// </summary>
+    public string DocumentoVisible => VerOSensible(Detalle?.NumeroDocumento, EnmascararFinal);
+
+    public string CelularVisible => VerOSensible(Detalle?.Celular, EnmascararFinal);
+
+    public string CorreoVisible => VerOSensible(Detalle?.Email, EnmascararCorreo);
+
+    [RelayCommand]
+    private void AlternarDatosSensibles() => MostrarDatosSensibles = !MostrarDatosSensibles;
+
+    partial void OnMostrarDatosSensiblesChanged(bool value) => NotificarSensibles();
+
+    private string VerOSensible(string? valor, Func<string, string> enmascarar) =>
+        string.IsNullOrWhiteSpace(valor) ? "-" : MostrarDatosSensibles ? valor : enmascarar(valor);
+
+    private static string EnmascararFinal(string valor)
+    {
+        var visibles = Math.Min(4, valor.Length);
+        return new string('•', Math.Max(0, valor.Length - visibles)) + valor[^visibles..];
+    }
+
+    private static string EnmascararCorreo(string correo)
+    {
+        var partes = correo.Split('@');
+        if (partes.Length != 2 || partes[0].Length == 0)
+        {
+            return EnmascararFinal(correo);
+        }
+
+        var local = partes[0];
+        var visible = local.Length == 1 ? local : local[..1] + new string('•', local.Length - 1);
+        return visible + "@" + partes[1];
+    }
+
+    private void NotificarSensibles()
+    {
+        OnPropertyChanged(nameof(DocumentoFicha));
+        OnPropertyChanged(nameof(DocumentoVisible));
+        OnPropertyChanged(nameof(CelularVisible));
+        OnPropertyChanged(nameof(CorreoVisible));
+    }
 
     public string BadgeKind => Detalle?.Estado switch
     {
@@ -115,10 +167,12 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
         OnPropertyChanged(nameof(BadgeKind));
         OnPropertyChanged(nameof(DocumentoFicha));
         OnPropertyChanged(nameof(NombreOficial));
+        NotificarSensibles();
     }
 
     public void Cargar(Guid socioId)
     {
+        MostrarDatosSensibles = false;
         IniciarCarga(ct => CargarDetalleAsync(socioId, ct), _navigationStore.MostrarErrorInesperado);
     }
 
