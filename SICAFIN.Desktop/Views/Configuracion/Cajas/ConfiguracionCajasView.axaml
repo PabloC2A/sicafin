@@ -1,9 +1,10 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Cajas"
-             xmlns:caja="using:SICAFIN.Application.Caja.Dtos"
-             xmlns:material="using:Material.Icons.Avalonia"
+              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Cajas"
+              xmlns:caja="using:SICAFIN.Application.Caja.Dtos"
+              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Configuracion.Cajas.ConfiguracionCajasView"
              x:DataType="vm:ConfiguracionCajasViewModel">
     <StackPanel Spacing="16">
@@ -75,6 +76,12 @@
             </StackPanel>
         </Border>
 
+        <!-- Buscador -->
+        <layout:FilterBar SearchText="{Binding SearchText, Mode=TwoWay}"
+                          SearchWatermark="Buscar equipo por nombre..."
+                          SearchCommand="{Binding AplicarFiltroCommand}"
+                          ClearCommand="{Binding LimpiarFiltrosCommand}" />
+
         <!-- Tabla de terminales -->
         <Border Classes="card" Padding="0" ClipToBounds="True">
             <Grid RowDefinitions="Auto,Auto,*">
@@ -83,15 +90,15 @@
                     <TextBlock Text="Equipos registrados" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                 </Border>
                 <!-- Empty state -->
-                <primitives:EmptyState Grid.Row="1" IsVisible="{Binding !Cajas.Count}"
+                <primitives:EmptyState Grid.Row="1" IsVisible="{Binding SinResultados}"
                                        IconKind="CashRegister"
                                        Title="Sin equipos"
-                                       Message="No hay equipos de caja registrados."
+                                       Message="{Binding MensajeVacio}"
                                        ShowAction="False" />
-                <DataGrid Grid.Row="2" ItemsSource="{Binding Cajas}" SelectedItem="{Binding CajaSeleccionada}"
+                <DataGrid Grid.Row="2" ItemsSource="{Binding CajasVisibles}" SelectedItem="{Binding CajaSeleccionada}"
                           AutoGenerateColumns="False" IsReadOnly="True"
                           GridLinesVisibility="Horizontal" MinHeight="140"
-                          IsVisible="{Binding Cajas.Count}">
+                          IsVisible="{Binding HayResultados}">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Nombre" Binding="{Binding Nombre}" Width="2*" MinWidth="180" />
                         <DataGridTextColumn Header="Descripción" Binding="{Binding Descripcion}" Width="2.5*" MinWidth="200" />

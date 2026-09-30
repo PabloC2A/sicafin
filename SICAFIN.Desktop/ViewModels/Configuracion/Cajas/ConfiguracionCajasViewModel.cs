@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
@@ -33,6 +34,21 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase
     [ObservableProperty] private string _nombreNuevaCaja = string.Empty;
     [ObservableProperty] private string? _descripcionNuevaCaja;
     [ObservableProperty] private Guid _sucursalId;
+    [ObservableProperty] private string _searchText = string.Empty;
+
+    public IEnumerable<CajaDto> CajasVisibles => string.IsNullOrWhiteSpace(SearchText)
+        ? Cajas
+        : Cajas.Where(c =>
+            c.Nombre.Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase) ||
+            (c.Descripcion ?? string.Empty).Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    public bool SinResultados => !CajasVisibles.Any();
+
+    public bool HayResultados => CajasVisibles.Any();
+
+    public string MensajeVacio => Cajas.Count == 0
+        ? "No hay equipos de caja registrados."
+        : "Sin equipos con los filtros actuales.";
 
     public ConfiguracionCajasViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
@@ -40,7 +56,27 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
+        Cajas.CollectionChanged += (_, _) => NotificarFiltro();
         IniciarCarga(CargarTodoAsync, _navigationStore.MostrarErrorInesperado);
+    }
+
+    partial void OnSearchTextChanged(string value) => NotificarFiltro();
+
+    private void NotificarFiltro()
+    {
+        OnPropertyChanged(nameof(CajasVisibles));
+        OnPropertyChanged(nameof(SinResultados));
+        OnPropertyChanged(nameof(HayResultados));
+        OnPropertyChanged(nameof(MensajeVacio));
+    }
+
+    [RelayCommand]
+    private void AplicarFiltro() => NotificarFiltro();
+
+    [RelayCommand]
+    private void LimpiarFiltros()
+    {
+        SearchText = string.Empty;
     }
 
     private async Task CargarTodoAsync(CancellationToken ct)
