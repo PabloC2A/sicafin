@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -55,6 +57,37 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
     // ---- Procesos Programados ----
     public ObservableCollection<ProcesoProgramadoDto> Procesos { get; } = [];
 
+    [ObservableProperty]
+    private string _searchText = string.Empty;
+
+    public IEnumerable<MedioPagoDto> MediosPagoVisibles => FiltrarCatalogo(
+        MediosPago, m => (m.Nombre, m.Descripcion));
+
+    public IEnumerable<CargoDto> CargosVisibles => FiltrarCatalogo(
+        Cargos, c => (c.Nombre, c.Descripcion));
+
+    public IEnumerable<FeriadoDto> FeriadosVisibles => FiltrarCatalogo(
+        Feriados, f => (f.Nombre, f.Descripcion));
+
+    public IEnumerable<ProcesoProgramadoDto> ProcesosVisibles => FiltrarCatalogo(
+        Procesos, p => (p.Nombre, p.Descripcion));
+
+    private IEnumerable<T> FiltrarCatalogo<T>(IEnumerable<T> fuente, Func<T, (string Nombre, string? Descripcion)> campos)
+    {
+        if (string.IsNullOrWhiteSpace(SearchText))
+        {
+            return fuente;
+        }
+
+        var filtro = SearchText.Trim();
+        return fuente.Where(x =>
+        {
+            var (nombre, descripcion) = campos(x);
+            return nombre.Contains(filtro, StringComparison.OrdinalIgnoreCase) ||
+                (descripcion ?? string.Empty).Contains(filtro, StringComparison.OrdinalIgnoreCase);
+        });
+    }
+
     public ConfiguracionCatalogosViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IFechaOperativa fecha, IDialogService dialogos)
     {
         BusyMessage = "Cargando catalogo...";
@@ -65,7 +98,30 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
         _sesion = sesion;
         _navigationStore = navigationStore;
         _dialogos = dialogos;
+        MediosPago.CollectionChanged += (_, _) => NotificarFiltro();
+        Cargos.CollectionChanged += (_, _) => NotificarFiltro();
+        Feriados.CollectionChanged += (_, _) => NotificarFiltro();
+        Procesos.CollectionChanged += (_, _) => NotificarFiltro();
         IniciarCarga(InicializarTodosAsync, _navigationStore.MostrarErrorInesperado);
+    }
+
+    partial void OnSearchTextChanged(string value) => NotificarFiltro();
+
+    private void NotificarFiltro()
+    {
+        OnPropertyChanged(nameof(MediosPagoVisibles));
+        OnPropertyChanged(nameof(CargosVisibles));
+        OnPropertyChanged(nameof(FeriadosVisibles));
+        OnPropertyChanged(nameof(ProcesosVisibles));
+    }
+
+    [RelayCommand]
+    private void AplicarFiltro() => NotificarFiltro();
+
+    [RelayCommand]
+    private void LimpiarFiltros()
+    {
+        SearchText = string.Empty;
     }
 
     public void ActivarTab(int tab) => SelectedTabIndex = tab;

@@ -13,7 +13,12 @@
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Configuración general"
                            Breadcrumb="Inicio › Admin › Catálogos"
-                           Subtitle="Formas de pago, cargos, calendario, atrasos y procesos automáticos" />
+                            Subtitle="Formas de pago, cargos, calendario, atrasos y procesos automáticos" />
+
+        <layout:FilterBar SearchText="{Binding SearchText, Mode=TwoWay}"
+                          SearchWatermark="Buscar en catálogos por nombre..."
+                          SearchCommand="{Binding AplicarFiltroCommand}"
+                          ClearCommand="{Binding LimpiarFiltrosCommand}" />
 
         <layout:DetailTabs SelectedTabIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
             <layout:DetailTabs.Tabs>
@@ -30,7 +35,7 @@
                                         <TextBlock Grid.Column="2" Text="ESTADO" Classes="entity-list-header" />
                                         <TextBlock Grid.Column="3" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Grid></tables:CrudTable.TableHeader>
-                                <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding MediosPago}" MaxHeight="260">
+                                <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding MediosPagoVisibles}" MaxHeight="260">
                                         <ListBox.ItemTemplate>
                                             <DataTemplate x:DataType="catalog:MedioPagoDto">
                                                 <Border Classes="data-row">
@@ -72,7 +77,7 @@
                                         <TextBlock Grid.Column="4" Text="ESTADO" Classes="entity-list-header" />
                                         <TextBlock Grid.Column="5" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Grid></tables:CrudTable.TableHeader>
-                                <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding Cargos}" MaxHeight="260">
+                                <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding CargosVisibles}" MaxHeight="260">
                                         <ListBox.ItemTemplate>
                                             <DataTemplate x:DataType="catalog:CargoDto">
                                                 <Border Classes="data-row">
@@ -120,7 +125,7 @@
                                     <TextBlock Grid.Column="3" Text="ESTADO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="4" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Grid></tables:CrudTable.TableHeader>
-                        <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding Feriados}" MaxHeight="420">
+                        <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding FeriadosVisibles}" MaxHeight="420">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="catalog:FeriadoDto">
                                             <Border Classes="data-row">
@@ -230,7 +235,7 @@
                                 </Grid>
                             </controls:StandardTable.Header>
                             <controls:StandardTable.Rows>
-                                <ListBox Classes="virtualized-table" ItemsSource="{Binding Procesos}" MaxHeight="420">
+                                <ListBox Classes="virtualized-table" ItemsSource="{Binding ProcesosVisibles}" MaxHeight="420">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="catalog:ProcesoProgramadoDto">
                                             <Border Classes="data-row">
