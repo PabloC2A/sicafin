@@ -45,6 +45,10 @@
                                 </Grid>
                             </StackPanel>
                         </Border>
+                        <layout:FilterBar SearchText="{Binding SearchText, Mode=TwoWay}"
+                                          SearchWatermark="Buscar por código, nombre o tipo..."
+                                          SearchCommand="{Binding AplicarFiltroCommand}"
+                                          ClearCommand="{Binding LimpiarFiltrosCommand}" />
                         <controls:StandardTable>
                             <controls:StandardTable.Header>
                                 <Grid ColumnDefinitions="130,*,80,70,110,70" Margin="16,0">
@@ -57,7 +61,7 @@
                                 </Grid>
                             </controls:StandardTable.Header>
                             <controls:StandardTable.Rows>
-                                <ListBox Classes="virtualized-table" ItemsSource="{Binding Cuentas}" MaxHeight="420">
+                                <ListBox Classes="virtualized-table" ItemsSource="{Binding CuentasVisibles}" MaxHeight="420">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="cont:CuentaDto">
                                             <Border Classes="data-row">

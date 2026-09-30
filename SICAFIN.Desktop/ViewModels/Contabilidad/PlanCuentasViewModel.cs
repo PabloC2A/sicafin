@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
@@ -35,6 +36,16 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
     public ObservableCollection<MapeoMedioPagoDto> MapeosMedios { get; } = [];
     public ObservableCollection<MedioPagoDto> MediosPago { get; } = [];
 
+    [ObservableProperty]
+    private string _searchText = string.Empty;
+
+    public IEnumerable<CuentaDto> CuentasVisibles => string.IsNullOrWhiteSpace(SearchText)
+        ? Cuentas
+        : Cuentas.Where(c =>
+            c.Codigo.Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase) ||
+            c.Nombre.Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase) ||
+            c.Tipo.Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase));
+
     // ── Nueva cuenta ──
     [ObservableProperty] private string _nuevaCuentaCodigo = string.Empty;
     [ObservableProperty] private string _nuevaCuentaNombre = string.Empty;
@@ -57,7 +68,25 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
+        Cuentas.CollectionChanged += (_, _) => OnPropertyChanged(nameof(CuentasVisibles));
         IniciarCarga(CargarTodoAsync, _navigationStore.MostrarErrorInesperado);
+    }
+
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(CuentasVisibles));
+    }
+
+    [RelayCommand]
+    private void AplicarFiltro()
+    {
+        OnPropertyChanged(nameof(CuentasVisibles));
+    }
+
+    [RelayCommand]
+    private void LimpiarFiltros()
+    {
+        SearchText = string.Empty;
     }
 
     partial void OnNuevaCuentaCodigoChanged(string value)
