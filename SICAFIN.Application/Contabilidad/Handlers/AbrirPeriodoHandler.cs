@@ -16,11 +16,21 @@ internal sealed class AbrirPeriodoHandler(
         var existente = await periodos.ObtenerAsync(comando.Anio, comando.Mes, ct);
         if (existente is not null)
         {
-            if (!existente.Abierto)
-                return DomainError.BusinessRule(
-                    $"El período {comando.Anio}-{comando.Mes:D2} está cerrado y no puede reabrirse.");
+            if (existente.Abierto)
+                return existente.Id;
 
-            return existente.Id;
+            try
+            {
+                existente.Reabrir(comando.UsuarioId.Trim());
+                existente.EstablecerModificadoPor(comando.UsuarioId.Trim());
+                periodos.Actualizar(existente);
+                await unitOfWork.GuardarCambiosAsync(ct);
+                return existente.Id;
+            }
+            catch (DomainException ex)
+            {
+                return DomainError.BusinessRule(ex.Message);
+            }
         }
 
         try

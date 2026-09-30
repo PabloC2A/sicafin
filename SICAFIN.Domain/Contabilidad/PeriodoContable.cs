@@ -39,4 +39,23 @@ public sealed class PeriodoContable : AgregadoRaiz
         ModificadoEn = DateTime.UtcNow;
         AgregarEvento(new Eventos.PeriodoCerrado(Id, Anio, Mes, CerradoPor));
     }
+
+    /// <summary>
+    /// Reabre un período cerrado por un cierre erróneo. Queda auditado
+    /// por evento igual que el cierre.
+    /// </summary>
+    public void Reabrir(string usuario)
+    {
+        if (Abierto)
+            throw new DomainException($"El período {Anio}-{Mes:D2} ya está abierto.");
+
+        if (string.IsNullOrWhiteSpace(usuario))
+            throw new DomainException("El usuario que reabre es obligatorio.");
+
+        Abierto = true;
+        FechaCierre = null;
+        CerradoPor = null;
+        ModificadoEn = DateTime.UtcNow;
+        AgregarEvento(new Eventos.PeriodoReabierto(Id, Anio, Mes, usuario.Trim()));
+    }
 }
