@@ -23,20 +23,28 @@
 
         <Border Classes="card">
             <StackPanel Spacing="12">
-                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <TextBlock Grid.Column="0" Text="Créditos atrasados" Classes="card-heading" VerticalAlignment="Center" />
-                    <TextBox AutomationProperties.Name="Créditos atrasados" Grid.Column="1"
-                             Text="{Binding SearchText, Mode=TwoWay}"
-                             PlaceholderText="Buscar operación o rango..."
-                             MinWidth="220"
-                             VerticalAlignment="Center"  MaxWidth="560" HorizontalAlignment="Left"/>
-                    <Button AutomationProperties.Name="PDF" Grid.Column="2"
+                    <Button AutomationProperties.Name="PDF" Grid.Column="1"
                             Classes="secondary-button"
                             Command="{Binding ExportarCarteraPdfCommand}"
                             ToolTip.Tip="Exportar reporte en PDF">
                         <primitives:IconLabel Icon="FilePdfBox" Text="PDF" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                     </Button>
                 </Grid>
+                <layout:FilterBar SearchText="{Binding SearchText, Mode=TwoWay}"
+                                  SearchWatermark="Buscar operación o rango..."
+                                  SearchCommand="{Binding AplicarFiltroCommand}"
+                                  ClearCommand="{Binding LimpiarFiltrosCommand}">
+                    <layout:FilterBar.Filters>
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <TextBlock Text="Rango:" VerticalAlignment="Center" Classes="dense-label" />
+                            <ComboBox AutomationProperties.Name="Rango:" ItemsSource="{Binding RangosFiltro}"
+                                      SelectedItem="{Binding RangoFiltro}"
+                                      MinWidth="140" />
+                        </StackPanel>
+                    </layout:FilterBar.Filters>
+                </layout:FilterBar>
                 <controls:StandardTable>
                     <controls:StandardTable.Header>
                         <Grid ColumnDefinitions="*,130,110,150,150" Margin="16,0">

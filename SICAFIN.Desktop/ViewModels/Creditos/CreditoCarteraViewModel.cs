@@ -46,6 +46,11 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
     public ObservableCollection<MedioPagoDto> MediosPago { get; } = [];
     public ObservableCollection<FilaCarteraDto> CarteraVencida { get; } = [];
 
+    public ObservableCollection<string> RangosFiltro { get; } = ["Todos"];
+
+    [ObservableProperty]
+    private string _rangoFiltro = "Todos";
+
     public bool PuedeReestructurar => Credito?.PuedeReestructurarse == true;
     public bool TieneGarantes => Credito != null && Credito.Garantes.Count > 0;
 
@@ -55,15 +60,41 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
     /// </summary>
     protected override IEnumerable<FilaCarteraDto> FilterItems(string search)
     {
+        IEnumerable<FilaCarteraDto> filas = CarteraVencida;
+        if (RangoFiltro != "Todos")
+        {
+            filas = filas.Where(f => f.Rango == RangoFiltro);
+        }
+
         if (string.IsNullOrWhiteSpace(search))
         {
-            return CarteraVencida;
+            return filas;
         }
 
         var filtro = search.Trim();
-        return CarteraVencida.Where(f =>
+        return filas.Where(f =>
             f.NumeroCredito.Contains(filtro, StringComparison.OrdinalIgnoreCase) ||
             f.Rango.Contains(filtro, StringComparison.OrdinalIgnoreCase));
+    }
+
+    partial void OnRangoFiltroChanged(string value)
+    {
+        CurrentPage = 1;
+        UpdatePagination();
+    }
+
+    [RelayCommand]
+    private void AplicarFiltro()
+    {
+        CurrentPage = 1;
+        UpdatePagination();
+    }
+
+    [RelayCommand]
+    private void LimpiarFiltros()
+    {
+        RangoFiltro = "Todos";
+        SearchText = string.Empty;
     }
 
     public CreditoCarteraViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes, NavigationStore navigationStore)
@@ -196,6 +227,16 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
         {
             return;
         }
+
+        var seleccion = RangoFiltro;
+        RangosFiltro.Clear();
+        RangosFiltro.Add("Todos");
+        foreach (var rango in CarteraVencida.Select(f => f.Rango).Distinct().OrderBy(r => r))
+        {
+            RangosFiltro.Add(rango);
+        }
+
+        RangoFiltro = RangosFiltro.Contains(seleccion) ? seleccion : "Todos";
 
         AplicarOrden();
         UpdatePagination();
