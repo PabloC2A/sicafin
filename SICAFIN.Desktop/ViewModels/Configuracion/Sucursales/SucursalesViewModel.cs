@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
@@ -27,6 +28,17 @@ public sealed partial class SucursalesViewModel : ViewModelBase
 
     public ObservableCollection<FilaSucursal> Sucursales { get; } = [];
 
+    [ObservableProperty]
+    private string _searchText = string.Empty;
+
+    public IEnumerable<FilaSucursal> SucursalesVisibles => string.IsNullOrWhiteSpace(SearchText)
+        ? Sucursales
+        : Sucursales.Where(f =>
+            f.Sucursal.Codigo.Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase) ||
+            f.Sucursal.Nombre.Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase) ||
+            (f.Sucursal.Ciudad ?? string.Empty).Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase) ||
+            f.Jerarquia.Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase));
+
     [ObservableProperty] private string _nuevaNombre = string.Empty;
     [ObservableProperty] private string _nuevaCodigo = string.Empty;
     [ObservableProperty] private string? _nuevaCalle;
@@ -44,7 +56,25 @@ public sealed partial class SucursalesViewModel : ViewModelBase
         _sesion = sesion;
         _navigationStore = navigationStore;
         _dialogos = dialogos;
+        Sucursales.CollectionChanged += (_, _) => OnPropertyChanged(nameof(SucursalesVisibles));
         IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
+    }
+
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(SucursalesVisibles));
+    }
+
+    [RelayCommand]
+    private void AplicarFiltro()
+    {
+        OnPropertyChanged(nameof(SucursalesVisibles));
+    }
+
+    [RelayCommand]
+    private void LimpiarFiltros()
+    {
+        SearchText = string.Empty;
     }
 
     partial void OnNuevaNombreChanged(string value)

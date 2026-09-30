@@ -16,8 +16,13 @@
                            Subtitle="Oficina principal y sucursales"
                            PrimaryActionText="Nueva sucursal"
                            PrimaryActionCommand="{Binding AbrirCrearCommand}"
-                           SecondaryActionText="Cambiar jerarquía"
-                           SecondaryActionCommand="{Binding AbrirJerarquiaCommand}" />
+                            SecondaryActionText="Cambiar jerarquía"
+                            SecondaryActionCommand="{Binding AbrirJerarquiaCommand}" />
+
+        <layout:FilterBar SearchText="{Binding SearchText, Mode=TwoWay}"
+                          SearchWatermark="Buscar por código, nombre o ciudad..."
+                          SearchCommand="{Binding AplicarFiltroCommand}"
+                          ClearCommand="{Binding LimpiarFiltrosCommand}" />
 
         <controls:StandardTable>
             <controls:StandardTable.Header>
@@ -30,7 +35,7 @@
                 </Grid>
             </controls:StandardTable.Header>
             <controls:StandardTable.Rows>
-                <ListBox Classes="virtualized-table" ItemsSource="{Binding Sucursales}" MaxHeight="480">
+                <ListBox Classes="virtualized-table" ItemsSource="{Binding SucursalesVisibles}" MaxHeight="480">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:FilaSucursal">
                             <Border Classes="data-row">
