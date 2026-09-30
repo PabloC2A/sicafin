@@ -44,10 +44,21 @@ public sealed partial class PersonalViewModel : ViewModelBase
     [ObservableProperty]
     private bool _mostrarInactivos;
 
+    [ObservableProperty]
+    private string _searchText = string.Empty;
+
     public ObservableCollection<PersonalFila> Filas { get; } = [];
     public ObservableCollection<SucursalDto> Sucursales { get; } = [];
 
-    public bool MostrarVacio => Filas.Count == 0;
+    public IEnumerable<PersonalFila> FilasVisibles => string.IsNullOrWhiteSpace(SearchText)
+        ? Filas
+        : Filas.Where(f =>
+            f.NombreCompleto.Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase) ||
+            f.Cedula.Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase) ||
+            f.Celular.Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase) ||
+            f.Sucursal.Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    public bool MostrarVacio => !FilasVisibles.Any();
 
     // ---- Formulario (vive en diálogo modal) ----
     [ObservableProperty] private string _nombres = string.Empty;
@@ -73,7 +84,16 @@ public sealed partial class PersonalViewModel : ViewModelBase
         _sesion = sesion;
         _navigationStore = navigationStore;
         _dialogos = dialogos;
+        Filas.CollectionChanged += (_, _) => NotificarLista();
         IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
+    }
+
+    partial void OnSearchTextChanged(string value) => NotificarLista();
+
+    private void NotificarLista()
+    {
+        OnPropertyChanged(nameof(FilasVisibles));
+        OnPropertyChanged(nameof(MostrarVacio));
     }
 
     partial void OnFechaIngresoChanged(DateOnly? value) => OnPropertyChanged(nameof(FechaIngresoFecha));
@@ -113,8 +133,16 @@ public sealed partial class PersonalViewModel : ViewModelBase
                     p.EsOficialCredito, p.Puesto, p.Activo));
             }
 
-            OnPropertyChanged(nameof(MostrarVacio));
+            NotificarLista();
         }, _navigationStore.MostrarErrorInesperado);
+    }
+
+    [RelayCommand]
+    private void LimpiarFiltros()
+    {
+        MostrarInactivos = false;
+        SearchText = string.Empty;
+        IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]

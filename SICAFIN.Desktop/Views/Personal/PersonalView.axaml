@@ -18,20 +18,16 @@
                            ShowSecondaryAction="True"
                            SecondaryActionCommand="{Binding CargarCommand}" />
 
-        <Border Classes="card" Padding="14,12">
-            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+        <layout:FilterBar SearchText="{Binding SearchText, Mode=TwoWay}"
+                          SearchWatermark="Buscar por nombres, cédula, celular o sucursal..."
+                          SearchCommand="{Binding CargarCommand}"
+                          ClearCommand="{Binding LimpiarFiltrosCommand}">
+            <layout:FilterBar.Filters>
                 <CheckBox Content="Mostrar inactivos"
-                          IsChecked="{Binding MostrarInactivos, Mode=TwoWay}" />
-                <Button AutomationProperties.Name="Aplicar" Classes="secondary-button"
-                        Command="{Binding CargarCommand}"
-                        Padding="10,6" MinHeight="34">
-                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                        <material:MaterialIcon Kind="FilterVariant" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
-                        <TextBlock Text="Aplicar" VerticalAlignment="Center" FontSize="{DynamicResource DenseTextFontSize}" />
-                    </StackPanel>
-                </Button>
-            </StackPanel>
-        </Border>
+                          IsChecked="{Binding MostrarInactivos, Mode=TwoWay}"
+                          VerticalAlignment="Center" />
+            </layout:FilterBar.Filters>
+        </layout:FilterBar>
 
         <controls:StandardTable>
             <controls:StandardTable.Header>
@@ -46,7 +42,7 @@
                 </Grid>
             </controls:StandardTable.Header>
             <controls:StandardTable.Rows>
-                <ListBox Classes="virtualized-table" ItemsSource="{Binding Filas}" MaxHeight="480">
+                <ListBox Classes="virtualized-table" ItemsSource="{Binding FilasVisibles}" MaxHeight="480">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:PersonalFila">
                             <Border Classes="data-row">
