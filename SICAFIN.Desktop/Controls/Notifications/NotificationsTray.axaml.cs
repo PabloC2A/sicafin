@@ -145,9 +145,20 @@ public sealed partial class NotificationsTray : UserControl
         {
             UpdateBadge();
         }
-        else if (change.Property == NotificationsProperty)
+        else if (change.Property == NotificationsProperty
+            || change.Property == NotificationTemplateProperty
+            || change.Property == TitleProperty
+            || change.Property == MarkAllReadCommandProperty
+            || change.Property == MarkAllReadTextProperty
+            || change.Property == ShowMarkAllReadProperty
+            || change.Property == EmptyTitleProperty
+            || change.Property == EmptyMessageProperty)
         {
-            UpdateEmptyVisibility();
+            ActualizarContenido();
+        }
+        else if (change.Property == IsOpenProperty && IsOpen)
+        {
+            ActualizarContenido();
         }
     }
 
@@ -160,6 +171,8 @@ public sealed partial class NotificationsTray : UserControl
             popup.Closed -= OnPopupClosed;
             popup.Closed += OnPopupClosed;
         }
+
+        ActualizarContenido();
     }
 
     private void OnBellClick(object? sender, RoutedEventArgs e)
@@ -193,6 +206,65 @@ public sealed partial class NotificationsTray : UserControl
         var empty = this.FindControl<Controls.Primitives.EmptyState>("EmptyPanel");
         if (empty is not null)
         {
+            empty.IsVisible = !Colecciones.TieneElementos(Notifications);
+        }
+    }
+
+    /// <summary>
+    /// Puebla el contenido del popup en código: vive en otro root visual y
+    /// ningún binding interno alcanzaría al tray. Se invoca al abrir y ante
+    /// cualquier cambio de datos o textos.
+    /// </summary>
+    private void ActualizarContenido()
+    {
+        var titulo = this.FindControl<TextBlock>("TitleText");
+        if (titulo is not null)
+        {
+            titulo.Text = Title;
+        }
+
+        var marcar = this.FindControl<Button>("MarkAllButton");
+        if (marcar is not null)
+        {
+            marcar.Content = MarkAllReadText;
+            marcar.Command = MarkAllReadCommand;
+            marcar.IsVisible = ShowMarkAllRead;
+        }
+
+        var panel = this.FindControl<StackPanel>("ItemsPanel");
+        if (panel is not null)
+        {
+            panel.Children.Clear();
+            if (Notifications is not null)
+            {
+                foreach (var item in Notifications)
+                {
+                    if (item is null)
+                    {
+                        continue;
+                    }
+
+                    Control visual;
+                    try
+                    {
+                        visual = NotificationTemplate?.Build(item) as Control
+                            ?? new TextBlock { Text = item.ToString() };
+                    }
+                    catch
+                    {
+                        visual = new TextBlock { Text = item.ToString() };
+                    }
+
+                    panel.Children.Add(visual);
+                }
+            }
+        }
+
+        var empty = this.FindControl<Controls.Primitives.EmptyState>("EmptyPanel");
+        if (empty is not null)
+        {
+            empty.Title = EmptyTitle;
+            empty.Message = EmptyMessage;
             empty.IsVisible = !Colecciones.TieneElementos(Notifications);
         }
     }

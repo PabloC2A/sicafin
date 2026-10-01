@@ -39,11 +39,14 @@
         </Button>
 
         <Popup x:Name="TrayPopup"
-               IsOpen="{Binding IsOpen, RelativeSource={RelativeSource AncestorType=controls:NotificationsTray}, Mode=TwoWay}"
-               PlacementTarget="{Binding #BellButton}"
-               Placement="Bottom"
-               IsLightDismissEnabled="True"
-               OverlayDismissEventPassThrough="True">
+                IsOpen="{Binding IsOpen, RelativeSource={RelativeSource AncestorType=controls:NotificationsTray}, Mode=TwoWay}"
+                PlacementTarget="{Binding #BellButton}"
+                Placement="Bottom"
+                IsLightDismissEnabled="True"
+                OverlayDismissEventPassThrough="True">
+            <!-- El contenido del popup vive en otro root visual: NADA aquí dentro
+                 puede bindear al tray (ni AncestorType ni $parent). Todo se
+                 puebla en code-behind (ActualizarContenido). -->
             <Border Background="{DynamicResource SurfaceColor}"
                     BorderBrush="{DynamicResource BorderColor}"
                     BorderThickness="1"
@@ -53,16 +56,15 @@
                     Padding="16">
                 <StackPanel Spacing="12">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                        <TextBlock Grid.Column="0"
-                                   Text="{Binding Title, RelativeSource={RelativeSource AncestorType=controls:NotificationsTray}}"
+                        <TextBlock x:Name="TitleText"
+                                   Grid.Column="0"
                                    FontSize="{DynamicResource CardTitleFontSize}"
                                    FontWeight="Bold"
                                    Foreground="{DynamicResource PrimaryColor}"
                                    VerticalAlignment="Center" />
-                        <Button AutomationProperties.Name="{Binding MarkAllReadText, RelativeSource={RelativeSource AncestorType=controls:NotificationsTray}}" Grid.Column="1"
+                        <Button x:Name="MarkAllButton" Grid.Column="1"
+                                AutomationProperties.Name="Marcar leídas"
                                 Classes="table-action"
-                                Content="{Binding MarkAllReadText, RelativeSource={RelativeSource AncestorType=controls:NotificationsTray}}"
-                                Command="{Binding MarkAllReadCommand, RelativeSource={RelativeSource AncestorType=controls:NotificationsTray}}"
                                 ToolTip.Tip="Marcar todas como leídas" />
                     </Grid>
 
@@ -70,12 +72,9 @@
                                   HorizontalScrollBarVisibility="Disabled"
                                   VerticalScrollBarVisibility="Auto">
                         <StackPanel Spacing="8">
-                            <ItemsControl ItemsSource="{Binding Notifications, RelativeSource={RelativeSource AncestorType=controls:NotificationsTray}}"
-                                          ItemTemplate="{Binding NotificationTemplate, RelativeSource={RelativeSource AncestorType=controls:NotificationsTray}}" />
+                            <StackPanel x:Name="ItemsPanel" Spacing="8" />
                             <primitives:EmptyState x:Name="EmptyPanel"
                                                    IconKind="BellOffOutline"
-                                                   Title="{Binding EmptyTitle, RelativeSource={RelativeSource AncestorType=controls:NotificationsTray}}"
-                                                   Message="{Binding EmptyMessage, RelativeSource={RelativeSource AncestorType=controls:NotificationsTray}}"
                                                    ShowAction="False" />
                         </StackPanel>
                     </ScrollViewer>
