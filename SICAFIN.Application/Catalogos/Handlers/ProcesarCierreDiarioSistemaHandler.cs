@@ -12,7 +12,10 @@ internal sealed class ProcesarCierreDiarioSistemaHandler(
     IFechaOperativa fecha,
     IProcesoProgramadoRepositorio? procesos = null,
     IEjecucionProcesoRepositorio? ejecuciones = null,
-    IUnitOfWork? unitOfWork = null)
+    IUnitOfWork? unitOfWork = null,
+    SICAFIN.Domain.Caja.ITurnoCajaRepositorio? turnos = null,
+    SICAFIN.Domain.Caja.ICajaRepositorio? cajas = null,
+    SICAFIN.Domain.Notificaciones.INotificacionRepositorio? buzon = null)
     : IManejadorComando<ProcesarCierreDiarioSistema, ResumenCierreDiario>
 {
     public async Task<Resultado<ResumenCierreDiario>> Handle(ProcesarCierreDiarioSistema comando, CancellationToken ct)
@@ -33,10 +36,11 @@ internal sealed class ProcesarCierreDiarioSistemaHandler(
                 return await FalloAsync(bitacora, usuarioId,
                     $"MORA-DIARIA falló: {string.Join(" ", mora.Errores.Select(e => e.Mensaje))}", ct);
 
+            await AvisarTurnosAbiertosAsync(usuarioId, ct);
+
             var interesEjecutado = false;
             var cuentasConInteres = 0;
-            if (await EsDiaDeCierreAsync(ct))
-            {
+            if (await EsDiaDeCierreAsync(ct))            {
                 var interes = await mediador.Send(
                     new EjecutarInteresMensual(fecha.Hoy.Day, usuarioId), ct);
                 if (!interes.EsExitoso)
@@ -62,6 +66,38 @@ internal sealed class ProcesarCierreDiarioSistemaHandler(
         {
             return await FalloAsync(bitacora, usuarioId, ex.Message, ct);
         }
+    }
+
+    private async Task AvisarTurnosAbiertosAsync(string usuarioId, CancellationToken ct)
+    {
+        // Turnos que amanecieron abiertos: se avisa una vez por turno.
+        if (turnos is null || cajas is null || buzon is null || unitOfWork is null)
+        {
+            return;
+        }
+
+        var hoy = fecha.Hoy;
+        var abiertos = await turnos.ListarAsync(null, true, ct);
+        foreach (var turno in abiertos.Where(t => DateOnly.FromDateTime(t.AperturaEn) < hoy))
+        {
+            if (await buzon.ExistePendienteAsync(
+                    turno.Id, SICAFIN.Domain.Notificaciones.TipoNotificacion.TurnoSinCerrar, ct))
+            {
+                continue;
+            }
+
+            var caja = await cajas.ObtenerPorIdAsync(turno.CajaId, ct);
+            if (caja is null)
+            {
+                continue;
+            }
+
+            await buzon.AgregarAsync(
+                SICAFIN.Domain.Notificaciones.Notificacion.TurnoSinCerrar(
+                    caja.SucursalId, hoy, referenciaId: turno.Id), ct);
+        }
+
+        await unitOfWork.GuardarCambiosAsync(ct);
     }
 
     private async Task<bool> EsDiaDeCierreAsync(CancellationToken ct)

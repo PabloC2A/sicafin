@@ -66,6 +66,6 @@ public sealed class Notificacion : AgregadoRaiz
         => Crear(sucursalId, TipoNotificacion.CreditoPorAprobar,
             $"Crédito {numeroCredito} por aprobar.", fecha, referenciaId: referenciaId);
 
-    public static Notificacion TurnoSinCerrar(Guid sucursalId, DateOnly fecha)
-        => Crear(sucursalId, TipoNotificacion.TurnoSinCerrar, "Hay turno sin cerrar.", fecha);
+    public static Notificacion TurnoSinCerrar(Guid sucursalId, DateOnly fecha, Guid? referenciaId = null)
+        => Crear(sucursalId, TipoNotificacion.TurnoSinCerrar, "Hay turno sin cerrar.", fecha, referenciaId: referenciaId);
 }

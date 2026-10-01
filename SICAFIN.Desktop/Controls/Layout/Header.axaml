@@ -4,7 +4,6 @@
              xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:shell="using:SICAFIN.Desktop.Shell"
              xmlns:material="using:Material.Icons.Avalonia"
-             xmlns:notif="using:SICAFIN.Application.Notificaciones"
              xmlns:notifications="using:SICAFIN.Desktop.Controls.Notifications"
              x:DataType="shell:MainShellViewModel"
              x:Class="SICAFIN.Desktop.Controls.Layout.Header">
@@ -371,36 +370,7 @@
                 <notifications:NotificationsTray Notifications="{Binding Notificaciones}"                                                 UnreadCount="{Binding UnreadCount}"
                                                  MarkAllReadCommand="{Binding MarkAllReadCommand}"
                                                  IconForeground="{DynamicResource OnPrimaryColor}"
-                                                 VerticalAlignment="Center">
-                    <notifications:NotificationsTray.NotificationTemplate>
-                        <DataTemplate x:DataType="notif:NotificacionDto">
-                            <Border Background="{DynamicResource MutedSurfaceColor}"
-                                    BorderBrush="{DynamicResource BorderColor}"
-                                    BorderThickness="1"
-                                    CornerRadius="8"
-                                    Padding="10,8"
-                                    Margin="0,0,0,6">
-                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                                    <Ellipse Grid.Column="0" Width="8" Height="8"
-                                             Fill="{DynamicResource SecondaryColor}"
-                                             VerticalAlignment="Top" Margin="0,4,0,0" />
-                                    <StackPanel Grid.Column="1" Spacing="1">
-                                        <TextBlock Text="{Binding Tipo}"
-                                                   Classes="micro-header" />
-                                        <TextBlock Text="{Binding Mensaje}"
-                                                   FontSize="{DynamicResource DenseTextFontSize}"
-                                                   Foreground="{DynamicResource TextPrimaryColor}"
-                                                   TextWrapping="Wrap"
-                                                   MaxLines="2"
-                                                   TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy}}"
-                                                   Classes="caption-text" />
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </notifications:NotificationsTray.NotificationTemplate>
-                </notifications:NotificationsTray>
+                                                 VerticalAlignment="Center" />
 
                 <Button AutomationProperties.Name="{Binding SidebarViewModel.UserInitial}" Background="Transparent"
                         BorderThickness="0"

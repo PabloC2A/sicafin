@@ -180,6 +180,20 @@ public sealed partial class NotificationsTray : UserControl
             verTodas.Click += AlVerTodas;
         }
 
+        var filtrar = this.FindControl<Button>("FiltrarButton");
+        if (filtrar is not null)
+        {
+            filtrar.Click -= AlFiltrar;
+            filtrar.Click += AlFiltrar;
+        }
+
+        var limpiar = this.FindControl<Button>("LimpiarFiltrosButton");
+        if (limpiar is not null)
+        {
+            limpiar.Click -= AlLimpiarFiltros;
+            limpiar.Click += AlLimpiarFiltros;
+        }
+
         ActualizarContenido();
     }
 
@@ -187,6 +201,50 @@ public sealed partial class NotificationsTray : UserControl
     {
         _verTodas = !_verTodas;
         ActualizarContenido();
+    }
+
+    private void AlFiltrar(object? sender, RoutedEventArgs e) => ActualizarContenido();
+
+    private void AlLimpiarFiltros(object? sender, RoutedEventArgs e)
+    {
+        var desde = this.FindControl<CalendarDatePicker>("FiltroDesde");
+        if (desde is not null)
+        {
+            desde.SelectedDate = null;
+        }
+
+        var hasta = this.FindControl<CalendarDatePicker>("FiltroHasta");
+        if (hasta is not null)
+        {
+            hasta.SelectedDate = null;
+        }
+
+        _verTodas = false;
+        ActualizarContenido();
+    }
+
+    private bool PasaFiltroFechas(DateOnly fecha)
+    {
+        var desde = this.FindControl<CalendarDatePicker>("FiltroDesde")?.SelectedDate;
+        if (desde.HasValue && DateOnly.FromDateTime(desde.Value.Date) > fecha)
+        {
+            return false;
+        }
+
+        var hasta = this.FindControl<CalendarDatePicker>("FiltroHasta")?.SelectedDate;
+        if (hasta.HasValue && DateOnly.FromDateTime(hasta.Value.Date) < fecha)
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    private bool HayFiltroFechas()
+    {
+        var desde = this.FindControl<CalendarDatePicker>("FiltroDesde")?.SelectedDate;
+        var hasta = this.FindControl<CalendarDatePicker>("FiltroHasta")?.SelectedDate;
+        return desde.HasValue || hasta.HasValue;
     }
 
     private void OnBellClick(object? sender, RoutedEventArgs e)
@@ -257,33 +315,36 @@ public sealed partial class NotificationsTray : UserControl
         if (panel is not null)
         {
             panel.Children.Clear();
-            if (Notifications is not null)
+            var visibles = ListarVisibles();
+            foreach (var item in visibles.Take(_verTodas ? visibles.Count : CompactasVisibles))
             {
-                var visibles = _verTodas
-                    ? Notifications.Cast<object?>().ToList()
-                    : Notifications.Cast<object?>().Take(CompactasVisibles).ToList();
-                foreach (var item in visibles)
+                if (item is null)
                 {
-                    if (item is null)
-                    {
-                        continue;
-                    }
+                    continue;
+                }
 
-                    Control visual;
-                    try
+                Control visual;
+                try
+                {
+                    if (item is SICAFIN.Application.Notificaciones.NotificacionDto dto)
+                    {
+                        var tarjeta = new NotificacionCard();
+                        tarjeta.Configurar(dto.Tipo, dto.Mensaje, dto.Fecha.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture));
+                        visual = tarjeta;
+                    }
+                    else
                     {
                         visual = NotificationTemplate?.Build(item) as Control
                             ?? new TextBlock { Text = item.ToString() };
-                        // Build() no fija DataContext fuera de un ItemsControl.
                         visual.DataContext ??= item;
                     }
-                    catch
-                    {
-                        visual = new TextBlock { Text = item.ToString() };
-                    }
-
-                    panel.Children.Add(visual);
                 }
+                catch
+                {
+                    visual = new TextBlock { Text = item?.ToString() };
+                }
+
+                panel.Children.Add(visual);
             }
         }
 
@@ -291,28 +352,38 @@ public sealed partial class NotificationsTray : UserControl
         if (empty is not null)
         {
             empty.Title = EmptyTitle;
-            empty.Message = EmptyMessage;
+            empty.Message = total == 0 && HayFiltroFechas()
+                ? "Sin notificaciones en el rango elegido."
+                : EmptyMessage;
             empty.IsVisible = total == 0;
         }
+    }
+
+    private System.Collections.Generic.List<object?> ListarVisibles()
+    {
+        var lista = new System.Collections.Generic.List<object?>();
+        if (Notifications is null)
+        {
+            return lista;
+        }
+
+        foreach (var item in Notifications)
+        {
+            if (item is SICAFIN.Application.Notificaciones.NotificacionDto dto
+                && !PasaFiltroFechas(dto.Fecha))
+            {
+                continue;
+            }
+
+            lista.Add(item);
+        }
+
+        return lista;
     }
 
     private const int CompactasVisibles = 4;
 
     private bool _verTodas;
 
-    private int ContarNotificaciones()
-    {
-        if (Notifications is null)
-        {
-            return 0;
-        }
-
-        var total = 0;
-        foreach (var _ in Notifications)
-        {
-            total++;
-        }
-
-        return total;
-    }
+    private int ContarNotificaciones() => ListarVisibles().Count;
 }
