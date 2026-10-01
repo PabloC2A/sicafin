@@ -17,12 +17,12 @@
             <StackPanel Spacing="12">
                 <TextBlock Text="Cierre de período mensual" Classes="card-heading" />
                 <TextBlock Text="Al cerrar no se podrán registrar movimientos en ese mes. Si un cierre fue erróneo, reabra el período." Classes="caption-text" />
-                <Grid ColumnDefinitions="*,*,Auto,Auto" ColumnSpacing="12">
-                    <StackPanel Grid.Column="0" Spacing="6">
+                <Grid ColumnDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="6" Width="140">
                         <TextBlock Text="Año" Classes="form-label" />
                         <NumericUpDown x:Name="campoAnio" AutomationProperties.Name="Año" Value="{Binding Anio, Mode=TwoWay}" Minimum="2000" Maximum="2100" Increment="1" FormatString="N0" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Spacing="6">
+                    <StackPanel Grid.Column="1" Spacing="6" Width="120">
                         <TextBlock Text="Mes" Classes="form-label" />
                         <NumericUpDown x:Name="campoMes" AutomationProperties.Name="Mes" Value="{Binding Mes, Mode=TwoWay}" Minimum="1" Maximum="12" Increment="1" FormatString="N0" />
                     </StackPanel>

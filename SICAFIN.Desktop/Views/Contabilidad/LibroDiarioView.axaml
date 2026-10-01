@@ -18,11 +18,11 @@
                            PrimaryActionCommand="{Binding ExportarPdfCommand}" />
 
         <Border Classes="card" Padding="14,12">
-            <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
-                <StackPanel Grid.Column="0" Spacing="0">
+            <Grid ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="12">
+                <StackPanel Grid.Column="0" Spacing="0" Width="220">
                     <forms:DateField x:Name="desdeInput" Label="Desde" SelectedDate="{Binding Desde, Mode=TwoWay}" />
                 </StackPanel>
-                <StackPanel Grid.Column="1" Spacing="0">
+                <StackPanel Grid.Column="1" Spacing="0" Width="220">
                     <forms:DateField x:Name="hastaInput" Label="Hasta" SelectedDate="{Binding Hasta, Mode=TwoWay}" />
                 </StackPanel>
                 <Button AutomationProperties.Name="Consultar" Grid.Column="2"

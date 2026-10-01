@@ -19,20 +19,20 @@
                 Padding="14,12">
             <StackPanel Spacing="10">
                 <TextBlock Text="Parámetros" Classes="section-subtitle" />
-                <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="12">
-                    <StackPanel Grid.Column="0" Spacing="6">
+                <Grid ColumnDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="6" Width="220">
                         <TextBlock Text="Libro desde" Classes="form-label" />
                         <CalendarDatePicker AutomationProperties.Name="Libro desde" SelectedDate="{Binding Desde, Mode=TwoWay}" HorizontalAlignment="Stretch" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Spacing="6">
+                    <StackPanel Grid.Column="1" Spacing="6" Width="220">
                         <TextBlock Text="Libro hasta" Classes="form-label" />
                         <CalendarDatePicker AutomationProperties.Name="Libro hasta" SelectedDate="{Binding Hasta, Mode=TwoWay}" HorizontalAlignment="Stretch" />
                     </StackPanel>
-                    <StackPanel Grid.Column="2" Spacing="6">
+                    <StackPanel Grid.Column="2" Spacing="6" Width="140">
                         <TextBlock Text="Balance año" Classes="form-label" />
                         <NumericUpDown AutomationProperties.Name="Balance año" Value="{Binding Anio, Mode=TwoWay}" Minimum="2000" Maximum="2100" HorizontalAlignment="Stretch" />
                     </StackPanel>
-                    <StackPanel Grid.Column="3" Spacing="6">
+                    <StackPanel Grid.Column="3" Spacing="6" Width="120">
                         <TextBlock Text="Balance mes" Classes="form-label" />
                         <NumericUpDown AutomationProperties.Name="Balance mes" Value="{Binding Mes, Mode=TwoWay}" Minimum="1" Maximum="12" HorizontalAlignment="Stretch" />
                     </StackPanel>
