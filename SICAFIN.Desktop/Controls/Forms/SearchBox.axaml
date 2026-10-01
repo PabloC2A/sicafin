@@ -10,7 +10,7 @@
                  Text="{Binding SearchText, RelativeSource={RelativeSource AncestorType=controls:SearchBox}, Mode=TwoWay}"
                  PlaceholderText="{Binding Watermark, RelativeSource={RelativeSource AncestorType=controls:SearchBox}}">
             <TextBox.InnerLeftContent>
-                <material:MaterialIcon Kind="Magnify" Width="18" Height="18" Foreground="{DynamicResource TextSecondaryColor}" />
+                <material:MaterialIcon Kind="Magnify" Width="18" Height="18" Foreground="{DynamicResource TextSecondaryColor}" Margin="10,0,0,0" />
             </TextBox.InnerLeftContent>
         </TextBox>
         <Button AutomationProperties.Name="Buscar" Grid.Column="1"

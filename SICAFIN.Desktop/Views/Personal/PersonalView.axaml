@@ -23,9 +23,11 @@
                           SearchCommand="{Binding CargarCommand}"
                           ClearCommand="{Binding LimpiarFiltrosCommand}">
             <layout:FilterBar.Filters>
-                <ToggleSwitch Content="Mostrar inactivos"
-                              IsChecked="{Binding MostrarInactivos, Mode=TwoWay}"
-                              VerticalAlignment="Center" />
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <TextBlock Text="Mostrar inactivos" VerticalAlignment="Center" Classes="dense-label" />
+                    <ToggleSwitch IsChecked="{Binding MostrarInactivos, Mode=TwoWay}"
+                                  VerticalAlignment="Center" />
+                </StackPanel>
             </layout:FilterBar.Filters>
         </layout:FilterBar>
 
