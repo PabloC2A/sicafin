@@ -42,7 +42,7 @@
                 </Grid>
             </controls:StandardTable.Header>
             <controls:StandardTable.Rows>
-                <ListBox Classes="virtualized-table" ItemsSource="{Binding FilasVisibles}" MaxHeight="480">
+                <ListBox Classes="virtualized-table" ItemsSource="{Binding PaginadorFilas.Elementos}">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:PersonalFila">
                             <Border Classes="data-row">
@@ -79,10 +79,12 @@
             </controls:StandardTable.Rows>
         </controls:StandardTable>
 
-        <primitives:EmptyState IsVisible="{Binding MostrarVacio}"
+        <primitives:EmptyState IsVisible="{Binding PaginadorFilas.Vacio}"
                                IconKind="AccountGroupOutline"
                                Title="Sin personal"
                                Message="Registre al primer integrante de la caja."
                                ShowAction="False" />
+
+        <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorFilas}" />
     </StackPanel>
 </UserControl>

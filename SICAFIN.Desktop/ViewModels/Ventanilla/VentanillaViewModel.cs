@@ -41,6 +41,8 @@ public sealed partial class VentanillaViewModel : ViewModelBase
     private int _pasoMovimiento;
 
     public ObservableCollection<MovimientoCajaDto> Movimientos { get; } = [];
+
+    public PaginadorLista<MovimientoCajaDto> PaginadorMovimientos { get; } = new(8);
     public ObservableCollection<string> TiposMovimiento { get; } = ["Entrada", "Salida", "Ajuste"];
 
     public bool HayTurnoAbierto => TurnoAbierto is not null;
@@ -102,6 +104,7 @@ public sealed partial class VentanillaViewModel : ViewModelBase
             }
         }
 
+        PaginadorMovimientos.RefrescarFuente(Movimientos);
         OnPropertyChanged(nameof(HayTurnoAbierto));
         OnPropertyChanged(nameof(EstadoTexto));
         OnPropertyChanged(nameof(SaldoResultante));

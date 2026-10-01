@@ -4,6 +4,7 @@
               xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Cajas"
               xmlns:caja="using:SICAFIN.Application.Caja.Dtos"
               xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+              xmlns:controls="using:SICAFIN.Desktop.Controls"
               xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Configuracion.Cajas.ConfiguracionCajasView"
              x:DataType="vm:ConfiguracionCajasViewModel">
@@ -95,7 +96,7 @@
                                        Title="Sin equipos"
                                        Message="{Binding MensajeVacio}"
                                        ShowAction="False" />
-                <DataGrid Grid.Row="2" ItemsSource="{Binding CajasVisibles}" SelectedItem="{Binding CajaSeleccionada}"
+                <DataGrid Grid.Row="2" ItemsSource="{Binding PaginadorCajas.Elementos}" SelectedItem="{Binding CajaSeleccionada}"
                           AutoGenerateColumns="False" IsReadOnly="True"
                           GridLinesVisibility="Horizontal" MinHeight="140"
                           IsVisible="{Binding HayResultados}">
@@ -130,5 +131,7 @@
                 </DataGrid>
             </Grid>
         </Border>
+
+        <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorCajas}" />
     </StackPanel>
 </UserControl>

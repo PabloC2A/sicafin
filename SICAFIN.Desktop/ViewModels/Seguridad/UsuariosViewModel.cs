@@ -52,6 +52,8 @@ public sealed partial class UsuariosViewModel : ViewModelBase
     public ObservableCollection<UsuarioDto> Usuarios { get; } = [];
     public ObservableCollection<RolDto> Roles { get; } = [];
 
+    public PaginadorLista<UsuarioDto> PaginadorUsuarios { get; } = new(8);
+
     public IEnumerable<UsuarioDto> UsuariosVisibles => string.IsNullOrWhiteSpace(SearchText)
         ? Usuarios
         : Usuarios.Where(u =>
@@ -67,7 +69,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
-        Usuarios.CollectionChanged += (_, _) => OnPropertyChanged(nameof(UsuariosVisibles));
+        Usuarios.CollectionChanged += (_, _) => PaginadorUsuarios.RefrescarFuente(UsuariosVisibles);
         IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
     }
     partial void OnUsuarioSeleccionadoChanged(UsuarioDto? value)
@@ -82,12 +84,14 @@ public sealed partial class UsuariosViewModel : ViewModelBase
     partial void OnSearchTextChanged(string value)
     {
         OnPropertyChanged(nameof(UsuariosVisibles));
+        PaginadorUsuarios.RefrescarFuente(UsuariosVisibles);
     }
 
     [RelayCommand]
     private void AplicarFiltro()
     {
         OnPropertyChanged(nameof(UsuariosVisibles));
+        PaginadorUsuarios.RefrescarFuente(UsuariosVisibles);
     }
 
     [RelayCommand]

@@ -130,8 +130,7 @@
             <controls:StandardTable.Rows>
                 <ListBox Classes="virtualized-table entity-list"
                          ItemsSource="{Binding Socios}"
-                         SelectedItem="{Binding Seleccionado}"
-                         MaxHeight="460">
+                         SelectedItem="{Binding Seleccionado}">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="dto:ClienteDto">
                             <tables:EntityListRow

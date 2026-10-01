@@ -39,6 +39,10 @@ public sealed partial class ProductosViewModel : ViewModelBase
     [ObservableProperty]
     private string _searchText = string.Empty;
 
+    public PaginadorLista<ProductoCreditoDto> PaginadorCredito { get; } = new(8);
+    public PaginadorLista<ProductoAhorroDto> PaginadorAhorro { get; } = new(8);
+    public PaginadorLista<ProductoAporteDto> PaginadorAporte { get; } = new(8);
+
     public IEnumerable<ProductoCreditoDto> ProductosCreditoVisibles => FiltrarProducto(
         ProductosCredito, p => (p.Nombre, p.Descripcion));
 
@@ -84,6 +88,9 @@ public sealed partial class ProductosViewModel : ViewModelBase
         OnPropertyChanged(nameof(ProductosCreditoVisibles));
         OnPropertyChanged(nameof(ProductosAhorroVisibles));
         OnPropertyChanged(nameof(ProductosAporteVisibles));
+        PaginadorCredito.RefrescarFuente(ProductosCreditoVisibles);
+        PaginadorAhorro.RefrescarFuente(ProductosAhorroVisibles);
+        PaginadorAporte.RefrescarFuente(ProductosAporteVisibles);
     }
 
     [RelayCommand]

@@ -99,9 +99,8 @@
                         </Grid>
                     </controls:StandardTable.Header>
                     <controls:StandardTable.Rows>
-                        <ListBox Classes="virtualized-table" ItemsSource="{Binding UsuariosVisibles}"
-                                 SelectedItem="{Binding UsuarioSeleccionado}"
-                                 MaxHeight="420">
+                        <ListBox Classes="virtualized-table" ItemsSource="{Binding PaginadorUsuarios.Elementos}"
+                                 SelectedItem="{Binding UsuarioSeleccionado}">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="seg:UsuarioDto">
                                     <Border Classes="data-row">
@@ -128,7 +127,13 @@
                         </ListBox>
                     </controls:StandardTable.Rows>
                 </controls:StandardTable>
+                <primitives:EmptyState IsVisible="{Binding PaginadorUsuarios.Vacio}"
+                                       IconKind="AccountOutline"
+                                       Title="Sin usuarios"
+                                       Message="No hay usuarios con los filtros actuales."
+                                       ShowAction="False" />
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <controls:PaginationControl Grid.Column="0" VerticalAlignment="Center" DataContext="{Binding PaginadorUsuarios}" />
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                         <TextBlock Text="Asignar rol al seleccionado:" Classes="caption-text" VerticalAlignment="Center" />
                         <Button AutomationProperties.Name="Asignar rol" Classes="secondary-button"

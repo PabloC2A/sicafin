@@ -31,6 +31,8 @@ public sealed partial class SucursalesViewModel : ViewModelBase
     [ObservableProperty]
     private string _searchText = string.Empty;
 
+    public PaginadorLista<FilaSucursal> PaginadorSucursales { get; } = new(8);
+
     public IEnumerable<FilaSucursal> SucursalesVisibles => string.IsNullOrWhiteSpace(SearchText)
         ? Sucursales
         : Sucursales.Where(f =>
@@ -56,19 +58,22 @@ public sealed partial class SucursalesViewModel : ViewModelBase
         _sesion = sesion;
         _navigationStore = navigationStore;
         _dialogos = dialogos;
-        Sucursales.CollectionChanged += (_, _) => OnPropertyChanged(nameof(SucursalesVisibles));
+        Sucursales.CollectionChanged += (_, _) => NotificarLista();
         IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
     }
 
-    partial void OnSearchTextChanged(string value)
+    private void NotificarLista()
     {
         OnPropertyChanged(nameof(SucursalesVisibles));
+        PaginadorSucursales.RefrescarFuente(SucursalesVisibles);
     }
+
+    partial void OnSearchTextChanged(string value) => NotificarLista();
 
     [RelayCommand]
     private void AplicarFiltro()
     {
-        OnPropertyChanged(nameof(SucursalesVisibles));
+        NotificarLista();
     }
 
     [RelayCommand]

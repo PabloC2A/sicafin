@@ -2,9 +2,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Contabilidad"
              xmlns:cont="using:SICAFIN.Application.Contabilidad.Dtos"
-             xmlns:nav="using:SICAFIN.Desktop.Navigation"
-             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
-             xmlns:controls="using:SICAFIN.Desktop.Controls"
+              xmlns:nav="using:SICAFIN.Desktop.Navigation"
+              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+              xmlns:controls="using:SICAFIN.Desktop.Controls"
+              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              x:Class="SICAFIN.Desktop.Views.Contabilidad.BalanceView"
              x:DataType="vm:BalanceViewModel">
 
@@ -57,7 +58,7 @@
                         </Grid>
                     </controls:StandardTable.Header>
                     <controls:StandardTable.Rows>
-                        <ListBox Classes="virtualized-table" ItemsSource="{Binding Balance}" MaxHeight="480">
+                        <ListBox Classes="virtualized-table" ItemsSource="{Binding PaginadorBalance.Elementos}">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="cont:BalanceLineaDto">
                                     <Border Classes="data-row">
@@ -75,7 +76,12 @@
                         </ListBox>
                     </controls:StandardTable.Rows>
                 </controls:StandardTable>
-            </StackPanel>
+                <primitives:EmptyState IsVisible="{Binding PaginadorBalance.Vacio}"
+                                       IconKind="ScaleBalance"
+                                       Title="Sin saldos"
+                                       Message="Consulte un período con movimientos."
+                                       ShowAction="False" />
+                <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorBalance}" />            </StackPanel>
         </Border>
     </StackPanel>
 </UserControl>

@@ -35,6 +35,8 @@ public sealed partial class BalanceViewModel : ViewModelBase
 
     public ObservableCollection<BalanceLineaDto> Balance { get; } = [];
 
+    public PaginadorLista<BalanceLineaDto> PaginadorBalance { get; } = new(8);
+
     public decimal TotalDeudor => Balance.Sum(l => l.SaldoDeudor);
     public decimal TotalAcreedor => Balance.Sum(l => l.SaldoAcreedor);
 
@@ -73,6 +75,7 @@ public sealed partial class BalanceViewModel : ViewModelBase
         _navigationStore = navigationStore;
         _reportes = reportes;
         IniciarCarga(ConsultarAsync, _navigationStore.MostrarErrorInesperado);
+        Balance.CollectionChanged += (_, _) => PaginadorBalance.RefrescarFuente(Balance);
     }
 
     [RelayCommand(CanExecute = nameof(PuedeConsultar))]

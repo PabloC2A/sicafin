@@ -50,6 +50,8 @@ public sealed partial class PersonalViewModel : ViewModelBase
     public ObservableCollection<PersonalFila> Filas { get; } = [];
     public ObservableCollection<SucursalDto> Sucursales { get; } = [];
 
+    public PaginadorLista<PersonalFila> PaginadorFilas { get; } = new(8);
+
     public IEnumerable<PersonalFila> FilasVisibles => string.IsNullOrWhiteSpace(SearchText)
         ? Filas
         : Filas.Where(f =>
@@ -94,6 +96,7 @@ public sealed partial class PersonalViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(FilasVisibles));
         OnPropertyChanged(nameof(MostrarVacio));
+        PaginadorFilas.RefrescarFuente(FilasVisibles);
     }
 
     partial void OnFechaIngresoChanged(DateOnly? value) => OnPropertyChanged(nameof(FechaIngresoFecha));

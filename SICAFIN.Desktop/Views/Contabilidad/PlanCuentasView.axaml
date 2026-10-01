@@ -61,7 +61,7 @@
                                 </Grid>
                             </controls:StandardTable.Header>
                             <controls:StandardTable.Rows>
-                                <ListBox Classes="virtualized-table" ItemsSource="{Binding CuentasVisibles}" MaxHeight="420">
+                                <ListBox Classes="virtualized-table" ItemsSource="{Binding PaginadorCuentas.Elementos}">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="cont:CuentaDto">
                                             <Border Classes="data-row">
@@ -90,6 +90,12 @@
                                 </ListBox>
                             </controls:StandardTable.Rows>
                         </controls:StandardTable>
+                        <primitives:EmptyState IsVisible="{Binding PaginadorCuentas.Vacio}"
+                                               IconKind="BookOpenPageVariantOutline"
+                                               Title="Sin cuentas"
+                                               Message="No hay cuentas con los filtros actuales."
+                                               ShowAction="False" />
+                        <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorCuentas}" />
                     </StackPanel>
                 </TabItem>
 

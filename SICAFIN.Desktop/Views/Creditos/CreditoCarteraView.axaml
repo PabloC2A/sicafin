@@ -145,7 +145,7 @@
                         </Grid>
                     </controls:StandardTable.Header>
                     <controls:StandardTable.Rows>
-                        <ListBox Classes="virtualized-table" ItemsSource="{Binding DisplayedItems}" MaxHeight="300">
+                        <ListBox Classes="virtualized-table" ItemsSource="{Binding DisplayedItems}">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="cart:FilaCarteraDto">
                                     <Border Classes="data-row">

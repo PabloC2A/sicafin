@@ -140,5 +140,7 @@
 
     <Style Selector="ToggleSwitch">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
+        <Setter Property="OnContent" Value="{x:Null}" />
+        <Setter Property="OffContent" Value="{x:Null}" />
     </Style>
 </Styles>

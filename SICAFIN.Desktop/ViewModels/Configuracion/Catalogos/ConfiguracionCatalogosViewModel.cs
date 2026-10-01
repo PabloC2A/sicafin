@@ -60,6 +60,11 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
     [ObservableProperty]
     private string _searchText = string.Empty;
 
+    public PaginadorLista<MedioPagoDto> PaginadorMedios { get; } = new(8);
+    public PaginadorLista<CargoDto> PaginadorCargos { get; } = new(8);
+    public PaginadorLista<FeriadoDto> PaginadorFeriados { get; } = new(8);
+    public PaginadorLista<ProcesoProgramadoDto> PaginadorProcesos { get; } = new(8);
+
     public IEnumerable<MedioPagoDto> MediosPagoVisibles => FiltrarCatalogo(
         MediosPago, m => (m.Nombre, m.Descripcion));
 
@@ -113,6 +118,10 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
         OnPropertyChanged(nameof(CargosVisibles));
         OnPropertyChanged(nameof(FeriadosVisibles));
         OnPropertyChanged(nameof(ProcesosVisibles));
+        PaginadorMedios.RefrescarFuente(MediosPagoVisibles);
+        PaginadorCargos.RefrescarFuente(CargosVisibles);
+        PaginadorFeriados.RefrescarFuente(FeriadosVisibles);
+        PaginadorProcesos.RefrescarFuente(ProcesosVisibles);
     }
 
     [RelayCommand]

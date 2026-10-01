@@ -42,8 +42,7 @@
                     <TextBlock Text="Turnos" Classes="card-heading" />
                     <Border Classes="data-card">
                         <ListBox Classes="virtualized-table entity-list" ItemsSource="{Binding DisplayedItems}"
-                                 SelectedItem="{Binding TurnoSeleccionado}"
-                                 MaxHeight="480">
+                                 SelectedItem="{Binding TurnoSeleccionado}">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="caja:TurnoCajaDto">
                                     <Border Classes="data-row">

@@ -129,7 +129,7 @@
                             </Grid>
                         </controls:StandardTable.Header>
                         <controls:StandardTable.Rows>
-                            <ListBox Classes="virtualized-table" ItemsSource="{Binding Movimientos}" MaxHeight="380">
+                            <ListBox Classes="virtualized-table" ItemsSource="{Binding PaginadorMovimientos.Elementos}">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate x:DataType="mov:MovimientoCajaDto">
                                         <Border Classes="data-row">
@@ -146,6 +146,7 @@
                             </ListBox>
                         </controls:StandardTable.Rows>
                     </controls:StandardTable>
+                    <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorMovimientos}" />
                 </StackPanel>
             </Border>
         </StackPanel>

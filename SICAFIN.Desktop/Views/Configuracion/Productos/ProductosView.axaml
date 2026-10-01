@@ -25,6 +25,7 @@
 
                 <TabItem>
                     <TabItem.Header><primitives:IconLabel Icon="CreditCardOutline" Text="Líneas de Crédito" Gap="8" /></TabItem.Header>
+                    <StackPanel Spacing="12" Margin="0,8,0,0">
                     <tables:CrudTable NuevoTexto="Nueva línea de crédito" NuevoCommand="{Binding NuevoProductoCreditoCommand}">
                         <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,110,130,90,110,110" Margin="16,0">
                                     <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
@@ -34,7 +35,7 @@
                                     <TextBlock Grid.Column="4" Text="ESTADO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="5" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Grid></tables:CrudTable.TableHeader>
-                        <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding ProductosCreditoVisibles}" MaxHeight="420">
+                        <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding PaginadorCredito.Elementos}">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="dto:ProductoCreditoDto">
                                             <Border Classes="data-row">
@@ -73,10 +74,18 @@
                                     </ListBox.ItemTemplate>
                                 </ListBox></tables:CrudTable.TableRows>
                     </tables:CrudTable>
+                    <primitives:EmptyState IsVisible="{Binding PaginadorCredito.Vacio}"
+                                           IconKind="CreditCardOutline"
+                                           Title="Sin líneas"
+                                           Message="No hay registros con los filtros actuales."
+                                           ShowAction="False" />
+                    <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorCredito}" />
+                    </StackPanel>
                 </TabItem>
 
                 <TabItem>
                     <TabItem.Header><primitives:IconLabel Icon="PiggyBankOutline" Text="Productos de Ahorro" Gap="8" /></TabItem.Header>
+                    <StackPanel Spacing="12" Margin="0,8,0,0">
                     <tables:CrudTable NuevoTexto="Nuevo producto de ahorro" NuevoCommand="{Binding NuevoProductoAhorroCommand}">
                         <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,120,110,130,110,110" Margin="16,0">
                                     <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
@@ -86,7 +95,7 @@
                                     <TextBlock Grid.Column="4" Text="ESTADO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="5" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Grid></tables:CrudTable.TableHeader>
-                        <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding ProductosAhorroVisibles}" MaxHeight="420">
+                        <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding PaginadorAhorro.Elementos}">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="dto:ProductoAhorroDto">
                                             <Border Classes="data-row">
@@ -120,10 +129,18 @@
                                     </ListBox.ItemTemplate>
                                 </ListBox></tables:CrudTable.TableRows>
                     </tables:CrudTable>
+                    <primitives:EmptyState IsVisible="{Binding PaginadorAhorro.Vacio}"
+                                           IconKind="PiggyBankOutline"
+                                           Title="Sin productos"
+                                           Message="No hay registros con los filtros actuales."
+                                           ShowAction="False" />
+                    <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorAhorro}" />
+                    </StackPanel>
                 </TabItem>
 
                 <TabItem>
                     <TabItem.Header><primitives:IconLabel Icon="CertificateOutline" Text="Certificados de Aportación" Gap="8" /></TabItem.Header>
+                    <StackPanel Spacing="12" Margin="0,8,0,0">
                     <tables:CrudTable NuevoTexto="Nuevo certificado" NuevoCommand="{Binding NuevoProductoAporteCommand}">
                         <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,140,140,110,110" Margin="16,0">
                                     <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
@@ -132,7 +149,7 @@
                                     <TextBlock Grid.Column="3" Text="ESTADO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="4" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Grid></tables:CrudTable.TableHeader>
-                        <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding ProductosAporteVisibles}" MaxHeight="420">
+                        <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding PaginadorAporte.Elementos}">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="dto:ProductoAporteDto">
                                             <Border Classes="data-row">
@@ -165,6 +182,13 @@
                                     </ListBox.ItemTemplate>
                                 </ListBox></tables:CrudTable.TableRows>
                     </tables:CrudTable>
+                    <primitives:EmptyState IsVisible="{Binding PaginadorAporte.Vacio}"
+                                           IconKind="CertificateOutline"
+                                           Title="Sin certificados"
+                                           Message="No hay registros con los filtros actuales."
+                                           ShowAction="False" />
+                    <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorAporte}" />
+                    </StackPanel>
                 </TabItem>
 
             </layout:DetailTabs.Tabs>

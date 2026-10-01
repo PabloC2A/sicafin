@@ -35,7 +35,7 @@
                                         <TextBlock Grid.Column="2" Text="ESTADO" Classes="entity-list-header" />
                                         <TextBlock Grid.Column="3" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Grid></tables:CrudTable.TableHeader>
-                                <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding MediosPagoVisibles}" MaxHeight="260">
+                                <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding PaginadorMedios.Elementos}">
                                         <ListBox.ItemTemplate>
                                             <DataTemplate x:DataType="catalog:MedioPagoDto">
                                                 <Border Classes="data-row">
@@ -64,6 +64,12 @@
                                         </ListBox.ItemTemplate>
                                     </ListBox></tables:CrudTable.TableRows>
                             </tables:CrudTable>
+                            <primitives:EmptyState IsVisible="{Binding PaginadorMedios.Vacio}"
+                                                                       IconKind="CreditCardMultipleOutline"
+                                                                       Title="Sin formas de pago"
+                                                                       Message="No hay registros con los filtros actuales."
+                                                                       ShowAction="False" />
+                            <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorMedios}" />
                         </StackPanel>
 
                         <StackPanel Spacing="8">
@@ -77,7 +83,7 @@
                                         <TextBlock Grid.Column="4" Text="ESTADO" Classes="entity-list-header" />
                                         <TextBlock Grid.Column="5" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Grid></tables:CrudTable.TableHeader>
-                                <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding CargosVisibles}" MaxHeight="260">
+                                <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding PaginadorCargos.Elementos}">
                                         <ListBox.ItemTemplate>
                                             <DataTemplate x:DataType="catalog:CargoDto">
                                                 <Border Classes="data-row">
@@ -111,12 +117,19 @@
                                         </ListBox.ItemTemplate>
                                     </ListBox></tables:CrudTable.TableRows>
                             </tables:CrudTable>
+                            <primitives:EmptyState IsVisible="{Binding PaginadorCargos.Vacio}"
+                                                                       IconKind="TagOutline"
+                                                                       Title="Sin cargos"
+                                                                       Message="No hay registros con los filtros actuales."
+                                                                       ShowAction="False" />
+                            <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorCargos}" />
                         </StackPanel>
                     </StackPanel>
                 </TabItem>
 
                 <TabItem>
                     <TabItem.Header><primitives:IconLabel Icon="CalendarMonthOutline" Text="Calendario y Feriados" Gap="8" /></TabItem.Header>
+                    <StackPanel Spacing="12" Margin="0,8,0,0">
                     <tables:CrudTable NuevoTexto="Nuevo feriado" NuevoCommand="{Binding AbrirFeriadoCommand}">
                         <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,130,130,110,110" Margin="16,0">
                                     <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
@@ -125,7 +138,7 @@
                                     <TextBlock Grid.Column="3" Text="ESTADO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="4" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Grid></tables:CrudTable.TableHeader>
-                        <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding FeriadosVisibles}" MaxHeight="420">
+                        <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding PaginadorFeriados.Elementos}">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="catalog:FeriadoDto">
                                             <Border Classes="data-row">
@@ -159,6 +172,13 @@
                                     </ListBox.ItemTemplate>
                                 </ListBox></tables:CrudTable.TableRows>
                     </tables:CrudTable>
+                    <primitives:EmptyState IsVisible="{Binding PaginadorFeriados.Vacio}"
+                                                               IconKind="CalendarMonthOutline"
+                                                               Title="Sin feriados"
+                                                               Message="No hay registros con los filtros actuales."
+                                                               ShowAction="False" />
+                    <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorFeriados}" />
+                    </StackPanel>
                 </TabItem>
 
                 <TabItem>
@@ -235,7 +255,7 @@
                                 </Grid>
                             </controls:StandardTable.Header>
                             <controls:StandardTable.Rows>
-                                <ListBox Classes="virtualized-table" ItemsSource="{Binding ProcesosVisibles}" MaxHeight="420">
+                                <ListBox Classes="virtualized-table" ItemsSource="{Binding PaginadorProcesos.Elementos}">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="catalog:ProcesoProgramadoDto">
                                             <Border Classes="data-row">
@@ -257,6 +277,12 @@
                                 </ListBox>
                             </controls:StandardTable.Rows>
                         </controls:StandardTable>
+                        <primitives:EmptyState IsVisible="{Binding PaginadorProcesos.Vacio}"
+                                                                   IconKind="CogOutline"
+                                                                   Title="Sin procesos"
+                                                                   Message="No hay registros con los filtros actuales."
+                                                                   ShowAction="False" />
+                        <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorProcesos}" />
                     </StackPanel>
                 </TabItem>
 

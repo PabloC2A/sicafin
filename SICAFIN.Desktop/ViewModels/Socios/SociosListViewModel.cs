@@ -45,7 +45,7 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
     private int _totalRegistros;
 
     [ObservableProperty]
-    private int _tamanoPagina = 12;
+    private int _tamanoPagina = 8;
 
     [ObservableProperty]
     private bool _vistaCompacta;

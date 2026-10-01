@@ -39,6 +39,8 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
     [ObservableProperty]
     private string _searchText = string.Empty;
 
+    public PaginadorLista<CuentaDto> PaginadorCuentas { get; } = new(8);
+
     public IEnumerable<CuentaDto> CuentasVisibles => string.IsNullOrWhiteSpace(SearchText)
         ? Cuentas
         : Cuentas.Where(c =>
@@ -68,19 +70,22 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
-        Cuentas.CollectionChanged += (_, _) => OnPropertyChanged(nameof(CuentasVisibles));
+        Cuentas.CollectionChanged += (_, _) => NotificarFiltroCuentas();
         IniciarCarga(CargarTodoAsync, _navigationStore.MostrarErrorInesperado);
     }
 
-    partial void OnSearchTextChanged(string value)
+    private void NotificarFiltroCuentas()
     {
+        PaginadorCuentas.RefrescarFuente(CuentasVisibles);
         OnPropertyChanged(nameof(CuentasVisibles));
     }
+
+    partial void OnSearchTextChanged(string value) => NotificarFiltroCuentas();
 
     [RelayCommand]
     private void AplicarFiltro()
     {
-        OnPropertyChanged(nameof(CuentasVisibles));
+        NotificarFiltroCuentas();
     }
 
     [RelayCommand]

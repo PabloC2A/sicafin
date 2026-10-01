@@ -35,7 +35,7 @@
                 </Grid>
             </controls:StandardTable.Header>
             <controls:StandardTable.Rows>
-                <ListBox Classes="virtualized-table" ItemsSource="{Binding SucursalesVisibles}" MaxHeight="480">
+                <ListBox Classes="virtualized-table" ItemsSource="{Binding PaginadorSucursales.Elementos}">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:FilaSucursal">
                             <Border Classes="data-row">
@@ -55,5 +55,13 @@
                 </ListBox>
             </controls:StandardTable.Rows>
         </controls:StandardTable>
+
+        <primitives:EmptyState IsVisible="{Binding PaginadorSucursales.Vacio}"
+                               IconKind="OfficeBuildingOutline"
+                               Title="Sin sucursales"
+                               Message="No hay sucursales con los filtros actuales."
+                               ShowAction="False" />
+
+        <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorSucursales}" />
     </StackPanel>
 </UserControl>

@@ -36,15 +36,17 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase
     [ObservableProperty] private Guid _sucursalId;
     [ObservableProperty] private string _searchText = string.Empty;
 
+    public PaginadorLista<CajaDto> PaginadorCajas { get; } = new(8);
+
     public IEnumerable<CajaDto> CajasVisibles => string.IsNullOrWhiteSpace(SearchText)
         ? Cajas
         : Cajas.Where(c =>
             c.Nombre.Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase) ||
             (c.Descripcion ?? string.Empty).Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase));
 
-    public bool SinResultados => !CajasVisibles.Any();
+    public bool SinResultados => PaginadorCajas.Vacio;
 
-    public bool HayResultados => CajasVisibles.Any();
+    public bool HayResultados => PaginadorCajas.HayResultados;
 
     public string MensajeVacio => Cajas.Count == 0
         ? "No hay equipos de caja registrados."
@@ -56,14 +58,14 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
-        Cajas.CollectionChanged += (_, _) => NotificarFiltro();
-        IniciarCarga(CargarTodoAsync, _navigationStore.MostrarErrorInesperado);
+        Cajas.CollectionChanged += (_, _) => NotificarFiltro();        IniciarCarga(CargarTodoAsync, _navigationStore.MostrarErrorInesperado);
     }
 
     partial void OnSearchTextChanged(string value) => NotificarFiltro();
 
     private void NotificarFiltro()
     {
+        PaginadorCajas.RefrescarFuente(CajasVisibles);
         OnPropertyChanged(nameof(CajasVisibles));
         OnPropertyChanged(nameof(SinResultados));
         OnPropertyChanged(nameof(HayResultados));
