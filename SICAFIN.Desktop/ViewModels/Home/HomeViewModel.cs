@@ -13,8 +13,6 @@ using SICAFIN.Application.Caja.Dtos;
 using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Application.Creditos.Consultas;
-using SICAFIN.Application.Contabilidad.Consultas;
-using SICAFIN.Application.Contabilidad.Dtos;
 using SICAFIN.Desktop.Controls.Charts;
 using SICAFIN.Domain.Clientes;
 using SICAFIN.Desktop.Navigation;
@@ -45,7 +43,7 @@ public sealed partial class HomeViewModel : ViewModelBase
     private readonly DateOnly _hoy;
     private IReadOnlyList<ClienteDto> _todosSocios = [];
     private IReadOnlyList<FilaCarteraDto> _filasMora = [];
-    private IReadOnlyList<LineaDiarioDto> _lineasLibro = [];
+    private IReadOnlyList<SICAFIN.Application.Caja.Dtos.MovimientoCajaDto> _movimientosCaja = [];
     private bool _sincronizandoPeriodo;
 
     [ObservableProperty]
@@ -328,9 +326,9 @@ public sealed partial class HomeViewModel : ViewModelBase
 
             ConstruirTablero(_todosSocios, _filasMora);
 
-            var libro = await _mediador.Send(new ConsultarLibroDiario(_hoy.AddDays(-364), _hoy), ct);
-            _lineasLibro = libro.EsExitoso ? libro.Valor : [];
-            TieneFlujo = libro.EsExitoso;
+            var movimientos = await _mediador.Send(new ListarMovimientosCaja(_hoy.AddDays(-364), _hoy), ct);
+            _movimientosCaja = movimientos.EsExitoso ? movimientos.Valor : [];
+            TieneFlujo = movimientos.EsExitoso;
 
             AplicarPeriodo();
         }, _navigationStore.MostrarErrorInesperado);
@@ -500,21 +498,25 @@ public sealed partial class HomeViewModel : ViewModelBase
             return;
         }
 
-        var lineas = _lineasLibro.Where(l => l.Fecha >= desde && l.Fecha <= hasta).ToList();
-        var cubetas = new List<(string Etiqueta, double Neto, decimal Debe, decimal Haber)>();
+        // Flujo de ventanilla (no del libro: cada asiento cuadra y su neto
+        // diario siempre sería cero). Efecto positivo = ingresos, negativo = egresos.
+        var movs = _movimientosCaja
+            .Where(m => DateOnly.FromDateTime(m.Fecha) >= desde && DateOnly.FromDateTime(m.Fecha) <= hasta)
+            .ToList();
+        var cubetas = new List<(string Etiqueta, double Neto, decimal Ingresos, decimal Egresos)>();
         for (var dia = desde; dia <= hasta; dia = dia.AddDays(1))
         {
-            var delDia = lineas.Where(l => l.Fecha == dia).ToList();
-            var debe = delDia.Sum(l => l.Debe);
-            var haber = delDia.Sum(l => l.Haber);
-            cubetas.Add(($"{dia.Day.ToString("00", CultureInfo.InvariantCulture)}/{dia.Month.ToString("00", CultureInfo.InvariantCulture)}", (double)(haber - debe), debe, haber));
+            var delDia = movs.Where(m => DateOnly.FromDateTime(m.Fecha) == dia).ToList();
+            var ingresos = delDia.Where(m => m.Efecto > 0).Sum(m => m.Efecto);
+            var egresos = delDia.Where(m => m.Efecto < 0).Sum(m => -m.Efecto);
+            cubetas.Add(($"{dia.Day.ToString("00", CultureInfo.InvariantCulture)}/{dia.Month.ToString("00", CultureInfo.InvariantCulture)}", (double)(ingresos - egresos), ingresos, egresos));
         }
 
-        var ingresos = cubetas.Sum(c => c.Haber);
-        var egresos = cubetas.Sum(c => c.Debe);
-        FlujoIngresos = $"${ingresos.ToString("N0", CultureInfo.InvariantCulture)}";
-        FlujoEgresos = $"${egresos.ToString("N0", CultureInfo.InvariantCulture)}";
-        FlujoNeto = $"${(ingresos - egresos).ToString("N0", CultureInfo.InvariantCulture)}";
+        var totalIngresos = cubetas.Sum(c => c.Ingresos);
+        var totalEgresos = cubetas.Sum(c => c.Egresos);
+        FlujoIngresos = $"${totalIngresos.ToString("N0", CultureInfo.InvariantCulture)}";
+        FlujoEgresos = $"${totalEgresos.ToString("N0", CultureInfo.InvariantCulture)}";
+        FlujoNeto = $"${(totalIngresos - totalEgresos).ToString("N0", CultureInfo.InvariantCulture)}";
 
         PuntosFlujo = Diezmar(cubetas, cubeta => new DatoGrafico(
             cubeta.Etiqueta,

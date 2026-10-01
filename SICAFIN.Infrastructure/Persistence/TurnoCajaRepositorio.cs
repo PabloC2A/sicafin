@@ -24,4 +24,14 @@ internal sealed class TurnoCajaRepositorio(SicafinDbContext context) : Repositor
                 : query.Where(t => t.Estado == EstadoTurno.Cerrado);
         return await query.OrderByDescending(t => t.AperturaEn).ToListAsync(ct);
     }
+
+    public async Task<IReadOnlyList<MovimientoCaja>> ListarMovimientosAsync(
+        DateOnly desde, DateOnly hasta, CancellationToken ct = default)
+    {
+        return await Set.AsNoTracking()
+            .SelectMany(t => t.Movimientos)
+            .Where(m => m.FechaValor >= desde && m.FechaValor <= hasta)
+            .OrderBy(m => m.FechaValor)
+            .ToListAsync(ct);
+    }
 }
