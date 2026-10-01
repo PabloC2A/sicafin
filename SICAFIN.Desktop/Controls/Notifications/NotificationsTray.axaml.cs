@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Globalization;
+using System.Linq;
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
@@ -172,6 +173,19 @@ public sealed partial class NotificationsTray : UserControl
             popup.Closed += OnPopupClosed;
         }
 
+        var verTodas = this.FindControl<Button>("VerTodasButton");
+        if (verTodas is not null)
+        {
+            verTodas.Click -= AlVerTodas;
+            verTodas.Click += AlVerTodas;
+        }
+
+        ActualizarContenido();
+    }
+
+    private void AlVerTodas(object? sender, RoutedEventArgs e)
+    {
+        _verTodas = !_verTodas;
         ActualizarContenido();
     }
 
@@ -231,13 +245,24 @@ public sealed partial class NotificationsTray : UserControl
             marcar.IsVisible = ShowMarkAllRead;
         }
 
+        var total = ContarNotificaciones();
+        var verTodas = this.FindControl<Button>("VerTodasButton");
+        if (verTodas is not null)
+        {
+            verTodas.IsVisible = total > CompactasVisibles;
+            verTodas.Content = _verTodas ? "Ver menos" : $"Ver todas ({total})";
+        }
+
         var panel = this.FindControl<StackPanel>("ItemsPanel");
         if (panel is not null)
         {
             panel.Children.Clear();
             if (Notifications is not null)
             {
-                foreach (var item in Notifications)
+                var visibles = _verTodas
+                    ? Notifications.Cast<object?>().ToList()
+                    : Notifications.Cast<object?>().Take(CompactasVisibles).ToList();
+                foreach (var item in visibles)
                 {
                     if (item is null)
                     {
@@ -249,6 +274,8 @@ public sealed partial class NotificationsTray : UserControl
                     {
                         visual = NotificationTemplate?.Build(item) as Control
                             ?? new TextBlock { Text = item.ToString() };
+                        // Build() no fija DataContext fuera de un ItemsControl.
+                        visual.DataContext ??= item;
                     }
                     catch
                     {
@@ -265,7 +292,27 @@ public sealed partial class NotificationsTray : UserControl
         {
             empty.Title = EmptyTitle;
             empty.Message = EmptyMessage;
-            empty.IsVisible = !Colecciones.TieneElementos(Notifications);
+            empty.IsVisible = total == 0;
         }
+    }
+
+    private const int CompactasVisibles = 4;
+
+    private bool _verTodas;
+
+    private int ContarNotificaciones()
+    {
+        if (Notifications is null)
+        {
+            return 0;
+        }
+
+        var total = 0;
+        foreach (var _ in Notifications)
+        {
+            total++;
+        }
+
+        return total;
     }
 }

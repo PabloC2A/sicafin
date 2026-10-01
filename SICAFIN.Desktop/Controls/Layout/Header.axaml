@@ -378,20 +378,25 @@
                                     BorderBrush="{DynamicResource BorderColor}"
                                     BorderThickness="1"
                                     CornerRadius="8"
-                                    Padding="12,10"
-                                    Margin="0,0,0,4">
-                                <StackPanel Spacing="4">
-                                    <TextBlock Text="{Binding Tipo}"
-                                               FontSize="{DynamicResource CaptionTextFontSize}"
-                                               FontWeight="Bold"
-                                               Foreground="{DynamicResource PrimaryColor}" />
-                                    <TextBlock Text="{Binding Mensaje}"
-                                               FontSize="{DynamicResource DenseTextFontSize}"
-                                               Foreground="{DynamicResource TextPrimaryColor}"
-                                               TextWrapping="Wrap" />
-                                    <TextBlock Text="{Binding Fecha}"
-                                               Classes="micro-text" />
-                                </StackPanel>
+                                    Padding="10,8"
+                                    Margin="0,0,0,6">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                    <Ellipse Grid.Column="0" Width="8" Height="8"
+                                             Fill="{DynamicResource SecondaryColor}"
+                                             VerticalAlignment="Top" Margin="0,4,0,0" />
+                                    <StackPanel Grid.Column="1" Spacing="1">
+                                        <TextBlock Text="{Binding Tipo}"
+                                                   Classes="micro-header" />
+                                        <TextBlock Text="{Binding Mensaje}"
+                                                   FontSize="{DynamicResource DenseTextFontSize}"
+                                                   Foreground="{DynamicResource TextPrimaryColor}"
+                                                   TextWrapping="Wrap"
+                                                   MaxLines="2"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy}}"
+                                                   Classes="caption-text" />
+                                    </StackPanel>
+                                </Grid>
                             </Border>
                         </DataTemplate>
                     </notifications:NotificationsTray.NotificationTemplate>

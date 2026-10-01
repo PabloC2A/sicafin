@@ -72,12 +72,17 @@
                                   HorizontalScrollBarVisibility="Disabled"
                                   VerticalScrollBarVisibility="Auto">
                         <StackPanel Spacing="8">
-                            <StackPanel x:Name="ItemsPanel" Spacing="8" />
+                            <StackPanel x:Name="ItemsPanel" Spacing="0" />
                             <primitives:EmptyState x:Name="EmptyPanel"
                                                    IconKind="BellOffOutline"
                                                    ShowAction="False" />
                         </StackPanel>
                     </ScrollViewer>
+                    <Button x:Name="VerTodasButton"
+                            AutomationProperties.Name="Ver todas"
+                            Classes="table-action"
+                            HorizontalAlignment="Center"
+                            ToolTip.Tip="Ver todas las notificaciones" />
                 </StackPanel>
             </Border>
         </Popup>
