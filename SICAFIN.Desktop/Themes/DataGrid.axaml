@@ -15,15 +15,14 @@
         <Setter Property="Padding" Value="12,10" />
     </Style>
 
-    <!-- Compensa el ancho del scrollbar vertical para que los encabezados
-         queden alineados con las filas de datos -->
+    <!-- Sin scroll interno por diseño (máx. 8 filas + paginación):
+         la barra solo aparece si el contenido desborda de verdad -->
     <Style Selector="Border.table-header > Grid">
-        <Setter Property="Margin" Value="0,0,16,0" />
+        <Setter Property="Margin" Value="0" />
     </Style>
 
-    <!-- Scrollbar siempre visible → ancho constante → columnas alineadas -->
     <Style Selector="Border.table-surface ScrollViewer">
-        <Setter Property="VerticalScrollBarVisibility" Value="Visible" />
+        <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
     </Style>
 
     <Style Selector="Border.table-surface.compacta Border.table-row">
