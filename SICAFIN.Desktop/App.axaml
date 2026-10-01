@@ -6,6 +6,17 @@
              RequestedThemeVariant="Light">
              <!-- SICAFIN usa paleta clara propia; no seguir el tema oscuro del sistema operativo. -->
 
+    <Application.Resources>
+        <!-- Acento Fluent en familia SICAFIN (switches y focos del tema base) -->
+        <Color x:Key="SystemAccentColor">#5DC1B9</Color>
+        <Color x:Key="SystemAccentColorLight1">#7CCDC5</Color>
+        <Color x:Key="SystemAccentColorLight2">#9BD9D3</Color>
+        <Color x:Key="SystemAccentColorLight3">#BAE5E1</Color>
+        <Color x:Key="SystemAccentColorDark1">#4DAEA7</Color>
+        <Color x:Key="SystemAccentColorDark2">#3E9A94</Color>
+        <Color x:Key="SystemAccentColorDark3">#2F857F</Color>
+    </Application.Resources>
+
     <Application.DataTemplates>
         <local:ViewLocator/>
     </Application.DataTemplates>

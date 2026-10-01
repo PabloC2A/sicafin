@@ -8,7 +8,11 @@
                  Grid.Column="0"
                  AutomationProperties.Name="{Binding Watermark, RelativeSource={RelativeSource AncestorType=controls:SearchBox}}"
                  Text="{Binding SearchText, RelativeSource={RelativeSource AncestorType=controls:SearchBox}, Mode=TwoWay}"
-                 PlaceholderText="{Binding Watermark, RelativeSource={RelativeSource AncestorType=controls:SearchBox}}" />
+                 PlaceholderText="{Binding Watermark, RelativeSource={RelativeSource AncestorType=controls:SearchBox}}">
+            <TextBox.InnerLeftContent>
+                <material:MaterialIcon Kind="Magnify" Width="18" Height="18" Foreground="{DynamicResource TextSecondaryColor}" />
+            </TextBox.InnerLeftContent>
+        </TextBox>
         <Button AutomationProperties.Name="Buscar" Grid.Column="1"
                 Classes="icon-button"
                 ToolTip.Tip="Buscar"

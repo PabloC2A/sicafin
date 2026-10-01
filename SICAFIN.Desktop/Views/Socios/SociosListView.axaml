@@ -31,9 +31,9 @@
                     <ComboBox AutomationProperties.Name="Estado:" ItemsSource="{Binding EstadosFiltro}"
                               SelectedItem="{Binding EstadoFiltro}"
                               MinWidth="140" />
-                    <CheckBox AutomationProperties.Name="Vista compacta" Content="Compacta"
-                              IsChecked="{Binding VistaCompacta}"
-                              ToolTip.Tip="Filas compactas" />
+                    <ToggleSwitch AutomationProperties.Name="Vista compacta" Content="Compacta"
+                                  IsChecked="{Binding VistaCompacta}"
+                                  ToolTip.Tip="Filas compactas" />
                 </StackPanel>
             </layout:FilterBar.Filters>
         </layout:FilterBar>

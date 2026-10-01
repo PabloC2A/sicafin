@@ -8,9 +8,9 @@
     </Style>
 
     <Style Selector="Border.table-header">
-        <Setter Property="Background" Value="{DynamicResource PrimaryColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor}" />
-        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="Padding" Value="12,10" />
     </Style>
 
@@ -34,9 +34,9 @@
     </Style>
 
     <Style Selector="TextBlock.table-header-text">
-        <Setter Property="Foreground" Value="{DynamicResource SurfaceColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="12" />
     </Style>
 
     <Style Selector="Border.table-row">
@@ -77,11 +77,11 @@
     </Style>
 
     <Style Selector="DataGridColumnHeader">
-        <Setter Property="Background" Value="{DynamicResource PrimaryColor}" />
-        <Setter Property="Foreground" Value="{DynamicResource SurfaceColor}" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="FontFamily" Value="{DynamicResource AppFontFamily}" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="12" />
         <Setter Property="Padding" Value="12,10" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="SeparatorBrush" Value="Transparent" />
@@ -112,5 +112,13 @@
         <Setter Property="Padding" Value="0" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <Style Selector="ListBox.virtualized-table ListBoxItem:selected">
+        <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
+    </Style>
+
+    <Style Selector="ListBox.virtualized-table ListBoxItem:pointerover">
+        <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
     </Style>
 </Styles>
