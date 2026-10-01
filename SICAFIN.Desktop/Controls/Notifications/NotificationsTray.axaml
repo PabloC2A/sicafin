@@ -42,6 +42,8 @@
                 IsOpen="{Binding IsOpen, RelativeSource={RelativeSource AncestorType=controls:NotificationsTray}, Mode=TwoWay}"
                 PlacementTarget="{Binding #BellButton}"
                 Placement="Bottom"
+                HorizontalOffset="-48"
+                VerticalOffset="8"
                 IsLightDismissEnabled="True"
                 OverlayDismissEventPassThrough="True">
             <!-- El contenido del popup vive en otro root visual: NADA aquí dentro
@@ -51,6 +53,7 @@
                     BorderBrush="{DynamicResource BorderColor}"
                     BorderThickness="1"
                     CornerRadius="12"
+                    ClipToBounds="True"
                     BoxShadow="0 8 24 0 #33000000"
                     Width="380"
                     Padding="16">
@@ -72,11 +75,13 @@
                         <Grid Grid.Row="0" ColumnDefinitions="*,*" ColumnSpacing="8">
                             <CalendarDatePicker x:Name="FiltroDesde" Grid.Column="0"
                                                 PlaceholderText="Desde"
-                                                MinHeight="32"
+                                                MinHeight="28"
+                                                FontSize="{DynamicResource DenseTextFontSize}"
                                                 HorizontalAlignment="Stretch" />
                             <CalendarDatePicker x:Name="FiltroHasta" Grid.Column="1"
                                                 PlaceholderText="Hasta"
-                                                MinHeight="32"
+                                                MinHeight="28"
+                                                FontSize="{DynamicResource DenseTextFontSize}"
                                                 HorizontalAlignment="Stretch" />
                         </Grid>
                         <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
@@ -84,13 +89,16 @@
                                     AutomationProperties.Name="Filtrar"
                                     Classes="secondary-button"
                                     Content="Filtrar"
-                                    Padding="12,4"
-                                    MinHeight="32"
+                                    Padding="12,2"
+                                    MinHeight="28"
+                                    FontSize="{DynamicResource DenseTextFontSize}"
                                     VerticalAlignment="Center"
                                     ToolTip.Tip="Filtrar por fecha" />
                             <Button x:Name="LimpiarFiltrosButton"
                                     AutomationProperties.Name="Limpiar filtros"
                                     Classes="icon-button"
+                                    Width="28" Height="28"
+                                    Padding="0"
                                     VerticalAlignment="Center"
                                     ToolTip.Tip="Limpiar filtros">
                                 <material:MaterialIcon Kind="FilterVariantRemove" Width="16" Height="16" />
