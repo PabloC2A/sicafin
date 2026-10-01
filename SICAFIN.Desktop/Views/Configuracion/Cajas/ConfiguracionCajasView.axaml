@@ -87,7 +87,7 @@
         <Border Classes="card" Padding="0" ClipToBounds="True">
             <Grid RowDefinitions="Auto,Auto,*">
                 <Border Grid.Row="0" Background="{DynamicResource MutedSurfaceColor}" Padding="16,10"
-                        BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                        BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1" CornerRadius="14,14,0,0">
                     <TextBlock Text="Equipos registrados" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                 </Border>
                 <!-- Empty state -->

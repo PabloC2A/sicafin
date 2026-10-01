@@ -57,7 +57,7 @@
         <Border Grid.Row="3" Classes="card" Padding="0" ClipToBounds="True">
             <Grid RowDefinitions="Auto,*">
                 <!-- Cabecera de la tabla -->
-                <Border Grid.Row="0" Background="{DynamicResource MutedSurfaceColor}" Padding="16,10" BorderBrush="{DynamicResource BorderSubtleColor}" BorderThickness="0,0,0,1">
+                <Border Grid.Row="0" Background="{DynamicResource MutedSurfaceColor}" Padding="16,10" BorderBrush="{DynamicResource BorderSubtleColor}" BorderThickness="0,0,0,1" CornerRadius="14,14,0,0">
                     <Grid ColumnDefinitions="1.2*,1.4*,2.5*,1.2*,1.2*,Auto">
                         <TextBlock Grid.Column="0" Text="Nº SOCIO" Classes="micro-header" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="1" Text="DOCUMENTO" Classes="micro-header" VerticalAlignment="Center" />

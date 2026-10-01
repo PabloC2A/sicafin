@@ -11,6 +11,7 @@
         <Setter Property="Background" Value="{DynamicResource SurfaceColor}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="CornerRadius" Value="14,14,0,0" />
         <Setter Property="Padding" Value="12,10" />
     </Style>
 
