@@ -68,28 +68,34 @@
                                 ToolTip.Tip="Marcar todas como leídas" />
                     </Grid>
 
-                    <Grid ColumnDefinitions="*,*,Auto,Auto" ColumnSpacing="8">
-                        <CalendarDatePicker x:Name="FiltroDesde" Grid.Column="0"
-                                            PlaceholderText="Desde"
-                                            HorizontalAlignment="Stretch" />
-                        <CalendarDatePicker x:Name="FiltroHasta" Grid.Column="1"
-                                            PlaceholderText="Hasta"
-                                            HorizontalAlignment="Stretch" />
-                        <Button x:Name="FiltrarButton" Grid.Column="2"
-                                AutomationProperties.Name="Filtrar"
-                                Classes="secondary-button"
-                                Content="Filtrar"
-                                Padding="10,6"
-                                MinHeight="32"
-                                VerticalAlignment="Bottom"
-                                ToolTip.Tip="Filtrar por fecha" />
-                        <Button x:Name="LimpiarFiltrosButton" Grid.Column="3"
-                                AutomationProperties.Name="Limpiar filtros"
-                                Classes="icon-button"
-                                VerticalAlignment="Bottom"
-                                ToolTip.Tip="Limpiar filtros">
-                            <material:MaterialIcon Kind="FilterVariantRemove" Width="18" Height="18" />
-                        </Button>
+                    <Grid RowDefinitions="Auto,Auto" RowSpacing="8">
+                        <Grid Grid.Row="0" ColumnDefinitions="*,*" ColumnSpacing="8">
+                            <CalendarDatePicker x:Name="FiltroDesde" Grid.Column="0"
+                                                PlaceholderText="Desde"
+                                                MinHeight="32"
+                                                HorizontalAlignment="Stretch" />
+                            <CalendarDatePicker x:Name="FiltroHasta" Grid.Column="1"
+                                                PlaceholderText="Hasta"
+                                                MinHeight="32"
+                                                HorizontalAlignment="Stretch" />
+                        </Grid>
+                        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                            <Button x:Name="FiltrarButton"
+                                    AutomationProperties.Name="Filtrar"
+                                    Classes="secondary-button"
+                                    Content="Filtrar"
+                                    Padding="12,4"
+                                    MinHeight="32"
+                                    VerticalAlignment="Center"
+                                    ToolTip.Tip="Filtrar por fecha" />
+                            <Button x:Name="LimpiarFiltrosButton"
+                                    AutomationProperties.Name="Limpiar filtros"
+                                    Classes="icon-button"
+                                    VerticalAlignment="Center"
+                                    ToolTip.Tip="Limpiar filtros">
+                                <material:MaterialIcon Kind="FilterVariantRemove" Width="16" Height="16" />
+                            </Button>
+                        </StackPanel>
                     </Grid>
 
                     <ScrollViewer MaxHeight="320"
