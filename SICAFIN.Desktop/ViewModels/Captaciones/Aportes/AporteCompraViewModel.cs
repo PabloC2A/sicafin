@@ -35,7 +35,26 @@ public sealed partial class AporteCompraViewModel : MediosPagoBase
     [ObservableProperty]
     private int _certificados = 1;
 
+    [ObservableProperty]
+    private MovimientoAporteDto? _ultimoMovimiento;
+
+    [ObservableProperty]
+    private Guid _idUltimoMovimiento;
+
+    [ObservableProperty]
+    private bool _mostrarRecibo;
+
     public decimal TotalCalculado => Cuenta != null ? Certificados * Cuenta.ValorNominal : 0m;
+
+    /// <summary>Efectivo elegido sin turno abierto: se avisa antes de operar.</summary>
+    public bool NecesitaTurno =>
+        MediosPago.FirstOrDefault(m => m.Id == MedioPagoId)?.EsEfectivo == true && TurnoActivo is null;
+
+    public string CajeroActual => _sesion.UsuarioId;
+
+    public string CodigoRecibo => IdUltimoMovimiento == Guid.Empty
+        ? string.Empty
+        : $"N° {IdUltimoMovimiento.ToString()[..8].ToUpperInvariant()}";
 
     public AporteCompraViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
@@ -54,7 +73,11 @@ public sealed partial class AporteCompraViewModel : MediosPagoBase
 
     partial void OnCuentaChanged(CuentaAporteDto? value) => OnPropertyChanged(nameof(TotalCalculado));
 
-    protected override void AlCambiarMedioPago() => ConfirmarCommand.NotifyCanExecuteChanged();
+    protected override void AlCambiarMedioPago()
+    {
+        OnPropertyChanged(nameof(NecesitaTurno));
+        ConfirmarCommand.NotifyCanExecuteChanged();
+    }
 
     private bool PuedeConfirmar() => !HasErrors;
 
@@ -121,6 +144,28 @@ public sealed partial class AporteCompraViewModel : MediosPagoBase
     }
 
     [RelayCommand]
+    private void IrATurno() => _navigationStore.IrATurno();
+
+    /// <summary>Atajo de digitación: pone una cantidad redonda sugerida.</summary>
+    [RelayCommand]
+    private void PonerCantidad(string? cantidad)
+    {
+        if (int.TryParse(cantidad, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var valor) && valor > 0)
+        {
+            Certificados = valor;
+        }
+    }
+
+    [RelayCommand]
+    private void NuevaOperacion()
+    {
+        MostrarRecibo = false;
+        UltimoMovimiento = null;
+        IdUltimoMovimiento = Guid.Empty;
+        Certificados = 1;
+    }
+
+    [RelayCommand]
     private void Volver()
     {
         if (Cuenta is null)
@@ -155,6 +200,7 @@ public sealed partial class AporteCompraViewModel : MediosPagoBase
             await CargarMediosPagoAsync(_mediador, ct);
 
             await CargarTurnoAsync(_mediador, ct);
+            OnPropertyChanged(nameof(NecesitaTurno));
         }, _navigationStore.MostrarErrorInesperado);
     }
 
@@ -177,8 +223,17 @@ public sealed partial class AporteCompraViewModel : MediosPagoBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"¡Compra de {cantidad} certificado(s) registrada con éxito!");
-            _navigationStore.IrAAportes(socioId);
+            // Comprobante: recarga de solo lectura para mostrar lo aplicado.
+            var det = await _mediador.Send(new ListarCuentasAporte(socioId), ct);
+            if (det.EsExitoso)
+            {
+                Cuenta = det.Valor.FirstOrDefault(c => c.NumeroCuenta.Equals(numero, StringComparison.OrdinalIgnoreCase))
+                    ?? det.Valor.FirstOrDefault(c => c.EstaActiva);
+                UltimoMovimiento = Cuenta?.Movimientos is { Count: > 0 } movimientos ? movimientos[^1] : null;
+            }
+
+            IdUltimoMovimiento = r.Valor;
+            MostrarRecibo = true;
         }, _navigationStore.MostrarErrorInesperado);
     }
 }
