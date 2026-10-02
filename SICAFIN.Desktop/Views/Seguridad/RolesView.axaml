@@ -49,7 +49,9 @@
                                     <Grid ColumnDefinitions="*,Auto" Margin="8,6" ColumnSpacing="8">
                                         <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Nombre}" FontWeight="SemiBold" FontSize="{DynamicResource BodyTextFontSize}" Foreground="{DynamicResource TextPrimaryColor}" />
-                                            <TextBlock Text="{Binding Descripcion}" Classes="caption-text" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Classes="caption-text" TextTrimming="CharacterEllipsis">
+                                                <Run Text="{Binding Permisos.Count}" FontWeight="SemiBold" /><Run Text=" permisos · " /><Run Text="{Binding Descripcion, FallbackValue=''}" />
+                                            </TextBlock>
                                         </StackPanel>
                                         <primitives:StatusBadge Grid.Column="1"
                                                                 Text="Activo"
@@ -75,9 +77,13 @@
             <StackPanel Grid.Column="1" Spacing="14">
                 <Border Classes="card">
                     <StackPanel Spacing="12">
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="Tabla de permisos" Classes="card-heading" />
-                        </StackPanel>
+                        <TextBlock Text="Permisos del nuevo rol" Classes="card-heading"
+                                   IsVisible="{Binding MostrarFormulario}" />
+                        <TextBlock Text="{Binding RolSeleccionado.Nombre, StringFormat={}Permisos de {0}, FallbackValue='Permisos del rol'}" Classes="card-heading"
+                                   IsVisible="{Binding !MostrarFormulario}" />
+                        <TextBlock Text="Marque los permisos antes de guardar." Classes="caption-text"
+                                   IsVisible="{Binding MostrarFormulario}" />
+                        <StackPanel Spacing="12" IsVisible="{Binding MostrarFormulario}">
                         <ItemsControl ItemsSource="{Binding GruposPermisos}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:GrupoPermisos">
@@ -120,12 +126,8 @@
                         <TextBlock Classes="form-error"
                                    Text="{Binding ErrorPermisos}"
                                    IsVisible="{Binding ErrorPermisos, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                    </StackPanel>
-                </Border>
-
-                <Border Classes="card" IsVisible="{Binding RolSeleccionado, Converter={x:Static ObjectConverters.IsNotNull}}">
-                    <StackPanel Spacing="8">
-                        <TextBlock Text="{Binding RolSeleccionado.Nombre, StringFormat={}Permisos de {0}}" Classes="card-heading" />
+                        </StackPanel>
+                        <StackPanel Spacing="8" IsVisible="{Binding !MostrarFormulario}">
                         <ItemsControl ItemsSource="{Binding GruposDelSeleccionado}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:GrupoPermisosVista">
@@ -157,6 +159,7 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                    </StackPanel>
                     </StackPanel>
                 </Border>
             </StackPanel>
