@@ -6,7 +6,6 @@
              xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
-             xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Creditos.CreditoCobranzaView"
              x:DataType="vm:CreditoCobranzaViewModel">
 
@@ -25,33 +24,101 @@
                                   BadgeText="{Binding Credito.Estado}"
                                   BadgeKind="success" />
 
-        <Border Classes="card">
+        <primitives:EmptyState IsVisible="{Binding NecesitaTurno}"
+                               IconKind="AlertCircleOutline"
+                               Title="Sin turno de caja"
+                               Message="El cobro en efectivo exige un turno abierto."
+                               ActionText="Abrir turno"
+                               ActionCommand="{Binding IrATurnoCommand}" />
+
+        <layout:ReciboOperacion IsVisible="{Binding MostrarRecibo}"
+                                Titulo="Cobro registrado"
+                                Codigo="{Binding CodigoRecibo}"
+                                FechaTexto="{Binding UltimoCobro.Fecha, StringFormat={}Fecha valor {0:dd/MM/yyyy}, FallbackValue=''}">
+            <layout:ReciboOperacion.Detalle>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
+                    <TextBlock Grid.Column="0" Grid.Row="0" Text="Operación:" Classes="dense-label" />
+                    <TextBlock Grid.Column="1" Grid.Row="0" Text="{Binding Credito.NumeroCredito, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" />
+                    <TextBlock Grid.Column="0" Grid.Row="1" Text="Cobrado:" Classes="dense-label" />
+                    <TextBlock Grid.Column="1" Grid.Row="1" Text="{Binding UltimoCobro.Monto, StringFormat={}$ {0:N2}, FallbackValue='—'}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource SuccessColor}" />
+                    <TextBlock Grid.Column="0" Grid.Row="2" Text="A capital:" Classes="dense-label" />
+                    <TextBlock Grid.Column="1" Grid.Row="2" Text="{Binding UltimoCobro.ACapital, StringFormat={}$ {0:N2}, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" />
+                    <TextBlock Grid.Column="0" Grid.Row="3" Text="A interés:" Classes="dense-label" />
+                    <TextBlock Grid.Column="1" Grid.Row="3" Text="{Binding UltimoCobro.AInteres, StringFormat={}$ {0:N2}, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" />
+                    <TextBlock Grid.Column="0" Grid.Row="4" Text="A mora:" Classes="dense-label" />
+                    <TextBlock Grid.Column="1" Grid.Row="4" Text="{Binding UltimoCobro.AMora, StringFormat={}$ {0:N2}, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" />
+                    <TextBlock Grid.Column="0" Grid.Row="5" Text="Medio:" Classes="dense-label" />
+                    <TextBlock Grid.Column="1" Grid.Row="5" Text="{Binding MedioPagoNombre, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" />
+                    <TextBlock Grid.Column="0" Grid.Row="6" Text="Referencia:" Classes="dense-label" />
+                    <TextBlock Grid.Column="1" Grid.Row="6" Text="{Binding UltimoCobro.Referencia, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" />
+                    <TextBlock Grid.Column="0" Grid.Row="7" Text="Cajero:" Classes="dense-label" />
+                    <TextBlock Grid.Column="1" Grid.Row="7" Text="{Binding CajeroActual}" FontSize="{DynamicResource DenseTextFontSize}" />
+                </Grid>
+            </layout:ReciboOperacion.Detalle>
+            <layout:ReciboOperacion.Acciones>
+                <StackPanel Classes="form-actions form-actions-right">
+                    <Button AutomationProperties.Name="Volver al crédito" Classes="secondary-button"
+                            Content="Volver al crédito"
+                            Command="{Binding VolverCommand}" />
+                    <Button AutomationProperties.Name="Cobrar otra cuota" Classes="primary-button"
+                            Command="{Binding NuevoCobroCommand}">
+                        <primitives:IconLabel Icon="CashCheck" Text="Cobrar otra cuota" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
+                    </Button>
+                </StackPanel>
+            </layout:ReciboOperacion.Acciones>
+        </layout:ReciboOperacion>
+
+        <Border Classes="card" IsVisible="{Binding !MostrarRecibo}">
             <StackPanel Spacing="14">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="MONTO A COBRAR" Classes="micro-header" />
+                    <TextBlock Text="{Binding MontoCobro, StringFormat={}$ {0:N2}, FallbackValue='$ 0.00'}" FontSize="{DynamicResource HeroFontSize}" FontWeight="Bold" Foreground="{DynamicResource SuccessColor}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Button AutomationProperties.Name="Usar cuota exacta" Classes="secondary-button"
+                                Command="{Binding UsarMontoCuotaCommand}"
+                                IsVisible="{Binding HayCuotaPendiente}"
+                                Content="{Binding CuotaTotal, StringFormat={}Cuota exacta $ {0:N2}}" />
+                        <primitives:StatusBadge Text="{Binding TextoCobertura}" Kind="{Binding KindCobertura}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Spacing="6" IsVisible="{Binding HayCuotaPendiente}">
+                    <TextBlock Text="DESGLOSE DE LA CUOTA" Classes="micro-header" />
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" RowDefinitions="Auto,Auto,Auto" RowSpacing="4">
+                        <TextBlock Grid.Column="0" Grid.Row="0" Text="Capital" Classes="dense-label" />
+                        <TextBlock Grid.Column="2" Grid.Row="0" Text="{Binding CuotaCapital, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" />
+                        <TextBlock Grid.Column="0" Grid.Row="1" Text="Interés" Classes="dense-label" />
+                        <TextBlock Grid.Column="2" Grid.Row="1" Text="{Binding CuotaInteres, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" />
+                        <TextBlock Grid.Column="0" Grid.Row="2" Text="Total cuota" Classes="dense-label" />
+                        <TextBlock Grid.Column="2" Grid.Row="2" Text="{Binding CuotaTotal, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                    </Grid>
+                </StackPanel>
+
                 <forms:AmountInput x:Name="montoInput" Label="Monto a cobrar *"
                                    Symbol="$"
                                    Amount="{Binding MontoCobro, Mode=TwoWay}" />
 
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
-                    <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Medio de pago *" Classes="form-label" />
-                        <ComboBox x:Name="campoMedio" AutomationProperties.Name="Medio de pago" ItemsSource="{Binding MediosPago}"
-                                  SelectedValue="{Binding MedioPagoId}"
-                                  SelectedValueBinding="{Binding Id}"
-                                  HorizontalAlignment="Stretch"
-                                  PlaceholderText="Elija la forma de pago">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate x:DataType="medio:MedioPagoDto">
-                                    <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" />
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
-                        <TextBlock Text="{Binding TurnoTexto}" Classes="caption-text" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Spacing="6" IsVisible="{Binding RequiereBancoYReferencia}">
-                        <TextBlock Text="Banco" Classes="form-label" />
-                        <TextBox AutomationProperties.Name="Banco" Text="{Binding Banco}" PlaceholderText="Banco emisor" />
-                    </StackPanel>
-                </Grid>
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Medio de pago *" Classes="form-label" />
+                    <ComboBox x:Name="campoMedio" AutomationProperties.Name="Medio de pago" ItemsSource="{Binding MediosPago}"
+                              SelectedValue="{Binding MedioPagoId}"
+                              SelectedValueBinding="{Binding Id}"
+                              HorizontalAlignment="Stretch"
+                              PlaceholderText="Elija la forma de pago">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="medio:MedioPagoDto">
+                                <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Text="{Binding TurnoTexto}" Classes="caption-text" />
+                    <TextBlock Text="Fecha valor: hoy · la define el turno abierto" Classes="caption-text" />
+                </StackPanel>
+
+                <StackPanel Spacing="6" IsVisible="{Binding RequiereBancoYReferencia}">
+                    <TextBlock Text="Banco" Classes="form-label" />
+                    <TextBox AutomationProperties.Name="Banco" Text="{Binding Banco}" PlaceholderText="Banco emisor" />
+                </StackPanel>
 
                 <StackPanel Spacing="6" IsVisible="{Binding RequiereBancoYReferencia}">
                     <TextBlock Text="Referencia / comprobante *" Classes="form-label" />

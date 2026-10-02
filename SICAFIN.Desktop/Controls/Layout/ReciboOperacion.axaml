@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Controls.Layout.ReciboOperacion">
+    <!-- Comprobante de ventanilla (estilo transacción de Mifos): sello de
+         éxito + código + fecha + detalle del llamador + acciones. -->
+    <Border Classes="card" BorderBrush="{DynamicResource SuccessColor}" BorderThickness="1">
+        <StackPanel Spacing="12">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                <material:MaterialIcon Grid.Column="0" Kind="CheckCircleOutline" Width="28" Height="28"
+                                       Foreground="{DynamicResource SuccessColor}" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" Spacing="0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Titulo, RelativeSource={RelativeSource AncestorType=layout:ReciboOperacion}}"
+                               Classes="card-heading" />
+                    <TextBlock Text="{Binding FechaTexto, RelativeSource={RelativeSource AncestorType=layout:ReciboOperacion}}"
+                               Classes="caption-text" />
+                </StackPanel>
+                <TextBlock Grid.Column="2" Text="{Binding Codigo, RelativeSource={RelativeSource AncestorType=layout:ReciboOperacion}}"
+                           FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold"
+                           Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+            </Grid>
+
+            <ContentControl Content="{Binding Detalle, RelativeSource={RelativeSource AncestorType=layout:ReciboOperacion}}"
+                            HorizontalContentAlignment="Stretch" />
+
+            <ContentControl Content="{Binding Acciones, RelativeSource={RelativeSource AncestorType=layout:ReciboOperacion}}"
+                            HorizontalContentAlignment="Stretch" />
+        </StackPanel>
+    </Border>
+</UserControl>

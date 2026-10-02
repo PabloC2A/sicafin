@@ -40,9 +40,95 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
     [ObservableProperty]
     private string _motivoReversion = string.Empty;
 
+    [ObservableProperty]
+    private TransaccionDto? _ultimoCobro;
+
+    [ObservableProperty]
+    private Guid _idUltimoCobro;
+
+    [ObservableProperty]
+    private bool _mostrarRecibo;
+
     public string ProximaCuotaTexto => Credito?.ProximaCuota is { } cuota
         ? $"Cuota {cuota.Numero} · vence {cuota.Vencimiento:dd/MM/yyyy} · $ {cuota.Total:N2}"
         : "Sin cuotas pendientes";
+
+    // Desglose de la próxima cuota para el hero de cobro (solo lectura).
+    public decimal CuotaCapital => Credito?.ProximaCuota?.Capital ?? 0m;
+
+    public decimal CuotaInteres => Credito?.ProximaCuota?.Interes ?? 0m;
+
+    public decimal CuotaTotal => Credito?.ProximaCuota?.Total ?? 0m;
+
+    public bool HayCuotaPendiente => Credito?.ProximaCuota is not null;
+
+    /// <summary>Diferencia entre lo digitado y la cuota (cubre / falta / excede).</summary>
+    public decimal DiferenciaCobro => (MontoCobro ?? 0m) - CuotaTotal;
+
+    public string TextoCobertura
+    {
+        get
+        {
+            if (!HayCuotaPendiente)
+            {
+                return "Sin cuotas pendientes";
+            }
+
+            if (MontoCobro is null or <= 0)
+            {
+                return "Digite el monto a cobrar";
+            }
+
+            var diferencia = DiferenciaCobro;
+            if (diferencia == 0)
+            {
+                return "Cubre la cuota exacta";
+            }
+
+            if (diferencia < 0)
+            {
+                return $"Faltan $ {-diferencia:N2} para la cuota";
+            }
+
+            return PermitirExcedente
+                ? $"Exceden $ {diferencia:N2} (abono extra)"
+                : $"Exceden $ {diferencia:N2} (marque excedente o ajuste)";
+        }
+    }
+
+    public string KindCobertura
+    {
+        get
+        {
+            if (!HayCuotaPendiente || MontoCobro is null or <= 0)
+            {
+                return "info";
+            }
+
+            var diferencia = DiferenciaCobro;
+            if (diferencia == 0)
+            {
+                return "success";
+            }
+
+            if (diferencia < 0)
+            {
+                return "warning";
+            }
+
+            return PermitirExcedente ? "success" : "error";
+        }
+    }
+
+    /// <summary>Efectivo elegido sin turno abierto: se avisa antes de cobrar.</summary>
+    public bool NecesitaTurno =>
+        MediosPago.FirstOrDefault(m => m.Id == MedioPagoId)?.EsEfectivo == true && TurnoActivo is null;
+
+    public string CajeroActual => _sesion.UsuarioId;
+
+    public string CodigoRecibo => IdUltimoCobro == Guid.Empty
+        ? string.Empty
+        : $"N° {IdUltimoCobro.ToString()[..8].ToUpperInvariant()}";
 
     public CreditoCobranzaViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
@@ -52,14 +138,37 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
         _navigationStore = navigationStore;
     }
 
-    partial void OnCreditoChanged(CreditoDto? value) => OnPropertyChanged(nameof(ProximaCuotaTexto));
+    partial void OnCreditoChanged(CreditoDto? value)
+    {
+        OnPropertyChanged(nameof(ProximaCuotaTexto));
+        OnPropertyChanged(nameof(CuotaCapital));
+        OnPropertyChanged(nameof(CuotaInteres));
+        OnPropertyChanged(nameof(CuotaTotal));
+        OnPropertyChanged(nameof(HayCuotaPendiente));
+        OnPropertyChanged(nameof(DiferenciaCobro));
+        OnPropertyChanged(nameof(TextoCobertura));
+        OnPropertyChanged(nameof(KindCobertura));
+    }
 
-    protected override void AlCambiarMedioPago() => ConfirmarCobroCommand.NotifyCanExecuteChanged();
+    protected override void AlCambiarMedioPago()
+    {
+        OnPropertyChanged(nameof(NecesitaTurno));
+        ConfirmarCobroCommand.NotifyCanExecuteChanged();
+    }
 
     partial void OnMontoCobroChanged(decimal? value)
     {
         RevalidarSiTieneError(nameof(MontoCobro), ValidarMontoCobro);
+        OnPropertyChanged(nameof(DiferenciaCobro));
+        OnPropertyChanged(nameof(TextoCobertura));
+        OnPropertyChanged(nameof(KindCobertura));
         ConfirmarCobroCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnPermitirExcedenteChanged(bool value)
+    {
+        OnPropertyChanged(nameof(TextoCobertura));
+        OnPropertyChanged(nameof(KindCobertura));
     }
 
     partial void OnMotivoReversionChanged(string value)
@@ -189,6 +298,27 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
     }
 
     [RelayCommand]
+    private void UsarMontoCuota()
+    {
+        if (CuotaTotal > 0)
+        {
+            MontoCobro = CuotaTotal;
+        }
+    }
+
+    [RelayCommand]
+    private void IrATurno() => _navigationStore.IrATurno();
+
+    [RelayCommand]
+    private void NuevoCobro()
+    {
+        MostrarRecibo = false;
+        UltimoCobro = null;
+        IdUltimoCobro = Guid.Empty;
+        MontoCobro = Credito?.ProximaCuota?.Total;
+    }
+
+    [RelayCommand]
     private void Volver()
     {
         if (Credito is null)
@@ -217,6 +347,7 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
             await CargarMediosPagoAsync(_mediador, ct);
 
             await CargarTurnoAsync(_mediador, ct);
+            OnPropertyChanged(nameof(NecesitaTurno));
         }, _navigationStore.MostrarErrorInesperado);
     }
 
@@ -240,8 +371,16 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Pago de $ {monto:N2} acreditado y contabilizado exitosamente.");
-            _navigationStore.IrACreditos(creditoId);
+            // Comprobante: recarga de solo lectura para mostrar lo aplicado.
+            var det = await _mediador.Send(new ObtenerCredito(creditoId), ct);
+            if (det.EsExitoso)
+            {
+                Credito = det.Valor;
+                UltimoCobro = det.Valor.Transacciones is { Count: > 0 } transacciones ? transacciones[^1] : null;
+            }
+
+            IdUltimoCobro = r.Valor;
+            MostrarRecibo = true;
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Procesando pago y movimiento contable del crédito...");
     }
 

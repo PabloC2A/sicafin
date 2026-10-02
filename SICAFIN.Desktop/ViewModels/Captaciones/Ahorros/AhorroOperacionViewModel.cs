@@ -38,7 +38,29 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
     [ObservableProperty]
     private decimal? _montoOperacion;
 
+    [ObservableProperty]
+    private MovimientoAhorroDto? _ultimoMovimiento;
+
+    [ObservableProperty]
+    private decimal _saldoAnterior;
+
+    [ObservableProperty]
+    private Guid _idUltimoMovimiento;
+
+    [ObservableProperty]
+    private bool _mostrarRecibo;
+
     public string Titulo => EsDeposito ? "Guardar dinero" : "Sacar dinero";
+
+    /// <summary>Efectivo elegido sin turno abierto: se avisa antes de operar.</summary>
+    public bool NecesitaTurno =>
+        MediosPago.FirstOrDefault(m => m.Id == MedioPagoId)?.EsEfectivo == true && TurnoActivo is null;
+
+    public string CajeroActual => _sesion.UsuarioId;
+
+    public string CodigoRecibo => IdUltimoMovimiento == Guid.Empty
+        ? string.Empty
+        : $"N° {IdUltimoMovimiento.ToString()[..8].ToUpperInvariant()}";
 
     /// <summary>
     /// Saldo que quedaría en la libreta tras la operación (vista previa).
@@ -73,7 +95,33 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
     [RelayCommand]
     private void ElegirRetiro() => EsDeposito = false;
 
-    protected override void AlCambiarMedioPago() => ConfirmarCommand.NotifyCanExecuteChanged();
+    /// <summary>Atajo de digitación: pone un monto redondo sugerido.</summary>
+    [RelayCommand]
+    private void PonerMonto(string? monto)
+    {
+        if (decimal.TryParse(monto, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var valor) && valor > 0)
+        {
+            MontoOperacion = valor;
+        }
+    }
+
+    [RelayCommand]
+    private void IrATurno() => _navigationStore.IrATurno();
+
+    [RelayCommand]
+    private void NuevaOperacion()
+    {
+        MostrarRecibo = false;
+        UltimoMovimiento = null;
+        IdUltimoMovimiento = Guid.Empty;
+        MontoOperacion = null;
+    }
+
+    protected override void AlCambiarMedioPago()
+    {
+        OnPropertyChanged(nameof(NecesitaTurno));
+        ConfirmarCommand.NotifyCanExecuteChanged();
+    }
 
     partial void OnMontoOperacionChanged(decimal? value)
     {
@@ -187,6 +235,7 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
             await CargarMediosPagoAsync(_mediador, ct);
 
             await CargarTurnoAsync(_mediador, ct);
+            OnPropertyChanged(nameof(NecesitaTurno));
         }, _navigationStore.MostrarErrorInesperado);
     }
 
@@ -212,7 +261,7 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
                     return;
                 }
 
-                _navigationStore.ShowSuccess($"Depósito de $ {monto:N2} acreditado correctamente.");
+                IdUltimoMovimiento = r.Valor;
             }
             else
             {
@@ -226,10 +275,19 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
                     return;
                 }
 
-                _navigationStore.ShowSuccess($"Retiro de $ {monto:N2} debitado correctamente.");
+                IdUltimoMovimiento = r.Valor;
             }
 
-            _navigationStore.IrAAhorros(numeroCuenta);
+            // Comprobante: recarga de solo lectura para mostrar saldos y turno.
+            var det = await _mediador.Send(new ObtenerCuentaAhorro(numeroCuenta), ct);
+            if (det.EsExitoso)
+            {
+                SaldoAnterior = det.Valor.Saldo + (EsDeposito ? -monto : monto);
+                Cuenta = det.Valor;
+                UltimoMovimiento = det.Valor.Movimientos is { Count: > 0 } movimientos ? movimientos[^1] : null;
+            }
+
+            MostrarRecibo = true;
         }, _navigationStore.MostrarErrorInesperado);
     }
 }
