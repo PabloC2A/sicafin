@@ -50,6 +50,9 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
+                        <TextBlock Text="{Binding TurnoTexto}"
+                                   FontSize="{DynamicResource CaptionTextFontSize}"
+                                   Foreground="{DynamicResource TextSecondaryColor}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="0">
                         <forms:AmountInput x:Name="depositoInput"
@@ -59,9 +62,14 @@
                     </StackPanel>
                 </Grid>
 
-                <TextBlock Text="{Binding TurnoTexto}"
-                           FontSize="{DynamicResource CaptionTextFontSize}"
-                           Foreground="{DynamicResource TextSecondaryColor}" />
+                <Border Background="{DynamicResource MutedSurfaceColor}"
+                        BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
+                        CornerRadius="8" Padding="12,8">
+                    <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding DepositoInicial, StringFormat={}Depósito inicial $ {0:N2}, FallbackValue='Depósito inicial —'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding TurnoTexto, StringFormat={}   ·   {0}, FallbackValue=''}" Classes="caption-text" VerticalAlignment="Center" />
+                    </WrapPanel>
+                </Border>
 
                 <Border Classes="card"
                         IsVisible="{Binding EsPlazoFijo}"
@@ -75,9 +83,18 @@
                             </StackPanel>
                             <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Bottom">
                                 <TextBlock Text="{Binding VencimientoTexto}" Classes="entity-tipo" />
-                                    <TextBlock Text="El monto queda bloqueado hasta el vencimiento." Classes="caption-text" TextWrapping="Wrap" />
+                                <TextBlock Text="El monto queda bloqueado hasta el vencimiento." Classes="caption-text" TextWrapping="Wrap" />
                             </StackPanel>
                         </Grid>
+                        <Border Background="{DynamicResource MutedSurfaceColor}"
+                                BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
+                                CornerRadius="8" Padding="12,8">
+                            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding DepositoInicial, StringFormat={}Bloqueado $ {0:N2}, FallbackValue='Bloqueado —'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding PlazoDias, StringFormat={}   ·   {0} días, FallbackValue=''}" Classes="caption-text" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding VencimientoTexto, StringFormat={}   ·   {0}, FallbackValue=''}" Classes="caption-text" VerticalAlignment="Center" />
+                            </WrapPanel>
+                        </Border>
                     </StackPanel>
                 </Border>
 
