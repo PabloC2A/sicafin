@@ -50,7 +50,7 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
     [ObservableProperty]
     private bool _mostrarRecibo;
 
-    public string Titulo => EsDeposito ? "Guardar dinero" : "Sacar dinero";
+    public string Titulo => EsDeposito ? "Depositar" : "Retirar";
 
     /// <summary>Efectivo elegido sin turno abierto: se avisa antes de operar.</summary>
     public bool NecesitaTurno =>
@@ -81,7 +81,7 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
 
     partial void OnEsDepositoChanged(bool value)
     {
-        BusyMessage = value ? "Guardando el dinero..." : "Entregando el dinero...";
+        BusyMessage = value ? "Depositando..." : "Retirando...";
         OnPropertyChanged(nameof(Titulo));
         OnPropertyChanged(nameof(SaldoResultante));
         ConfirmarCommand.NotifyCanExecuteChanged();
@@ -140,7 +140,7 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
     public void Inicializar(AhorroOperacionParams parametros)
     {
         EsDeposito = parametros.EsDeposito;
-        BusyMessage = EsDeposito ? "Guardando el dinero..." : "Entregando el dinero...";
+        BusyMessage = EsDeposito ? "Depositando..." : "Retirando...";
         IniciarCarga(ct => CargarAsync(parametros.NumeroCuenta, ct), _navigationStore.MostrarErrorInesperado);
     }
 
@@ -192,8 +192,8 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
         var resultante = EsDeposito ? Cuenta.Saldo + montoValor : Cuenta.Saldo - montoValor;
         _navigationStore.ShowConfirmation(
             title: Titulo,
-            message: $"¿{(EsDeposito ? "Guardar" : "Sacar")} $ {montoValor:N2} {(EsDeposito ? "en" : "de")} la libreta?",
-            confirmText: EsDeposito ? "Sí, guardar" : "Sí, sacar",
+            message: $"¿{(EsDeposito ? "Depositar" : "Retirar")} $ {montoValor:N2} {(EsDeposito ? "en" : "de")} la libreta?",
+            confirmText: EsDeposito ? "Sí, depositar" : "Sí, retirar",
             confirmCommand: new AsyncRelayCommand(async token => await EjecutarAsync(numero, montoValor, medio, token)),
             isDanger: !EsDeposito,
             details:

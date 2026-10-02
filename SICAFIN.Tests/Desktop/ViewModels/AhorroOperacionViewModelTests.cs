@@ -175,7 +175,7 @@ public sealed class AhorroOperacionViewModelTests
             await Task.Delay(25);
         }
 
-        Assert.Equal("Guardar dinero", vm.Titulo);
+        Assert.Equal("Depositar", vm.Titulo);
         Assert.NotNull(vm.Cuenta);
         Assert.Equal(efectivo.Id, vm.MedioPagoId);
         Assert.Equal("Turno de caja abierto", vm.TurnoTexto);

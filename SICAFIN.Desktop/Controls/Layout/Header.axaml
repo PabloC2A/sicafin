@@ -155,13 +155,13 @@
                                     <material:MaterialIcon Kind="BookPlusOutline" Width="18" Height="18" />
                                 </MenuItem.Icon>
                             </MenuItem>
-                            <MenuItem Header="Guardar dinero"
+                            <MenuItem Header="Depositar"
                                       Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.DepositoAhorro}">
                                 <MenuItem.Icon>
                                     <material:MaterialIcon Kind="CashPlus" Width="18" Height="18" />
                                 </MenuItem.Icon>
                             </MenuItem>
-                            <MenuItem Header="Sacar dinero"
+                            <MenuItem Header="Retirar"
                                       Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.RetiroAhorro}">
                                 <MenuItem.Icon>
                                     <material:MaterialIcon Kind="CashMinus" Width="18" Height="18" />
