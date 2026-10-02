@@ -36,9 +36,14 @@ public sealed partial class BalanceViewModel : ViewModelBase
     public ObservableCollection<BalanceLineaDto> Balance { get; } = [];
 
     public PaginadorLista<BalanceLineaDto> PaginadorBalance { get; } = new(8);
-
     public decimal TotalDeudor => Balance.Sum(l => l.SaldoDeudor);
+
     public decimal TotalAcreedor => Balance.Sum(l => l.SaldoAcreedor);
+
+    /// <summary>Sello de cuadre para la franja resumen (solo lectura).</summary>
+    public decimal DiferenciaBalance => TotalDeudor - TotalAcreedor;
+
+    public bool BalanceCuadrado => DiferenciaBalance == 0;
 
     partial void OnAnioChanged(int value)
     {
@@ -96,6 +101,8 @@ public sealed partial class BalanceViewModel : ViewModelBase
 
             OnPropertyChanged(nameof(TotalDeudor));
             OnPropertyChanged(nameof(TotalAcreedor));
+            OnPropertyChanged(nameof(DiferenciaBalance));
+            OnPropertyChanged(nameof(BalanceCuadrado));
         }, _navigationStore.MostrarErrorInesperado);
     }
 

@@ -37,7 +37,7 @@
 
         <Border Classes="card">
             <StackPanel Spacing="12">
-                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="16" VerticalAlignment="Center">
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="16" VerticalAlignment="Center">
                     <TextBlock Grid.Column="0" Text="Cuentas" Classes="card-heading" VerticalAlignment="Center" />
                     <TextBlock Grid.Column="1" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center">
                         <Run Text="Deudor $ " /><Run Text="{Binding TotalDeudor, StringFormat={}{0:N2}}" FontWeight="Bold" />
@@ -45,6 +45,12 @@
                     <TextBlock Grid.Column="2" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center">
                         <Run Text="Acreedor $ " /><Run Text="{Binding TotalAcreedor, StringFormat={}{0:N2}}" FontWeight="Bold" />
                     </TextBlock>
+                    <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <TextBlock Text="Cuadra" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource SuccessColor}" VerticalAlignment="Center"
+                                   IsVisible="{Binding BalanceCuadrado}" />
+                        <TextBlock Text="{Binding DiferenciaBalance, StringFormat={}Difiere $ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource ErrorColor}" VerticalAlignment="Center"
+                                   IsVisible="{Binding !BalanceCuadrado}" />
+                    </StackPanel>
                 </Grid>
                 <controls:StandardTable>
                     <controls:StandardTable.Header>
