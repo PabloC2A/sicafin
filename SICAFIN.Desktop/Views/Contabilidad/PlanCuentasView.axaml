@@ -51,13 +51,12 @@
                                           ClearCommand="{Binding LimpiarFiltrosCommand}" />
                         <controls:StandardTable>
                             <controls:StandardTable.Header>
-                                <Grid ColumnDefinitions="130,*,80,70,110,70" Margin="16,0">
+                                <Grid ColumnDefinitions="130,*,80,110,70" Margin="16,0">
                                     <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="1" Text="NOMBRE" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="2" Text="TIPO" Classes="entity-list-header" />
-                                    <TextBlock Grid.Column="3" Text="NIVEL" Classes="entity-list-header" />
-                                    <TextBlock Grid.Column="4" Text="RECIBE MOVIMIENTOS" Classes="entity-list-header" />
-                                    <TextBlock Grid.Column="5" Text="ACCIÓN" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="3" Text="MOVIMIENTOS" Classes="entity-list-header" />
+                                    <TextBlock Grid.Column="4" Text="ACCIÓN" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Grid>
                             </controls:StandardTable.Header>
                             <controls:StandardTable.Rows>
@@ -65,16 +64,19 @@
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="cont:CuentaDto">
                                             <Border Classes="data-row">
-                                                <Grid ColumnDefinitions="130,*,80,70,110,70">
+                                                <Grid ColumnDefinitions="130,*,80,110,70">
                                                     <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding Codigo}" FontWeight="Bold" VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Column="1" Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
+                                                                Margin="{Binding Nivel, Converter={x:Static nav:NivelASangriaConverter.Instancia}}">
+                                                        <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" TextTrimming="CharacterEllipsis" IsVisible="{Binding !Posteable}" />
+                                                        <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Posteable}" />
+                                                    </StackPanel>
                                                     <TextBlock Grid.Column="2" Text="{Binding Tipo}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Column="3" Text="{Binding Nivel}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                                                    <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
                                                         <TextBlock Text="Sí" FontSize="{DynamicResource DenseTextFontSize}" IsVisible="{Binding Posteable}" />
                                                         <TextBlock Text="No" FontSize="{DynamicResource DenseTextFontSize}" IsVisible="{Binding !Posteable}" />
                                                     </StackPanel>
-                                                    <Button AutomationProperties.Name="Desactivar cuenta" Grid.Column="5"
+                                                    <Button AutomationProperties.Name="Desactivar cuenta" Grid.Column="4"
                                                             Classes="row-action"
                                                             Command="{Binding $parent[UserControl].((vm:PlanCuentasViewModel)DataContext).DesactivarCuentaCommand}"
                                                             CommandParameter="{Binding Codigo}"

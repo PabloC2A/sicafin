@@ -45,6 +45,32 @@
                         </StackPanel>
                     </layout:FilterBar.Filters>
                 </layout:FilterBar>
+                <Border Background="{DynamicResource MutedSurfaceColor}"
+                        BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
+                        CornerRadius="8" Padding="12,8">
+                    <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding TotalOperaciones, StringFormat={}{0} operaciones}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Text="   ·   Saldo $ " FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding TotalSaldo, StringFormat={}{0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Text="   ·   Adeudado $ " FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding TotalAdeudadoCartera, StringFormat={}{0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource ErrorColor}" VerticalAlignment="Center" />
+                    </WrapPanel>
+                </Border>
+                <ItemsControl ItemsSource="{Binding RangosFiltro}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button AutomationProperties.Name="Filtro de rango" Classes="secondary-button" Margin="0,0,8,8"
+                                    Command="{Binding $parent[UserControl].((vm:CreditoCarteraViewModel)DataContext).ElegirRangoCommand}"
+                                    CommandParameter="{Binding}"
+                                    Content="{Binding}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
                 <controls:StandardTable>
                     <controls:StandardTable.Header>
                         <Grid ColumnDefinitions="*,130,110,150,150" Margin="16,0">

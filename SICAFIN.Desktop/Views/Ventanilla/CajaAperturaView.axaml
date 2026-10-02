@@ -58,6 +58,15 @@
                     <forms:AmountInput x:Name="fondoInput" Label="Fondo inicial"
                                        Symbol="$"
                                        Amount="{Binding FondoInicial, Mode=TwoWay}" />
+                    <TextBlock Text="{Binding FondoInicial, StringFormat={}Fondo $ {0:N2}, FallbackValue=''}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" Margin="0,4,0,6" />
+                    <WrapPanel Orientation="Horizontal">
+                        <Button AutomationProperties.Name="Fondo 50" Classes="secondary-button" Margin="0,0,8,0"
+                                Command="{Binding PonerFondoCommand}" CommandParameter="50" Content="$ 50" />
+                        <Button AutomationProperties.Name="Fondo 100" Classes="secondary-button" Margin="0,0,8,0"
+                                Command="{Binding PonerFondoCommand}" CommandParameter="100" Content="$ 100" />
+                        <Button AutomationProperties.Name="Fondo 200" Classes="secondary-button" Margin="0,0,0,0"
+                                Command="{Binding PonerFondoCommand}" CommandParameter="200" Content="$ 200" />
+                    </WrapPanel>
                 </StackPanel>
 
                 <StackPanel Classes="form-actions form-actions-right" Margin="0,6,0,0">

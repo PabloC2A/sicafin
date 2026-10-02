@@ -54,6 +54,21 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
     public bool PuedeReestructurar => Credito?.PuedeReestructurarse == true;
     public bool TieneGarantes => Credito != null && Credito.Garantes.Count > 0;
 
+    /// <summary>Totales de la mora filtrada para la franja resumen (solo lectura).</summary>
+    public int TotalOperaciones => TotalItems;
+
+    public decimal TotalSaldo => FilasFiltradas().Sum(f => f.SaldoCapital);
+
+    public decimal TotalAdeudadoCartera => FilasFiltradas().Sum(f => f.TotalAdeudado);
+
+    private IEnumerable<FilaCarteraDto> FilasFiltradas() => FilterItems(SearchText ?? string.Empty);
+
+    private void RefrescarTotales()
+    {
+        OnPropertyChanged(nameof(TotalOperaciones));
+        OnPropertyChanged(nameof(TotalSaldo));
+        OnPropertyChanged(nameof(TotalAdeudadoCartera));
+    }
     /// <summary>
     /// La tabla de mora se pagina en memoria (DisplayedItems): la fuente
     /// completa queda en <see cref="CarteraVencida"/> para el PDF.
@@ -81,6 +96,16 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
     {
         CurrentPage = 1;
         UpdatePagination();
+        RefrescarTotales();
+    }
+
+    [RelayCommand]
+    private void ElegirRango(string? rango)
+    {
+        if (!string.IsNullOrWhiteSpace(rango))
+        {
+            RangoFiltro = rango;
+        }
     }
 
     [RelayCommand]
@@ -88,6 +113,7 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
     {
         CurrentPage = 1;
         UpdatePagination();
+        RefrescarTotales();
     }
 
     [RelayCommand]
@@ -95,6 +121,7 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
     {
         RangoFiltro = "Todos";
         SearchText = string.Empty;
+        RefrescarTotales();
     }
 
     public CreditoCarteraViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes, NavigationStore navigationStore)
@@ -105,6 +132,14 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
         _navigationStore = navigationStore;
         _reportes = reportes;
         IniciarCarga(ct => CargarAsync(null, ct), _navigationStore.MostrarErrorInesperado);
+        CarteraVencida.CollectionChanged += (_, _) => RefrescarTotales();
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SearchText))
+            {
+                RefrescarTotales();
+            }
+        };
     }
 
     partial void OnCreditoChanged(CreditoDto? value)
@@ -240,5 +275,6 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
 
         AplicarOrden();
         UpdatePagination();
+        RefrescarTotales();
     }
 }

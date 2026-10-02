@@ -2,6 +2,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Socios"
              xmlns:dto="using:SICAFIN.Application.Clientes.Dtos"
+             xmlns:ah="using:SICAFIN.Application.Ahorros.Dtos"
+             xmlns:ap="using:SICAFIN.Application.Aportes.Dtos"
+             xmlns:cr="using:SICAFIN.Application.Creditos.Dtos"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
@@ -195,6 +198,108 @@
                                 <TextBlock Text="{Binding Detalle.Observaciones, FallbackValue='Sin observaciones'}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
                             </StackPanel>
                         </Grid>
+                    </TabItem>
+
+                    <TabItem>
+                        <TabItem.Header><primitives:IconLabel Icon="WalletOutline" Text="Cuentas" Gap="8" /></TabItem.Header>
+                        <StackPanel Spacing="12" Margin="0,8,0,0">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Libretas de ahorro" Classes="entity-title" />
+                                <ItemsControl ItemsSource="{Binding CuentasAhorro}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="ah:CuentaAhorroDto">
+                                            <Border Background="{DynamicResource MutedSurfaceColor}"
+                                                    BorderBrush="{DynamicResource BorderColor}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="8"
+                                                    Padding="12,10"
+                                                    Margin="0,0,0,8">
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding NumeroCuenta}" Classes="entity-title" />
+                                                        <TextBlock Classes="caption-text">
+                                                            <Run Text="Saldo $ " /><Run Text="{Binding Saldo, StringFormat={}{0:N2}}" /><Run Text=" · " /><Run Text="{Binding Estado}" />
+                                                        </TextBlock>
+                                                    </StackPanel>
+                                                    <Button AutomationProperties.Name="Ver libreta" Grid.Column="1"
+                                                            Classes="secondary-button"
+                                                            Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).VerAhorroCommand}"
+                                                            CommandParameter="{Binding NumeroCuenta}"
+                                                            Padding="10,6"
+                                                            VerticalAlignment="Center">
+                                                        <TextBlock Text="Ver" FontWeight="SemiBold" />
+                                                    </Button>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Cuentas de aportes" Classes="entity-title" />
+                                <ItemsControl ItemsSource="{Binding CuentasAporte}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="ap:CuentaAporteDto">
+                                            <Border Background="{DynamicResource MutedSurfaceColor}"
+                                                    BorderBrush="{DynamicResource BorderColor}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="8"
+                                                    Padding="12,10"
+                                                    Margin="0,0,0,8">
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding NumeroCuenta}" Classes="entity-title" />
+                                                        <TextBlock Classes="caption-text">
+                                                            <Run Text="{Binding Certificados}" /><Run Text=" certs · $ " /><Run Text="{Binding Total, StringFormat={}{0:N2}}" /><Run Text=" · " /><Run Text="{Binding Estado}" />
+                                                        </TextBlock>
+                                                    </StackPanel>
+                                                    <Button AutomationProperties.Name="Ver aporte" Grid.Column="1"
+                                                            Classes="secondary-button"
+                                                            Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).VerAporteCommand}"
+                                                            CommandParameter="{Binding NumeroCuenta}"
+                                                            Padding="10,6"
+                                                            VerticalAlignment="Center">
+                                                        <TextBlock Text="Ver" FontWeight="SemiBold" />
+                                                    </Button>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Créditos" Classes="entity-title" />
+                                <ItemsControl ItemsSource="{Binding CreditosSocio}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="cr:CreditoDto">
+                                            <Border Background="{DynamicResource MutedSurfaceColor}"
+                                                    BorderBrush="{DynamicResource BorderColor}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="8"
+                                                    Padding="12,10"
+                                                    Margin="0,0,0,8">
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding NumeroCredito}" Classes="entity-title" />
+                                                        <TextBlock Classes="caption-text">
+                                                            <Run Text="Saldo $ " /><Run Text="{Binding SaldoCapital, StringFormat={}{0:N2}}" /><Run Text=" · " /><Run Text="{Binding Estado}" />
+                                                        </TextBlock>
+                                                    </StackPanel>
+                                                    <Button AutomationProperties.Name="Ver crédito" Grid.Column="1"
+                                                            Classes="secondary-button"
+                                                            Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).VerCreditoSocioCommand}"
+                                                            CommandParameter="{Binding Id}"
+                                                            Padding="10,6"
+                                                            VerticalAlignment="Center">
+                                                        <TextBlock Text="Ver" FontWeight="SemiBold" />
+                                                    </Button>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </StackPanel>
                     </TabItem>
 
                     <TabItem>

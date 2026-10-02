@@ -126,6 +126,16 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
         _navigationStore.IrATurno();
     }
 
+    /// <summary>Atajo de digitación: pone un fondo redondo sugerido.</summary>
+    [RelayCommand]
+    private void PonerFondo(string? fondo)
+    {
+        if (decimal.TryParse(fondo, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var valor) && valor >= 0)
+        {
+            FondoInicial = valor;
+        }
+    }
+
     [RelayCommand]
     private void Recargar()
     {

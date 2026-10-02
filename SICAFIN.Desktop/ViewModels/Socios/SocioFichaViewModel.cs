@@ -10,6 +10,12 @@ using SICAFIN.Application.Common;
 using SICAFIN.Application.Clientes.Comandos;
 using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Clientes.Dtos;
+using SICAFIN.Application.Ahorros.Consultas;
+using SICAFIN.Application.Ahorros.Dtos;
+using SICAFIN.Application.Aportes.Consultas;
+using SICAFIN.Application.Aportes.Dtos;
+using SICAFIN.Application.Creditos.Consultas;
+using SICAFIN.Application.Creditos.Dtos;
 using SICAFIN.Application.Personal.Consultas;
 using SICAFIN.Application.Personal.Dtos;
 using SICAFIN.Domain.Clientes;
@@ -21,7 +27,7 @@ namespace SICAFIN.Desktop.ViewModels.Socios;
 
 /// <summary>
 /// Ficha del socio con tabs (equivale a clients-view de Mifos):
-/// General, Direcciones, Familiares, Identificadores, Cargos e Historial.
+/// General, Cuentas, Direcciones, Familiares, Identificadores, Cargos e Historial.
 /// Dividido en partials por tab (ver archivos adjuntos); este archivo cubre
 /// General: identidad, búsqueda, ciclo de vida y asignación de oficial.
 /// </summary>
@@ -48,6 +54,13 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
     private bool _mostrarDatosSensibles;
 
     public ObservableCollection<CargoClienteDto> Cargos { get; } = [];
+
+    /// <summary>Cuentas del socio para la pestaña Cuentas (solo lectura).</summary>
+    public ObservableCollection<CuentaAhorroDto> CuentasAhorro { get; } = [];
+
+    public ObservableCollection<CuentaAporteDto> CuentasAporte { get; } = [];
+
+    public ObservableCollection<CreditoDto> CreditosSocio { get; } = [];
 
     public string Iniciales
     {
@@ -292,6 +305,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
 
             Detalle = r.Valor;
             await CargarCargosAsync(socioId, ct);
+            await CargarCuentasAsync(socioId, ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
 
@@ -314,6 +328,78 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
         {
             Cargos.Clear();
             _navigationStore.MostrarErrorInesperado(ex, "No se pudieron cargar los cargos del socio");
+        }
+    }
+
+    /// <summary>Cuentas para la pestaña Cuentas. Best-effort: nunca rompe la ficha.</summary>
+    private async Task CargarCuentasAsync(Guid socioId, CancellationToken ct)
+    {
+        try
+        {
+            var ah = await _mediador.Send(new ListarCuentasAhorro(socioId), ct);
+            CuentasAhorro.Clear();
+            if (ah.EsExitoso)
+            {
+                foreach (var c in ah.Valor)
+                {
+                    CuentasAhorro.Add(c);
+                }
+            }
+
+            var ap = await _mediador.Send(new ListarCuentasAporte(socioId), ct);
+            CuentasAporte.Clear();
+            if (ap.EsExitoso)
+            {
+                foreach (var c in ap.Valor)
+                {
+                    CuentasAporte.Add(c);
+                }
+            }
+
+            var cr = await _mediador.Send(new ListarCreditos(socioId), ct);
+            CreditosSocio.Clear();
+            if (cr.EsExitoso)
+            {
+                foreach (var c in cr.Valor)
+                {
+                    CreditosSocio.Add(c);
+                }
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            CuentasAhorro.Clear();
+            CuentasAporte.Clear();
+            CreditosSocio.Clear();
+            _navigationStore.MostrarErrorInesperado(ex, "No se pudieron cargar las cuentas del socio");
+        }
+    }
+
+    [RelayCommand]
+    private void VerAhorro(string? numeroCuenta)
+    {
+        if (!string.IsNullOrWhiteSpace(numeroCuenta))
+        {
+            _navigationStore.IrAAhorros(numeroCuenta);
+        }
+    }
+
+    [RelayCommand]
+    private void VerAporte(string? numeroCuenta)
+    {
+        if (!string.IsNullOrWhiteSpace(numeroCuenta))
+        {
+            _navigationStore.SolicitarNavegacion(Rutas.Aportes, numeroCuenta);
+        }
+    }
+
+    [RelayCommand]
+    private void VerCreditoSocio(Guid creditoId)
+    {
+        if (creditoId != Guid.Empty)
+        {
+            _navigationStore.IrACreditos(creditoId);
         }
     }
 
