@@ -127,7 +127,8 @@
             <controls:StandardTable.Rows>
                 <ListBox Classes="virtualized-table entity-list"
                          ItemsSource="{Binding Socios}"
-                         SelectedItem="{Binding Seleccionado}">
+                         SelectedItem="{Binding Seleccionado}"
+                         DoubleTapped="AlDobleClicFila">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="dto:ClienteDto">
                             <tables:EntityListRow
