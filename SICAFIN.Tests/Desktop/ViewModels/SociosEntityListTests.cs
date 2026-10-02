@@ -70,24 +70,6 @@ public sealed class SociosEntityListTests
     }
 
     [Fact]
-    public void Rail_Activo_UsaVerdeExito()
-    {
-        var resultado = EstadoARailConverter.Instancia.Convert("Activo", typeof(object), null, CultureInfo.InvariantCulture);
-
-        var pincel = Assert.IsType<SolidColorBrush>(resultado);
-        Assert.Equal(Color.Parse("#2E8B57"), pincel.Color);
-    }
-
-    [Fact]
-    public void Rail_EstadoDesconocido_UsaGrisNeutro()
-    {
-        var resultado = EstadoARailConverter.Instancia.Convert("Otro", typeof(object), null, CultureInfo.InvariantCulture);
-
-        var pincel = Assert.IsType<SolidColorBrush>(resultado);
-        Assert.Equal(Color.Parse("#8FA5BC"), pincel.Color);
-    }
-
-    [Fact]
     public void OrdenColumna_MismaColumnaAscendente_MuestraFlechaArriba()
     {
         var resultado = OrdenColumnaConverter.Instancia.Convert(

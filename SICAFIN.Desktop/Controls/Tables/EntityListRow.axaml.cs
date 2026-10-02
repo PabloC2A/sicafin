@@ -1,14 +1,10 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Media;
 
 namespace SICAFIN.Desktop.Controls.Tables;
 
 public sealed partial class EntityListRow : UserControl
 {
-    public static readonly StyledProperty<IBrush?> RailBrushProperty =
-        AvaloniaProperty.Register<EntityListRow, IBrush?>(nameof(RailBrush));
-
     public static readonly StyledProperty<string?> InicialesProperty =
         AvaloniaProperty.Register<EntityListRow, string?>(nameof(Iniciales));
 
@@ -26,12 +22,6 @@ public sealed partial class EntityListRow : UserControl
 
     public static readonly StyledProperty<string?> EstadoKindProperty =
         AvaloniaProperty.Register<EntityListRow, string?>(nameof(EstadoKind));
-
-    public IBrush? RailBrush
-    {
-        get => GetValue(RailBrushProperty);
-        set => SetValue(RailBrushProperty, value);
-    }
 
     public string? Iniciales
     {

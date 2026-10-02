@@ -25,14 +25,6 @@
         <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
     </Style>
 
-    <Style Selector="Border.table-surface.compacta Border.table-row">
-        <Setter Property="Padding" Value="12,4" />
-    </Style>
-
-    <Style Selector="Border.table-surface.compacta TextBlock.table-header-text">
-        <Setter Property="FontSize" Value="12" />
-    </Style>
-
     <Style Selector="TextBlock.table-header-text">
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
         <Setter Property="FontWeight" Value="SemiBold" />

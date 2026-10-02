@@ -301,7 +301,10 @@ public sealed partial class StepperWizard : UserControl
         }
 
         CurrentStep = count > 0 ? Steps[index] : null;
-        CurrentStepContent = CurrentStep is WizardStep current ? current.Content : CurrentStep;
+        // Se muestra el WizardStep completo (no solo su Content): así el
+        // contenido conserva padre lógico y hereda el DataContext de la vista.
+        // Extraer .Content lo dejaba huérfano y los botones morían (sin comando).
+        CurrentStepContent = CurrentStep;
         CounterText = count > 0 ? $"Paso {index + 1} de {count}" : string.Empty;
 
         var empty = this.FindControl<Controls.Primitives.EmptyState>("EmptyPanel");

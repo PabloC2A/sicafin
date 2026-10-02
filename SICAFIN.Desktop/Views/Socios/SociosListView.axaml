@@ -31,13 +31,6 @@
                     <ComboBox AutomationProperties.Name="Estado:" ItemsSource="{Binding EstadosFiltro}"
                               SelectedItem="{Binding EstadoFiltro}"
                               MinWidth="140" />
-                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <TextBlock Text="Compacta" VerticalAlignment="Center" Classes="dense-label" />
-                        <ToggleSwitch AutomationProperties.Name="Vista compacta"
-                                      IsChecked="{Binding VistaCompacta}"
-                                      VerticalAlignment="Center"
-                                      ToolTip.Tip="Filas compactas" />
-                    </StackPanel>
                 </StackPanel>
             </layout:FilterBar.Filters>
         </layout:FilterBar>
@@ -53,10 +46,10 @@
             </StackPanel>
         </Border>
 
-        <controls:StandardTable EsCompacta="{Binding VistaCompacta}" IsVisible="{Binding !IsBusy}">
+        <controls:StandardTable IsVisible="{Binding !IsBusy}">
             <controls:StandardTable.Header>
-                <!-- Espeja las columnas de EntityListRow: 20 (padding+rail), 44 avatar, * nombre, columnas fijas, 138 pill -->
-                <Grid ColumnDefinitions="20,44,*,130,140,120,130,138" Margin="16,0">
+                <!-- Espeja las columnas de EntityListRow: 16 (padding), 44 avatar, * nombre, columnas fijas, 138 pill -->
+                <Grid ColumnDefinitions="16,44,*,130,140,120,130,138" Margin="16,0">
                     <Button AutomationProperties.Name="Ordenar por nombres" Grid.Column="2" Classes="sort-header"
                             Command="{Binding OrdenarPorCommand}" CommandParameter="NombreCompleto"
                             ToolTip.Tip="Ordenar por nombres">
@@ -138,7 +131,6 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="dto:ClienteDto">
                             <tables:EntityListRow
-                                RailBrush="{Binding Estado, Converter={x:Static nav:EstadoARailConverter.Instancia}}"
                                 Iniciales="{Binding NombreCompleto, Converter={x:Static nav:InicialesConverter.Instancia}}"
                                 Nombre="{Binding NombreCompleto}"
                                 EstadoTexto="{Binding Estado}"

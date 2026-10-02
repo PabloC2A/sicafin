@@ -1,7 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- Lista rica estilo Mifos entity-list: filas de 52px con rail de
-         severidad, avatar con iniciales, nombre/meta y columnas mono. -->
+    <!-- Lista rica estilo Mifos entity-list: filas de 52px con avatar
+         con iniciales, nombre/meta y columnas mono. -->
 
     <Style Selector="Border.entity-list-row">
         <Setter Property="Background" Value="{DynamicResource SurfaceColor}" />
@@ -66,11 +66,6 @@
         <Setter Property="FontSize" Value="10.5" />
         <Setter Property="LetterSpacing" Value="0.8" />
         <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-
-    <Style Selector="Border.table-surface.compacta Border.entity-list-row">
-        <Setter Property="Padding" Value="16,4" />
-        <Setter Property="MinHeight" Value="40" />
     </Style>
 
     <!-- Botón de encabezado ordenable (Mifos: .sortable + .sort-arrow) -->
