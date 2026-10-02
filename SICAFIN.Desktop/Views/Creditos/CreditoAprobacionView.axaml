@@ -27,8 +27,9 @@
         <Border Classes="card" IsVisible="{Binding PuedeAprobar}">
             <StackPanel Spacing="12">
                 <TextBlock Text="Aprobar solicitud" Classes="card-heading" />
+                <TextBlock Text="{Binding Credito.MontoSolicitado, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource HeroFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                 <TextBlock FontSize="{DynamicResource DenseTextFontSize}">
-                    <Run Text="Monto solicitado $ " /><Run Text="{Binding Credito.MontoSolicitado, StringFormat={}{0:N2}}" FontWeight="SemiBold" /><Run Text=" · Plazo " /><Run Text="{Binding Credito.PlazoMeses}" /><Run Text=" meses · Tasa " /><Run Text="{Binding Credito.TasaAnual}" /><Run Text=" %" />
+                    <Run Text="Plazo " /><Run Text="{Binding Credito.PlazoMeses}" FontWeight="SemiBold" /><Run Text=" meses · Tasa " /><Run Text="{Binding Credito.TasaAnual}" FontWeight="SemiBold" /><Run Text=" %" />
                 </TextBlock>
                 <TextBlock Text="Al aprobar se crea el plan de pagos en cuotas." Classes="caption-text" />
                 <StackPanel Classes="form-actions form-actions-right">
@@ -58,7 +59,9 @@
         <Border Classes="card" IsVisible="{Binding PuedeDesembolsar}">
             <StackPanel Spacing="12">
                 <TextBlock Text="Entrega del crédito" Classes="card-heading" />
-                <TextBlock Text="{Binding Credito.MontoAprobado, StringFormat={}Monto aprobado $ {0:N2}}" Classes="section-subtitle" />
+                <TextBlock Text="{Binding Credito.MontoAprobado, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource HeroFontSize}" FontWeight="Bold" Foreground="{DynamicResource SuccessColor}" />
+                <TextBlock Text="{Binding TurnoTexto}" Classes="caption-text" />
+                <TextBlock Text="Fecha valor: hoy · la define el turno abierto" Classes="caption-text" />
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Medio de pago *" Classes="form-label" />
