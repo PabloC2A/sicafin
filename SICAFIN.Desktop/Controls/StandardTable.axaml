@@ -5,14 +5,18 @@
     <Border Classes="table-surface"
              Classes.compacta="{Binding EsCompacta, RelativeSource={RelativeSource AncestorType=controls:StandardTable}}"
              ClipToBounds="True">
+        <!-- Responsivo: en angosto aparece scroll horizontal y el
+             encabezado se mueve junto con las filas (sigue fijo arriba). -->
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
         <Grid RowDefinitions="Auto,*">
             <Border Grid.Row="0" Classes="table-header">
                 <ContentControl Content="{Binding Header, RelativeSource={RelativeSource AncestorType=controls:StandardTable}}" />
             </Border>
 
-            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <ContentControl Content="{Binding Rows, RelativeSource={RelativeSource AncestorType=controls:StandardTable}}" />
             </ScrollViewer>
         </Grid>
+        </ScrollViewer>
     </Border>
 </UserControl>

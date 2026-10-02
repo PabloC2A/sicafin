@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
 
@@ -8,6 +9,17 @@ public sealed partial class HomeView : UserControl
     public HomeView()
     {
         InitializeComponent();
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+
+        // Responsivo: bajo 1000px los KPIs pasan de 4 a 2 columnas.
+        if (change.Property == BoundsProperty)
+        {
+            PseudoClasses.Set(":narrow", Bounds.Width < 1000);
+        }
     }
 
     private void InitializeComponent()

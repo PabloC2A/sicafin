@@ -1,12 +1,22 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Home"
+               xmlns:vm="using:SICAFIN.Desktop.ViewModels.Home"
+               xmlns:views="using:SICAFIN.Desktop.Views.Home"
               xmlns:cards="using:SICAFIN.Desktop.Controls.Cards"
               xmlns:charts="using:SICAFIN.Desktop.Controls.Charts"
               xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:material="using:Material.Icons.Avalonia"
-             x:Class="SICAFIN.Desktop.Views.Home.HomeView"
-             x:DataType="vm:HomeViewModel">
+              x:Class="SICAFIN.Desktop.Views.Home.HomeView"
+              x:DataType="vm:HomeViewModel">
+    <UserControl.Styles>
+        <!-- Angosto (<1000px): KPIs en 2 columnas en vez de 4. -->
+        <Style Selector="views|HomeView UniformGrid#KpiGrid">
+            <Setter Property="Columns" Value="4" />
+        </Style>
+        <Style Selector="views|HomeView:narrow UniformGrid#KpiGrid">
+            <Setter Property="Columns" Value="2" />
+        </Style>
+    </UserControl.Styles>
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <!-- Héroe de bienvenida -->
@@ -18,8 +28,9 @@
                     <TextBlock Text="{Binding Saludo}"
                                FontSize="{DynamicResource HeroFontSize}"
                                FontWeight="Bold"
-                               Foreground="White" />
-                    <TextBlock FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource OnPrimaryMutedColor}">
+                               Foreground="White"
+                               TextWrapping="Wrap" />
+                    <TextBlock FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource OnPrimaryMutedColor}" TextWrapping="Wrap">
                         <Run Text="{Binding RolUsuario}" /><Run Text=" · " /><Run Text="{Binding FechaActual}" />
                     </TextBlock>
                     <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
@@ -43,20 +54,20 @@
                 <TextBlock Text="Período:" Classes="dense-label" VerticalAlignment="Center" />
                 <ComboBox AutomationProperties.Name="Período:" ItemsSource="{Binding PresetsFiltro}"
                           SelectedItem="{Binding PresetSeleccionado}"
-                          Width="180" MinHeight="42" VerticalAlignment="Center" />
+                          Width="170" MinHeight="42" VerticalAlignment="Center" />
                 <TextBlock Text="Desde:" Classes="dense-label" VerticalAlignment="Center" Margin="8,0,0,0" />
                 <CalendarDatePicker AutomationProperties.Name="Desde:" SelectedDate="{Binding Desde, Mode=TwoWay}"
                                     DisplayDateEnd="{Binding Hasta}" PlaceholderText="dd/mm/aaaa"
-                                    Width="170" MinHeight="42" VerticalAlignment="Center" />
+                                    Width="160" MinHeight="42" VerticalAlignment="Center" />
                 <TextBlock Text="Hasta:" Classes="dense-label" VerticalAlignment="Center" />
                 <CalendarDatePicker AutomationProperties.Name="Hasta:" SelectedDate="{Binding Hasta, Mode=TwoWay}"
                                     DisplayDateStart="{Binding Desde}" PlaceholderText="dd/mm/aaaa"
-                                    Width="170" MinHeight="42" VerticalAlignment="Center" />
+                                    Width="160" MinHeight="42" VerticalAlignment="Center" />
             </StackPanel>
         </Border>
 
         <!-- Indicadores -->
-        <UniformGrid Columns="4" HorizontalAlignment="Stretch">
+        <UniformGrid x:Name="KpiGrid" HorizontalAlignment="Stretch">
             <cards:KpiCard Margin="0,0,12,12"
                            IconKind="AccountGroupOutline"
                            Etiqueta="SOCIOS ACTIVOS"
@@ -184,8 +195,8 @@
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                                 <material:MaterialIcon Grid.Column="0" Kind="{Binding Icono}" Width="22" Height="22" Foreground="{DynamicResource WarningColor}" VerticalAlignment="Center" />
                                 <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding Titulo}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryColor}" />
-                                    <TextBlock Text="{Binding Detalle}" Classes="caption-text" />
+                                    <TextBlock Text="{Binding Titulo}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryColor}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Detalle}" Classes="caption-text" TextWrapping="Wrap" />
                                 </StackPanel>
                                 <Button Grid.Column="2" AutomationProperties.Name="{Binding AccionTexto}" Classes="secondary-button"
                                         Content="{Binding AccionTexto}" Command="{Binding Accion}"

@@ -5,8 +5,12 @@
     <!-- Línea de tendencia del tablero (Mifos: line wide): área + línea +
          puntos + rejilla. La geometría se construye en code-behind
          (matemática de vista, sin lógica de negocio). -->
+    <!-- La geometría se dibuja a ancho fijo en code-behind; el Viewbox
+         la escala al ancho real de la tarjeta (angosto o ancho). -->
+    <Viewbox Stretch="Uniform" HorizontalAlignment="Stretch" VerticalAlignment="Top">
     <Canvas x:Name="Lienzo"
             Width="{Binding Ancho, RelativeSource={RelativeSource AncestorType=charts:LineChart}}"
             Height="{Binding Alto, RelativeSource={RelativeSource AncestorType=charts:LineChart}}"
             Background="Transparent" />
+    </Viewbox>
 </UserControl>

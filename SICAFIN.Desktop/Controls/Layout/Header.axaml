@@ -54,20 +54,26 @@
             Height="64">
         <Grid ColumnDefinitions="Auto,*,Auto">
 
-            <!-- Izquierda: colapsar + accesos a secciones (estilo toolbar Mifos) -->
-            <StackPanel Grid.Column="0"
-                        Orientation="Horizontal"
-                        Spacing="4"
-                        VerticalAlignment="Center">
-                <Button AutomationProperties.Name="Contraer / expandir menú" Classes="toolbar-icon"
+            <!-- Izquierda: colapsar + accesos a secciones (estilo toolbar Mifos).
+                 En angosto las pestañas ruedan horizontal sin empujar el lado derecho. -->
+            <Grid Grid.Column="0" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="4" VerticalAlignment="Center">
+                <Button Grid.Column="0" AutomationProperties.Name="Contraer / expandir menú" Classes="toolbar-icon"
                         Command="{Binding ToggleSidebarCommand}"
                         ToolTip.Tip="Contraer / expandir menú">
                     <material:MaterialIcon Kind="{Binding SidebarToggleKind}" Width="24" Height="24" />
                 </Button>
 
-                <Border Width="1" Height="28"
+                <Border Grid.Column="1" Width="1" Height="28"
                         Background="{DynamicResource OnPrimarySelectedColor}"
                         VerticalAlignment="Center" Margin="8,0" />
+
+                <ScrollViewer Grid.Column="2"
+                              HorizontalScrollBarVisibility="Auto"
+                              VerticalScrollBarVisibility="Disabled"
+                              VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="4"
+                                VerticalAlignment="Center">
 
                 <Button AutomationProperties.Name="Socios" Classes="toolbar-link tab-socios" Classes.activo="{Binding EsModuloSocios}"
                         ToolTip.Tip="Socios">
@@ -347,7 +353,9 @@
                     </Button.Flyout>
                     <primitives:IconLabel Icon="CogOutline" Text="Administración" IconSize="20" IconBrush="{DynamicResource OnPrimaryColor}" Gap="8" IsBold="False" />
                 </Button>
-            </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
 
             <!-- Derecha: estado, notificaciones, usuario -->
             <StackPanel Grid.Column="2"

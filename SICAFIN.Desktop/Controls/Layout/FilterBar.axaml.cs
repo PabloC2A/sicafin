@@ -77,6 +77,12 @@ public sealed partial class FilterBar : UserControl
         {
             UpdateClearVisibility();
         }
+
+        // Responsivo: bajo 880px la barra apila buscar, filtros y botones.
+        if (change.Property == BoundsProperty)
+        {
+            PseudoClasses.Set(":narrow", Bounds.Width < 880);
+        }
     }
 
     private void UpdateClearVisibility()
@@ -85,6 +91,12 @@ public sealed partial class FilterBar : UserControl
         if (clear is not null)
         {
             clear.IsVisible = ShowClearButton;
+        }
+
+        var clearNarrow = this.FindControl<Button>("ClearButtonNarrow");
+        if (clearNarrow is not null)
+        {
+            clearNarrow.IsVisible = ShowClearButton;
         }
     }
 }
