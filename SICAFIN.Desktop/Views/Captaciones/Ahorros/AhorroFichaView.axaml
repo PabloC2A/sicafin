@@ -94,7 +94,7 @@
             <layout:DetailTabs SelectedTabIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
                 <layout:DetailTabs.Tabs>
                     <TabItem>
-                        <TabItem.Header><primitives:IconLabel Icon="Finance" Text="Movimientos" Gap="8" /></TabItem.Header>
+                        <TabItem.Header><primitives:IconLabel Icon="Finance" Text="{Binding Movimientos.Count, StringFormat={}Movimientos ({0})}" Gap="8" /></TabItem.Header>
                     <controls:StandardTable Margin="0,8,0,0">
                         <controls:StandardTable.Header>
                             <Grid ColumnDefinitions="150,*,*,130,150" Margin="16,0">
