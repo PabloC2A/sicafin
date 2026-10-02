@@ -25,6 +25,32 @@ public sealed partial class MainShellViewModel
     }
 
     [RelayCommand]
+    private async Task MarkOneReadAsync(SICAFIN.Application.Notificaciones.NotificacionDto aviso, CancellationToken ct)
+    {
+        if (aviso is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _mediator.Send(
+                new SICAFIN.Application.Notificaciones.MarcarNotificacionLeida(aviso.Id, _sesion.UsuarioId),
+                ct);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            // Avisos best-effort: se registra el fallo sin interrumpir al operador.
+            navigationStore.RegistrarErrorInesperado(ex, "Buzón de notificaciones (marcar leída)");
+            return;
+        }
+
+        Notificaciones.Remove(aviso);
+        UnreadCount = Notificaciones.Count;
+    }
+
+    [RelayCommand]
     private async Task MarkAllReadAsync(CancellationToken ct)
     {
         try

@@ -377,6 +377,7 @@
 
                 <notifications:NotificationsTray Notifications="{Binding Notificaciones}"                                                 UnreadCount="{Binding UnreadCount}"
                                                  MarkAllReadCommand="{Binding MarkAllReadCommand}"
+                                                 MarkOneReadCommand="{Binding MarkOneReadCommand}"
                                                  IconForeground="{DynamicResource OnPrimaryColor}"
                                                  VerticalAlignment="Center" />
 

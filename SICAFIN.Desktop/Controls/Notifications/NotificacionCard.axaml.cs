@@ -3,29 +3,47 @@ using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Material.Icons;
+using Material.Icons.Avalonia;
 
 namespace SICAFIN.Desktop.Controls.Notifications;
 
 /// <summary>
-/// Tarjeta compacta de aviso: riel por tipo, tipo humanizado, mensaje a dos
-/// líneas y fecha. Se puebla por código (<see cref="Configurar"/>) porque vive
-/// dentro de popups donde los bindings no resuelven.
+/// Fila estilo Mifos: icono por tipo en círculo tenue (paleta SICAFIN),
+/// título en negrita, mensaje a dos líneas, fecha y check individual.
+/// Se puebla por código (<see cref="Configurar"/>) porque vive dentro de
+/// popups donde los bindings no resuelven.
 /// </summary>
 public sealed partial class NotificacionCard : UserControl
 {
+    /// <summary>Acción al pulsar el check (la fija la bandeja con su comando).</summary>
+    public Action? AlMarcarLeida { get; set; }
+
     public NotificacionCard()
     {
         InitializeComponent();
+        var marcar = this.FindControl<Button>("MarcarButton");
+        if (marcar is not null)
+        {
+            marcar.Click += (_, _) => AlMarcarLeida?.Invoke();
+        }
     }
 
-    public void Configurar(string tipo, string mensaje, string fechaTexto)
+    public void Configurar(string tipo, string mensaje, string fechaTexto, bool mostrarCheck = true)
     {
-        var (texto, pincel) = Presentacion(tipo);
+        var (texto, pincel, icono) = Presentacion(tipo);
 
-        var rail = this.FindControl<Border>("RailBadge");
-        if (rail is not null)
+        var fondo = this.FindControl<Border>("IconoFondo");
+        if (fondo is not null)
         {
-            rail.Background = pincel;
+            fondo.Background = pincel;
+        }
+
+        var iconoControl = this.FindControl<MaterialIcon>("IconoTipo");
+        if (iconoControl is not null)
+        {
+            iconoControl.Kind = icono;
+            iconoControl.Foreground = pincel;
         }
 
         var tipoTexto = this.FindControl<TextBlock>("TipoTexto");
@@ -45,14 +63,20 @@ public sealed partial class NotificacionCard : UserControl
         {
             fecha.Text = fechaTexto;
         }
+
+        var marcar = this.FindControl<Button>("MarcarButton");
+        if (marcar is not null)
+        {
+            marcar.IsVisible = mostrarCheck;
+        }
     }
 
-    private static (string Texto, IBrush Pincel) Presentacion(string tipo) => tipo switch
+    private static (string Texto, IBrush Pincel, MaterialIconKind Icono) Presentacion(string tipo) => tipo switch
     {
-        "CuotaVencida" => ("Cuota vencida", Pincel("ErrorColor")),
-        "CreditoPorAprobar" => ("Crédito por aprobar", Pincel("WarningColor")),
-        "TurnoSinCerrar" => ("Turno sin cerrar", Pincel("PrimaryColor")),
-        _ => (SepararPascal(tipo), Pincel("TextSecondaryColor")),
+        "CuotaVencida" => ("Cuota vencida", Pincel("ErrorColor"), MaterialIconKind.AlertCircleOutline),
+        "CreditoPorAprobar" => ("Crédito por aprobar", Pincel("WarningColor"), MaterialIconKind.ClockOutline),
+        "TurnoSinCerrar" => ("Turno sin cerrar", Pincel("PrimaryColor"), MaterialIconKind.CashRegister),
+        _ => (SepararPascal(tipo), Pincel("TextSecondaryColor"), MaterialIconKind.BellOutline),
     };
 
     private static IBrush Pincel(string clave)

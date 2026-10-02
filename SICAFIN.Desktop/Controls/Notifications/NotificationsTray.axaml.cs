@@ -35,6 +35,13 @@ public sealed partial class NotificationsTray : UserControl
     public static readonly StyledProperty<ICommand?> MarkAllReadCommandProperty =
         AvaloniaProperty.Register<NotificationsTray, ICommand?>(nameof(MarkAllReadCommand));
 
+    /// <summary>
+    /// Comando por aviso (estilo Mifos "Mark as Read"): recibe el item.
+    /// Null = la tarjeta oculta su check individual.
+    /// </summary>
+    public static readonly StyledProperty<ICommand?> MarkOneReadCommandProperty =
+        AvaloniaProperty.Register<NotificationsTray, ICommand?>(nameof(MarkOneReadCommand));
+
     public static readonly StyledProperty<string> MarkAllReadTextProperty =
         AvaloniaProperty.Register<NotificationsTray, string>(nameof(MarkAllReadText), "Marcar leídas");
 
@@ -88,6 +95,12 @@ public sealed partial class NotificationsTray : UserControl
     {
         get => GetValue(MarkAllReadCommandProperty);
         set => SetValue(MarkAllReadCommandProperty, value);
+    }
+
+    public ICommand? MarkOneReadCommand
+    {
+        get => GetValue(MarkOneReadCommandProperty);
+        set => SetValue(MarkOneReadCommandProperty, value);
     }
 
     public string MarkAllReadText
@@ -150,6 +163,7 @@ public sealed partial class NotificationsTray : UserControl
             || change.Property == NotificationTemplateProperty
             || change.Property == TitleProperty
             || change.Property == MarkAllReadCommandProperty
+            || change.Property == MarkOneReadCommandProperty
             || change.Property == MarkAllReadTextProperty
             || change.Property == ShowMarkAllReadProperty
             || change.Property == EmptyTitleProperty
@@ -329,7 +343,14 @@ public sealed partial class NotificationsTray : UserControl
                     if (item is SICAFIN.Application.Notificaciones.NotificacionDto dto)
                     {
                         var tarjeta = new NotificacionCard();
-                        tarjeta.Configurar(dto.Tipo, dto.Mensaje, dto.Fecha.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture));
+                        tarjeta.Configurar(dto.Tipo, dto.Mensaje, dto.Fecha.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), MarkOneReadCommand is not null);
+                        tarjeta.AlMarcarLeida = () =>
+                        {
+                            if (MarkOneReadCommand?.CanExecute(dto) != false)
+                            {
+                                MarkOneReadCommand?.Execute(dto);
+                            }
+                        };
                         visual = tarjeta;
                     }
                     else
