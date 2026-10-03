@@ -16,6 +16,7 @@
             <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center" Margin="0,0,12,0">
                 <TextBlock Classes="entity-name"
                            Text="{Binding Nombre, RelativeSource={RelativeSource AncestorType=tables:EntityListRow}}"
+                           ToolTip.Tip="{Binding Nombre, RelativeSource={RelativeSource AncestorType=tables:EntityListRow}}"
                            TextTrimming="CharacterEllipsis" />
                 <TextBlock Classes="entity-meta"
                            Text="{Binding Meta, RelativeSource={RelativeSource AncestorType=tables:EntityListRow}}"
@@ -27,8 +28,7 @@
                             Content="{Binding Columnas, RelativeSource={RelativeSource AncestorType=tables:EntityListRow}}" />
 
             <primitives:StatusBadge Grid.Column="3"
-                                    Width="130"
-                                    Margin="8,0,0,0"
+                                    HorizontalAlignment="Center"
                                     VerticalAlignment="Center"
                                     Text="{Binding EstadoTexto, RelativeSource={RelativeSource AncestorType=tables:EntityListRow}}"
                                     Kind="{Binding EstadoKind, RelativeSource={RelativeSource AncestorType=tables:EntityListRow}}" />

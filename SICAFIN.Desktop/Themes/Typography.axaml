@@ -7,6 +7,8 @@
         <x:Double x:Key="BodyTextFontSize">14</x:Double>
         <x:Double x:Key="CaptionTextFontSize">12</x:Double>
         <FontFamily x:Key="AppFontFamily">Inter</FontFamily>
+        <FontFamily x:Key="CodeFontFamily">Consolas, Cascadia Mono, Courier New</FontFamily>
+        <x:Double x:Key="TableHeaderFontSize">12</x:Double>
 
         <!-- Escala densa de la UI operativa: microetiquetas de campo (11),
              valores y celdas (13), valores destacados (15), montos grandes (18),
@@ -55,7 +57,7 @@
     </Style>
 
     <Style Selector="TextBlock.form-label">
-        <Setter Property="FontSize" Value="{DynamicResource CaptionTextFontSize}" />
+        <Setter Property="FontSize" Value="{DynamicResource DenseTextFontSize}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
     </Style>

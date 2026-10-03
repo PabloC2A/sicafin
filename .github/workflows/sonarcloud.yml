@@ -1,0 +1,58 @@
+name: SonarQube Cloud
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  analisis:
+    name: Build, tests y analisis Sonar
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout (historial completo para blame)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java (requerido por el scanner)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Instalar scanner Sonar
+        run: dotnet tool install --global dotnet-sonarscanner
+
+      - name: Iniciar analisis
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: >
+          dotnet sonarscanner begin
+          /k:"REEMPLAZAR_PROJECT_KEY"
+          /o:"REEMPLAZAR_ORG"
+          /d:sonar.token="$SONAR_TOKEN"
+          /d:sonar.host.url="https://sonarcloud.io"
+          /d:sonar.cs.opencover.reportsPaths="**/coverage.opencover.xml"
+          /d:sonar.exclusions="**/Migrations/**,**/bin/**,**/obj/**"
+
+      - name: Compilar
+        run: dotnet build SICAFIN.sln --nologo -v q
+
+      - name: Tests con cobertura
+        run: >
+          dotnet test SICAFIN.Tests/SICAFIN.Tests.csproj --nologo -v q
+          --settings coverlet.runsettings
+          --collect:"XPlat Code Coverage"
+
+      - name: Enviar a SonarQube Cloud
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"

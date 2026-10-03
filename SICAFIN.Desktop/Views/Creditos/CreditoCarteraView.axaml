@@ -73,7 +73,7 @@
                 </ItemsControl>
                 <controls:StandardTable>
                     <controls:StandardTable.Header>
-                        <Grid ColumnDefinitions="*,130,110,150,150" ColumnSpacing="12" Margin="16,0">
+                        <Grid ColumnDefinitions="*,130,110,150,150" ColumnSpacing="12">
                             <Button AutomationProperties.Name="Ordenar por operación" Grid.Column="0" Classes="sort-header"
                                     Command="{Binding OrdenarPorCommand}" CommandParameter="NumeroCredito"
                                     ToolTip.Tip="Ordenar por operación">

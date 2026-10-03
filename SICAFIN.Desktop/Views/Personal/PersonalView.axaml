@@ -33,7 +33,7 @@
 
         <controls:StandardTable>
             <controls:StandardTable.Header>
-                <Grid ColumnDefinitions="*,130,120,*,110,110,90" ColumnSpacing="12" Margin="16,0">
+                <Grid ColumnDefinitions="*,130,120,*,110,110,90" ColumnSpacing="12">
                     <TextBlock Grid.Column="0" Text="NOMBRES Y APELLIDOS" Classes="entity-list-header" />
                     <TextBlock Grid.Column="1" Text="CÉDULA" Classes="entity-list-header" />
                     <TextBlock Grid.Column="2" Text="CELULAR" Classes="entity-list-header" />

@@ -11,6 +11,7 @@ namespace SICAFIN.Desktop.Navigation;
 /// </summary>
 public interface IPaginable : INotifyPropertyChanged
 {
+    int CurrentPage { get; }
     int ShowingFrom { get; }
     int ShowingTo { get; }
     int TotalItems { get; }

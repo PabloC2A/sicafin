@@ -90,7 +90,7 @@
                 </Grid>
                 <controls:StandardTable>
                     <controls:StandardTable.Header>
-                        <Grid ColumnDefinitions="130,*,170,160,140" ColumnSpacing="12" Margin="16,0">
+                        <Grid ColumnDefinitions="130,*,170,160,140" ColumnSpacing="12">
                             <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="entity-list-header" />
                             <TextBlock Grid.Column="1" Text="NOMBRES" Classes="entity-list-header" />
                             <TextBlock Grid.Column="2" Text="ROL" Classes="entity-list-header" />

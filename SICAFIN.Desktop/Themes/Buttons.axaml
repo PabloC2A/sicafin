@@ -6,8 +6,8 @@
         <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}" />
-        <Setter Property="MinHeight" Value="40" />
-        <Setter Property="Padding" Value="18,10" />
+        <Setter Property="MinHeight" Value="{DynamicResource ControlMinHeight}" />
+        <Setter Property="Padding" Value="{DynamicResource ActionPadding}" />
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -34,19 +34,19 @@
         <Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionColor}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}" />
-        <Setter Property="MinHeight" Value="40" />
-        <Setter Property="Padding" Value="20,10" />
+        <Setter Property="MinHeight" Value="{DynamicResource ControlMinHeight}" />
+        <Setter Property="Padding" Value="{DynamicResource ActionPadding}" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 
     <Style Selector="Button.primary-button:pointerover, Button.primary:pointerover">
-        <Setter Property="Background" Value="{DynamicResource PrimaryActionColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource SecondaryColor}" />
+        <Setter Property="Background" Value="{DynamicResource PrimaryHoverColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryHoverColor}" />
     </Style>
 
     <Style Selector="Button.primary-button:pressed, Button.primary:pressed">
-        <Setter Property="Background" Value="{DynamicResource PrimaryActionColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource SecondaryPressedColor}" />
+        <Setter Property="Background" Value="{DynamicResource PrimaryPressedColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryPressedColor}" />
     </Style>
 
     <Style Selector="Button.secondary-button, Button.secondary">
@@ -55,8 +55,8 @@
         <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}" />
-        <Setter Property="MinHeight" Value="40" />
-        <Setter Property="Padding" Value="20,10" />
+        <Setter Property="MinHeight" Value="{DynamicResource ControlMinHeight}" />
+        <Setter Property="Padding" Value="{DynamicResource ActionPadding}" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 
@@ -76,8 +76,8 @@
         <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}" />
-        <Setter Property="MinHeight" Value="40" />
-        <Setter Property="Padding" Value="20,10" />
+        <Setter Property="MinHeight" Value="{DynamicResource ControlMinHeight}" />
+        <Setter Property="Padding" Value="{DynamicResource ActionPadding}" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 
@@ -92,8 +92,8 @@
         <Setter Property="BorderBrush" Value="{DynamicResource SuccessColor}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}" />
-        <Setter Property="MinHeight" Value="40" />
-        <Setter Property="Padding" Value="20,10" />
+        <Setter Property="MinHeight" Value="{DynamicResource ControlMinHeight}" />
+        <Setter Property="Padding" Value="{DynamicResource ActionPadding}" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 
@@ -108,8 +108,8 @@
         <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}" />
-        <Setter Property="MinWidth" Value="40" />
-        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="MinWidth" Value="{DynamicResource ControlMinHeight}" />
+        <Setter Property="MinHeight" Value="{DynamicResource ControlMinHeight}" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
@@ -142,7 +142,7 @@
         <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
     </Style>
 
-    <!-- Acciones de fila uniformes: contenedor + botón icono 30px -->
+    <!-- Acciones de fila uniformes: contenedor + botón icono compacto -->
     <Style Selector="StackPanel.row-actions">
         <Setter Property="Orientation" Value="Horizontal" />
         <Setter Property="Spacing" Value="4" />
@@ -157,9 +157,9 @@
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="CornerRadius" Value="6" />
         <Setter Property="MinWidth" Value="0" />
-        <Setter Property="Width" Value="30" />
+        <Setter Property="Width" Value="{DynamicResource CompactActionSize}" />
         <Setter Property="MinHeight" Value="0" />
-        <Setter Property="Height" Value="30" />
+        <Setter Property="Height" Value="{DynamicResource CompactActionSize}" />
     </Style>
 
     <Style Selector="Button.row-action:pointerover">
@@ -213,5 +213,12 @@
          64 - 2*12 (margen) - 2*10 (padding) = 20 = ancho del icono. -->
     <Style Selector="Button.sidebar-item.collapsed">
         <Setter Property="Padding" Value="10,12" />
+    </Style>
+
+    <!-- Foco sin modificar geometría; el adorno Fluent permanece activo. -->
+    <Style Selector="Button.primary-button:focus-visible, Button.primary:focus-visible,
+                     Button.secondary-button:focus-visible, Button.secondary:focus-visible,
+                     Button.icon-button:focus-visible">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusBorderColor}" />
     </Style>
 </Styles>

@@ -51,7 +51,7 @@
                                           ClearCommand="{Binding LimpiarFiltrosCommand}" />
                         <controls:StandardTable>
                             <controls:StandardTable.Header>
-                                <Grid ColumnDefinitions="130,*,80,110,70" ColumnSpacing="12" Margin="16,0">
+                                <Grid ColumnDefinitions="130,*,80,110,70" ColumnSpacing="12">
                                     <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="1" Text="NOMBRE" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="2" Text="TIPO" Classes="entity-list-header" />
@@ -142,7 +142,7 @@
                         </Border>
                         <controls:StandardTable>
                             <controls:StandardTable.Header>
-                                <Grid ColumnDefinitions="120,*,130,130" ColumnSpacing="12" Margin="16,0">
+                                <Grid ColumnDefinitions="120,*,130,130" ColumnSpacing="12">
                                     <TextBlock Grid.Column="0" Text="OPERACIÓN" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="1" Text="DESCRIPCIÓN" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="2" Text="DEBE" Classes="entity-list-header" />
@@ -206,7 +206,7 @@
                         </Border>
                         <controls:StandardTable>
                             <controls:StandardTable.Header>
-                                <Grid ColumnDefinitions="*,180" ColumnSpacing="12" Margin="16,0">
+                                <Grid ColumnDefinitions="*,180" ColumnSpacing="12">
                                     <TextBlock Grid.Column="0" Text="MEDIO DE PAGO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="1" Text="CUENTA" Classes="entity-list-header" />
                                 </Grid>

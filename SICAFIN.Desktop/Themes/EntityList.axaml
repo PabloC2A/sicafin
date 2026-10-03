@@ -4,11 +4,11 @@
          con iniciales, nombre/meta y columnas mono. -->
 
     <Style Selector="Border.entity-list-row">
-        <Setter Property="Background" Value="{DynamicResource SurfaceColor}" />
+        <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="Padding" Value="16,8" />
-        <Setter Property="MinHeight" Value="52" />
+        <Setter Property="MinHeight" Value="{DynamicResource EntityRowMinHeight}" />
     </Style>
 
     <Style Selector="Border.entity-list-row:pointerover">
@@ -45,25 +45,25 @@
     <Style Selector="TextBlock.entity-name">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="FontSize" Value="13.5" />
+        <Setter Property="FontSize" Value="{DynamicResource BodyTextFontSize}" />
         <Setter Property="LineHeight" Value="17" />
     </Style>
 
     <Style Selector="TextBlock.entity-meta">
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
-        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontSize" Value="{DynamicResource CaptionTextFontSize}" />
     </Style>
 
     <Style Selector="TextBlock.entity-mono">
-        <Setter Property="FontFamily" Value="Consolas, Cascadia Mono, Courier New" />
-        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontFamily" Value="{DynamicResource CodeFontFamily}" />
+        <Setter Property="FontSize" Value="{DynamicResource DenseTextFontSize}" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
     </Style>
 
     <Style Selector="TextBlock.entity-list-header">
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
         <Setter Property="FontWeight" Value="Bold" />
-        <Setter Property="FontSize" Value="10.5" />
+        <Setter Property="FontSize" Value="{DynamicResource TableHeaderFontSize}" />
         <Setter Property="LetterSpacing" Value="0.8" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
@@ -73,6 +73,7 @@
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Padding" Value="0" />
+        <Setter Property="MinHeight" Value="24" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="VerticalAlignment" Value="Center" />

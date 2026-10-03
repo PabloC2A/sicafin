@@ -19,7 +19,10 @@
         <SolidColorBrush x:Key="InputSurfaceColor" Color="#FBFDFE" />
         <SolidColorBrush x:Key="InputHoverColor" Color="#F4F9FC" />
         <SolidColorBrush x:Key="InputReadOnlyColor" Color="#F2F5F8" />
-        <SolidColorBrush x:Key="FocusBorderColor" Color="#5DC1B9" />
+        <SolidColorBrush x:Key="FocusBorderColor" Color="#1B4965" />
+        <SolidColorBrush x:Key="PrimaryHoverColor" Color="#163E56" />
+        <SolidColorBrush x:Key="PrimaryPressedColor" Color="#123042" />
+        <SolidColorBrush x:Key="SelectionSurfaceColor" Color="#DDEDEB" />
 
         <!-- Avatar de filas entity-list: Primary → Secondary (los GradientStop
              exigen Color, así que el hex vive aquí junto a la paleta) -->

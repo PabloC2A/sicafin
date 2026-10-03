@@ -48,9 +48,9 @@
 
         <controls:StandardTable IsVisible="{Binding !IsBusy}">
             <controls:StandardTable.Header>
-                <!-- Espeja las columnas de EntityListRow: 16 (padding), 44 avatar, * nombre, columnas fijas, 138 pill -->
-                <Grid ColumnDefinitions="16,44,*,130,140,120,130,138" Margin="16,0">
-                    <Button AutomationProperties.Name="Ordenar por nombres" Grid.Column="2" Classes="sort-header"
+                <!-- Espeja las columnas de EntityListRow: 44 avatar, * nombre, columnas fijas, 138 pill -->
+                <Grid ColumnDefinitions="44,*,130,140,120,130,138">
+                    <Button AutomationProperties.Name="Ordenar por nombres" Grid.Column="1" Classes="sort-header"
                             Command="{Binding OrdenarPorCommand}" CommandParameter="NombreCompleto"
                             ToolTip.Tip="Ordenar por nombres">
                         <StackPanel Orientation="Horizontal" Spacing="4">
@@ -73,7 +73,7 @@
                             </material:MaterialIcon>
                         </StackPanel>
                     </Button>
-                    <Button AutomationProperties.Name="Ordenar por numero de socio" Grid.Column="3" Classes="sort-header"
+                    <Button AutomationProperties.Name="Ordenar por numero de socio" Grid.Column="2" Classes="sort-header"
                             Command="{Binding OrdenarPorCommand}" CommandParameter="NumeroCliente"
                             ToolTip.Tip="Ordenar por número de socio">
                         <StackPanel Orientation="Horizontal" Spacing="4">
@@ -96,7 +96,7 @@
                             </material:MaterialIcon>
                         </StackPanel>
                     </Button>
-                    <Button AutomationProperties.Name="Ordenar por documento" Grid.Column="4" Classes="sort-header"
+                    <Button AutomationProperties.Name="Ordenar por documento" Grid.Column="3" Classes="sort-header"
                             Command="{Binding OrdenarPorCommand}" CommandParameter="NumeroDocumento"
                             ToolTip.Tip="Ordenar por documento">
                         <StackPanel Orientation="Horizontal" Spacing="4">
@@ -119,9 +119,9 @@
                             </material:MaterialIcon>
                         </StackPanel>
                     </Button>
-                    <TextBlock Grid.Column="5" Classes="entity-list-header" Text="CELULAR" />
-                    <TextBlock Grid.Column="6" Classes="entity-list-header" Text="CIUDAD" />
-                    <TextBlock Grid.Column="7" Classes="entity-list-header" Text="ESTADO" HorizontalAlignment="Center" />
+                    <TextBlock Grid.Column="4" Classes="entity-list-header" Text="CELULAR" />
+                    <TextBlock Grid.Column="5" Classes="entity-list-header" Text="CIUDAD" />
+                    <TextBlock Grid.Column="6" Classes="entity-list-header" Text="ESTADO" HorizontalAlignment="Center" />
                 </Grid>
             </controls:StandardTable.Header>
             <controls:StandardTable.Rows>

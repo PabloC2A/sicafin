@@ -5,7 +5,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource LargeCornerRadius}" />
-        <Setter Property="Padding" Value="{DynamicResource Space20}" />
+        <Setter Property="Padding" Value="{DynamicResource CardPadding}" />
     </Style>
 
     <Style Selector="Border.metric-card">
@@ -13,7 +13,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource SecondaryColor}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource LargeCornerRadius}" />
-        <Setter Property="Padding" Value="{DynamicResource Space20}" />
+        <Setter Property="Padding" Value="{DynamicResource CardPadding}" />
     </Style>
 
     <Style Selector="Border.toolbar-card">
@@ -21,7 +21,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource LargeCornerRadius}" />
-        <Setter Property="Padding" Value="{DynamicResource Space20}" />
+        <Setter Property="Padding" Value="{DynamicResource CardPadding}" />
     </Style>
 
     <!-- KPI estilo Mifos kpi-card -->
@@ -46,7 +46,7 @@
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="FontSize" Value="{DynamicResource KpiFontSize}" />
-        <Setter Property="FontFamily" Value="Consolas, Cascadia Mono, Courier New" />
+        <Setter Property="FontFamily" Value="{DynamicResource CodeFontFamily}" />
     </Style>
 
     <Style Selector="TextBlock.kpi-sub">
@@ -75,10 +75,11 @@
     </Style>
 
     <Style Selector="Border.data-row">
-        <Setter Property="Background" Value="{DynamicResource SurfaceColor}" />
+        <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
-        <Setter Property="Padding" Value="14,10" />
+        <Setter Property="Padding" Value="{DynamicResource TableCellPadding}" />
+        <Setter Property="MinHeight" Value="{DynamicResource TableRowMinHeight}" />
     </Style>
 
     <Style Selector="Border.data-row:pointerover">

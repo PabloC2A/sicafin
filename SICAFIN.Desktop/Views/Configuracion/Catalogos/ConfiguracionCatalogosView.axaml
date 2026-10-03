@@ -29,7 +29,7 @@
                         <StackPanel Spacing="8">
                             <TextBlock Text="Formas de pago" Classes="section-subtitle" />
                             <tables:CrudTable NuevoTexto="Nuevo medio" NuevoCommand="{Binding AbrirMedioCommand}">
-                                <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,160,110,110" ColumnSpacing="12" Margin="16,0">
+                                <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,160,110,110" ColumnSpacing="12">
                                         <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
                                         <TextBlock Grid.Column="1" Text="TIPO" Classes="entity-list-header" />
                                         <TextBlock Grid.Column="2" Text="ESTADO" Classes="entity-list-header" />
@@ -75,7 +75,7 @@
                         <StackPanel Spacing="8">
                             <TextBlock Text="Cargos" Classes="section-subtitle" />
                             <tables:CrudTable NuevoTexto="Nuevo cargo" NuevoCommand="{Binding AbrirCargoCommand}">
-                                <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,110,120,130,110,110" ColumnSpacing="12" Margin="16,0">
+                                <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,110,120,130,110,110" ColumnSpacing="12">
                                         <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
                                         <TextBlock Grid.Column="1" Text="MONTO" Classes="entity-list-header" />
                                         <TextBlock Grid.Column="2" Text="APLICA A" Classes="entity-list-header" />
@@ -131,7 +131,7 @@
                     <TabItem.Header><primitives:IconLabel Icon="CalendarMonthOutline" Text="Calendario y Feriados" Gap="8" /></TabItem.Header>
                     <StackPanel Spacing="12" Margin="0,8,0,0">
                     <tables:CrudTable NuevoTexto="Nuevo feriado" NuevoCommand="{Binding AbrirFeriadoCommand}">
-                        <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,130,130,110,110" ColumnSpacing="12" Margin="16,0">
+                        <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,130,130,110,110" ColumnSpacing="12">
                                     <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="1" Text="DESDE" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="2" Text="HASTA" Classes="entity-list-header" />
@@ -187,7 +187,7 @@
                         <StackPanel Spacing="8">
                             <TextBlock Text="Tramos de atraso (SEPS)" Classes="section-subtitle" />
                             <tables:CrudTable>
-                                <tables:CrudTable.TableHeader><Grid ColumnDefinitions="120,*,90" ColumnSpacing="12" Margin="16,0">
+                                <tables:CrudTable.TableHeader><Grid ColumnDefinitions="120,*,90" ColumnSpacing="12">
                                         <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="entity-list-header" />
                                         <TextBlock Grid.Column="1" Text="NOMBRE" Classes="entity-list-header" />
                                         <TextBlock Grid.Column="2" Text="ORDEN" Classes="entity-list-header" />
@@ -210,7 +210,7 @@
                         <StackPanel Spacing="8">
                             <TextBlock Text="Tramos de atraso y provisión" Classes="section-subtitle" />
                             <tables:CrudTable>
-                                <tables:CrudTable.TableHeader><Grid ColumnDefinitions="90,*,130,120" ColumnSpacing="12" Margin="16,0">
+                                <tables:CrudTable.TableHeader><Grid ColumnDefinitions="90,*,130,120" ColumnSpacing="12">
                                         <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="entity-list-header" />
                                         <TextBlock Grid.Column="1" Text="RANGO" Classes="entity-list-header" />
                                         <TextBlock Grid.Column="2" Text="DÍAS" Classes="entity-list-header" />
@@ -247,7 +247,7 @@
                         </Button>
                         <controls:StandardTable>
                             <controls:StandardTable.Header>
-                                <Grid ColumnDefinitions="*,220,150,110" ColumnSpacing="12" Margin="16,0">
+                                <Grid ColumnDefinitions="*,220,150,110" ColumnSpacing="12">
                                     <TextBlock Grid.Column="0" Text="PROCESO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="1" Text="CRON" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="2" Text="PRÓXIMA EJECUCIÓN" Classes="entity-list-header" />

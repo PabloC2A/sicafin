@@ -3,13 +3,13 @@
 
     <!-- ── TextBlock badges (texto solo) ── -->
     <Style Selector="TextBlock.badge">
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="{DynamicResource CaptionTextFontSize}" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Padding" Value="10,4" />
+        <Setter Property="Padding" Value="{DynamicResource BadgePadding}" />
     </Style>
 
     <Style Selector="TextBlock.badge-active">
-        <Setter Property="Background" Value="{DynamicResource SecondaryColor}" />
+        <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
         <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}" />
     </Style>
 
@@ -19,30 +19,30 @@
     </Style>
 
     <Style Selector="TextBlock.badge-pending">
-        <Setter Property="Background" Value="{DynamicResource WarningColor}" />
-        <Setter Property="Foreground" Value="{DynamicResource SurfaceColor}" />
+        <Setter Property="Background" Value="{DynamicResource WarningSurfaceColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
     </Style>
 
     <Style Selector="TextBlock.badge-expired">
-        <Setter Property="Background" Value="{DynamicResource ErrorColor}" />
-        <Setter Property="Foreground" Value="{DynamicResource SurfaceColor}" />
+        <Setter Property="Background" Value="{DynamicResource ErrorSurfaceColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
     </Style>
 
     <Style Selector="TextBlock.badge-cancelled">
-        <Setter Property="Background" Value="{DynamicResource TextSecondaryColor}" />
-        <Setter Property="Foreground" Value="{DynamicResource SurfaceColor}" />
+        <Setter Property="Background" Value="{DynamicResource MutedSurfaceColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
     </Style>
 
     <!-- ── Border badges (contenedor con CornerRadius) ──
          Uso: <Border Classes="badge badge-active"><TextBlock Classes="badge-label" Text="Activo"/></Border> -->
     <Style Selector="Border.badge">
-        <Setter Property="CornerRadius" Value="12" />
-        <Setter Property="Padding" Value="12,5" />
+        <Setter Property="CornerRadius" Value="{DynamicResource BadgeCornerRadius}" />
+        <Setter Property="Padding" Value="{DynamicResource BadgePadding}" />
         <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
 
     <Style Selector="Border.badge-active">
-        <Setter Property="Background" Value="{DynamicResource SecondaryColor}" />
+        <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
     </Style>
 
     <Style Selector="Border.badge-inactive">
@@ -50,40 +50,55 @@
     </Style>
 
     <Style Selector="Border.badge-pending">
-        <Setter Property="Background" Value="{DynamicResource WarningColor}" />
+        <Setter Property="Background" Value="{DynamicResource WarningSurfaceColor}" />
     </Style>
 
     <Style Selector="Border.badge-approved">
-        <Setter Property="Background" Value="{DynamicResource SecondaryColor}" />
+        <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
     </Style>
 
     <Style Selector="Border.badge-rejected">
-        <Setter Property="Background" Value="{DynamicResource ErrorColor}" />
+        <Setter Property="Background" Value="{DynamicResource ErrorSurfaceColor}" />
     </Style>
 
     <Style Selector="Border.badge-expired">
-        <Setter Property="Background" Value="{DynamicResource ErrorColor}" />
+        <Setter Property="Background" Value="{DynamicResource ErrorSurfaceColor}" />
     </Style>
 
     <Style Selector="Border.badge-paid">
-        <Setter Property="Background" Value="{DynamicResource SuccessColor}" />
+        <Setter Property="Background" Value="{DynamicResource SuccessSurfaceColor}" />
     </Style>
 
     <Style Selector="Border.badge-cancelled">
-        <Setter Property="Background" Value="{DynamicResource TextSecondaryColor}" />
+        <Setter Property="Background" Value="{DynamicResource MutedSurfaceColor}" />
     </Style>
 
-    <!-- Texto dentro de un Border.badge -->
+    <!-- Texto oscuro dentro de un Border.badge sobre superficie suave -->
     <Style Selector="Border.badge TextBlock.badge-label">
-        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontSize" Value="{DynamicResource CaptionTextFontSize}" />
         <Setter Property="FontWeight" Value="Bold" />
-        <Setter Property="Foreground" Value="{DynamicResource SurfaceColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
     </Style>
 
-    <!-- Para badges claros (activo, aprobado) el texto va oscuro -->
+    <!-- Texto semántico sobre superficies suaves. -->
     <Style Selector="Border.badge-active TextBlock.badge-label,
                      Border.badge-approved TextBlock.badge-label,
                      Border.badge-pending TextBlock.badge-label">
         <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}" />
+    </Style>
+
+    <Style Selector="TextBlock.badge-pending, Border.badge-pending TextBlock.badge-label">
+        <Setter Property="Foreground" Value="{DynamicResource WarningTextColor}" />
+    </Style>
+    <Style Selector="TextBlock.badge-expired, Border.badge-rejected TextBlock.badge-label,
+                     Border.badge-expired TextBlock.badge-label">
+        <Setter Property="Foreground" Value="{DynamicResource ErrorColor}" />
+    </Style>
+    <Style Selector="Border.badge-paid TextBlock.badge-label">
+        <Setter Property="Foreground" Value="{DynamicResource SuccessDarkColor}" />
+    </Style>
+    <Style Selector="TextBlock.badge-cancelled, Border.badge-cancelled TextBlock.badge-label,
+                     Border.badge-inactive TextBlock.badge-label">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
     </Style>
 </Styles>

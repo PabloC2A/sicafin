@@ -49,11 +49,26 @@
                                 Content="{Binding}"
                                 Command="{Binding $parent[controls:PaginationControl].((nav:IPaginable)DataContext).GoToPageCommand}"
                                 CommandParameter="{Binding}">
+                            <controls:PaginationControl.IsCurrent>
+                                <MultiBinding Converter="{x:Static nav:PaginaActivaConverter.Instancia}">
+                                    <Binding />
+                                    <Binding Path="$parent[controls:PaginationControl].((nav:IPaginable)DataContext).CurrentPage" />
+                                </MultiBinding>
+                            </controls:PaginationControl.IsCurrent>
                             <Button.Styles>
                                 <Style Selector="Button">
                                     <Setter Property="Background" Value="Transparent" />
                                     <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
                                     <Setter Property="BorderThickness" Value="0" />
+                                </Style>
+                                <Style Selector="Button.current">
+                                    <Setter Property="Background" Value="{DynamicResource PrimaryColor}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource OnPrimaryColor}" />
+                                </Style>
+                                <Style Selector="Button.current:pointerover /template/ ContentPresenter#PART_ContentPresenter,
+                                                 Button.current:pressed /template/ ContentPresenter#PART_ContentPresenter">
+                                    <Setter Property="Background" Value="{DynamicResource PrimaryHoverColor}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource OnPrimaryColor}" />
                                 </Style>
                             </Button.Styles>
                         </Button>

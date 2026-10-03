@@ -81,7 +81,7 @@
                     </Border>
                     <controls:StandardTable>
                         <controls:StandardTable.Header>
-                            <Grid ColumnDefinitions="110,90,140,*" ColumnSpacing="12" Margin="16,0">
+                            <Grid ColumnDefinitions="110,90,140,*" ColumnSpacing="12">
                                 <TextBlock Grid.Column="0" Classes="entity-list-header" Text="FECHA" />
                                 <TextBlock Grid.Column="1" Classes="entity-list-header" Text="TIPO" />
                                 <TextBlock Grid.Column="2" Classes="entity-list-header" Text="MONTO" HorizontalAlignment="Right" />

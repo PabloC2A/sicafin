@@ -4,17 +4,19 @@
              x:Class="SICAFIN.Desktop.Controls.StandardTable">
     <Border Classes="table-surface"
              ClipToBounds="True">
-        <!-- Responsivo: en angosto aparece scroll horizontal y el
-             encabezado se mueve junto con las filas (sigue fijo arriba). -->
-        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-        <Grid RowDefinitions="Auto,*">
+        <!-- Un solo viewport: encabezado y filas comparten ancho y scroll.
+             La página desplaza verticalmente las listas paginadas. -->
+        <ScrollViewer x:Name="TableViewport" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+        <Grid RowDefinitions="Auto,Auto"
+              Width="{Binding ContentWidth, RelativeSource={RelativeSource AncestorType=controls:StandardTable}}"
+              MinWidth="{Binding ContentMinWidth, RelativeSource={RelativeSource AncestorType=controls:StandardTable}}">
             <Border Grid.Row="0" Classes="table-header">
-                <ContentControl Content="{Binding Header, RelativeSource={RelativeSource AncestorType=controls:StandardTable}}" />
+                <ContentControl HorizontalContentAlignment="Stretch"
+                                Content="{Binding Header, RelativeSource={RelativeSource AncestorType=controls:StandardTable}}" />
             </Border>
 
-            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <ContentControl Content="{Binding Rows, RelativeSource={RelativeSource AncestorType=controls:StandardTable}}" />
-            </ScrollViewer>
+            <ContentControl Grid.Row="1" HorizontalContentAlignment="Stretch"
+                            Content="{Binding Rows, RelativeSource={RelativeSource AncestorType=controls:StandardTable}}" />
         </Grid>
         </ScrollViewer>
     </Border>

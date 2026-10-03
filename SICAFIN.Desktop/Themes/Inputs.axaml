@@ -6,8 +6,8 @@
         <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}" />
-        <Setter Property="MinHeight" Value="42" />
-        <Setter Property="Padding" Value="14,10" />
+        <Setter Property="MinHeight" Value="{DynamicResource ControlMinHeight}" />
+        <Setter Property="Padding" Value="{DynamicResource ControlPadding}" />
     </Style>
 
     <Style Selector="TextBox:pointerover">
@@ -42,8 +42,8 @@
         <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}" />
-        <Setter Property="MinHeight" Value="42" />
-        <Setter Property="Padding" Value="14,8" />
+        <Setter Property="MinHeight" Value="{DynamicResource ControlMinHeight}" />
+        <Setter Property="Padding" Value="{DynamicResource ControlPadding}" />
     </Style>
 
     <Style Selector="ComboBox:pointerover">
@@ -67,8 +67,8 @@
         <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}" />
-        <Setter Property="MinHeight" Value="42" />
-        <Setter Property="Padding" Value="14,8" />
+        <Setter Property="MinHeight" Value="{DynamicResource ControlMinHeight}" />
+        <Setter Property="Padding" Value="{DynamicResource ControlPadding}" />
     </Style>
 
     <Style Selector="DatePicker:pointerover">
@@ -87,8 +87,8 @@
         <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}" />
-        <Setter Property="MinHeight" Value="42" />
-        <Setter Property="Padding" Value="14,8" />
+        <Setter Property="MinHeight" Value="{DynamicResource ControlMinHeight}" />
+        <Setter Property="Padding" Value="{DynamicResource ControlPadding}" />
         <Setter Property="PlaceholderText" Value="dd/mm/aaaa" />
     </Style>
 
@@ -113,8 +113,8 @@
         <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}" />
-        <Setter Property="MinHeight" Value="42" />
-        <Setter Property="Padding" Value="14,8" />
+        <Setter Property="MinHeight" Value="{DynamicResource ControlMinHeight}" />
+        <Setter Property="Padding" Value="{DynamicResource ControlPadding}" />
     </Style>
 
     <Style Selector="NumericUpDown:pointerover">

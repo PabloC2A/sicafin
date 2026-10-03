@@ -54,7 +54,7 @@
                 </Grid>
                 <controls:StandardTable>
                     <controls:StandardTable.Header>
-                        <Grid ColumnDefinitions="140,*,140,140,140,140" ColumnSpacing="12" Margin="16,0">
+                        <Grid ColumnDefinitions="140,*,140,140,140,140" ColumnSpacing="12">
                             <TextBlock Grid.Column="0" Classes="entity-list-header" Text="CÓDIGO" />
                             <TextBlock Grid.Column="1" Classes="entity-list-header" Text="CUENTA" />
                             <TextBlock Grid.Column="2" Classes="entity-list-header" Text="DEBE" HorizontalAlignment="Right" />

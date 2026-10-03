@@ -12,17 +12,14 @@
         <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="CornerRadius" Value="14,14,0,0" />
-        <Setter Property="Padding" Value="12,10" />
+        <Setter Property="Padding" Value="{DynamicResource TableCellPadding}" />
+        <Setter Property="MinHeight" Value="{DynamicResource TableRowMinHeight}" />
     </Style>
 
     <!-- Sin scroll interno por diseño (máx. 8 filas + paginación):
          la barra solo aparece si el contenido desborda de verdad -->
     <Style Selector="Border.table-header > Grid">
         <Setter Property="Margin" Value="0" />
-    </Style>
-
-    <Style Selector="Border.table-surface ScrollViewer">
-        <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
     </Style>
 
     <Style Selector="TextBlock.table-header-text">
@@ -98,10 +95,13 @@
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Padding" Value="0" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
     </Style>
 
     <Style Selector="ListBox.virtualized-table ListBoxItem">
         <Setter Property="Padding" Value="0" />
+        <Setter Property="Margin" Value="0" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="Background" Value="Transparent" />
     </Style>
@@ -112,5 +112,10 @@
 
     <Style Selector="ListBox.virtualized-table ListBoxItem:pointerover">
         <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
+    </Style>
+
+    <Style Selector="ListBox.virtualized-table ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SelectionSurfaceColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
     </Style>
 </Styles>

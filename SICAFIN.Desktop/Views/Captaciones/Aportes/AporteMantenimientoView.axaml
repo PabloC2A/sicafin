@@ -81,9 +81,9 @@
             <StackPanel Spacing="12">
                 <TextBlock Text="Pago de ganancias en ventanilla" Classes="card-heading" />
                 <TextBlock Text="{Binding AvisoExcedentes}" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
-                <controls:StandardTable>
+                <controls:StandardTable MaxHeight="380">
                     <controls:StandardTable.Header>
-                        <Grid ColumnDefinitions="*,120,150,Auto" Margin="16,0">
+                        <Grid ColumnDefinitions="*,120,150,110">
                             <TextBlock Grid.Column="0" Text="CUENTA" Classes="micro-header" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="1" Text="CERTIF." Classes="micro-header" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="2" Text="GANANCIA" Classes="micro-header" VerticalAlignment="Center" />
@@ -91,13 +91,12 @@
                         </Grid>
                     </controls:StandardTable.Header>
                     <controls:StandardTable.Rows>
-                        <ListBox ItemsSource="{Binding CuentasConExcedente}"
-                                 SelectedItem="{Binding CuentaExcedenteSeleccionada}"
-                                 MaxHeight="300">
+                        <ListBox Classes="virtualized-table" ItemsSource="{Binding CuentasConExcedente}"
+                                 SelectedItem="{Binding CuentaExcedenteSeleccionada}">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="aporte:FilaExcedenteDto">
                                     <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
-                                        <Grid ColumnDefinitions="*,120,150,Auto">
+                                        <Grid ColumnDefinitions="*,120,150,110">
                                             <TextBlock Grid.Column="0" Text="{Binding NumeroCuenta}" Classes="entity-title" VerticalAlignment="Center" />
                                             <TextBlock Grid.Column="1" Text="{Binding Certificados}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                                             <TextBlock Grid.Column="2" Text="{Binding ExcedentePorPagar, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
