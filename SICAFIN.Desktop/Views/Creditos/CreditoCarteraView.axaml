@@ -192,9 +192,11 @@
             </StackPanel>
         </Border>
 
-        <Border Classes="card" IsVisible="{Binding PuedeReestructurar}">
-            <StackPanel Spacing="12">
-                <TextBlock Text="Pedir arreglo de pago" Classes="card-heading" />
+        <layout:DetailTabs IsVisible="{Binding Credito, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <layout:DetailTabs.Tabs>
+                <TabItem Header="Arreglo de pago">
+                    <StackPanel Spacing="12" Margin="0,8,0,0">
+                        <StackPanel Spacing="12" IsVisible="{Binding PuedeReestructurar}">
                 <TextBlock Text="{Binding Credito.NumeroCredito, StringFormat={}Operación {0}}" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
@@ -262,12 +264,17 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </Border>
-            </StackPanel>
-        </Border>
-
-        <Border Classes="card" IsVisible="{Binding TieneGarantes}">
-            <StackPanel Spacing="12">
-                <TextBlock Text="Cobro a la persona que respalda" Classes="card-heading" />
+                        </StackPanel>
+                        <primitives:EmptyState IsVisible="{Binding !PuedeReestructurar}"
+                                               IconKind="FileDocumentOutline"
+                                               Title="Sin gestión disponible"
+                                               Message="Solo un crédito activo admite arreglo de pago."
+                                               ShowAction="False" />
+                    </StackPanel>
+                </TabItem>
+                <TabItem Header="Respaldos">
+                    <StackPanel Spacing="12" Margin="0,8,0,0">
+                        <StackPanel Spacing="12" IsVisible="{Binding TieneGarantes}">
                 <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Persona que respalda" Classes="form-label" />
@@ -290,12 +297,17 @@
                             VerticalAlignment="Bottom"
                             Content="Cobrar" />
                 </Grid>
-            </StackPanel>
-        </Border>
-
-        <Border Classes="card" IsVisible="{Binding PuedeReestructurar}">
-            <StackPanel Spacing="12">
-                <TextBlock Text="Cargos del crédito" Classes="card-heading" />
+                        </StackPanel>
+                        <primitives:EmptyState IsVisible="{Binding !TieneGarantes}"
+                                               IconKind="AccountGroupOutline"
+                                               Title="Sin respaldos"
+                                               Message="Este crédito no tiene personas que respalden."
+                                               ShowAction="False" />
+                    </StackPanel>
+                </TabItem>
+                <TabItem Header="Cargos">
+                    <StackPanel Spacing="12" Margin="0,8,0,0">
+                        <StackPanel Spacing="12" IsVisible="{Binding PuedeReestructurar}">
                 <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Cargo del catálogo *" Classes="form-label" />
@@ -377,15 +389,20 @@
                                     </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                        </StackPanel>
+                        <primitives:EmptyState IsVisible="{Binding !PuedeReestructurar}"
+                                               IconKind="CashMultiple"
+                                               Title="Sin gestión disponible"
+                                               Message="Solo un crédito activo admite cargos."
+                                               ShowAction="False" />
                     </StackPanel>
-                </Border>
-            </StackPanel>
-        </Border>
-
-        <Border Classes="card" IsVisible="{Binding PuedeReestructurar}">
-            <StackPanel Spacing="12">
-                <TextBlock Text="Pausar el atraso" Classes="card-heading" />
+                </TabItem>
+                <TabItem Header="Pausas">
+                    <StackPanel Spacing="12" Margin="0,8,0,0">
+                        <StackPanel Spacing="12" IsVisible="{Binding PuedeReestructurar}">
                 <TextBlock Text="Pausa el conteo de días de atraso entre las fechas indicadas." Classes="caption-text" />
                 <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="0">
@@ -422,13 +439,18 @@
                             </Border>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </StackPanel>
-        </Border>
-
-        <Border Classes="card" IsVisible="{Binding PuedeReestructurar}">
-            <StackPanel Spacing="12">
-                <TextBlock Text="Verificación de buró" Classes="card-heading" />
+                            </ItemsControl>
+                        </StackPanel>
+                        <primitives:EmptyState IsVisible="{Binding !PuedeReestructurar}"
+                                               IconKind="ClockOutline"
+                                               Title="Sin gestión disponible"
+                                               Message="Solo un crédito activo admite pausas."
+                                               ShowAction="False" />
+                    </StackPanel>
+                </TabItem>
+                <TabItem Header="Buró">
+                    <StackPanel Spacing="12" Margin="0,8,0,0">
+                        <StackPanel Spacing="12" IsVisible="{Binding PuedeReestructurar}">
                 <TextBlock Text="Con puntaje bajo el mínimo se exige otro respaldo o doble aprobación." Classes="caption-text" />
                 <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
@@ -482,15 +504,18 @@
                             </Border>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </StackPanel>
-        </Border>
-
-        <Border Classes="card" IsVisible="{Binding PuedeReestructurar}">
-            <StackPanel Spacing="12">
-                <TextBlock Classes="card-heading">
-                    <Run Text="Oficial de créditos · " /><Run Text="{Binding OficialActualTexto}" />
-                </TextBlock>
+                            </ItemsControl>
+                        </StackPanel>
+                        <primitives:EmptyState IsVisible="{Binding !PuedeReestructurar}"
+                                               IconKind="FileSearchOutline"
+                                               Title="Sin gestión disponible"
+                                               Message="Solo un crédito activo admite verificación de buró."
+                                               ShowAction="False" />
+                    </StackPanel>
+                </TabItem>
+                <TabItem Header="Oficiales">
+                    <StackPanel Spacing="12" Margin="0,8,0,0">
+                        <StackPanel Spacing="12" IsVisible="{Binding PuedeReestructurar}">
                 <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Nuevo oficial *" Classes="form-label" />
@@ -536,13 +561,17 @@
                             </Border>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </StackPanel>
-        </Border>
-
-        <Border Classes="card">
-            <StackPanel Spacing="12">
-                <TextBlock Text="Traspaso de créditos entre oficiales" Classes="card-heading" />
+                            </ItemsControl>
+                        </StackPanel>
+                        <primitives:EmptyState IsVisible="{Binding !PuedeReestructurar}"
+                                               IconKind="AccountTieOutline"
+                                               Title="Sin gestión disponible"
+                                               Message="Solo un crédito activo admite reasignación."
+                                               ShowAction="False" />
+                    </StackPanel>
+                </TabItem>
+                <TabItem Header="Traspasos">
+                    <StackPanel Spacing="12" Margin="0,8,0,0">
                 <TextBlock Text="Mueve todos los créditos activos del oficial origen al destino." Classes="caption-text" />
                 <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
@@ -583,7 +612,9 @@
                             VerticalAlignment="Bottom"
                             Content="Traspasar" />
                 </Grid>
-            </StackPanel>
-        </Border>
+                    </StackPanel>
+                </TabItem>
+            </layout:DetailTabs.Tabs>
+        </layout:DetailTabs>
     </StackPanel>
 </UserControl>
