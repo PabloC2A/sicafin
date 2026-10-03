@@ -3,10 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Creditos"
              xmlns:prod="using:SICAFIN.Application.Productos.Dtos"
-             xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
-             xmlns:wizard="using:SICAFIN.Desktop.Controls.Wizard"
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Creditos.CreditoSolicitudView"
              x:DataType="vm:CreditoSolicitudViewModel">
@@ -16,199 +14,176 @@
                            Breadcrumb="Inicio › Créditos › Solicitud"
                            Subtitle="Registro con respaldo y garantías" />
 
-        <wizard:StepperWizard FinishText="Registrar solicitud"
-                              FinishCommand="{Binding RegistrarCommand}"
-                              CancelText="Cancelar"
-                              CancelCommand="{Binding CancelarCommand}"
-                              CurrentStepIndex="{Binding PasoSolicitud, Mode=TwoWay}"
-                              StepValidator="{Binding ValidadorPaso}">
-            <wizard:StepperWizard.Steps>
-                <wizard:WizardStep Title="Socio">
-                    <Border Classes="card">
-                        <StackPanel Spacing="14">
-                            <TextBlock Text="¿Para qué socio es el crédito?" Classes="card-heading" />
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                <StackPanel Grid.Column="0" Spacing="4">
-                                    <TextBlock Text="SOCIO SOLICITANTE" Classes="micro-header" />
-                                    <TextBlock Text="{Binding SocioSolicitante.NombreCompleto, FallbackValue='Sin seleccionar'}" Classes="card-heading" />
-                                    <TextBlock Text="{Binding SocioSolicitante.NumeroDocumento, FallbackValue=''}" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
-                                </StackPanel>
-                                <Button AutomationProperties.Name="Buscar socio" Grid.Column="1"
-                                        Classes="secondary-button"
-                                        Command="{Binding AbrirSelectorSolicitanteCommand}"
-                                        VerticalAlignment="Center">
-                                    <primitives:IconLabel Icon="Magnify" Text="Buscar socio" IconBrush="{DynamicResource PrimaryColor}" />
-                                </Button>
-                            </Grid>
-                            <TextBlock Classes="form-error"
-                                       Text="{Binding ErrorSocioSolicitante}"
-                                       IsVisible="{Binding ErrorSocioSolicitante, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                        </StackPanel>
-                    </Border>
-                </wizard:WizardStep>
+        <Border Classes="card">
+            <StackPanel Spacing="12">
+                <TextBlock Text="Socio solicitante" Classes="card-heading" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="4">
+                        <TextBlock Text="SOCIO SOLICITANTE" Classes="micro-header" />
+                        <TextBlock Text="{Binding SocioSolicitante.NombreCompleto, FallbackValue='Sin seleccionar'}" Classes="card-heading" />
+                        <TextBlock Text="{Binding SocioSolicitante.NumeroDocumento, FallbackValue=''}" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+                    </StackPanel>
+                    <Button AutomationProperties.Name="Buscar socio" Grid.Column="1"
+                            Classes="secondary-button"
+                            Command="{Binding AbrirSelectorSolicitanteCommand}"
+                            VerticalAlignment="Center">
+                        <primitives:IconLabel Icon="Magnify" Text="Buscar socio" IconBrush="{DynamicResource PrimaryColor}" />
+                    </Button>
+                </Grid>
+                <TextBlock Classes="form-error"
+                           Text="{Binding ErrorSocioSolicitante}"
+                           IsVisible="{Binding ErrorSocioSolicitante, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+        </Border>
 
-                <wizard:WizardStep Title="Línea y monto">
-                    <Border Classes="card">
-                        <StackPanel Spacing="14">
-                            <TextBlock Text="Línea, monto y plazo" Classes="card-heading" />
-                            <StackPanel Spacing="6">
-                                <TextBlock Text="Línea de crédito *" Classes="form-label" />
-                                <ComboBox x:Name="campoProducto" AutomationProperties.Name="Línea de crédito" ItemsSource="{Binding Productos}"
-                                          SelectedValue="{Binding ProductoId}"
-                                          SelectedValueBinding="{Binding Id}"
-                                          HorizontalAlignment="Stretch"
-                                          PlaceholderText="Elija la línea de crédito">
-                                    <ComboBox.ItemTemplate>
-                                        <DataTemplate x:DataType="prod:ProductoCreditoDto">
-                                            <TextBlock FontSize="{DynamicResource DenseTextFontSize}">
-                                                <Run Text="{Binding Nombre}" /><Run Text=" (" /><Run Text="{Binding TasaInteresAnual}" /><Run Text="%)" />
-                                            </TextBlock>
-                                        </DataTemplate>
-                                    </ComboBox.ItemTemplate>
-                                </ComboBox>
-                                <TextBlock Text="{Binding ProductoSeleccionado.Descripcion, FallbackValue=''}" Classes="caption-text" />
-                            </StackPanel>
+        <Border Classes="card">
+            <StackPanel Spacing="12">
+                <TextBlock Text="Línea, monto y plazo" Classes="card-heading" />
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Línea de crédito *" Classes="form-label" />
+                    <ComboBox x:Name="campoProducto" AutomationProperties.Name="Línea de crédito" ItemsSource="{Binding Productos}"
+                              SelectedValue="{Binding ProductoId}"
+                              SelectedValueBinding="{Binding Id}"
+                              HorizontalAlignment="Stretch"
+                              PlaceholderText="Elija la línea de crédito">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="prod:ProductoCreditoDto">
+                                <TextBlock FontSize="{DynamicResource DenseTextFontSize}">
+                                    <Run Text="{Binding Nombre}" /><Run Text=" (" /><Run Text="{Binding TasaInteresAnual}" /><Run Text="%)" />
+                                </TextBlock>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Text="{Binding ProductoSeleccionado.Descripcion, FallbackValue=''}" Classes="caption-text" />
+                </StackPanel>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                    <StackPanel Grid.Column="0" Spacing="0">
+                        <forms:AmountInput x:Name="montoInput"
+                                           Label="Monto solicitado *"
+                                           Symbol="$"
+                                           Amount="{Binding MontoSolicitado, Mode=TwoWay}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="6">
+                        <TextBlock Text="Plazo (meses) *" Classes="form-label" />
+                        <NumericUpDown x:Name="campoPlazo" AutomationProperties.Name="Plazo (meses)" Value="{Binding PlazoMeses, Mode=TwoWay}" Minimum="1" Maximum="360" Increment="1" FormatString="N0" />
+                    </StackPanel>
+                </Grid>
+                <TextBlock Text="{Binding CuotaEstimada, StringFormat={}Cuota estimada $ {0:N2} al mes (referencial), FallbackValue=''}" Classes="caption-text" />
+            </StackPanel>
+        </Border>
 
-                            <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
-                                <StackPanel Grid.Column="0" Spacing="0">
-                                    <forms:AmountInput x:Name="montoInput"
-                                                       Label="Monto solicitado *"
-                                                       Symbol="$"
-                                                       Amount="{Binding MontoSolicitado, Mode=TwoWay}" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Spacing="6">
-                                    <TextBlock Text="Plazo (meses) *" Classes="form-label" />
-                                    <NumericUpDown x:Name="campoPlazo" AutomationProperties.Name="Plazo (meses)" Value="{Binding PlazoMeses, Mode=TwoWay}" Minimum="1" Maximum="360" Increment="1" FormatString="N0" />
-                                </StackPanel>
-                            </Grid>
-                            <TextBlock Text="{Binding CuotaEstimada, StringFormat={}Cuota estimada $ {0:N2} al mes (referencial), FallbackValue=''}" Classes="caption-text" />
-                        </StackPanel>
-                    </Border>
-                </wizard:WizardStep>
-
-                <wizard:WizardStep Title="Respaldos">
-                    <StackPanel Spacing="16">
-                        <Border Classes="card">
-                            <StackPanel Spacing="12">
+        <Border Classes="card">
+            <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <TextBlock Grid.Column="0" Text="Personas que respaldan" Classes="card-heading" VerticalAlignment="Center" />
+                    <Button AutomationProperties.Name="Agregar respaldo" Grid.Column="1"
+                            Classes="secondary-button"
+                            Command="{Binding AbrirSelectorGaranteCommand}">
+                        <primitives:IconLabel Icon="AccountPlusOutline" Text="Agregar respaldo" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
+                    </Button>
+                </Grid>
+                <TextBlock Classes="form-error"
+                           Text="{Binding ErrorGarantes}"
+                           IsVisible="{Binding ErrorGarantes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <ItemsControl ItemsSource="{Binding Garantes}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:GaranteSolicitudItem">
+                            <Border Background="{DynamicResource MutedSurfaceColor}"
+                                    BorderBrush="{DynamicResource BorderColor}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="12,10"
+                                    Margin="0,0,0,8">
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                    <TextBlock Grid.Column="0" Text="Personas que respaldan" Classes="card-heading" VerticalAlignment="Center" />
-                                    <Button AutomationProperties.Name="Agregar respaldo" Grid.Column="1"
-                                            Classes="secondary-button"
-                                            Command="{Binding AbrirSelectorGaranteCommand}">
-                                        <primitives:IconLabel Icon="AccountPlusOutline" Text="Agregar respaldo" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
+                                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Nombres}" Classes="entity-title" />
+                                        <TextBlock Text="{Binding Cedula}" Classes="caption-text" />
+                                    </StackPanel>
+                                    <Button AutomationProperties.Name="Quitar respaldo" Grid.Column="1"
+                                            Classes="table-action"
+                                            Command="{Binding $parent[UserControl].((vm:CreditoSolicitudViewModel)DataContext).QuitarGaranteCommand}"
+                                            CommandParameter="{Binding}"
+                                            VerticalAlignment="Center"
+                                            ToolTip.Tip="Quitar garante">
+                                        <material:MaterialIcon Kind="Close" Width="16" Height="16" />
                                     </Button>
                                 </Grid>
-                                <TextBlock Classes="form-error"
-                                           Text="{Binding ErrorGarantes}"
-                                           IsVisible="{Binding ErrorGarantes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                <ItemsControl ItemsSource="{Binding Garantes}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:GaranteSolicitudItem">
-                                            <Border Background="{DynamicResource MutedSurfaceColor}"
-                                                    BorderBrush="{DynamicResource BorderColor}"
-                                                    BorderThickness="1"
-                                                    CornerRadius="8"
-                                                    Padding="12,10"
-                                                    Margin="0,0,0,8">
-                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Nombres}" Classes="entity-title" />
-                                                        <TextBlock Text="{Binding Cedula}" Classes="caption-text" />
-                                                    </StackPanel>
-                                                    <Button AutomationProperties.Name="Quitar respaldo" Grid.Column="1"
-                                                            Classes="table-action"
-                                                            Command="{Binding $parent[UserControl].((vm:CreditoSolicitudViewModel)DataContext).QuitarGaranteCommand}"
-                                                            CommandParameter="{Binding}"
-                                                            VerticalAlignment="Center"
-                                                            ToolTip.Tip="Quitar garante">
-                                                        <material:MaterialIcon Kind="Close" Width="16" Height="16" />
-                                                    </Button>
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
-                        </Border>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
 
-                        <Border Classes="card">
-                            <StackPanel Spacing="12">
-                                <TextBlock Text="Garantías prendarias (opcional)" Classes="card-heading" />
-                                <Grid ColumnDefinitions="*,*" ColumnSpacing="14" RowDefinitions="Auto,Auto" RowSpacing="4">
-                                    <StackPanel Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="0" Spacing="6">
-                                        <TextBlock Text="Descripción" Classes="form-label" />
-                                        <TextBox x:Name="campoDescripcionGarantia" AutomationProperties.Name="Descripción" Text="{Binding DescripcionGarantia}" PlaceholderText="Pagaré, hipoteca, vehículo..." />
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="0" Grid.Row="1" Spacing="0">
-                                        <forms:AmountInput x:Name="valorGarantiaInput" Label="Valor declarado" Symbol="$" Amount="{Binding ValorDeclaradoGarantia, Mode=TwoWay}" />
-                                    </StackPanel>
-                                    <Button AutomationProperties.Name="Agregar" Grid.Column="1" Grid.Row="1"
-                                            Classes="secondary-button"
-                                            Command="{Binding AgregarGarantiaCommand}"
-                                            VerticalAlignment="Bottom"
-                                            Content="Agregar" />
-                                </Grid>
-                                <ItemsControl ItemsSource="{Binding Garantias}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:GarantiaSolicitudItem">
-                                            <Border Background="{DynamicResource MutedSurfaceColor}"
-                                                    BorderBrush="{DynamicResource BorderColor}"
-                                                    BorderThickness="1"
-                                                    CornerRadius="8"
-                                                    Padding="12,10"
-                                                    Margin="0,0,0,8">
-                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Descripcion}" Classes="entity-title" />
-                                                        <TextBlock Text="{Binding Valor, StringFormat={}Valor $ {0:N2}}" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" />
-                                                    </StackPanel>
-                                                    <Button AutomationProperties.Name="Quitar garantía" Grid.Column="1"
-                                                            Classes="table-action"
-                                                            Command="{Binding $parent[UserControl].((vm:CreditoSolicitudViewModel)DataContext).QuitarGarantiaCommand}"
-                                                            CommandParameter="{Binding}"
-                                                            VerticalAlignment="Center"
-                                                            ToolTip.Tip="Quitar garantía">
-                                                        <material:MaterialIcon Kind="Close" Width="16" Height="16" />
-                                                    </Button>
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
-                        </Border>
+        <Border Classes="card">
+            <StackPanel Spacing="12">
+                <TextBlock Text="Garantías prendarias (opcional)" Classes="card-heading" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="Descripción" Classes="form-label" />
+                        <TextBox x:Name="campoDescripcionGarantia" AutomationProperties.Name="Descripción" Text="{Binding DescripcionGarantia}" PlaceholderText="Pagaré, hipoteca, vehículo..." />
                     </StackPanel>
-                </wizard:WizardStep>
+                    <StackPanel Grid.Column="1" Spacing="0">
+                        <forms:AmountInput x:Name="valorGarantiaInput" Label="Valor declarado" Symbol="$" Amount="{Binding ValorDeclaradoGarantia, Mode=TwoWay}" />
+                    </StackPanel>
+                </Grid>
+                <StackPanel Classes="form-actions" Margin="0,2,0,0">
+                    <Button AutomationProperties.Name="Agregar garantía" Classes="secondary-button"
+                            Command="{Binding AgregarGarantiaCommand}"
+                            Content="Agregar garantía" />
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding Garantias}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:GarantiaSolicitudItem">
+                            <Border Background="{DynamicResource MutedSurfaceColor}"
+                                    BorderBrush="{DynamicResource BorderColor}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="12,10"
+                                    Margin="0,0,0,8">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Descripcion}" Classes="entity-title" />
+                                        <TextBlock Text="{Binding Valor, StringFormat={}Valor $ {0:N2}}" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" />
+                                    </StackPanel>
+                                    <Button AutomationProperties.Name="Quitar garantía" Grid.Column="1"
+                                            Classes="table-action"
+                                            Command="{Binding $parent[UserControl].((vm:CreditoSolicitudViewModel)DataContext).QuitarGarantiaCommand}"
+                                            CommandParameter="{Binding}"
+                                            VerticalAlignment="Center"
+                                            ToolTip.Tip="Quitar garantía">
+                                        <material:MaterialIcon Kind="Close" Width="16" Height="16" />
+                                    </Button>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
 
-                <wizard:WizardStep Title="Resumen">
-                    <Border Classes="card">
-                        <StackPanel Spacing="12">
-                            <TextBlock Text="Revise antes de registrar" Classes="card-heading" />
-                            <StackPanel Spacing="2">
-                                <TextBlock Text="MONTO SOLICITADO" Classes="micro-header" />
-                                <TextBlock Text="{Binding MontoSolicitado, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource HeroFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                            </StackPanel>
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
-                                <TextBlock Grid.Column="0" Grid.Row="0" Text="Socio:" Classes="dense-label" />
-                                <TextBlock Grid.Column="1" Grid.Row="0" Text="{Binding SocioSolicitante.NombreCompleto, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" />
-                                <TextBlock Grid.Column="0" Grid.Row="1" Text="Línea:" Classes="dense-label" />
-                                <TextBlock Grid.Column="1" Grid.Row="1" Text="{Binding ProductoSeleccionado.Nombre, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" />
-                                <TextBlock Grid.Column="0" Grid.Row="2" Text="Plazo:" Classes="dense-label" />
-                                <TextBlock Grid.Column="1" Grid.Row="2" Text="{Binding PlazoMeses, StringFormat={}{0} meses}" FontSize="{DynamicResource DenseTextFontSize}" />
-                                <TextBlock Grid.Column="0" Grid.Row="3" Text="Cuota estimada:" Classes="dense-label" />
-                                <StackPanel Grid.Column="1" Grid.Row="3" Spacing="0">
-                                    <TextBlock Text="{Binding CuotaEstimada, StringFormat={}$ {0:N2}, FallbackValue='—'}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                                    <TextBlock Text="Cálculo referencial con plan francés" Classes="caption-text" />
-                                </StackPanel>
-                                <TextBlock Grid.Column="0" Grid.Row="4" Text="Respaldos:" Classes="dense-label" />
-                                <TextBlock Grid.Column="1" Grid.Row="4" Text="{Binding Garantes.Count, StringFormat={}{0} respaldo(s)}" FontSize="{DynamicResource DenseTextFontSize}" />
-                                <TextBlock Grid.Column="0" Grid.Row="5" Text="Garantías:" Classes="dense-label" />
-                                <TextBlock Grid.Column="1" Grid.Row="5" Text="{Binding TotalGarantias, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" />
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-                </wizard:WizardStep>
-            </wizard:StepperWizard.Steps>
-        </wizard:StepperWizard>
+        <Border Classes="card">
+            <StackPanel Spacing="12">
+                <TextBlock Text="Resumen antes de registrar" Classes="card-heading" />
+                <TextBlock Text="{Binding MontoSolicitado, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource HeroFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding SocioSolicitante.NombreCompleto, FallbackValue='Sin socio'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding ProductoSeleccionado.Nombre, StringFormat={}   ·   {0}, FallbackValue=''}" Classes="caption-text" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding PlazoMeses, StringFormat={}   ·   {0} meses}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding CuotaEstimada, StringFormat={}   ·   cuota $ {0:N2}, FallbackValue=''}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Garantes.Count, StringFormat={}   ·   {0} respaldo(s)}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding TotalGarantias, StringFormat={}   ·   garantías $ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                </WrapPanel>
+                <StackPanel Classes="form-actions form-actions-right" Margin="0,2,0,0">
+                    <Button AutomationProperties.Name="Cancelar" Classes="secondary-button"
+                            Content="Cancelar"
+                            Command="{Binding CancelarCommand}" />
+                    <Button AutomationProperties.Name="Registrar solicitud" Classes="success-button"
+                            Command="{Binding RegistrarCommand}">
+                        <primitives:IconLabel Icon="CheckDecagramOutline" Text="Registrar solicitud" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
+                    </Button>
+                </StackPanel>
+            </StackPanel>
+        </Border>
     </StackPanel>
 </UserControl>
