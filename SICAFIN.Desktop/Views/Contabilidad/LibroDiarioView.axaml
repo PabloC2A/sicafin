@@ -54,7 +54,7 @@
                 </layout:FilterBar>
                 <controls:StandardTable>
                     <controls:StandardTable.Header>
-                        <Grid ColumnDefinitions="110,70,90,*,150,130,130" Margin="16,0">
+                        <Grid ColumnDefinitions="110,70,90,*,150,130,130" ColumnSpacing="12" Margin="16,0">
                             <TextBlock Grid.Column="0" Classes="entity-list-header" Text="FECHA" />
                             <TextBlock Grid.Column="1" Classes="entity-list-header" Text="N°" />
                             <TextBlock Grid.Column="2" Classes="entity-list-header" Text="TIPO" />
@@ -70,7 +70,7 @@
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="cont:LineaDiarioDto">
                                     <Border Classes="data-row">
-                                        <Grid ColumnDefinitions="110,70,90,*,150,130,130">
+                                        <Grid ColumnDefinitions="110,70,90,*,150,130,130" ColumnSpacing="12">
                                             <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy}}" VerticalAlignment="Center" />
                                             <TextBlock Grid.Column="1" Classes="entity-mono" Text="{Binding Numero}" FontWeight="Bold" VerticalAlignment="Center" />
                                             <TextBlock Grid.Column="2" Text="{Binding Tipo}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />

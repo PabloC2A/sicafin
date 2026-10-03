@@ -90,7 +90,7 @@
                 </Grid>
                 <controls:StandardTable>
                     <controls:StandardTable.Header>
-                        <Grid ColumnDefinitions="130,*,170,160,140" Margin="16,0">
+                        <Grid ColumnDefinitions="130,*,170,160,140" ColumnSpacing="12" Margin="16,0">
                             <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="entity-list-header" />
                             <TextBlock Grid.Column="1" Text="NOMBRES" Classes="entity-list-header" />
                             <TextBlock Grid.Column="2" Text="ROL" Classes="entity-list-header" />
@@ -104,7 +104,7 @@
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="seg:UsuarioDto">
                                     <Border Classes="data-row">
-                                        <Grid ColumnDefinitions="130,*,170,160,140">
+                                        <Grid ColumnDefinitions="130,*,170,160,140" ColumnSpacing="12">
                                             <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding Codigo}" FontWeight="Bold" VerticalAlignment="Center" />
                                             <TextBlock Grid.Column="1" Text="{Binding Nombres}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" Margin="0,0,12,0" />
                                             <TextBlock Grid.Column="2" Text="{Binding Rol}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />

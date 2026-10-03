@@ -26,7 +26,7 @@
 
         <controls:StandardTable>
             <controls:StandardTable.Header>
-                <Grid ColumnDefinitions="80,*,*,150,120" Margin="16,0">
+                <Grid ColumnDefinitions="80,*,*,150,120" ColumnSpacing="12" Margin="16,0">
                     <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="entity-list-header" />
                     <TextBlock Grid.Column="1" Text="NOMBRE" Classes="entity-list-header" />
                     <TextBlock Grid.Column="2" Text="UBICACIÓN" Classes="entity-list-header" />
@@ -39,7 +39,7 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:FilaSucursal">
                             <Border Classes="data-row">
-                                <Grid ColumnDefinitions="80,*,*,150,120">
+                                <Grid ColumnDefinitions="80,*,*,150,120" ColumnSpacing="12">
                                     <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding Sucursal.Codigo}" FontWeight="Bold" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="1" Text="{Binding Sucursal.Nombre}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="2" Text="{Binding Sucursal.Ciudad, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />

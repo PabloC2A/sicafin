@@ -73,7 +73,7 @@
                 </ItemsControl>
                 <controls:StandardTable>
                     <controls:StandardTable.Header>
-                        <Grid ColumnDefinitions="*,130,110,150,150" Margin="16,0">
+                        <Grid ColumnDefinitions="*,130,110,150,150" ColumnSpacing="12" Margin="16,0">
                             <Button AutomationProperties.Name="Ordenar por operación" Grid.Column="0" Classes="sort-header"
                                     Command="{Binding OrdenarPorCommand}" CommandParameter="NumeroCredito"
                                     ToolTip.Tip="Ordenar por operación">
@@ -175,7 +175,7 @@
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="cart:FilaCarteraDto">
                                     <Border Classes="data-row">
-                                        <Grid ColumnDefinitions="*,130,110,150,150">
+                                        <Grid ColumnDefinitions="*,130,110,150,150" ColumnSpacing="12">
                                             <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding NumeroCredito}" FontWeight="Bold" VerticalAlignment="Center" />
                                             <TextBlock Grid.Column="1" Classes="entity-mono" Text="{Binding SaldoCapital, StringFormat={}$ {0:N2}}" TextAlignment="Right" VerticalAlignment="Center" />
                                             <TextBlock Grid.Column="2" Classes="entity-mono" Text="{Binding DiasMora}" VerticalAlignment="Center" />

@@ -51,7 +51,7 @@
                                           ClearCommand="{Binding LimpiarFiltrosCommand}" />
                         <controls:StandardTable>
                             <controls:StandardTable.Header>
-                                <Grid ColumnDefinitions="130,*,80,110,70" Margin="16,0">
+                                <Grid ColumnDefinitions="130,*,80,110,70" ColumnSpacing="12" Margin="16,0">
                                     <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="1" Text="NOMBRE" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="2" Text="TIPO" Classes="entity-list-header" />
@@ -64,7 +64,7 @@
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="cont:CuentaDto">
                                             <Border Classes="data-row">
-                                                <Grid ColumnDefinitions="130,*,80,110,70">
+                                                <Grid ColumnDefinitions="130,*,80,110,70" ColumnSpacing="12">
                                                     <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding Codigo}" FontWeight="Bold" VerticalAlignment="Center" />
                                                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
                                                                 Margin="{Binding Nivel, Converter={x:Static nav:NivelASangriaConverter.Instancia}}">
@@ -142,7 +142,7 @@
                         </Border>
                         <controls:StandardTable>
                             <controls:StandardTable.Header>
-                                <Grid ColumnDefinitions="120,*,130,130" Margin="16,0">
+                                <Grid ColumnDefinitions="120,*,130,130" ColumnSpacing="12" Margin="16,0">
                                     <TextBlock Grid.Column="0" Text="OPERACIÓN" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="1" Text="DESCRIPCIÓN" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="2" Text="DEBE" Classes="entity-list-header" />
@@ -154,7 +154,7 @@
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="cont:MapeoContableDto">
                                             <Border Classes="data-row">
-                                                <Grid ColumnDefinitions="120,*,130,130">
+                                                <Grid ColumnDefinitions="120,*,130,130" ColumnSpacing="12">
                                                     <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding Operacion}" FontWeight="Bold" VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="1" Text="{Binding Descripcion, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                                     <TextBlock Grid.Column="2" Classes="entity-mono" Text="{Binding CuentaDebeCodigo}" VerticalAlignment="Center" />
@@ -206,7 +206,7 @@
                         </Border>
                         <controls:StandardTable>
                             <controls:StandardTable.Header>
-                                <Grid ColumnDefinitions="*,180" Margin="16,0">
+                                <Grid ColumnDefinitions="*,180" ColumnSpacing="12" Margin="16,0">
                                     <TextBlock Grid.Column="0" Text="MEDIO DE PAGO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="1" Text="CUENTA" Classes="entity-list-header" />
                                 </Grid>
@@ -216,7 +216,7 @@
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="cont:MapeoMedioPagoDto">
                                             <Border Classes="data-row">
-                                                <Grid ColumnDefinitions="*,180">
+                                                <Grid ColumnDefinitions="*,180" ColumnSpacing="12">
                                                     <TextBlock Grid.Column="0" Text="{Binding NombreMedio}" Classes="entity-tipo" VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="1" Classes="entity-mono" Text="{Binding CuentaCodigo}" VerticalAlignment="Center" />
                                                 </Grid>

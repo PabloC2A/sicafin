@@ -98,7 +98,7 @@
                         <TabItem.Header><primitives:IconLabel Icon="Finance" Text="{Binding Movimientos.Count, StringFormat={}Movimientos ({0})}" Gap="8" /></TabItem.Header>
                     <controls:StandardTable Margin="0,8,0,0">
                         <controls:StandardTable.Header>
-                            <Grid ColumnDefinitions="150,*,*,130,150" Margin="16,0">
+                            <Grid ColumnDefinitions="150,*,*,130,150" ColumnSpacing="12" Margin="16,0">
                                 <TextBlock Grid.Column="0" Classes="entity-list-header" Text="FECHA" />
                                 <TextBlock Grid.Column="1" Classes="entity-list-header" Text="TIPO" />
                                 <TextBlock Grid.Column="2" Classes="entity-list-header" Text="DESCRIPCIÓN" />
@@ -111,7 +111,7 @@
                                 <ListBox.ItemTemplate>
                                     <DataTemplate x:DataType="ahorro:MovimientoAhorroDto">
                                         <Border Classes="data-row">
-                                            <Grid ColumnDefinitions="150,*,*,130,150">
+                                            <Grid ColumnDefinitions="150,*,*,130,150" ColumnSpacing="12">
                                                 <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy HH:mm}}" VerticalAlignment="Center" />
                                                 <TextBlock Grid.Column="1" Text="{Binding Tipo}" Classes="entity-tipo" VerticalAlignment="Center" />
                                                 <TextBlock Grid.Column="2" Text="{Binding Descripcion, FallbackValue='-'}" FontSize="{DynamicResource DenseTextFontSize}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0" />

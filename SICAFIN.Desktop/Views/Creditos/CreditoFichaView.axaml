@@ -84,7 +84,7 @@
                     <TabItem Header="{Binding Cuotas.Count, StringFormat={}Cronograma ({0})}">
                         <controls:StandardTable Margin="0,8,0,0">
                             <controls:StandardTable.Header>
-                                <Grid ColumnDefinitions="70,130,130,130,130,130,*" Margin="16,0">
+                                <Grid ColumnDefinitions="70,130,130,130,130,130,*" ColumnSpacing="12" Margin="16,0">
                                     <TextBlock Grid.Column="0" Text="N°" Classes="micro-header" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="1" Text="VENCIMIENTO" Classes="micro-header" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="2" Text="CAPITAL" Classes="micro-header" VerticalAlignment="Center" />
@@ -98,7 +98,7 @@
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="cred:CuotaDto">
                                             <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
-                                                <Grid ColumnDefinitions="70,130,130,130,130,130,*">
+                                                <Grid ColumnDefinitions="70,130,130,130,130,130,*" ColumnSpacing="12">
                                                     <TextBlock Grid.Column="0" Text="{Binding Numero}" Classes="entity-title" VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="1" Text="{Binding Vencimiento, StringFormat={}{0:dd/MM/yyyy}}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="2" Text="{Binding Capital, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
@@ -154,7 +154,7 @@
                     <TabItem Header="{Binding Transacciones.Count, StringFormat={}Transacciones ({0})}">
                         <controls:StandardTable Margin="0,8,0,0">
                             <controls:StandardTable.Header>
-                                <Grid ColumnDefinitions="130,130,130,130,130,*" Margin="16,0">
+                                <Grid ColumnDefinitions="130,130,130,130,130,*" ColumnSpacing="12" Margin="16,0">
                                     <TextBlock Grid.Column="0" Text="FECHA" Classes="micro-header" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="1" Text="TIPO" Classes="micro-header" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="2" Text="MONTO" Classes="micro-header" VerticalAlignment="Center" />
@@ -168,7 +168,7 @@
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="cred:TransaccionDto">
                                             <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
-                                                <Grid ColumnDefinitions="130,130,130,130,130,*">
+                                                <Grid ColumnDefinitions="130,130,130,130,130,*" ColumnSpacing="12">
                                                     <TextBlock Grid.Column="0" Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy}}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="1" Text="{Binding Tipo}" Classes="entity-tipo" VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="2" Text="{Binding Monto, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
