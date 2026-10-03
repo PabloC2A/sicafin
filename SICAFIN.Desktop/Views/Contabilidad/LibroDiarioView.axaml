@@ -6,6 +6,7 @@
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:controls="using:SICAFIN.Desktop.Controls"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Contabilidad.LibroDiarioView"
              x:DataType="vm:LibroDiarioViewModel">
@@ -13,46 +14,51 @@
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Movimientos contables"
                            Breadcrumb="Inicio › Contabilidad › Diario"
-                           Subtitle="Movimientos del período con anulación de registros"
+                           Subtitle="Consulte el diario y compare los importes del período"
                            PrimaryActionText="Exportar PDF"
+                           PrimaryIconKind="Download"
                            PrimaryActionCommand="{Binding ExportarPdfCommand}" />
 
         <Border Classes="card" Padding="14,12">
-            <Grid ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="12">
-                <StackPanel Grid.Column="0" Spacing="0" Width="220">
-                    <forms:DateField x:Name="desdeInput" Label="Desde" SelectedDate="{Binding Desde, Mode=TwoWay}" />
-                </StackPanel>
-                <StackPanel Grid.Column="1" Spacing="0" Width="220">
-                    <forms:DateField x:Name="hastaInput" Label="Hasta" SelectedDate="{Binding Hasta, Mode=TwoWay}" />
-                </StackPanel>
-                <Button AutomationProperties.Name="Consultar" Grid.Column="2"
-                        Classes="primary-button"
-                        Command="{Binding ConsultarCommand}"
-                        VerticalAlignment="Bottom"
-                        MinHeight="40"
-                        Content="Consultar" />
-            </Grid>
+            <StackPanel Spacing="12">
+                <TextBlock Text="Período de consulta" Classes="card-heading" />
+                <WrapPanel Orientation="Horizontal">
+                    <forms:DateField x:Name="desdeInput" Label="Desde" Width="220" Margin="0,0,12,8" SelectedDate="{Binding Desde, Mode=TwoWay}" />
+                    <forms:DateField x:Name="hastaInput" Label="Hasta" Width="220" Margin="0,0,12,8" SelectedDate="{Binding Hasta, Mode=TwoWay}" />
+                    <Button AutomationProperties.Name="Consultar" Classes="primary-button"
+                            Command="{Binding ConsultarCommand}" VerticalAlignment="Bottom" Margin="0,0,0,8" Content="Consultar" />
+                </WrapPanel>
+                <TextBlock Text="{Binding PeriodoConsultado}" Classes="caption-text" TextWrapping="Wrap" />
+            </StackPanel>
         </Border>
 
         <Border Classes="card">
             <StackPanel Spacing="12">
                 <TextBlock Text="Movimientos" Classes="card-heading" />
-                <layout:FilterBar SearchText="{Binding SearchText, Mode=TwoWay}"
-                                  SearchWatermark="Buscar detalle, cuenta o tipo..."
-                                  SearchCommand="{Binding AplicarFiltroCommand}"
-                                  ClearCommand="{Binding LimpiarFiltrosCommand}">
-                    <layout:FilterBar.Filters>
-                        <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
-                            <TextBlock FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center">
-                                <Run Text="Debe $ " /><Run Text="{Binding TotalDebe, StringFormat={}{0:N2}}" FontWeight="Bold" />
-                            </TextBlock>
-                            <TextBlock FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center">
-                                <Run Text="Haber $ " /><Run Text="{Binding TotalHaber, StringFormat={}{0:N2}}" FontWeight="Bold" />
-                            </TextBlock>
-                        </StackPanel>
-                    </layout:FilterBar.Filters>
-                </layout:FilterBar>
-                <controls:StandardTable>
+                <Border IsVisible="{Binding HayConsulta}" Background="{DynamicResource SecondarySurfaceColor}" CornerRadius="8" Padding="16,12">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Totales del período completo" Classes="form-label" />
+                        <WrapPanel Orientation="Horizontal">
+                            <TextBlock Margin="0,0,32,4"><Run Text="Debe  " /><Run Text="{Binding TotalDebe, StringFormat={}$ {0:N2}}" FontWeight="SemiBold" /></TextBlock>
+                            <TextBlock><Run Text="Haber  " /><Run Text="{Binding TotalHaber, StringFormat={}$ {0:N2}}" FontWeight="SemiBold" /></TextBlock>
+                        </WrapPanel>
+                        <TextBlock Text="La búsqueda reduce las filas visibles. Los totales y el PDF incluyen todo el período consultado."
+                                   Classes="caption-text" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+                <TextBlock Text="Buscar en los resultados" Classes="form-label" />
+                <forms:SearchBox SearchText="{Binding SearchText, Mode=TwoWay}" Watermark="Detalle, código de cuenta o tipo..."
+                                 SearchCommand="{Binding AplicarFiltroCommand}" ClearCommand="{Binding LimpiarFiltrosCommand}"
+                                 HorizontalAlignment="Stretch" />
+                <TextBlock Text="Búsqueda activa · use × para mostrar todos los movimientos." Classes="caption-text"
+                           IsVisible="{Binding HayBusqueda}" TextWrapping="Wrap" />
+                <TextBlock Text="Consultando movimientos…" Classes="caption-text" IsVisible="{Binding IsBusy}" />
+                <Border IsVisible="{Binding ConsultaFallida}" Padding="12" Background="{DynamicResource SecondarySurfaceColor}" CornerRadius="8">
+                    <TextBlock Text="No se pudo actualizar la consulta. Revise el mensaje de error y vuelva a consultar. Los resultados anteriores, si existen, conservan su período original."
+                               TextWrapping="Wrap" />
+                </Border>
+                <primitives:EmptyState IsVisible="{Binding MostrarVacio}" Title="{Binding TituloVacio}" Message="{Binding MensajeVacio}" ShowAction="False" />
+                <controls:StandardTable IsVisible="{Binding MostrarResultados}">
                     <controls:StandardTable.Header>
                         <Grid ColumnDefinitions="110,70,90,*,150,130,130" ColumnSpacing="12">
                             <TextBlock Grid.Column="0" Classes="entity-list-header" Text="FECHA" />
@@ -85,14 +91,15 @@
                         </ListBox>
                     </controls:StandardTable.Rows>
                 </controls:StandardTable>
-                <controls:PaginationControl HorizontalAlignment="Stretch" />
+                <controls:PaginationControl HorizontalAlignment="Stretch" IsVisible="{Binding MostrarResultados}" />
             </StackPanel>
         </Border>
 
         <Border Classes="card">
             <StackPanel Spacing="12">
                 <TextBlock Text="Anulación de registro" Classes="card-heading" />
-                <TextBlock Text="Elija un registro para anularlo: se crea el movimiento contrario." Classes="caption-text" />
+                <TextBlock Text="La anulación crea un asiento contrario al registro completo, no solo a la fila seleccionada." Classes="caption-text" />
+                <TextBlock Text="{Binding ContextoSeleccion}" Classes="form-label" TextWrapping="Wrap" />
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Motivo de la anulación *" Classes="form-label" />
@@ -102,7 +109,7 @@
                             Classes="danger-button"
                             Command="{Binding ReversarCommand}"
                             VerticalAlignment="Bottom"
-                            Content="Anular" />
+                            Content="Revisar anulación" />
                 </Grid>
             </StackPanel>
         </Border>

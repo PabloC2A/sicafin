@@ -13,12 +13,9 @@ public sealed partial class ConfiguracionCatalogosViewModel
     {
         await EjecutarOperacionAsync(async () =>
         {
-            var rC = await _mediador.Send(new ListarCanastasMora(), ct);
-            if (rC.EsExitoso) { CanastasMora.Clear(); foreach (var c in rC.Valor) CanastasMora.Add(c); }
-            else { _navigationStore.MostrarErrores(rC.Errores); }
-            var rR = await _mediador.Send(new ListarRangosMora(), ct);
-            if (rR.EsExitoso) { RangosMora.Clear(); foreach (var r in rR.Valor) RangosMora.Add(r); }
-            else { _navigationStore.MostrarErrores(rR.Errores); }
+
+            await CargaAdministracion.CargarAsync(CanastasMora, token => _mediador.Send(new ListarCanastasMora(), token), _navigationStore, mensaje => ErrorConsulta = mensaje, ct);
+            await CargaAdministracion.CargarAsync(RangosMora, token => _mediador.Send(new ListarRangosMora(), token), _navigationStore, mensaje => ErrorConsulta = mensaje, ct);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Cargando tramos de atraso...");
     }
 }

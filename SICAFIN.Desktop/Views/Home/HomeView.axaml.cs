@@ -19,6 +19,8 @@ public sealed partial class HomeView : UserControl
         if (change.Property == BoundsProperty)
         {
             PseudoClasses.Set(":narrow", Bounds.Width < 1000);
+            if (this.FindControl<Grid>("ChartsGrid") is { } charts)
+                charts.ColumnDefinitions = new ColumnDefinitions(Bounds.Width < 1000 ? "*" : "*,*");
         }
     }
 

@@ -67,3 +67,5 @@ src/
 # ---------- Antigravity / Agents ----------
 .agents/
 
+# ---------- Informes locales de remodelacion UI ----------
+/SICAFIN.Desktop/VALIDACION-UI-FASE-*.md

@@ -11,16 +11,22 @@
              x:DataType="vm:ProductosViewModel">
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader Title="Tipos de crédito y ahorro"
-                           Breadcrumb="Inicio › Admin › Productos"
+        <layout:PageHeader Title="Productos financieros"
+                           Breadcrumb="Inicio › Administración › Productos"
                             Subtitle="Líneas de crédito, productos de ahorro y certificados de aporte" />
+        <StackPanel Spacing="8">
+            <TextBlock Text="{Binding ErrorConsulta}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding HayErrorConsulta}" />
+            <Button Classes="secondary-button" Content="Actualizar consulta" Command="{Binding ActualizarVistaCommand}" IsEnabled="{Binding !Ocupado}" HorizontalAlignment="Left" />
+        </StackPanel>
+
+        <TextBlock Text="{Binding BusyMessage}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Ocupado}" />
 
         <layout:FilterBar SearchText="{Binding SearchText, Mode=TwoWay}"
-                          SearchWatermark="Buscar producto por nombre..."
+                          SearchWatermark="Buscar por nombre o descripción..."
                           SearchCommand="{Binding AplicarFiltroCommand}"
                           ClearCommand="{Binding LimpiarFiltrosCommand}" />
 
-        <layout:DetailTabs SelectedTabIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
+        <layout:DetailTabs IsEnabled="{Binding !Ocupado}" SelectedTabIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
             <layout:DetailTabs.Tabs>
 
                 <TabItem>
@@ -29,8 +35,8 @@
                     <tables:CrudTable NuevoTexto="Nueva línea de crédito" NuevoCommand="{Binding NuevoProductoCreditoCommand}">
                         <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,110,130,90,110,110" ColumnSpacing="12">
                                     <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
-                                    <TextBlock Grid.Column="1" Text="TASA" Classes="entity-list-header" />
-                                    <TextBlock Grid.Column="2" Text="MONTO MÁXIMO" Classes="entity-list-header" />
+                                    <TextBlock Grid.Column="1" Text="TASA" Classes="entity-list-header" HorizontalAlignment="Right" />
+                                    <TextBlock Grid.Column="2" Text="MONTO MÁXIMO" Classes="entity-list-header" HorizontalAlignment="Right" />
                                     <TextBlock Grid.Column="3" Text="PLAZO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="4" Text="ESTADO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="5" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -41,11 +47,11 @@
                                             <Border Classes="data-row">
                                                 <Grid ColumnDefinitions="*,110,130,90,110,110" ColumnSpacing="12">
                                                     <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Nombre}" Classes="entity-title" />
-                                                        <TextBlock Text="{Binding Descripcion, FallbackValue=''}" Classes="caption-text" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding Nombre}" Classes="entity-title" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" />
+                                                        <TextBlock Text="{Binding Descripcion, FallbackValue=''}" Classes="caption-text" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Descripcion}" />
                                                     </StackPanel>
-                                                    <TextBlock Grid.Column="1" Text="{Binding TasaInteresAnual, StringFormat={}{0:N2} %}" Classes="entity-mono" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Column="2" Text="{Binding MontoMaximo, StringFormat={}$ {0:N2}}" Classes="entity-mono" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding TasaInteresAnual, StringFormat={}{0:N2} %}" Classes="entity-mono" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding MontoMaximo, StringFormat={}$ {0:N2}}" Classes="entity-mono" VerticalAlignment="Center" HorizontalAlignment="Right" />
                                                     <TextBlock Grid.Column="3" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center">
                                                         <Run Text="{Binding PlazoMaximoMeses}" /><Run Text=" m." />
                                                     </TextBlock>
@@ -74,11 +80,13 @@
                                     </ListBox.ItemTemplate>
                                 </ListBox></tables:CrudTable.TableRows>
                     </tables:CrudTable>
-                    <primitives:EmptyState IsVisible="{Binding PaginadorCredito.Vacio}"
+                    <primitives:EmptyState
                                            IconKind="CreditCardOutline"
                                            Title="Sin líneas"
                                            Message="No hay registros con los filtros actuales."
-                                           ShowAction="False" />
+                                           ShowAction="False">
+            <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PaginadorCredito.Vacio"/><Binding Path="!Ocupado"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
+        </primitives:EmptyState>
                     <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorCredito}" />
                     </StackPanel>
                 </TabItem>
@@ -90,8 +98,8 @@
                         <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,120,110,130,110,110" ColumnSpacing="12">
                                     <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="1" Text="TIPO" Classes="entity-list-header" />
-                                    <TextBlock Grid.Column="2" Text="TASA" Classes="entity-list-header" />
-                                    <TextBlock Grid.Column="3" Text="SALDO MÍNIMO" Classes="entity-list-header" />
+                                    <TextBlock Grid.Column="2" Text="TASA" Classes="entity-list-header" HorizontalAlignment="Right" />
+                                    <TextBlock Grid.Column="3" Text="SALDO MÍNIMO" Classes="entity-list-header" HorizontalAlignment="Right" />
                                     <TextBlock Grid.Column="4" Text="ESTADO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="5" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Grid></tables:CrudTable.TableHeader>
@@ -100,10 +108,10 @@
                                         <DataTemplate x:DataType="dto:ProductoAhorroDto">
                                             <Border Classes="data-row">
                                                 <Grid ColumnDefinitions="*,120,110,130,110,110" ColumnSpacing="12">
-                                                    <TextBlock Grid.Column="0" Text="{Binding Nombre}" Classes="entity-title" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="0" Text="{Binding Nombre}" Classes="entity-title" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" />
                                                     <TextBlock Grid.Column="1" Text="{Binding Tipo}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Column="2" Text="{Binding TasaInteresAnual, StringFormat={}{0:N2} %}" Classes="entity-mono" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Column="3" Text="{Binding SaldoMinimoApertura, StringFormat={}$ {0:N2}}" Classes="entity-mono" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding TasaInteresAnual, StringFormat={}{0:N2} %}" Classes="entity-mono" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                                                    <TextBlock Grid.Column="3" Text="{Binding SaldoMinimoApertura, StringFormat={}$ {0:N2}}" Classes="entity-mono" VerticalAlignment="Center" HorizontalAlignment="Right" />
                                                     <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
                                                         <primitives:StatusBadge Text="Activo" Kind="active" IsVisible="{Binding Activo}" />
                                                         <primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}" />
@@ -129,11 +137,13 @@
                                     </ListBox.ItemTemplate>
                                 </ListBox></tables:CrudTable.TableRows>
                     </tables:CrudTable>
-                    <primitives:EmptyState IsVisible="{Binding PaginadorAhorro.Vacio}"
+                    <primitives:EmptyState
                                            IconKind="PiggyBankOutline"
                                            Title="Sin productos"
                                            Message="No hay registros con los filtros actuales."
-                                           ShowAction="False" />
+                                           ShowAction="False">
+            <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PaginadorAhorro.Vacio"/><Binding Path="!Ocupado"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
+        </primitives:EmptyState>
                     <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorAhorro}" />
                     </StackPanel>
                 </TabItem>
@@ -144,8 +154,8 @@
                     <tables:CrudTable NuevoTexto="Nuevo certificado" NuevoCommand="{Binding NuevoProductoAporteCommand}">
                         <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,140,140,110,110" ColumnSpacing="12">
                                     <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
-                                    <TextBlock Grid.Column="1" Text="VALOR NOMINAL" Classes="entity-list-header" />
-                                    <TextBlock Grid.Column="2" Text="MÍN. CERTIFICADOS" Classes="entity-list-header" />
+                                    <TextBlock Grid.Column="1" Text="VALOR NOMINAL" Classes="entity-list-header" HorizontalAlignment="Right" />
+                                    <TextBlock Grid.Column="2" Text="MÍN. CERTIFICADOS" Classes="entity-list-header" HorizontalAlignment="Right" />
                                     <TextBlock Grid.Column="3" Text="ESTADO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="4" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Grid></tables:CrudTable.TableHeader>
@@ -154,9 +164,9 @@
                                         <DataTemplate x:DataType="dto:ProductoAporteDto">
                                             <Border Classes="data-row">
                                                 <Grid ColumnDefinitions="*,140,140,110,110" ColumnSpacing="12">
-                                                    <TextBlock Grid.Column="0" Text="{Binding Nombre}" Classes="entity-title" VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Column="1" Text="{Binding ValorNominal, StringFormat={}$ {0:N2}}" Classes="entity-mono" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Column="2" Text="{Binding MinimoCertificados}" Classes="entity-mono" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="0" Text="{Binding Nombre}" Classes="entity-title" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding ValorNominal, StringFormat={}$ {0:N2}}" Classes="entity-mono" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding MinimoCertificados}" Classes="entity-mono" VerticalAlignment="Center" HorizontalAlignment="Right" />
                                                     <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
                                                         <primitives:StatusBadge Text="Activo" Kind="active" IsVisible="{Binding Activo}" />
                                                         <primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}" />
@@ -182,11 +192,13 @@
                                     </ListBox.ItemTemplate>
                                 </ListBox></tables:CrudTable.TableRows>
                     </tables:CrudTable>
-                    <primitives:EmptyState IsVisible="{Binding PaginadorAporte.Vacio}"
+                    <primitives:EmptyState
                                            IconKind="CertificateOutline"
                                            Title="Sin certificados"
                                            Message="No hay registros con los filtros actuales."
-                                           ShowAction="False" />
+                                           ShowAction="False">
+            <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PaginadorAporte.Vacio"/><Binding Path="!Ocupado"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
+        </primitives:EmptyState>
                     <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorAporte}" />
                     </StackPanel>
                 </TabItem>

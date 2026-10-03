@@ -12,12 +12,16 @@
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Usuarios del sistema"
-                           Breadcrumb="Inicio › Admin › Usuarios"
+                           Breadcrumb="Inicio › Administración › Usuarios"
                            Subtitle="Credenciales, bloqueo y asignación de roles"
                            PrimaryActionText="Nuevo usuario"
                            PrimaryActionCommand="{Binding AlternarFormularioCommand}" />
+        <StackPanel Spacing="8">
+            <TextBlock Text="{Binding ErrorConsulta}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding HayErrorConsulta}" />
+            <Button Classes="secondary-button" Content="Actualizar consulta" Command="{Binding ActualizarVistaCommand}" IsEnabled="{Binding !Ocupado}" HorizontalAlignment="Left" />
+        </StackPanel>
 
-        <Border Classes="card" IsVisible="{Binding MostrarFormulario}">
+        <Border Classes="card" IsVisible="{Binding MostrarFormulario}" IsEnabled="{Binding !Ocupado}">
             <StackPanel Spacing="14">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="2">
@@ -53,7 +57,7 @@
                                   PlaceholderText="Elija el rol">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="seg:RolDto">
-                                    <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" />
+                                    <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" />
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
@@ -67,6 +71,8 @@
             </StackPanel>
         </Border>
 
+        <TextBlock Text="{Binding BusyMessage}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Ocupado}" />
+
         <layout:FilterBar SearchText="{Binding SearchText, Mode=TwoWay}"
                           SearchWatermark="Buscar por código, nombres o rol..."
                           SearchCommand="{Binding AplicarFiltroCommand}"
@@ -74,21 +80,21 @@
 
         <Border Classes="card">
             <StackPanel Spacing="12">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                    <TextBlock Grid.Column="0" Text="Cuentas registradas" Classes="card-heading" VerticalAlignment="Center" />
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" IsEnabled="{Binding PuedeGestionar}">
-                        <Button AutomationProperties.Name="Bloquear" Classes="secondary-button" Command="{Binding BloquearCommand}" ToolTip.Tip="Bloquear temporalmente">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Cuentas registradas" Classes="card-heading" VerticalAlignment="Center" />
+                    <WrapPanel Orientation="Horizontal"><WrapPanel.IsEnabled><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PuedeGestionar"/><Binding Path="!Ocupado"/></MultiBinding></WrapPanel.IsEnabled>
+                        <Button AutomationProperties.Name="Bloquear" Classes="secondary-button" Margin="0,0,8,8" Command="{Binding BloquearCommand}" ToolTip.Tip="Bloquear temporalmente">
                             <primitives:IconLabel Icon="LockOutline" Text="Bloquear" IconSize="16" IsBold="False" />
                         </Button>
-                        <Button AutomationProperties.Name="Desbloquear" Classes="secondary-button" Command="{Binding DesbloquearCommand}" ToolTip.Tip="Desbloquear acceso">
+                        <Button AutomationProperties.Name="Desbloquear" Classes="secondary-button" Margin="0,0,8,8" Command="{Binding DesbloquearCommand}" ToolTip.Tip="Desbloquear acceso">
                             <primitives:IconLabel Icon="LockOpenOutline" Text="Desbloquear" IconSize="16" IsBold="False" />
                         </Button>
-                        <Button AutomationProperties.Name="Desactivar" Classes="danger-button" Command="{Binding DesactivarCommand}" ToolTip.Tip="Dar de baja">
+                        <Button AutomationProperties.Name="Desactivar" Classes="danger-button" Margin="0,0,8,8" Command="{Binding DesactivarCommand}" ToolTip.Tip="Dar de baja">
                             <TextBlock Text="Desactivar" VerticalAlignment="Center" />
                         </Button>
-                    </StackPanel>
-                </Grid>
-                <controls:StandardTable>
+                    </WrapPanel>
+                </StackPanel>
+                <controls:StandardTable ContentMinWidth="1040">
                     <controls:StandardTable.Header>
                         <Grid ColumnDefinitions="130,*,170,160,140" ColumnSpacing="12">
                             <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="entity-list-header" />
@@ -106,8 +112,8 @@
                                     <Border Classes="data-row">
                                         <Grid ColumnDefinitions="130,*,170,160,140" ColumnSpacing="12">
                                             <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding Codigo}" FontWeight="Bold" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="1" Text="{Binding Nombres}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" Margin="0,0,12,0" />
-                                            <TextBlock Grid.Column="2" Text="{Binding Rol}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Nombres}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombres}" />
+                                            <TextBlock Grid.Column="2" Text="{Binding Rol}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Rol}" />
                                             <TextBlock Grid.Column="3" Text="{Binding UltimoAcceso, StringFormat={}{0:dd/MM/yyyy HH:mm}}" Classes="caption-text" VerticalAlignment="Center" />
                                             <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
                                                 <primitives:StatusBadge Text="Bloqueado"
@@ -115,9 +121,9 @@
                                                                         IsVisible="{Binding Bloqueado}" />
                                                 <primitives:StatusBadge Text="Activo"
                                                                         Kind="success"
-                                                                        IsVisible="{Binding Activo}" />
+                                                                        ><primitives:StatusBadge.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="Activo"/><Binding Path="!Bloqueado"/></MultiBinding></primitives:StatusBadge.IsVisible></primitives:StatusBadge>
                                                 <primitives:StatusBadge Text="Inactivo"
-                                                                        Kind="active"
+                                                                        Kind="cancelled"
                                                                         IsVisible="{Binding !Activo}" />
                                             </StackPanel>
                                         </Grid>
@@ -127,21 +133,23 @@
                         </ListBox>
                     </controls:StandardTable.Rows>
                 </controls:StandardTable>
-                <primitives:EmptyState IsVisible="{Binding PaginadorUsuarios.Vacio}"
+                <primitives:EmptyState
                                        IconKind="AccountOutline"
                                        Title="Sin usuarios"
                                        Message="No hay usuarios con los filtros actuales."
-                                       ShowAction="False" />
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                    <controls:PaginationControl Grid.Column="0" VerticalAlignment="Center" DataContext="{Binding PaginadorUsuarios}" />
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                        <TextBlock Text="Asignar rol al seleccionado:" Classes="caption-text" VerticalAlignment="Center" />
-                        <Button AutomationProperties.Name="Asignar rol" Classes="secondary-button"
-                                Command="{Binding AsignarRolCommand}"
-                                IsEnabled="{Binding PuedeGestionar}"
-                                Content="Asignar rol" />
-                    </StackPanel>
-                </Grid>
+                                       ShowAction="False">
+            <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PaginadorUsuarios.Vacio"/><Binding Path="!Ocupado"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
+        </primitives:EmptyState>
+                <controls:PaginationControl DataContext="{Binding PaginadorUsuarios}" />
+                <TextBlock Text="Seleccione una cuenta para bloquearla, desactivarla o cambiar su rol." Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding !PuedeGestionar}" />
+                <StackPanel Spacing="8" IsVisible="{Binding PuedeGestionar}" IsEnabled="{Binding !Ocupado}">
+                    <TextBlock Text="{Binding UsuarioSeleccionado.Nombres, StringFormat={}Cuenta seleccionada: {0}}" Classes="form-label" TextWrapping="Wrap" />
+                    <TextBlock Text="Rol a asignar" Classes="form-label" />
+                    <ComboBox AutomationProperties.Name="Rol a asignar" ItemsSource="{Binding Roles}" SelectedValue="{Binding RolId}" SelectedValueBinding="{Binding Id}" HorizontalAlignment="Left" Width="440" MaxWidth="440" HorizontalContentAlignment="Stretch">
+                        <ComboBox.ItemTemplate><DataTemplate x:DataType="seg:RolDto"><TextBlock Text="{Binding Nombre}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" /></DataTemplate></ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button AutomationProperties.Name="Asignar rol" Classes="secondary-button" Command="{Binding AsignarRolCommand}" Content="Asignar rol" HorizontalAlignment="Left" />
+                </StackPanel>
             </StackPanel>
         </Border>
     </StackPanel>

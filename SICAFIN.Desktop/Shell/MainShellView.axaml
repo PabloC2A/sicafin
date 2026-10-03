@@ -16,17 +16,17 @@
 
             <Grid Grid.Column="1"
                   RowDefinitions="Auto,*">
-                
+
                 <!-- Fixed Header -->
                 <layout:Header Grid.Row="0" />
 
                 <!-- Content Area -->
                 <Border Grid.Row="1"
                         Background="{DynamicResource PageSurfaceColor}">
-                    <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                    <ScrollViewer x:Name="PageScroll" HorizontalScrollBarVisibility="Disabled"
                                   VerticalScrollBarVisibility="Auto"
                                   Background="{DynamicResource PageSurfaceColor}">
-                        <ContentControl Margin="28,24,28,40"
+                        <ContentControl x:Name="PageContent" Margin="24,24,24,32"
                                         Content="{Binding CurrentViewModel}"
                                         HorizontalContentAlignment="Stretch"
                                         VerticalContentAlignment="Stretch" />
@@ -36,20 +36,20 @@
         </Grid>
 
         <!-- Capa Modal Superpuesta -->
-        <Grid IsVisible="{Binding IsModalOpen}" 
-              Background="{DynamicResource OverlayScrimColor}" 
+        <Grid x:Name="ModalOverlay" KeyboardNavigation.TabNavigation="Cycle" IsVisible="{Binding IsModalOpen}"
+              Background="{DynamicResource OverlayScrimColor}"
               ZIndex="1000">
-            <Border Background="{DynamicResource SurfaceColor}" 
-                    CornerRadius="16" 
-                    Margin="48"
+            <Border x:Name="ModalSurface" Background="{DynamicResource SurfaceColor}"
+                    CornerRadius="16"
+                    Margin="24"
                     BoxShadow="0 10 30 0 #40000000"
-                    VerticalAlignment="Center" 
+                    VerticalAlignment="Center"
                     HorizontalAlignment="Center"
                     ClipToBounds="True">
                 <Grid RowDefinitions="Auto,*">
                     <Border Grid.Row="0" Background="{DynamicResource MutedSurfaceColor}">
-                        <Button AutomationProperties.Name="Cerrar ventana" HorizontalAlignment="Right" 
-                                Margin="16" 
+                        <Button AutomationProperties.Name="Cerrar ventana" ToolTip.Tip="Cerrar ventana" HorizontalAlignment="Right"
+                                Margin="16"
                                 Command="{Binding CloseModalCommand}"
                                 Classes="icon"
                                 Background="Transparent"
@@ -58,11 +58,13 @@
                             <material:MaterialIcon Kind="Close" Width="24" Height="24" Foreground="{DynamicResource TextSecondaryColor}" />
                         </Button>
                     </Border>
-                    
-                    <ContentControl Grid.Row="1" 
-                                    Content="{Binding CurrentModalViewModel}" 
-                                    HorizontalContentAlignment="Stretch" 
+
+                    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <ContentControl x:Name="ModalContent"
+                                    Content="{Binding CurrentModalViewModel}"
+                                    HorizontalContentAlignment="Stretch"
                                     VerticalContentAlignment="Stretch" />
+                    </ScrollViewer>
                 </Grid>
             </Border>
         </Grid>
@@ -83,7 +85,7 @@
                     <TextBlock Text="{Binding BusyMessage}"
                                Foreground="{DynamicResource TextPrimaryColor}"
                                FontWeight="SemiBold"
-                               HorizontalAlignment="Center" />
+                               HorizontalAlignment="Center" TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
         </Grid>

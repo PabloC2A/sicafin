@@ -1,6 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- Lista rica estilo Mifos entity-list: filas de 52px con avatar
+    <!-- Lista rica estilo Mifos entity-list: filas de al menos 56px con avatar
          con iniciales, nombre/meta y columnas mono. -->
 
     <Style Selector="Border.entity-list-row">
@@ -31,11 +31,11 @@
         <Setter Property="CornerRadius" Value="16" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Margin" Value="6,0,6,0" />
-        <Setter Property="Background" Value="{DynamicResource EntityAvatarBrush}" />
+        <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
     </Style>
 
     <Style Selector="TextBlock.entity-avatar-text">
-        <Setter Property="Foreground" Value="{DynamicResource SurfaceColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="HorizontalAlignment" Value="Center" />

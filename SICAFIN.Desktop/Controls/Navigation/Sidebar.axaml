@@ -26,7 +26,7 @@
                     Cursor="Hand">
                 <StackPanel Orientation="Vertical"
                             Spacing="6"
-                            Margin="0,20,0,12"
+                            Margin="0,12,0,8"
                             HorizontalAlignment="Center">
                     <Image Source="/Assets/Logos/sicafinSidebar.png"
                            Width="44" Height="44"
@@ -53,8 +53,8 @@
                         Spacing="6"
                         HorizontalAlignment="Center"
                         IsVisible="{Binding IsExpanded}">
-                <Border Width="64" Height="64"
-                        CornerRadius="32"
+                <Border Width="40" Height="40"
+                        CornerRadius="20"
                         Background="{DynamicResource SidebarAccentColor}"
                         HorizontalAlignment="Center">
                     <TextBlock Text="{Binding UserInitial}"
@@ -75,7 +75,7 @@
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource SidebarForegroundColor}"
                                HorizontalAlignment="Center" />
-                    <TextBlock Text="{Binding UserRole}"
+                    <TextBlock Text="{Binding UserRole}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding UserRole}" MaxWidth="200"
                                FontSize="{DynamicResource CaptionTextFontSize}"
                                Foreground="{DynamicResource SidebarSubtextColor}"
                                HorizontalAlignment="Center" />
@@ -179,7 +179,7 @@
                         <!-- Plantilla para las Secciones -->
                         <DataTemplate DataType="models:NavigationSection">
                             <StackPanel Margin="0,16,0,8">
-                                <TextBlock Text="{Binding Title}"
+                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}"
                                            FontSize="{DynamicResource CaptionTextFontSize}"
                                            FontWeight="SemiBold"
                                            Foreground="{DynamicResource TextSecondaryColor}"
@@ -205,7 +205,7 @@
                                                                  Margin="{Binding $parent[components:Sidebar].((vm:SidebarViewModel)DataContext).MargenIconoNav}"
                                                                  Foreground="{Binding $parent[Button].Foreground}" />
                                          <TextBlock Grid.Column="1"
-                                                    Text="{Binding Title}"
+                                                    Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}"
                                                     VerticalAlignment="Center"
                                                     FontSize="{DynamicResource BodyTextFontSize}"
                                                     FontWeight="Medium"
@@ -251,7 +251,7 @@
                                                                                Margin="0,0,10,0"
                                                                                Foreground="{Binding $parent[Button].Foreground}" />
                                                         <TextBlock Grid.Column="1"
-                                                                   Text="{Binding Title}"
+                                                                   Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}"
                                                                    VerticalAlignment="Center"
                                                                    FontSize="{DynamicResource BodyTextFontSize}"
                                                                    FontWeight="Medium" />
@@ -294,7 +294,7 @@
                                                                                                    Margin="0,0,10,0"
                                                                                                    Foreground="{Binding $parent[Button].Foreground}" />
                                                                             <TextBlock Grid.Column="1"
-                                                                                       Text="{Binding Title}"
+                                                                                       Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}"
                                                                                        VerticalAlignment="Center"
                                                                                        FontSize="{DynamicResource BodyTextFontSize}"
                                                                                        FontWeight="Medium" />

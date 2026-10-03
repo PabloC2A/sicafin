@@ -13,58 +13,63 @@
         <layout:PageHeader Title="Aprobación y entrega"
                            Breadcrumb="Inicio › Créditos › Aprobación"
                            Subtitle="Revisión gerencial con principio de cuatro ojos"
-                           PrimaryActionText="Volver al crédito"
+                           PrimaryIconKind="ArrowLeft" PrimaryActionText="Volver al crédito"
                            PrimaryActionCommand="{Binding VolverCommand}" />
 
-        <layout:AccountHeaderCard DisplayName="{Binding Credito.NumeroCredito}"
+        <Border Classes="card" IsVisible="{Binding HayErrorCarga}">
+            <TextBlock Text="{Binding ErrorCarga}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryColor}" />
+        </Border>
+        <primitives:EmptyState IsVisible="{Binding MostrarSinCredito}" IconKind="FileSearchOutline" Title="Ningún crédito seleccionado" Message="Seleccione un crédito desde su ficha o consulte los créditos de un socio." />
+
+        <layout:AccountHeaderCard IsVisible="{Binding Credito, Converter={x:Static ObjectConverters.IsNotNull}}" DisplayName="Crédito"
                                   AccountCode="{Binding Credito.NumeroCredito}"
                                   AccountCodeLabel="N° Operación"
                                   DocumentInfo="{Binding TurnoTexto}"
                                   Initials="CR"
                                   BadgeText="{Binding Credito.Estado}"
-                                  BadgeKind="active" />
+                                  BadgeKind="{Binding Credito.Estado}" />
 
-        <Border Classes="card" IsVisible="{Binding PuedeAprobar}">
+        <Border Classes="card" IsEnabled="{Binding PuedeEditar}" IsVisible="{Binding PuedeAprobar}">
             <StackPanel Spacing="12">
-                <TextBlock Text="Aprobar solicitud" Classes="card-heading" />
+                <TextBlock TextWrapping="Wrap" Text="Aprobar solicitud" Classes="card-heading" />
                 <TextBlock Text="{Binding Credito.MontoSolicitado, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource HeroFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                 <TextBlock FontSize="{DynamicResource DenseTextFontSize}">
                     <Run Text="Plazo " /><Run Text="{Binding Credito.PlazoMeses}" FontWeight="SemiBold" /><Run Text=" meses · Tasa " /><Run Text="{Binding Credito.TasaAnual}" FontWeight="SemiBold" /><Run Text=" %" />
                 </TextBlock>
-                <TextBlock Text="Al aprobar se crea el plan de pagos en cuotas." Classes="caption-text" />
-                <StackPanel Classes="form-actions form-actions-right">
-                    <Button AutomationProperties.Name="Aprobar crédito" Classes="primary-button"
+                <TextBlock TextWrapping="Wrap" Text="Al aprobar se crea el plan de pagos en cuotas." Classes="caption-text" />
+                <WrapPanel Classes="form-actions form-actions-right" HorizontalAlignment="Right">
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Aprobar crédito" Classes="primary-button"
                             Command="{Binding AprobarCommand}">
                         <primitives:IconLabel Icon="CheckDecagramOutline" Text="Aprobar crédito" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
                     </Button>
-                </StackPanel>
+                </WrapPanel>
             </StackPanel>
         </Border>
 
-        <Border Classes="card" IsVisible="{Binding PuedeAprobar}">
+        <Border Classes="card" IsEnabled="{Binding PuedeEditar}" IsVisible="{Binding PuedeAprobar}">
             <StackPanel Spacing="12">
-                <TextBlock Text="Rechazar solicitud" Classes="card-heading" />
+                <TextBlock TextWrapping="Wrap" Text="Rechazar solicitud" Classes="card-heading" />
                 <StackPanel Spacing="6">
-                    <TextBlock Text="Motivo del rechazo *" Classes="form-label" />
+                    <TextBlock TextWrapping="Wrap" Text="Motivo del rechazo *" Classes="form-label" />
                     <TextBox x:Name="campoMotivo" AutomationProperties.Name="Motivo del rechazo" Text="{Binding MotivoRechazo}" PlaceholderText="Justificación del rechazo..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
                 </StackPanel>
-                <StackPanel Classes="form-actions form-actions-right">
-                    <Button AutomationProperties.Name="Rechazar solicitud" Classes="danger-button"
+                <WrapPanel Classes="form-actions form-actions-right" HorizontalAlignment="Right">
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Rechazar solicitud" Classes="danger-button"
                             Command="{Binding RechazarCommand}"
                             Content="Rechazar solicitud" />
-                </StackPanel>
+                </WrapPanel>
             </StackPanel>
         </Border>
 
-        <Border Classes="card" IsVisible="{Binding PuedeDesembolsar}">
+        <Border Classes="card" IsEnabled="{Binding PuedeEditar}" IsVisible="{Binding PuedeDesembolsar}">
             <StackPanel Spacing="12">
-                <TextBlock Text="Entrega del crédito" Classes="card-heading" />
+                <TextBlock TextWrapping="Wrap" Text="Entrega del crédito" Classes="card-heading" />
                 <TextBlock Text="{Binding Credito.MontoAprobado, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource HeroFontSize}" FontWeight="Bold" Foreground="{DynamicResource SuccessColor}" />
-                <TextBlock Text="{Binding TurnoTexto}" Classes="caption-text" />
-                <TextBlock Text="Fecha valor: hoy · la define el turno abierto" Classes="caption-text" />
+                <TextBlock TextWrapping="Wrap" Text="{Binding TurnoTexto}" Classes="caption-text" />
+                <TextBlock TextWrapping="Wrap" Text="Fecha valor asignada por el sistema al registrar." Classes="caption-text" />
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Medio de pago *" Classes="form-label" />
+                        <TextBlock TextWrapping="Wrap" Text="Medio de pago *" Classes="form-label" />
                         <ComboBox AutomationProperties.Name="Medio de pago" ItemsSource="{Binding MediosPago}"
                                   SelectedValue="{Binding MedioPagoDesembolsoId}"
                                   SelectedValueBinding="{Binding Id}"

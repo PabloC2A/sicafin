@@ -4,7 +4,6 @@
              x:Class="SICAFIN.Desktop.Controls.Forms.AmountInput">
     <StackPanel Spacing="6">
         <TextBlock x:Name="LabelText"
-                   Text="{Binding Label, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}"
                    FontSize="{DynamicResource DenseTextFontSize}"
                    FontWeight="SemiBold"
                    Foreground="{DynamicResource TextPrimaryColor}" />
@@ -24,7 +23,7 @@
             </Border>
             <NumericUpDown x:Name="NumeroInterno"
                            Grid.Column="1"
-                           AutomationProperties.Name="{Binding Label, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}"
+                           AutomationProperties.Name="{Binding Label, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}" AutomationProperties.HelpText="{Binding HelpText, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}"
                            Value="{Binding Amount, RelativeSource={RelativeSource AncestorType=controls:AmountInput}, Mode=TwoWay}"
                            Minimum="{Binding Minimum, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}"
                            Maximum="{Binding Maximum, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}"
@@ -34,5 +33,7 @@
                            CornerRadius="0,10,10,0"
                            MinHeight="42" />
         </Grid>
+        <TextBlock x:Name="HelpTextBlock" Classes="field-help"
+                   Text="{Binding HelpText, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}" />
     </StackPanel>
 </UserControl>

@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
@@ -24,6 +25,24 @@ public sealed partial class VentanillaViewModel : ViewModelBase
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
+
+    private bool _consultaCargada;
+    [ObservableProperty] private string _errorCarga = string.Empty;
+    public bool MostrarSinTurno => _consultaCargada && !IsBusy && !HayTurnoAbierto && string.IsNullOrWhiteSpace(ErrorCarga);
+    public bool HayErrorCarga => !string.IsNullOrWhiteSpace(ErrorCarga);
+    public bool PuedeEditar => !IsBusy && !HayErrorCarga;
+
+    protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName is nameof(IsBusy) or nameof(ErrorCarga) or nameof(TurnoAbierto))
+        {
+            OnPropertyChanged(nameof(MostrarSinTurno));
+            OnPropertyChanged(nameof(HayErrorCarga));
+            OnPropertyChanged(nameof(PuedeEditar));
+            RegistrarMovimientoCommand.NotifyCanExecuteChanged();
+        }
+    }
 
     [ObservableProperty]
     private TurnoCajaDto? _turnoAbierto;
@@ -67,6 +86,13 @@ public sealed partial class VentanillaViewModel : ViewModelBase
         _ => null,
     };
 
+    public string DescripcionEtiqueta => EsAjuste ? "Descripción *" : "Descripción";
+    public decimal EntradasTurno => Movimientos.Where(m => m.Tipo == "Entrada").Sum(m => m.Monto);
+    public decimal SalidasTurno => Movimientos.Where(m => m.Tipo == "Salida").Sum(m => m.Monto);
+    public decimal AjustesTurno => Movimientos.Where(m => m.Tipo == "Ajuste").Sum(m => m.Efecto);
+    public bool HayMovimientos => Movimientos.Count > 0;
+    public bool SaldoPrevistoDisponible => SaldoResultante is not null;
+
     public bool EsAjuste => TipoMovimiento == "Ajuste";
 
     /// <summary>Mínimo del campo monto: el ajuste admite negativos.</summary>
@@ -107,12 +133,18 @@ public sealed partial class VentanillaViewModel : ViewModelBase
         PaginadorMovimientos.RefrescarFuente(Movimientos);
         OnPropertyChanged(nameof(HayTurnoAbierto));
         OnPropertyChanged(nameof(EstadoTexto));
+        OnPropertyChanged(nameof(EntradasTurno));
+        OnPropertyChanged(nameof(SalidasTurno));
+        OnPropertyChanged(nameof(AjustesTurno));
+        OnPropertyChanged(nameof(HayMovimientos));
         OnPropertyChanged(nameof(SaldoResultante));
+        OnPropertyChanged(nameof(SaldoPrevistoDisponible));
     }
 
     [RelayCommand]
     private async Task RefrescarAsync(CancellationToken ct)
     {
+        if (IsBusy) return;
         await CargarAsync(ct);
     }
 
@@ -137,7 +169,9 @@ public sealed partial class VentanillaViewModel : ViewModelBase
     partial void OnTipoMovimientoChanged(string value)
     {
         OnPropertyChanged(nameof(SaldoResultante));
+        OnPropertyChanged(nameof(SaldoPrevistoDisponible));
         OnPropertyChanged(nameof(EsAjuste));
+        OnPropertyChanged(nameof(DescripcionEtiqueta));
         OnPropertyChanged(nameof(MinimoMonto));
         RevalidarSiTieneError(nameof(MontoMovimiento), ValidarMonto);
         RevalidarSiTieneError(nameof(DescripcionMovimiento), ValidarDescripcion);
@@ -147,6 +181,7 @@ public sealed partial class VentanillaViewModel : ViewModelBase
     partial void OnMontoMovimientoChanged(decimal? value)
     {
         OnPropertyChanged(nameof(SaldoResultante));
+        OnPropertyChanged(nameof(SaldoPrevistoDisponible));
         RevalidarSiTieneError(nameof(MontoMovimiento), ValidarMonto);
         RegistrarMovimientoCommand.NotifyCanExecuteChanged();
     }
@@ -157,7 +192,7 @@ public sealed partial class VentanillaViewModel : ViewModelBase
         RegistrarMovimientoCommand.NotifyCanExecuteChanged();
     }
 
-    private bool PuedeRegistrarMovimiento() => !HasErrors;
+    private bool PuedeRegistrarMovimiento() => !IsBusy && !HasErrors;
 
     [RelayCommand]
     private void LimpiarMovimiento()
@@ -234,14 +269,21 @@ public sealed partial class VentanillaViewModel : ViewModelBase
     {
         await EjecutarOperacionAsync(async () =>
         {
+            ErrorCarga = string.Empty;
             var r = await _mediador.Send(new ObtenerTurnoDelOperador(), ct);
             if (!r.EsExitoso)
             {
+                ErrorCarga = "No se pudo actualizar el turno. Vuelve a consultar antes de operar.";
                 _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
-
+            _consultaCargada = true;
             TurnoAbierto = r.Valor;
-        }, _navigationStore.MostrarErrorInesperado);
+            OnPropertyChanged(nameof(MostrarSinTurno));
+        }, ex =>
+        {
+            ErrorCarga = "No se pudo actualizar el turno. Vuelve a consultar antes de operar.";
+            _navigationStore.MostrarErrorInesperado(ex);
+        }, mensaje: "Consultando el turno y su saldo...");
     }
 }

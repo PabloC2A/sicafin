@@ -12,19 +12,25 @@
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Sucursales"
-                           Breadcrumb="Inicio › Admin › Sucursales"
+                           Breadcrumb="Inicio › Administración › Sucursales"
                            Subtitle="Oficina principal y sucursales"
                            PrimaryActionText="Nueva sucursal"
                            PrimaryActionCommand="{Binding AbrirCrearCommand}"
-                            SecondaryActionText="Cambiar jerarquía"
+                            ShowSecondaryAction="True" SecondaryIconKind="FileTreeOutline" SecondaryActionText="Cambiar jerarquía"
                             SecondaryActionCommand="{Binding AbrirJerarquiaCommand}" />
+        <StackPanel Spacing="8">
+            <TextBlock Text="{Binding ErrorConsulta}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding HayErrorConsulta}" />
+            <Button Classes="secondary-button" Content="Actualizar consulta" Command="{Binding ActualizarVistaCommand}" IsEnabled="{Binding !Ocupado}" HorizontalAlignment="Left" />
+        </StackPanel>
+
+        <TextBlock Text="{Binding BusyMessage}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Ocupado}" />
 
         <layout:FilterBar SearchText="{Binding SearchText, Mode=TwoWay}"
                           SearchWatermark="Buscar por código, nombre o ciudad..."
                           SearchCommand="{Binding AplicarFiltroCommand}"
                           ClearCommand="{Binding LimpiarFiltrosCommand}" />
 
-        <controls:StandardTable>
+        <controls:StandardTable ContentMinWidth="920">
             <controls:StandardTable.Header>
                 <Grid ColumnDefinitions="80,*,*,150,120" ColumnSpacing="12">
                     <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="entity-list-header" />
@@ -41,9 +47,9 @@
                             <Border Classes="data-row">
                                 <Grid ColumnDefinitions="80,*,*,150,120" ColumnSpacing="12">
                                     <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding Sucursal.Codigo}" FontWeight="Bold" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="1" Text="{Binding Sucursal.Nombre}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="2" Text="{Binding Sucursal.Ciudad, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="3" Text="{Binding Jerarquia}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Sucursal.Nombre}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Sucursal.Nombre}" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Sucursal.Ciudad, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Sucursal.Ciudad}" />
+                                    <TextBlock Grid.Column="3" Text="{Binding Jerarquia}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Jerarquia}" />
                                     <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
                                         <primitives:StatusBadge Text="Activa" Kind="success" IsVisible="{Binding Sucursal.Activa}" />
                                         <primitives:StatusBadge Text="Inactiva" Kind="cancelled" IsVisible="{Binding !Sucursal.Activa}" />
@@ -56,11 +62,13 @@
             </controls:StandardTable.Rows>
         </controls:StandardTable>
 
-        <primitives:EmptyState IsVisible="{Binding PaginadorSucursales.Vacio}"
+        <primitives:EmptyState
                                IconKind="OfficeBuildingOutline"
                                Title="Sin sucursales"
                                Message="No hay sucursales con los filtros actuales."
-                               ShowAction="False" />
+                               ShowAction="False">
+            <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PaginadorSucursales.Vacio"/><Binding Path="!Ocupado"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
+        </primitives:EmptyState>
 
         <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorSucursales}" />
     </StackPanel>

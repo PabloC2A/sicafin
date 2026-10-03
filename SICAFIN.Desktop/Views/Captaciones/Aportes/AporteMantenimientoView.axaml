@@ -16,14 +16,14 @@
         <layout:PageHeader Title="Ajustes de aportes"
                            Breadcrumb="Inicio › Captaciones › Mantenimiento aporte"
                            Subtitle="Cierre, reparto de ganancias y pago de ganancias"
-                           PrimaryActionText="Volver a la cuenta"
+                           PrimaryIconKind="ArrowLeft" PrimaryActionText="Volver a la cuenta"
                            PrimaryActionCommand="{Binding VolverCommand}" />
 
         <Border Classes="card" IsVisible="{Binding Cuenta, Converter={x:Static ObjectConverters.IsNotNull}}">
             <StackPanel Spacing="12">
                 <TextBlock Text="Cierre y devolución" Classes="card-heading" />
                 <Border Classes="toolbar-card" Padding="14,10">
-                    <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                    <StackPanel Spacing="8">
                         <TextBlock Text="{Binding Cuenta.NumeroCuenta}" Classes="card-heading" VerticalAlignment="Center" />
                         <TextBlock FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center">
                             <Run Text="{Binding Cuenta.Certificados}" /><Run Text=" cert. · Total $ " FontWeight="SemiBold" /><Run Text="{Binding Cuenta.Total, StringFormat={}{0:N2}}" FontWeight="SemiBold" />
@@ -56,7 +56,7 @@
             </StackPanel>
         </Border>
 
-        <Border Classes="card">
+        <Border Classes="card" IsEnabled="{Binding !IsBusy}">
             <StackPanel Spacing="12">
                 <TextBlock Text="Reparto de ganancias del año" Classes="card-heading" />
                 <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
@@ -65,7 +65,7 @@
                         <NumericUpDown AutomationProperties.Name="Ejercicio" Value="{Binding Ejercicio, Mode=TwoWay}" Minimum="2000" Maximum="2100" Increment="1" FormatString="N0" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="0">
-                        <forms:AmountInput x:Name="montoInput" Label="Monto total a distribuir" Symbol="$" Amount="{Binding MontoTotalExcedentes, Mode=TwoWay}" />
+                        <forms:AmountInput x:Name="montoInput" Label="Monto total a distribuir" IsRequired="True" Symbol="$" Amount="{Binding MontoTotalExcedentes, Mode=TwoWay}" />
                     </StackPanel>
                     <Button AutomationProperties.Name="Distribuir" Grid.Column="2"
                             Classes="primary-button"
@@ -77,44 +77,10 @@
             </StackPanel>
         </Border>
 
-        <Border Classes="card">
+        <Border Classes="card" IsEnabled="{Binding !IsBusy}">
             <StackPanel Spacing="12">
                 <TextBlock Text="Pago de ganancias en ventanilla" Classes="card-heading" />
                 <TextBlock Text="{Binding AvisoExcedentes}" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
-                <controls:StandardTable MaxHeight="380">
-                    <controls:StandardTable.Header>
-                        <Grid ColumnDefinitions="*,120,150,110">
-                            <TextBlock Grid.Column="0" Text="CUENTA" Classes="micro-header" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" Text="CERTIF." Classes="micro-header" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="2" Text="GANANCIA" Classes="micro-header" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="3" Text="" FontSize="{DynamicResource MicroLabelFontSize}" VerticalAlignment="Center" />
-                        </Grid>
-                    </controls:StandardTable.Header>
-                    <controls:StandardTable.Rows>
-                        <ListBox Classes="virtualized-table" ItemsSource="{Binding CuentasConExcedente}"
-                                 SelectedItem="{Binding CuentaExcedenteSeleccionada}">
-                            <ListBox.ItemTemplate>
-                                <DataTemplate x:DataType="aporte:FilaExcedenteDto">
-                                    <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
-                                        <Grid ColumnDefinitions="*,120,150,110">
-                                            <TextBlock Grid.Column="0" Text="{Binding NumeroCuenta}" Classes="entity-title" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="1" Text="{Binding Certificados}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="2" Text="{Binding ExcedentePorPagar, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                            <Button AutomationProperties.Name="Pagar" Grid.Column="3"
-                                                    Classes="secondary-button"
-                                                    Command="{Binding $parent[UserControl].((vm:AporteMantenimientoViewModel)DataContext).PagarDividendoCommand}"
-                                                    CommandParameter="{Binding}"
-                                                    Padding="10,6"
-                                                    VerticalAlignment="Center">
-                                                <TextBlock Text="Pagar" FontWeight="SemiBold" />
-                                            </Button>
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
-                    </controls:StandardTable.Rows>
-                </controls:StandardTable>
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Cómo se paga la ganancia *" Classes="form-label" />
@@ -131,6 +97,41 @@
                         </ComboBox>
                     </StackPanel>
                 </Grid>
+                <controls:StandardTable MaxHeight="380" ContentMinWidth="700">
+                    <controls:StandardTable.Header>
+                        <Grid ColumnDefinitions="*,120,150,110" ColumnSpacing="16">
+                            <TextBlock Grid.Column="0" Text="CUENTA" Classes="micro-header" VerticalAlignment="Center" />
+                            <TextBlock HorizontalAlignment="Right" TextAlignment="Right" Grid.Column="1" Text="CERTIF." Classes="micro-header" VerticalAlignment="Center" />
+                            <TextBlock HorizontalAlignment="Right" TextAlignment="Right" Grid.Column="2" Text="GANANCIA" Classes="micro-header" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="3" Text="" FontSize="{DynamicResource MicroLabelFontSize}" VerticalAlignment="Center" />
+                        </Grid>
+                    </controls:StandardTable.Header>
+                    <controls:StandardTable.Rows>
+                        <ListBox Classes="virtualized-table" ItemsSource="{Binding CuentasConExcedente}"
+                                 SelectedItem="{Binding CuentaExcedenteSeleccionada}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="aporte:FilaExcedenteDto">
+                                    <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                                        <Grid ColumnDefinitions="*,120,150,110" ColumnSpacing="16">
+                                            <TextBlock Grid.Column="0" Text="{Binding NumeroCuenta}" Classes="entity-title" VerticalAlignment="Center" />
+                                            <TextBlock HorizontalAlignment="Right" TextAlignment="Right" Grid.Column="1" Text="{Binding Certificados}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                                            <TextBlock HorizontalAlignment="Right" TextAlignment="Right" Grid.Column="2" Text="{Binding ExcedentePorPagar, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            <Button AutomationProperties.Name="Pagar" Grid.Column="3"
+                                                    Classes="secondary-button"
+                                                    Command="{Binding $parent[UserControl].((vm:AporteMantenimientoViewModel)DataContext).PagarDividendoCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    Padding="10,6"
+                                                    VerticalAlignment="Center">
+                                                <TextBlock Text="Pagar" FontWeight="SemiBold" />
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </controls:StandardTable.Rows>
+                </controls:StandardTable>
+
             </StackPanel>
         </Border>
     </StackPanel>

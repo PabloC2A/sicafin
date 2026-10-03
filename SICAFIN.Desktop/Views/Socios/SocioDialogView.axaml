@@ -10,11 +10,13 @@
 
     <dialogs:FormDialogShell Title="{Binding Titulo}"
                              Subtitle="{Binding Subtitulo}"
+                             IsBusy="{Binding Padre.Ocupado}"
+                             BusyMessage="{Binding Padre.BusyMessage}"
                              AcceptText="{Binding TextoAceptar}"
                              AcceptCommand="{Binding ConfirmarCommand}"
                              CancelCommand="{Binding CancelarCommand}">
         <dialogs:FormDialogShell.FormContent>
-            <StackPanel Spacing="12" MinWidth="420">
+            <StackPanel Spacing="12" >
 
                 <!-- Dirección -->
                 <StackPanel Spacing="12" IsVisible="{Binding EsDireccion}">
@@ -151,7 +153,7 @@
                 <!-- Cobro de cargo -->
                 <StackPanel Spacing="12" IsVisible="{Binding EsCobroCargo}">
                     <TextBlock Text="{Binding Padre.TurnoCobroTexto}" Classes="caption-text" />
-                    <forms:AmountInput Label="Monto a cobrar *"
+                    <forms:AmountInput Label="Monto a cobrar" IsRequired="True"
                                        Symbol="$"
                                        Amount="{Binding Padre.DlgCobroMonto, Mode=TwoWay}" />
                     <StackPanel Spacing="6">
@@ -177,7 +179,7 @@
 
                 <!-- Exoneración de cargo -->
                 <StackPanel Spacing="12" IsVisible="{Binding EsExonerarCargo}">
-                    <forms:AmountInput Label="Monto a exonerar *"
+                    <forms:AmountInput Label="Monto a exonerar" IsRequired="True"
                                        Symbol="$"
                                        Amount="{Binding Padre.DlgCobroMonto, Mode=TwoWay}" />
                     <StackPanel Spacing="6">

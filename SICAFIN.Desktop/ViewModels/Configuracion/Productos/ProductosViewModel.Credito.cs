@@ -54,10 +54,10 @@ public sealed partial class ProductosViewModel
     {
         await EjecutarOperacionAsync(async () =>
         {
-            if (!await CargaColecciones.CargarAsync(ProductosCredito, token => _mediador.Send(new ListarProductosCredito(SoloActivos: false), token), _navigationStore, ct))
-        {
-            return;
-        }
+            if (!await CargaAdministracion.CargarAsync(ProductosCredito, token => _mediador.Send(new ListarProductosCredito(SoloActivos: false), token), _navigationStore, mensaje => ErrorConsulta = mensaje, ct))
+            {
+                return;
+            }
         }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al listar líneas de crédito"), mensaje: "Cargando catálogo de líneas de crédito...");
     }
 

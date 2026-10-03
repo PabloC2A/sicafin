@@ -9,48 +9,32 @@
              x:Class="SICAFIN.Desktop.Views.Configuracion.Cajas.ConfiguracionCajasView"
              x:DataType="vm:ConfiguracionCajasViewModel">
     <StackPanel Spacing="16">
-        <!-- Encabezado -->
-        <Border Classes="card" Padding="16,12">
-            <Grid ColumnDefinitions="*,Auto">
-                <StackPanel Grid.Column="0" Spacing="2">
-                    <TextBlock Text="Equipos de caja" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold"
-                               Foreground="{DynamicResource PrimaryColor}" />
-                    <TextBlock Text="Gestione los puntos físicos de caja (ventanillas) de la institución."
-                               Classes="caption-text" />
-                </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                    <Button AutomationProperties.Name="Actualizar" Classes="secondary-button" Command="{Binding CargarCajasCommand}">
-                        <primitives:IconLabel Icon="Refresh" Text="Actualizar" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" IsBold="False" />
-                    </Button>
-                    <Button AutomationProperties.Name="Nuevo equipo" Classes="primary-button" Command="{Binding AbrirFormularioCommand}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <primitives:IconLabel Icon="Plus" Text="Nuevo equipo" IconBrush="{DynamicResource PrimaryActionForegroundColor}" IconSize="16" />
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
-            </Grid>
-        </Border>
-
+        <layout:PageHeader Title="Equipos de caja" Breadcrumb="Inicio › Administración › Equipos de caja"
+            Subtitle="Ventanillas físicas disponibles en cada sucursal"
+            PrimaryActionText="Nuevo equipo" PrimaryActionCommand="{Binding AbrirFormularioCommand}"
+            ShowSecondaryAction="True" SecondaryActionText="Actualizar" SecondaryActionCommand="{Binding ActualizarVistaCommand}" />
+        <TextBlock Text="{Binding BusyMessage}" Classes="caption-text" IsVisible="{Binding Ocupado}" />
+        <TextBlock Text="{Binding ErrorConsulta}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding HayErrorConsulta}" />
         <!-- Error global -->
-        <Border Background="{DynamicResource ErrorColor}" CornerRadius="8" Padding="12,8"
+        <Border Background="{DynamicResource MutedSurfaceColor}" CornerRadius="8" Padding="12,8"
                 IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-            <TextBlock Text="{Binding Error}" Foreground="White" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding Error}" Classes="form-error" TextWrapping="Wrap" />
         </Border>
 
         <!-- Aviso -->
-        <Border Background="{DynamicResource SuccessColor}" CornerRadius="8" Padding="12,8"
+        <Border Background="{DynamicResource MutedSurfaceColor}" CornerRadius="8" Padding="12,8"
                 IsVisible="{Binding Aviso, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-            <TextBlock Text="{Binding Aviso}" Foreground="White" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding Aviso}" Foreground="{DynamicResource SuccessColor}" TextWrapping="Wrap" />
         </Border>
 
         <!-- Formulario de alta -->
-        <Border Classes="card" IsVisible="{Binding MostrarFormulario}">
+        <Border Classes="card" IsVisible="{Binding MostrarFormulario}" IsEnabled="{Binding !Ocupado}">
             <StackPanel Spacing="16">
                 <TextBlock Text="Registrar nuevo equipo" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold"
                            Foreground="{DynamicResource PrimaryColor}" />
-                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="16">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="16" RowDefinitions="Auto,Auto" RowSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6" ToolTip.Tip="Nombre que verá el cajero al abrir su turno.">
-                        <TextBlock Text="Nombre del equipo" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" />
+                        <TextBlock Text="Nombre del equipo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" />
                         <TextBox AutomationProperties.Name="Nombre del equipo" Text="{Binding NombreNuevaCaja}" PlaceholderText="Ej: Caja 1 — Planta Baja" MinHeight="40" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6" ToolTip.Tip="Sucursal donde opera este equipo.">
@@ -61,7 +45,7 @@
                                   HorizontalAlignment="Stretch" MinHeight="40"
                                   PlaceholderText="Elija la sucursal" />
                     </StackPanel>
-                    <StackPanel Grid.Column="2" Spacing="6" ToolTip.Tip="Detalle interno (opcional).">
+                    <StackPanel Grid.Column="0" Grid.Row="1" Grid.ColumnSpan="2" Spacing="6" ToolTip.Tip="Detalle interno (opcional).">
                         <TextBlock Text="Descripción (Opcional)" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" />
                         <TextBox AutomationProperties.Name="Descripción (Opcional)" Text="{Binding DescripcionNuevaCaja}" PlaceholderText="Ej: Ventanilla principal..." MinHeight="40" />
                     </StackPanel>
@@ -78,60 +62,52 @@
         </Border>
 
         <!-- Buscador -->
+        <TextBlock Text="{Binding BusyMessage}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Ocupado}" />
+
         <layout:FilterBar SearchText="{Binding SearchText, Mode=TwoWay}"
-                          SearchWatermark="Buscar equipo por nombre..."
+                          SearchWatermark="Buscar por nombre o descripción..."
                           SearchCommand="{Binding AplicarFiltroCommand}"
                           ClearCommand="{Binding LimpiarFiltrosCommand}" />
 
-        <!-- Tabla de terminales -->
-        <Border Classes="card" Padding="0" ClipToBounds="True">
-            <Grid RowDefinitions="Auto,Auto,*">
-                <Border Grid.Row="0" Background="{DynamicResource MutedSurfaceColor}" Padding="16,10"
-                        BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1" CornerRadius="14,14,0,0">
-                    <TextBlock Text="Equipos registrados" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                </Border>
-                <!-- Empty state -->
-                <primitives:EmptyState Grid.Row="1" IsVisible="{Binding SinResultados}"
-                                       IconKind="CashRegister"
-                                       Title="Sin equipos"
-                                       Message="{Binding MensajeVacio}"
-                                       ShowAction="False" />
-                <DataGrid Grid.Row="2" ItemsSource="{Binding PaginadorCajas.Elementos}" SelectedItem="{Binding CajaSeleccionada}"
-                          AutoGenerateColumns="False" IsReadOnly="True"
-                          GridLinesVisibility="Horizontal" MinHeight="140"
-                          IsVisible="{Binding HayResultados}">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="Nombre" Binding="{Binding Nombre}" Width="2*" MinWidth="180" />
-                        <DataGridTextColumn Header="Descripción" Binding="{Binding Descripcion}" Width="2.5*" MinWidth="200" />
-                        <DataGridTextColumn Header="Válido desde" Binding="{Binding VigenteDesde}" Width="1.2*" MinWidth="120" />
-                        <DataGridTemplateColumn Header="Estado" Width="1*" MinWidth="90">
-                            <DataGridTemplateColumn.CellTemplate>
-                                <DataTemplate x:DataType="caja:CajaDto">
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <TextBlock Text="Equipos registrados" Classes="card-heading" />
+        <controls:StandardTable ContentMinWidth="980" IsVisible="{Binding HayResultados}">
+            <controls:StandardTable.Header>
+                <Grid ColumnDefinitions="220,*,150,120,100" ColumnSpacing="12">
+                    <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
+                    <TextBlock Grid.Column="1" Text="DESCRIPCIÓN" Classes="entity-list-header" />
+                    <TextBlock Grid.Column="2" Text="VÁLIDO DESDE" Classes="entity-list-header" />
+                    <TextBlock Grid.Column="3" Text="ESTADO" Classes="entity-list-header" />
+                    <TextBlock Grid.Column="4" Text="ACCIONES" Classes="entity-list-header" HorizontalAlignment="Center" />
+                </Grid>
+            </controls:StandardTable.Header>
+            <controls:StandardTable.Rows>
+                <ListBox Classes="virtualized-table" ItemsSource="{Binding PaginadorCajas.Elementos}" SelectedItem="{Binding CajaSeleccionada}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="caja:CajaDto">
+                            <Border Classes="data-row">
+                                <Grid ColumnDefinitions="220,*,150,120,100" ColumnSpacing="12">
+                                    <TextBlock Grid.Column="0" Text="{Binding Nombre}" Classes="entity-title" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Descripcion}" Classes="caption-text" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Descripcion}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Text="{Binding VigenteDesde, StringFormat={}{0:dd/MM/yyyy}}" Classes="entity-mono" VerticalAlignment="Center" />
+                                    <StackPanel Grid.Column="3" VerticalAlignment="Center">
                                         <primitives:StatusBadge Text="Activo" Kind="success" IsVisible="{Binding Activa}" />
                                         <primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activa}" />
                                     </StackPanel>
-                                </DataTemplate>
-                            </DataGridTemplateColumn.CellTemplate>
-                        </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="Acciones" Width="1.5*" MinWidth="140">
-                            <DataGridTemplateColumn.CellTemplate>
-                                <DataTemplate x:DataType="caja:CajaDto">
-                                    <Button AutomationProperties.Name="Desactivar" Classes="row-action"
-                                            IsVisible="{Binding Activa}"
-                                            ToolTip.Tip="Desactivar"
-                                            Padding="10,4" Margin="8,0"
-                                            Command="{Binding $parent[DataGrid].((vm:ConfiguracionCajasViewModel)DataContext).DesactivarCajaCommand}">
+                                    <Button Grid.Column="4" AutomationProperties.Name="Desactivar equipo" Classes="row-action" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding Activa}"
+                                        IsEnabled="{Binding !$parent[UserControl].((vm:ConfiguracionCajasViewModel)DataContext).Ocupado}"
+                                        Command="{Binding $parent[UserControl].((vm:ConfiguracionCajasViewModel)DataContext).DesactivarCajaCommand}" CommandParameter="{Binding}" ToolTip.Tip="Desactivar este equipo">
                                         <material:MaterialIcon Kind="ArchiveOffOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
                                     </Button>
-                                </DataTemplate>
-                            </DataGridTemplateColumn.CellTemplate>
-                        </DataGridTemplateColumn>
-                    </DataGrid.Columns>
-                </DataGrid>
-            </Grid>
-        </Border>
-
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </controls:StandardTable.Rows>
+        </controls:StandardTable>
+        <primitives:EmptyState IconKind="CashRegister" Title="Sin equipos" Message="{Binding MensajeVacio}" ShowAction="False">
+            <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="SinResultados"/><Binding Path="!Ocupado"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
+        </primitives:EmptyState>
         <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorCajas}" />
     </StackPanel>
 </UserControl>

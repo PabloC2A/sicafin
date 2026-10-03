@@ -143,4 +143,11 @@
         <Setter Property="OnContent" Value="{x:Null}" />
         <Setter Property="OffContent" Value="{x:Null}" />
     </Style>
+    <Style Selector="NumericUpDown[IsReadOnly=True]">
+        <Setter Property="Background" Value="{DynamicResource InputReadOnlyColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
+    </Style>
+    <Style Selector="ComboBox:disabled, CalendarDatePicker:disabled, DatePicker:disabled, NumericUpDown:disabled">
+        <Setter Property="Opacity" Value="0.7" />
+    </Style>
 </Styles>

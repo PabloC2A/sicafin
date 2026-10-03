@@ -15,11 +15,11 @@ public sealed partial class ConfiguracionCatalogosViewModel
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new TableroProcesos(), ct);
-            if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return; }
-            Procesos.Clear();
+            if (!r.EsExitoso) { ErrorConsulta = "No se pudo actualizar el tablero de procesos."; _navigationStore.MostrarErrores(r.Errores); return; }
             var detalle = await _mediador.Send(new ListarProcesosProgramados(), ct);
-            if (detalle.EsExitoso) { foreach (var p in detalle.Valor) Procesos.Add(p); }
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Cargando tablero de procesos...");
+            if (detalle.EsExitoso) { Procesos.Clear(); foreach (var p in detalle.Valor) Procesos.Add(p); }
+            else { ErrorConsulta = "No se pudo actualizar la lista de procesos."; _navigationStore.MostrarErrores(detalle.Errores); }
+        }, ex => { ErrorConsulta = "No se pudo actualizar el tablero de procesos."; _navigationStore.MostrarErrorInesperado(ex); }, mensaje: "Cargando tablero de procesos...");
     }
 
     [RelayCommand]

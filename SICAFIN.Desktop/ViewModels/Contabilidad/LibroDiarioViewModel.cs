@@ -1,5 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -45,6 +46,47 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
 
     public decimal TotalDebe => Diario.Sum(l => l.Debe);
     public decimal TotalHaber => Diario.Sum(l => l.Haber);
+
+    private DateTime? _desdeConsultado;
+    private DateTime? _hastaConsultado;
+    private bool _consultaFallida;
+
+    public string PeriodoConsultado => _desdeConsultado is null
+        ? "Consulte un período para ver sus movimientos."
+        : $"Período consultado: {_desdeConsultado:dd/MM/yyyy} – {_hastaConsultado:dd/MM/yyyy}";
+    public bool HayConsulta => _desdeConsultado is not null;
+    public bool HayBusqueda => !string.IsNullOrWhiteSpace(SearchText);
+    public bool MostrarResultados => _desdeConsultado is not null && TotalItems > 0;
+    public bool MostrarVacio => !IsBusy && !_consultaFallida && _desdeConsultado is not null && TotalItems == 0;
+    public bool ConsultaFallida => !IsBusy && _consultaFallida;
+    public string TituloVacio => HayBusqueda ? "Sin coincidencias" : "Sin movimientos en este período";
+    public string MensajeVacio => HayBusqueda
+        ? "Pruebe otro detalle, código de cuenta o tipo, o limpie la búsqueda."
+        : "Cambie las fechas y vuelva a consultar.";
+    public string ContextoSeleccion => Seleccionada is null
+        ? "Seleccione una fila de la tabla para identificar el registro."
+        : $"Registro N° {Seleccionada.Numero} · {Seleccionada.Fecha:dd/MM/yyyy} · {Seleccionada.Detalle}";
+
+    protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName is nameof(SearchText) or nameof(TotalItems) or nameof(IsBusy))
+            NotificarEstadoConsulta();
+    }
+
+    private void NotificarEstadoConsulta()
+    {
+        OnPropertyChanged(nameof(PeriodoConsultado));
+        OnPropertyChanged(nameof(HayConsulta));
+        OnPropertyChanged(nameof(HayBusqueda));
+        OnPropertyChanged(nameof(MostrarResultados));
+        OnPropertyChanged(nameof(MostrarVacio));
+        OnPropertyChanged(nameof(ConsultaFallida));
+        OnPropertyChanged(nameof(TituloVacio));
+        OnPropertyChanged(nameof(MensajeVacio));
+    }
+
+    partial void OnSeleccionadaChanged(LineaDiarioDto? value) => OnPropertyChanged(nameof(ContextoSeleccion));
 
     /// <summary>
     /// El diario se pagina en memoria (DisplayedItems): la fuente completa
@@ -127,7 +169,8 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
     }
 
     [RelayCommand(CanExecute = nameof(PuedeConsultar))]
-    private async Task ConsultarAsync(CancellationToken ct)    {
+    private async Task ConsultarAsync(CancellationToken ct)
+    {
         if (!ValidarRango())
         {
             ConsultarCommand.NotifyCanExecuteChanged();
@@ -146,14 +189,27 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
             var d = DateOnly.FromDateTime(desde.Value.Date);
             var h = DateOnly.FromDateTime(hasta.Value.Date);
             if (!await CargaColecciones.CargarAsync(Diario, token => _mediador.Send(new ConsultarLibroDiario(d, h), token), _navigationStore, ct))
-        {
-            return;
-        }
+            {
+                _consultaFallida = true;
+                NotificarEstadoConsulta();
+                return;
+            }
 
+            _desdeConsultado = desde;
+            _hastaConsultado = hasta;
+            _consultaFallida = false;
+            Seleccionada = null;
+            CurrentPage = 1;
             OnPropertyChanged(nameof(TotalDebe));
             OnPropertyChanged(nameof(TotalHaber));
             UpdatePagination();
-        }, _navigationStore.MostrarErrorInesperado);
+            NotificarEstadoConsulta();
+        }, ex =>
+        {
+            _consultaFallida = true;
+            NotificarEstadoConsulta();
+            _navigationStore.MostrarErrorInesperado(ex);
+        });
     }
 
     [RelayCommand(CanExecute = nameof(PuedeReversar))]
@@ -199,7 +255,7 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
         await EjecutarOperacionAsync(async () =>
         {
             var pdf = _reportes.LibroDiarioPdf(
-                [.. Diario], $"Libro diario {Desde:yyyy-MM-dd} a {Hasta:yyyy-MM-dd}");
+                [.. Diario], $"Libro diario {_desdeConsultado:yyyy-MM-dd} a {_hastaConsultado:yyyy-MM-dd}");
             var ruta = await GuardadorReportes.GuardarYAbrirAsync(
                 pdf, GuardadorReportes.NombreUnico("libro", "pdf"), ct);
             _navigationStore.ShowSuccess($"Movimientos exportados en:\n{ruta}", "Reporte generado");

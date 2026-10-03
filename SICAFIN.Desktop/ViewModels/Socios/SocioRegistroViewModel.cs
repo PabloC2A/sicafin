@@ -208,6 +208,7 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase
             return;
         }
 
+        ErrorConsulta = null;
         try
         {
             var sucs = await _mediador.Send(new ListarSucursales(), ct);
@@ -230,10 +231,16 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase
                     }
                 }
             }
+            else
+            {
+                ErrorConsulta = "No se pudieron cargar las sucursales. Vuelva a abrir el registro para intentar de nuevo.";
+                _navigationStore.MostrarErrores(sucs.Errores);
+            }
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
+            ErrorConsulta = "No se pudieron cargar las sucursales. Vuelva a abrir el registro para intentar de nuevo.";
             _navigationStore.MostrarErrorInesperado(ex, "No se pudieron cargar las sucursales");
         }
     }

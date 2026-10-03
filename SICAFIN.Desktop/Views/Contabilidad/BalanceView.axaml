@@ -13,14 +13,14 @@
         <layout:PageHeader Title="Balance de comprobación"
                            Breadcrumb="Inicio › Contabilidad › Balance"
                            Subtitle="Saldos deudores y acreedores por período"
-                           PrimaryActionText="Exportar Excel"
+                           PrimaryIconKind="FileExcelOutline" PrimaryActionText="Exportar Excel"
                            PrimaryActionCommand="{Binding ExportarExcelCommand}" />
 
-        <Border Classes="card" Padding="14,12">
+        <Border Classes="card" Padding="14,12" IsEnabled="{Binding !IsBusy}">
             <Grid ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="12">
                 <StackPanel Grid.Column="0" Spacing="6" Width="140">
                     <TextBlock Text="Año" Classes="form-label" />
-                    <NumericUpDown x:Name="campoAnio" AutomationProperties.Name="Año" Value="{Binding Anio, Mode=TwoWay}" Minimum="2000" Maximum="2100" Increment="1" FormatString="N0" />
+                    <NumericUpDown x:Name="campoAnio" AutomationProperties.Name="Año" Value="{Binding Anio, Mode=TwoWay}" Minimum="2000" Maximum="2100" Increment="1" FormatString="0" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Spacing="6" Width="120">
                     <TextBlock Text="Mes" Classes="form-label" />
@@ -37,24 +37,29 @@
 
         <Border Classes="card">
             <StackPanel Spacing="12">
-                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="16" VerticalAlignment="Center">
-                    <TextBlock Grid.Column="0" Text="Cuentas" Classes="card-heading" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center">
-                        <Run Text="Deudor $ " /><Run Text="{Binding TotalDeudor, StringFormat={}{0:N2}}" FontWeight="Bold" />
-                    </TextBlock>
-                    <TextBlock Grid.Column="2" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center">
-                        <Run Text="Acreedor $ " /><Run Text="{Binding TotalAcreedor, StringFormat={}{0:N2}}" FontWeight="Bold" />
-                    </TextBlock>
-                    <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                        <TextBlock Text="Cuadra" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource SuccessColor}" VerticalAlignment="Center"
-                                   IsVisible="{Binding BalanceCuadrado}" />
-                        <TextBlock Text="{Binding DiferenciaBalance, StringFormat={}Difiere $ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource ErrorColor}" VerticalAlignment="Center"
-                                   IsVisible="{Binding !BalanceCuadrado}" />
-                    </StackPanel>
-                </Grid>
-                <controls:StandardTable>
+                <TextBlock Text="{Binding PeriodoConsultadoTexto}" Classes="card-heading" TextWrapping="Wrap" />
+                <TextBlock Text="Cambió el período seleccionado. Pulse Consultar para actualizar la tabla y habilitar la exportación." IsVisible="{Binding ConsultaPendiente}" Classes="caption-text" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding ErrorConsulta}" IsVisible="{Binding HayErrorConsulta}" Classes="caption-text" TextWrapping="Wrap" />
+                <Border Background="{DynamicResource MutedSurfaceColor}" Padding="16" CornerRadius="8" IsVisible="{Binding MostrarResumen}">
+                    <WrapPanel>
+                        <StackPanel Width="200" Margin="0,0,16,8" Spacing="4">
+                            <TextBlock Text="SALDO DEUDOR TOTAL" Classes="micro-header" />
+                            <TextBlock Text="{Binding TotalDeudor, StringFormat={}$ {0:N2}}" Classes="card-heading" />
+                        </StackPanel>
+                        <StackPanel Width="200" Margin="0,0,16,8" Spacing="4">
+                            <TextBlock Text="SALDO ACREEDOR TOTAL" Classes="micro-header" />
+                            <TextBlock Text="{Binding TotalAcreedor, StringFormat={}$ {0:N2}}" Classes="card-heading" />
+                        </StackPanel>
+                        <StackPanel Width="220" Margin="0,0,0,8" Spacing="4">
+                            <TextBlock Text="COMPROBACIÓN" Classes="micro-header" />
+                            <primitives:StatusBadge Text="{Binding EstadoBalanceTexto}" Kind="success" IsVisible="{Binding BalanceCuadrado}" />
+                            <primitives:StatusBadge Text="{Binding EstadoBalanceTexto}" Kind="error" IsVisible="{Binding !BalanceCuadrado}" />
+                        </StackPanel>
+                    </WrapPanel>
+                </Border>
+                <controls:StandardTable IsVisible="{Binding HayDatos}" ContentMinWidth="1120">
                     <controls:StandardTable.Header>
-                        <Grid ColumnDefinitions="140,*,140,140,140,140" ColumnSpacing="12">
+                        <Grid ColumnDefinitions="150,*,150,150,160,170" ColumnSpacing="12">
                             <TextBlock Grid.Column="0" Classes="entity-list-header" Text="CÓDIGO" />
                             <TextBlock Grid.Column="1" Classes="entity-list-header" Text="CUENTA" />
                             <TextBlock Grid.Column="2" Classes="entity-list-header" Text="DEBE" HorizontalAlignment="Right" />
@@ -68,9 +73,9 @@
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="cont:BalanceLineaDto">
                                     <Border Classes="data-row">
-                                        <Grid ColumnDefinitions="140,*,140,140,140,140" ColumnSpacing="12">
+                                        <Grid ColumnDefinitions="150,*,150,150,160,170" ColumnSpacing="12">
                                             <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding CuentaCodigo}" FontWeight="Bold" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="1" Text="{Binding CuentaNombre}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                            <TextBlock Grid.Column="1" Text="{Binding CuentaNombre}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding CuentaNombre}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" Margin="0,0,12,0" />
                                             <TextBlock Grid.Column="2" Classes="entity-mono" Text="{Binding Debe, StringFormat={}$ {0:N2}}" TextAlignment="Right" VerticalAlignment="Center" />
                                             <TextBlock Grid.Column="3" Classes="entity-mono" Text="{Binding Haber, StringFormat={}$ {0:N2}}" TextAlignment="Right" VerticalAlignment="Center" />
                                             <TextBlock Grid.Column="4" Classes="entity-mono" Text="{Binding SaldoDeudor, StringFormat={}$ {0:N2}}" FontWeight="SemiBold" TextAlignment="Right" VerticalAlignment="Center" />
@@ -82,12 +87,12 @@
                         </ListBox>
                     </controls:StandardTable.Rows>
                 </controls:StandardTable>
-                <primitives:EmptyState IsVisible="{Binding PaginadorBalance.Vacio}"
+                <primitives:EmptyState IsVisible="{Binding MostrarSinDatos}"
                                        IconKind="ScaleBalance"
                                        Title="Sin saldos"
-                                       Message="Consulte un período con movimientos."
+                                       Message="El período consultado no contiene saldos para mostrar."
                                        ShowAction="False" />
-                <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorBalance}" />            </StackPanel>
+                <controls:PaginationControl IsVisible="{Binding !Vacio}" HorizontalAlignment="Stretch" DataContext="{Binding PaginadorBalance}" />            </StackPanel>
         </Border>
     </StackPanel>
 </UserControl>

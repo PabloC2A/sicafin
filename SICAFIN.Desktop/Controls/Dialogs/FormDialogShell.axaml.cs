@@ -1,4 +1,6 @@
 using System.Windows.Input;
+using System.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Avalonia;
 using Avalonia.Controls;
 
@@ -13,6 +15,10 @@ namespace SICAFIN.Desktop.Controls.Dialogs;
 /// </summary>
 public sealed partial class FormDialogShell : UserControl
 {
+    private IAsyncRelayCommand? _observedCommand;
+    private bool _attached;
+    private TopLevel? _host;
+
     public static readonly StyledProperty<string> TitleProperty =
         AvaloniaProperty.Register<FormDialogShell, string>(nameof(Title), string.Empty);
 
@@ -139,6 +145,7 @@ public sealed partial class FormDialogShell : UserControl
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        if (change.Property == AcceptCommandProperty && _attached) ObserveCommand();
         if (change.Property == SubtitleProperty
             || change.Property == ErrorMessageProperty
             || change.Property == IsBusyProperty
@@ -149,8 +156,51 @@ public sealed partial class FormDialogShell : UserControl
         }
     }
 
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _attached = true;
+        ObserveCommand();
+        _host = TopLevel.GetTopLevel(this);
+        if (_host is not null) _host.PropertyChanged += HostChanged;
+        UpdateScrollHeight();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        if (_observedCommand is not null) _observedCommand.PropertyChanged -= CommandChanged;
+        _observedCommand = null;
+        _attached = false;
+        if (_host is not null) _host.PropertyChanged -= HostChanged;
+        _host = null;
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private void HostChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == BoundsProperty) UpdateScrollHeight();
+    }
+
+    private void UpdateScrollHeight()
+    {
+        // Reserve space for the modal header, title, feedback and actions.
+        if (_host is not null && this.FindControl<ScrollViewer>("FormScroll") is { } scroll)
+            scroll.MaxHeight = System.Math.Clamp(_host.ClientSize.Height - 420, 120, 440);
+    }
+
+    private void ObserveCommand()
+    {
+        if (_observedCommand is not null) _observedCommand.PropertyChanged -= CommandChanged;
+        _observedCommand = AcceptCommand as IAsyncRelayCommand;
+        if (_observedCommand is not null) _observedCommand.PropertyChanged += CommandChanged;
+        RefreshVisualState();
+    }
+
+    private void CommandChanged(object? sender, PropertyChangedEventArgs e) => RefreshVisualState();
+
     private void RefreshVisualState()
     {
+        var processing = IsBusy || (AcceptCommand as IAsyncRelayCommand)?.IsRunning == true;
         var subtitle = this.FindControl<TextBlock>("SubtitleText");
         if (subtitle is not null)
         {
@@ -166,18 +216,23 @@ public sealed partial class FormDialogShell : UserControl
         var busy = this.FindControl<StackPanel>("BusyRow");
         if (busy is not null)
         {
-            busy.IsVisible = IsBusy;
+            busy.IsVisible = processing;
         }
 
         var cancel = this.FindControl<Button>("CancelButton");
         if (cancel is not null)
         {
             cancel.IsVisible = ShowCancelButton;
+            cancel.IsEnabled = !processing;
         }
+
+        var body = this.FindControl<ContentControl>("FormBody");
+        if (body is not null) body.IsEnabled = !processing;
 
         var accept = this.FindControl<Button>("AcceptButton");
         if (accept is not null)
         {
+            accept.IsEnabled = !processing;
             var kind = AcceptKind.Trim().ToLowerInvariant() switch
             {
                 "danger" => "danger-button",

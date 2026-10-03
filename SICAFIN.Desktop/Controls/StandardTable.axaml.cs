@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 
 namespace SICAFIN.Desktop.Controls;
 
@@ -55,14 +56,7 @@ public sealed partial class StandardTable : UserControl
         base.OnPropertyChanged(change);
         if (change.Property == HeaderProperty && Header is Grid grid)
         {
-            // Geometría de presentación: columnas fijas + espacio legible para flexibles.
-            double minimum = 32 + System.Math.Max(0, grid.ColumnDefinitions.Count - 1) * grid.ColumnSpacing;
-            foreach (var column in grid.ColumnDefinitions)
-            {
-                minimum += System.Math.Max(column.MinWidth,
-                    column.Width.IsAbsolute ? column.Width.Value : column.Width.IsAuto ? 120 : 220);
-            }
-            SetCurrentValue(ContentMinWidthProperty, minimum);
+            UpdateMinimumWidth(grid);
         }
         if (change.Property == BoundsProperty || change.Property == ContentMinWidthProperty)
         {
@@ -70,6 +64,23 @@ public sealed partial class StandardTable : UserControl
             // que un texto largo expanda las columnas estrella y fuerce scroll innecesario.
             UpdateContentWidth();
         }
+    }
+
+    protected override void OnLoaded(RoutedEventArgs e)
+    {
+        base.OnLoaded(e);
+        // XAML puede asignar Header antes de completar las columnas del Grid.
+        if (Header is Grid grid) UpdateMinimumWidth(grid);
+        UpdateContentWidth();
+    }
+
+    private void UpdateMinimumWidth(Grid grid)
+    {
+        double minimum = 32 + System.Math.Max(0, grid.ColumnDefinitions.Count - 1) * grid.ColumnSpacing;
+        foreach (var column in grid.ColumnDefinitions)
+            minimum += System.Math.Max(column.MinWidth,
+                column.Width.IsAbsolute ? column.Width.Value : column.Width.IsAuto ? 120 : 220);
+        SetCurrentValue(ContentMinWidthProperty, System.Math.Max(ContentMinWidth, minimum));
     }
 
     private void UpdateContentWidth()

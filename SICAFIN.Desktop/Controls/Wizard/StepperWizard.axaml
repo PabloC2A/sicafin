@@ -48,7 +48,7 @@
                               VerticalAlignment="Center">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <StackPanel Orientation="Horizontal" Spacing="4" />
+                            <WrapPanel Orientation="Horizontal" />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
@@ -63,7 +63,7 @@
                                                 Classes.done="{Binding IsCompleted}">
                                             <TextBlock Text="{Binding Badge}" />
                                         </Border>
-                                        <TextBlock Text="{Binding Title}"
+                                        <TextBlock Text="{Binding Title}" TextWrapping="Wrap" MaxWidth="150"
                                                    FontSize="{DynamicResource DenseTextFontSize}"
                                                    FontWeight="SemiBold"
                                                    Foreground="{DynamicResource TextPrimaryColor}"

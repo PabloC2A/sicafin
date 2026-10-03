@@ -179,11 +179,13 @@ public sealed partial class SocioEditarViewModel : ViewModelBase
 
     private async Task CargarParaEdicionAsync(Guid socioId, CancellationToken ct)
     {
+        ErrorConsulta = null;
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new ConsultarCliente(socioId), ct);
             if (!r.EsExitoso)
             {
+                ErrorConsulta = "No se pudieron cargar los datos para editar. Vuelva a la ficha e intente de nuevo.";
                 _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
@@ -203,6 +205,6 @@ public sealed partial class SocioEditarViewModel : ViewModelBase
             Provincia = c.Provincia;
             Calle = c.Calle;
             Observaciones = c.Observaciones;
-        }, _navigationStore.MostrarErrorInesperado);
+        }, ex => { ErrorConsulta = "No se pudieron cargar los datos para editar. Intente de nuevo desde la ficha."; _navigationStore.MostrarErrorInesperado(ex); });
     }
 }

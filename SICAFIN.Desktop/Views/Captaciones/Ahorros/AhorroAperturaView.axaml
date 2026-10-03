@@ -15,12 +15,12 @@
                            Breadcrumb="Inicio › Captaciones › Apertura"
                            Subtitle="Nueva cuenta de ahorros vinculada a socio y producto" />
 
-        <Border Classes="card">
+        <Border Classes="card" IsEnabled="{Binding !IsBusy}">
             <StackPanel Spacing="14">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="4">
-                        <TextBlock Text="SOCIO TITULAR" Classes="micro-header" />
-                        <TextBlock Text="{Binding Socio.NombreCompleto, FallbackValue='Sin seleccionar'}" Classes="card-heading" />
+                        <TextBlock Text="SOCIO TITULAR *" Classes="micro-header" />
+                        <TextBlock Text="{Binding Socio.NombreCompleto, TargetNullValue='Sin seleccionar', FallbackValue='Sin seleccionar'}" Classes="card-heading" />
                         <TextBlock Text="{Binding Socio.NumeroDocumento, FallbackValue=''}" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                     </StackPanel>
                     <Button AutomationProperties.Name="Buscar socio" Grid.Column="1"
@@ -76,7 +76,7 @@
                         BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
                         CornerRadius="8" Padding="12,8">
                     <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding DepositoInicial, StringFormat={}Depósito inicial $ {0:N2}, FallbackValue='Depósito inicial —'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding DepositoInicial, StringFormat={}Depósito inicial $ {0:N2}, TargetNullValue='Depósito inicial —', FallbackValue='Depósito inicial —'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding TurnoTexto, StringFormat={}   ·   {0}, FallbackValue=''}" Classes="caption-text" VerticalAlignment="Center" />
                     </WrapPanel>
                 </Border>
@@ -100,7 +100,7 @@
                                 BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
                                 CornerRadius="8" Padding="12,8">
                             <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding DepositoInicial, StringFormat={}Bloqueado $ {0:N2}, FallbackValue='Bloqueado —'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding DepositoInicial, StringFormat={}Bloqueado $ {0:N2}, TargetNullValue='Bloqueado —', FallbackValue='Bloqueado —'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
                                 <TextBlock Text="{Binding PlazoDias, StringFormat={}   ·   {0} días, FallbackValue=''}" Classes="caption-text" VerticalAlignment="Center" />
                                 <TextBlock Text="{Binding VencimientoTexto, StringFormat={}   ·   {0}, FallbackValue=''}" Classes="caption-text" VerticalAlignment="Center" />
                             </WrapPanel>
@@ -108,15 +108,15 @@
                     </StackPanel>
                 </Border>
 
-                <StackPanel Classes="form-actions form-actions-right" Margin="0,6,0,0">
-                    <Button AutomationProperties.Name="Cancelar" Classes="secondary-button"
+                <WrapPanel Classes="form-actions form-actions-right" Margin="0,6,0,0" HorizontalAlignment="Right">
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Cancelar" Classes="secondary-button"
                             Content="Cancelar"
                             Command="{Binding CancelarCommand}" />
-                    <Button AutomationProperties.Name="Abrir libreta" Classes="primary-button"
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Abrir libreta" Classes="primary-button"
                             Command="{Binding RegistrarCommand}">
                         <primitives:IconLabel Icon="PiggyBankOutline" Text="Abrir libreta" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
                     </Button>
-                </StackPanel>
+                </WrapPanel>
             </StackPanel>
         </Border>
     </StackPanel>

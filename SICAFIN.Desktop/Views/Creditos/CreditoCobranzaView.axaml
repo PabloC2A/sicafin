@@ -13,22 +13,27 @@
         <layout:PageHeader Title="Cobro de cuota"
                            Breadcrumb="Inicio › Créditos › Cobro"
                            Subtitle="Cobro por ventanilla con devolución"
-                           PrimaryActionText="Volver al crédito"
+                           PrimaryIconKind="ArrowLeft" PrimaryActionText="Volver al crédito"
                            PrimaryActionCommand="{Binding VolverCommand}" />
 
-        <layout:AccountHeaderCard DisplayName="{Binding Credito.NumeroCredito}"
+        <Border Classes="card" IsVisible="{Binding HayErrorCarga}">
+            <TextBlock Text="{Binding ErrorCarga}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryColor}" />
+        </Border>
+        <primitives:EmptyState IsVisible="{Binding MostrarSinCredito}" IconKind="FileSearchOutline" Title="Ningún crédito seleccionado" Message="Seleccione un crédito desde su ficha o consulte los créditos de un socio." />
+
+        <layout:AccountHeaderCard IsVisible="{Binding Credito, Converter={x:Static ObjectConverters.IsNotNull}}" DisplayName="Crédito"
                                   AccountCode="{Binding Credito.NumeroCredito}"
                                   AccountCodeLabel="N° Operación"
                                   DocumentInfo="{Binding ProximaCuotaTexto}"
                                   Initials="CR"
                                   BadgeText="{Binding Credito.Estado}"
-                                  BadgeKind="success" />
+                                  BadgeKind="{Binding Credito.Estado}" />
 
         <primitives:EmptyState IsVisible="{Binding NecesitaTurno}"
                                IconKind="AlertCircleOutline"
                                Title="Sin turno de caja"
                                Message="El cobro en efectivo exige un turno abierto."
-                               ActionText="Abrir turno"
+                               ActionText="Ver turno de caja"
                                ActionCommand="{Binding IrATurnoCommand}" />
 
         <layout:ReciboOperacion IsVisible="{Binding MostrarRecibo}"
@@ -56,24 +61,27 @@
                 </Grid>
             </layout:ReciboOperacion.Detalle>
             <layout:ReciboOperacion.Acciones>
-                <StackPanel Classes="form-actions form-actions-right">
-                    <Button AutomationProperties.Name="Volver al crédito" Classes="secondary-button"
+                <WrapPanel Classes="form-actions form-actions-right" HorizontalAlignment="Right">
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Volver al crédito" Classes="secondary-button"
                             Content="Volver al crédito"
                             Command="{Binding VolverCommand}" />
-                    <Button AutomationProperties.Name="Cobrar otra cuota" Classes="primary-button"
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Cobrar otra cuota" Classes="primary-button"
                             Command="{Binding NuevoCobroCommand}">
                         <primitives:IconLabel Icon="CashCheck" Text="Cobrar otra cuota" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
                     </Button>
-                </StackPanel>
+                </WrapPanel>
             </layout:ReciboOperacion.Acciones>
         </layout:ReciboOperacion>
 
-        <Border Classes="card" IsVisible="{Binding !MostrarRecibo}">
+        <Border Classes="card" IsVisible="{Binding MostrarCobroNoDisponible}">
+            <TextBlock Text="El estado actual del crédito no permite registrar cobros. Consulte su ficha para revisar las acciones disponibles." Classes="caption-text" TextWrapping="Wrap" />
+        </Border>
+        <Border Classes="card" IsEnabled="{Binding PuedeRegistrarCobro}" IsVisible="{Binding !MostrarRecibo}">
             <StackPanel Spacing="14">
                 <StackPanel Spacing="4">
-                    <TextBlock Text="MONTO A COBRAR" Classes="micro-header" />
-                    <TextBlock Text="{Binding MontoCobro, StringFormat={}$ {0:N2}, FallbackValue='$ 0.00'}" FontSize="{DynamicResource HeroFontSize}" FontWeight="Bold" Foreground="{DynamicResource SuccessColor}" />
-                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <TextBlock Text="MONTO DEL COBRO A REGISTRAR" Classes="micro-header" />
+                    <TextBlock Text="{Binding MontoCobro, StringFormat={}$ {0:N2}, TargetNullValue='—', FallbackValue='—'}" FontSize="{DynamicResource HeroFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                    <StackPanel Spacing="8">
                         <Button AutomationProperties.Name="Usar cuota exacta" Classes="secondary-button"
                                 Command="{Binding UsarMontoCuotaCommand}"
                                 IsVisible="{Binding HayCuotaPendiente}"
@@ -91,12 +99,12 @@
 
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
                     <StackPanel Grid.Column="0" Spacing="4">
-                        <forms:AmountInput x:Name="montoInput" Label="Monto a cobrar *"
+                        <forms:AmountInput x:Name="montoInput" Label="Monto a cobrar" IsRequired="True"
                                            Symbol="$"
                                            Amount="{Binding MontoCobro, Mode=TwoWay}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
-                        <TextBlock Text="Medio de pago *" Classes="form-label" />
+                        <TextBlock TextWrapping="Wrap" Text="Medio de pago *" Classes="form-label" />
                         <ComboBox x:Name="campoMedio" AutomationProperties.Name="Medio de pago" ItemsSource="{Binding MediosPago}"
                                   SelectedValue="{Binding MedioPagoId}"
                                   SelectedValueBinding="{Binding Id}"
@@ -108,18 +116,18 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
-                        <TextBlock Text="{Binding TurnoTexto}" Classes="caption-text" />
-                        <TextBlock Text="Fecha valor: hoy · la define el turno abierto" Classes="caption-text" />
+                        <TextBlock TextWrapping="Wrap" Text="{Binding TurnoTexto}" Classes="caption-text" />
+                        <TextBlock TextWrapping="Wrap" Text="Fecha valor asignada por el sistema al registrar." Classes="caption-text" />
                     </StackPanel>
                 </Grid>
 
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14" IsVisible="{Binding RequiereBancoYReferencia}">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Banco" Classes="form-label" />
+                        <TextBlock TextWrapping="Wrap" Text="Banco" Classes="form-label" />
                         <TextBox AutomationProperties.Name="Banco" Text="{Binding Banco}" PlaceholderText="Banco emisor" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
-                        <TextBlock Text="Referencia / comprobante *" Classes="form-label" />
+                        <TextBlock TextWrapping="Wrap" Text="Referencia / comprobante *" Classes="form-label" />
                         <TextBox x:Name="campoReferencia" AutomationProperties.Name="Referencia / comprobante" Text="{Binding Referencia}" PlaceholderText="Número de referencia" />
                     </StackPanel>
                 </Grid>
@@ -127,28 +135,28 @@
                 <CheckBox Content="Permitir excedente (abono mayor a la cuota)"
                           IsChecked="{Binding PermitirExcedente}" />
 
-                <StackPanel Classes="form-actions form-actions-right" Margin="0,6,0,0">
-                    <Button AutomationProperties.Name="Cobrar cuota" Classes="primary-button"
+                <WrapPanel Classes="form-actions form-actions-right" Margin="0,6,0,0" HorizontalAlignment="Right">
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Cobrar cuota" Classes="primary-button"
                             Command="{Binding ConfirmarCobroCommand}">
                         <primitives:IconLabel Icon="CashCheck" Text="Cobrar cuota" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
                     </Button>
-                </StackPanel>
+                </WrapPanel>
             </StackPanel>
         </Border>
 
-        <Border Classes="card">
+        <Border Classes="card" IsEnabled="{Binding PuedeEditar}">
             <StackPanel Spacing="12">
-                <TextBlock Text="Devolución del último pago" Classes="card-heading" />
-                <TextBlock Text="Exige turno de caja abierto. Reabre las cuotas pagadas y crea el movimiento contrario." Classes="caption-text" />
+                <TextBlock TextWrapping="Wrap" Text="Devolución del último pago" Classes="card-heading" />
+                <TextBlock TextWrapping="Wrap" Text="Exige turno de caja abierto. Reabre las cuotas pagadas y crea el movimiento contrario." Classes="caption-text" />
                 <StackPanel Spacing="6">
-                    <TextBlock Text="Motivo formal *" Classes="form-label" />
+                    <TextBlock TextWrapping="Wrap" Text="Motivo formal *" Classes="form-label" />
                     <TextBox x:Name="campoMotivo" AutomationProperties.Name="Motivo" Text="{Binding MotivoReversion}" PlaceholderText="Por qué se devuelve el pago..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
                 </StackPanel>
-                <StackPanel Classes="form-actions form-actions-right">
-                    <Button AutomationProperties.Name="Devolver último pago" Classes="danger-button"
+                <WrapPanel Classes="form-actions form-actions-right" HorizontalAlignment="Right">
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Devolver último pago" Classes="danger-button"
                             Command="{Binding ReversarCommand}"
                             Content="Devolver último pago" />
-                </StackPanel>
+                </WrapPanel>
             </StackPanel>
         </Border>
     </StackPanel>

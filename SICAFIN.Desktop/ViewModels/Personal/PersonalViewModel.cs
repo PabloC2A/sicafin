@@ -104,6 +104,7 @@ public sealed partial class PersonalViewModel : ViewModelBase
     [RelayCommand]
     private async Task CargarAsync(CancellationToken ct)
     {
+        ErrorConsulta = null;
         await EjecutarOperacionAsync(async () =>
         {
             var sucs = await _mediador.Send(new ListarSucursales(), ct);
@@ -111,9 +112,14 @@ public sealed partial class PersonalViewModel : ViewModelBase
                 ? sucs.Valor.ToDictionary(s => s.Id, s => s.Nombre)
                 : new Dictionary<Guid, string>();
 
-            Sucursales.Clear();
+            if (!sucs.EsExitoso)
+            {
+                ErrorConsulta = "No se pudieron actualizar las sucursales del personal.";
+                _navigationStore.MostrarErrores(sucs.Errores);
+            }
             if (sucs.EsExitoso)
             {
+                Sucursales.Clear();
                 foreach (var s in sucs.Valor)
                 {
                     Sucursales.Add(s);
@@ -123,6 +129,7 @@ public sealed partial class PersonalViewModel : ViewModelBase
             var r = await _mediador.Send(new ListarPersonal(SoloActivos: !MostrarInactivos), ct);
             if (!r.EsExitoso)
             {
+                ErrorConsulta = "No se pudo actualizar el personal. Intente de nuevo.";
                 _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
@@ -137,7 +144,7 @@ public sealed partial class PersonalViewModel : ViewModelBase
             }
 
             NotificarLista();
-        }, _navigationStore.MostrarErrorInesperado);
+        }, ex => { ErrorConsulta = "No se pudo actualizar el personal. Intente de nuevo."; _navigationStore.MostrarErrorInesperado(ex); });
     }
 
     [RelayCommand]

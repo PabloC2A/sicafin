@@ -15,14 +15,24 @@
         <layout:PageHeader Title="Apertura de turno"
                            Breadcrumb="Inicio › Caja › Apertura"
                            Subtitle="Fondo inicial y responsable de la ventanilla"
-                           PrimaryActionText="Volver a ventanilla"
+                           PrimaryIconKind="ArrowLeft" PrimaryActionText="Volver a ventanilla"
                            PrimaryActionCommand="{Binding VolverCommand}"
                            SecondaryActionText="Recargar"
                            ShowSecondaryAction="True"
                            SecondaryActionCommand="{Binding RecargarCommand}" />
 
+        <StackPanel Spacing="6" IsVisible="{Binding IsBusy}">
+            <ProgressBar IsIndeterminate="True" Height="4" />
+            <TextBlock Text="{Binding BusyMessage}" Classes="field-help" />
+        </StackPanel>
+        <Border Classes="form-error-alert" IsVisible="{Binding HayErrorCarga}">
+            <TextBlock Text="{Binding ErrorCarga}" Classes="form-error-alert-text" />
+        </Border>
+        <primitives:EmptyState IsVisible="{Binding FaltanCatalogos}" IconKind="CashRegister" Title="Faltan datos para abrir el turno" Message="Se necesita al menos un equipo de caja activo y un cajero. Solicita su configuración y vuelve a cargar la lista." ActionText="Recargar" ActionCommand="{Binding RecargarCommand}" />
         <Border Classes="card">
-            <StackPanel Spacing="14">
+            <StackPanel Spacing="14" IsEnabled="{Binding PuedeEditar}">
+                <TextBlock Text="Datos de apertura" Classes="card-heading" />
+                <TextBlock Text="Los campos con * son obligatorios. Confirma el equipo y el responsable antes de abrir." Classes="field-help" />
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Equipo de caja *" Classes="form-label" />
@@ -55,16 +65,16 @@
                 </Grid>
 
                 <StackPanel Spacing="0">
-                    <forms:AmountInput x:Name="fondoInput" Label="Fondo inicial"
+                    <forms:AmountInput x:Name="fondoInput" Label="Fondo inicial" IsRequired="True" HelpText="Efectivo con el que comienza el turno. Puede ser cero."
                                        Symbol="$"
                                        Amount="{Binding FondoInicial, Mode=TwoWay}" />
-                    <TextBlock Text="{Binding FondoInicial, StringFormat={}Fondo $ {0:N2}, FallbackValue=''}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" Margin="0,4,0,6" />
+                    <TextBlock Text="Importes rápidos" Classes="field-help" Margin="0,8,0,6" />
                     <WrapPanel Orientation="Horizontal">
-                        <Button AutomationProperties.Name="Fondo 50" Classes="secondary-button" Margin="0,0,8,0"
+                        <Button AutomationProperties.Name="Fondo 50" Classes="secondary-button" Margin="0,0,8,8"
                                 Command="{Binding PonerFondoCommand}" CommandParameter="50" Content="$ 50" />
-                        <Button AutomationProperties.Name="Fondo 100" Classes="secondary-button" Margin="0,0,8,0"
+                        <Button AutomationProperties.Name="Fondo 100" Classes="secondary-button" Margin="0,0,8,8"
                                 Command="{Binding PonerFondoCommand}" CommandParameter="100" Content="$ 100" />
-                        <Button AutomationProperties.Name="Fondo 200" Classes="secondary-button" Margin="0,0,0,0"
+                        <Button AutomationProperties.Name="Fondo 200" Classes="secondary-button" Margin="0,0,0,8"
                                 Command="{Binding PonerFondoCommand}" CommandParameter="200" Content="$ 200" />
                     </WrapPanel>
                 </StackPanel>

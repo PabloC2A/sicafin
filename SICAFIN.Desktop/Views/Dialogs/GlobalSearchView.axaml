@@ -6,17 +6,27 @@
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Dialogs.GlobalSearchView"
              x:DataType="vm:GlobalSearchViewModel"
-             Width="560">
+             MaxWidth="560" MinWidth="320">
 
     <StackPanel Spacing="12" Margin="24">
         <TextBlock Text="Búsqueda global" Classes="dialog-title" />
 
+        <TextBlock Text="Buscar socios, pantallas o acciones" Classes="form-label" />
         <forms:SearchBox SearchText="{Binding Busqueda, Mode=TwoWay}"
                          Watermark="Socios, pantallas y acciones..."
                          SearchCommand="{Binding BuscarCommand}" />
 
+        <TextBlock Classes="field-help" IsVisible="{Binding MostrarAyudaBusqueda}"
+                   Text="Escribe al menos dos caracteres. Puedes buscar por nombre o documento." />
+        <StackPanel Spacing="6" IsVisible="{Binding IsBusy}">
+            <ProgressBar IsIndeterminate="True" Height="4" />
+            <TextBlock Text="Buscando socios y pantallas…" Classes="field-help" />
+        </StackPanel>
+        <Border Classes="form-error-alert" IsVisible="{Binding HayErrorBusqueda}">
+            <TextBlock Classes="form-error-alert-text" Text="{Binding ErrorBusqueda}" />
+        </Border>
         <ScrollViewer MaxHeight="300">
-            <ItemsControl ItemsSource="{Binding Resultados}">
+            <ItemsControl ItemsSource="{Binding Resultados}" IsEnabled="{Binding !IsBusy}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:ResultadoBusqueda">
                         <Button AutomationProperties.Name="{Binding Titulo}" Command="{Binding $parent[UserControl].((vm:GlobalSearchViewModel)DataContext).ElegirCommand}"
@@ -40,7 +50,7 @@
                                                            Foreground="{DynamicResource PrimaryColor}"
                                                            VerticalAlignment="Center" />
                                     <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Titulo}"
+                                        <TextBlock Text="{Binding Titulo}" TextWrapping="Wrap"
                                                    FontSize="{DynamicResource BodyTextFontSize}"
                                                    FontWeight="SemiBold"
                                                    Foreground="{DynamicResource PrimaryColor}" />

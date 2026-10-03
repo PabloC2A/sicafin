@@ -303,35 +303,38 @@ public sealed partial class HomeViewModel : ViewModelBase
 
     private async Task CargarAsync(CancellationToken ct)
     {
+        ErrorConsulta = null;
         await EjecutarOperacionAsync(async () =>
         {
             var turnos = await _mediador.Send(new ObtenerTurnoDelOperador(), ct);
-            if (turnos.EsExitoso)
-                TurnoActivo = turnos.Valor;
+            if (turnos.EsExitoso) TurnoActivo = turnos.Valor;
+            else ErrorConsulta = "No se pudo actualizar el turno de caja. Los datos mostrados pueden corresponder a la consulta anterior.";
 
             var mora = await _mediador.Send(new ListarCarteraVencida(), ct);
-            _filasMora = mora.EsExitoso ? mora.Valor : [];
+            if (mora.EsExitoso) _filasMora = mora.Valor;
+            else ErrorConsulta = "No se pudo actualizar la mora. Los datos mostrados pueden corresponder a la consulta anterior.";
             CreditosEnMora = _filasMora.Count;
 
             var socios = await _mediador.Send(new ListarClientes(TamanoPagina: 1), ct);
-            _todosSocios = [];
-            if (socios.EsExitoso && socios.Valor.Total > 0)
+            if (socios.EsExitoso)
             {
-                var completo = await _mediador.Send(new ListarClientes(TamanoPagina: socios.Valor.Total), ct);
-                if (completo.EsExitoso)
+                if (socios.Valor.Total == 0) _todosSocios = [];
+                else
                 {
-                    _todosSocios = completo.Valor.Items;
+                    var completo = await _mediador.Send(new ListarClientes(TamanoPagina: socios.Valor.Total), ct);
+                    if (completo.EsExitoso) _todosSocios = completo.Valor.Items;
+                    else ErrorConsulta = "No se pudo actualizar el padrón de socios. Intente actualizar de nuevo.";
                 }
             }
+            else ErrorConsulta = "No se pudo actualizar el padrón de socios. Intente actualizar de nuevo.";
 
             ConstruirTablero(_todosSocios, _filasMora);
-
             var movimientos = await _mediador.Send(new ListarMovimientosCaja(_hoy.AddDays(-364), _hoy), ct);
-            _movimientosCaja = movimientos.EsExitoso ? movimientos.Valor : [];
+            if (movimientos.EsExitoso) _movimientosCaja = movimientos.Valor;
+            else ErrorConsulta = "No se pudo actualizar el flujo de caja. Intente actualizar de nuevo.";
             TieneFlujo = movimientos.EsExitoso;
-
             AplicarPeriodo();
-        }, _navigationStore.MostrarErrorInesperado);
+        }, ex => { ErrorConsulta = "No se pudo actualizar todo el tablero. Intente de nuevo; los datos anteriores pueden seguir visibles."; _navigationStore.MostrarErrorInesperado(ex); });
     }
 
     private (DateOnly Desde, DateOnly Hasta) RangoEfectivo()
@@ -339,7 +342,7 @@ public sealed partial class HomeViewModel : ViewModelBase
         if (Desde is not null || Hasta is not null)
         {
             return (
-                Desde.HasValue ? DateOnly.FromDateTime(Desde.Value) : DateOnly.MinValue,
+                Desde.HasValue ? DateOnly.FromDateTime(Desde.Value) : InicioDatos(),
                 Hasta.HasValue ? DateOnly.FromDateTime(Hasta.Value) : _hoy);
         }
 
@@ -348,9 +351,13 @@ public sealed partial class HomeViewModel : ViewModelBase
             "Últimos 30 días" => (_hoy.AddDays(-29), _hoy),
             "Últimos 90 días" => (_hoy.AddDays(-89), _hoy),
             "Año actual" => (new DateOnly(_hoy.Year, 1, 1), _hoy),
-            _ => (DateOnly.MinValue, _hoy),
+            _ => (InicioDatos(), _hoy),
         };
     }
+
+    private DateOnly InicioDatos() => _todosSocios.Count == 0
+        ? new DateOnly(_hoy.Year, 1, 1)
+        : _todosSocios.Min(s => s.FechaIngreso);
 
     private void AplicarPeriodo()
     {
@@ -361,9 +368,13 @@ public sealed partial class HomeViewModel : ViewModelBase
             .Where(s => s.FechaIngreso >= desde && s.FechaIngreso <= hasta)
             .ToList();
         var longitud = (hasta.ToDateTime(TimeOnly.MinValue) - desde.ToDateTime(TimeOnly.MinValue)).Days + 1;
-        var previoHasta = desde.AddDays(-1);
-        var previoDesde = previoHasta.AddDays(-(longitud - 1));
-        var altasPrevias = _todosSocios.Count(s => s.FechaIngreso >= previoDesde && s.FechaIngreso <= previoHasta);
+        var altasPrevias = 0;
+        if (desde.DayNumber > 0)
+        {
+            var previoHasta = desde.AddDays(-1);
+            var previoDesde = DateOnly.FromDayNumber(Math.Max(0, previoHasta.DayNumber - Math.Max(0, longitud - 1)));
+            altasPrevias = _todosSocios.Count(s => s.FechaIngreso >= previoDesde && s.FechaIngreso <= previoHasta);
+        }
 
         var activos = _todosSocios.Count(s => s.EstaActivo);
         SociosActivos = activos.ToString("N0", CultureInfo.InvariantCulture);
@@ -497,6 +508,8 @@ public sealed partial class HomeViewModel : ViewModelBase
             PuntosFlujo = [];
             return;
         }
+
+        desde = desde < _hoy.AddDays(-364) ? _hoy.AddDays(-364) : desde;
 
         // Flujo de ventanilla (no del libro: cada asiento cuadra y su neto
         // diario siempre sería cero). Efecto positivo = ingresos, negativo = egresos.

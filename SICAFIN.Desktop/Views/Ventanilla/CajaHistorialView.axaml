@@ -5,108 +5,90 @@
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:controls="using:SICAFIN.Desktop.Controls"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             xmlns:cajaControls="using:SICAFIN.Desktop.Controls.Caja"
+             xmlns:nav="using:SICAFIN.Desktop.Navigation"
+             xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              x:Class="SICAFIN.Desktop.Views.Ventanilla.CajaHistorialView"
              x:DataType="vm:CajaHistorialViewModel">
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader Title="Historial de turnos"
-                           Breadcrumb="Inicio › Caja › Historial"
-                           Subtitle="Turnos cerrados con conteo revisado"
-                           PrimaryActionText="Volver a ventanilla"
-                           PrimaryActionCommand="{Binding VolverCommand}" />
-
-        <layout:FilterBar SearchText="{Binding SearchText, Mode=TwoWay}"
-                          SearchWatermark="Buscar por cajero o estado..."
-                          SearchCommand="{Binding FiltrarCommand}"
-                          ClearCommand="{Binding LimpiarFiltroCommand}">
-            <layout:FilterBar.Filters>
-                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                    <TextBlock Text="Equipo:" VerticalAlignment="Center" Classes="dense-label" />
-                    <ComboBox AutomationProperties.Name="Equipo:" ItemsSource="{Binding Cajas}"
-                              SelectedValue="{Binding CajaFiltroId}"
-                              SelectedValueBinding="{Binding Id}"
-                              MinWidth="160"
-                              PlaceholderText="Todos los equipos">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="caja:CajaDto">
-                                <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                </StackPanel>
-            </layout:FilterBar.Filters>
-        </layout:FilterBar>
-
-        <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
-            <Border Grid.Column="0" Classes="card">
-                <StackPanel Spacing="12">
-                    <TextBlock Text="Turnos" Classes="card-heading" />
-                    <Border Classes="data-card">
-                        <ListBox Classes="virtualized-table entity-list" ItemsSource="{Binding DisplayedItems}"
-                                 SelectedItem="{Binding TurnoSeleccionado}">
+        <layout:PageHeader Title="Historial de turnos" Breadcrumb="Inicio › Caja › Historial" Subtitle="Consulta los turnos y revisa sus saldos y movimientos" PrimaryIconKind="ArrowLeft" PrimaryActionText="Volver a ventanilla" PrimaryActionCommand="{Binding VolverCommand}" SecondaryActionText="Recargar" ShowSecondaryAction="True" SecondaryActionCommand="{Binding RecargarCommand}" />
+        <Border Classes="toolbar-card">
+            <StackPanel Spacing="12">
+                <WrapPanel IsEnabled="{Binding !IsBusy}">
+                    <StackPanel Width="320" Spacing="6" Margin="0,0,16,12">
+                        <TextBlock Text="Filtrar cajero o estado en la lista" Classes="form-label" />
+                        <forms:SearchBox SearchText="{Binding SearchText, Mode=TwoWay}" Watermark="Nombre del cajero o estado" SearchCommand="{Binding FiltrarCommand}" />
+                    </StackPanel>
+                    <StackPanel Width="220" Spacing="6" Margin="0,0,16,12">
+                        <TextBlock Text="Equipo de caja" Classes="form-label" />
+                        <ComboBox AutomationProperties.Name="Equipo de caja" ItemsSource="{Binding Cajas}" SelectedValue="{Binding CajaFiltroId}" SelectedValueBinding="{Binding Id}" PlaceholderText="Todos los equipos" HorizontalAlignment="Stretch">
+                            <ComboBox.ItemTemplate><DataTemplate x:DataType="caja:CajaDto"><TextBlock Text="{Binding Nombre}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                    <Button Content="Consultar" AutomationProperties.Name="Consultar historial" Classes="primary-button" Command="{Binding FiltrarCommand}" Margin="0,24,12,12" />
+                    <Button Content="Restablecer" AutomationProperties.Name="Restablecer filtros" Classes="secondary-button" Command="{Binding LimpiarFiltroCommand}" Margin="0,24,0,12" />
+                </WrapPanel>
+                <TextBlock Text="{Binding ContextoConsulta}" Classes="field-help" />
+                <TextBlock Text="El equipo seleccionado está pendiente de consultar." Classes="field-help" IsVisible="{Binding FiltroPendiente}" />
+            </StackPanel>
+        </Border>
+        <StackPanel Spacing="6" IsVisible="{Binding IsBusy}"><ProgressBar IsIndeterminate="True" Height="4" /><TextBlock Text="{Binding BusyMessage}" Classes="field-help" /></StackPanel>
+        <Border Classes="form-error-alert" IsVisible="{Binding HayErrorEquipos}"><TextBlock Text="{Binding ErrorEquipos}" Classes="form-error-alert-text" /></Border>
+        <Border Classes="form-error-alert" IsVisible="{Binding HayErrorCarga}"><TextBlock Text="{Binding ErrorCarga}" Classes="form-error-alert-text" /></Border>
+        <Border Classes="card">
+            <StackPanel Spacing="12">
+                <TextBlock Text="Turnos" Classes="card-heading" />
+                <TextBlock Text="Selecciona una fila para revisar el detalle debajo de la lista." Classes="field-help" />
+                <controls:StandardTable ContentMinWidth="860" IsVisible="{Binding !MostrarVacio}">
+                    <controls:StandardTable.Header>
+                        <Grid ColumnDefinitions="170,*,120,150,150" ColumnSpacing="16">
+                            <TextBlock Grid.Column="0" Text="APERTURA" Classes="entity-list-header" />
+                            <TextBlock Grid.Column="1" Text="RESPONSABLE" Classes="entity-list-header" />
+                            <TextBlock Grid.Column="2" Text="ESTADO" Classes="entity-list-header" />
+                            <TextBlock Grid.Column="3" Text="SALDO SISTEMA" Classes="entity-list-header" HorizontalAlignment="Right" />
+                            <TextBlock Grid.Column="4" Text="CONTEO" Classes="entity-list-header" HorizontalAlignment="Right" />
+                        </Grid>
+                    </controls:StandardTable.Header>
+                    <controls:StandardTable.Rows>
+                        <ListBox Classes="virtualized-table" ItemsSource="{Binding DisplayedItems}" SelectedItem="{Binding TurnoSeleccionado}">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="caja:TurnoCajaDto">
                                     <Border Classes="data-row">
-                                        <StackPanel Spacing="2">
-                                            <TextBlock Text="{Binding AperturaEn, StringFormat={}{0:dd/MM/yyyy HH:mm}}" Classes="entity-title" />
-                                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                                <primitives:StatusBadge Text="{Binding Estado}" Kind="{Binding Estado}" VerticalAlignment="Center" />
-                                                <TextBlock Classes="caption-text" VerticalAlignment="Center">
-                                                    <Run Text="Sistema $ " /><Run Text="{Binding SaldoSistema, StringFormat={}{0:N2}}" />
-                                                </TextBlock>
-                                            </StackPanel>
-                                            <TextBlock Text="{Binding AbiertoPor, StringFormat={}Abierto por {0}}" Classes="caption-text" />
-                                        </StackPanel>
+                                        <Grid ColumnDefinitions="170,*,120,150,150" ColumnSpacing="16">
+                                            <TextBlock Grid.Column="0" Text="{Binding AperturaEn, StringFormat={}{0:dd/MM/yyyy HH:mm}}" Classes="entity-mono" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{Binding AbiertoPor}" ToolTip.Tip="{Binding AbiertoPor}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                            <primitives:StatusBadge Grid.Column="2" Text="{Binding Estado}" Kind="{Binding Estado}" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="3" Text="{Binding SaldoSistema, StringFormat={}$ {0:N2}}" Classes="entity-mono" TextAlignment="Right" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="4" Text="{Binding SaldoConteo, StringFormat={}$ {0:N2}, TargetNullValue='—'}" Classes="entity-mono" TextAlignment="Right" VerticalAlignment="Center" />
+                                        </Grid>
                                     </Border>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
-                    </Border>
-                    <controls:PaginationControl HorizontalAlignment="Stretch" />
+                    </controls:StandardTable.Rows>
+                </controls:StandardTable>
+                <primitives:EmptyState IsVisible="{Binding MostrarVacio}" Title="{Binding TituloVacio}" IconKind="History" Message="Cambia el filtro o consulta otro equipo de caja." ShowAction="False" />
+                <controls:PaginationControl HorizontalAlignment="Stretch" IsVisible="{Binding !MostrarVacio}" />
+            </StackPanel>
+        </Border>
+        <Border Classes="card">
+            <StackPanel Spacing="16">
+                <TextBlock Text="Detalle del turno" Classes="card-heading" />
+                <TextBlock Text="{Binding ContextoSeleccion}" Classes="field-help" />
+                <StackPanel Spacing="16" IsVisible="{Binding HaySeleccion}">
+                    <WrapPanel>
+                        <StackPanel Spacing="6" MinWidth="160" Margin="0,0,24,12"><TextBlock Text="FONDO INICIAL" Classes="micro-header" /><TextBlock Text="{Binding TurnoSeleccionado.SaldoInicial, StringFormat={}$ {0:N2}, TargetNullValue='—'}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" /></StackPanel>
+                        <StackPanel Spacing="6" MinWidth="160" Margin="0,0,24,12"><TextBlock Text="SALDO SISTEMA" Classes="micro-header" /><TextBlock Text="{Binding TurnoSeleccionado.SaldoSistema, StringFormat={}$ {0:N2}, TargetNullValue='—'}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" /></StackPanel>
+                        <StackPanel Spacing="6" MinWidth="160" Margin="0,0,24,12"><TextBlock Text="EFECTIVO CONTADO" Classes="micro-header" /><TextBlock Text="{Binding TurnoSeleccionado.SaldoConteo, StringFormat={}$ {0:N2}, TargetNullValue='—'}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" /></StackPanel>
+                        <StackPanel Spacing="6" MinWidth="160" Margin="0,0,24,12"><TextBlock Text="DIFERENCIA" Classes="micro-header" /><TextBlock Text="{Binding TurnoSeleccionado.Diferencia, StringFormat={}$ {0:N2}, TargetNullValue='—'}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" /></StackPanel>
+                    </WrapPanel>
+                    <TextBlock Text="{Binding TurnoSeleccionado.CierreEn, StringFormat={}Cierre: {0:dd/MM/yyyy HH:mm}, TargetNullValue='Turno aún sin cierre'}" Classes="field-help" />
+                    <TextBlock Text="Movimientos del turno seleccionado" Classes="section-subtitle" />
+                    <cajaControls:MovimientosCajaTable Movimientos="{Binding Movimientos}" MaxHeight="440" IsVisible="{Binding HayMovimientos}" />
+                    <primitives:EmptyState IsVisible="{Binding SeleccionSinMovimientos}" Title="Este turno no tiene movimientos" Message="Los datos de apertura y cierre se muestran en el resumen." ShowAction="False" />
                 </StackPanel>
-            </Border>
-
-            <Border Grid.Column="1" Classes="card">
-                <StackPanel Spacing="12">
-                    <TextBlock Text="Movimientos del turno" Classes="card-heading" />
-                    <Border Background="{DynamicResource MutedSurfaceColor}"
-                            BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
-                            CornerRadius="8" Padding="12,8"
-                            IsVisible="{Binding TurnoSeleccionado, Converter={x:Static ObjectConverters.IsNotNull}}">
-                        <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding TurnoSeleccionado.SaldoSistema, StringFormat={}Sistema $ {0:N2}, FallbackValue=''}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding TurnoSeleccionado.SaldoConteo, StringFormat={}   ·   Contado $ {0:N2}, FallbackValue=''}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding TurnoSeleccionado.Diferencia, StringFormat={}   ·   Diferencia $ {0:N2}, FallbackValue=''}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                        </WrapPanel>
-                    </Border>
-                    <controls:StandardTable>
-                        <controls:StandardTable.Header>
-                            <Grid ColumnDefinitions="110,90,140,*" ColumnSpacing="12">
-                                <TextBlock Grid.Column="0" Classes="entity-list-header" Text="FECHA" />
-                                <TextBlock Grid.Column="1" Classes="entity-list-header" Text="TIPO" />
-                                <TextBlock Grid.Column="2" Classes="entity-list-header" Text="MONTO" HorizontalAlignment="Right" />
-                                <TextBlock Grid.Column="3" Classes="entity-list-header" Text="DESCRIPCIÓN" />
-                            </Grid>
-                        </controls:StandardTable.Header>
-                        <controls:StandardTable.Rows>
-                            <ListBox Classes="virtualized-table" ItemsSource="{Binding Movimientos}" MaxHeight="420">
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate x:DataType="caja:MovimientoCajaDto">
-                                        <Border Classes="data-row">
-                                            <Grid ColumnDefinitions="110,90,140,*" ColumnSpacing="12">
-                                                <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding Fecha, StringFormat={}{0:dd/MM HH:mm}}" VerticalAlignment="Center" />
-                                                <TextBlock Grid.Column="1" Text="{Binding Tipo}" Classes="entity-tipo" VerticalAlignment="Center" />
-                                                <TextBlock Grid.Column="2" Classes="entity-mono" Text="{Binding Monto, StringFormat={}$ {0:N2}}" TextAlignment="Right" VerticalAlignment="Center" />
-                                                <TextBlock Grid.Column="3" Text="{Binding Descripcion, FallbackValue='-'}" Classes="caption-text" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="12,0,0,0" />
-                                            </Grid>
-                                        </Border>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-                        </controls:StandardTable.Rows>
-                    </controls:StandardTable>
-                </StackPanel>
-            </Border>
-        </Grid>
+            </StackPanel>
+        </Border>
     </StackPanel>
 </UserControl>

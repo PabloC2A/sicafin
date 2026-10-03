@@ -1,5 +1,7 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Collections.Generic;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Linq;
 using System.Threading;
@@ -9,6 +11,7 @@ using CommunityToolkit.Mvvm.Input;
 using MediatR;
 using SICAFIN.Application.Common;
 using SICAFIN.Application.Contabilidad.Comandos;
+using SICAFIN.Application.Contabilidad.Consultas;
 using SICAFIN.Application.Contabilidad.Dtos;
 using SICAFIN.Desktop.Controls.Accounting;
 using SICAFIN.Desktop.Navigation;
@@ -59,19 +62,41 @@ public sealed partial class AsientoManualViewModel : ViewModelBase
     public bool EstaBalanceado =>
         TotalDebe > 0 && DiferenciaAsiento == 0 && Lineas.Count(EsPartidaValida) >= 2;
 
+    private readonly Dictionary<string, string> _nombresCuentas = new(StringComparer.OrdinalIgnoreCase);
+    [ObservableProperty] private bool _cargandoCuentas;
+    [ObservableProperty] private string _ayudaCuentas = "El nombre de la cuenta se consulta a partir de su código.";
+
+    public string AyudaImportes { get; } = $"Importes en USD. Ejemplo de formato: {1234.56m:N2}. Complete solo debe o haber por línea.";
+    public bool TienePartidasOmitidas => Lineas.Any(l => !EsPartidaValida(l) &&
+        ((l.Debit ?? 0m) != 0m || (l.Credit ?? 0m) != 0m));
+    public bool TieneImportesInvalidos => Lineas.Any(l => l.HasErrors ||
+        (l.Debit ?? 0m) < 0m || (l.Credit ?? 0m) < 0m ||
+        ((l.Debit ?? 0m) > 0m && (l.Credit ?? 0m) > 0m) ||
+        Math.Round(l.Debit ?? 0m, 2) != (l.Debit ?? 0m) ||
+        Math.Round(l.Credit ?? 0m, 2) != (l.Credit ?? 0m));
+    public string EstadoRegistro => IsBusy ? "Guardando registro" : PuedeRegistrar() ? "Listo para guardar"
+        : TieneImportesInvalidos ? "Revisar importes" : EstaBalanceado ? "Completar datos" : Lineas.Count(EsPartidaValida) < 2 ? "Completar partidas" : "Revisar importes";
+    public string EstadoRegistroKind => PuedeRegistrar() ? "success"
+        : TieneImportesInvalidos || (Lineas.Count(EsPartidaValida) >= 2 && DiferenciaAsiento != 0m) ? "error" : "pending";
+    public bool HayDiferencia => DiferenciaAsiento != 0m;
     public string BalanceDetalle
     {
         get
         {
-            if (Lineas.Count(EsPartidaValida) < 2)
-            {
-                return "Agregue al menos dos partidas (una al debe y una al haber).";
-            }
-
-            return DiferenciaAsiento == 0m
-                ? "El registro cuadra: ya puede guardar."
-                : $"Diferencia de $ {Math.Abs(DiferenciaAsiento):N2}: ajuste las partidas.";
+            if (TienePartidasOmitidas) return "Complete el código de las líneas con importe o quite esas líneas antes de guardar.";
+            if (TieneImportesInvalidos) return "Corrija los importes marcados: use números no negativos, máximo dos decimales y solo debe o haber por línea.";
+            if (Lineas.Count(EsPartidaValida) < 2) return "Complete al menos dos partidas con código e importe: una al debe y otra al haber.";
+            if (DiferenciaAsiento != 0m) return $"Diferencia de $ {Math.Abs(DiferenciaAsiento):N2}: ajuste las partidas.";
+            if (Fecha is null) return "Los importes cuadran. Falta elegir la fecha del registro.";
+            if (string.IsNullOrWhiteSpace(Detalle)) return "Los importes cuadran. Falta escribir el detalle del registro.";
+            return "Los importes cuadran y los campos requeridos están completos. Al guardar se validan las cuentas y el período.";
         }
+    }
+
+    protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName is nameof(IsBusy) or nameof(HasErrors)) NotificarBalance();
     }
 
     public AsientoManualViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IFechaOperativa fecha)
@@ -81,13 +106,65 @@ public sealed partial class AsientoManualViewModel : ViewModelBase
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
-        Lineas.CollectionChanged += (_, _) =>
-        {
-            SuscribirLineas();
-            NotificarBalance();
-        };
+        Lineas.CollectionChanged += AlCambiarColeccion;
         SuscribirLineas();
+        IniciarCarga(CargarNombresCuentasAsync, ex =>
+        {
+            AyudaCuentas = "No se pudieron consultar los nombres. Puede reintentar con Actualizar nombres.";
+            _navigationStore.MostrarErrorInesperado(ex);
+        });
     }
+
+    private void AlCambiarColeccion(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (e.OldItems is not null)
+            foreach (JournalEntryLine linea in e.OldItems)
+            {
+                linea.PropertyChanged -= AlCambiarLinea;
+                _lineasSuscritas.Remove(linea);
+            }
+        if (e.Action == NotifyCollectionChangedAction.Reset)
+        {
+            foreach (var linea in _lineasSuscritas) linea.PropertyChanged -= AlCambiarLinea;
+            _lineasSuscritas.Clear();
+        }
+        SuscribirLineas();
+        NotificarBalance();
+    }
+
+    private readonly HashSet<JournalEntryLine> _lineasSuscritas = [];
+
+    [RelayCommand]
+    private async Task CargarNombresCuentasAsync(CancellationToken ct)
+    {
+        if (CargandoCuentas) return;
+        CargandoCuentas = true;
+        AyudaCuentas = "Consultando nombres de cuentas…";
+        try
+        {
+            var r = await _mediador.Send(new ListarPlanCuentas(SoloActivas: false), ct);
+            if (!r.EsExitoso)
+            {
+                AyudaCuentas = "No se pudieron consultar los nombres. Puede reintentar con Actualizar nombres.";
+                _navigationStore.MostrarErrores(r.Errores);
+                return;
+            }
+            _nombresCuentas.Clear();
+            foreach (var cuenta in r.Valor) _nombresCuentas[cuenta.Codigo] = cuenta.Nombre;
+            foreach (var linea in Lineas) ActualizarNombre(linea);
+            AyudaCuentas = "El nombre se consulta por código. Las cuentas y el período se validan al guardar.";
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            AyudaCuentas = "No se pudieron consultar los nombres. Puede reintentar con Actualizar nombres.";
+            _navigationStore.MostrarErrorInesperado(ex);
+        }
+        finally { CargandoCuentas = false; }
+    }
+
+    private void ActualizarNombre(JournalEntryLine linea) => linea.AccountName =
+        _nombresCuentas.TryGetValue(linea.AccountCode.Trim(), out var nombre) ? nombre : string.Empty;
 
     private void SuscribirLineas()
     {
@@ -95,12 +172,17 @@ public sealed partial class AsientoManualViewModel : ViewModelBase
         {
             linea.PropertyChanged -= AlCambiarLinea;
             linea.PropertyChanged += AlCambiarLinea;
+            _lineasSuscritas.Add(linea);
+            ActualizarNombre(linea);
         }
     }
 
     private void AlCambiarLinea(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(JournalEntryLine.AccountCode)
+        if (e.PropertyName == nameof(JournalEntryLine.AccountCode) && sender is JournalEntryLine linea)
+            ActualizarNombre(linea);
+        if (e.PropertyName is nameof(JournalEntryLine.HasErrors)
+            or nameof(JournalEntryLine.AccountCode)
             or nameof(JournalEntryLine.Debit)
             or nameof(JournalEntryLine.Credit))
         {
@@ -115,6 +197,11 @@ public sealed partial class AsientoManualViewModel : ViewModelBase
         OnPropertyChanged(nameof(DiferenciaAsiento));
         OnPropertyChanged(nameof(EstaBalanceado));
         OnPropertyChanged(nameof(BalanceDetalle));
+        OnPropertyChanged(nameof(EstadoRegistro));
+        OnPropertyChanged(nameof(EstadoRegistroKind));
+        OnPropertyChanged(nameof(HayDiferencia));
+        OnPropertyChanged(nameof(TienePartidasOmitidas));
+        OnPropertyChanged(nameof(TieneImportesInvalidos));
         RegistrarCommand.NotifyCanExecuteChanged();
     }
 
@@ -124,16 +211,17 @@ public sealed partial class AsientoManualViewModel : ViewModelBase
     partial void OnFechaChanged(DateTime? value)
     {
         RevalidarSiTieneError(nameof(Fecha), ValidarFecha);
-        RegistrarCommand.NotifyCanExecuteChanged();
+        NotificarBalance();
     }
 
     partial void OnDetalleChanged(string value)
     {
         RevalidarSiTieneError(nameof(Detalle), ValidarDetalle);
-        RegistrarCommand.NotifyCanExecuteChanged();
+        NotificarBalance();
     }
 
-    private bool PuedeRegistrar() => !HasErrors && EstaBalanceado;
+    private bool PuedeRegistrar() => !IsBusy && !HasErrors && EstaBalanceado && !TieneImportesInvalidos && !TienePartidasOmitidas
+        && Fecha is not null && !string.IsNullOrWhiteSpace(Detalle);
 
     private bool ValidarFecha()
     {
@@ -159,6 +247,12 @@ public sealed partial class AsientoManualViewModel : ViewModelBase
         if (!valido)
         {
             RegistrarCommand.NotifyCanExecuteChanged();
+            return;
+        }
+
+        if (TieneImportesInvalidos || TienePartidasOmitidas)
+        {
+            _navigationStore.ShowError(BalanceDetalle);
             return;
         }
 

@@ -25,6 +25,13 @@ public sealed partial class Header : UserControl
         Dispatcher.UIThread.Post(PropagarDataContext, DispatcherPriority.Loaded);
     }
 
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == DataContextProperty)
+            Dispatcher.UIThread.Post(PropagarDataContext, DispatcherPriority.Loaded);
+    }
+
     /// <summary>
     /// Los items del MenuFlyout no heredan el DataContext del botón anfitrión;
     /// se propaga para que resuelvan sus comandos.

@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
@@ -25,6 +26,23 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
+
+    private bool _catalogosCargados;
+    [ObservableProperty] private string _errorCarga = string.Empty;
+    public bool HayErrorCarga => !string.IsNullOrWhiteSpace(ErrorCarga);
+    public bool FaltanCatalogos => _catalogosCargados && !IsBusy && !HayErrorCarga && (Cajas.Count == 0 || Cajeros.Count == 0);
+    public bool PuedeEditar => !IsBusy && !HayErrorCarga && !FaltanCatalogos;
+    protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName is nameof(IsBusy) or nameof(ErrorCarga))
+        {
+            OnPropertyChanged(nameof(HayErrorCarga));
+            OnPropertyChanged(nameof(FaltanCatalogos));
+            OnPropertyChanged(nameof(PuedeEditar));
+            AbrirCommand.NotifyCanExecuteChanged();
+        }
+    }
 
     [ObservableProperty]
     private Guid _cajaId;
@@ -65,7 +83,7 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
         AbrirCommand.NotifyCanExecuteChanged();
     }
 
-    private bool PuedeAbrir() => !HasErrors;
+    private bool PuedeAbrir() => !IsBusy && !HasErrors;
 
     private bool ValidarCaja()
     {
@@ -139,6 +157,7 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
     [RelayCommand]
     private void Recargar()
     {
+        if (IsBusy) return;
         IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
     }
 
@@ -147,6 +166,7 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
         await EjecutarOperacionAsync(async () =>
         {
 
+            ErrorCarga = string.Empty;
             var rCajas = await _mediador.Send(new ListarCajas(true), ct);
             if (rCajas.EsExitoso)
             {
@@ -160,6 +180,12 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
                 {
                     CajaId = Cajas[0].Id;
                 }
+            }
+
+            else
+            {
+                ErrorCarga = "No se pudieron cargar los equipos de caja. Usa Recargar para reintentar.";
+                _navigationStore.MostrarErrores(rCajas.Errores);
             }
 
             var rPersonal = await _mediador.Send(new ListarPersonal(true), ct);
@@ -176,6 +202,16 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
                     CajeroId = Cajeros[0].Id;
                 }
             }
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Cargando equipos de caja y cajeros...");
+            else
+            {
+                ErrorCarga = "No se pudieron cargar los cajeros. Usa Recargar para reintentar.";
+                _navigationStore.MostrarErrores(rPersonal.Errores);
+            }
+            _catalogosCargados = true;
+        }, ex =>
+        {
+            ErrorCarga = "No se pudieron cargar los datos de apertura. Usa Recargar para reintentar.";
+            _navigationStore.MostrarErrorInesperado(ex);
+        }, mensaje: "Cargando equipos de caja y cajeros...");
     }
 }

@@ -20,7 +20,7 @@
                 <TextBox x:Name="campoBusqueda" AutomationProperties.Name="Libreta:" Grid.Column="1" Grid.Row="0"
                          Text="{Binding BusquedaNumeroCuenta, Mode=TwoWay}"
                          PlaceholderText="Ingrese número de libreta..."
-                         MinHeight="40"  MaxWidth="560" HorizontalAlignment="Left"/>
+                         MinHeight="40"  HorizontalAlignment="Stretch"/>
                 <Button AutomationProperties.Name="Consultar" Grid.Column="2" Grid.Row="0"
                         Classes="primary-button"
                         Command="{Binding BuscarCommand}"
@@ -31,7 +31,7 @@
 
         <StackPanel Spacing="16" IsVisible="{Binding TieneCuenta}">
             <Border Classes="toolbar-card" Padding="14,10">
-                <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                <StackPanel Spacing="8">
                     <TextBlock Text="{Binding Cuenta.NumeroCuenta}" Classes="card-heading" VerticalAlignment="Center" />
                     <TextBlock FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center">
                         <Run Text="Saldo $ " /><Run Text="{Binding Cuenta.Saldo, StringFormat={}{0:N2}}" FontWeight="SemiBold" />
@@ -40,7 +40,7 @@
                 </StackPanel>
             </Border>
 
-            <Border Classes="card">
+            <Border Classes="card" IsEnabled="{Binding !IsBusy}">
                 <StackPanel Spacing="12">
                     <TextBlock Text="Sumar intereses al saldo" Classes="card-heading" />
                     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
@@ -64,39 +64,38 @@
                 </StackPanel>
             </Border>
 
-            <Border Classes="card">
+            <Border Classes="card" IsEnabled="{Binding !IsBusy}">
                 <StackPanel Spacing="12">
                     <TextBlock Text="Aplicar cargo administrativo" Classes="card-heading" />
                     <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="0">
-                            <forms:AmountInput x:Name="montoInput" Label="Monto" Symbol="$" Amount="{Binding MontoCargo, Mode=TwoWay}" />
+                            <forms:AmountInput x:Name="montoInput" Label="Monto" IsRequired="True" Symbol="$" Amount="{Binding MontoCargo, Mode=TwoWay}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="6">
                             <TextBlock Text="Concepto" Classes="form-label" />
                             <TextBox AutomationProperties.Name="Concepto" Text="{Binding ConceptoCargo}" MinHeight="42" />
                         </StackPanel>
-                        <Button AutomationProperties.Name="Aplicar" Grid.Column="2"
+                        <Button AutomationProperties.Name="Aplicar cargo" Grid.Column="2"
                                 Classes="secondary-button"
                                 Command="{Binding AplicarCargoCommand}"
                                 VerticalAlignment="Bottom"
-                                Content="Aplicar" />
+                                Content="Aplicar cargo" />
                     </Grid>
                 </StackPanel>
             </Border>
 
-            <Border Classes="card">
+            <Border Classes="card" IsEnabled="{Binding !IsBusy}">
                 <StackPanel Spacing="12">
-                    <TextBlock Text="Cierre e interés masivo" Classes="card-heading" />
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <Button AutomationProperties.Name="Cerrar libreta" Classes="danger-button"
-                                Command="{Binding CerrarCommand}"
-                                Content="Cerrar libreta" />
-                        <Button AutomationProperties.Name="Interés mensual masivo" Classes="secondary-button"
-                                Command="{Binding InteresMensualCommand}"
-                                ToolTip.Tip="Liquida interés a todas las libretas activas">
-                            <primitives:IconLabel Icon="PercentOutline" Text="Interés mensual masivo" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
-                        </Button>
-                    </StackPanel>
+                    <TextBlock Text="Cerrar esta libreta" Classes="card-heading" />
+                    <TextBlock Text="El cierre corresponde únicamente a la libreta consultada." Classes="caption-text" TextWrapping="Wrap" />
+                    <Button AutomationProperties.Name="Cerrar libreta" Classes="danger-button" Command="{Binding CerrarCommand}" Content="Cerrar libreta" HorizontalAlignment="Left" />
+                </StackPanel>
+            </Border>
+            <Border Classes="card" IsEnabled="{Binding !IsBusy}">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Interés mensual masivo" Classes="card-heading" />
+                    <TextBlock Text="Esta operación liquida intereses a todas las libretas activas; su alcance excede la cuenta consultada." Classes="caption-text" TextWrapping="Wrap" />
+                    <Button AutomationProperties.Name="Interés mensual masivo" Classes="secondary-button" Command="{Binding InteresMensualCommand}" Content="Interés mensual masivo" HorizontalAlignment="Left" />
                 </StackPanel>
             </Border>
         </StackPanel>

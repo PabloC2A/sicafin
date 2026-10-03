@@ -76,6 +76,7 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
         _sesion = sesion;
         _navigationStore = navigationStore;
         _dialogos = dialogos;
+        Movimientos.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HayMovimientos));
     }
 
     partial void OnCuentaChanged(CuentaAhorroDto? value)
@@ -113,11 +114,13 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
             return;
         }
 
+        ErrorConsulta = null;
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new ObtenerCuentaAhorro(BusquedaNumeroCuenta.Trim()), ct);
             if (!r.EsExitoso)
             {
+                ErrorConsulta = "No se pudo consultar la libreta. Revise el número e intente nuevamente; la ficha previa se conserva si existe.";
                 _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
@@ -241,11 +244,19 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
 
     private async Task CargarCuentasDeSocioAsync(Guid socioId, CancellationToken ct)
     {
+        ErrorConsulta = null;
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new ListarCuentasAhorro(socioId), ct);
-            if (!r.EsExitoso || r.Valor.Count == 0)
+            if (!r.EsExitoso)
             {
+                ErrorConsulta = "No se pudieron consultar las cuentas del socio. Intente nuevamente; la ficha previa se conserva si existe.";
+                _navigationStore.MostrarErrores(r.Errores);
+                return;
+            }
+            if (r.Valor.Count == 0)
+            {
+                ErrorConsulta = "El socio seleccionado no posee libretas de ahorro registradas. La ficha previa se conserva si existe.";
                 _navigationStore.ShowError("El socio seleccionado no posee libretas de ahorro registradas.");
                 return;
             }
@@ -286,6 +297,10 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
 
     private async Task CargarDatosCompletosAsync(CuentaAhorroDto dto, CancellationToken ct)
     {
+        ErrorConsulta = null;
+        // Una consulta parcial no debe conservar el titular de otra cuenta.
+        SocioTitular = null;
+        ProductoCuenta = null;
         Cuenta = dto;
         BusquedaNumeroCuenta = dto.NumeroCuenta;
 

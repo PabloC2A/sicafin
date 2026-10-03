@@ -15,15 +15,8 @@ public sealed partial class ConfiguracionCatalogosViewModel
     {
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ListarFeriados(), ct);
-            if (!r.EsExitoso)
-            {
-                _navigationStore.MostrarErrores(r.Errores);
-                return;
-            }
 
-            Feriados.Clear();
-            foreach (var f in r.Valor) Feriados.Add(f);
+            await CargaAdministracion.CargarAsync(Feriados, token => _mediador.Send(new ListarFeriados(), token), _navigationStore, mensaje => ErrorConsulta = mensaje, ct);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Cargando feriados...");
     }
 

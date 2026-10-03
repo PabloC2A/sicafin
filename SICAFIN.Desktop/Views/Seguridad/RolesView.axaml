@@ -11,13 +11,17 @@
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Roles y permisos"
-                           Breadcrumb="Inicio › Admin › Roles"
+                           Breadcrumb="Inicio › Administración › Roles"
                            Subtitle="Roles y qué puede hacer cada uno"
                            PrimaryActionText="Nuevo rol"
                            PrimaryActionCommand="{Binding AlternarFormularioCommand}" />
+        <StackPanel Spacing="8">
+            <TextBlock Text="{Binding ErrorConsulta}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding HayErrorConsulta}" />
+            <Button Classes="secondary-button" Content="Actualizar consulta" Command="{Binding ActualizarVistaCommand}" IsEnabled="{Binding !Ocupado}" HorizontalAlignment="Left" />
+        </StackPanel>
 
-        <Grid ColumnDefinitions="380,*" ColumnSpacing="16">
-            <StackPanel Grid.Column="0" Spacing="14">
+        <StackPanel Spacing="16" IsEnabled="{Binding !Ocupado}">
+            <StackPanel Spacing="14">
                 <Border Classes="card" IsVisible="{Binding MostrarFormulario}">
                     <StackPanel Spacing="12">
                         <TextBlock Text="Crear nuevo rol" Classes="card-heading" />
@@ -29,26 +33,23 @@
                             <TextBlock Text="Descripción" Classes="form-label" />
                             <TextBox AutomationProperties.Name="Descripción" Text="{Binding DescripcionRol}" PlaceholderText="Ej: Análisis y aprobación" />
                         </StackPanel>
-                        <TextBlock Text="Marque los permisos en el panel derecho antes de guardar." Classes="micro-text" TextWrapping="Wrap" />
-                        <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-                            <Button AutomationProperties.Name="Cancelar" Classes="secondary-button" Content="Cancelar" Command="{Binding AlternarFormularioCommand}" />
-                            <Button AutomationProperties.Name="Crear rol" Classes="primary-button" Content="Crear rol" Command="{Binding CrearRolCommand}" />
-                        </StackPanel>
+                        <TextBlock Text="Seleccione los permisos por módulo y cree el rol al final de la sección." Classes="micro-text" TextWrapping="Wrap" />
+
                     </StackPanel>
                 </Border>
 
-                <Border Classes="card" Padding="8">
+                <Border Classes="card" Padding="8" IsVisible="{Binding !MostrarFormulario}">
                     <StackPanel Spacing="8">
                         <TextBlock Text="Perfiles registrados" Classes="card-heading" Margin="8,4,8,0" />
                         <ListBox Classes="virtualized-table" ItemsSource="{Binding Roles}"
                                  SelectedItem="{Binding RolSeleccionado}"
-                                 MinHeight="250"
+                                 MinHeight="120"
                                  MaxHeight="440">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="seg:RolDto">
                                     <Grid ColumnDefinitions="*,Auto" Margin="8,6" ColumnSpacing="8">
                                         <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Nombre}" FontWeight="SemiBold" FontSize="{DynamicResource BodyTextFontSize}" Foreground="{DynamicResource TextPrimaryColor}" />
+                                            <TextBlock Text="{Binding Nombre}" TextWrapping="Wrap" FontWeight="SemiBold" FontSize="{DynamicResource BodyTextFontSize}" Foreground="{DynamicResource TextPrimaryColor}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" />
                                             <TextBlock Classes="caption-text" TextTrimming="CharacterEllipsis">
                                                 <Run Text="{Binding Permisos.Count}" FontWeight="SemiBold" /><Run Text=" permisos · " /><Run Text="{Binding Descripcion, FallbackValue=''}" />
                                             </TextBlock>
@@ -58,11 +59,15 @@
                                                                 Kind="success"
                                                                 IsVisible="{Binding Activo}"
                                                                 VerticalAlignment="Center" />
+                                        <primitives:StatusBadge Grid.Column="1" Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}" VerticalAlignment="Center" />
                                     </Grid>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
-                        <Button AutomationProperties.Name="Desactivar rol" Classes="secondary-button"
+                        <primitives:EmptyState IconKind="ShieldAccountOutline" Title="Sin roles" Message="No hay perfiles registrados." ShowAction="False">
+                            <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="!Roles.Count"/><Binding Path="!Ocupado"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
+                        </primitives:EmptyState>
+                        <Button AutomationProperties.Name="Desactivar rol" Classes="danger-button"
                                 HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Center"
                                 Command="{Binding DesactivarRolCommand}"
@@ -74,13 +79,13 @@
                 </Border>
             </StackPanel>
 
-            <StackPanel Grid.Column="1" Spacing="14">
+            <StackPanel Spacing="14">
                 <Border Classes="card">
                     <StackPanel Spacing="12">
                         <TextBlock Text="Permisos del nuevo rol" Classes="card-heading"
                                    IsVisible="{Binding MostrarFormulario}" />
                         <TextBlock Text="{Binding RolSeleccionado.Nombre, StringFormat={}Permisos de {0}, FallbackValue='Permisos del rol'}" Classes="card-heading"
-                                   IsVisible="{Binding !MostrarFormulario}" />
+                                   IsVisible="{Binding !MostrarFormulario}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding RolSeleccionado.Nombre}" />
                         <TextBlock Text="Marque los permisos antes de guardar." Classes="caption-text"
                                    IsVisible="{Binding MostrarFormulario}" />
                         <StackPanel Spacing="12" IsVisible="{Binding MostrarFormulario}">
@@ -93,7 +98,7 @@
                                               Padding="12,8">
                                         <Expander.Header>
                                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                                <TextBlock Grid.Column="0" Text="{Binding Nombre}" FontWeight="SemiBold" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextPrimaryColor}" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="0" Text="{Binding Nombre}" FontWeight="SemiBold" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextPrimaryColor}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" />
                                                 <TextBlock Grid.Column="1" Text="{Binding Resumen}" Classes="caption-text" VerticalAlignment="Center" />
                                             </Grid>
                                         </Expander.Header>
@@ -126,13 +131,18 @@
                         <TextBlock Classes="form-error"
                                    Text="{Binding ErrorPermisos}"
                                    IsVisible="{Binding ErrorPermisos, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+                            <Button AutomationProperties.Name="Cancelar" Classes="secondary-button" Content="Cancelar" Command="{Binding AlternarFormularioCommand}" />
+                            <Button AutomationProperties.Name="Crear rol" Classes="primary-button" Content="Crear rol" Command="{Binding CrearRolCommand}" />
+                        </StackPanel>
                         </StackPanel>
                         <StackPanel Spacing="8" IsVisible="{Binding !MostrarFormulario}">
+                        <TextBlock Text="Seleccione un perfil para consultar sus permisos." Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding RolSeleccionado, Converter={x:Static ObjectConverters.IsNull}}" />
                         <ItemsControl ItemsSource="{Binding GruposDelSeleccionado}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:GrupoPermisosVista">
                                     <StackPanel Spacing="6" Margin="0,0,0,10">
-                                        <TextBlock Text="{Binding Nombre}" Classes="micro-header" />
+                                        <TextBlock Text="{Binding Nombre}" Classes="micro-header" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" />
                                         <ItemsControl ItemsSource="{Binding Items}">
                                             <ItemsControl.ItemsPanel>
                                                 <ItemsPanelTemplate>
@@ -163,6 +173,6 @@
                     </StackPanel>
                 </Border>
             </StackPanel>
-        </Grid>
+        </StackPanel>
     </StackPanel>
 </UserControl>

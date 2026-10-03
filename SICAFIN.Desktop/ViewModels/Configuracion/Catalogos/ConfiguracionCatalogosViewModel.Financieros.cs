@@ -16,10 +16,9 @@ public sealed partial class ConfiguracionCatalogosViewModel
     {
         await EjecutarOperacionAsync(async () =>
         {
-            var rM = await _mediador.Send(new ListarMediosPago(), ct);
-            if (rM.EsExitoso) { MediosPago.Clear(); foreach (var m in rM.Valor) MediosPago.Add(m); }
-            var rC = await _mediador.Send(new ListarCargos(), ct);
-            if (rC.EsExitoso) { Cargos.Clear(); foreach (var c in rC.Valor) Cargos.Add(c); }
+
+            await CargaAdministracion.CargarAsync(MediosPago, token => _mediador.Send(new ListarMediosPago(), token), _navigationStore, mensaje => ErrorConsulta = mensaje, ct);
+            await CargaAdministracion.CargarAsync(Cargos, token => _mediador.Send(new ListarCargos(), token), _navigationStore, mensaje => ErrorConsulta = mensaje, ct);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Cargando medios de pago y cargos...");
     }
 

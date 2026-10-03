@@ -4,6 +4,7 @@
              xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
+             xmlns:controls="using:SICAFIN.Desktop.Controls"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              x:Class="SICAFIN.Desktop.Views.Ventanilla.CajaArqueoView"
              x:DataType="vm:CajaArqueoViewModel">
@@ -12,78 +13,85 @@
         <layout:PageHeader Title="Conteo y cierre de caja"
                            Breadcrumb="Inicio › Caja › Arqueo"
                            Subtitle="Conteo físico contra saldo del sistema"
-                           PrimaryActionText="Volver a ventanilla"
-                           PrimaryActionCommand="{Binding VolverCommand}" />
+                           PrimaryIconKind="ArrowLeft" PrimaryActionText="Volver a ventanilla"
+                           PrimaryActionCommand="{Binding VolverCommand}" SecondaryActionText="Actualizar" ShowSecondaryAction="True" SecondaryActionCommand="{Binding RecargarCommand}" />
 
-        <primitives:EmptyState IsVisible="{Binding !HayTurnoAbierto}"
+        <StackPanel Spacing="6" IsVisible="{Binding IsBusy}">
+            <ProgressBar IsIndeterminate="True" Height="4" />
+            <TextBlock Text="{Binding BusyMessage}" Classes="field-help" />
+        </StackPanel>
+        <Border Classes="form-error-alert" IsVisible="{Binding HayErrorCarga}">
+            <TextBlock Text="{Binding ErrorCarga}" Classes="form-error-alert-text" />
+        </Border>
+        <primitives:EmptyState IsVisible="{Binding MostrarSinTurno}"
                                IconKind="Calculator"
                                Title="Sin turno abierto"
                                Message="No hay turno que arquear. Abra la ventanilla primero."
                                ShowAction="False" />
 
-        <StackPanel Spacing="16" IsVisible="{Binding HayTurnoAbierto}">
+        <StackPanel Spacing="16" IsVisible="{Binding HayTurnoAbierto}" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="toolbar-card" Padding="14,10">
-                <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
-                    <TextBlock Classes="section-subtitle" VerticalAlignment="Center">
+                <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Margin="0,0,20,8" Classes="section-subtitle" VerticalAlignment="Center">
                         <Run Text="Turno del " /><Run Text="{Binding TurnoAbierto.AperturaEn, StringFormat={}{0:dd/MM/yyyy HH:mm}}" />
                     </TextBlock>
-                    <TextBlock FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center">
+                    <TextBlock Margin="0,0,0,8" TextWrapping="Wrap" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center">
                         <Run Text="Abierto por " /><Run Text="{Binding TurnoAbierto.AbiertoPor}" />
                     </TextBlock>
-                </StackPanel>
+                </WrapPanel>
             </Border>
 
             <Border Classes="card">
                 <StackPanel Spacing="14">
-                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="14">
-                        <StackPanel Grid.Column="0" Spacing="4">
-                            <TextBlock Text="DINERO SEGÚN EL SISTEMA" Classes="micro-header" />
-                            <TextBlock Text="{Binding TurnoAbierto.SaldoSistema, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                    <TextBlock Text="Comparar el efectivo" Classes="card-heading" />
+                    <WrapPanel>
+                        <StackPanel Spacing="6" MinWidth="200" Margin="0,0,24,12">
+                            <TextBlock Text="SALDO DEL SISTEMA" Classes="micro-header" />
+                            <TextBlock Text="{Binding TurnoAbierto.SaldoSistema, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" />
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="0">
-                            <forms:AmountInput x:Name="conteoInput" Label="Dinero contado *" Symbol="$" Amount="{Binding ConteoFisico, Mode=TwoWay}" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="2" Spacing="4">
+                        <forms:AmountInput x:Name="conteoInput" Label="Dinero contado" IsRequired="True" Width="240" Margin="0,0,24,12" HelpText="Ingresa el total físico o copia el desglose de abajo." Symbol="$" Amount="{Binding ConteoFisico, Mode=TwoWay}" />
+                        <StackPanel Spacing="6" MinWidth="170" Margin="0,0,0,12">
                             <TextBlock Text="DIFERENCIA" Classes="micro-header" />
-                            <TextBlock Text="{Binding Diferencia, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource ErrorTextColor}"
-                                       IsVisible="{Binding HayDiferencia}" />
-                            <TextBlock Text="{Binding Diferencia, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource SuccessColor}"
-                                       IsVisible="{Binding EsCuadrado}" />
-                            <TextBlock Text="$ 0.00" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}"
-                                       IsVisible="{Binding !ConteoIngresado}" />
+                            <TextBlock Text="{Binding Diferencia, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource ErrorTextColor}" IsVisible="{Binding HayDiferencia}" />
+                            <TextBlock Text="{Binding Diferencia, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource SuccessDarkColor}" IsVisible="{Binding EsCuadrado}" />
+                            <TextBlock Text="—" FontSize="{DynamicResource MontoDestacadoFontSize}" Foreground="{DynamicResource TextSecondaryColor}" IsVisible="{Binding !ConteoIngresado}" />
                         </StackPanel>
-                    </Grid>
+                    </WrapPanel>
+                    <primitives:StatusBadge Text="{Binding EstadoConteo}" Kind="{Binding EstadoConteoKind}" HorizontalAlignment="Left" />
+                    <TextBlock Text="{Binding DiferenciaTexto}" Classes="field-help" />
 
-                    <TextBlock Text="{Binding DiferenciaTexto}" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
 
-                    <StackPanel Classes="form-actions form-actions-right" Margin="0,6,0,0">
-                        <Button AutomationProperties.Name="Cerrar turno" Classes="danger-button"
-                                Command="{Binding CerrarCommand}"
-                                Content="Cerrar turno" />
-                    </StackPanel>
                 </StackPanel>
             </Border>
 
             <Border Classes="card">
                 <StackPanel Spacing="12">
                         <TextBlock Text="Conteo por denominaciones" Classes="card-heading" />
-                        <TextBlock Text="Cuente billetes y monedas por denominación; el botón lleva el total al conteo." Classes="caption-text" />
-                    <Grid ColumnDefinitions="120,220,*,130" ColumnSpacing="12" Margin="0,0,0,4">
-                        <TextBlock Grid.Column="0" Text="VALOR" Classes="entity-list-header" />
-                        <TextBlock Grid.Column="1" Text="CANTIDAD" Classes="entity-list-header" />
-                        <TextBlock Grid.Column="3" Text="SUBTOTAL" Classes="entity-list-header" HorizontalAlignment="Right" />
-                    </Grid>
-                    <ItemsControl ItemsSource="{Binding Denominaciones}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:DenominacionConteo">
-                                <Grid ColumnDefinitions="120,220,*,130" ColumnSpacing="12" Margin="0,0,0,6">
-                                    <TextBlock Grid.Column="0" Text="{Binding Etiqueta}" Classes="entity-mono" VerticalAlignment="Center" />
-                                    <NumericUpDown Grid.Column="1" AutomationProperties.Name="Cantidad" Value="{Binding Cantidad, Mode=TwoWay}" Minimum="0" Maximum="100000" FormatString="N0" />
-                                    <TextBlock Grid.Column="3" Text="{Binding Subtotal, StringFormat={}$ {0:N2}}" Classes="entity-mono" TextAlignment="Right" VerticalAlignment="Center" />
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                        <TextBlock Text="Indica cuántos billetes o monedas hay de cada valor. Copiar total al conteo no cierra el turno." Classes="field-help" />
+                    <controls:StandardTable ContentMinWidth="640" MaxHeight="380">
+                        <controls:StandardTable.Header>
+                            <Grid ColumnDefinitions="120,*,150" ColumnSpacing="12">
+                                <TextBlock Grid.Column="0" Text="DENOMINACIÓN" Classes="entity-list-header" />
+                                <TextBlock Grid.Column="1" Text="CANTIDAD" Classes="entity-list-header" />
+                                <TextBlock Grid.Column="2" Text="SUBTOTAL" Classes="entity-list-header" HorizontalAlignment="Right" />
+                            </Grid>
+                        </controls:StandardTable.Header>
+                        <controls:StandardTable.Rows>
+                            <ItemsControl ItemsSource="{Binding Denominaciones}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:DenominacionConteo">
+                                        <Border Classes="data-row">
+                                            <Grid ColumnDefinitions="120,*,150" ColumnSpacing="12">
+                                                <TextBlock Grid.Column="0" Text="{Binding Etiqueta}" Classes="entity-mono" VerticalAlignment="Center" />
+                                                <NumericUpDown Width="200" HorizontalAlignment="Left" Grid.Column="1" AutomationProperties.Name="{Binding Etiqueta, StringFormat={}Cantidad de denominación {0}}" Value="{Binding Cantidad, Mode=TwoWay}" Minimum="0" Maximum="100000" FormatString="N0" Margin="0,4" />
+                                                <TextBlock Grid.Column="2" Text="{Binding Subtotal, StringFormat={}$ {0:N2}}" Classes="entity-mono" TextAlignment="Right" VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </controls:StandardTable.Rows>
+                    </controls:StandardTable>
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
                             <TextBlock Text="TOTAL DENOMINACIONES" Classes="micro-header" />
@@ -96,6 +104,13 @@
                             <primitives:IconLabel Icon="Calculator" Text="Copiar total al conteo" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                         </Button>
                     </Grid>
+                </StackPanel>
+            </Border>
+            <Border Classes="card">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Revisar cierre" Classes="card-heading" />
+                    <TextBlock Text="El siguiente paso muestra una confirmación con el saldo del sistema, el efectivo contado y la diferencia." Classes="field-help" />
+                    <Button AutomationProperties.Name="Revisar y cerrar turno" Classes="danger-button" Command="{Binding CerrarCommand}" Content="Revisar y cerrar turno" HorizontalAlignment="Right" />
                 </StackPanel>
             </Border>
         </StackPanel>

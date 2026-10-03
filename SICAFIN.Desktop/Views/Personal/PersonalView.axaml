@@ -10,13 +10,18 @@
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Personal"
-                           Breadcrumb="Inicio › Admin › Personal"
+                           Breadcrumb="Inicio › Administración › Personal"
                            Subtitle="Nómina de la caja: cajeros, oficiales de crédito y administrativos"
                            PrimaryActionText="Nuevo integrante"
                            PrimaryActionCommand="{Binding AbrirNuevoCommand}"
                            SecondaryActionText="Recargar"
                            ShowSecondaryAction="True"
                            SecondaryActionCommand="{Binding CargarCommand}" />
+        <StackPanel Spacing="8">
+            <TextBlock Text="{Binding ErrorConsulta}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding HayErrorConsulta}" />
+        </StackPanel>
+
+        <TextBlock Text="{Binding BusyMessage}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Ocupado}" />
 
         <layout:FilterBar SearchText="{Binding SearchText, Mode=TwoWay}"
                           SearchWatermark="Buscar por nombres, cédula, celular o sucursal..."
@@ -31,7 +36,7 @@
             </layout:FilterBar.Filters>
         </layout:FilterBar>
 
-        <controls:StandardTable>
+        <controls:StandardTable ContentMinWidth="1100">
             <controls:StandardTable.Header>
                 <Grid ColumnDefinitions="*,130,120,*,110,110,90" ColumnSpacing="12">
                     <TextBlock Grid.Column="0" Text="NOMBRES Y APELLIDOS" Classes="entity-list-header" />
@@ -50,12 +55,12 @@
                             <Border Classes="data-row">
                                 <Grid ColumnDefinitions="*,130,120,*,110,110,90" ColumnSpacing="12">
                                     <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding NombreCompleto}" Classes="entity-title" />
-                                        <TextBlock Text="{Binding Puesto, FallbackValue=''}" Classes="caption-text" />
+                                        <TextBlock Text="{Binding NombreCompleto}" Classes="entity-title" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding NombreCompleto}" />
+                                        <TextBlock Text="{Binding Puesto, FallbackValue=''}" Classes="caption-text" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Puesto}" />
                                     </StackPanel>
                                     <TextBlock Grid.Column="1" Classes="entity-mono" Text="{Binding Cedula}" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="2" Text="{Binding Celular}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="3" Text="{Binding Sucursal}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="3" Text="{Binding Sucursal}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Sucursal}" />
                                     <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
                                         <primitives:StatusBadge Text="Oficial" Kind="info" IsVisible="{Binding EsOficial}" />
                                         <TextBlock Text="—" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" IsVisible="{Binding !EsOficial}" />
@@ -81,11 +86,13 @@
             </controls:StandardTable.Rows>
         </controls:StandardTable>
 
-        <primitives:EmptyState IsVisible="{Binding PaginadorFilas.Vacio}"
+        <primitives:EmptyState
                                IconKind="AccountGroupOutline"
                                Title="Sin personal"
                                Message="Registre al primer integrante de la caja."
-                               ShowAction="False" />
+                               ShowAction="False">
+            <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PaginadorFilas.Vacio"/><Binding Path="!Ocupado"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
+        </primitives:EmptyState>
 
         <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorFilas}" />
     </StackPanel>

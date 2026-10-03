@@ -150,7 +150,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
     {
         get
         {
-            if (Detalle is null || Detalle.OficialId == Guid.Empty)
+            if (Detalle is null || Detalle.OficialId is null || Detalle.OficialId == Guid.Empty)
             {
                 return "Sin asignar";
             }
@@ -167,6 +167,10 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
         _sesion = sesion;
         _navigationStore = navigationStore;
         _dialogos = dialogos;
+        Cargos.CollectionChanged += (_, _) => NotificarListasFicha();
+        CuentasAhorro.CollectionChanged += (_, _) => NotificarListasFicha();
+        CuentasAporte.CollectionChanged += (_, _) => NotificarListasFicha();
+        CreditosSocio.CollectionChanged += (_, _) => NotificarListasFicha();
     }
 
     partial void OnDetalleChanged(ClienteDto? value)
@@ -198,12 +202,20 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
             return;
         }
 
+        ErrorConsulta = null;
         await EjecutarOperacionAsync(async () =>
         {
             var termino = BusquedaSocio.Trim();
             var r = await _mediador.Send(new ListarClientes(Busqueda: termino, Estado: null, Pagina: 1, TamanoPagina: 10), ct);
-            if (!r.EsExitoso || r.Valor.Items.Count == 0)
+            if (!r.EsExitoso)
             {
+                ErrorConsulta = "No se pudo buscar al socio. Intente consultar de nuevo.";
+                _navigationStore.MostrarErrores(r.Errores);
+                return;
+            }
+            if (r.Valor.Items.Count == 0)
+            {
+                ErrorConsulta = $"No se encontró ningún socio con '{termino}'.";
                 _navigationStore.ShowError($"No se encontró ningún socio con '{termino}'.");
                 return;
             }
@@ -215,7 +227,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
 
             BusquedaSocio = exacto.NumeroCliente;
             await CargarDetalleAsync(exacto.Id, ct);
-        }, _navigationStore.MostrarErrorInesperado);
+        }, ex => { ErrorConsulta = "No se pudo buscar al socio. Intente consultar de nuevo."; _navigationStore.MostrarErrorInesperado(ex); });
     }
 
     [RelayCommand]
@@ -294,86 +306,50 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
 
     private async Task CargarDetalleAsync(Guid socioId, CancellationToken ct)
     {
+        ErrorConsulta = null;
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new ConsultarCliente(socioId), ct);
             if (!r.EsExitoso)
             {
+                ErrorConsulta = "No se pudo actualizar la ficha. Intente consultar de nuevo.";
                 _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
-
+            if (Detalle?.Id != socioId)
+            {
+                // Never mix secondary data or a revealed document from two members.
+                Cargos.Clear(); CuentasAhorro.Clear(); CuentasAporte.Clear(); CreditosSocio.Clear();
+                MostrarDatosSensibles = false;
+                Motivo = string.Empty;
+                SelectedTabIndex = 0;
+            }
             Detalle = r.Valor;
             await CargarCargosAsync(socioId, ct);
             await CargarCuentasAsync(socioId, ct);
-        }, _navigationStore.MostrarErrorInesperado);
+        }, ex => { ErrorConsulta = "No se pudo actualizar la ficha. Intente consultar de nuevo."; _navigationStore.MostrarErrorInesperado(ex); });
     }
 
     private async Task CargarCargosAsync(Guid socioId, CancellationToken ct)
     {
-        try
-        {
-            var r = await _mediador.Send(new ListarCargosCliente(socioId), ct);
-            Cargos.Clear();
-            if (r.EsExitoso)
-            {
-                foreach (var c in r.Valor)
-                {
-                    Cargos.Add(c);
-                }
-            }
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            Cargos.Clear();
-            _navigationStore.MostrarErrorInesperado(ex, "No se pudieron cargar los cargos del socio");
-        }
+        ErrorCargos = null;
+        await CargaAdministracion.CargarAsync(Cargos,
+            token => _mediador.Send(new ListarCargosCliente(socioId), token), _navigationStore,
+            mensaje => ErrorCargos = "No se pudieron actualizar los cargos del socio. Consulte de nuevo.", ct);
     }
 
-    /// <summary>Cuentas para la pestaña Cuentas. Best-effort: nunca rompe la ficha.</summary>
     private async Task CargarCuentasAsync(Guid socioId, CancellationToken ct)
     {
-        try
-        {
-            var ah = await _mediador.Send(new ListarCuentasAhorro(socioId), ct);
-            CuentasAhorro.Clear();
-            if (ah.EsExitoso)
-            {
-                foreach (var c in ah.Valor)
-                {
-                    CuentasAhorro.Add(c);
-                }
-            }
-
-            var ap = await _mediador.Send(new ListarCuentasAporte(socioId), ct);
-            CuentasAporte.Clear();
-            if (ap.EsExitoso)
-            {
-                foreach (var c in ap.Valor)
-                {
-                    CuentasAporte.Add(c);
-                }
-            }
-
-            var cr = await _mediador.Send(new ListarCreditos(socioId), ct);
-            CreditosSocio.Clear();
-            if (cr.EsExitoso)
-            {
-                foreach (var c in cr.Valor)
-                {
-                    CreditosSocio.Add(c);
-                }
-            }
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            CuentasAhorro.Clear();
-            CuentasAporte.Clear();
-            CreditosSocio.Clear();
-            _navigationStore.MostrarErrorInesperado(ex, "No se pudieron cargar las cuentas del socio");
-        }
+        ErrorCuentas = null;
+        await CargaAdministracion.CargarAsync(CuentasAhorro,
+            token => _mediador.Send(new ListarCuentasAhorro(socioId), token), _navigationStore,
+            mensaje => ErrorCuentas = "No se pudieron actualizar todas las cuentas del socio. Consulte de nuevo.", ct);
+        await CargaAdministracion.CargarAsync(CuentasAporte,
+            token => _mediador.Send(new ListarCuentasAporte(socioId), token), _navigationStore,
+            mensaje => ErrorCuentas = "No se pudieron actualizar todas las cuentas del socio. Consulte de nuevo.", ct);
+        await CargaAdministracion.CargarAsync(CreditosSocio,
+            token => _mediador.Send(new ListarCreditos(socioId), token), _navigationStore,
+            mensaje => ErrorCuentas = "No se pudieron actualizar todas las cuentas del socio. Consulte de nuevo.", ct);
     }
 
     [RelayCommand]
@@ -434,7 +410,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
     private void Reactivar()
     {
         ConfirmarCambioEstado(
-            "Reactivar socio", "El socio volverá a estado Aprobado.",
+            "Reactivar socio", "El socio volverá a estado Activo.",
             "Reactivar", false,
             (id, usuario) => new ReactivarCliente(id, usuario, null),
             "Socio reactivado.");

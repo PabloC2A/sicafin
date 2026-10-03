@@ -9,6 +9,13 @@ namespace SICAFIN.Desktop.Controls.Forms;
 /// </summary>
 public sealed partial class DateField : UserControl
 {
+    public static readonly StyledProperty<string> HelpTextProperty =
+        AvaloniaProperty.Register<DateField, string>(nameof(HelpText), string.Empty);
+    public static readonly StyledProperty<bool> IsRequiredProperty =
+        AvaloniaProperty.Register<DateField, bool>(nameof(IsRequired), false);
+    public string HelpText { get => GetValue(HelpTextProperty); set => SetValue(HelpTextProperty, value); }
+    public bool IsRequired { get => GetValue(IsRequiredProperty); set => SetValue(IsRequiredProperty, value); }
+
     public static readonly StyledProperty<string> LabelProperty =
         AvaloniaProperty.Register<DateField, string>(nameof(Label), "Fecha");
 
@@ -74,11 +81,11 @@ public sealed partial class DateField : UserControl
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == LabelProperty)
+        if (change.Property == LabelProperty || change.Property == HelpTextProperty || change.Property == IsRequiredProperty)
         {
             UpdateLabelVisibility();
         }
-        else if (change.Property == DataValidationErrors.HasErrorsProperty)
+        else if (change.Property == DataValidationErrors.HasErrorsProperty || change.Property == DataValidationErrors.ErrorsProperty)
         {
             // Los errores caen en este UserControl (dueño del binding a la VM):
             // se reenvían al input interno para que su template nativo pinte
@@ -93,10 +100,13 @@ public sealed partial class DateField : UserControl
 
     private void UpdateLabelVisibility()
     {
+        var help = this.FindControl<TextBlock>("HelpTextBlock");
+        if (help is not null) help.IsVisible = !string.IsNullOrWhiteSpace(HelpText);
         var label = this.FindControl<TextBlock>("LabelText");
         if (label is not null)
         {
             label.IsVisible = !string.IsNullOrWhiteSpace(Label);
+            label.Text = IsRequired && !Label.TrimEnd().EndsWith('*') ? Label + " *" : Label;
         }
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
@@ -23,6 +24,24 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
+
+    private bool _consultaCargada;
+    [ObservableProperty] private string _errorCarga = string.Empty;
+    public bool MostrarSinTurno => _consultaCargada && !IsBusy && !HayTurnoAbierto && string.IsNullOrWhiteSpace(ErrorCarga);
+    public bool HayErrorCarga => !string.IsNullOrWhiteSpace(ErrorCarga);
+    public bool PuedeEditar => !IsBusy && !HayErrorCarga;
+
+    protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName is nameof(IsBusy) or nameof(ErrorCarga) or nameof(TurnoAbierto))
+        {
+            OnPropertyChanged(nameof(MostrarSinTurno));
+            OnPropertyChanged(nameof(HayErrorCarga));
+            OnPropertyChanged(nameof(PuedeEditar));
+            CerrarCommand.NotifyCanExecuteChanged();
+        }
+    }
 
     [ObservableProperty]
     private TurnoCajaDto? _turnoAbierto;
@@ -51,6 +70,9 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase
         : Diferencia == 0m
             ? "Arqueo cuadrado, sin diferencias."
             : $"Diferencia de $ {Diferencia:N2}: {(Diferencia > 0 ? "falta dinero en caja" : "sobra dinero en caja")}.";
+
+    public string EstadoConteo => !ConteoIngresado ? "Pendiente de conteo" : HayDiferencia ? "Revisar diferencia" : "Sin diferencias";
+    public string EstadoConteoKind => !ConteoIngresado ? "pending" : HayDiferencia ? "warning" : "success";
 
     public bool HayTurnoAbierto => TurnoAbierto is not null;
 
@@ -82,6 +104,8 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase
         OnPropertyChanged(nameof(ConteoIngresado));
         OnPropertyChanged(nameof(HayDiferencia));
         OnPropertyChanged(nameof(EsCuadrado));
+        OnPropertyChanged(nameof(EstadoConteo));
+        OnPropertyChanged(nameof(EstadoConteoKind));
     }
 
     partial void OnConteoFisicoChanged(decimal? value)
@@ -91,6 +115,8 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase
         OnPropertyChanged(nameof(ConteoIngresado));
         OnPropertyChanged(nameof(HayDiferencia));
         OnPropertyChanged(nameof(EsCuadrado));
+        OnPropertyChanged(nameof(EstadoConteo));
+        OnPropertyChanged(nameof(EstadoConteoKind));
         RevalidarSiTieneError(nameof(ConteoFisico), ValidarConteo);
         CerrarCommand.NotifyCanExecuteChanged();
     }
@@ -103,7 +129,7 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase
         ConteoFisico = TotalDenominaciones;
     }
 
-    private bool PuedeCerrar() => ObtenerError(nameof(ConteoFisico)) is null;
+    private bool PuedeCerrar() => !IsBusy && ObtenerError(nameof(ConteoFisico)) is null;
 
     private bool ValidarConteo()
     {
@@ -159,6 +185,13 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private async Task RecargarAsync(CancellationToken ct)
+    {
+        if (IsBusy) return;
+        await CargarAsync(ct);
+    }
+
+    [RelayCommand]
     private void Volver()
     {
         _navigationStore.IrATurno();
@@ -168,15 +201,22 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase
     {
         await EjecutarOperacionAsync(async () =>
         {
+            ErrorCarga = string.Empty;
             var r = await _mediador.Send(new ObtenerTurnoDelOperador(), ct);
             if (!r.EsExitoso)
             {
+                ErrorCarga = "No se pudo actualizar el turno. Vuelve a consultar antes de operar.";
                 _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
-
+            _consultaCargada = true;
             TurnoAbierto = r.Valor;
-        }, _navigationStore.MostrarErrorInesperado);
+            OnPropertyChanged(nameof(MostrarSinTurno));
+        }, ex =>
+        {
+            ErrorCarga = "No se pudo actualizar el turno. Vuelve a consultar antes de operar.";
+            _navigationStore.MostrarErrorInesperado(ex);
+        }, mensaje: "Consultando el turno y su saldo...");
     }
 
     private async Task EjecutarCierreAsync(Guid turnoId, decimal conteo, CancellationToken ct)

@@ -79,7 +79,7 @@ public sealed partial class EmptyState : UserControl
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == ShowActionProperty || change.Property == ActionTextProperty)
+        if (change.Property == ShowActionProperty || change.Property == ActionTextProperty || change.Property == ActionCommandProperty)
         {
             UpdateActionVisibility();
         }
@@ -90,7 +90,7 @@ public sealed partial class EmptyState : UserControl
         var button = this.FindControl<Button>("ActionButton");
         if (button is not null)
         {
-            button.IsVisible = ShowAction && !string.IsNullOrWhiteSpace(ActionText);
+            button.IsVisible = ShowAction && ActionCommand is not null && !string.IsNullOrWhiteSpace(ActionText);
         }
     }
 }

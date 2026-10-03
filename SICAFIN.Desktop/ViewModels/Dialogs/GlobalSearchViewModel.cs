@@ -34,6 +34,15 @@ public sealed partial class GlobalSearchViewModel : ViewModelBase
     private readonly IMediator _mediador;
     private readonly NavigationStore _navigationStore;
     private CancellationTokenSource? _busquedaCts;
+    private int _revisionBusqueda;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SinResultados))]
+    [NotifyPropertyChangedFor(nameof(HayErrorBusqueda))]
+    private string _errorBusqueda = string.Empty;
+
+    public bool HayErrorBusqueda => !string.IsNullOrWhiteSpace(ErrorBusqueda);
+    public bool MostrarAyudaBusqueda => Busqueda.Trim().Length < 2;
 
     private static readonly ResultadoBusqueda[] Pantallas =
     [
@@ -62,7 +71,7 @@ public sealed partial class GlobalSearchViewModel : ViewModelBase
 
     public ObservableCollection<ResultadoBusqueda> Resultados { get; } = [];
 
-    public bool SinResultados => !Ocupado && Resultados.Count == 0 && Busqueda.Trim().Length >= 2;
+    public bool SinResultados => !Ocupado && !HayErrorBusqueda && Resultados.Count == 0 && Busqueda.Trim().Length >= 2;
 
     public GlobalSearchViewModel(IMediator mediador, NavigationStore navigationStore)
     {
@@ -81,8 +90,12 @@ public sealed partial class GlobalSearchViewModel : ViewModelBase
     partial void OnBusquedaChanged(string value)
     {
         _busquedaCts?.Cancel();
+        _revisionBusqueda++;
+        ErrorBusqueda = string.Empty;
+        OnPropertyChanged(nameof(MostrarAyudaBusqueda));
         if (value.Trim().Length < 2)
         {
+            Ocupado = false;
             Resultados.Clear();
             OnPropertyChanged(nameof(SinResultados));
             return;
@@ -96,39 +109,43 @@ public sealed partial class GlobalSearchViewModel : ViewModelBase
     [RelayCommand]
     private async Task BuscarAsync(string texto, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(texto))
-            return;
-
-        await EjecutarOperacionAsync(async () =>
+        if (texto.Trim().Length < 2) return;
+        var revision = ++_revisionBusqueda;
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
+        var token = linked.Token;
+        Ocupado = true;
+        ErrorBusqueda = string.Empty;
+        var resultados = Pantallas
+            .Where(p => p.Titulo.Contains(texto, StringComparison.OrdinalIgnoreCase)
+                || p.Detalle.Contains(texto, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        try
         {
-            var resultados = Pantallas
-                .Where(p => p.Titulo.Contains(texto, StringComparison.OrdinalIgnoreCase)
-                    || p.Detalle.Contains(texto, StringComparison.OrdinalIgnoreCase))
-                .ToList();
-
-            var socios = await _mediador.Send(new ListarClientes(Busqueda: texto, TamanoPagina: 8), ct);
+            var socios = await _mediador.Send(new ListarClientes(Busqueda: texto, TamanoPagina: 8), token);
+            if (token.IsCancellationRequested || revision != _revisionBusqueda) return;
             if (socios.EsExitoso)
             {
-                foreach (var s in socios.Valor.Items)
-                {
-                    resultados.Add(new ResultadoBusqueda(
-                        "Socio",
-                        s.NombreCompleto,
-                        $"{s.NumeroCliente} · {s.NumeroDocumento} · {s.Estado}",
-                        MaterialIconKind.AccountOutline,
-                        "FichaSocio",
-                        s.Id));
-                }
+                foreach (var socio in socios.Valor.Items)
+                    resultados.Add(new ResultadoBusqueda("Socio", socio.NombreCompleto,
+                        $"{socio.NumeroCliente} · {socio.NumeroDocumento} · {socio.Estado}",
+                        MaterialIconKind.AccountOutline, "FichaSocio", socio.Id));
             }
-
-            if (!ct.IsCancellationRequested)
-            {
-                Resultados.Clear();
-                foreach (var r in resultados.Take(15))
-                    Resultados.Add(r);
-                OnPropertyChanged(nameof(SinResultados));
-            }
-        }, _ => { });
+            else ErrorBusqueda = "No se pudieron consultar los socios. Intenta buscar de nuevo. Los accesos a pantallas siguen disponibles.";
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
+        catch (Exception)
+        {
+            if (revision != _revisionBusqueda || token.IsCancellationRequested) return;
+            ErrorBusqueda = "No se pudieron consultar los socios. Intenta buscar de nuevo. Los accesos a pantallas siguen disponibles.";
+        }
+        finally
+        {
+            if (revision == _revisionBusqueda) Ocupado = false;
+        }
+        if (token.IsCancellationRequested || revision != _revisionBusqueda) return;
+        Resultados.Clear();
+        foreach (var resultado in resultados.Take(15)) Resultados.Add(resultado);
+        OnPropertyChanged(nameof(SinResultados));
     }
 
     [RelayCommand]

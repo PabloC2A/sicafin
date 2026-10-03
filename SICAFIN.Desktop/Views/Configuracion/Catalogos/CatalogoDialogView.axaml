@@ -9,11 +9,13 @@
 
     <dialogs:FormDialogShell Title="{Binding Titulo}"
                              Subtitle="{Binding Subtitulo}"
+                             IsBusy="{Binding Padre.Ocupado}"
+                             BusyMessage="{Binding Padre.BusyMessage}"
                              AcceptText="{Binding TextoAceptar}"
                              AcceptCommand="{Binding ConfirmarCommand}"
                              CancelCommand="{Binding CancelarCommand}">
         <dialogs:FormDialogShell.FormContent>
-            <StackPanel Spacing="12" MinWidth="420">
+            <StackPanel Spacing="12" >
 
                 <!-- Medio de pago -->
                 <StackPanel Spacing="12" IsVisible="{Binding EsMedio}">
@@ -36,7 +38,7 @@
                         <TextBox x:Name="campoNombreCargo" AutomationProperties.Name="Nombre" Text="{Binding Padre.NombreCargo}" PlaceholderText="Ej.: Costo por entrega del crédito" />
                     </StackPanel>
                     <StackPanel Spacing="0">
-                        <forms:AmountInput x:Name="montoInput" Label="Monto *" Symbol="$" Amount="{Binding Padre.MontoCargo, Mode=TwoWay}" />
+                        <forms:AmountInput x:Name="montoInput" Label="Monto" IsRequired="True" Symbol="$" Amount="{Binding Padre.MontoCargo, Mode=TwoWay}" />
                     </StackPanel>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="6">
@@ -64,10 +66,10 @@
                     </StackPanel>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="0">
-                            <forms:DateField x:Name="desdeInput" Label="Desde *" SelectedDate="{Binding Padre.FechaFeriadoDesde, Mode=TwoWay}" />
+                            <forms:DateField x:Name="desdeInput" Label="Desde" IsRequired="True" SelectedDate="{Binding Padre.FechaFeriadoDesde, Mode=TwoWay}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="0">
-                            <forms:DateField x:Name="hastaInput" Label="Hasta *" SelectedDate="{Binding Padre.FechaFeriadoHasta, Mode=TwoWay}" />
+                            <forms:DateField x:Name="hastaInput" Label="Hasta" IsRequired="True" SelectedDate="{Binding Padre.FechaFeriadoHasta, Mode=TwoWay}" />
                         </StackPanel>
                     </Grid>
                 </StackPanel>

@@ -71,6 +71,9 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
         _sesion = sesion;
         _navigationStore = navigationStore;
         Cuentas.CollectionChanged += (_, _) => NotificarFiltroCuentas();
+        Mapeos.CollectionChanged += (_, _) => NotificarEstadosCatalogos();
+        MapeosMedios.CollectionChanged += (_, _) => NotificarEstadosCatalogos();
+        MediosPago.CollectionChanged += (_, _) => NotificarEstadosCatalogos();
         IniciarCarga(CargarTodoAsync, _navigationStore.MostrarErrorInesperado);
     }
 
@@ -78,6 +81,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
     {
         PaginadorCuentas.RefrescarFuente(CuentasVisibles);
         OnPropertyChanged(nameof(CuentasVisibles));
+        NotificarEstadosCatalogos();
     }
 
     partial void OnSearchTextChanged(string value) => NotificarFiltroCuentas();
@@ -330,85 +334,56 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
 
     private async Task CargarTodoAsync(CancellationToken ct)
     {
-        await CargarCuentasAsync(ct);
-        await CargarMapeosAsync(ct);
-        await CargarMapeosMediosAsync(ct);
-    }
-
-    private async Task CargarCuentasAsync(CancellationToken ct)
-    {
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ListarPlanCuentas(false), ct);
-            Cuentas.Clear();
-            if (r.EsExitoso)
-            {
-                foreach (var c in r.Valor)
-                {
-                    Cuentas.Add(c);
-                }
-            }
-            else
-            {
-                _navigationStore.MostrarErrores(r.Errores);
-            }
+            await CargarCuentasAsync(ct);
+            await CargarMapeosAsync(ct);
+            await CargarMapeosMediosAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
 
-    private async Task CargarMapeosAsync(CancellationToken ct)
-    {
-        try
-        {
-            var r = await _mediador.Send(new ListarMapeosContables(), ct);
-            Mapeos.Clear();
-            if (r.EsExitoso)
-            {
-                foreach (var m in r.Valor)
-                {
-                    Mapeos.Add(m);
-                }
-            }
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _navigationStore.MostrarErrorInesperado(ex, "No se pudieron cargar las equivalencias contables");
-        }
-    }
+    private Task<bool> CargarCuentasAsync(CancellationToken ct) => CargarCatalogoAsync(
+        Cuentas, () => _mediador.Send(new ListarPlanCuentas(false), ct),
+        error => ErrorCuentas = error, "No se pudieron consultar las cuentas contables.", ct);
+
+    private Task<bool> CargarMapeosAsync(CancellationToken ct) => CargarCatalogoAsync(
+        Mapeos, () => _mediador.Send(new ListarMapeosContables(), ct),
+        error => ErrorEquivalencias = error, "No se pudieron consultar las equivalencias contables.", ct);
 
     private async Task CargarMapeosMediosAsync(CancellationToken ct)
     {
+        await CargarCatalogoAsync(MapeosMedios, () => _mediador.Send(new ListarMapeosMediosPago(), ct),
+            error => ErrorMapeosMedios = error, "No se pudieron consultar las cuentas asignadas a medios de pago.", ct);
+        var cargado = await CargarCatalogoAsync(MediosPago, () => _mediador.Send(new ListarMediosPago(SoloActivos: true), ct),
+            error => ErrorMediosPago = error, "No se pudieron consultar los medios de pago.", ct);
+        if (cargado && !MediosPago.Any(m => m.Id == NuevoMapeoMedioId))
+            NuevoMapeoMedioId = MediosPago.FirstOrDefault()?.Id ?? Guid.Empty;
+    }
+
+    private async Task<bool> CargarCatalogoAsync<T>(ObservableCollection<T> destino,
+        Func<Task<SICAFIN.Domain.Common.Resultado<IReadOnlyList<T>>>> consulta,
+        Action<string?> asignarError, string mensaje, CancellationToken ct)
+    {
+        asignarError(null);
         try
         {
-            var r = await _mediador.Send(new ListarMapeosMediosPago(), ct);
-            MapeosMedios.Clear();
-            if (r.EsExitoso)
+            var resultado = await consulta();
+            if (!resultado.EsExitoso)
             {
-                foreach (var m in r.Valor)
-                {
-                    MapeosMedios.Add(m);
-                }
+                asignarError(mensaje + " Se conservan los datos previos, si existen.");
+                _navigationStore.MostrarErrores(resultado.Errores);
+                return false;
             }
-
-            var m2 = await _mediador.Send(new ListarMediosPago(SoloActivos: true), ct);
-            if (m2.EsExitoso)
-            {
-                MediosPago.Clear();
-                foreach (var medio in m2.Valor)
-                {
-                    MediosPago.Add(medio);
-                }
-
-                if (NuevoMapeoMedioId == Guid.Empty && MediosPago.Count > 0)
-                {
-                    NuevoMapeoMedioId = MediosPago[0].Id;
-                }
-            }
+            destino.Clear();
+            foreach (var item in resultado.Valor) destino.Add(item);
+            return true;
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception ex)
         {
-            _navigationStore.MostrarErrorInesperado(ex, "No se pudieron cargar las equivalencias de formas de pago");
+            asignarError(mensaje + " Intente actualizar nuevamente.");
+            _navigationStore.MostrarErrorInesperado(ex);
+            return false;
         }
     }
 }

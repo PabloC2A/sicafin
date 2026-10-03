@@ -13,22 +13,22 @@
         <layout:PageHeader Title="{Binding Titulo}"
                            Breadcrumb="Inicio › Captaciones › Operación"
                            Subtitle="Operación de ventanilla con validación de caja"
-                           PrimaryActionText="Volver a la libreta"
+                           PrimaryIconKind="ArrowLeft" PrimaryActionText="Volver a la libreta"
                            PrimaryActionCommand="{Binding VolverCommand}" />
 
-        <layout:AccountHeaderCard DisplayName="{Binding Cuenta.NumeroCuenta}"
+        <layout:AccountHeaderCard DisplayName="Cuenta de ahorros"
                                   AccountCode="{Binding Cuenta.NumeroCuenta}"
                                   AccountCodeLabel="N° Libreta"
                                   DocumentInfo="{Binding TurnoTexto}"
                                   Initials="AH"
                                   BadgeText="{Binding Cuenta.Estado}"
-                                  BadgeKind="success" />
+                                  BadgeKind="{Binding Cuenta.Estado}" />
 
         <primitives:EmptyState IsVisible="{Binding NecesitaTurno}"
                                IconKind="AlertCircleOutline"
                                Title="Sin turno de caja"
                                Message="La operación en efectivo exige un turno abierto."
-                               ActionText="Abrir turno"
+                               ActionText="Ver turno de caja"
                                ActionCommand="{Binding IrATurnoCommand}" />
 
         <layout:ReciboOperacion IsVisible="{Binding MostrarRecibo}"
@@ -54,19 +54,19 @@
                 </Grid>
             </layout:ReciboOperacion.Detalle>
             <layout:ReciboOperacion.Acciones>
-                <StackPanel Classes="form-actions form-actions-right">
-                    <Button AutomationProperties.Name="Volver a la libreta" Classes="secondary-button"
+                <WrapPanel Classes="form-actions form-actions-right" HorizontalAlignment="Right">
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Volver a la libreta" Classes="secondary-button"
                             Content="Volver a la libreta"
                             Command="{Binding VolverCommand}" />
-                    <Button AutomationProperties.Name="Nueva operación" Classes="primary-button"
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Nueva operación" Classes="primary-button"
                             Command="{Binding NuevaOperacionCommand}">
                         <primitives:IconLabel Icon="CashPlus" Text="Nueva operación" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
                     </Button>
-                </StackPanel>
+                </WrapPanel>
             </layout:ReciboOperacion.Acciones>
         </layout:ReciboOperacion>
 
-        <Border Classes="card" IsVisible="{Binding !MostrarRecibo}">
+        <Border Classes="card" IsVisible="{Binding !MostrarRecibo}" IsEnabled="{Binding !IsBusy}">
             <StackPanel Spacing="10">
                 <TextBlock Text="TIPO DE OPERACIÓN" Classes="micro-header" />
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
@@ -92,11 +92,11 @@
             </StackPanel>
         </Border>
 
-        <Border Classes="card" IsVisible="{Binding !MostrarRecibo}">
+        <Border Classes="card" IsVisible="{Binding !MostrarRecibo}" IsEnabled="{Binding !IsBusy}">
             <StackPanel Spacing="12">
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
                     <StackPanel Grid.Column="0" Spacing="4">
-                        <forms:AmountInput x:Name="montoInput" Label="Monto de la operación *"
+                        <forms:AmountInput x:Name="montoInput" Label="Monto de la operación" IsRequired="True"
                                            Symbol="$"
                                            Amount="{Binding MontoOperacion, Mode=TwoWay}" />
                         <WrapPanel Orientation="Horizontal">
@@ -124,7 +124,7 @@
                             </ComboBox.ItemTemplate>
                         </ComboBox>
                         <TextBlock Text="{Binding TurnoTexto}" Classes="caption-text" />
-                        <TextBlock Text="Fecha valor: hoy · la define el turno abierto" Classes="caption-text" />
+                        <TextBlock Text="Fecha valor asignada por el sistema al registrar." Classes="caption-text" />
                     </StackPanel>
                 </Grid>
 
@@ -145,20 +145,20 @@
                     <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock Text="{Binding Cuenta.Saldo, StringFormat={}Saldo actual $ {0:N2}, FallbackValue='Saldo actual —'}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                         <TextBlock Text="  →  " FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding SaldoResultante, StringFormat={}Resultante $ {0:N2}, FallbackValue='Resultante —'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding SaldoResultante, StringFormat={}Resultante $ {0:N2}, TargetNullValue='Resultante —', FallbackValue='Resultante —'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding MedioPagoNombre, StringFormat={}   ·   {0}, FallbackValue=''}" Classes="caption-text" VerticalAlignment="Center" />
                     </WrapPanel>
                 </Border>
 
-                <StackPanel Classes="form-actions form-actions-right" Margin="0,2,0,0">
-                    <Button AutomationProperties.Name="Cancelar" Classes="secondary-button"
+                <WrapPanel Classes="form-actions form-actions-right" Margin="0,2,0,0" HorizontalAlignment="Right">
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Cancelar" Classes="secondary-button"
                             Content="Cancelar"
                             Command="{Binding VolverCommand}" />
-                    <Button AutomationProperties.Name="Confirmar operación" Classes="primary-button"
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Confirmar operación" Classes="primary-button"
                             Command="{Binding ConfirmarCommand}">
                         <primitives:IconLabel Icon="CashCheck" Text="Confirmar operación" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
                     </Button>
-                </StackPanel>
+                </WrapPanel>
             </StackPanel>
         </Border>
     </StackPanel>

@@ -7,11 +7,13 @@
 
     <dialogs:FormDialogShell Title="{Binding Titulo}"
                              Subtitle="{Binding Subtitulo}"
+                             IsBusy="{Binding Padre.Ocupado}"
+                             BusyMessage="{Binding Padre.BusyMessage}"
                              AcceptText="{Binding TextoAceptar}"
                              AcceptCommand="{Binding ConfirmarCommand}"
                              CancelCommand="{Binding CancelarCommand}">
         <dialogs:FormDialogShell.FormContent>
-            <StackPanel Spacing="12" MinWidth="420">
+            <StackPanel Spacing="12" >
 
                 <!-- Crear sucursal -->
                 <StackPanel Spacing="12" IsVisible="{Binding EsCrear}">

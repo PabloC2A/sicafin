@@ -15,17 +15,18 @@
                            Breadcrumb="Inicio › Créditos › Solicitud"
                            Subtitle="Registro con respaldo y garantías" />
 
-        <Border Classes="card">
+        <Border Classes="card" IsEnabled="{Binding !IsBusy}">
             <StackPanel Spacing="12">
+                <TextBlock Text="1. Socio solicitante *" Classes="card-heading" />
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                     <Border Grid.Column="0" Width="40" Height="40" CornerRadius="20"
                             Background="{DynamicResource EntityAvatarBrush}" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding SocioSolicitante.NombreCompleto, Converter={x:Static nav:InicialesConverter.Instancia}, FallbackValue='?'}"
+                        <TextBlock TextWrapping="Wrap" Text="{Binding SocioSolicitante.NombreCompleto, Converter={x:Static nav:InicialesConverter.Instancia}, FallbackValue='?'}"
                                    Foreground="{DynamicResource SurfaceColor}" FontWeight="Bold" FontSize="14"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding SocioSolicitante.NombreCompleto, FallbackValue='Sin seleccionar'}" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="SemiBold" />
+                        <TextBlock TextWrapping="Wrap" Text="{Binding SocioSolicitante.NombreCompleto, TargetNullValue='Sin seleccionar', FallbackValue='Sin seleccionar'}" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="SemiBold" />
                         <TextBlock FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}">
                             <Run Text="{Binding SocioSolicitante.NumeroDocumento, FallbackValue=''}" /><Run Text=" · " /><Run Text="{Binding SocioSolicitante.Estado, FallbackValue=''}" />
                         </TextBlock>
@@ -43,12 +44,12 @@
             </StackPanel>
         </Border>
 
-        <Border Classes="card">
+        <Border Classes="card" IsEnabled="{Binding !IsBusy}">
             <StackPanel Spacing="12">
-                <TextBlock Text="Línea, monto y plazo" Classes="card-heading" />
-                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="14">
-                    <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Línea de crédito *" Classes="form-label" />
+                <TextBlock TextWrapping="Wrap" Text="2. Línea, monto y plazo" Classes="card-heading" />
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" RowSpacing="14" ColumnSpacing="14">
+                    <StackPanel Grid.Column="0" Grid.ColumnSpan="2" Spacing="6">
+                        <TextBlock TextWrapping="Wrap" Text="Línea de crédito *" Classes="form-label" />
                         <ComboBox x:Name="campoProducto" AutomationProperties.Name="Línea de crédito" ItemsSource="{Binding Productos}"
                                   SelectedValue="{Binding ProductoId}"
                                   SelectedValueBinding="{Binding Id}"
@@ -63,26 +64,26 @@
                             </ComboBox.ItemTemplate>
                         </ComboBox>
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Spacing="0">
+                    <StackPanel Grid.Row="1" Grid.Column="0" Spacing="0">
                         <forms:AmountInput x:Name="montoInput"
-                                           Label="Monto solicitado *"
+                                           Label="Monto solicitado" IsRequired="True"
                                            Symbol="$"
                                            Amount="{Binding MontoSolicitado, Mode=TwoWay}" />
                     </StackPanel>
-                    <StackPanel Grid.Column="2" Spacing="6">
-                        <TextBlock Text="Plazo (meses) *" Classes="form-label" />
+                    <StackPanel Grid.Row="1" Grid.Column="1" Spacing="6">
+                        <TextBlock TextWrapping="Wrap" Text="Plazo (meses) *" Classes="form-label" />
                         <NumericUpDown x:Name="campoPlazo" AutomationProperties.Name="Plazo (meses)" Value="{Binding PlazoMeses, Mode=TwoWay}" Minimum="1" Maximum="360" Increment="1" FormatString="N0" />
                     </StackPanel>
                 </Grid>
-                <TextBlock Text="{Binding ProductoSeleccionado.Descripcion, FallbackValue=''}" Classes="caption-text" />
-                <TextBlock Text="{Binding CuotaEstimada, StringFormat={}Cuota estimada $ {0:N2} al mes (referencial), FallbackValue=''}" Classes="caption-text" />
+                <TextBlock TextWrapping="Wrap" Text="{Binding ProductoSeleccionado.Descripcion, FallbackValue=''}" Classes="caption-text" />
+                <TextBlock IsVisible="{Binding CuotaEstimada, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" Text="{Binding CuotaEstimada, StringFormat={}Cuota estimada $ {0:N2} al mes (referencial), FallbackValue=''}" Classes="caption-text" />
             </StackPanel>
         </Border>
 
-        <Border Classes="card">
+        <Border Classes="card" IsEnabled="{Binding !IsBusy}">
             <StackPanel Spacing="12">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                    <TextBlock Grid.Column="0" Text="Personas que respaldan" Classes="card-heading" VerticalAlignment="Center" />
+                    <TextBlock TextWrapping="Wrap" Grid.Column="0" Text="3. Personas que respaldan" Classes="card-heading" VerticalAlignment="Center" />
                     <Button AutomationProperties.Name="Agregar respaldo" Grid.Column="1"
                             Classes="secondary-button"
                             Command="{Binding AbrirSelectorGaranteCommand}">
@@ -103,8 +104,8 @@
                                     Margin="0,0,0,8">
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                     <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Nombres}" Classes="entity-title" />
-                                        <TextBlock Text="{Binding Cedula}" Classes="caption-text" />
+                                        <TextBlock TextWrapping="Wrap" Text="{Binding Nombres}" Classes="entity-title" />
+                                        <TextBlock TextWrapping="Wrap" Text="{Binding Cedula}" Classes="caption-text" />
                                     </StackPanel>
                                     <Button AutomationProperties.Name="Quitar respaldo" Grid.Column="1"
                                             Classes="table-action"
@@ -122,23 +123,23 @@
             </StackPanel>
         </Border>
 
-        <Border Classes="card">
+        <Border Classes="card" IsEnabled="{Binding !IsBusy}">
             <StackPanel Spacing="12">
-                <TextBlock Text="Garantías prendarias (opcional)" Classes="card-heading" />
+                <TextBlock TextWrapping="Wrap" Text="4. Garantías prendarias (opcional)" Classes="card-heading" />
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Descripción" Classes="form-label" />
+                        <TextBlock TextWrapping="Wrap" Text="Descripción" Classes="form-label" />
                         <TextBox x:Name="campoDescripcionGarantia" AutomationProperties.Name="Descripción" Text="{Binding DescripcionGarantia}" PlaceholderText="Pagaré, hipoteca, vehículo..." />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="0">
                         <forms:AmountInput x:Name="valorGarantiaInput" Label="Valor declarado" Symbol="$" Amount="{Binding ValorDeclaradoGarantia, Mode=TwoWay}" />
                     </StackPanel>
                 </Grid>
-                <StackPanel Classes="form-actions" Margin="0,2,0,0">
-                    <Button AutomationProperties.Name="Agregar garantía" Classes="secondary-button"
+                <WrapPanel Classes="form-actions" Margin="0,2,0,0">
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Agregar garantía" Classes="secondary-button"
                             Command="{Binding AgregarGarantiaCommand}"
                             Content="Agregar garantía" />
-                </StackPanel>
+                </WrapPanel>
                 <ItemsControl ItemsSource="{Binding Garantias}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:GarantiaSolicitudItem">
@@ -150,7 +151,7 @@
                                     Margin="0,0,0,8">
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                     <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Descripcion}" Classes="entity-title" />
+                                        <TextBlock TextWrapping="Wrap" Text="{Binding Descripcion}" Classes="entity-title" />
                                         <TextBlock Text="{Binding Valor, StringFormat={}Valor $ {0:N2}}" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" />
                                     </StackPanel>
                                     <Button AutomationProperties.Name="Quitar garantía" Grid.Column="1"
@@ -169,27 +170,27 @@
             </StackPanel>
         </Border>
 
-        <Border Classes="card">
+        <Border Classes="card" IsEnabled="{Binding !IsBusy}">
             <StackPanel Spacing="12">
-                <TextBlock Text="Resumen antes de registrar" Classes="card-heading" />
+                <TextBlock TextWrapping="Wrap" Text="5. Revisar solicitud antes de registrar" Classes="card-heading" />
                 <TextBlock Text="{Binding MontoSolicitado, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource HeroFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                 <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding SocioSolicitante.NombreCompleto, FallbackValue='Sin socio'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding ProductoSeleccionado.Nombre, StringFormat={}   ·   {0}, FallbackValue=''}" Classes="caption-text" VerticalAlignment="Center" />
+                    <TextBlock TextWrapping="Wrap" Text="{Binding SocioSolicitante.NombreCompleto, TargetNullValue='Sin socio', FallbackValue='Sin socio'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock TextWrapping="Wrap" Text="{Binding ProductoSeleccionado.Nombre, StringFormat={}   ·   {0}, FallbackValue=''}" Classes="caption-text" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding PlazoMeses, StringFormat={}   ·   {0} meses}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding CuotaEstimada, StringFormat={}   ·   cuota $ {0:N2}, FallbackValue=''}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                    <TextBlock IsVisible="{Binding CuotaEstimada, Converter={x:Static ObjectConverters.IsNotNull}}" Text="{Binding CuotaEstimada, StringFormat={}   ·   cuota $ {0:N2}, FallbackValue=''}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding Garantes.Count, StringFormat={}   ·   {0} respaldo(s)}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding TotalGarantias, StringFormat={}   ·   garantías $ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                 </WrapPanel>
-                <StackPanel Classes="form-actions form-actions-right" Margin="0,2,0,0">
-                    <Button AutomationProperties.Name="Cancelar" Classes="secondary-button"
+                <WrapPanel Classes="form-actions form-actions-right" Margin="0,2,0,0" HorizontalAlignment="Right">
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Cancelar" Classes="secondary-button"
                             Content="Cancelar"
                             Command="{Binding CancelarCommand}" />
-                    <Button AutomationProperties.Name="Registrar solicitud" Classes="success-button"
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Registrar solicitud" Classes="primary-button"
                             Command="{Binding RegistrarCommand}">
                         <primitives:IconLabel Icon="CheckDecagramOutline" Text="Registrar solicitud" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
                     </Button>
-                </StackPanel>
+                </WrapPanel>
             </StackPanel>
         </Border>
     </StackPanel>

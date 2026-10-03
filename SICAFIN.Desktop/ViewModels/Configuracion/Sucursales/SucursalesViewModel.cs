@@ -202,12 +202,13 @@ public sealed partial class SucursalesViewModel : ViewModelBase
 
     private async Task CargarAsync(CancellationToken ct)
     {
+        ErrorConsulta = null;
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new ListarSucursales(), ct);
-            Sucursales.Clear();
             if (r.EsExitoso)
             {
+                Sucursales.Clear();
                 var nombres = r.Valor.ToDictionary(s => s.Id, s => s.Nombre);
                 foreach (var s in r.Valor)
                 {
@@ -217,9 +218,10 @@ public sealed partial class SucursalesViewModel : ViewModelBase
             }
             else
             {
+                ErrorConsulta = "No se pudieron actualizar las sucursales. Intente de nuevo.";
                 _navigationStore.MostrarErrores(r.Errores);
             }
-        }, _navigationStore.MostrarErrorInesperado);
+        }, ex => { ErrorConsulta = "No se pudieron actualizar las sucursales. Intente de nuevo."; _navigationStore.MostrarErrorInesperado(ex); });
     }
 }
 

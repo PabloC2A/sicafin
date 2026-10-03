@@ -12,6 +12,12 @@ namespace SICAFIN.Desktop.ViewModels.Captaciones;
 public abstract partial class FichaCuentaBase : ViewModelBase
 {
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HayErrorConsulta))]
+    private string? _errorConsulta;
+
+    public bool HayErrorConsulta => !string.IsNullOrWhiteSpace(ErrorConsulta);
+
+    [ObservableProperty]
     private string _busquedaNumeroCuenta = string.Empty;
 
     [ObservableProperty]

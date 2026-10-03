@@ -51,6 +51,7 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
+        Sucursales.CollectionChanged += (_, _) => NotificarEstadoSucursal();
         IniciarCarga(CargarSucursalesAsync, _navigationStore.MostrarErrorInesperado);
     }
 
@@ -171,9 +172,16 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase
 
     private async Task CargarSucursalesAsync(CancellationToken ct)
     {
+        ErrorSucursales = null;
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new ListarSucursales(), ct);
+            if (!r.EsExitoso)
+            {
+                ErrorSucursales = "No se pudieron consultar las sucursales. Intente actualizar nuevamente.";
+                _navigationStore.MostrarErrores(r.Errores);
+                return;
+            }
             if (r.EsExitoso)
             {
                 Sucursales.Clear();
@@ -189,7 +197,11 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase
                         ?? Sucursales[0].Id;
                 }
             }
-        }, _navigationStore.MostrarErrorInesperado);
+        }, ex =>
+        {
+            ErrorSucursales = "No se pudieron consultar las sucursales. Intente actualizar nuevamente.";
+            _navigationStore.MostrarErrorInesperado(ex);
+        });
     }
 
     [RelayCommand(CanExecute = nameof(PuedeAbrirPeriodo))]

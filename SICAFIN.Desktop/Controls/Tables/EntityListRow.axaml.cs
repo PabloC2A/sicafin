@@ -5,6 +5,15 @@ namespace SICAFIN.Desktop.Controls.Tables;
 
 public sealed partial class EntityListRow : UserControl
 {
+    public static readonly StyledProperty<bool> IsSelectedProperty =
+        AvaloniaProperty.Register<EntityListRow, bool>(nameof(IsSelected));
+
+    public bool IsSelected
+    {
+        get => GetValue(IsSelectedProperty);
+        set => SetValue(IsSelectedProperty, value);
+    }
+
     public static readonly StyledProperty<string?> InicialesProperty =
         AvaloniaProperty.Register<EntityListRow, string?>(nameof(Iniciales));
 

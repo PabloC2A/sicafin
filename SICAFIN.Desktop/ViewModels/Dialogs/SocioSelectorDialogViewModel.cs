@@ -1,4 +1,5 @@
 ﻿using System;
+using System.ComponentModel;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -23,6 +24,19 @@ public sealed partial class SocioSelectorDialogViewModel : PagedViewModelBase<Cl
     private readonly NavigationStore _navigationStore;
     private readonly Action<ClienteDto> _onSelected;
     private readonly ObservableCollection<ClienteDto> _socios = [];
+
+    public bool MostrarVacio => !IsBusy && string.IsNullOrWhiteSpace(ErrorMessage) && TotalItems == 0;
+    public string TituloVacio => string.IsNullOrWhiteSpace(SearchText) ? "No hay socios en la lista" : "Sin coincidencias en la lista";
+
+    protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName is nameof(IsBusy) or nameof(TotalItems) or nameof(ErrorMessage) or nameof(SearchText))
+        {
+            OnPropertyChanged(nameof(MostrarVacio));
+            OnPropertyChanged(nameof(TituloVacio));
+        }
+    }
 
     [ObservableProperty]
     private ClienteDto? _selectedSocio;

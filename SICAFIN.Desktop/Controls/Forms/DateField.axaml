@@ -4,16 +4,17 @@
              x:Class="SICAFIN.Desktop.Controls.Forms.DateField">
     <StackPanel Spacing="6">
         <TextBlock x:Name="LabelText"
-                   Text="{Binding Label, RelativeSource={RelativeSource AncestorType=controls:DateField}}"
                    FontSize="{DynamicResource DenseTextFontSize}"
                    FontWeight="SemiBold"
                    Foreground="{DynamicResource TextPrimaryColor}" />
-        <CalendarDatePicker x:Name="CalendarioInterno" AutomationProperties.Name="{Binding Label, RelativeSource={RelativeSource AncestorType=controls:DateField}}"
+        <CalendarDatePicker x:Name="CalendarioInterno" AutomationProperties.Name="{Binding Label, RelativeSource={RelativeSource AncestorType=controls:DateField}}" AutomationProperties.HelpText="{Binding HelpText, RelativeSource={RelativeSource AncestorType=controls:DateField}}"
                             SelectedDate="{Binding SelectedDate, RelativeSource={RelativeSource AncestorType=controls:DateField}, Mode=TwoWay}"
                             DisplayDateStart="{Binding MinDate, RelativeSource={RelativeSource AncestorType=controls:DateField}}"
                             DisplayDateEnd="{Binding MaxDate, RelativeSource={RelativeSource AncestorType=controls:DateField}}"
                             PlaceholderText="{Binding Watermark, RelativeSource={RelativeSource AncestorType=controls:DateField}}"
                             IsEnabled="{Binding IsEditable, RelativeSource={RelativeSource AncestorType=controls:DateField}}"
                             HorizontalAlignment="Stretch" />
+        <TextBlock x:Name="HelpTextBlock" Classes="field-help"
+                   Text="{Binding HelpText, RelativeSource={RelativeSource AncestorType=controls:DateField}}" />
     </StackPanel>
 </UserControl>

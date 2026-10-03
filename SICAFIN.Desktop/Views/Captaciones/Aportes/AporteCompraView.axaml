@@ -11,22 +11,22 @@
         <layout:PageHeader Title="Compra de certificados"
                            Breadcrumb="Inicio › Captaciones › Compra"
                            Subtitle="Emisión de certificados en ventanilla con validación de caja"
-                           PrimaryActionText="Volver a la cuenta"
+                           PrimaryIconKind="ArrowLeft" PrimaryActionText="Volver a la cuenta"
                            PrimaryActionCommand="{Binding VolverCommand}" />
 
-        <layout:AccountHeaderCard DisplayName="{Binding Cuenta.NumeroCuenta}"
+        <layout:AccountHeaderCard DisplayName="Cuenta de aportes"
                                   AccountCode="{Binding Cuenta.NumeroCuenta}"
                                   AccountCodeLabel="N° Cuenta"
                                   DocumentInfo="{Binding TurnoTexto}"
                                   Initials="AP"
                                   BadgeText="{Binding Cuenta.Estado}"
-                                  BadgeKind="success" />
+                                  BadgeKind="{Binding Cuenta.Estado}" />
 
         <primitives:EmptyState IsVisible="{Binding NecesitaTurno}"
                                IconKind="AlertCircleOutline"
                                Title="Sin turno de caja"
                                Message="La compra en efectivo exige un turno abierto."
-                               ActionText="Abrir turno"
+                               ActionText="Ver turno de caja"
                                ActionCommand="{Binding IrATurnoCommand}" />
 
         <layout:ReciboOperacion IsVisible="{Binding MostrarRecibo}"
@@ -50,23 +50,23 @@
                 </Grid>
             </layout:ReciboOperacion.Detalle>
             <layout:ReciboOperacion.Acciones>
-                <StackPanel Classes="form-actions form-actions-right">
-                    <Button AutomationProperties.Name="Volver a la cuenta" Classes="secondary-button"
+                <WrapPanel Classes="form-actions form-actions-right" HorizontalAlignment="Right">
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Volver a la cuenta" Classes="secondary-button"
                             Content="Volver a la cuenta"
                             Command="{Binding VolverCommand}" />
-                    <Button AutomationProperties.Name="Nueva compra" Classes="primary-button"
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Nueva compra" Classes="primary-button"
                             Command="{Binding NuevaOperacionCommand}">
                         <primitives:IconLabel Icon="CashCheck" Text="Nueva compra" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
                     </Button>
-                </StackPanel>
+                </WrapPanel>
             </layout:ReciboOperacion.Acciones>
         </layout:ReciboOperacion>
 
-        <Border Classes="card" IsVisible="{Binding !MostrarRecibo}">
+        <Border Classes="card" IsVisible="{Binding !MostrarRecibo}" IsEnabled="{Binding !IsBusy}">
             <StackPanel Spacing="12">
                 <StackPanel Spacing="4">
-                    <TextBlock Text="TOTAL A PAGAR" Classes="micro-header" />
-                    <TextBlock Text="{Binding TotalCalculado, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource HeroFontSize}" FontWeight="Bold" Foreground="{DynamicResource SuccessColor}" />
+                    <TextBlock Text="TOTAL ESTIMADO DE LA COMPRA" Classes="micro-header" />
+                    <TextBlock Text="{Binding TotalCalculado, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource HeroFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                     <WrapPanel Orientation="Horizontal">
                         <Button AutomationProperties.Name="Cantidad 1" Classes="secondary-button" Margin="0,0,8,0"
                                 Command="{Binding PonerCantidadCommand}" CommandParameter="1" Content="1" />
@@ -99,7 +99,7 @@
                             </ComboBox.ItemTemplate>
                         </ComboBox>
                         <TextBlock Text="{Binding TurnoTexto}" Classes="caption-text" />
-                        <TextBlock Text="Fecha valor: hoy · la define el turno abierto" Classes="caption-text" />
+                        <TextBlock Text="Fecha valor asignada por el sistema al registrar." Classes="caption-text" />
                     </StackPanel>
                 </Grid>
 
@@ -127,15 +127,15 @@
                     </WrapPanel>
                 </Border>
 
-                <StackPanel Classes="form-actions form-actions-right" Margin="0,2,0,0">
-                    <Button AutomationProperties.Name="Cancelar" Classes="secondary-button"
+                <WrapPanel Classes="form-actions form-actions-right" Margin="0,2,0,0" HorizontalAlignment="Right">
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Cancelar" Classes="secondary-button"
                             Content="Cancelar"
                             Command="{Binding VolverCommand}" />
-                    <Button AutomationProperties.Name="Confirmar compra" Classes="primary-button"
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Confirmar compra" Classes="primary-button"
                             Command="{Binding ConfirmarCommand}">
                         <primitives:IconLabel Icon="CashCheck" Text="Confirmar compra" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
                     </Button>
-                </StackPanel>
+                </WrapPanel>
             </StackPanel>
         </Border>
     </StackPanel>

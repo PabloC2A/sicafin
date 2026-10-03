@@ -258,8 +258,10 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
 
     private async Task CargarCarteraVencidaAsync(CancellationToken ct)
     {
+        ErrorCartera = null;
         if (!await CargaColecciones.CargarAsync(CarteraVencida, token => _mediador.Send(new ListarCarteraVencida(), token), _navigationStore, ct))
         {
+            ErrorCartera = "No se pudo consultar la cartera. Los datos previos se conservan si existen.";
             return;
         }
 

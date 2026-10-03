@@ -206,11 +206,13 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
 
     private async Task CargarAsync(Guid creditoId, CancellationToken ct)
     {
+        ErrorCarga = null;
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new ObtenerCredito(creditoId), ct);
             if (!r.EsExitoso)
             {
+                ErrorCarga = "No se pudo consultar el crédito. Intente nuevamente desde su ficha; los datos previos se conservan si existen.";
                 _navigationStore.MostrarErrores(r.Errores);
                 return;
             }

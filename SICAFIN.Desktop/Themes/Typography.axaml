@@ -118,4 +118,9 @@
         <Setter Property="Foreground" Value="{DynamicResource ErrorTextColor}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
+    <Style Selector="TextBlock.field-help">
+        <Setter Property="FontSize" Value="{DynamicResource CaptionTextFontSize}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
 </Styles>

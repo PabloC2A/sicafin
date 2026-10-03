@@ -39,10 +39,10 @@ public sealed partial class ProductosViewModel
     {
         await EjecutarOperacionAsync(async () =>
         {
-            if (!await CargaColecciones.CargarAsync(ProductosAporte, token => _mediador.Send(new ListarProductosAporte(SoloActivos: false), token), _navigationStore, ct))
-        {
-            return;
-        }
+            if (!await CargaAdministracion.CargarAsync(ProductosAporte, token => _mediador.Send(new ListarProductosAporte(SoloActivos: false), token), _navigationStore, mensaje => ErrorConsulta = mensaje, ct))
+            {
+                return;
+            }
         }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al listar certificados de aporte"), mensaje: "Cargando catálogo de certificados de aportación...");
     }
 

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Linq;
 using System.Threading;
 using System.Windows.Input;
@@ -69,7 +70,60 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
     public int ShowingFrom => TotalRegistros == 0 ? 0 : ((PaginaActual - 1) * TamanoPagina) + 1;
     public int ShowingTo => Math.Min(PaginaActual * TamanoPagina, TotalRegistros);
     public int TotalItems => TotalRegistros;
-    public bool MostrarVacio => TotalRegistros == 0;
+    private bool _consultaCargada;
+    private bool _consultaFallida;
+    private string? _busquedaAplicada;
+    private string _estadoAplicado = "Todos";
+
+    public bool MostrarVacio => !IsBusy && _consultaCargada && !_consultaFallida && TotalRegistros == 0;
+    public bool MostrarResultados => !IsBusy && _consultaCargada && Socios.Count > 0;
+    public bool ConsultaFallida => !IsBusy && _consultaFallida;
+    public bool HayFiltros => HayFiltrosAplicados || !string.IsNullOrWhiteSpace(Busqueda) || EstadoFiltro != "Todos";
+    public bool HayFiltrosAplicados => !string.IsNullOrWhiteSpace(_busquedaAplicada) || _estadoAplicado != "Todos";
+    public bool HayCambiosSinAplicar => _consultaCargada &&
+        (NormalizarBusqueda(Busqueda) != _busquedaAplicada || EstadoFiltro != _estadoAplicado);
+    public string ContextoResultados => !_consultaCargada ? "Consulte el padrón de socios."
+        : $"Resultados consultados · Estado: {_estadoAplicado}" +
+            (string.IsNullOrWhiteSpace(_busquedaAplicada) ? string.Empty : $" · Búsqueda: {_busquedaAplicada}");
+    public string TituloVacio => HayFiltrosAplicados ? "Sin socios con estos filtros" : "No hay socios registrados";
+    public string MensajeVacio => HayFiltrosAplicados
+        ? "Pruebe otro nombre, documento o estado, o restablezca los filtros."
+        : "Use Registrar socio para iniciar un registro.";
+    public string ContextoSeleccion => Seleccionado is null ? "Sin socio seleccionado"
+        : $"{Seleccionado.NombreCompleto} · {Seleccionado.NumeroCliente}";
+
+    private static string? NormalizarBusqueda(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();
+
+    protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName is nameof(IsBusy) or nameof(Busqueda) or nameof(EstadoFiltro))
+        {
+            NotificarEstadoConsulta();
+            VerFichaCommand.NotifyCanExecuteChanged();
+        }
+    }
+
+    private void NotificarEstadoConsulta()
+    {
+        OnPropertyChanged(nameof(MostrarVacio));
+        OnPropertyChanged(nameof(MostrarResultados));
+        OnPropertyChanged(nameof(ConsultaFallida));
+        OnPropertyChanged(nameof(HayFiltros));
+        OnPropertyChanged(nameof(HayFiltrosAplicados));
+        OnPropertyChanged(nameof(HayCambiosSinAplicar));
+        OnPropertyChanged(nameof(ContextoResultados));
+        OnPropertyChanged(nameof(TituloVacio));
+        OnPropertyChanged(nameof(MensajeVacio));
+    }
+
+    partial void OnSeleccionadoChanged(ClienteDto? value)
+    {
+        OnPropertyChanged(nameof(ContextoSeleccion));
+        VerFichaCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeVerFicha() => Seleccionado is not null && !IsBusy;
 
     ICommand IPaginable.PreviousPageCommand => PreviousPageCommand;
     ICommand IPaginable.NextPageCommand => NextPageCommand;
@@ -117,8 +171,16 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
     [RelayCommand]
     private async Task BuscarAsync(CancellationToken ct)
     {
-        PaginaActual = 1;
-        await CargarSociosAsync(ct);
+        await CargarSociosAsync(1, ct, aplicarFiltros: true);
+    }
+
+    [RelayCommand]
+    private async Task LimpiarFiltrosAsync(CancellationToken ct)
+    {
+        if (IsBusy) return;
+        Busqueda = null;
+        EstadoFiltro = "Todos";
+        await CargarSociosAsync(1, ct, aplicarFiltros: true);
     }
 
     [RelayCommand]
@@ -141,11 +203,10 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
             return;
         }
 
-        PaginaActual = pagina;
-        await CargarSociosAsync(ct);
+        await CargarSociosAsync(pagina, ct);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeVerFicha))]
     private void VerFicha()
     {
         if (Seleccionado is null)
@@ -197,34 +258,54 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
         var ordenados = OrdenAscendente
             ? Socios.OrderBy(clave).ToList()
             : Socios.OrderByDescending(clave).ToList();
+        var seleccionado = Seleccionado;
         Socios.Clear();
         foreach (var s in ordenados)
         {
             Socios.Add(s);
         }
+        Seleccionado = seleccionado;
     }
 
-    private async Task CargarSociosAsync(CancellationToken ct)
+    private async Task CargarSociosAsync(int pagina, CancellationToken ct, bool aplicarFiltros = false)
     {
+        if (IsBusy) return;
+        // La paginación conserva los filtros que generaron los resultados visibles.
+        var busqueda = aplicarFiltros ? NormalizarBusqueda(Busqueda) : _busquedaAplicada;
+        var estado = aplicarFiltros ? EstadoFiltro : _estadoAplicado;
         await EjecutarOperacionAsync(async () =>
         {
-            string? filtroEstado = EstadoFiltro == "Todos" ? null : EstadoFiltro;
-            var r = await _mediador.Send(new ListarClientes(Busqueda, filtroEstado, PaginaActual, TamanoPagina), ct);
+            string? filtroEstado = estado == "Todos" ? null : estado;
+            var r = await _mediador.Send(new ListarClientes(busqueda, filtroEstado, pagina, TamanoPagina), ct);
             if (!r.EsExitoso)
             {
+                _consultaFallida = true;
+                NotificarEstadoConsulta();
                 _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
+            Seleccionado = null;
             Socios.Clear();
             foreach (var s in r.Valor.Items)
             {
                 Socios.Add(s);
             }
 
+            _consultaCargada = true;
+            _consultaFallida = false;
+            _busquedaAplicada = busqueda;
+            _estadoAplicado = estado;
+            PaginaActual = r.Valor.Pagina;
             TotalRegistros = r.Valor.Total;
             TotalPaginas = r.Valor.TotalPaginas > 0 ? r.Valor.TotalPaginas : 1;
             AplicarOrden();
-        }, _navigationStore.MostrarErrorInesperado);
+            NotificarEstadoConsulta();
+        }, ex =>
+        {
+            _consultaFallida = true;
+            NotificarEstadoConsulta();
+            _navigationStore.MostrarErrorInesperado(ex);
+        });
     }
 }

@@ -111,6 +111,7 @@ public sealed partial class ProductosViewModel : ViewModelBase
 
     private async Task InicializarCatalogosProductosAsync(CancellationToken ct)
     {
+        ErrorConsulta = null;
         await CargarProductosCreditoAsync(ct);
         await CargarProductosAhorroAsync(ct);
         await CargarProductosAporteAsync(ct);

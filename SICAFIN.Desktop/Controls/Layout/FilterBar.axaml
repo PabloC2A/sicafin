@@ -5,71 +5,28 @@
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              xmlns:material="using:Material.Icons.Avalonia"
               x:Class="SICAFIN.Desktop.Controls.Layout.FilterBar">
-    <UserControl.Styles>
-        <!-- Angosto (<880px): una fila se vuelve tres (buscar, filtros, botones). -->
-        <Style Selector="controls|FilterBar:narrow Grid#WideBar">
-            <Setter Property="IsVisible" Value="False" />
-        </Style>
-        <Style Selector="controls|FilterBar StackPanel#NarrowBar">
-            <Setter Property="IsVisible" Value="False" />
-        </Style>
-        <Style Selector="controls|FilterBar:narrow StackPanel#NarrowBar">
-            <Setter Property="IsVisible" Value="True" />
-        </Style>
-    </UserControl.Styles>
     <Border Classes="card" Padding="14,12">
-        <Grid>
-        <Grid x:Name="WideBar" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="12">
-            <forms:SearchBox Grid.Column="0"
-                             MaxWidth="560" HorizontalAlignment="Left"
+        <Grid x:Name="BarLayout" ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto" ColumnSpacing="12" RowSpacing="10">
+            <forms:SearchBox x:Name="SearchField" Grid.Column="0"
                              SearchText="{Binding SearchText, RelativeSource={RelativeSource AncestorType=controls:FilterBar}, Mode=TwoWay}"
                              Watermark="{Binding SearchWatermark, RelativeSource={RelativeSource AncestorType=controls:FilterBar}}"
                              SearchCommand="{Binding SearchCommand, RelativeSource={RelativeSource AncestorType=controls:FilterBar}}"
                              ClearCommand="{Binding ClearCommand, RelativeSource={RelativeSource AncestorType=controls:FilterBar}}"
-                             VerticalAlignment="Center" />
-            <ContentControl Grid.Column="1"
-                            Content="{Binding Filters, RelativeSource={RelativeSource AncestorType=controls:FilterBar}}"
-                            VerticalAlignment="Center" />
-            <Button AutomationProperties.Name="Filtrar" Grid.Column="2"
-                    Classes="secondary-button"
-                    Command="{Binding SearchCommand, RelativeSource={RelativeSource AncestorType=controls:FilterBar}}"
-                    CommandParameter="{Binding SearchText, RelativeSource={RelativeSource AncestorType=controls:FilterBar}}"
-                    ToolTip.Tip="Aplicar filtros">
-                <primitives:IconLabel Icon="FilterVariant" Text="Filtrar" IconBrush="{DynamicResource PrimaryColor}" />
-            </Button>
-            <Button AutomationProperties.Name="Limpiar filtros" x:Name="ClearButton"
-                    Grid.Column="3"
-                    Classes="icon-button"
-                    Command="{Binding ClearCommand, RelativeSource={RelativeSource AncestorType=controls:FilterBar}}"
-                    ToolTip.Tip="Limpiar filtros">
-                <material:MaterialIcon Kind="FilterVariantRemove" Width="20" Height="20" />
-            </Button>
-        </Grid>
-        <StackPanel x:Name="NarrowBar" Spacing="10">
-            <forms:SearchBox SearchText="{Binding SearchText, RelativeSource={RelativeSource AncestorType=controls:FilterBar}, Mode=TwoWay}"
-                             Watermark="{Binding SearchWatermark, RelativeSource={RelativeSource AncestorType=controls:FilterBar}}"
-                             SearchCommand="{Binding SearchCommand, RelativeSource={RelativeSource AncestorType=controls:FilterBar}}"
-                             ClearCommand="{Binding ClearCommand, RelativeSource={RelativeSource AncestorType=controls:FilterBar}}"
-                             HorizontalAlignment="Stretch" />
-            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                <ContentControl Content="{Binding Filters, RelativeSource={RelativeSource AncestorType=controls:FilterBar}}" />
+                             HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+            <ScrollViewer x:Name="FiltersHost" Grid.Column="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                <ContentControl Content="{Binding Filters, RelativeSource={RelativeSource AncestorType=controls:FilterBar}}" VerticalAlignment="Center" />
             </ScrollViewer>
-            <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" VerticalAlignment="Center">
-                <Button AutomationProperties.Name="Filtrar"
-                        Classes="secondary-button"
+            <StackPanel x:Name="ActionsHost" Grid.Column="2" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button AutomationProperties.Name="Filtrar" Classes="secondary-button"
                         Command="{Binding SearchCommand, RelativeSource={RelativeSource AncestorType=controls:FilterBar}}"
-                        CommandParameter="{Binding SearchText, RelativeSource={RelativeSource AncestorType=controls:FilterBar}}"
-                        ToolTip.Tip="Aplicar filtros">
+                        CommandParameter="{Binding SearchText, RelativeSource={RelativeSource AncestorType=controls:FilterBar}}" ToolTip.Tip="Aplicar filtros">
                     <primitives:IconLabel Icon="FilterVariant" Text="Filtrar" IconBrush="{DynamicResource PrimaryColor}" />
                 </Button>
-                <Button AutomationProperties.Name="Limpiar filtros" x:Name="ClearButtonNarrow"
-                        Classes="icon-button"
-                        Command="{Binding ClearCommand, RelativeSource={RelativeSource AncestorType=controls:FilterBar}}"
-                        ToolTip.Tip="Limpiar filtros">
+                <Button AutomationProperties.Name="Limpiar filtros" x:Name="ClearButton" Classes="icon-button"
+                        Command="{Binding ClearCommand, RelativeSource={RelativeSource AncestorType=controls:FilterBar}}" ToolTip.Tip="Limpiar filtros">
                     <material:MaterialIcon Kind="FilterVariantRemove" Width="20" Height="20" />
                 </Button>
             </StackPanel>
-        </StackPanel>
         </Grid>
     </Border>
 </UserControl>

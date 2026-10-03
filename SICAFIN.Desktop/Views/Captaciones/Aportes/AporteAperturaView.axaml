@@ -14,12 +14,12 @@
                            Breadcrumb="Inicio › Captaciones › Apertura aporte"
                            Subtitle="Nueva cuenta de certificados vinculada a socio y producto" />
 
-        <Border Classes="card">
+        <Border Classes="card" IsEnabled="{Binding !IsBusy}">
             <StackPanel Spacing="14">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="4">
-                        <TextBlock Text="SOCIO TITULAR" Classes="micro-header" />
-                        <TextBlock Text="{Binding Socio.NombreCompleto, FallbackValue='Sin seleccionar'}" Classes="card-heading" />
+                        <TextBlock Text="SOCIO TITULAR *" Classes="micro-header" />
+                        <TextBlock Text="{Binding Socio.NombreCompleto, TargetNullValue='Sin seleccionar', FallbackValue='Sin seleccionar'}" Classes="card-heading" />
                         <TextBlock Text="{Binding Socio.NumeroDocumento, FallbackValue=''}" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                     </StackPanel>
                     <Button AutomationProperties.Name="Buscar socio" Grid.Column="1"
@@ -50,15 +50,15 @@
                     </ComboBox>
                 </StackPanel>
 
-                <StackPanel Classes="form-actions form-actions-right" Margin="0,6,0,0">
-                    <Button AutomationProperties.Name="Cancelar" Classes="secondary-button"
+                <WrapPanel Classes="form-actions form-actions-right" Margin="0,6,0,0" HorizontalAlignment="Right">
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Cancelar" Classes="secondary-button"
                             Content="Cancelar"
                             Command="{Binding CancelarCommand}" />
-                    <Button AutomationProperties.Name="Abrir cuenta" Classes="primary-button"
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Abrir cuenta" Classes="primary-button"
                             Command="{Binding RegistrarCommand}">
                         <primitives:IconLabel Icon="CertificateOutline" Text="Abrir cuenta" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
                     </Button>
-                </StackPanel>
+                </WrapPanel>
             </StackPanel>
         </Border>
     </StackPanel>

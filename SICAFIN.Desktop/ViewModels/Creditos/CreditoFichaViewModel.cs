@@ -95,6 +95,9 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
     public bool PuedeDesembolsar => Credito?.PuedeDesembolsarse == true;
     public bool PuedeReestructurar => Credito?.PuedeReestructurarse == true;
 
+    public bool HayCuotas => Cuotas.Count > 0;
+    public bool HayTransacciones => Transacciones.Count > 0;
+
     public decimal? ProximaCuota => Credito?.ProximaCuota?.Total;
 
     public CreditoFichaViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes, NavigationStore navigationStore, IDialogService dialogos)
@@ -105,6 +108,8 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
         _navigationStore = navigationStore;
         _dialogos = dialogos;
         _reportes = reportes;
+        Cuotas.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HayCuotas));
+        Transacciones.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HayTransacciones));
     }
 
     partial void OnCreditoChanged(CreditoDto? value)
@@ -274,8 +279,15 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new ListarCreditos(socioId), ct);
-            if (!r.EsExitoso || r.Valor.Count == 0)
+            if (!r.EsExitoso)
             {
+                ErrorCarga = "No se pudieron consultar los créditos del socio.";
+                _navigationStore.MostrarErrores(r.Errores);
+                return;
+            }
+            if (r.Valor.Count == 0)
+            {
+                ErrorCarga = "El socio consultado aún no tiene créditos. Los datos previos se conservan si existen.";
                 _navigationStore.ShowError("El socio aún no tiene créditos.");
                 return;
             }
@@ -293,15 +305,19 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
 
     private async Task CargarDatosCompletosAsync(Guid creditoId, CancellationToken ct)
     {
+        ErrorCarga = null;
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new ObtenerCredito(creditoId), ct);
             if (!r.EsExitoso)
             {
+                ErrorCarga = "No se pudo consultar el crédito. Intente nuevamente desde su ficha; los datos previos se conservan si existen.";
                 _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
+            SocioTitular = null;
+            ProductoCredito = null;
             Credito = r.Valor;
             BusquedaNumeroCredito = Credito.NumeroCredito;
 

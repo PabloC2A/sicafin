@@ -140,6 +140,7 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
 
     private async Task InicializarTodosAsync(CancellationToken ct)
     {
+        ErrorConsulta = null;
         await CargarMediosCargosAsync(ct);
         await CargarFeriadosAsync(ct);
         await CargarCanastasMoraAsync(ct);

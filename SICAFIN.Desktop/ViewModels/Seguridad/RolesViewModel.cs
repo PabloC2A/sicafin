@@ -259,12 +259,13 @@ public sealed partial class RolesViewModel : ViewModelBase
 
     private async Task CargarAsync(CancellationToken ct)
     {
+        ErrorConsulta = null;
         await EjecutarOperacionAsync(async () =>
         {
-            if (!await CargaColecciones.CargarAsync(Roles, token => _mediador.Send(new ListarRoles(), token), _navigationStore, ct))
-        {
-            return;
-        }
+            if (!await CargaAdministracion.CargarAsync(Roles, token => _mediador.Send(new ListarRoles(), token), _navigationStore, mensaje => ErrorConsulta = mensaje, ct))
+            {
+                return;
+            }
         }, _navigationStore.MostrarErrorInesperado);
     }
 

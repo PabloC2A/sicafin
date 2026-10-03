@@ -83,8 +83,11 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase
 
     private async Task CargarTodoAsync(CancellationToken ct)
     {
+        ErrorConsulta = null;
         await CargarCajasAsync(ct);
-        await CargarSucursalesAsync(ct);
+        try { await CargarSucursalesAsync(ct); }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex) { ErrorConsulta = "No se pudieron actualizar las sucursales. Intente de nuevo."; _navigationStore.MostrarErrorInesperado(ex); }
     }
 
     private async Task CargarSucursalesAsync(CancellationToken ct)
@@ -92,6 +95,7 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase
         var r = await _mediador.Send(new ListarSucursales(), ct);
         if (!r.EsExitoso)
         {
+            ErrorConsulta = "No se pudieron actualizar las sucursales. Intente de nuevo.";
             Error = MensajesError.Unir(r.Errores);
             return;
         }
@@ -116,11 +120,11 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new ListarCajas(), ct);
-            if (!r.EsExitoso) { Error = MensajesError.Unir(r.Errores); return; }
+            if (!r.EsExitoso) { ErrorConsulta = "No se pudieron actualizar los equipos. Intente de nuevo."; Error = MensajesError.Unir(r.Errores); return; }
             Cajas.Clear();
             foreach (var c in r.Valor) Cajas.Add(c);
             Aviso = Cajas.Count == 0 ? "No hay equipos registrados." : null;
-        }, ex => Error = _navigationStore.RegistrarErrorInesperado(ex));
+        }, ex => { ErrorConsulta = "No se pudieron actualizar los equipos. Intente de nuevo."; Error = _navigationStore.RegistrarErrorInesperado(ex); });
     }
 
     [RelayCommand]
@@ -146,9 +150,10 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private async Task DesactivarCajaAsync(CancellationToken ct)
+    private async Task DesactivarCajaAsync(CajaDto? caja, CancellationToken ct)
     {
         Error = null; Aviso = null;
+        if (caja is not null) CajaSeleccionada = caja;
         if (CajaSeleccionada is null) { Error = "Elija un equipo para desactivar."; return; }
         var id = CajaSeleccionada.Id;
         var nombre = CajaSeleccionada.Nombre;

@@ -74,6 +74,7 @@ public sealed partial class AporteFichaViewModel : FichaCuentaBase
         _sesion = sesion;
         _navigationStore = navigationStore;
         _dialogos = dialogos;
+        Movimientos.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HayMovimientos));
     }
 
     partial void OnCuentaChanged(CuentaAporteDto? value)
@@ -124,6 +125,7 @@ public sealed partial class AporteFichaViewModel : FichaCuentaBase
             return;
         }
 
+        ErrorConsulta = null;
         await EjecutarOperacionAsync(async () =>
         {
             var numero = BusquedaNumeroCuenta.Trim();
@@ -134,6 +136,7 @@ public sealed partial class AporteFichaViewModel : FichaCuentaBase
                 return;
             }
 
+            ErrorConsulta = "La cuenta no está en la lista consultada. Seleccione un socio para cargar sus cuentas.";
             _navigationStore.ShowError($"No se encontró la cuenta '{numero}'. Usa el botón 'Socio' para buscar en la lista.");
         }, _navigationStore.MostrarErrorInesperado);
     }
@@ -189,11 +192,19 @@ public sealed partial class AporteFichaViewModel : FichaCuentaBase
 
     private async Task CargarCuentasDeSocioAsync(Guid socioId, CancellationToken ct)
     {
+        ErrorConsulta = null;
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new ListarCuentasAporte(socioId), ct);
-            if (!r.EsExitoso || r.Valor.Count == 0)
+            if (!r.EsExitoso)
             {
+                ErrorConsulta = "No se pudieron consultar las cuentas del socio. Intente nuevamente; la ficha previa se conserva si existe.";
+                _navigationStore.MostrarErrores(r.Errores);
+                return;
+            }
+            if (r.Valor.Count == 0)
+            {
+                ErrorConsulta = "El socio seleccionado no posee cuentas de aportación registradas. La ficha previa se conserva si existe.";
                 _navigationStore.ShowError("El socio seleccionado no posee cuentas de aportación registradas.");
                 return;
             }
@@ -211,6 +222,10 @@ public sealed partial class AporteFichaViewModel : FichaCuentaBase
 
     private async Task CargarDatosCompletosAsync(CuentaAporteDto dto, CancellationToken ct)
     {
+        ErrorConsulta = null;
+        // Una consulta parcial no debe conservar el titular de otra cuenta.
+        SocioTitular = null;
+        ProductoCuenta = null;
         Cuenta = dto;
         BusquedaNumeroCuenta = dto.NumeroCuenta;
 

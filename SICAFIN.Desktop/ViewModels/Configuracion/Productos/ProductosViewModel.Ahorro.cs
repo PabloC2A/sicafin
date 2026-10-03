@@ -47,10 +47,10 @@ public sealed partial class ProductosViewModel
     {
         await EjecutarOperacionAsync(async () =>
         {
-            if (!await CargaColecciones.CargarAsync(ProductosAhorro, token => _mediador.Send(new ListarProductosAhorro(SoloActivos: false), token), _navigationStore, ct))
-        {
-            return;
-        }
+            if (!await CargaAdministracion.CargarAsync(ProductosAhorro, token => _mediador.Send(new ListarProductosAhorro(SoloActivos: false), token), _navigationStore, mensaje => ErrorConsulta = mensaje, ct))
+            {
+                return;
+            }
         }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al listar productos de ahorro"), mensaje: "Cargando catálogo de productos de ahorro...");
     }
 

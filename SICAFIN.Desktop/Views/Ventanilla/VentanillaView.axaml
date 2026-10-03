@@ -5,6 +5,7 @@
              xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:controls="using:SICAFIN.Desktop.Controls"
+             xmlns:cajaControls="using:SICAFIN.Desktop.Controls.Caja"
               xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:material="using:Material.Icons.Avalonia"
@@ -15,31 +16,20 @@
         <layout:PageHeader Title="Turno de caja"
                            Breadcrumb="Inicio › Caja › Turno"
                            Subtitle="Ventanilla: estado, movimientos y efectivo del día"
-                           PrimaryActionText="Historial"
+                           PrimaryIconKind="History" PrimaryActionText="Historial"
                            PrimaryActionCommand="{Binding IrHistorialCommand}" />
 
-        <Border Classes="toolbar-card" Padding="14,10">
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
-                <TextBlock Grid.Column="0"
-                           Text="{Binding EstadoTexto}"
-                           FontSize="{DynamicResource BodyTextFontSize}"
-                           FontWeight="Bold"
-                           Foreground="{DynamicResource PrimaryColor}"
-                           VerticalAlignment="Center" />
-                <Button AutomationProperties.Name="Abrir turno" Grid.Column="1"
-                        Classes="primary-button"
-                        Command="{Binding IrAperturaCommand}"
-                        IsVisible="{Binding !HayTurnoAbierto}"
-                        Content="Abrir turno" />
-                <Button AutomationProperties.Name="Conteo y cierre" Grid.Column="2"
-                        Classes="secondary-button"
-                        Command="{Binding IrArqueoCommand}"
-                        IsVisible="{Binding HayTurnoAbierto}"
-                        Content="Conteo y cierre" />
-            </Grid>
+        <StackPanel Spacing="6" IsVisible="{Binding IsBusy}">
+            <ProgressBar IsIndeterminate="True" Height="4" />
+            <TextBlock Text="{Binding BusyMessage}" Classes="field-help" />
+        </StackPanel>
+        <Border Classes="form-error-alert" IsVisible="{Binding HayErrorCarga}">
+            <StackPanel Spacing="12">
+                <TextBlock Text="{Binding ErrorCarga}" Classes="form-error-alert-text" />
+                <Button Content="Volver a consultar" AutomationProperties.Name="Volver a consultar" Classes="secondary-button" Command="{Binding RefrescarCommand}" HorizontalAlignment="Left" IsEnabled="{Binding !IsBusy}" />
+            </StackPanel>
         </Border>
-
-        <primitives:EmptyState IsVisible="{Binding !HayTurnoAbierto}"
+        <primitives:EmptyState IsVisible="{Binding MostrarSinTurno}"
                                IconKind="CashRegister"
                                Title="Ventanilla cerrada"
                                Message="Abra un turno con fondo inicial para comenzar operaciones."
@@ -49,8 +39,40 @@
 
         <StackPanel Spacing="16" IsVisible="{Binding HayTurnoAbierto}">
             <Border Classes="card">
-                <StackPanel Spacing="12">
+                <StackPanel Spacing="16">
+                    <WrapPanel>
+                        <primitives:StatusBadge Text="Turno abierto" Kind="active" Margin="0,0,16,8" />
+                        <TextBlock Text="{Binding TurnoAbierto.AperturaEn, StringFormat={}Desde {0:dd/MM/yyyy HH:mm}}" Classes="field-help" Margin="0,4,16,8" />
+                        <TextBlock Text="{Binding TurnoAbierto.AbiertoPor, StringFormat={}Responsable: {0}}" Classes="field-help" Margin="0,4,16,8" />
+                        <TextBlock Text="{Binding TurnoAbierto.SaldoInicial, StringFormat={}Fondo inicial: $ {0:N2}}" Classes="field-help" Margin="0,4,0,8" />
+                    </WrapPanel>
+                    <WrapPanel>
+                        <StackPanel MinWidth="160" Spacing="6" Margin="0,0,28,12">
+                            <TextBlock Text="SALDO DEL SISTEMA" Classes="micro-header" />
+                            <TextBlock Text="{Binding TurnoAbierto.SaldoSistema, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" />
+                        </StackPanel>
+                        <StackPanel MinWidth="160" Spacing="6" Margin="0,0,28,12">
+                            <TextBlock Text="ENTRADAS DEL TURNO" Classes="micro-header" />
+                            <TextBlock Text="{Binding EntradasTurno, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" />
+                        </StackPanel>
+                        <StackPanel MinWidth="160" Spacing="6" Margin="0,0,28,12">
+                            <TextBlock Text="SALIDAS DEL TURNO" Classes="micro-header" />
+                            <TextBlock Text="{Binding SalidasTurno, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" />
+                        </StackPanel>
+                        <StackPanel MinWidth="160" Spacing="6" Margin="0,0,28,12">
+                            <TextBlock Text="AJUSTES NETOS" Classes="micro-header" />
+                            <TextBlock Text="{Binding AjustesTurno, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" />
+                        </StackPanel>
+                    </WrapPanel>
+                    <TextBlock Text="El saldo incluye el fondo inicial y los movimientos de todo el turno; los totales no cambian al pasar de página." Classes="field-help" />
+                    <Button Content="Conteo y cierre" AutomationProperties.Name="Conteo y cierre" Classes="secondary-button" Command="{Binding IrArqueoCommand}" HorizontalAlignment="Left" IsEnabled="{Binding PuedeEditar}" />
+                </StackPanel>
+            </Border>
+
+            <Border Classes="card">
+                <StackPanel Spacing="12" IsEnabled="{Binding PuedeEditar}">
                     <TextBlock Text="Registrar movimiento" Classes="card-heading" />
+                    <TextBlock Text="Los campos con * son obligatorios. Revisa el tipo, el importe y el saldo previsto antes de registrar." Classes="field-help" />
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
                         <StackPanel Grid.Column="0" Spacing="6">
                             <TextBlock Text="Tipo *" Classes="form-label" />
@@ -59,14 +81,14 @@
                                       HorizontalAlignment="Stretch" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="0">
-                            <forms:AmountInput x:Name="montoInput" Label="Monto *" Symbol="$" Amount="{Binding MontoMovimiento, Mode=TwoWay}" Minimum="{Binding MinimoMonto}" />
+                            <forms:AmountInput x:Name="montoInput" Label="Monto" IsRequired="True" Symbol="$" Amount="{Binding MontoMovimiento, Mode=TwoWay}" Minimum="{Binding MinimoMonto}" />
                             <TextBlock Text="En ajustes, el signo suma o resta: use negativo para restar." Classes="caption-text"
                                        IsVisible="{Binding EsAjuste}" />
                         </StackPanel>
                     </Grid>
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Descripción" Classes="form-label" />
-                        <TextBox x:Name="campoDescripcion" AutomationProperties.Name="Descripción" Text="{Binding DescripcionMovimiento}" PlaceholderText="Obligatoria en ajustes..." TextWrapping="Wrap" MinHeight="40" />
+                        <TextBlock Text="{Binding DescripcionEtiqueta}" Classes="form-label" />
+                        <TextBox x:Name="campoDescripcion" AutomationProperties.Name="Descripción" Text="{Binding DescripcionMovimiento}" PlaceholderText="Motivo del movimiento" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" />
                     </StackPanel>
                     <Border Background="{DynamicResource MutedSurfaceColor}"
                             BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
@@ -74,18 +96,20 @@
                         <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="{Binding TipoMovimiento, StringFormat={}Tipo: {0}}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                             <TextBlock Text="   ·   Monto: " FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding MontoMovimiento, StringFormat={}$ {0:N2}, FallbackValue='$ 0.00'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                            <TextBlock Text="   ·   Saldo resultante: " FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding SaldoResultante, StringFormat={}$ {0:N2}, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding MontoMovimiento, StringFormat={}$ {0:N2}, TargetNullValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                            <TextBlock Text="   ·   Saldo previsto: " FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding SaldoResultante, StringFormat={}$ {0:N2}, TargetNullValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
                         </WrapPanel>
                     </Border>
+                    <TextBlock Text="Ingresa un importe para calcular el saldo previsto." Classes="field-help" IsVisible="{Binding !SaldoPrevistoDisponible}" />
+                    <TextBlock Text="El saldo previsto es orientativo. El sistema valida el saldo y el estado del turno al registrar." Classes="field-help" />
                     <StackPanel Classes="form-actions form-actions-right" Margin="0,2,0,0">
                         <Button AutomationProperties.Name="Limpiar" Classes="secondary-button"
                                 Content="Limpiar"
                                 Command="{Binding LimpiarMovimientoCommand}" />
                         <Button AutomationProperties.Name="Registrar movimiento" Classes="primary-button"
                                 Command="{Binding RegistrarMovimientoCommand}">
-                            <primitives:IconLabel Icon="CashPlus" Text="Registrar movimiento" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
+                            <primitives:IconLabel Icon="CashRegister" Text="Registrar movimiento" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
                         </Button>
                     </StackPanel>
                 </StackPanel>
@@ -95,42 +119,16 @@
                 <StackPanel Spacing="12">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                         <TextBlock Grid.Column="0" Text="Movimientos del turno" Classes="card-heading" VerticalAlignment="Center" />
-                        <Button AutomationProperties.Name="Refrescar" Grid.Column="1"
+                        <Button AutomationProperties.Name="Actualizar movimientos" IsEnabled="{Binding !IsBusy}" Grid.Column="1"
                                 Classes="row-action"
                                 Command="{Binding RefrescarCommand}"
-                                ToolTip.Tip="Refrescar">
+                                ToolTip.Tip="Actualizar turno y movimientos">
                             <material:MaterialIcon Kind="Refresh" Width="16" Height="16" />
                         </Button>
                     </Grid>
-                    <controls:StandardTable>
-                        <controls:StandardTable.Header>
-                            <Grid ColumnDefinitions="150,120,130,130,*" ColumnSpacing="16">
-                                <TextBlock Grid.Column="0" Classes="entity-list-header" Text="FECHA" />
-                                <TextBlock Grid.Column="1" Classes="entity-list-header" Text="TIPO" />
-                                <TextBlock Grid.Column="2" Classes="entity-list-header" Text="MONTO" HorizontalAlignment="Right" />
-                                <TextBlock Grid.Column="3" Classes="entity-list-header" Text="EFECTO" HorizontalAlignment="Right" />
-                                <TextBlock Grid.Column="4" Classes="entity-list-header" Text="DESCRIPCIÓN" />
-                            </Grid>
-                        </controls:StandardTable.Header>
-                        <controls:StandardTable.Rows>
-                            <ListBox Classes="virtualized-table" ItemsSource="{Binding PaginadorMovimientos.Elementos}">
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate x:DataType="mov:MovimientoCajaDto">
-                                        <Border Classes="data-row">
-                                            <Grid ColumnDefinitions="150,120,130,130,*" ColumnSpacing="16">
-                                                <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy HH:mm}}" VerticalAlignment="Center" />
-                                                <TextBlock Grid.Column="1" Text="{Binding Tipo}" Classes="entity-tipo" VerticalAlignment="Center" />
-                                                <TextBlock Grid.Column="2" Classes="entity-mono" Text="{Binding Monto, StringFormat={}$ {0:N2}}" FontWeight="SemiBold" TextAlignment="Right" VerticalAlignment="Center" />
-                                                <TextBlock Grid.Column="3" Classes="entity-mono" Text="{Binding Efecto, StringFormat={}$ {0:N2}}" TextAlignment="Right" VerticalAlignment="Center" />
-                                                <TextBlock Grid.Column="4" Text="{Binding Descripcion, FallbackValue='-'}" Classes="caption-text" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                                            </Grid>
-                                        </Border>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-                        </controls:StandardTable.Rows>
-                    </controls:StandardTable>
-                    <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorMovimientos}" />
+                    <cajaControls:MovimientosCajaTable Movimientos="{Binding PaginadorMovimientos.Elementos}" IsVisible="{Binding HayMovimientos}" />
+                    <primitives:EmptyState IsVisible="{Binding !HayMovimientos}" IconKind="CashRegister" Title="Aún no hay movimientos" Message="Los movimientos registrados durante este turno aparecerán aquí." ShowAction="False" />
+                    <controls:PaginationControl IsVisible="{Binding HayResultados}" HorizontalAlignment="Stretch" DataContext="{Binding PaginadorMovimientos}" />
                 </StackPanel>
             </Border>
         </StackPanel>

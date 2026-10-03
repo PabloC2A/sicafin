@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
@@ -22,6 +23,36 @@ public sealed partial class CajaHistorialViewModel : PagedViewModelBase<TurnoCaj
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
+
+    private bool _consultaCargada;
+    private Guid? _cajaConsultadaId;
+    public bool FiltroPendiente => _consultaCargada && CajaFiltroId != _cajaConsultadaId;
+    public string ContextoConsulta => !_consultaCargada ? "Consulta los turnos de todos los equipos o selecciona uno." : _cajaConsultadaId is null ? "Consulta cargada: todos los equipos de caja." : $"Consulta cargada: {Cajas.FirstOrDefault(c => c.Id == _cajaConsultadaId)?.Nombre ?? "equipo seleccionado"}.";
+    [ObservableProperty] private string _errorEquipos = string.Empty;
+    public bool HayErrorEquipos => !string.IsNullOrWhiteSpace(ErrorEquipos);
+    [ObservableProperty] private string _errorCarga = string.Empty;
+    public bool HayErrorCarga => !string.IsNullOrWhiteSpace(ErrorCarga);
+    public bool MostrarVacio => _consultaCargada && !IsBusy && !HayErrorCarga && TotalItems == 0;
+    public string TituloVacio => string.IsNullOrWhiteSpace(SearchText) ? "No hay turnos en esta consulta" : "Sin coincidencias en el historial";
+    public bool HaySeleccion => TurnoSeleccionado is not null;
+    public bool HayMovimientos => Movimientos.Count > 0;
+    public bool SeleccionSinMovimientos => HaySeleccion && !HayMovimientos;
+    public string ContextoSeleccion => TurnoSeleccionado is null ? "Selecciona un turno para revisar sus movimientos." : $"Turno del {TurnoSeleccionado.AperturaEn:dd/MM/yyyy HH:mm} · {TurnoSeleccionado.AbiertoPor}";
+    protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName == nameof(ErrorEquipos)) OnPropertyChanged(nameof(HayErrorEquipos));
+        if (e.PropertyName == nameof(DisplayedItems) && TurnoSeleccionado is not null
+            && !DisplayedItems.Any(t => t.Id == TurnoSeleccionado.Id)) TurnoSeleccionado = null;
+        if (e.PropertyName is nameof(IsBusy) or nameof(ErrorCarga) or nameof(TotalItems) or nameof(SearchText) or nameof(CajaFiltroId))
+        {
+            OnPropertyChanged(nameof(HayErrorCarga));
+            OnPropertyChanged(nameof(MostrarVacio));
+            OnPropertyChanged(nameof(TituloVacio));
+            OnPropertyChanged(nameof(ContextoConsulta));
+            OnPropertyChanged(nameof(FiltroPendiente));
+        }
+    }
 
     [ObservableProperty]
     private Guid? _cajaFiltroId;
@@ -69,11 +100,16 @@ public sealed partial class CajaHistorialViewModel : PagedViewModelBase<TurnoCaj
                 Movimientos.Add(m);
             }
         }
+        OnPropertyChanged(nameof(HaySeleccion));
+        OnPropertyChanged(nameof(HayMovimientos));
+        OnPropertyChanged(nameof(SeleccionSinMovimientos));
+        OnPropertyChanged(nameof(ContextoSeleccion));
     }
 
     [RelayCommand]
     private async Task FiltrarAsync(CancellationToken ct)
     {
+        if (IsBusy) return;
         await CargarTurnosAsync(ct);
     }
 
@@ -83,6 +119,13 @@ public sealed partial class CajaHistorialViewModel : PagedViewModelBase<TurnoCaj
         CajaFiltroId = null;
         SearchText = string.Empty;
         IniciarCarga(CargarTurnosAsync, _navigationStore.MostrarErrorInesperado);
+    }
+
+    [RelayCommand]
+    private async Task RecargarAsync(CancellationToken ct)
+    {
+        if (IsBusy) return;
+        await CargarAsync(ct);
     }
 
     [RelayCommand]
@@ -96,6 +139,7 @@ public sealed partial class CajaHistorialViewModel : PagedViewModelBase<TurnoCaj
         await EjecutarOperacionAsync(async () =>
         {
 
+            ErrorEquipos = string.Empty;
             var rCajas = await _mediador.Send(new ListarCajas(false), ct);
             if (rCajas.EsExitoso)
             {
@@ -106,21 +150,37 @@ public sealed partial class CajaHistorialViewModel : PagedViewModelBase<TurnoCaj
                 }
             }
 
+            else
+            {
+                ErrorEquipos = "No se pudo actualizar la lista de equipos. Puedes consultar todos los equipos o usar Recargar para reintentar.";
+                _navigationStore.MostrarErrores(rCajas.Errores);
+            }
             await CargarTurnosAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado);
+        }, ex =>
+        {
+            ErrorCarga = "No se pudo cargar el historial. Usa Recargar para reintentar.";
+            _navigationStore.MostrarErrorInesperado(ex);
+        });
     }
 
     private async Task CargarTurnosAsync(CancellationToken ct)
     {
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ListarTurnos(CajaFiltroId, null), ct);
+            ErrorCarga = string.Empty;
+            var cajaSolicitada = CajaFiltroId;
+            var r = await _mediador.Send(new ListarTurnos(cajaSolicitada, null), ct);
             if (!r.EsExitoso)
             {
+                ErrorCarga = "No se pudo actualizar el historial. Los datos anteriores se conservan; vuelve a consultar.";
                 _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
+            _consultaCargada = true;
+            _cajaConsultadaId = cajaSolicitada;
+            TurnoSeleccionado = null;
+            CurrentPage = 1;
             Turnos.Clear();
             foreach (var t in r.Valor.OrderByDescending(t => t.AperturaEn))
             {
@@ -131,8 +191,12 @@ public sealed partial class CajaHistorialViewModel : PagedViewModelBase<TurnoCaj
 
             if (Turnos.Count == 0)
             {
-                _navigationStore.ShowError("No hay turnos registrados en este equipo.");
+                _navigationStore.ShowInfo("No hay turnos registrados en este equipo.");
             }
-        }, _navigationStore.MostrarErrorInesperado);
+        }, ex =>
+        {
+            ErrorCarga = "No se pudo actualizar el historial. Los datos anteriores se conservan; vuelve a consultar.";
+            _navigationStore.MostrarErrorInesperado(ex);
+        });
     }
 }

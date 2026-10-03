@@ -2,9 +2,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="using:SICAFIN.Desktop.Controls.Dialogs"
              x:Class="SICAFIN.Desktop.Controls.Dialogs.FormDialogShell"
-             MinWidth="480"
+             MinWidth="320"
              MaxWidth="720">
-    <StackPanel Spacing="16" Margin="24">
+    <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="16" Margin="24">
         <StackPanel Spacing="4">
             <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}"
                        Classes="dialog-title" />
@@ -14,16 +14,18 @@
                        TextWrapping="Wrap" />
         </StackPanel>
 
-        <Border x:Name="ErrorAlert"
+        <Border Grid.Row="1" x:Name="ErrorAlert"
                 Classes="form-error-alert">
             <TextBlock Text="{Binding ErrorMessage, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}"
                        Classes="form-error-alert-text" />
         </Border>
 
-        <ContentControl Content="{Binding FormContent, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}"
+        <ScrollViewer x:Name="FormScroll" Grid.Row="2" MaxHeight="440" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <ContentControl x:Name="FormBody" Content="{Binding FormContent, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}"
                         HorizontalContentAlignment="Stretch" />
+        </ScrollViewer>
 
-        <StackPanel x:Name="BusyRow"
+        <StackPanel Grid.Row="3" x:Name="BusyRow"
                     Orientation="Horizontal"
                     Spacing="12"
                     VerticalAlignment="Center">
@@ -36,19 +38,19 @@
                        FontSize="{DynamicResource DenseTextFontSize}"
                        FontWeight="SemiBold"
                        Foreground="{DynamicResource TextPrimaryColor}"
-                       VerticalAlignment="Center" />
+                       VerticalAlignment="Center" TextWrapping="Wrap" />
         </StackPanel>
 
-        <StackPanel Classes="form-actions form-actions-right">
-            <Button AutomationProperties.Name="{Binding CancelText, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}" x:Name="CancelButton"
+        <WrapPanel Grid.Row="4" HorizontalAlignment="Right" Orientation="Horizontal">
+            <Button AutomationProperties.Name="{Binding CancelText, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}" x:Name="CancelButton" Margin="0,4,12,0"
                     Classes="secondary-button"
                     Content="{Binding CancelText, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}"
                     Command="{Binding CancelCommand, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}" />
-            <Button AutomationProperties.Name="{Binding AcceptText, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}" x:Name="AcceptButton"
+            <Button AutomationProperties.Name="{Binding AcceptText, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}" x:Name="AcceptButton" Margin="0,4,0,0"
                     Classes="primary-button"
                     Content="{Binding AcceptText, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}"
                     Command="{Binding AcceptCommand, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}"
                     CommandParameter="{Binding AcceptParameter, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}" />
-        </StackPanel>
-    </StackPanel>
+        </WrapPanel>
+    </Grid>
 </UserControl>

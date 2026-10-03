@@ -17,6 +17,13 @@ public sealed partial class PaginationControl : UserControl
     public static bool GetIsCurrent(Button button) => button.GetValue(IsCurrentProperty);
     public static void SetIsCurrent(Button button, bool value) => button.SetValue(IsCurrentProperty, value);
 
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == BoundsProperty)
+            PseudoClasses.Set(":narrow", Bounds.Width < 760);
+    }
+
     public PaginationControl()
     {
         InitializeComponent();

@@ -16,6 +16,14 @@
         <Style Selector="views|HomeView:narrow UniformGrid#KpiGrid">
             <Setter Property="Columns" Value="2" />
         </Style>
+        <Style Selector="views|HomeView Border#SociosChart"><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.Row" Value="0"/><Setter Property="Grid.ColumnSpan" Value="1"/></Style>
+        <Style Selector="views|HomeView:narrow Border#SociosChart"><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.Row" Value="0"/><Setter Property="Grid.ColumnSpan" Value="1"/></Style>
+        <Style Selector="views|HomeView Border#MoraChart"><Setter Property="Grid.Column" Value="1"/><Setter Property="Grid.Row" Value="0"/><Setter Property="Grid.ColumnSpan" Value="1"/></Style>
+        <Style Selector="views|HomeView:narrow Border#MoraChart"><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.Row" Value="1"/><Setter Property="Grid.ColumnSpan" Value="1"/></Style>
+        <Style Selector="views|HomeView Border#AltasChart"><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.Row" Value="1"/><Setter Property="Grid.ColumnSpan" Value="2"/></Style>
+        <Style Selector="views|HomeView:narrow Border#AltasChart"><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.Row" Value="2"/><Setter Property="Grid.ColumnSpan" Value="1"/></Style>
+        <Style Selector="views|HomeView Border#FlujoChart"><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.Row" Value="2"/><Setter Property="Grid.ColumnSpan" Value="2"/></Style>
+        <Style Selector="views|HomeView:narrow Border#FlujoChart"><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.Row" Value="3"/><Setter Property="Grid.ColumnSpan" Value="1"/></Style>
     </UserControl.Styles>
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
@@ -33,10 +41,10 @@
                     <TextBlock FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource OnPrimaryMutedColor}" TextWrapping="Wrap">
                         <Run Text="{Binding RolUsuario}" /><Run Text=" · " /><Run Text="{Binding FechaActual}" />
                     </TextBlock>
-                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
-                        <primitives:StatusBadge Text="{Binding TurnoTexto}" Kind="{Binding TurnoBadgeKind}" />
-                        <primitives:StatusBadge Text="{Binding MoraTexto}" Kind="{Binding MoraBadgeKind}" />
-                    </StackPanel>
+                    <WrapPanel Orientation="Horizontal" Margin="0,6,0,0" IsVisible="{Binding !HayErrorConsulta}">
+                        <primitives:StatusBadge Margin="0,0,8,8" Text="{Binding TurnoTexto}" Kind="{Binding TurnoBadgeKind}" />
+                        <primitives:StatusBadge Margin="0,0,8,8" Text="{Binding MoraTexto}" Kind="{Binding MoraBadgeKind}" />
+                    </WrapPanel>
                 </StackPanel>
                 <Button AutomationProperties.Name="Actualizar" Grid.Column="1"
                         Classes="secondary-button"
@@ -48,26 +56,20 @@
             </Grid>
         </Border>
 
-        <!-- Período del tablero (altas y tendencias; dona y mora son foto actual) -->
-        <Border Classes="card" Padding="14,12">
-            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                <TextBlock Text="Período:" Classes="dense-label" VerticalAlignment="Center" />
-                <ComboBox AutomationProperties.Name="Período:" ItemsSource="{Binding PresetsFiltro}"
-                          SelectedItem="{Binding PresetSeleccionado}"
-                          Width="170" MinHeight="42" VerticalAlignment="Center" />
-                <TextBlock Text="Desde:" Classes="dense-label" VerticalAlignment="Center" Margin="8,0,0,0" />
-                <CalendarDatePicker AutomationProperties.Name="Desde:" SelectedDate="{Binding Desde, Mode=TwoWay}"
-                                    DisplayDateEnd="{Binding Hasta}" PlaceholderText="dd/mm/aaaa"
-                                    Width="160" MinHeight="42" VerticalAlignment="Center" />
-                <TextBlock Text="Hasta:" Classes="dense-label" VerticalAlignment="Center" />
-                <CalendarDatePicker AutomationProperties.Name="Hasta:" SelectedDate="{Binding Hasta, Mode=TwoWay}"
-                                    DisplayDateStart="{Binding Desde}" PlaceholderText="dd/mm/aaaa"
-                                    Width="160" MinHeight="42" VerticalAlignment="Center" />
+        <Border Classes="card">
+            <StackPanel Spacing="12">
+                <WrapPanel Orientation="Horizontal">
+                    <StackPanel Spacing="6" Margin="0,0,16,8"><TextBlock Text="Período" Classes="form-label" /><ComboBox AutomationProperties.Name="Período" ItemsSource="{Binding PresetsFiltro}" SelectedItem="{Binding PresetSeleccionado}" Width="180" /></StackPanel>
+                    <StackPanel Spacing="6" Margin="0,0,16,8"><TextBlock Text="Desde" Classes="form-label" /><CalendarDatePicker AutomationProperties.Name="Desde" SelectedDate="{Binding Desde, Mode=TwoWay}" DisplayDateEnd="{Binding Hasta}" PlaceholderText="dd/mm/aaaa" Width="180" /></StackPanel>
+                    <StackPanel Spacing="6" Margin="0,0,0,8"><TextBlock Text="Hasta" Classes="form-label" /><CalendarDatePicker AutomationProperties.Name="Hasta" SelectedDate="{Binding Hasta, Mode=TwoWay}" DisplayDateStart="{Binding Desde}" PlaceholderText="dd/mm/aaaa" Width="180" /></StackPanel>
+                </WrapPanel>
+                <TextBlock Text="Altas y tendencias usan el período seleccionado. Estados y mora muestran la situación actual. El flujo usa los movimientos de caja consultados de los últimos 365 días." Classes="field-help" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding ErrorConsulta}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding HayErrorConsulta}" />
             </StackPanel>
         </Border>
 
         <!-- Indicadores -->
-        <UniformGrid x:Name="KpiGrid" HorizontalAlignment="Stretch">
+        <UniformGrid x:Name="KpiGrid" HorizontalAlignment="Stretch" IsVisible="{Binding !HayErrorConsulta}">
             <cards:KpiCard Margin="0,0,12,12"
                            IconKind="AccountGroupOutline"
                            Etiqueta="SOCIOS ACTIVOS"
@@ -123,8 +125,8 @@
                 <primitives:SkeletonBlock Alto="200" />
             </StackPanel>
         </Border>
-        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="16" RowSpacing="16" IsVisible="{Binding !IsBusy}">
-            <Border Grid.Row="0" Grid.Column="0" Classes="data-card" Padding="18,14">
+        <Grid x:Name="ChartsGrid" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="16" RowSpacing="16" ><Grid.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="!IsBusy"/><Binding Path="!HayErrorConsulta"/></MultiBinding></Grid.IsVisible>
+            <Border x:Name="SociosChart" Classes="data-card" Padding="18,14">
                 <StackPanel Spacing="8">
                     <TextBlock Text="Socios por estado" Classes="card-title" />
                     <charts:DonutChart Segmentos="{Binding SegmentosSocios}"
@@ -132,7 +134,7 @@
                                         SubCentro="socios" />
                 </StackPanel>
             </Border>
-            <Border Grid.Row="0" Grid.Column="1" Classes="data-card" Padding="18,14">
+            <Border x:Name="MoraChart" Classes="data-card" Padding="18,14">
                 <StackPanel Spacing="8">
                     <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                         <TextBlock Text="Atraso por días" Classes="card-title" VerticalAlignment="Center" />
@@ -146,7 +148,7 @@
                                      Maximo="{Binding MaxMora}" />
                 </StackPanel>
             </Border>
-            <Border Grid.Row="1" Grid.ColumnSpan="2" Classes="data-card" Padding="18,14">
+            <Border x:Name="AltasChart" Classes="data-card" Padding="18,14">
                 <StackPanel Spacing="8">
                     <TextBlock Text="Altas de socios" Classes="card-title" />
                     <charts:LineChart Puntos="{Binding PuntosAltas}"
@@ -154,24 +156,24 @@
                                       Ancho="900" />
                 </StackPanel>
             </Border>
-            <Border Grid.Row="2" Grid.ColumnSpan="2" Classes="data-card" Padding="18,14"
+            <Border x:Name="FlujoChart" Classes="data-card" Padding="18,14"
                     IsVisible="{Binding TieneFlujo}">
                 <StackPanel Spacing="8">
-                    <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
-                        <TextBlock Text="Flujo neto diario" Classes="card-title" VerticalAlignment="Center" />
-                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Flujo neto diario" Classes="card-title" VerticalAlignment="Center" Margin="0,0,16,8" />
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="0,0,16,8">
                             <TextBlock Text="Ingresos" Classes="caption-text" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding FlujoIngresos}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource SuccessDarkColor}" VerticalAlignment="Center" />
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="0,0,16,8">
                             <TextBlock Text="Egresos" Classes="caption-text" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding FlujoEgresos}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource ErrorTextColor}" VerticalAlignment="Center" />
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="0,0,16,8">
                             <TextBlock Text="Neto" Classes="caption-text" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding FlujoNeto}" Classes="entity-title" VerticalAlignment="Center" />
                         </StackPanel>
-                    </StackPanel>
+                    </WrapPanel>
                     <charts:LineChart Puntos="{Binding PuntosFlujo}"
                                       Maximo="{Binding MaxFlujo}"
                                       Minimo="{Binding MinFlujo}"
@@ -184,8 +186,8 @@
                 <!-- Atención requerida -->
         <TextBlock Text="Atención requerida"
                    Classes="section-title" />
-        <Border Classes="info-banner" IsVisible="{Binding TodoAlDia}">
-            <TextBlock Classes="info-banner-text" Text="Todo al día: sin pagos pendientes, cuotas atrasadas ni turnos por abrir." />
+        <Border Classes="info-banner" ><Border.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="TodoAlDia"/><Binding Path="!IsBusy"/><Binding Path="!HayErrorConsulta"/></MultiBinding></Border.IsVisible>
+            <TextBlock Classes="info-banner-text" Text="Sin alertas en las consultas realizadas." />
         </Border>
         <Border Classes="data-card" Padding="8,4" IsVisible="{Binding !TodoAlDia}">
             <ItemsControl ItemsSource="{Binding Alertas}">
@@ -209,15 +211,15 @@
         </Border>
 
         <!-- Acciones frecuentes -->
-        <StackPanel Orientation="Horizontal" Spacing="12">
-            <Button AutomationProperties.Name="Ventanilla" Classes="secondary-button" Command="{Binding IrVentanillaCommand}">
+        <WrapPanel Orientation="Horizontal">
+            <Button AutomationProperties.Name="Ventanilla" Classes="secondary-button" Margin="0,0,12,12" Command="{Binding IrVentanillaCommand}">
                 <primitives:IconLabel Icon="CashRegister" Text="Ventanilla" IconBrush="{DynamicResource SecondaryColor}" />
             </Button>
-            <Button AutomationProperties.Name="Cobrar cuota" Classes="secondary-button" Command="{Binding IrCobroCommand}">
+            <Button AutomationProperties.Name="Cobrar cuota" Classes="secondary-button" Margin="0,0,12,12" Command="{Binding IrCobroCommand}">
                 <primitives:IconLabel Icon="CashCheck" Text="Cobrar cuota" IconBrush="{DynamicResource SecondaryColor}" />
             </Button>
-            <Button AutomationProperties.Name="Solicitud de crédito" Classes="secondary-button" Command="{Binding IrSolicitudCommand}">
+            <Button AutomationProperties.Name="Solicitud de crédito" Classes="secondary-button" Margin="0,0,12,12" Command="{Binding IrSolicitudCommand}">
                 <primitives:IconLabel Icon="FileDocumentEditOutline" Text="Solicitud de crédito" IconBrush="{DynamicResource SecondaryColor}" />
             </Button>
-        </StackPanel>
+        </WrapPanel>
     </StackPanel></UserControl>

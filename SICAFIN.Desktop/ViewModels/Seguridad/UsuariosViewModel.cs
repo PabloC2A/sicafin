@@ -289,22 +289,17 @@ public sealed partial class UsuariosViewModel : ViewModelBase
 
     private async Task CargarAsync(CancellationToken ct)
     {
+        ErrorConsulta = null;
         await EjecutarOperacionAsync(async () =>
         {
-            if (!await CargaColecciones.CargarAsync(Usuarios, token => _mediador.Send(new ListarUsuarios(), token), _navigationStore, ct))
-        {
-            return;
-        }
-
-            var r = await _mediador.Send(new ListarRoles(), ct);
-            if (r.EsExitoso)
+            if (!await CargaAdministracion.CargarAsync(Usuarios, token => _mediador.Send(new ListarUsuarios(), token), _navigationStore, mensaje => ErrorConsulta = mensaje, ct))
             {
-                Roles.Clear();
-                foreach (var x in r.Valor)
-                {
-                    Roles.Add(x);
-                }
+                return;
             }
+
+            await CargaAdministracion.CargarAsync(Roles,
+                token => _mediador.Send(new ListarRoles(), token), _navigationStore,
+                mensaje => ErrorConsulta = mensaje, ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
 

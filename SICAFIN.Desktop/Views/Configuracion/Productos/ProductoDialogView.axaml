@@ -9,11 +9,14 @@
 
     <dialogs:FormDialogShell Title="{Binding Titulo}"
                              Subtitle="{Binding Subtitulo}"
+                             ErrorMessage="{Binding Padre.Error}"
+                             IsBusy="{Binding Padre.Ocupado}"
+                             BusyMessage="{Binding Padre.BusyMessage}"
                              AcceptText="{Binding TextoAceptar}"
                              AcceptCommand="{Binding ConfirmarCommand}"
                              CancelCommand="{Binding CancelarCommand}">
         <dialogs:FormDialogShell.FormContent>
-            <StackPanel Spacing="12" MinWidth="440">
+            <StackPanel Spacing="12">
 
                 <!-- Crédito -->
                 <StackPanel Spacing="12" IsVisible="{Binding EsCredito}">
@@ -27,7 +30,7 @@
                     </StackPanel>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="0" ToolTip.Tip="Porcentaje anual que paga el socio por el préstamo.">
-                            <forms:AmountInput x:Name="tasaCreditoInput" Label="Tasa interés anual *" Symbol="%" Watermark="15.00" Amount="{Binding Padre.NuevoCreditoTasaInteres, Mode=TwoWay}" />
+                            <forms:AmountInput x:Name="tasaCreditoInput" Label="Tasa interés anual" IsRequired="True" Symbol="%" Watermark="15.00" Amount="{Binding Padre.NuevoCreditoTasaInteres, Mode=TwoWay}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="0" ToolTip.Tip="Recargo anual cuando la cuota se atrasa. Se calcula con la base anual.">
                             <forms:AmountInput Grid.Column="1" Label="Tasa por atraso anual" Symbol="%" Watermark="3.00" Amount="{Binding Padre.NuevoCreditoTasaMora, Mode=TwoWay}" />
@@ -35,10 +38,10 @@
                     </Grid>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="0" ToolTip.Tip="Menor dinero que se puede prestar con esta línea.">
-                            <forms:AmountInput x:Name="minimoCreditoInput" Label="Monto mínimo *" Symbol="$" Amount="{Binding Padre.NuevoCreditoMontoMinimo, Mode=TwoWay}" />
+                            <forms:AmountInput x:Name="minimoCreditoInput" Label="Monto mínimo" IsRequired="True" Symbol="$" Amount="{Binding Padre.NuevoCreditoMontoMinimo, Mode=TwoWay}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="0" ToolTip.Tip="Mayor dinero que se puede prestar con esta línea.">
-                            <forms:AmountInput x:Name="maximoCreditoInput" Label="Monto máximo *" Symbol="$" Amount="{Binding Padre.NuevoCreditoMontoMaximo, Mode=TwoWay}" />
+                            <forms:AmountInput x:Name="maximoCreditoInput" Label="Monto máximo" IsRequired="True" Symbol="$" Amount="{Binding Padre.NuevoCreditoMontoMaximo, Mode=TwoWay}" />
                         </StackPanel>
                     </Grid>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
@@ -70,7 +73,7 @@
                             <ComboBox AutomationProperties.Name="Tipo" ItemsSource="{Binding Padre.TiposAhorro}" SelectedItem="{Binding Padre.NuevoAhorroTipo}" HorizontalAlignment="Stretch" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="0" ToolTip.Tip="Porcentaje anual que gana el socio por su ahorro.">
-                            <forms:AmountInput x:Name="tasaAhorroInput" Label="Tasa interés anual *" Symbol="%" Watermark="3.50" Amount="{Binding Padre.NuevoAhorroTasaInteres, Mode=TwoWay}" />
+                            <forms:AmountInput x:Name="tasaAhorroInput" Label="Tasa interés anual" IsRequired="True" Symbol="%" Watermark="3.50" Amount="{Binding Padre.NuevoAhorroTasaInteres, Mode=TwoWay}" />
                         </StackPanel>
                     </Grid>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
@@ -96,7 +99,7 @@
                     </StackPanel>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="0" ToolTip.Tip="Precio de cada certificado.">
-                            <forms:AmountInput x:Name="nominalAporteInput" Label="Valor nominal *" Symbol="$" Watermark="10.00" Amount="{Binding Padre.NuevoAporteValorNominal, Mode=TwoWay}" />
+                            <forms:AmountInput x:Name="nominalAporteInput" Label="Valor nominal" IsRequired="True" Symbol="$" Watermark="10.00" Amount="{Binding Padre.NuevoAporteValorNominal, Mode=TwoWay}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="6" ToolTip.Tip="Cantidad mínima de certificados que debe comprar el socio.">
                             <TextBlock Text="Mínimo certificados *" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />

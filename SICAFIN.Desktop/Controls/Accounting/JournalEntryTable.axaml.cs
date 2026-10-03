@@ -2,10 +2,15 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Linq;
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Collections;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.VisualTree;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 
 namespace SICAFIN.Desktop.Controls.Accounting;
@@ -13,11 +18,20 @@ namespace SICAFIN.Desktop.Controls.Accounting;
 /// <summary>
 /// Editor de asientos contables (equivale a
 /// shared/accounting/view-journal-entry* + gl-account-display de Mifos).
-/// Calcula totales Debe/Haber, diferencia y balanceo (Debe = Haber,
-/// regla <c>EstaBalanceado</c> del dominio SICAFIN).
+/// Calcula totales y compara importes; esta igualdad no indica que se pueda guardar.
+/// La validación del asiento pertenece al ViewModel y al backend.
 /// </summary>
 public sealed partial class JournalEntryTable : UserControl
 {
+    public static readonly StyledProperty<bool> ShowTotalsProperty =
+        AvaloniaProperty.Register<JournalEntryTable, bool>(nameof(ShowTotals), true);
+
+    public bool ShowTotals
+    {
+        get => GetValue(ShowTotalsProperty);
+        set => SetValue(ShowTotalsProperty, value);
+    }
+
     public static readonly StyledProperty<IList<JournalEntryLine>?> LinesProperty =
         AvaloniaProperty.Register<JournalEntryTable, IList<JournalEntryLine>?>(nameof(Lines));
 
@@ -79,14 +93,14 @@ public sealed partial class JournalEntryTable : UserControl
         private set => SetAndRaise(IsBalancedProperty, ref _isBalanced, value);
     }
 
-    private string _balanceText = "Balanceado";
+    private string _balanceText = "Sin importes";
     public string BalanceText
     {
         get => _balanceText;
         private set => SetAndRaise(BalanceTextProperty, ref _balanceText, value);
     }
 
-    private string _balanceKind = "success";
+    private string _balanceKind = "pending";
     public string BalanceKind
     {
         get => _balanceKind;
@@ -98,6 +112,7 @@ public sealed partial class JournalEntryTable : UserControl
         AddLineCommand = new RelayCommand(AddLine);
         RemoveLineCommand = new RelayCommand<JournalEntryLine>(RemoveLine);
         InitializeComponent();
+        AddHandler(KeyDownEvent, AlNavegarEditor, RoutingStrategies.Tunnel);
         Recalculate();
     }
 
@@ -116,6 +131,27 @@ public sealed partial class JournalEntryTable : UserControl
         }
     }
 
+    private void AlNavegarEditor(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Tab || (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Alt)) != 0) return;
+        var enfocado = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Control;
+        var editores = this.GetVisualDescendants().OfType<Control>()
+            .Where(c => c.IsEffectivelyVisible && c.IsEffectivelyEnabled &&
+                (c.Classes.Contains("entry-code") || c.Classes.Contains("entry-debit") ||
+                 c.Classes.Contains("entry-credit") || c is Button && c.Classes.Contains("row-action")))
+            .ToList();
+        var actual = editores.IndexOf(enfocado!);
+        if (actual < 0) return;
+        var siguiente = actual + (e.KeyModifiers.HasFlag(KeyModifiers.Shift) ? -1 : 1);
+        Control? destino = siguiente >= 0 && siguiente < editores.Count ? editores[siguiente]
+            : siguiente == editores.Count ? this.FindControl<Button>("AddLineButton") : null;
+        if (destino is not null && destino.Focus(NavigationMethod.Tab, e.KeyModifiers))
+        {
+            destino.BringIntoView();
+            e.Handled = true;
+        }
+    }
+
     private void AddLine()
     {
         if (Lines is null)
@@ -123,9 +159,17 @@ public sealed partial class JournalEntryTable : UserControl
             Lines = new AvaloniaList<JournalEntryLine>();
         }
 
-        Lines.Add(new JournalEntryLine());
+        var nueva = new JournalEntryLine();
+        Lines.Add(nueva);
         SubscribeLines(Lines);
         Recalculate();
+        Dispatcher.UIThread.Post(() =>
+        {
+            var codigo = this.GetVisualDescendants().OfType<TextBox>()
+                .FirstOrDefault(c => c.Classes.Contains("entry-code") && ReferenceEquals(c.DataContext, nueva));
+            codigo?.BringIntoView();
+            codigo?.Focus();
+        }, DispatcherPriority.Loaded);
     }
 
     private void RemoveLine(JournalEntryLine? line)
@@ -241,7 +285,8 @@ public sealed partial class JournalEntryTable : UserControl
         TotalCredit = credit;
         Difference = debit - credit;
         IsBalanced = debit == credit;
-        BalanceText = IsBalanced ? "Balanceado" : "Descuadrado";
-        BalanceKind = IsBalanced ? "success" : "error";
+        var hasAmounts = debit != 0m || credit != 0m;
+        BalanceText = !hasAmounts ? "Sin importes" : IsBalanced ? "Importes iguales" : "Importes diferentes";
+        BalanceKind = !hasAmounts ? "pending" : IsBalanced ? "info" : "error";
     }
 }

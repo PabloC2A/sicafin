@@ -9,14 +9,16 @@
              x:DataType="vm:SocioEditarViewModel">
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader Title="Editar socio"
+        <layout:PageHeader IsEnabled="{Binding !Ocupado}" Title="Editar socio"
                            Breadcrumb="Inicio › Socios › Editar"
                            Subtitle="Actualice la información de contacto y personal del socio"
-                           PrimaryActionText="Guardar cambios"
+                           PrimaryIconKind="ContentSaveOutline" PrimaryActionText="Guardar cambios"
                            PrimaryActionCommand="{Binding GuardarCommand}"
-                           SecondaryActionText="Cancelar"
+                           SecondaryIconKind="Close" SecondaryActionText="Cancelar"
                            ShowSecondaryAction="True"
                            SecondaryActionCommand="{Binding CancelarCommand}" />
+        <TextBlock Text="{Binding BusyMessage}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Ocupado}" />
+        <TextBlock Text="{Binding ErrorConsulta}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding HayErrorConsulta}" />
 
         <primitives:EmptyState IsVisible="{Binding SocioId, Converter={x:Static ObjectConverters.IsNull}}"
                                IconKind="AccountSearchOutline"
@@ -24,21 +26,21 @@
                                Message="Abra la edición desde la ficha del socio."
                                ShowAction="False" />
 
-        <Border Classes="card" IsVisible="{Binding SocioId, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <Border Classes="card" IsEnabled="{Binding !Ocupado}" IsVisible="{Binding SocioId, Converter={x:Static ObjectConverters.IsNotNull}}">
             <StackPanel Spacing="14">
                 <Border Background="{DynamicResource MutedSurfaceColor}"
                         BorderBrush="{DynamicResource BorderColor}"
                         BorderThickness="1"
                         CornerRadius="8"
                         Padding="12,8">
-                    <StackPanel Orientation="Horizontal" Spacing="16">
-                        <TextBlock FontSize="{DynamicResource DenseTextFontSize}">
+                    <WrapPanel Orientation="Horizontal">
+                        <TextBlock FontSize="{DynamicResource DenseTextFontSize}" Margin="0,0,16,4">
                             <Run Text="N° Socio: " FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" /><Run Text="{Binding NumeroSocio}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                         </TextBlock>
-                        <TextBlock FontSize="{DynamicResource DenseTextFontSize}">
+                        <TextBlock FontSize="{DynamicResource DenseTextFontSize}" Margin="0,0,16,4">
                             <Run Text="Documento: " FontWeight="Bold" Foreground="{DynamicResource TextSecondaryColor}" /><Run Text="{Binding Documento}" FontWeight="SemiBold" />
                         </TextBlock>
-                    </StackPanel>
+                    </WrapPanel>
                 </Border>
 
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="12">

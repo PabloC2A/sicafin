@@ -68,6 +68,7 @@ public sealed partial class FilterBar : UserControl
     {
         InitializeComponent();
         UpdateClearVisibility();
+        UpdateResponsiveLayout();
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -81,7 +82,7 @@ public sealed partial class FilterBar : UserControl
         // Responsivo: bajo 880px la barra apila buscar, filtros y botones.
         if (change.Property == BoundsProperty)
         {
-            PseudoClasses.Set(":narrow", Bounds.Width < 880);
+            UpdateResponsiveLayout();
         }
     }
 
@@ -93,10 +94,25 @@ public sealed partial class FilterBar : UserControl
             clear.IsVisible = ShowClearButton;
         }
 
-        var clearNarrow = this.FindControl<Button>("ClearButtonNarrow");
-        if (clearNarrow is not null)
-        {
-            clearNarrow.IsVisible = ShowClearButton;
-        }
+    }
+
+    private bool? _isNarrow;
+
+    private void UpdateResponsiveLayout()
+    {
+        var grid = this.FindControl<Grid>("BarLayout");
+        var filters = this.FindControl<ScrollViewer>("FiltersHost");
+        var actions = this.FindControl<StackPanel>("ActionsHost");
+        if (grid is null || filters is null || actions is null) return;
+        var narrow = Bounds.Width < 880;
+        if (_isNarrow == narrow) return;
+        _isNarrow = narrow;
+        PseudoClasses.Set(":narrow", narrow);
+        grid.ColumnDefinitions = new ColumnDefinitions(narrow ? "*" : "*,Auto,Auto");
+        grid.RowDefinitions = new RowDefinitions(narrow ? "Auto,Auto,Auto" : "Auto");
+        Grid.SetColumn(filters, narrow ? 0 : 1);
+        Grid.SetRow(filters, narrow ? 1 : 0);
+        Grid.SetColumn(actions, narrow ? 0 : 2);
+        Grid.SetRow(actions, narrow ? 2 : 0);
     }
 }

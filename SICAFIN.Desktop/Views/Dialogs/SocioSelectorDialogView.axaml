@@ -8,14 +8,14 @@
              x:Class="SICAFIN.Desktop.Views.Dialogs.SocioSelectorDialogView"
              x:DataType="vm:SocioSelectorDialogViewModel"
              x:Name="root"
-             Width="860"
+             MaxWidth="860" MinWidth="320"
              MaxHeight="620">
 
     <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Margin="24" RowSpacing="16">
         <!-- 1. Encabezado institucional -->
         <StackPanel Grid.Row="0" Spacing="4">
             <TextBlock Text="Buscar Socio" Classes="dialog-title" FontSize="{DynamicResource SectionTitleFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-            <TextBlock Text="Elija un socio de la lista por número, documento o apellidos."
+            <TextBlock Text="Filtra la lista cargada por número, documento o apellidos." TextWrapping="Wrap"
                        FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
         </StackPanel>
 
@@ -25,13 +25,15 @@
                 BorderBrush="{DynamicResource ErrorBorderColor}"
                 BorderThickness="1"
                 CornerRadius="8"
-                Padding="12,8"
+                Padding="16,8"
                 IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-            <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource ErrorTextColor}" FontSize="{DynamicResource DenseTextFontSize}" />
+            <TextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorTextColor}" FontSize="{DynamicResource DenseTextFontSize}" />
         </Border>
 
         <!-- 3. Buscador interactivo -->
-        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <StackPanel Grid.Row="2" Spacing="6">
+        <TextBlock Text="Filtrar socios" Classes="form-label" />
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
             <TextBox AutomationProperties.Name="Escriba número de socio, cédula o apellidos..." Grid.Column="0"
                      Text="{Binding SearchText}"
                       PlaceholderText="Escriba número de socio, cédula o apellidos..."
@@ -52,13 +54,15 @@
                 <primitives:IconLabel Icon="Refresh" Text="Recargar" IconBrush="{DynamicResource PrimaryColor}" Gap="8" IsBold="False" />
             </Button>
         </Grid>
+        </StackPanel>
 
         <!-- 4. Tabla de Socios con paginación -->
-        <Border Grid.Row="3" Classes="card" Padding="0" ClipToBounds="True">
-            <Grid RowDefinitions="Auto,*">
+        <Grid Grid.Row="3">
+        <controls:StandardTable MaxHeight="324" ContentMinWidth="950">
+            <controls:StandardTable.Header>
                 <!-- Cabecera de la tabla -->
-                <Border Grid.Row="0" Background="{DynamicResource MutedSurfaceColor}" Padding="16,10" BorderBrush="{DynamicResource BorderSubtleColor}" BorderThickness="0,0,0,1" CornerRadius="14,14,0,0">
-                    <Grid ColumnDefinitions="1.2*,1.4*,2.5*,1.2*,1.2*,Auto">
+
+                    <Grid ColumnDefinitions="145,145,*,100,110,130">
                         <TextBlock Grid.Column="0" Text="Nº SOCIO" Classes="micro-header" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="1" Text="DOCUMENTO" Classes="micro-header" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="2" Text="NOMBRES Y APELLIDOS" Classes="micro-header" VerticalAlignment="Center" />
@@ -66,17 +70,17 @@
                         <TextBlock Grid.Column="4" Text="ESTADO" Classes="micro-header" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="5" Text="ACCIÓN" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Grid>
-                </Border>
-
+            </controls:StandardTable.Header>
+            <controls:StandardTable.Rows>
                 <!-- Filas de socios -->
-                <ListBox Grid.Row="1"
+                <ListBox Classes="virtualized-table"
                          ItemsSource="{Binding DisplayedItems}"
                          SelectedItem="{Binding SelectedSocio}"
-                         MaxHeight="280">
+>
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="dto:ClienteDto">
-                            <Border Padding="12,8" BorderBrush="{DynamicResource BorderSubtleColor}" BorderThickness="0,0,0,1">
-                                <Grid ColumnDefinitions="1.2*,1.4*,2.5*,1.2*,1.2*,Auto" MinHeight="40">
+                            <Border Padding="16,8" BorderBrush="{DynamicResource BorderSubtleColor}" BorderThickness="0,0,0,1">
+                                <Grid ColumnDefinitions="145,145,*,100,110,130" MinHeight="40">
                                     <TextBlock Grid.Column="0"
                                                Text="{Binding NumeroCliente}"
                                                FontSize="{DynamicResource DenseTextFontSize}"
@@ -90,7 +94,7 @@
                                                VerticalAlignment="Center" />
 
                                     <TextBlock Grid.Column="2"
-                                               Text="{Binding NombreCompleto}"
+                                               Text="{Binding NombreCompleto}" ToolTip.Tip="{Binding NombreCompleto}"
                                                FontSize="{DynamicResource DenseTextFontSize}"
                                                FontWeight="Medium"
                                                TextTrimming="CharacterEllipsis"
@@ -103,9 +107,7 @@
                                                Foreground="{DynamicResource TextSecondaryColor}"
                                                VerticalAlignment="Center" />
 
-                                    <Border Grid.Column="4" Classes="badge badge-active" HorizontalAlignment="Left" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Estado}" FontSize="{DynamicResource MicroLabelFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                                    </Border>
+                                    <primitives:StatusBadge Grid.Column="4" Text="{Binding Estado}" Kind="{Binding Estado}" HorizontalAlignment="Left" VerticalAlignment="Center" />
 
                                     <Button AutomationProperties.Name="Seleccionar" Grid.Column="5"
                                             Classes="secondary-button"
@@ -120,22 +122,24 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
-            </Grid>
-        </Border>
+            </controls:StandardTable.Rows>
+        </controls:StandardTable>
+        <primitives:EmptyState IsVisible="{Binding MostrarVacio}" Title="{Binding TituloVacio}" Message="Puedes cambiar el filtro o recargar la lista." ShowAction="False" />
+        </Grid>
 
         <!-- 5. Barra Inferior: Paginación y Cancelar -->
-        <Grid Grid.Row="4" ColumnDefinitions="*,Auto" ColumnSpacing="16" VerticalAlignment="Center">
-            <controls:PaginationControl Grid.Column="0" VerticalAlignment="Center" />
+        <StackPanel Grid.Row="4" Spacing="12">
+            <controls:PaginationControl VerticalAlignment="Center" />
 
-            <Button AutomationProperties.Name="Cancelar" Grid.Column="1"
+            <Button AutomationProperties.Name="Cancelar" HorizontalAlignment="Right"
                     Classes="secondary-button"
                     Content="Cancelar"
                     Command="{Binding CancelarCommand}"
                     MinWidth="110"
-                    MinHeight="36"
+                    MinHeight="42"
                     Padding="14,8"
                     VerticalAlignment="Center" />
-        </Grid>
+        </StackPanel>
 
         <!-- Overlay de Carga -->
         <Border Grid.RowSpan="5"

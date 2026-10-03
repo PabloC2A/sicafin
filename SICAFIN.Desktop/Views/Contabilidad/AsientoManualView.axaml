@@ -13,29 +13,37 @@
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Registro contable manual"
                            Breadcrumb="Inicio › Contabilidad › Asiento"
-                           Subtitle="Partida doble con balanceo automático"
+                           Subtitle="Complete los datos y las partidas; revise los importes antes de guardar"
                            PrimaryActionText="Volver al diario"
+                           PrimaryIconKind="ArrowLeft"
                            PrimaryActionCommand="{Binding VolverCommand}" />
 
-        <Border Classes="toolbar-card" Padding="14,10">
-            <StackPanel Spacing="6">
-                <Grid ColumnDefinitions="Auto,*,Auto,*,Auto,*" ColumnSpacing="12" VerticalAlignment="Center">
-                    <TextBlock Grid.Column="0" Text="DEBE" Classes="micro-header" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1" Text="{Binding TotalDebe, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="2" Text="HABER" Classes="micro-header" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="3" Text="{Binding TotalHaber, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="4" Text="DIFERENCIA" Classes="micro-header" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="5" Text="{Binding DiferenciaAsiento, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource ErrorTextColor}" VerticalAlignment="Center"
-                               IsVisible="{Binding !EstaBalanceado}" />
-                    <TextBlock Grid.Column="5" Text="Cuadra" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource SuccessColor}" VerticalAlignment="Center"
-                               IsVisible="{Binding EstaBalanceado}" />
-                </Grid>
-                <TextBlock Text="{Binding BalanceDetalle}" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
+        <Border Classes="toolbar-card" Padding="16">
+            <StackPanel Spacing="12">
+                <WrapPanel>
+                    <StackPanel Spacing="4" Width="220" Margin="0,0,16,8">
+                        <TextBlock Text="DEBE" Classes="micro-header" />
+                        <TextBlock Text="{Binding TotalDebe, StringFormat={}$ {0:N2}}" Classes="entity-mono" FontSize="18" FontWeight="SemiBold" />
+                    </StackPanel>
+                    <StackPanel Spacing="4" Width="220" Margin="0,0,16,8">
+                        <TextBlock Text="HABER" Classes="micro-header" />
+                        <TextBlock Text="{Binding TotalHaber, StringFormat={}$ {0:N2}}" Classes="entity-mono" FontSize="18" FontWeight="SemiBold" />
+                    </StackPanel>
+                    <StackPanel Spacing="4" Width="220" Margin="0,0,0,8">
+                        <TextBlock Text="DIFERENCIA" Classes="micro-header" />
+                        <TextBlock Text="{Binding DiferenciaAsiento, StringFormat={}$ {0:N2}}" Classes="entity-mono" FontSize="18" FontWeight="SemiBold" />
+                        <TextBlock Text="Los importes difieren" Foreground="{DynamicResource ErrorColor}" FontSize="12" IsVisible="{Binding HayDiferencia}" />
+                    </StackPanel>
+                </WrapPanel>
+                <primitives:StatusBadge Text="{Binding EstadoRegistro}" Kind="{Binding EstadoRegistroKind}" HorizontalAlignment="Left" />
+                <TextBlock Text="{Binding BalanceDetalle}" Classes="caption-text" TextWrapping="Wrap" />
             </StackPanel>
         </Border>
 
         <Border Classes="card">
-            <StackPanel Spacing="14">
+            <StackPanel Spacing="14" IsEnabled="{Binding !IsBusy}">
+                <TextBlock Text="Datos del registro" Classes="card-heading" />
+                <TextBlock Text="Los campos con * son obligatorios." Classes="caption-text" />
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14" RowDefinitions="Auto,Auto" RowSpacing="4">
                     <StackPanel Grid.Column="0" Grid.Row="0" Spacing="6">
                         <TextBlock Text="Tipo *" Classes="form-label" />
@@ -44,7 +52,7 @@
                                   HorizontalAlignment="Stretch" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Grid.Row="0" Spacing="0">
-                        <forms:DateField x:Name="fechaInput" Label="Fecha *" SelectedDate="{Binding Fecha, Mode=TwoWay}" />
+                        <forms:DateField x:Name="fechaInput" Label="Fecha" IsRequired="True" SelectedDate="{Binding Fecha, Mode=TwoWay}" />
                     </StackPanel>
                     <StackPanel Grid.Column="0" Grid.Row="1" Grid.ColumnSpan="2" Spacing="6">
                         <TextBlock Text="Beneficiario" Classes="form-label" />
@@ -54,10 +62,28 @@
 
                 <StackPanel Spacing="6">
                     <TextBlock Text="Detalle *" Classes="form-label" />
-                    <TextBox x:Name="campoDetalle" AutomationProperties.Name="Detalle" Text="{Binding Detalle}" PlaceholderText="Motivo del registro..." />
+                    <TextBox x:Name="campoDetalle" AutomationProperties.Name="Detalle" Text="{Binding Detalle}" PlaceholderText="Describa el motivo del registro…" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72" />
                 </StackPanel>
 
-                <accounting:JournalEntryTable Lines="{Binding Lineas}" />
+                <TextBlock Text="Partidas contables" Classes="card-heading" Margin="0,8,0,0" />
+                <TextBlock Text="Escriba el código y un importe en debe o haber. Los campos se editan directamente; use Tab para avanzar."
+                           Classes="caption-text" TextWrapping="Wrap" />
+                <WrapPanel>
+                    <TextBlock Text="{Binding AyudaCuentas}" Classes="caption-text" MaxWidth="600" TextWrapping="Wrap" Margin="0,0,12,8" />
+                    <Button Content="Actualizar nombres" AutomationProperties.Name="Actualizar nombres de cuentas" Classes="secondary-button"
+                            Command="{Binding CargarNombresCuentasCommand}" IsEnabled="{Binding !CargandoCuentas}" Margin="0,0,0,8" />
+                </WrapPanel>
+                <accounting:JournalEntryTable Lines="{Binding Lineas}" ShowTotals="False" />
+                <TextBlock Text="Hay líneas con importe y sin código de cuenta: no se incluirán al guardar. Complete su código o quite esas líneas."
+                           IsVisible="{Binding TienePartidasOmitidas}" Foreground="{DynamicResource WarningTextColor}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding AyudaImportes}" Classes="caption-text" TextWrapping="Wrap" />
+                <TextBlock Text="Las líneas sin importe no se incluyen en el registro." Classes="caption-text" TextWrapping="Wrap" />
+                <Border Background="{DynamicResource SecondarySurfaceColor}" CornerRadius="8" Padding="16,12">
+                    <StackPanel Spacing="8">
+                        <primitives:StatusBadge Text="{Binding EstadoRegistro}" Kind="{Binding EstadoRegistroKind}" HorizontalAlignment="Left" />
+                        <TextBlock Text="{Binding BalanceDetalle}" Classes="caption-text" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
 
                 <StackPanel Classes="form-actions form-actions-right" Margin="0,6,0,0">
                     <Button AutomationProperties.Name="Guardar registro" Classes="primary-button"

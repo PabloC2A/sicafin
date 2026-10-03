@@ -19,6 +19,7 @@
                            ToolTip.Tip="{Binding Nombre, RelativeSource={RelativeSource AncestorType=tables:EntityListRow}}"
                            TextTrimming="CharacterEllipsis" />
                 <TextBlock Classes="entity-meta"
+                           ToolTip.Tip="{Binding Meta, RelativeSource={RelativeSource AncestorType=tables:EntityListRow}}"
                            Text="{Binding Meta, RelativeSource={RelativeSource AncestorType=tables:EntityListRow}}"
                            TextTrimming="CharacterEllipsis" />
             </StackPanel>
@@ -32,6 +33,8 @@
                                     VerticalAlignment="Center"
                                     Text="{Binding EstadoTexto, RelativeSource={RelativeSource AncestorType=tables:EntityListRow}}"
                                     Kind="{Binding EstadoKind, RelativeSource={RelativeSource AncestorType=tables:EntityListRow}}" />
+            <Border Grid.Column="0" Width="3" HorizontalAlignment="Left" CornerRadius="2"
+                    Background="{DynamicResource PrimaryColor}" IsVisible="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=tables:EntityListRow}}" />
         </Grid>
     </Border>
 </UserControl>
