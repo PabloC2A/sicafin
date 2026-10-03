@@ -39,35 +39,35 @@
         <Border Classes="card">
             <StackPanel Spacing="12">
                 <TextBlock Text="Línea, monto y plazo" Classes="card-heading" />
-                <StackPanel Spacing="6">
-                    <TextBlock Text="Línea de crédito *" Classes="form-label" />
-                    <ComboBox x:Name="campoProducto" AutomationProperties.Name="Línea de crédito" ItemsSource="{Binding Productos}"
-                              SelectedValue="{Binding ProductoId}"
-                              SelectedValueBinding="{Binding Id}"
-                              HorizontalAlignment="Stretch"
-                              PlaceholderText="Elija la línea de crédito">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="prod:ProductoCreditoDto">
-                                <TextBlock FontSize="{DynamicResource DenseTextFontSize}">
-                                    <Run Text="{Binding Nombre}" /><Run Text=" (" /><Run Text="{Binding TasaInteresAnual}" /><Run Text="%)" />
-                                </TextBlock>
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                    <TextBlock Text="{Binding ProductoSeleccionado.Descripcion, FallbackValue=''}" Classes="caption-text" />
-                </StackPanel>
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
-                    <StackPanel Grid.Column="0" Spacing="0">
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="14">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="Línea de crédito *" Classes="form-label" />
+                        <ComboBox x:Name="campoProducto" AutomationProperties.Name="Línea de crédito" ItemsSource="{Binding Productos}"
+                                  SelectedValue="{Binding ProductoId}"
+                                  SelectedValueBinding="{Binding Id}"
+                                  HorizontalAlignment="Stretch"
+                                  PlaceholderText="Elija la línea de crédito">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="prod:ProductoCreditoDto">
+                                    <TextBlock FontSize="{DynamicResource DenseTextFontSize}">
+                                        <Run Text="{Binding Nombre}" /><Run Text=" (" /><Run Text="{Binding TasaInteresAnual}" /><Run Text="%)" />
+                                    </TextBlock>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="0">
                         <forms:AmountInput x:Name="montoInput"
                                            Label="Monto solicitado *"
                                            Symbol="$"
                                            Amount="{Binding MontoSolicitado, Mode=TwoWay}" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Spacing="6">
+                    <StackPanel Grid.Column="2" Spacing="6">
                         <TextBlock Text="Plazo (meses) *" Classes="form-label" />
                         <NumericUpDown x:Name="campoPlazo" AutomationProperties.Name="Plazo (meses)" Value="{Binding PlazoMeses, Mode=TwoWay}" Minimum="1" Maximum="360" Increment="1" FormatString="N0" />
                     </StackPanel>
                 </Grid>
+                <TextBlock Text="{Binding ProductoSeleccionado.Descripcion, FallbackValue=''}" Classes="caption-text" />
                 <TextBlock Text="{Binding CuotaEstimada, StringFormat={}Cuota estimada $ {0:N2} al mes (referencial), FallbackValue=''}" Classes="caption-text" />
             </StackPanel>
         </Border>
