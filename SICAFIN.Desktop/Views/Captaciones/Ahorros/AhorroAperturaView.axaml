@@ -59,6 +59,16 @@
                                            Label="{Binding EtiquetaDeposito}"
                                            Symbol="$"
                                            Amount="{Binding DepositoInicial, Mode=TwoWay}" />
+                        <WrapPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <Button AutomationProperties.Name="Depósito 10" Classes="secondary-button" Margin="0,0,8,0"
+                                    Command="{Binding PonerDepositoCommand}" CommandParameter="10" Content="$ 10" />
+                            <Button AutomationProperties.Name="Depósito 20" Classes="secondary-button" Margin="0,0,8,0"
+                                    Command="{Binding PonerDepositoCommand}" CommandParameter="20" Content="$ 20" />
+                            <Button AutomationProperties.Name="Depósito 50" Classes="secondary-button" Margin="0,0,8,0"
+                                    Command="{Binding PonerDepositoCommand}" CommandParameter="50" Content="$ 50" />
+                            <Button AutomationProperties.Name="Depósito 100" Classes="secondary-button" Margin="0,0,0,0"
+                                    Command="{Binding PonerDepositoCommand}" CommandParameter="100" Content="$ 100" />
+                        </WrapPanel>
                     </StackPanel>
                 </Grid>
 

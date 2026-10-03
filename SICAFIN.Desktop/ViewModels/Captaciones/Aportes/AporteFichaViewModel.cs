@@ -149,6 +149,12 @@ public sealed partial class AporteFichaViewModel : FichaCuentaBase
     [RelayCommand]
     private async Task SeleccionarCuentaAsync(CuentaAporteDto cuenta, CancellationToken ct)
     {
+        if (cuenta.NumeroCuenta.Equals(Cuenta?.NumeroCuenta, StringComparison.OrdinalIgnoreCase))
+        {
+            _navigationStore.ShowInfo($"Ya está viendo la cuenta {cuenta.NumeroCuenta}.", "Sin cambios");
+            return;
+        }
+
         await CargarDatosCompletosAsync(cuenta, ct);
     }
 

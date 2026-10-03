@@ -68,18 +68,18 @@
                 <StackPanel Spacing="12">
                         <TextBlock Text="Conteo por denominaciones" Classes="card-heading" />
                         <TextBlock Text="Cuente billetes y monedas por denominación; el botón lleva el total al conteo." Classes="caption-text" />
-                    <Grid ColumnDefinitions="120,*,130" ColumnSpacing="12" Margin="0,0,0,4">
+                    <Grid ColumnDefinitions="120,220,*,130" ColumnSpacing="12" Margin="0,0,0,4">
                         <TextBlock Grid.Column="0" Text="VALOR" Classes="entity-list-header" />
                         <TextBlock Grid.Column="1" Text="CANTIDAD" Classes="entity-list-header" />
-                        <TextBlock Grid.Column="2" Text="SUBTOTAL" Classes="entity-list-header" HorizontalAlignment="Right" />
+                        <TextBlock Grid.Column="3" Text="SUBTOTAL" Classes="entity-list-header" HorizontalAlignment="Right" />
                     </Grid>
                     <ItemsControl ItemsSource="{Binding Denominaciones}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:DenominacionConteo">
-                                <Grid ColumnDefinitions="120,*,130" ColumnSpacing="12" Margin="0,0,0,6">
+                                <Grid ColumnDefinitions="120,220,*,130" ColumnSpacing="12" Margin="0,0,0,6">
                                     <TextBlock Grid.Column="0" Text="{Binding Etiqueta}" Classes="entity-mono" VerticalAlignment="Center" />
                                     <NumericUpDown Grid.Column="1" AutomationProperties.Name="Cantidad" Value="{Binding Cantidad, Mode=TwoWay}" Minimum="0" Maximum="100000" FormatString="N0" />
-                                    <TextBlock Grid.Column="2" Text="{Binding Subtotal, StringFormat={}$ {0:N2}}" Classes="entity-mono" TextAlignment="Right" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="3" Text="{Binding Subtotal, StringFormat={}$ {0:N2}}" Classes="entity-mono" TextAlignment="Right" VerticalAlignment="Center" />
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>

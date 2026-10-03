@@ -108,6 +108,16 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
         RegistrarCommand.NotifyCanExecuteChanged();
     }
 
+    /// <summary>Atajo de digitación: pone un depósito redondo sugerido.</summary>
+    [RelayCommand]
+    private void PonerDeposito(string? monto)
+    {
+        if (decimal.TryParse(monto, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var valor) && valor >= 0)
+        {
+            DepositoInicial = valor;
+        }
+    }
+
     partial void OnDepositoInicialChanged(decimal? value)
     {
         RevalidarSiTieneError(nameof(DepositoInicial), ValidarDeposito);

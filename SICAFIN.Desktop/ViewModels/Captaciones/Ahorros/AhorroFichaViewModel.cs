@@ -123,6 +123,7 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
             }
 
             await CargarDatosCompletosAsync(r.Valor, ct);
+            await CargarListaSocioAsync(r.Valor.ClienteId, ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
 
@@ -137,6 +138,12 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
     [RelayCommand]
     private async Task SeleccionarCuentaAsync(CuentaAhorroDto cuenta, CancellationToken ct)
     {
+        if (cuenta.NumeroCuenta.Equals(Cuenta?.NumeroCuenta, StringComparison.OrdinalIgnoreCase))
+        {
+            _navigationStore.ShowInfo($"Ya está viendo la libreta {cuenta.NumeroCuenta}.", "Sin cambios");
+            return;
+        }
+
         await CargarDatosCompletosAsync(cuenta, ct);
     }
 
@@ -252,6 +259,29 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
             var primera = r.Valor.FirstOrDefault(c => c.EstaActiva) ?? r.Valor[0];
             await CargarDatosCompletosAsync(primera, ct);
         }, _navigationStore.MostrarErrorInesperado);
+    }
+
+    /// <summary>La pestaña Libretas siempre refleja al titular (best-effort).</summary>
+    private async Task CargarListaSocioAsync(Guid socioId, CancellationToken ct)
+    {
+        try
+        {
+            var r = await _mediador.Send(new ListarCuentasAhorro(socioId), ct);
+            CuentasDelSocio.Clear();
+            if (r.EsExitoso)
+            {
+                foreach (var c in r.Valor)
+                {
+                    CuentasDelSocio.Add(c);
+                }
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            CuentasDelSocio.Clear();
+            _navigationStore.MostrarErrorInesperado(ex, "No se pudieron cargar las libretas del socio");
+        }
     }
 
     private async Task CargarDatosCompletosAsync(CuentaAhorroDto dto, CancellationToken ct)

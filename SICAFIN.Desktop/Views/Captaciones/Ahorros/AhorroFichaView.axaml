@@ -41,8 +41,9 @@
         <primitives:EmptyState IsVisible="{Binding Cuenta, Converter={x:Static ObjectConverters.IsNull}}"
                                IconKind="PiggyBankOutline"
                                Title="Ninguna libreta seleccionada"
-                               Message="Busque por número o por socio para ver la ficha."
-                               ShowAction="False" />
+                               Message="Busque por número o elija un socio para ver su ficha."
+                               ActionText="Buscar por socio"
+                               ActionCommand="{Binding AbrirSelectorSocioCommand}" />
 
         <StackPanel Spacing="16" IsVisible="{Binding Cuenta, Converter={x:Static ObjectConverters.IsNotNull}}">
             <layout:AccountHeaderCard DisplayName="{Binding EncabezadoNombre}"
@@ -178,7 +179,8 @@
                                                     Command="{Binding $parent[UserControl].((vm:AhorroFichaViewModel)DataContext).SeleccionarCuentaCommand}"
                                                     CommandParameter="{Binding}"
                                                     Padding="10,6"
-                                                    VerticalAlignment="Center">
+                                                    VerticalAlignment="Center"
+                                                    ToolTip.Tip="Ver esta libreta">
                                                 <TextBlock Text="Ver" FontWeight="SemiBold" />
                                             </Button>
                                         </Grid>
