@@ -7,8 +7,6 @@ using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Application.Common;
 using SICAFIN.Application.Creditos.Consultas;
-using SICAFIN.Application.Contabilidad.Consultas;
-using SICAFIN.Application.Contabilidad.Dtos;
 using SICAFIN.Desktop.Controls.Charts;
 using SICAFIN.Desktop.Navigation;
 using SICAFIN.Desktop.Navigation.Services;
@@ -59,7 +57,7 @@ public sealed class HomeTableroTests
         CreadoEn: DateTime.UtcNow);
 
     private static HomeViewModel CrearTablero(
-        IMediator mediador, IFechaOperativa fecha, NavigationStore store, ClienteDto[] socios, FilaCarteraDto[] mora, LineaDiarioDto[]? libro = null, bool libroFalla = false)
+        IMediator mediador, IFechaOperativa fecha, NavigationStore store, ClienteDto[] socios, FilaCarteraDto[] mora, MovimientoCajaDto[]? movimientos = null, bool movimientosFalla = false)
     {
         mediador.Send(Arg.Any<ObtenerTurnoDelOperador>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<TurnoCajaDto?>.Exitoso(null));
@@ -68,22 +66,20 @@ public sealed class HomeTableroTests
                 new ListaPaginada<ClienteDto>(socios, socios.Length, 1, 12, 1)));
         mediador.Send(Arg.Any<ListarCarteraVencida>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<FilaCarteraDto>>.Exitoso(mora));
-        mediador.Send(Arg.Any<ConsultarLibroDiario>(), Arg.Any<CancellationToken>())
-            .Returns(libroFalla
-                ? Resultado<IReadOnlyList<LineaDiarioDto>>.Fallido(new DomainError("PERMISO", "Sin permiso."))
-                : Resultado<IReadOnlyList<LineaDiarioDto>>.Exitoso(libro ?? []));
+        mediador.Send(Arg.Any<ListarMovimientosCaja>(), Arg.Any<CancellationToken>())
+            .Returns(movimientosFalla
+                ? Resultado<IReadOnlyList<MovimientoCajaDto>>.Fallido(new DomainError("PERMISO", "Sin permiso."))
+                : Resultado<IReadOnlyList<MovimientoCajaDto>>.Exitoso(movimientos ?? []));
         return new HomeViewModel(mediador, store, fecha);
     }
 
-    private static LineaDiarioDto Linea(DateOnly fecha, decimal debe, decimal haber) => new(
-        Fecha: fecha,
-        Numero: 1,
-        Tipo: "Diario",
-        Detalle: "Movimiento",
-        CuentaCodigo: "1.1.01",
-        CuentaNombre: "Caja",
-        Debe: debe,
-        Haber: haber);
+    private static MovimientoCajaDto Movimiento(DateOnly fecha, decimal egresos, decimal ingresos) => new(
+        Tipo: ingresos > 0 ? "Entrada" : "Salida",
+        Monto: ingresos > 0 ? ingresos : egresos,
+        Efecto: ingresos - egresos,
+        Fecha: fecha.ToDateTime(TimeOnly.MinValue),
+        Descripcion: "Movimiento de prueba",
+        UsuarioId: "QA");
 
     private static FilaCarteraDto FilaMora(string rango, decimal total) => new(
         CreditoId: Guid.NewGuid(),
@@ -114,6 +110,8 @@ public sealed class HomeTableroTests
         mediador.Send(Arg.Any<ListarCarteraVencida>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<FilaCarteraDto>>.Exitoso(
                 [FilaMora("1-30", 100m), FilaMora("1-30", 50m), FilaMora("31-60", 200m)]));
+        mediador.Send(Arg.Any<ListarMovimientosCaja>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<MovimientoCajaDto>>.Exitoso([]));
         using var navigationStore = new NavigationStore();
         var vm = new HomeViewModel(mediador, navigationStore, fecha);
         await vm.RecargarCommand.ExecuteAsync(null);
@@ -193,15 +191,15 @@ public sealed class HomeTableroTests
             Cliente("Bruno Mora", "Activo", new DateOnly(2026, 9, 12)),
             Cliente("Carla Cedeño", "Activo", new DateOnly(2026, 7, 5)),
         };
-        var libro = new[]
+        var movimientos = new[]
         {
-            Linea(new DateOnly(2026, 9, 10), 100m, 0m),
-            Linea(new DateOnly(2026, 9, 10), 0m, 250m),
-            Linea(new DateOnly(2026, 9, 12), 50m, 0m),
-            Linea(new DateOnly(2026, 6, 1), 999m, 0m),
+            Movimiento(new DateOnly(2026, 9, 10), 100m, 0m),
+            Movimiento(new DateOnly(2026, 9, 10), 0m, 250m),
+            Movimiento(new DateOnly(2026, 9, 12), 50m, 0m),
+            Movimiento(new DateOnly(2026, 6, 1), 999m, 0m),
         };
         using var navigationStore = new NavigationStore();
-        var vm = CrearTablero(mediador, fecha, navigationStore, socios, [], libro);
+        var vm = CrearTablero(mediador, fecha, navigationStore, socios, [], movimientos);
         await vm.RecargarCommand.ExecuteAsync(null);
 
         Assert.Equal(3, vm.PuntosAltas.Sum(p => p.Valor));
@@ -223,7 +221,7 @@ public sealed class HomeTableroTests
         var fecha = Substitute.For<IFechaOperativa>();
         fecha.Hoy.Returns(new DateOnly(2026, 9, 28));
         using var navigationStore = new NavigationStore();
-        var vm = CrearTablero(mediador, fecha, navigationStore, [], [], libroFalla: true);
+        var vm = CrearTablero(mediador, fecha, navigationStore, [], [], movimientosFalla: true);
         await vm.RecargarCommand.ExecuteAsync(null);
 
         Assert.False(vm.TieneFlujo);

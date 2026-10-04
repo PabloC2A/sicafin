@@ -1,58 +1,99 @@
-name: SonarQube Cloud
+name: CI SICAFIN
 
 on:
   push:
     branches: [master]
   pull_request:
     types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  analisis:
-    name: Build, tests y analisis Sonar
-    runs-on: ubuntu-latest
-
+  validacion:
+    name: Compilación y pruebas
+    runs-on: windows-latest
+    timeout-minutes: 20
     steps:
-      - name: Checkout (historial completo para blame)
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Estado de configuración Sonar
+        env:
+          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+          SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+        shell: pwsh
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:SONAR_PROJECT_KEY) -or [string]::IsNullOrWhiteSpace($env:SONAR_ORGANIZATION)) {
+            Write-Output '::warning::Sonar no configurado: faltan SONAR_PROJECT_KEY y/o SONAR_ORGANIZATION. Se ejecutarán compilación y pruebas; Sonar quedará omitido.'
+          }
+      - name: Restaurar dependencias
+        run: dotnet restore SICAFIN.sln --nologo
+      - name: Compilar
+        run: dotnet build SICAFIN.sln --no-restore --nologo
+      - name: Pruebas completas con cobertura
+        run: >-
+          dotnet test SICAFIN.Tests/SICAFIN.Tests.csproj --no-build --no-restore --nologo
+          --settings coverlet.runsettings --collect:"XPlat Code Coverage"
+          --logger "trx;LogFileName=resultados.trx" --results-directory TestResults
+          --blame-hang-timeout 3m --blame-hang-dump-type none
+      - name: Guardar resultados y cobertura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-pruebas
+          path: TestResults/
+          if-no-files-found: warn
+
+  sonar:
+    name: Análisis SonarQube Cloud
+    needs: validacion
+    if: vars.SONAR_PROJECT_KEY != '' && vars.SONAR_ORGANIZATION != ''
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+      SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+    steps:
+      - name: Verificar configuración Sonar
+        shell: pwsh
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:SONAR_TOKEN)) {
+            throw 'Falta el secret SONAR_TOKEN en Settings > Secrets and variables > Actions del repositorio.'
+          }
+          if ($env:SONAR_PROJECT_KEY -like 'REEMPLAZAR*' -or $env:SONAR_ORGANIZATION -like 'REEMPLAZAR*') {
+            throw 'Use las claves reales del proyecto y la organización de SonarQube Cloud.'
+          }
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      - name: Setup Java (requerido por el scanner)
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-
+      - uses: actions/download-artifact@v4
+        with:
+          name: resultados-pruebas
+          path: TestResults
       - name: Instalar scanner Sonar
-        run: dotnet tool install --global dotnet-sonarscanner
-
-      - name: Iniciar analisis
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: >
+        run: dotnet tool install --global dotnet-sonarscanner --version 11.3.0
+      - name: Iniciar análisis
+        shell: pwsh
+        run: >-
           dotnet sonarscanner begin
-          /k:"REEMPLAZAR_PROJECT_KEY"
-          /o:"REEMPLAZAR_ORG"
-          /d:sonar.token="$SONAR_TOKEN"
-          /d:sonar.host.url="https://sonarcloud.io"
-          /d:sonar.cs.opencover.reportsPaths="**/coverage.opencover.xml"
+          /k:"$env:SONAR_PROJECT_KEY" /o:"$env:SONAR_ORGANIZATION"
+          /d:sonar.token="$env:SONAR_TOKEN" /d:sonar.host.url="https://sonarcloud.io"
+          /d:sonar.cs.opencover.reportsPaths="TestResults/**/coverage.opencover.xml"
           /d:sonar.exclusions="**/Migrations/**,**/bin/**,**/obj/**"
-
-      - name: Compilar
-        run: dotnet build SICAFIN.sln --nologo -v q
-
-      - name: Tests con cobertura
-        run: >
-          dotnet test SICAFIN.Tests/SICAFIN.Tests.csproj --nologo -v q
-          --settings coverlet.runsettings
-          --collect:"XPlat Code Coverage"
-
-      - name: Enviar a SonarQube Cloud
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
+          /d:sonar.qualitygate.wait=true
+      - name: Compilar para análisis
+        run: dotnet build SICAFIN.sln --nologo --no-incremental
+      - name: Enviar análisis y comprobar Quality Gate
+        shell: pwsh
+        run: dotnet sonarscanner end /d:sonar.token="$env:SONAR_TOKEN"

@@ -1,3 +1,9 @@
+using SICAFIN.Application.Ahorros.Consultas;
+using SICAFIN.Application.Ahorros.Dtos;
+using SICAFIN.Application.Aportes.Consultas;
+using SICAFIN.Application.Aportes.Dtos;
+using SICAFIN.Application.Creditos.Consultas;
+using SICAFIN.Application.Creditos.Dtos;
 using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Clientes.Comandos;
@@ -56,7 +62,15 @@ public sealed class SocioFichaViewModelTests
 
     private static SocioFichaViewModel CrearViewModel(
         IMediator mediador, NavigationStore navigationStore)
-        => new(mediador, new SesionActual(), navigationStore, Substitute.For<IDialogService>());
+    {
+        mediador.Send(Arg.Any<ListarCuentasAhorro>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<CuentaAhorroDto>>.Exitoso([]));
+        mediador.Send(Arg.Any<ListarCuentasAporte>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<CuentaAporteDto>>.Exitoso([]));
+        mediador.Send(Arg.Any<ListarCreditos>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<CreditoDto>>.Exitoso([]));
+        return new(mediador, new SesionActual(), navigationStore, Substitute.For<IDialogService>());
+    }
 
     private static void ConfigurarCargaExitosa(IMediator mediador, ClienteDto cliente)
     {

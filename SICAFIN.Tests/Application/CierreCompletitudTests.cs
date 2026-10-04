@@ -182,7 +182,7 @@ public class CierreCompletitudTests
     }
 
     [Fact]
-    public async Task AbrirPeriodo_ExistenteCerrado_BusinessRule()
+    public async Task AbrirPeriodo_ExistenteCerrado_ReabreYAudita()
     {
         var periodo = PeriodoContable.Crear(2025, 9);
         periodo.Cerrar("admin");
@@ -193,7 +193,12 @@ public class CierreCompletitudTests
 
         var resultado = await handler.Handle(new AbrirPeriodo(2025, 9, "admin"), CancellationToken.None);
 
-        Assert.False(resultado.EsExitoso);
-        Assert.Equal("BUSINESS_RULE", resultado.Errores[0].Codigo);
+        Assert.True(resultado.EsExitoso);
+        Assert.Equal(periodo.Id, resultado.Valor);
+        Assert.True(periodo.Abierto);
+        Assert.Null(periodo.FechaCierre);
+        Assert.Null(periodo.CerradoPor);
+        periodos.Received(1).Actualizar(periodo);
+        await uow.Received(1).GuardarCambiosAsync(Arg.Any<CancellationToken>());
     }
 }

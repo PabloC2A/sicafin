@@ -41,8 +41,8 @@ public sealed class DatabaseInitializationTests
             Assert.NotEmpty(migracionesDefinidas);
             Assert.Equal(migracionesDefinidas, migracionesAplicadas);
 
-            // Documentación fáctica del estado actual: actualmente 7 migraciones en el ensamblado
-            Assert.Equal(7, migracionesAplicadas.Count);
+            // La nueva migración también debe aplicarse; no fijar un recuento que caduca.
+            Assert.Contains("20261004025656_OrdenTransaccionesCredito", migracionesAplicadas);
 
             // 2. Verificación de presencia del esquema estructural mínimo
             var conn = context.Database.GetDbConnection();
