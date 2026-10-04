@@ -32,7 +32,7 @@
                         <primitives:IconLabel Icon="FilePdfBox" Text="PDF" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                     </Button>
                 </Grid>
-                <Button Classes="secondary-button" Content="Actualizar cartera" Command="{Binding ActualizarCarteraCommand}" HorizontalAlignment="Left" />
+                <Button AutomationProperties.Name="Actualizar cartera" Classes="secondary-button" Content="Actualizar cartera" Command="{Binding ActualizarCarteraCommand}" HorizontalAlignment="Left" />
                 <TextBlock Text="{Binding ErrorCartera}" IsVisible="{Binding HayErrorCartera}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryColor}" />
                 <primitives:EmptyState IsVisible="{Binding MostrarSinResultados}" IconKind="FileSearchOutline" Title="Sin resultados de cartera" Message="No hay operaciones para la búsqueda y el rango seleccionados." />
                 <layout:FilterBar SearchText="{Binding SearchText, Mode=TwoWay}"

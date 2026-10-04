@@ -7,16 +7,16 @@
          éxito + código + fecha + detalle del llamador + acciones. -->
     <Border Classes="card" BorderBrush="{DynamicResource SuccessColor}" BorderThickness="1">
         <StackPanel Spacing="12">
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="12">
                 <material:MaterialIcon Grid.Column="0" Kind="CheckCircleOutline" Width="28" Height="28"
                                        Foreground="{DynamicResource SuccessColor}" VerticalAlignment="Center" />
                 <StackPanel Grid.Column="1" Spacing="0" VerticalAlignment="Center">
                     <TextBlock Text="{Binding Titulo, RelativeSource={RelativeSource AncestorType=layout:ReciboOperacion}}"
-                               Classes="card-heading" />
+                               TextWrapping="Wrap" Classes="card-heading" />
                     <TextBlock Text="{Binding FechaTexto, RelativeSource={RelativeSource AncestorType=layout:ReciboOperacion}}"
-                               Classes="caption-text" />
+                               TextWrapping="Wrap" Classes="caption-text" />
                 </StackPanel>
-                <TextBlock Grid.Column="2" Text="{Binding Codigo, RelativeSource={RelativeSource AncestorType=layout:ReciboOperacion}}"
+                <TextBlock Grid.Row="1" Grid.Column="1" TextWrapping="Wrap" Text="{Binding Codigo, RelativeSource={RelativeSource AncestorType=layout:ReciboOperacion}}"
                            FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold"
                            Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
             </Grid>

@@ -46,7 +46,7 @@
             <StackPanel Spacing="12">
                 <TextBlock Text="Registro de cierre por sucursal" Classes="card-heading" />
                 <TextBlock Text="Este registro usa la sucursal y la fecha indicadas abajo, independientemente del año y mes del bloque anterior." Classes="caption-text" TextWrapping="Wrap" />
-                <Button Classes="secondary-button" Content="Actualizar sucursales" Command="{Binding ActualizarSucursalesCommand}" HorizontalAlignment="Left" />
+                <Button AutomationProperties.Name="Actualizar sucursales" Classes="secondary-button" Content="Actualizar sucursales" Command="{Binding ActualizarSucursalesCommand}" HorizontalAlignment="Left" />
                 <TextBlock Text="{Binding ErrorSucursales}" IsVisible="{Binding HayErrorSucursales}" Classes="caption-text" TextWrapping="Wrap" />
                 <TextBlock Text="No hay sucursales disponibles para registrar un cierre." IsVisible="{Binding MostrarSinSucursales}" Classes="caption-text" TextWrapping="Wrap" />
                 <Grid IsEnabled="{Binding PuedeEditarSucursal}" ColumnDefinitions="*,*" ColumnSpacing="14">

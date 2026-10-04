@@ -22,7 +22,7 @@
                     <Border Grid.Column="0" Width="40" Height="40" CornerRadius="20"
                             Background="{DynamicResource EntityAvatarBrush}" VerticalAlignment="Center">
                         <TextBlock TextWrapping="Wrap" Text="{Binding SocioSolicitante.NombreCompleto, Converter={x:Static nav:InicialesConverter.Instancia}, FallbackValue='?'}"
-                                   Foreground="{DynamicResource SurfaceColor}" FontWeight="Bold" FontSize="14"
+                                   Foreground="{DynamicResource SurfaceColor}" FontWeight="Bold" FontSize="{DynamicResource BodyTextFontSize}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">

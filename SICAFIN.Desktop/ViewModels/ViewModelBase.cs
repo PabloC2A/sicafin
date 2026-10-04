@@ -92,7 +92,8 @@ public abstract partial class ViewModelBase : SICAFIN.Desktop.Navigation.Observa
         Func<Task> operacion,
         Action<Exception> alFallar,
         string? mensaje = null,
-        bool tragarCancelacion = true)
+        bool tragarCancelacion = true,
+        Func<bool>? sigueVigente = null)
     {
         ArgumentNullException.ThrowIfNull(operacion);
         ArgumentNullException.ThrowIfNull(alFallar);
@@ -114,7 +115,11 @@ public abstract partial class ViewModelBase : SICAFIN.Desktop.Navigation.Observa
         }
         finally
         {
-            Ocupado = false;
+            if (sigueVigente is null || sigueVigente())
+                Ocupado = false;
         }
     }
+
+    /// <summary>Finaliza el estado ocupado al cancelar una operación reemplazable.</summary>
+    protected void FinalizarOperacionCancelada() => Ocupado = false;
 }

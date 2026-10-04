@@ -1,12 +1,12 @@
 using System;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
-using SICAFIN.Desktop.Navigation;
+using SICAFIN.Desktop.Presentation;
 
 namespace SICAFIN.Desktop.Controls.Accounting;
 
 /// <summary>Partida editable: conserva texto inválido sin enviarlo como importe anterior.</summary>
-public sealed partial class JournalEntryLine : ObservableViewModel
+public sealed partial class JournalEntryLine : ValidatedObject
 {
     [ObservableProperty] private int _numero;
     [ObservableProperty] private string _accountCode = string.Empty;

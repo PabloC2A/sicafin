@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="using:SICAFIN.Desktop.Views.Reportes"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Reportes"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:cards="using:SICAFIN.Desktop.Controls.Cards"
@@ -7,55 +8,36 @@
              x:Class="SICAFIN.Desktop.Views.Reportes.ReportesView"
              x:DataType="vm:ReportesViewModel">
 
+    <UserControl.Styles>
+        <Style Selector="UniformGrid.report-formats"><Setter Property="Columns" Value="2" /></Style>
+        <Style Selector="views|ReportesView:narrow UniformGrid.report-formats"><Setter Property="Columns" Value="1" /></Style>
+    </UserControl.Styles>
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader Title="Reportes"
-                           Subtitle="Reportes en PDF y Excel"
-                           Breadcrumb="Inicio › Reportes" />
-
-        <Border Background="{DynamicResource MutedSurfaceColor}"
-                BorderBrush="{DynamicResource BorderColor}"
-                BorderThickness="1"
-                CornerRadius="8"
-                Padding="14,12">
-            <StackPanel Spacing="10">
-                <TextBlock Text="Parámetros" Classes="section-subtitle" />
-                <Grid ColumnDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="12">
-                    <StackPanel Grid.Column="0" Spacing="6" Width="220">
-                        <TextBlock Text="Libro desde" Classes="form-label" />
-                        <CalendarDatePicker AutomationProperties.Name="Libro desde" SelectedDate="{Binding Desde, Mode=TwoWay}" HorizontalAlignment="Stretch" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Spacing="6" Width="220">
-                        <TextBlock Text="Libro hasta" Classes="form-label" />
-                        <CalendarDatePicker AutomationProperties.Name="Libro hasta" SelectedDate="{Binding Hasta, Mode=TwoWay}" HorizontalAlignment="Stretch" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="2" Spacing="6" Width="140">
-                        <TextBlock Text="Balance año" Classes="form-label" />
-                        <NumericUpDown AutomationProperties.Name="Balance año" Value="{Binding Anio, Mode=TwoWay}" Minimum="2000" Maximum="2100" HorizontalAlignment="Stretch" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="3" Spacing="6" Width="120">
-                        <TextBlock Text="Balance mes" Classes="form-label" />
-                        <NumericUpDown AutomationProperties.Name="Balance mes" Value="{Binding Mes, Mode=TwoWay}" Minimum="1" Maximum="12" HorizontalAlignment="Stretch" />
-                    </StackPanel>
-                </Grid>
-            </StackPanel>
-        </Border>
-
-        <TextBlock Text="Contabilidad" Classes="section-subtitle" />
-        <UniformGrid Columns="2" HorizontalAlignment="Stretch">
-            <cards:ReportDownloadCard Icono="FilePdfBox" Titulo="Movimientos en PDF" Descripcion="Movimientos del período en PDF"
-                                      Comando="{Binding GenerarLibroPdfCommand}" Margin="0,0,12,12" />
-            <cards:ReportDownloadCard Icono="FileExcelBox" Titulo="Movimientos en Excel" Descripcion="Movimientos del período en hoja de cálculo"
-                                      Comando="{Binding GenerarLibroExcelCommand}" Margin="0,0,0,12" />
-            <cards:ReportDownloadCard Icono="FilePdfBox" Titulo="Balance en PDF" Descripcion="Sumas y saldos del período en PDF"
-                                      Comando="{Binding GenerarBalancePdfCommand}" Margin="0,0,12,0" />
-            <cards:ReportDownloadCard Icono="FileExcelBox" Titulo="Balance en Excel" Descripcion="Sumas y saldos del período en hoja de cálculo"
-                                      Comando="{Binding GenerarBalanceExcelCommand}" Margin="0,0,0,0" />
-        </UniformGrid>
-
-        <TextBlock Text="Créditos atrasados" Classes="section-subtitle" />
-        <UniformGrid Columns="2" HorizontalAlignment="Stretch">
-            <cards:ReportDownloadCard Icono="FilePdfBox" Titulo="Atrasos en PDF" Descripcion="Atrasos a la fecha en PDF"
-                                      Comando="{Binding GenerarCarteraPdfCommand}" Margin="0,0,12,0" />
-        </UniformGrid>
+        <layout:PageHeader Title="Reportes" Subtitle="Seleccione el alcance y genere el documento que necesita" Breadcrumb="Inicio › Reportes" />
+        <TextBlock Text="Los archivos se guardan en Descargas y se abren con la aplicación predeterminada. PDF para consultar o imprimir; Excel (.xlsx) para trabajar con los datos." Classes="caption-text" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding BusyMessage}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding IsBusy}" />
+        <TextBlock Text="{Binding ErrorGeneracion}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding HayErrorGeneracion}" />
+        <StackPanel Spacing="16" IsEnabled="{Binding !IsBusy}">
+            <Border Classes="card"><StackPanel Spacing="12">
+                <TextBlock Text="Libro diario" Classes="section-subtitle" />
+                <TextBlock Text="Incluye los movimientos contables del rango indicado. Estas fechas solo se aplican al libro diario." Classes="caption-text" TextWrapping="Wrap" />
+                <WrapPanel>
+                    <StackPanel Width="220" Spacing="6" Margin="0,0,12,8"><TextBlock Text="Desde" Classes="form-label" /><CalendarDatePicker AutomationProperties.Name="Libro diario: desde" SelectedDate="{Binding Desde, Mode=TwoWay}" HorizontalAlignment="Stretch" /></StackPanel>
+                    <StackPanel Width="220" Spacing="6" Margin="0,0,12,8"><TextBlock Text="Hasta" Classes="form-label" /><CalendarDatePicker AutomationProperties.Name="Libro diario: hasta" SelectedDate="{Binding Hasta, Mode=TwoWay}" HorizontalAlignment="Stretch" /></StackPanel>
+                </WrapPanel>
+<UniformGrid Classes="report-formats"><cards:ReportDownloadCard Icono="FilePdfBox" Titulo="Generar PDF" Descripcion="Libro diario para consultar o imprimir" Comando="{Binding GenerarLibroPdfCommand}" Margin="0,0,8,8" /><cards:ReportDownloadCard Icono="FileExcelBox" Titulo="Generar Excel" Descripcion="Movimientos en hoja de cálculo (.xlsx)" Comando="{Binding GenerarLibroExcelCommand}" Margin="0,0,8,8" /></UniformGrid></StackPanel></Border>
+            <Border Classes="card"><StackPanel Spacing="12">
+                <TextBlock Text="Balance de comprobación" Classes="section-subtitle" />
+                <TextBlock Text="Sumas y saldos del año y mes seleccionados. Este período es independiente de las fechas del libro diario." Classes="caption-text" TextWrapping="Wrap" />
+                <WrapPanel>
+                    <StackPanel Width="160" Spacing="6" Margin="0,0,12,8"><TextBlock Text="Año" Classes="form-label" /><NumericUpDown AutomationProperties.Name="Balance: año" Value="{Binding Anio, Mode=TwoWay}" Minimum="2000" Maximum="2100" HorizontalAlignment="Stretch" /></StackPanel>
+                    <StackPanel Width="160" Spacing="6" Margin="0,0,12,8"><TextBlock Text="Mes (1–12)" Classes="form-label" /><NumericUpDown AutomationProperties.Name="Balance: mes" Value="{Binding Mes, Mode=TwoWay}" Minimum="1" Maximum="12" HorizontalAlignment="Stretch" /></StackPanel>
+                </WrapPanel>
+<UniformGrid Classes="report-formats"><cards:ReportDownloadCard Icono="FilePdfBox" Titulo="Generar PDF" Descripcion="Balance para consultar o imprimir" Comando="{Binding GenerarBalancePdfCommand}" Margin="0,0,8,8" /><cards:ReportDownloadCard Icono="FileExcelBox" Titulo="Generar Excel" Descripcion="Sumas y saldos en hoja de cálculo (.xlsx)" Comando="{Binding GenerarBalanceExcelCommand}" Margin="0,0,8,8" /></UniformGrid></StackPanel></Border>
+            <Border Classes="card"><StackPanel Spacing="12">
+                <TextBlock Text="Cartera vencida" Classes="section-subtitle" />
+                <TextBlock Text="Consulta la cartera vencida al corte disponible en el sistema. No utiliza las fechas ni el mes de las secciones anteriores." Classes="caption-text" TextWrapping="Wrap" />
+<UniformGrid Classes="report-formats"><cards:ReportDownloadCard Icono="FilePdfBox" Titulo="Generar PDF" Descripcion="Cartera vencida para consultar o imprimir" Comando="{Binding GenerarCarteraPdfCommand}" Margin="0,0,8,8" /></UniformGrid></StackPanel></Border>
+        </StackPanel>
     </StackPanel>
 </UserControl>

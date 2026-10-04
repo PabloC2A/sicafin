@@ -15,9 +15,9 @@
                                    Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
             <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                 <TextBlock Text="{Binding Titulo, RelativeSource={RelativeSource AncestorType=cards:ReportDownloadCard}}"
-                           FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" />
+                           TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" />
                 <TextBlock Text="{Binding Descripcion, RelativeSource={RelativeSource AncestorType=cards:ReportDownloadCard}}"
-                           Classes="caption-text" />
+                           TextWrapping="Wrap" Classes="caption-text" />
             </StackPanel>
             <material:MaterialIcon Grid.Column="2" Kind="Download" Width="20" Height="20"
                                    Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />

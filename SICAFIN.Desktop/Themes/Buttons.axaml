@@ -87,9 +87,9 @@
     </Style>
 
     <Style Selector="Button.success-button">
-        <Setter Property="Background" Value="{DynamicResource SuccessColor}" />
+        <Setter Property="Background" Value="{DynamicResource SuccessDarkColor}" />
         <Setter Property="Foreground" Value="{DynamicResource SurfaceColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource SuccessColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SuccessDarkColor}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}" />
         <Setter Property="MinHeight" Value="{DynamicResource ControlMinHeight}" />
@@ -98,7 +98,7 @@
     </Style>
 
     <Style Selector="Button.success-button:pointerover">
-        <Setter Property="Background" Value="{DynamicResource SuccessColor}" />
+        <Setter Property="Background" Value="{DynamicResource SuccessDarkColor}" />
         <Setter Property="BorderBrush" Value="{DynamicResource SecondaryColor}" />
     </Style>
 

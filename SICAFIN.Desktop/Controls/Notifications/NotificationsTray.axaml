@@ -73,12 +73,12 @@
 
                     <Grid RowDefinitions="Auto,Auto" RowSpacing="8">
                         <Grid Grid.Row="0" ColumnDefinitions="*,*" ColumnSpacing="8">
-                            <CalendarDatePicker x:Name="FiltroDesde" Grid.Column="0"
+                            <CalendarDatePicker AutomationProperties.Name="Desde" x:Name="FiltroDesde" Grid.Column="0"
                                                 PlaceholderText="Desde"
                                                 MinHeight="28"
                                                 FontSize="{DynamicResource DenseTextFontSize}"
                                                 HorizontalAlignment="Stretch" />
-                            <CalendarDatePicker x:Name="FiltroHasta" Grid.Column="1"
+                            <CalendarDatePicker AutomationProperties.Name="Hasta" x:Name="FiltroHasta" Grid.Column="1"
                                                 PlaceholderText="Hasta"
                                                 MinHeight="28"
                                                 FontSize="{DynamicResource DenseTextFontSize}"

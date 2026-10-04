@@ -23,16 +23,16 @@
                 <WrapPanel>
                     <StackPanel Spacing="4" Width="220" Margin="0,0,16,8">
                         <TextBlock Text="DEBE" Classes="micro-header" />
-                        <TextBlock Text="{Binding TotalDebe, StringFormat={}$ {0:N2}}" Classes="entity-mono" FontSize="18" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding TotalDebe, StringFormat={}$ {0:N2}}" Classes="entity-mono" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="SemiBold" />
                     </StackPanel>
                     <StackPanel Spacing="4" Width="220" Margin="0,0,16,8">
                         <TextBlock Text="HABER" Classes="micro-header" />
-                        <TextBlock Text="{Binding TotalHaber, StringFormat={}$ {0:N2}}" Classes="entity-mono" FontSize="18" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding TotalHaber, StringFormat={}$ {0:N2}}" Classes="entity-mono" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="SemiBold" />
                     </StackPanel>
                     <StackPanel Spacing="4" Width="220" Margin="0,0,0,8">
                         <TextBlock Text="DIFERENCIA" Classes="micro-header" />
-                        <TextBlock Text="{Binding DiferenciaAsiento, StringFormat={}$ {0:N2}}" Classes="entity-mono" FontSize="18" FontWeight="SemiBold" />
-                        <TextBlock Text="Los importes difieren" Foreground="{DynamicResource ErrorColor}" FontSize="12" IsVisible="{Binding HayDiferencia}" />
+                        <TextBlock Text="{Binding DiferenciaAsiento, StringFormat={}$ {0:N2}}" Classes="entity-mono" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="SemiBold" />
+                        <TextBlock Text="Los importes difieren" Foreground="{DynamicResource ErrorColor}" FontSize="{DynamicResource CaptionTextFontSize}" IsVisible="{Binding HayDiferencia}" />
                     </StackPanel>
                 </WrapPanel>
                 <primitives:StatusBadge Text="{Binding EstadoRegistro}" Kind="{Binding EstadoRegistroKind}" HorizontalAlignment="Left" />

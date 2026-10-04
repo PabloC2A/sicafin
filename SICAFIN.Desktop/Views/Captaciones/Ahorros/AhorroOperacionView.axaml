@@ -38,19 +38,19 @@
             <layout:ReciboOperacion.Detalle>
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
                     <TextBlock Grid.Column="0" Grid.Row="0" Text="Libreta:" Classes="dense-label" />
-                    <TextBlock Grid.Column="1" Grid.Row="0" Text="{Binding Cuenta.NumeroCuenta, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" />
+                    <TextBlock TextWrapping="Wrap" Grid.Column="1" Grid.Row="0" Text="{Binding Cuenta.NumeroCuenta, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" />
                     <TextBlock Grid.Column="0" Grid.Row="1" Text="Monto:" Classes="dense-label" />
-                    <TextBlock Grid.Column="1" Grid.Row="1" Text="{Binding UltimoMovimiento.Monto, StringFormat={}$ {0:N2}, FallbackValue='—'}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource SuccessColor}" />
+                    <TextBlock TextWrapping="Wrap" Grid.Column="1" Grid.Row="1" Text="{Binding UltimoMovimiento.Monto, StringFormat={}$ {0:N2}, FallbackValue='—'}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource SuccessColor}" />
                     <TextBlock Grid.Column="0" Grid.Row="2" Text="Saldo anterior:" Classes="dense-label" />
-                    <TextBlock Grid.Column="1" Grid.Row="2" Text="{Binding SaldoAnterior, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" />
+                    <TextBlock TextWrapping="Wrap" Grid.Column="1" Grid.Row="2" Text="{Binding SaldoAnterior, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" />
                     <TextBlock Grid.Column="0" Grid.Row="3" Text="Saldo actual:" Classes="dense-label" />
-                    <TextBlock Grid.Column="1" Grid.Row="3" Text="{Binding Cuenta.Saldo, StringFormat={}$ {0:N2}, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                    <TextBlock TextWrapping="Wrap" Grid.Column="1" Grid.Row="3" Text="{Binding Cuenta.Saldo, StringFormat={}$ {0:N2}, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                     <TextBlock Grid.Column="0" Grid.Row="4" Text="Medio:" Classes="dense-label" />
-                    <TextBlock Grid.Column="1" Grid.Row="4" Text="{Binding MedioPagoNombre, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" />
+                    <TextBlock TextWrapping="Wrap" Grid.Column="1" Grid.Row="4" Text="{Binding MedioPagoNombre, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" />
                     <TextBlock Grid.Column="0" Grid.Row="5" Text="Referencia:" Classes="dense-label" />
-                    <TextBlock Grid.Column="1" Grid.Row="5" Text="{Binding UltimoMovimiento.Referencia, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" />
+                    <TextBlock TextWrapping="Wrap" Grid.Column="1" Grid.Row="5" Text="{Binding UltimoMovimiento.Referencia, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" />
                     <TextBlock Grid.Column="0" Grid.Row="6" Text="Cajero:" Classes="dense-label" />
-                    <TextBlock Grid.Column="1" Grid.Row="6" Text="{Binding CajeroActual}" FontSize="{DynamicResource DenseTextFontSize}" />
+                    <TextBlock TextWrapping="Wrap" Grid.Column="1" Grid.Row="6" Text="{Binding CajeroActual}" FontSize="{DynamicResource DenseTextFontSize}" />
                 </Grid>
             </layout:ReciboOperacion.Detalle>
             <layout:ReciboOperacion.Acciones>

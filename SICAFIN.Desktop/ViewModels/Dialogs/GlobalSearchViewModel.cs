@@ -95,7 +95,7 @@ public sealed partial class GlobalSearchViewModel : ViewModelBase
         OnPropertyChanged(nameof(MostrarAyudaBusqueda));
         if (value.Trim().Length < 2)
         {
-            Ocupado = false;
+            FinalizarOperacionCancelada();
             Resultados.Clear();
             OnPropertyChanged(nameof(SinResultados));
             return;
@@ -113,39 +113,41 @@ public sealed partial class GlobalSearchViewModel : ViewModelBase
         var revision = ++_revisionBusqueda;
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
         var token = linked.Token;
-        Ocupado = true;
         ErrorBusqueda = string.Empty;
         var resultados = Pantallas
             .Where(p => p.Titulo.Contains(texto, StringComparison.OrdinalIgnoreCase)
                 || p.Detalle.Contains(texto, StringComparison.OrdinalIgnoreCase))
             .ToList();
-        try
+        await EjecutarOperacionAsync(async () =>
         {
-            var socios = await _mediador.Send(new ListarClientes(Busqueda: texto, TamanoPagina: 8), token);
-            if (token.IsCancellationRequested || revision != _revisionBusqueda) return;
-            if (socios.EsExitoso)
+            try
             {
-                foreach (var socio in socios.Valor.Items)
-                    resultados.Add(new ResultadoBusqueda("Socio", socio.NombreCompleto,
-                        $"{socio.NumeroCliente} · {socio.NumeroDocumento} · {socio.Estado}",
-                        MaterialIconKind.AccountOutline, "FichaSocio", socio.Id));
+                var socios = await _mediador.Send(new ListarClientes(Busqueda: texto, TamanoPagina: 8), token);
+                if (token.IsCancellationRequested || revision != _revisionBusqueda) return;
+                if (socios.EsExitoso)
+                {
+                    foreach (var socio in socios.Valor.Items)
+                        resultados.Add(new ResultadoBusqueda("Socio", socio.NombreCompleto,
+                            $"{socio.NumeroCliente} · {socio.NumeroDocumento} · {socio.Estado}",
+                            MaterialIconKind.AccountOutline, "FichaSocio", socio.Id));
+                }
+                else ErrorBusqueda = "No se pudieron consultar los socios. Intenta buscar de nuevo. Los accesos a pantallas siguen disponibles.";
             }
-            else ErrorBusqueda = "No se pudieron consultar los socios. Intenta buscar de nuevo. Los accesos a pantallas siguen disponibles.";
-        }
-        catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
-        catch (Exception)
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
+            catch (Exception)
+            {
+                if (revision != _revisionBusqueda || token.IsCancellationRequested) return;
+                ErrorBusqueda = "No se pudieron consultar los socios. Intenta buscar de nuevo. Los accesos a pantallas siguen disponibles.";
+            }
+            if (token.IsCancellationRequested || revision != _revisionBusqueda) return;
+            Resultados.Clear();
+            foreach (var resultado in resultados.Take(15)) Resultados.Add(resultado);
+            OnPropertyChanged(nameof(SinResultados));
+        }, _ =>
         {
-            if (revision != _revisionBusqueda || token.IsCancellationRequested) return;
-            ErrorBusqueda = "No se pudieron consultar los socios. Intenta buscar de nuevo. Los accesos a pantallas siguen disponibles.";
-        }
-        finally
-        {
-            if (revision == _revisionBusqueda) Ocupado = false;
-        }
-        if (token.IsCancellationRequested || revision != _revisionBusqueda) return;
-        Resultados.Clear();
-        foreach (var resultado in resultados.Take(15)) Resultados.Add(resultado);
-        OnPropertyChanged(nameof(SinResultados));
+            if (revision == _revisionBusqueda && !token.IsCancellationRequested)
+                ErrorBusqueda = "No se pudieron consultar los socios. Intenta buscar de nuevo.";
+        }, sigueVigente: () => revision == _revisionBusqueda);
     }
 
     [RelayCommand]

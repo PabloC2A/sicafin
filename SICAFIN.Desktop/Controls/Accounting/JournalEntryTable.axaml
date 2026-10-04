@@ -41,7 +41,7 @@
                                         <material:MaterialIcon Kind="DeleteOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
                                     </Button>
                                     <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="4" Text="{Binding ErrorLinea}" IsVisible="{Binding TieneErrorLinea}"
-                                               Foreground="{DynamicResource ErrorColor}" FontSize="12" TextWrapping="Wrap" />
+                                               Foreground="{DynamicResource ErrorColor}" FontSize="{DynamicResource CaptionTextFontSize}" TextWrapping="Wrap" />
                                 </Grid>
                             </Border>
                         </DataTemplate>

@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -51,19 +50,27 @@ public sealed partial class ReportesViewModel : ViewModelBase
         _reportes = reportes;
     }
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HayErrorGeneracion))]
+    private string? _errorGeneracion;
+
+    public bool HayErrorGeneracion => !string.IsNullOrWhiteSpace(ErrorGeneracion);
+
     private bool RangoLibroValido(out DateOnly d, out DateOnly h)
     {
         d = default;
         h = default;
         if (Desde is null || Hasta is null)
         {
-            _navigationStore.ShowError("Elija el período a consultar.");
+            ErrorGeneracion = "Elija el período a consultar.";
+            _navigationStore.ShowError(ErrorGeneracion);
             return false;
         }
 
         if (Desde > Hasta)
         {
-            _navigationStore.ShowError("La fecha inicial no puede ser mayor a la final.");
+            ErrorGeneracion = "La fecha inicial no puede ser mayor a la final.";
+            _navigationStore.ShowError(ErrorGeneracion);
             return false;
         }
 
@@ -76,7 +83,8 @@ public sealed partial class ReportesViewModel : ViewModelBase
     {
         if (Anio < 2000 || Anio > 2100 || Mes < 1 || Mes > 12)
         {
-            _navigationStore.ShowError("Elija un año y mes válidos.");
+            ErrorGeneracion = "Elija un año y mes válidos.";
+            _navigationStore.ShowError(ErrorGeneracion);
             return false;
         }
 
@@ -183,18 +191,24 @@ public sealed partial class ReportesViewModel : ViewModelBase
         Func<CancellationToken, Task<Resultado<byte[]>>> generar,
         CancellationToken ct)
     {
+        ErrorGeneracion = null;
         await EjecutarOperacionAsync(async () =>
         {
             BusyMessage = $"Generando {titulo}...";
             var contenido = await generar(ct);
             if (!contenido.EsExitoso)
             {
+                ErrorGeneracion = "No se pudo generar el reporte. Revise el aviso para conocer el detalle.";
                 _navigationStore.MostrarErrores(contenido.Errores, "No se pudo generar el reporte");
                 return;
             }
 
             var ruta = await GuardadorReportes.GuardarYAbrirAsync(contenido.Valor, nombreArchivo, ct);
             _navigationStore.ShowSuccess($"{titulo} exportado en:\n{ruta}", "Reporte Generado");
-        }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al generar reporte"));
+        }, ex =>
+        {
+            ErrorGeneracion = "No se pudo generar o abrir el reporte. Intente nuevamente.";
+            _navigationStore.MostrarErrorInesperado(ex, "Error al generar reporte");
+        });
     }
 }
