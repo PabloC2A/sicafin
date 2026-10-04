@@ -1,3 +1,4 @@
+using System.Globalization;
 using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Caja.Consultas;
@@ -13,18 +14,29 @@ namespace SICAFIN.Tests.Desktop.ViewModels;
 
 public sealed class CreditoCobranzaViewModelTests
 {
-    [Fact]
-    public void AbonoParcial_ProponeSoloSaldoPendiente()
+    [Theory]
+    [InlineData("es-EC")]
+    [InlineData("en-US")]
+    public void AbonoParcial_ProponeSoloSaldoPendiente(string cultura)
     {
-        using var navigation = new NavigationStore();
-        var credito = Credito() with { Cuotas = [new CuotaDto(1, new DateOnly(2026, 11, 3), 94.62m, 12m, 106.62m, "Pendiente")
-            { CapitalPagado = 88m, InteresPagado = 12m }] };
-        var vm = CrearCobro(Substitute.For<IMediator>(), navigation, credito, Turno());
-        vm.NuevoCobroCommand.Execute(null);
-        Assert.Equal(6.62m, vm.MontoCobro);
-        Assert.Equal(6.62m, vm.CuotaCapital);
-        Assert.Equal(0m, vm.CuotaInteres);
-        Assert.Contains("6,62", vm.ProximaCuotaTexto);
+        var culturaAnterior = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(cultura);
+            using var navigation = new NavigationStore();
+            var credito = Credito() with { Cuotas = [new CuotaDto(1, new DateOnly(2026, 11, 3), 94.62m, 12m, 106.62m, "Pendiente")
+                { CapitalPagado = 88m, InteresPagado = 12m }] };
+            var vm = CrearCobro(Substitute.For<IMediator>(), navigation, credito, Turno());
+            vm.NuevoCobroCommand.Execute(null);
+            Assert.Equal(6.62m, vm.MontoCobro);
+            Assert.Equal(6.62m, vm.CuotaCapital);
+            Assert.Equal(0m, vm.CuotaInteres);
+            Assert.Contains(6.62m.ToString("N2", CultureInfo.CurrentCulture), vm.ProximaCuotaTexto);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culturaAnterior;
+        }
     }
 
     [Fact]
