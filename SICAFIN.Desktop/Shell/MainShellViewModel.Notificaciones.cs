@@ -18,6 +18,19 @@ public sealed partial class MainShellViewModel
     [ObservableProperty]
     private int _unreadCount;
 
+    [ObservableProperty]
+    private bool _cargandoNotificaciones;
+
+    [ObservableProperty]
+    private string _errorNotificaciones = string.Empty;
+
+    [RelayCommand]
+    private async Task ActualizarNotificacionesAsync(CancellationToken ct)
+    {
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _vidaSesion.Token);
+        await CargarNotificacionesAsync(linked.Token);
+    }
+
     [RelayCommand]
     private void CloseNotification()
     {
@@ -34,15 +47,20 @@ public sealed partial class MainShellViewModel
 
         try
         {
-            await _mediator.Send(
-                new SICAFIN.Application.Notificaciones.MarcarNotificacionLeida(aviso.Id, _sesion.UsuarioId),
-                ct);
+            var resultado = await _mediator.Send(
+                new SICAFIN.Application.Notificaciones.MarcarNotificacionLeida(aviso.Id, _sesion.UsuarioId), ct);
+            if (!resultado.EsExitoso)
+            {
+                navigationStore.ShowWarning("No se pudo marcar el aviso como leído. Intente de nuevo.");
+                return;
+            }
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException) { return; }
         catch (Exception ex)
         {
             // Avisos best-effort: se registra el fallo sin interrumpir al operador.
             navigationStore.RegistrarErrorInesperado(ex, "Buzón de notificaciones (marcar leída)");
+            navigationStore.ShowWarning("No se pudo marcar el aviso como leído. Intente de nuevo.");
             return;
         }
 
@@ -55,23 +73,25 @@ public sealed partial class MainShellViewModel
     {
         try
         {
-            foreach (var n in Notificaciones.ToList())
+            foreach (var aviso in Notificaciones.ToList())
             {
-                await _mediator.Send(
-                    new SICAFIN.Application.Notificaciones.MarcarNotificacionLeida(n.Id, _sesion.UsuarioId),
-                    ct);
+                ct.ThrowIfCancellationRequested();
+                var resultado = await _mediator.Send(
+                    new SICAFIN.Application.Notificaciones.MarcarNotificacionLeida(aviso.Id, _sesion.UsuarioId), ct);
+                if (!resultado.EsExitoso)
+                {
+                    navigationStore.ShowWarning("Algunos avisos siguen pendientes. Intente marcarlos de nuevo.");
+                    return;
+                }
+                Notificaciones.Remove(aviso);
+                UnreadCount = Notificaciones.Count;
             }
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            // Avisos best-effort: se registra el fallo sin interrumpir al operador.
             navigationStore.RegistrarErrorInesperado(ex, "Buzón de notificaciones (marcar leídas)");
-        }
-        finally
-        {
-            Notificaciones.Clear();
-            UnreadCount = 0;
+            navigationStore.ShowWarning("Algunos avisos siguen pendientes. Intente marcarlos de nuevo.");
         }
     }
 
@@ -82,6 +102,8 @@ public sealed partial class MainShellViewModel
     /// </summary>
     private async Task CargarNotificacionesAsync(CancellationToken ct)
     {
+        CargandoNotificaciones = true;
+        ErrorNotificaciones = string.Empty;
         try
         {
             var sucs = await _mediator.Send(new SICAFIN.Application.Clientes.Consultas.ListarSucursales(), ct);
@@ -90,12 +112,18 @@ public sealed partial class MainShellViewModel
                     ?? (sucs.Valor.Count > 0 ? sucs.Valor[0].Id : null)
                 : null;
             if (matriz is null)
+            {
+                ErrorNotificaciones = "No se pudieron consultar los avisos de la sucursal. Intente actualizar.";
                 return;
+            }
 
             var pendientes = await _mediator.Send(
                 new SICAFIN.Application.Notificaciones.ListarPendientes(matriz.Value), ct);
             if (!pendientes.EsExitoso)
+            {
+                ErrorNotificaciones = "No se pudieron consultar los avisos. Intente actualizar.";
                 return;
+            }
 
             Notificaciones.Clear();
             foreach (var n in pendientes.Valor)
@@ -107,6 +135,8 @@ public sealed partial class MainShellViewModel
         {
             // Avisos best-effort: se registra el fallo sin interrumpir al operador.
             navigationStore.RegistrarErrorInesperado(ex, "Buzón de notificaciones (carga)");
+            ErrorNotificaciones = "No se pudieron consultar los avisos. Intente actualizar.";
         }
+        finally { CargandoNotificaciones = false; }
     }
 }

@@ -21,8 +21,8 @@
             <Setter Property="BorderThickness" Value="1" />
         </Style>
         <Style Selector="Border.step-circle.current">
-            <Setter Property="Background" Value="{DynamicResource PrimaryColor}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor}" />
+            <Setter Property="Background" Value="{DynamicResource PrimaryActionColor}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionColor}" />
         </Style>
         <Style Selector="Border.step-circle.done">
             <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
@@ -36,7 +36,7 @@
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style Selector="Border.step-circle.current TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource SurfaceColor}" />
+            <Setter Property="Foreground" Value="{DynamicResource OnPrimaryColor}" />
         </Style>
         <Style Selector="Border.step-circle.done TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}" />

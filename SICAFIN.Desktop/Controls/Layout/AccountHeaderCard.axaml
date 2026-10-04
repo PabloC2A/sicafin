@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
@@ -14,7 +14,7 @@
                 <TextBlock Text="{Binding Initials, RelativeSource={RelativeSource AncestorType=controls:AccountHeaderCard}}"
                            FontSize="{DynamicResource PageTitleFontSize}"
                            FontWeight="Bold"
-                           Foreground="{DynamicResource SurfaceColor}"
+                           Foreground="{DynamicResource OnPrimaryColor}"
                            HorizontalAlignment="Center"
                            VerticalAlignment="Center" />
             </Border>

@@ -1,4 +1,4 @@
-<Styles xmlns="https://github.com/avaloniaui"
+﻿<Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Style Selector="TextBox">
         <Setter Property="Background" Value="{DynamicResource InputSurfaceColor}" />
@@ -18,6 +18,12 @@
     <Style Selector="TextBox:focus">
         <Setter Property="BorderBrush" Value="{DynamicResource FocusBorderColor}" />
         <Setter Property="BorderThickness" Value="2" />
+    </Style>
+
+    <!-- Fluent pinta el borde interno enfocado con sus propios recursos. -->
+    <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{DynamicResource InputSurfaceColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusBorderColor}" />
     </Style>
 
     <Style Selector="TextBox[IsReadOnly=True]">

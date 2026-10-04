@@ -200,4 +200,52 @@ public sealed class MainShellViewModelTests
         Assert.Equal("Usuario", shell.SidebarViewModel.UserRole);
         Assert.Equal(["Dashboard"], rutas);
     }
+    [Fact]
+    public async Task MarcarTodas_FalloParcial_ConservaLosAvisosPendientes()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var store = new NavigationStore();
+        using var shell = CrearShell(mediador, store);
+        var primero = new SICAFIN.Application.Notificaciones.NotificacionDto(Guid.NewGuid(), "TurnoSinCerrar", "Primero", new DateOnly(2026, 10, 4), null);
+        var segundo = primero with { Id = Guid.NewGuid(), Mensaje = "Segundo" };
+        shell.Notificaciones.Add(primero); shell.Notificaciones.Add(segundo); shell.UnreadCount = 2;
+        mediador.Send(Arg.Is<SICAFIN.Application.Notificaciones.MarcarNotificacionLeida>(c => c.NotificacionId == primero.Id), Arg.Any<CancellationToken>())
+            .Returns(SICAFIN.Domain.Common.Resultado<Guid>.Exitoso(primero.Id));
+        mediador.Send(Arg.Is<SICAFIN.Application.Notificaciones.MarcarNotificacionLeida>(c => c.NotificacionId == segundo.Id), Arg.Any<CancellationToken>())
+            .Returns(SICAFIN.Domain.Common.Resultado<Guid>.Fallido(new SICAFIN.Domain.Common.DomainError("prueba", "No disponible")));
+        await shell.MarkAllReadCommand.ExecuteAsync(null);
+        Assert.Equal(segundo, Assert.Single(shell.Notificaciones));
+        Assert.Equal(1, shell.UnreadCount);
+    }
+
+    [Fact]
+    public async Task MarcarUna_Fallo_NoOcultaElAviso()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var store = new NavigationStore();
+        using var shell = CrearShell(mediador, store);
+        var aviso = new SICAFIN.Application.Notificaciones.NotificacionDto(Guid.NewGuid(), "CuotaVencida", "Aviso de prueba", new DateOnly(2026, 10, 4), null);
+        shell.Notificaciones.Add(aviso); shell.UnreadCount = 1;
+        mediador.Send(Arg.Any<SICAFIN.Application.Notificaciones.MarcarNotificacionLeida>(), Arg.Any<CancellationToken>())
+            .Returns(SICAFIN.Domain.Common.Resultado<Guid>.Fallido(new SICAFIN.Domain.Common.DomainError("prueba", "No disponible")));
+        await shell.MarkOneReadCommand.ExecuteAsync(aviso);
+        Assert.Equal(aviso, Assert.Single(shell.Notificaciones));
+        Assert.Equal(1, shell.UnreadCount);
+    }
+    [Fact]
+    public async Task ActualizarAvisos_FalloConsulta_MuestraErrorYConservaLaLista()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var store = new NavigationStore();
+        using var shell = CrearShell(mediador, store);
+        var aviso = new SICAFIN.Application.Notificaciones.NotificacionDto(Guid.NewGuid(), "CuotaVencida", "Aviso ficticio", new DateOnly(2026, 10, 4), null);
+        shell.Notificaciones.Add(aviso); shell.UnreadCount = 1;
+        mediador.Send(Arg.Any<SICAFIN.Application.Clientes.Consultas.ListarSucursales>(), Arg.Any<CancellationToken>())
+            .Returns(SICAFIN.Domain.Common.Resultado<IReadOnlyList<SICAFIN.Application.Clientes.Dtos.SucursalDto>>.Fallido(new SICAFIN.Domain.Common.DomainError("prueba", "No disponible")));
+        await shell.ActualizarNotificacionesCommand.ExecuteAsync(null);
+        Assert.False(shell.CargandoNotificaciones);
+        Assert.NotEmpty(shell.ErrorNotificaciones);
+        Assert.Equal(aviso, Assert.Single(shell.Notificaciones));
+        Assert.Equal(1, shell.UnreadCount);
+    }
 }

@@ -58,6 +58,15 @@ public sealed partial class FormDialogShell : UserControl
     public static readonly StyledProperty<bool> ShowCancelButtonProperty =
         AvaloniaProperty.Register<FormDialogShell, bool>(nameof(ShowCancelButton), true);
 
+    public static readonly StyledProperty<bool> ShowCloseButtonProperty =
+        AvaloniaProperty.Register<FormDialogShell, bool>(nameof(ShowCloseButton), true);
+
+    public bool ShowCloseButton
+    {
+        get => GetValue(ShowCloseButtonProperty);
+        set => SetValue(ShowCloseButtonProperty, value);
+    }
+
     public string Title
     {
         get => GetValue(TitleProperty);

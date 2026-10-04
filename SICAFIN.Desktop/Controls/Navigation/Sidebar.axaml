@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.Navigation.ViewModels"
              xmlns:nav="using:SICAFIN.Desktop.Navigation"
@@ -60,7 +60,7 @@
                     <TextBlock Text="{Binding UserInitial}"
                                FontSize="{DynamicResource SectionTitleFontSize}"
                                FontWeight="Bold"
-                               Foreground="{DynamicResource PrimaryColor}"
+                               Foreground="{DynamicResource TextOnSecondaryColor}"
                                HorizontalAlignment="Center"
                                VerticalAlignment="Center" />
                 </Border>

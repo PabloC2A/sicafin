@@ -1,4 +1,4 @@
-using Avalonia.Media;
+﻿using Avalonia.Media;
 
 namespace SICAFIN.Desktop.Navigation;
 
@@ -13,7 +13,7 @@ public static class PincelTema
 
     public static IBrush Resolver(string recurso, string hexAlternativo)
     {
-        if (Avalonia.Application.Current?.TryGetResource(recurso, null, out var encontrado) == true
+        if (Avalonia.Application.Current?.TryGetResource(recurso, Avalonia.Application.Current.ActualThemeVariant, out var encontrado) == true
             && encontrado is IBrush pincel)
         {
             return pincel;
@@ -23,6 +23,21 @@ public static class PincelTema
     }
 
     public static IBrush Neutro() => new SolidColorBrush(Color.Parse(GrisNeutroHex));
+
+    public static IBrush ParaGrafico(string? hex)
+    {
+        var key = hex?.ToUpperInvariant() switch
+        {
+            "#1B4965" => "PrimaryColor",
+            "#2E8B57" => "SuccessColor",
+            "#1A73E8" => "InfoColor",
+            "#D4A017" => "WarningColor",
+            "#B42318" => "ErrorColor",
+            "#5DC1B9" => "SecondaryColor",
+            _ => null,
+        };
+        return key is not null ? Resolver(key, hex!) : DesdeHex(hex) ?? Neutro();
+    }
 
     public static IBrush? DesdeHex(string? hex)
     {

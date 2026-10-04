@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:tables="using:SICAFIN.Desktop.Controls.Tables"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Catalogos"
@@ -21,6 +21,7 @@
 
         <TextBlock Text="{Binding BusyMessage}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Ocupado}" />
 
+        <Border Classes="info-banner"><TextBlock Classes="info-banner-text" Text="Formas de pago y cargos configuran operaciones habituales. Calendario y riesgo definen condiciones; los procesos programados se revisan por separado." TextWrapping="Wrap"/></Border>
         <layout:FilterBar Mode="Automatic" SearchText="{Binding SearchText, Mode=TwoWay}"
                           SearchWatermark="Buscar en catálogos por nombre..."
                           SearchCommand="{Binding AplicarFiltroCommand}"

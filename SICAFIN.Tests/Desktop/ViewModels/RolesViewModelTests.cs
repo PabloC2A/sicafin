@@ -112,4 +112,36 @@ public sealed class RolesViewModelTests
 
         Assert.IsType<ConfirmationDialogViewModel>(navigationStore.CurrentModalViewModel);
     }
+    [Fact]
+    public void BuscarPermisos_NoPierdeSeleccionDelNuevoRol()
+    {
+        using var navigation = new NavigationStore();
+        var vm = CrearRoles(Substitute.For<IMediator>(), navigation);
+        var seleccionado = vm.Permisos.Single(p => p.Nombre == "clientes.crear");
+        seleccionado.Seleccionado = true;
+        vm.BusquedaPermisos = "Entregar";
+        var visibles = vm.GruposPermisos.SelectMany(g => g.OpcionesVisibles).ToList();
+        Assert.Equal("creditos.desembolsar", Assert.Single(visibles).Nombre);
+        Assert.True(seleccionado.Seleccionado);
+        Assert.Equal("1 permiso seleccionado", vm.ResumenSeleccion);
+        vm.BusquedaPermisos = string.Empty;
+        Assert.Contains(seleccionado, vm.GruposPermisos.SelectMany(g => g.OpcionesVisibles));
+    }
+
+    [Fact]
+    public async Task BuscarPermisos_ConsultaRol_NoModificaAutorizaciones()
+    {
+        var mediator = Substitute.For<IMediator>();
+        using var navigation = new NavigationStore();
+        var vm = CrearRoles(mediator, navigation);
+        var rol = new RolDto(Guid.NewGuid(), "Oficial", null, ["clientes.consultar", "creditos.solicitar"], true);
+        vm.RolSeleccionado = rol;
+        vm.BusquedaPermisos = "Socios";
+        Assert.Equal("clientes.consultar", Assert.Single(Assert.Single(vm.GruposDelSeleccionado).Items));
+        Assert.Equal(2, rol.Permisos.Count);
+        Assert.DoesNotContain(vm.Permisos, p => p.Seleccionado);
+        await mediator.DidNotReceive().Send(Arg.Any<CrearRol>(), Arg.Any<CancellationToken>());
+        await mediator.DidNotReceive().Send(Arg.Any<DesactivarRol>(), Arg.Any<CancellationToken>());
+    }
+
 }

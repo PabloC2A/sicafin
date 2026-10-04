@@ -15,19 +15,19 @@
                            Breadcrumb="Inicio › Captaciones › Libretas"
                            Subtitle="Consulta, movimientos y operaciones de la cuenta" />
 
-        <Border Classes="card" Padding="14,12">
+        <Border Classes="card" Padding="20">
             <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12">
                 <TextBlock Grid.Column="0" Grid.Row="0" Text="Libreta:" Classes="dense-label" VerticalAlignment="Center" />
                 <TextBox x:Name="campoBusqueda" AutomationProperties.Name="Libreta:" Grid.Column="1" Grid.Row="0"
                          Text="{Binding BusquedaNumeroCuenta, Mode=TwoWay}"
                          PlaceholderText="Ingrese número de libreta (ej: AHO-01-000001)..."
                          MinHeight="40"  HorizontalAlignment="Stretch"/>
-                <Button AutomationProperties.Name="Socio" Grid.Column="2"
+                <Button AutomationProperties.Name="Buscar por socio" Grid.Column="2"
                         Classes="secondary-button"
                         Command="{Binding AbrirSelectorSocioCommand}"
                         ToolTip.Tip="Buscar libretas por socio"
                         MinHeight="40">
-                    <primitives:IconLabel Icon="Magnify" Text="Socio" IconBrush="{DynamicResource PrimaryColor}" />
+                    <primitives:IconLabel Icon="Magnify" Text="Buscar por socio" IconBrush="{DynamicResource PrimaryColor}" />
                 </Button>
                 <Button AutomationProperties.Name="Consultar" Grid.Column="3"
                         Classes="primary-button"
@@ -39,7 +39,7 @@
         </Border>
 
         <Border Classes="card" IsVisible="{Binding HayErrorConsulta}">
-            <TextBlock Text="{Binding ErrorConsulta}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryColor}" />
+            <TextBlock Text="{Binding ErrorConsulta}" TextWrapping="Wrap" Classes="form-error" />
         </Border>
 
         <primitives:EmptyState IsVisible="{Binding MostrarSinCuenta}"
@@ -58,16 +58,16 @@
                                        BadgeText="{Binding Cuenta.Estado}"
                                        BadgeKind="{Binding BadgeKind}">
                 <layout:AccountHeaderCard.ExtraInfo>
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                    <layout:AdaptiveFieldsGrid>
                         <StackPanel Spacing="4">
                             <TextBlock Text="TITULAR:" Classes="field-caption" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding SocioTitular.NombreCompleto, TargetNullValue='—', FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="4">
+                        <StackPanel Spacing="4">
                             <TextBlock Text="PRODUCTO:" Classes="field-caption" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding ProductoCuenta.Nombre, TargetNullValue='—', FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                         </StackPanel>
-                    </Grid>
+                    </layout:AdaptiveFieldsGrid>
                 </layout:AccountHeaderCard.ExtraInfo>
                 <layout:AccountHeaderCard.Actions>
                     <WrapPanel Orientation="Horizontal">
@@ -95,6 +95,20 @@
                     </WrapPanel>
                 </layout:AccountHeaderCard.Actions>
             </layout:AccountHeaderCard>
+
+            <Border Classes="card" Padding="24">
+                <layout:AdaptiveFieldsGrid>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Saldo de la libreta" Classes="field-caption"/>
+                        <TextBlock Text="{Binding Cuenta.Saldo, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource HeroFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" TextWrapping="Wrap"/>
+                        <TextBlock Text="Importe registrado en la cuenta consultada." Classes="caption-text" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="{Binding Cuenta.TasaPactada, StringFormat={}Tasa pactada: {0:N2} %}" Classes="card-heading" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding Cuenta.FechaApertura, StringFormat={}Apertura: {0:dd/MM/yyyy}}" Classes="caption-text" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </layout:AdaptiveFieldsGrid>
+            </Border>
 
             <layout:DetailTabs SelectedTabIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
                 <layout:DetailTabs.Tabs>
@@ -135,36 +149,36 @@
 
                     <TabItem>
                         <TabItem.Header><primitives:IconLabel Icon="FileDocumentOutline" Text="Datos de la cuenta" Gap="8" /></TabItem.Header>
-                        <WrapPanel Margin="0,8,0,0">
-                            <StackPanel Width="210" Margin="0,0,16,16" Spacing="4">
+                        <layout:AdaptiveFieldsGrid Margin="0,16,0,0">
+                            <StackPanel Spacing="4">
                                 <TextBlock TextWrapping="Wrap" Text="TITULAR" Classes="micro-header" />
                                 <TextBlock TextWrapping="Wrap" Text="{Binding SocioTitular.NombreCompleto, TargetNullValue='—', FallbackValue='—'}" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="SemiBold" />
                             </StackPanel>
-                            <StackPanel Width="210" Margin="0,0,16,16" Spacing="4">
+                            <StackPanel Spacing="4">
                                 <TextBlock TextWrapping="Wrap" Text="PRODUCTO" Classes="micro-header" />
                                 <TextBlock TextWrapping="Wrap" Text="{Binding ProductoCuenta.Nombre, TargetNullValue='—', FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" />
                             </StackPanel>
-                            <StackPanel Width="210" Margin="0,0,16,16" Spacing="4">
+                            <StackPanel Spacing="4">
                                 <TextBlock TextWrapping="Wrap" Text="TASA PACTADA" Classes="micro-header" />
                                 <TextBlock TextWrapping="Wrap" Text="{Binding Cuenta.TasaPactada, StringFormat={}{0:N2} %}" FontSize="{DynamicResource DenseTextFontSize}" />
                             </StackPanel>
-                            <StackPanel Width="210" Margin="0,0,16,16" Spacing="4">
+                            <StackPanel Spacing="4">
                                 <TextBlock TextWrapping="Wrap" Text="SALDO" Classes="micro-header" />
                                 <TextBlock TextWrapping="Wrap" Text="{Binding Cuenta.Saldo, StringFormat={}$ {0:N2}}" Classes="card-heading" />
                             </StackPanel>
-                            <StackPanel Width="210" Margin="0,0,16,16" Spacing="4">
+                            <StackPanel Spacing="4">
                                 <TextBlock TextWrapping="Wrap" Text="FECHA APERTURA" Classes="micro-header" />
                                 <TextBlock TextWrapping="Wrap" Text="{Binding Cuenta.FechaApertura, StringFormat={}{0:dd/MM/yyyy}}" FontSize="{DynamicResource DenseTextFontSize}" />
                             </StackPanel>
-                            <StackPanel Width="210" Margin="0,0,16,16" Spacing="4">
+                            <StackPanel Spacing="4">
                                 <TextBlock TextWrapping="Wrap" Text="ÚLTIMO INTERÉS" Classes="micro-header" />
                                 <TextBlock TextWrapping="Wrap" Text="{Binding Cuenta.FechaUltimoInteres, StringFormat={}{0:dd/MM/yyyy}}" FontSize="{DynamicResource DenseTextFontSize}" />
                             </StackPanel>
-                            <StackPanel Width="210" Margin="0,0,16,16" Spacing="4">
+                            <StackPanel Spacing="4">
                                 <TextBlock TextWrapping="Wrap" Text="ESTADO" Classes="micro-header" />
                                 <TextBlock TextWrapping="Wrap" Text="{Binding Cuenta.Estado}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" />
                             </StackPanel>
-                        </WrapPanel>
+                        </layout:AdaptiveFieldsGrid>
                     </TabItem>
 
                     <TabItem>

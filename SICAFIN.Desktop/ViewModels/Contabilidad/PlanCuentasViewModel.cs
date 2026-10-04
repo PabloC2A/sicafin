@@ -48,6 +48,8 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
             c.Nombre.Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase) ||
             c.Tipo.Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase));
 
+    [ObservableProperty] private CuentaDto? _cuentaSeleccionada;
+
     // ── Nueva cuenta ──
     [ObservableProperty] private string _nuevaCuentaCodigo = string.Empty;
     [ObservableProperty] private string _nuevaCuentaNombre = string.Empty;

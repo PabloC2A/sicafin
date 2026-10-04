@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                xmlns:vm="using:SICAFIN.Desktop.ViewModels.Home"
                xmlns:views="using:SICAFIN.Desktop.Views.Home"
@@ -28,7 +28,7 @@
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <!-- Héroe de bienvenida -->
-        <Border Background="{DynamicResource PrimaryColor}"
+        <Border Background="{DynamicResource BrandSurfaceColor}"
                 CornerRadius="12"
                 Padding="24,20">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
@@ -36,7 +36,7 @@
                     <TextBlock Text="{Binding Saludo}"
                                FontSize="{DynamicResource HeroFontSize}"
                                FontWeight="Bold"
-                               Foreground="White"
+                               Foreground="{DynamicResource OnPrimaryColor}"
                                TextWrapping="Wrap" />
                     <TextBlock FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource OnPrimaryMutedColor}" TextWrapping="Wrap">
                         <Run Text="{Binding RolUsuario}" /><Run Text=" · " /><Run Text="{Binding FechaActual}" />

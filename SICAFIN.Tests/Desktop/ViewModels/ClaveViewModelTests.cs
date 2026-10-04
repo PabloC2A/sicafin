@@ -102,6 +102,7 @@ public sealed class ClaveViewModelTests
 
         Assert.False(navigationStore.IsSuccessNotification);
         Assert.Equal("La clave actual no es correcta.", navigationStore.NotificationMessage);
+        Assert.Equal("La clave actual no es correcta.", vm.ErrorCambio);
         Assert.Equal("actualIncorrecta", vm.ClaveActual);
         Assert.False(vm.IsBusy);
     }
@@ -123,5 +124,19 @@ public sealed class ClaveViewModelTests
         Assert.StartsWith(NavigationStore.UnexpectedErrorMessage, navigationStore.NotificationMessage, StringComparison.Ordinal);
         Assert.Contains("referencia", navigationStore.NotificationMessage, StringComparison.Ordinal);
         Assert.False(vm.IsBusy);
+    }
+    [Fact]
+    public async Task CambiarClave_CorregirCampo_LimpiaErrorDelServidorParaReintentar()
+    {
+        var mediador = Substitute.For<IMediator>();
+        mediador.Send(Arg.Any<CambiarClave>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<Guid>.Fallido(new DomainError("prueba", "La clave actual no es correcta.")));
+        using var store = new NavigationStore();
+        var vm = CrearViewModel(mediador, store, "actual123", "nueva123", "nueva123");
+        await vm.CambiarClaveCommand.ExecuteAsync(null);
+        Assert.NotEmpty(vm.ErrorCambio);
+        vm.ClaveActual = "actualCorregida123";
+        Assert.Empty(vm.ErrorCambio);
+        Assert.True(vm.CambiarClaveCommand.CanExecute(null));
     }
 }

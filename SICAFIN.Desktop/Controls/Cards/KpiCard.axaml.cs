@@ -1,4 +1,4 @@
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Material.Icons;
@@ -73,5 +73,13 @@ public sealed partial class KpiCard : UserControl
     public KpiCard()
     {
         InitializeComponent();
+        ActualThemeVariantChanged += (_, _) => RefreshTrend();
+    }
+    private void RefreshTrend()
+    {
+        if (this.FindControl<TextBlock>("TrendText") is { } trend)
+            trend.SetCurrentValue(TextBlock.ForegroundProperty,
+                (IBrush?)TendenciaKindAPincelConverter.Instancia.Convert(
+                    TendenciaKind, typeof(IBrush), null, System.Globalization.CultureInfo.InvariantCulture));
     }
 }

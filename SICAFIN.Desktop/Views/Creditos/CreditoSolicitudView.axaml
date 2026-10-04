@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:SICAFIN.Desktop.ViewModels.Creditos" xmlns:prod="using:SICAFIN.Application.Productos.Dtos" xmlns:nav="using:SICAFIN.Desktop.Navigation" xmlns:layout="using:SICAFIN.Desktop.Controls.Layout" xmlns:forms="using:SICAFIN.Desktop.Controls.Forms" xmlns:material="using:Material.Icons.Avalonia" x:Class="SICAFIN.Desktop.Views.Creditos.CreditoSolicitudView" x:DataType="vm:CreditoSolicitudViewModel">
+﻿<UserControl xmlns="https://github.com/avaloniaui" xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:SICAFIN.Desktop.ViewModels.Creditos" xmlns:prod="using:SICAFIN.Application.Productos.Dtos" xmlns:nav="using:SICAFIN.Desktop.Navigation" xmlns:layout="using:SICAFIN.Desktop.Controls.Layout" xmlns:forms="using:SICAFIN.Desktop.Controls.Forms" xmlns:material="using:Material.Icons.Avalonia" x:Class="SICAFIN.Desktop.Views.Creditos.CreditoSolicitudView" x:DataType="vm:CreditoSolicitudViewModel">
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Solicitud de crédito" Breadcrumb="Inicio › Créditos › Solicitud" Subtitle="Seleccione al socio, defina las condiciones y revise la solicitud antes de registrarla."/>
         <TextBlock Text="{Binding BusyMessage}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding IsBusy}"/>
@@ -16,7 +16,7 @@
                 </Grid>
                 <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto" ColumnSpacing="16">
                     <Border Grid.Column="0" Width="40" Height="40" CornerRadius="20" Background="{DynamicResource EntityAvatarBrush}" VerticalAlignment="Center">
-                        <TextBlock TextWrapping="Wrap" Text="{Binding SocioSolicitante.NombreCompleto, Converter={x:Static nav:InicialesConverter.Instancia}, FallbackValue='?'}" Foreground="{DynamicResource SurfaceColor}" FontWeight="Bold" FontSize="{DynamicResource BodyTextFontSize}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <TextBlock TextWrapping="Wrap" Text="{Binding SocioSolicitante.NombreCompleto, Converter={x:Static nav:InicialesConverter.Instancia}, FallbackValue='?'}" Foreground="{DynamicResource OnPrimaryColor}" FontWeight="Bold" FontSize="{DynamicResource BodyTextFontSize}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                         <TextBlock TextWrapping="Wrap" Text="{Binding SocioSolicitante.NombreCompleto, TargetNullValue='Sin seleccionar', FallbackValue='Sin seleccionar'}" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="SemiBold"/>

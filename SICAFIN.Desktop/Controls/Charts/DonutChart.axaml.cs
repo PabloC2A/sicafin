@@ -43,6 +43,11 @@ public sealed partial class DonutChart : UserControl
     public DonutChart()
     {
         InitializeComponent();
+        ActualThemeVariantChanged += (_, _) =>
+        {
+            Reconstruir();
+            RefreshLegend();
+        };
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -58,6 +63,14 @@ public sealed partial class DonutChart : UserControl
     {
         base.OnLoaded(e);
         Reconstruir();
+        RefreshLegend();
+    }
+
+    private void RefreshLegend()
+    {
+        foreach (var ellipse in Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(this).OfType<Ellipse>())
+            if (ellipse.DataContext is DatoGrafico point)
+                ellipse.SetCurrentValue(Ellipse.FillProperty, SICAFIN.Desktop.Navigation.PincelTema.ParaGrafico(point.ColorHex));
     }
 
     private void Reconstruir()
@@ -89,7 +102,7 @@ public sealed partial class DonutChart : UserControl
             double inicio = -90 + (360 * acumulado / total);
             double barrido = 360 * segmento.Valor / total;
             acumulado += segmento.Valor;
-            var pincel = new SolidColorBrush(Color.Parse(segmento.ColorHex));
+            var pincel = SICAFIN.Desktop.Navigation.PincelTema.ParaGrafico(segmento.ColorHex);
             var ayuda = $"{segmento.Etiqueta}: {segmento.TextoValor}";
             if (barrido >= 359.99)
             {

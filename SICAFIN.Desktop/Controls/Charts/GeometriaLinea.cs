@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -6,6 +6,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
 using Avalonia.Media;
+using SICAFIN.Desktop.Navigation;
 
 namespace SICAFIN.Desktop.Controls.Charts;
 
@@ -66,7 +67,7 @@ public static class GeometriaLinea
             {
                 Text = textoVacio,
                 FontSize = 13,
-                Foreground = new SolidColorBrush(Color.Parse("#5E7480")),
+                Foreground = PincelTema.Resolver("TextSecondaryColor", "#5E7480"),
                 TextAlignment = TextAlignment.Center,
             };
             Canvas.SetLeft(vacio, 0);
@@ -81,9 +82,9 @@ public static class GeometriaLinea
         var valores = puntos.Select(p => p.Valor).ToList();
         var coordenadas = Mapear(valores, bajo, techo, ancho, alto);
         var lineaBase = MargenSuperior + ((alto - MargenSuperior - MargenInferior) * (1 - ((0 - bajo) / (techo - bajo))));
-        var pincelRejilla = new SolidColorBrush(Color.Parse("#D7E1E8"));
-        var pincelLinea = new SolidColorBrush(Color.Parse("#1B4965"));
-        var pincelArea = new SolidColorBrush(Color.Parse("#2E5DC1B9"));
+        var pincelRejilla = PincelTema.Resolver("BorderColor", "#D7E1E8");
+        var pincelLinea = PincelTema.Resolver("PrimaryColor", "#1B4965");
+        var pincelArea = PincelTema.Resolver("ChartAreaColor", "#2E5DC1B9");
 
         foreach (var fraccion in new[] { 0.0, 0.5, 1.0 })
         {
@@ -99,7 +100,7 @@ public static class GeometriaLinea
             {
                 Text = $"{prefijoY}{(bajo + ((techo - bajo) * fraccion)).ToString("N0", CultureInfo.InvariantCulture)}",
                 FontSize = 11,
-                Foreground = new SolidColorBrush(Color.Parse("#5E7480")),
+                Foreground = PincelTema.Resolver("TextSecondaryColor", "#5E7480"),
             };
             Canvas.SetLeft(etiqueta, 0);
             Canvas.SetTop(etiqueta, y - 8);
@@ -139,7 +140,7 @@ public static class GeometriaLinea
             {
                 Width = 8,
                 Height = 8,
-                Fill = new SolidColorBrush(Colors.White),
+                Fill = PincelTema.Resolver("SurfaceColor", "#FFFFFF"),
                 Stroke = pincelLinea,
                 StrokeThickness = 2,
             };
@@ -152,7 +153,7 @@ public static class GeometriaLinea
             {
                 Text = punto.Etiqueta,
                 FontSize = 11,
-                Foreground = new SolidColorBrush(Color.Parse("#5E7480")),
+                Foreground = PincelTema.Resolver("TextSecondaryColor", "#5E7480"),
             };
             Canvas.SetLeft(texto, coordenada.X - 14);
             Canvas.SetTop(texto, alto - 20);

@@ -17,6 +17,7 @@ public sealed partial class MainShellView : UserControl
     public MainShellView()
     {
         InitializeComponent();
+        ActualThemeVariantChanged += (_, _) => (DataContext as MainShellViewModel)?.RefreshThemeColors();
         this.FindControl<Grid>("ModalOverlay")!.PropertyChanged += ModalChanged;
         this.FindControl<ContentControl>("ModalContent")!.PropertyChanged += ModalContentChanged;
         this.FindControl<ContentControl>("PageContent")!.PropertyChanged += PageContentChanged;
@@ -67,7 +68,7 @@ public sealed partial class MainShellView : UserControl
         var confirmation = overlay.GetVisualDescendants().OfType<ConfirmationDialogView>().FirstOrDefault();
         Control? target = confirmation?.FindControl<Button>("CancelButton");
         target ??= overlay.GetVisualDescendants().OfType<Control>().FirstOrDefault(c =>
-            c is TextBox or ComboBox or CalendarDatePicker or NumericUpDown
+            c is TextBox or ComboBox or CalendarDatePicker or NumericUpDown or RadioButton
             && c.IsEffectivelyVisible && c.IsEffectivelyEnabled && c.Focusable
             && c is not TextBox { IsReadOnly: true }
             && c is not NumericUpDown { IsReadOnly: true });
@@ -81,7 +82,8 @@ public sealed partial class MainShellView : UserControl
         var surface = this.FindControl<Border>("ModalSurface")!;
         var preferred = overlay.GetVisualDescendants().OfType<SocioSelectorDialogView>().Any() ? 960
             : overlay.GetVisualDescendants().OfType<ConfirmationDialogView>().Any() ? 480
-            : overlay.GetVisualDescendants().OfType<GlobalSearchView>().Any() ? 560 : 640;
+            : overlay.GetVisualDescendants().OfType<GlobalSearchView>().Any() ? 680 : 640;
+        if (overlay.GetVisualDescendants().OfType<AppearanceDialogView>().Any()) preferred = 520;
         surface.Width = System.Math.Max(0, System.Math.Min(preferred, overlay.Bounds.Width - 48));
         surface.MaxHeight = System.Math.Max(0, overlay.Bounds.Height - 48);
         var results = overlay.GetVisualDescendants().OfType<ListBox>().FirstOrDefault(c => c.Name == "SocioResults");

@@ -40,7 +40,7 @@
     </Style>
 
     <Style Selector="Border.table-row:selected">
-        <Setter Property="Background" Value="{DynamicResource SecondaryColor}" />
+        <Setter Property="Background" Value="{DynamicResource SelectionSurfaceColor}" />
     </Style>
 
     <Style Selector="TextBlock.table-cell-text">
@@ -81,8 +81,8 @@
     </Style>
 
     <Style Selector="DataGridRow:selected">
-        <Setter Property="Background" Value="{DynamicResource SecondaryColor}" />
-        <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}" />
+        <Setter Property="Background" Value="{DynamicResource SelectionSurfaceColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
     </Style>
 
     <Style Selector="DataGridCell">

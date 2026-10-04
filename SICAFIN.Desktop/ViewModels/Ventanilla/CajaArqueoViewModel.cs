@@ -1,5 +1,6 @@
 using System;
 using System.ComponentModel;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
@@ -56,6 +57,10 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase
     public ObservableCollection<DenominacionConteo> Denominaciones { get; } = [];
 
     public decimal TotalDenominaciones => Denominaciones.Sum(d => d.Subtotal);
+    public IEnumerable<DenominacionConteo> Billetes => Denominaciones.Where(d => d.Valor >= 1m);
+    public IEnumerable<DenominacionConteo> Monedas => Denominaciones.Where(d => d.Valor < 1m);
+    public decimal DiferenciaAbsoluta => Math.Abs(Diferencia);
+    public bool DesgloseNoCoincide => ConteoFisico is not null && TotalDenominaciones > 0m && ConteoFisico != TotalDenominaciones;
 
     public bool ConteoIngresado => ConteoFisico is not null;
 
@@ -71,7 +76,7 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase
             ? "Arqueo cuadrado, sin diferencias."
             : $"Diferencia de $ {Diferencia:N2}: {(Diferencia > 0 ? "falta dinero en caja" : "sobra dinero en caja")}.";
 
-    public string EstadoConteo => !ConteoIngresado ? "Pendiente de conteo" : HayDiferencia ? "Revisar diferencia" : "Sin diferencias";
+    public string EstadoConteo => !ConteoIngresado ? "Pendiente de conteo" : HayDiferencia ? Diferencia > 0m ? "Faltante" : "Sobrante" : "Sin diferencias";
     public string EstadoConteoKind => !ConteoIngresado ? "pending" : HayDiferencia ? "warning" : "success";
 
     public bool HayTurnoAbierto => TurnoAbierto is not null;
@@ -88,6 +93,7 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase
             fila.AlCambiar = () =>
             {
                 OnPropertyChanged(nameof(TotalDenominaciones));
+                OnPropertyChanged(nameof(DesgloseNoCoincide));
                 UsarTotalDenominacionesCommand.NotifyCanExecuteChanged();
             };
             Denominaciones.Add(fila);
@@ -100,6 +106,8 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(HayTurnoAbierto));
         OnPropertyChanged(nameof(Diferencia));
+        OnPropertyChanged(nameof(DiferenciaAbsoluta));
+        OnPropertyChanged(nameof(DesgloseNoCoincide));
         OnPropertyChanged(nameof(DiferenciaTexto));
         OnPropertyChanged(nameof(ConteoIngresado));
         OnPropertyChanged(nameof(HayDiferencia));
@@ -111,6 +119,8 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase
     partial void OnConteoFisicoChanged(decimal? value)
     {
         OnPropertyChanged(nameof(Diferencia));
+        OnPropertyChanged(nameof(DiferenciaAbsoluta));
+        OnPropertyChanged(nameof(DesgloseNoCoincide));
         OnPropertyChanged(nameof(DiferenciaTexto));
         OnPropertyChanged(nameof(ConteoIngresado));
         OnPropertyChanged(nameof(HayDiferencia));
@@ -129,7 +139,7 @@ public sealed partial class CajaArqueoViewModel : ViewModelBase
         ConteoFisico = TotalDenominaciones;
     }
 
-    private bool PuedeCerrar() => !IsBusy && ObtenerError(nameof(ConteoFisico)) is null;
+    private bool PuedeCerrar() => !IsBusy && !HayErrorCarga && ObtenerError(nameof(ConteoFisico)) is null;
 
     private bool ValidarConteo()
     {

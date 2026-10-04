@@ -106,4 +106,35 @@ public sealed class CajaArqueoViewModelTests
 
         Assert.IsType<ConfirmationDialogViewModel>(navigationStore.CurrentModalViewModel);
     }
+    [Theory]
+    [InlineData(600, "Faltante", 50)]
+    [InlineData(700, "Sobrante", 50)]
+    [InlineData(650, "Sin diferencias", 0)]
+    public void Comparacion_IdentificaDiferenciaSinDependerDelColor(decimal conteo, string estado, decimal diferencia)
+    {
+        using var navigation = new NavigationStore();
+        var vm = CrearArqueo(Substitute.For<IMediator>(), navigation, Turno());
+        vm.TurnoAbierto = Turno();
+        vm.ConteoFisico = conteo;
+        Assert.Equal(estado, vm.EstadoConteo);
+        Assert.Equal(diferencia, vm.DiferenciaAbsoluta);
+    }
+
+    [Fact]
+    public async Task Desglose_CopiarYEditar_AvisaDiferenciaSinCerrarTurno()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigation = new NavigationStore();
+        var vm = CrearArqueo(mediador, navigation, Turno());
+        vm.Denominaciones.Single(d => d.Valor == 100m).Cantidad = 2;
+        vm.Denominaciones.Single(d => d.Valor == 0.25m).Cantidad = 4;
+        vm.UsarTotalDenominacionesCommand.Execute(null);
+        Assert.Equal(201m, vm.ConteoFisico);
+        Assert.False(vm.DesgloseNoCoincide);
+        vm.Denominaciones.Single(d => d.Valor == 100m).Cantidad = 3;
+        Assert.True(vm.DesgloseNoCoincide);
+        Assert.Equal(201m, vm.ConteoFisico);
+        await mediador.DidNotReceive().Send(Arg.Any<CerrarTurno>(), Arg.Any<CancellationToken>());
+    }
+
 }

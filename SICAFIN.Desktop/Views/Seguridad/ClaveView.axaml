@@ -1,71 +1,51 @@
 <UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Seguridad"
-              xmlns:nav="using:SICAFIN.Desktop.Navigation"
-              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
-              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+             xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              xmlns:material="using:Material.Icons.Avalonia"
-             x:Class="SICAFIN.Desktop.Views.Seguridad.ClaveView"
-             x:DataType="vm:ClaveViewModel">
-
-    <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader Title="Mi contraseña"
-                           Breadcrumb="Inicio › Admin › Mi contraseña"
-                           Subtitle="Actualice su clave de acceso" />
-
-        <Border Classes="card"
-                MaxWidth="520"
-                HorizontalAlignment="Center">
-            <StackPanel Spacing="14">
-                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                    <Border Background="{DynamicResource SecondarySurfaceColor}" CornerRadius="20" Width="40" Height="40">
-                        <material:MaterialIcon Kind="KeyOutline" Width="20" Height="20"
-                                               Foreground="{DynamicResource PrimaryColor}"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+             x:Class="SICAFIN.Desktop.Views.Seguridad.ClaveView" x:DataType="vm:ClaveViewModel">
+    <StackPanel Spacing="20" Margin="0,0,0,24">
+        <layout:PageHeader Title="Mi contraseña" Breadcrumb="Inicio › Mi cuenta › Mi contraseña"
+                           Subtitle="Actualiza la contraseña que utilizas para entrar a SICAFIN."/>
+        <Border Classes="card" MaxWidth="640" HorizontalAlignment="Center">
+            <StackPanel Spacing="20">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                    <Border Background="{DynamicResource SecondarySurfaceColor}" CornerRadius="20" Width="40" Height="40" VerticalAlignment="Top">
+                        <material:MaterialIcon Kind="KeyOutline" Width="20" Height="20" Foreground="{DynamicResource PrimaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
-                    <StackPanel Spacing="2" VerticalAlignment="Center">
-                        <TextBlock Text="Cambie su contraseña" Classes="card-heading" />
-                        <TextBlock Text="Use 6 o más caracteres que solo usted conozca." Classes="caption-text" />
+                    <StackPanel Grid.Column="1" Spacing="4">
+                        <TextBlock Text="Cambiar contraseña" Classes="card-heading" TextWrapping="Wrap"/>
+                        <TextBlock Text="Introduce la contraseña actual y confirma la nueva." Classes="caption-text" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Grid>
+                <StackPanel Spacing="18" IsEnabled="{Binding !IsBusy}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Contraseña actual *" Classes="form-label"/>
+                        <forms:PasswordField x:Name="campoActual" Label="Contraseña actual" Text="{Binding ClaveActual, Mode=TwoWay}" Watermark="Tu contraseña actual"/>
+                    </StackPanel>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Nueva contraseña *" Classes="form-label"/>
+                        <forms:PasswordField x:Name="campoNueva" Label="Nueva contraseña" Text="{Binding ClaveNueva, Mode=TwoWay}" Watermark="Mínimo 6 caracteres"/>
+                        <TextBlock Text="Utiliza al menos 6 caracteres. Combinar letras, números y símbolos ayuda a hacerla más fuerte." Classes="field-help" TextWrapping="Wrap"/>
+                        <ProgressBar Minimum="0" Maximum="4" Value="{Binding NivelFuerza}" Height="4" Foreground="{DynamicResource SecondaryColor}"/>
+                        <TextBlock Text="{Binding TextoFuerza}" Classes="caption-text" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Confirmar nueva contraseña *" Classes="form-label"/>
+                        <forms:PasswordField x:Name="campoConfirmacion" Label="Confirmar nueva contraseña" Text="{Binding Confirmacion, Mode=TwoWay}" Watermark="Repite la nueva contraseña"/>
                     </StackPanel>
                 </StackPanel>
-                <StackPanel Spacing="6">
-                    <TextBlock Text="Contraseña actual *" Classes="form-label" />
-                    <TextBox x:Name="campoActual" AutomationProperties.Name="Contraseña actual" Text="{Binding ClaveActual}"
-                             PasswordChar="•"
-                             forms:EntradaTexto.BloquearPortapapeles="True"
-                             PlaceholderText="Ingrese su contraseña actual"
-                             MinHeight="42" />
+                <Border Classes="form-error-alert" IsVisible="{Binding ErrorCambio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <TextBlock Text="{Binding ErrorCambio}" Classes="form-error-alert-text" TextWrapping="Wrap"/>
+                </Border>
+                <StackPanel Spacing="8" IsVisible="{Binding IsBusy}">
+                    <ProgressBar IsIndeterminate="True" Height="3"/>
+                    <TextBlock Text="Actualizando contraseña…" Classes="caption-text"/>
                 </StackPanel>
-                <StackPanel Spacing="6">
-                    <TextBlock Text="Nueva contraseña *" Classes="form-label" />
-                    <TextBox x:Name="campoNueva" AutomationProperties.Name="Nueva contraseña" Text="{Binding ClaveNueva}"
-                             PasswordChar="•"
-                             forms:EntradaTexto.BloquearPortapapeles="True"
-                             PlaceholderText="Mínimo 6 caracteres"
-                             MinHeight="42" />
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <ProgressBar Grid.Column="0" Minimum="0" Maximum="4" Value="{Binding NivelFuerza}"
-                                     MinHeight="6" VerticalAlignment="Center"
-                                     Foreground="{DynamicResource SecondaryColor}" />
-                        <TextBlock Grid.Column="1" Text="{Binding TextoFuerza}" Classes="caption-text" VerticalAlignment="Center" />
-                    </Grid>
-                </StackPanel>
-                <StackPanel Spacing="6">
-                    <TextBlock Text="Confirmar nueva *" Classes="form-label" />
-                    <TextBox x:Name="campoConfirmacion" AutomationProperties.Name="Confirmar nueva" Text="{Binding Confirmacion}"
-                             PasswordChar="•"
-                             forms:EntradaTexto.BloquearPortapapeles="True"
-                             PlaceholderText="Repita la nueva contraseña"
-                             MinHeight="42" />
-                </StackPanel>
-                <Button AutomationProperties.Name="Actualizar contraseña" Classes="primary-button"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Center"
-                        MinHeight="44"
-                        Command="{Binding CambiarClaveCommand}">
-                    <primitives:IconLabel Icon="LockCheck" Text="Actualizar contraseña" IconBrush="{DynamicResource PrimaryActionForegroundColor}" Gap="8" />
-                </Button>
+                <Button AutomationProperties.Name="Actualizar contraseña" Classes="primary-button" Content="Actualizar contraseña"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="48"
+                        IsEnabled="{Binding !IsBusy}" Command="{Binding CambiarClaveCommand}"/>
             </StackPanel>
         </Border>
     </StackPanel>

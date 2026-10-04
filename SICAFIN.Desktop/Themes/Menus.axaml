@@ -1,14 +1,6 @@
-<Styles xmlns="https://github.com/avaloniaui"
+﻿<Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Styles.Resources>
-        <!-- Alineación con el tema Fluent por si pinta el hover por recurso.
-             Si la clave no existe en la versión del tema, es un no-op. -->
-        <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPointerOver">#E9EFF4</SolidColorBrush>
-        <SolidColorBrush x:Key="MenuFlyoutItemForegroundPointerOver">#123042</SolidColorBrush>
-        <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPressed">#EAF5F4</SolidColorBrush>
-    </Styles.Resources>
-
-    <!-- Popup estilo mat-menu Mifos: blanco, radio 8, borde sutil.
+<!-- Popup estilo mat-menu Mifos: blanco, radio 8, borde sutil.
          (MenuFlyoutPresenter no expone BoxShadow: es ContentPresenter, no Border;
          la elevación la aporta el propio popup del sistema.) -->
     <Style Selector="MenuFlyoutPresenter">

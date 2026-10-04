@@ -56,6 +56,7 @@ internal static class DependencyInjectionConfigurator
 
         // 5. Servicios Productivos de Presentación/Sesión Permitidos en F4
         services.AddSingleton<SesionActual>();
+        services.AddSingleton<IAppearanceService, AppearanceService>();
         // La sesión es la identidad del pipeline MediatR (RBAC + auditoría); reemplaza
         // al UsuarioNoAutenticado por defecto de la infraestructura.
         services.AddSingleton<IUsuarioActual>(sp => sp.GetRequiredService<SesionActual>());

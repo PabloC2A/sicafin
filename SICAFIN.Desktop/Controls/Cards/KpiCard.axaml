@@ -1,14 +1,20 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:cards="using:SICAFIN.Desktop.Controls.Cards"
+             xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Controls.Cards.KpiCard">
+    <UserControl.Styles>
+        <Style Selector="Border#AccentBar">
+            <Setter Property="Background" Value="{DynamicResource SecondaryColor}" />
+        </Style>
+    </UserControl.Styles>
     <!-- KPI estilo Mifos kpi-card: barra de acento + icono/etiqueta +
          valor grande + subtexto. -->
     <Border Classes="kpi-card">
         <Grid ColumnDefinitions="3,*" ColumnSpacing="14">
-            <Border Grid.Column="0"
-                    Background="{Binding Acento, RelativeSource={RelativeSource AncestorType=cards:KpiCard}, TargetNullValue={StaticResource SecondaryColor}}"
+            <Border x:Name="AccentBar" Grid.Column="0"
+                    Background="{Binding Acento, RelativeSource={RelativeSource AncestorType=cards:KpiCard}, Converter={x:Static nav:NuloAPorDefectoConverter.Instancia}}"
                     CornerRadius="2"
                     Width="3" />
             <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
@@ -25,7 +31,7 @@
                 <TextBlock Classes="kpi-sub"
                            Text="{Binding Subtexto, RelativeSource={RelativeSource AncestorType=cards:KpiCard}}"
                            IsVisible="{Binding Subtexto, RelativeSource={RelativeSource AncestorType=cards:KpiCard}, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                <TextBlock Classes="kpi-trend"
+                <TextBlock x:Name="TrendText" Classes="kpi-trend"
                            Foreground="{Binding TendenciaKind, RelativeSource={RelativeSource AncestorType=cards:KpiCard}, Converter={x:Static cards:TendenciaKindAPincelConverter.Instancia}}"
                            Text="{Binding TendenciaTexto, RelativeSource={RelativeSource AncestorType=cards:KpiCard}}"
                            IsVisible="{Binding TendenciaTexto, RelativeSource={RelativeSource AncestorType=cards:KpiCard}, Converter={x:Static ObjectConverters.IsNotNull}}" />

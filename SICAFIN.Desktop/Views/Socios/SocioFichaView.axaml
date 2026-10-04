@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Socios"
              xmlns:dto="using:SICAFIN.Application.Clientes.Dtos"
@@ -477,7 +477,7 @@
                                             Margin="0,0,0,8">
                                         <StackPanel Spacing="4">
                                             <TextBlock Classes="entity-title">
-                                                <Run Text="{Binding EstadoAnterior}" /><Run Text=" â†’ " /><Run Text="{Binding EstadoNuevo}" />
+                                                <Run Text="{Binding EstadoAnterior}" /><Run Text=" → " /><Run Text="{Binding EstadoNuevo}" />
                                             </TextBlock>
                                             <TextBlock Classes="caption-text">
                                                 <Run Text="{Binding FechaCambio}" /><Run Text=" · " /><Run Text="{Binding UsuarioId}" />

@@ -30,6 +30,9 @@ public sealed partial class ClaveViewModel : ViewModelBase
     [ObservableProperty]
     private string _confirmacion = string.Empty;
 
+    [ObservableProperty]
+    private string _errorCambio = string.Empty;
+
     /// <summary>Medidor de fuerza de la nueva clave (0 a 4).</summary>
     public int NivelFuerza
     {
@@ -84,6 +87,7 @@ public sealed partial class ClaveViewModel : ViewModelBase
 
     partial void OnClaveActualChanged(string value)
     {
+        ErrorCambio = string.Empty;
         RevalidarSiTieneError(nameof(ClaveActual), ValidarClaves);
         RevalidarSiTieneError(nameof(ClaveNueva), ValidarClaves);
         CambiarClaveCommand.NotifyCanExecuteChanged();
@@ -92,7 +96,9 @@ public sealed partial class ClaveViewModel : ViewModelBase
     partial void OnClaveNuevaChanged(string value)
     {
         OnPropertyChanged(nameof(NivelFuerza));
-        OnPropertyChanged(nameof(TextoFuerza));        RevalidarSiTieneError(nameof(ClaveActual), ValidarClaves);
+        OnPropertyChanged(nameof(TextoFuerza));
+        ErrorCambio = string.Empty;
+        RevalidarSiTieneError(nameof(ClaveActual), ValidarClaves);
         RevalidarSiTieneError(nameof(ClaveNueva), ValidarClaves);
         RevalidarSiTieneError(nameof(Confirmacion), ValidarConfirmacion);
         CambiarClaveCommand.NotifyCanExecuteChanged();
@@ -100,6 +106,7 @@ public sealed partial class ClaveViewModel : ViewModelBase
 
     partial void OnConfirmacionChanged(string value)
     {
+        ErrorCambio = string.Empty;
         RevalidarSiTieneError(nameof(Confirmacion), ValidarConfirmacion);
         CambiarClaveCommand.NotifyCanExecuteChanged();
     }
@@ -134,6 +141,7 @@ public sealed partial class ClaveViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(PuedeCambiarClave))]
     private async Task CambiarClaveAsync(CancellationToken ct)
     {
+        ErrorCambio = string.Empty;
         bool valido = ValidarClaves();
         valido &= ValidarConfirmacion();
         if (!valido)
@@ -147,12 +155,17 @@ public sealed partial class ClaveViewModel : ViewModelBase
             var r = await _mediador.Send(new CambiarClave(_sesion.Id, ClaveActual, ClaveNueva), ct);
             if (!r.EsExitoso)
             {
+                ErrorCambio = MensajesError.Unir(r.Errores);
                 _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
             _navigationStore.ShowSuccess("Clave actualizada. Use la nueva en su próximo ingreso.");
             ClaveActual = ClaveNueva = Confirmacion = string.Empty;
-        }, _navigationStore.MostrarErrorInesperado);
+        }, ex =>
+        {
+            ErrorCambio = "No se pudo actualizar la contraseña. Intenta de nuevo.";
+            _navigationStore.MostrarErrorInesperado(ex);
+        });
     }
 }

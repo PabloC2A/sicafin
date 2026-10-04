@@ -43,6 +43,7 @@ public sealed partial class App : AvaloniaApplication
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            root.GetRequiredService<Services.IAppearanceService>().Apply();
             var window = new Window
             {
                 Width = 1280,

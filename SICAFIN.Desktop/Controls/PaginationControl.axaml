@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:material="using:Material.Icons.Avalonia"
              xmlns:nav="using:SICAFIN.Desktop.Navigation"
@@ -78,7 +78,7 @@
                                     <Setter Property="BorderThickness" Value="0" />
                                 </Style>
                                 <Style Selector="Button.current">
-                                    <Setter Property="Background" Value="{DynamicResource PrimaryColor}" />
+                                    <Setter Property="Background" Value="{DynamicResource PrimaryActionColor}" />
                                     <Setter Property="Foreground" Value="{DynamicResource OnPrimaryColor}" />
                                 </Style>
                                 <Style Selector="Button.current:pointerover /template/ ContentPresenter#PART_ContentPresenter,

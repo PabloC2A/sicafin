@@ -7,13 +7,13 @@
     <StackPanel Spacing="12" Margin="0,8,0,0">
         <Button x:Name="NuevoButton"
                 AutomationProperties.Name="{Binding NuevoTexto, RelativeSource={RelativeSource AncestorType=tables:CrudTable}}"
-                Classes="secondary-button"
+                Classes="primary-button"
                 HorizontalAlignment="Left"
                 Command="{Binding NuevoCommand, RelativeSource={RelativeSource AncestorType=tables:CrudTable}}">
             <primitives:IconLabel Icon="Plus"
                                   Text="{Binding NuevoTexto, RelativeSource={RelativeSource AncestorType=tables:CrudTable}}"
                                   IconSize="16"
-                                  IconBrush="{DynamicResource PrimaryColor}" />
+                                  IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
         </Button>
         <controls:StandardTable Header="{Binding TableHeader, RelativeSource={RelativeSource AncestorType=tables:CrudTable}}"
                                 Rows="{Binding TableRows, RelativeSource={RelativeSource AncestorType=tables:CrudTable}}" />

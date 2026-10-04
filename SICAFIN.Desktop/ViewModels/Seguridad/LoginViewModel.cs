@@ -59,6 +59,7 @@ public sealed partial class LoginViewModel : ViewModelBase
 
     partial void OnPasswordChanged(string value)
     {
+        if (string.IsNullOrEmpty(value)) IsPasswordVisible = false;
         if (_isResettingPassword) return;
 
         if (!string.IsNullOrEmpty(ErrorMessage))
@@ -68,13 +69,14 @@ public sealed partial class LoginViewModel : ViewModelBase
     [RelayCommand]
     private void TogglePasswordVisibility()
     {
-        IsPasswordVisible = !IsPasswordVisible;
+        if (!IsBusy) IsPasswordVisible = !IsPasswordVisible;
     }
 
     [RelayCommand]
     private async Task LoginAsync(CancellationToken ct)
     {
         if (IsBusy) return;
+        IsPasswordVisible = false;
 
         if (string.IsNullOrWhiteSpace(CodigoCajero) || string.IsNullOrWhiteSpace(Password))
         {
@@ -97,6 +99,7 @@ public sealed partial class LoginViewModel : ViewModelBase
                 return;
             }
 
+            Password = string.Empty;
             _sesion.Iniciar(r.Valor);
 
             LoginSucceeded?.Invoke(r.Valor);

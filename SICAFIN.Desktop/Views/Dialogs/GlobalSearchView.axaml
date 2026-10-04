@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Dialogs"
@@ -7,75 +7,81 @@
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Dialogs.GlobalSearchView"
              x:DataType="vm:GlobalSearchViewModel"
-             MaxWidth="560" MinWidth="0">
+             MaxWidth="680" MinWidth="0">
 
-    <StackPanel Spacing="12" Margin="24">
-        <dialogs:DialogHeader Title="Búsqueda global" CloseCommand="{Binding CerrarCommand}" />
-
-        <TextBlock Text="Buscar socios, pantallas o acciones" Classes="form-label" />
+    <UserControl.Resources>
+        <DataTemplate x:Key="ResultadoTemplate" x:DataType="vm:ResultadoBusqueda">
+            <Button AutomationProperties.Name="{Binding Titulo}" Command="{Binding $parent[UserControl].((vm:GlobalSearchViewModel)DataContext).ElegirCommand}"
+                    CommandParameter="{Binding}"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Padding="0"
+                    Margin="0,0,0,4"
+                    Cursor="Hand"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch">
+                <Border Background="{DynamicResource MutedSurfaceColor}"
+                        BorderBrush="{DynamicResource BorderColor}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="12,10">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                        <material:MaterialIcon Grid.Column="0"
+                                               Kind="{Binding Icono}"
+                                               Width="22" Height="22"
+                                               Foreground="{DynamicResource PrimaryColor}"
+                                               VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Titulo}" TextWrapping="Wrap"
+                                       FontSize="{DynamicResource BodyTextFontSize}"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource PrimaryColor}" />
+                            <TextBlock Classes="caption-text" TextWrapping="Wrap">
+                                <Run Text="{Binding Grupo}" /><Run Text=" · " /><Run Text="{Binding Detalle}" />
+                            </TextBlock>
+                        </StackPanel>
+                        <material:MaterialIcon Grid.Column="2"
+                                               Kind="ArrowRight"
+                                               Width="18" Height="18"
+                                               Foreground="{DynamicResource TextSecondaryColor}"
+                                               VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+            </Button>
+        </DataTemplate>
+    </UserControl.Resources>
+    <StackPanel Spacing="16" Margin="24">
+        <dialogs:DialogHeader Title="¿Qué necesitas encontrar?" CloseCommand="{Binding CerrarCommand}" />
+        <TextBlock Text="Encuentra socios o abre una pantalla desde un solo lugar." Classes="caption-text" TextWrapping="Wrap"/>
         <forms:SearchBox Mode="Automatic" SearchText="{Binding Busqueda, Mode=TwoWay}"
-                         Watermark="Socios, pantallas y acciones..."
+                         Watermark="Nombre, documento o pantalla…"
                          SearchCommand="{Binding BuscarCommand}" />
-
         <TextBlock Classes="field-help" IsVisible="{Binding MostrarAyudaBusqueda}"
-                   Text="Escribe al menos dos caracteres. Puedes buscar por nombre o documento." />
+                   Text="Escribe al menos dos caracteres. La búsqueda es automática." TextWrapping="Wrap"/>
+        <StackPanel Spacing="8" IsVisible="{Binding MostrarAyudaBusqueda}">
+            <TextBlock Text="Accesos rápidos" Classes="micro-header"/>
+            <ItemsControl ItemsSource="{Binding AccesosRapidos}" ItemTemplate="{StaticResource ResultadoTemplate}"/>
+        </StackPanel>
         <StackPanel Spacing="6" IsVisible="{Binding BusquedaEnCurso}">
             <ProgressBar IsIndeterminate="True" Height="4" />
             <TextBlock Text="Buscando socios y pantallas…" Classes="field-help" />
         </StackPanel>
         <Border Classes="form-error-alert" IsVisible="{Binding HayErrorBusqueda}">
-            <TextBlock Classes="form-error-alert-text" Text="{Binding ErrorBusqueda}" />
+            <TextBlock Classes="form-error-alert-text" Text="{Binding ErrorBusqueda}" TextWrapping="Wrap"/>
         </Border>
-        <ScrollViewer x:Name="SearchResultsScroll" MaxHeight="300">
-            <ItemsControl ItemsSource="{Binding Resultados}" IsEnabled="{Binding !BusquedaEnCurso}">
+        <ScrollViewer x:Name="SearchResultsScroll" MaxHeight="380" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl ItemsSource="{Binding GruposResultados}" IsEnabled="{Binding !BusquedaEnCurso}">
                 <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:ResultadoBusqueda">
-                        <Button AutomationProperties.Name="{Binding Titulo}" Command="{Binding $parent[UserControl].((vm:GlobalSearchViewModel)DataContext).ElegirCommand}"
-                                CommandParameter="{Binding}"
-                                Background="Transparent"
-                                BorderThickness="0"
-                                Padding="0"
-                                Margin="0,0,0,4"
-                                Cursor="Hand"
-                                HorizontalAlignment="Stretch"
-                                HorizontalContentAlignment="Stretch">
-                            <Border Background="{DynamicResource MutedSurfaceColor}"
-                                    BorderBrush="{DynamicResource BorderColor}"
-                                    BorderThickness="1"
-                                    CornerRadius="8"
-                                    Padding="12,10">
-                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                                    <material:MaterialIcon Grid.Column="0"
-                                                           Kind="{Binding Icono}"
-                                                           Width="22" Height="22"
-                                                           Foreground="{DynamicResource PrimaryColor}"
-                                                           VerticalAlignment="Center" />
-                                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Titulo}" TextWrapping="Wrap"
-                                                   FontSize="{DynamicResource BodyTextFontSize}"
-                                                   FontWeight="SemiBold"
-                                                   Foreground="{DynamicResource PrimaryColor}" />
-                                        <TextBlock Classes="caption-text">
-                                            <Run Text="{Binding Grupo}" /><Run Text=" · " /><Run Text="{Binding Detalle}" />
-                                        </TextBlock>
-                                    </StackPanel>
-                                    <material:MaterialIcon Grid.Column="2"
-                                                           Kind="ArrowRight"
-                                                           Width="18" Height="18"
-                                                           Foreground="{DynamicResource TextSecondaryColor}"
-                                                           VerticalAlignment="Center" />
-                                </Grid>
-                            </Border>
-                        </Button>
+                    <DataTemplate x:DataType="vm:GrupoBusqueda">
+                        <StackPanel Spacing="8" Margin="0,0,0,12">
+                            <TextBlock Text="{Binding Nombre}" Classes="micro-header"/>
+                            <ItemsControl ItemsSource="{Binding Items}" ItemTemplate="{StaticResource ResultadoTemplate}"/>
+                        </StackPanel>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </ScrollViewer>
-
-        <primitives:EmptyState IsVisible="{Binding SinResultados}"
-                               IconKind="FileSearchOutline"
-                               Title="Sin resultados"
-                               Message="Prueba con otras palabras."
-                               ShowAction="False" />
+        <primitives:EmptyState IsVisible="{Binding SinResultados}" IconKind="FileSearchOutline"
+                               Title="No encontramos coincidencias" Message="Prueba con un nombre, documento o el nombre de una pantalla." ShowAction="False" />
     </StackPanel>
 </UserControl>

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls;
 
@@ -72,6 +72,7 @@ public sealed partial class LineChart : UserControl
     public LineChart()
     {
         InitializeComponent();
+        ActualThemeVariantChanged += (_, _) => Dibujar();
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

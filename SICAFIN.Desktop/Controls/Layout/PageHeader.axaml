@@ -3,7 +3,7 @@
              xmlns:controls="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Controls.Layout.PageHeader">
-    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+    <Grid x:Name="HeaderLayout" ColumnDefinitions="*,Auto" ColumnSpacing="16">
         <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
             <TextBlock x:Name="BreadcrumbText"
                        Text="{Binding Breadcrumb, RelativeSource={RelativeSource AncestorType=controls:PageHeader}}"
@@ -32,7 +32,7 @@
                        TextWrapping="Wrap" />
         </StackPanel>
 
-        <StackPanel Grid.Column="1"
+        <StackPanel x:Name="HeaderActions" Grid.Column="1"
                     Orientation="Horizontal"
                     Spacing="10"
                     VerticalAlignment="Center">

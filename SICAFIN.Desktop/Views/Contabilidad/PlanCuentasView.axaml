@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Contabilidad"
@@ -24,33 +24,36 @@
                     <TabItem.Header><primitives:IconLabel Icon="BookOpenPageVariantOutline" Text="Plan de cuentas" Gap="8" /></TabItem.Header>
                     <StackPanel Spacing="12" Margin="0,8,0,0">
                         <TextBlock Text="{Binding ErrorCuentas}" IsVisible="{Binding HayErrorCuentas}" Classes="caption-text" TextWrapping="Wrap" />
+
+                        <layout:FilterBar Mode="Automatic" SearchText="{Binding SearchText, Mode=TwoWay}"
+                                          SearchWatermark="Buscar por código, nombre o tipo..."
+                                          SearchCommand="{Binding AplicarFiltroCommand}"
+                                          ClearCommand="{Binding LimpiarFiltrosCommand}" />
+                        <Expander Header="Agregar una cuenta contable" HorizontalAlignment="Stretch">
                         <Border Classes="card" IsEnabled="{Binding PuedeEditarCuentas}">
                             <StackPanel Spacing="12">
                                 <TextBlock Text="Nueva cuenta" Classes="section-subtitle" />
                                 <TextBlock Text="Código con puntos (ej.: 2.1.01.35.05). Las cuentas grupo se muestran en negrita; las cuentas finales reciben movimientos. El estado indica si la cuenta está activa."
                                            Classes="caption-text" TextWrapping="Wrap" />
-                                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" RowSpacing="12" ColumnSpacing="12">
-                                    <StackPanel Grid.Column="0" Spacing="6">
+                                <layout:AdaptiveFieldsGrid>
+                                    <StackPanel Spacing="6">
                                         <TextBlock TextWrapping="Wrap" Text="Código *" Classes="form-label" />
                                         <TextBox x:Name="campoCodigo" AutomationProperties.Name="Código" Text="{Binding NuevaCuentaCodigo}" PlaceholderText="2.1.01.35.05" />
                                     </StackPanel>
-                                    <StackPanel Grid.Column="1" Spacing="6">
+                                    <StackPanel Spacing="6">
                                         <TextBlock TextWrapping="Wrap" Text="Nombre *" Classes="form-label" />
                                         <TextBox x:Name="campoNombre" AutomationProperties.Name="Nombre" Text="{Binding NuevaCuentaNombre}" PlaceholderText="Nombre de la cuenta" />
                                     </StackPanel>
-                                    <CheckBox Grid.Row="1" Grid.Column="0" Content="Recibe movimientos" IsChecked="{Binding NuevaCuentaPosteable}" VerticalAlignment="Bottom" />
-                                    <Button AutomationProperties.Name="Crear cuenta" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Right"
+                                    <CheckBox Content="Recibe movimientos" IsChecked="{Binding NuevaCuentaPosteable}" VerticalAlignment="Bottom" />
+                                    <Button AutomationProperties.Name="Crear cuenta" HorizontalAlignment="Right"
                                             Classes="primary-button"
                                             Command="{Binding CrearCuentaCommand}"
                                             VerticalAlignment="Bottom"
                                             Content="Crear cuenta" />
-                                </Grid>
+                                </layout:AdaptiveFieldsGrid>
                             </StackPanel>
                         </Border>
-                        <layout:FilterBar Mode="Automatic" SearchText="{Binding SearchText, Mode=TwoWay}"
-                                          SearchWatermark="Buscar por código, nombre o tipo..."
-                                          SearchCommand="{Binding AplicarFiltroCommand}"
-                                          ClearCommand="{Binding LimpiarFiltrosCommand}" />
+                        </Expander>
                         <controls:StandardTable ContentMinWidth="1040">
                             <controls:StandardTable.Header>
                                 <Grid ColumnDefinitions="150,*,120,140,120,90" ColumnSpacing="12">
@@ -63,7 +66,7 @@
                                 </Grid>
                             </controls:StandardTable.Header>
                             <controls:StandardTable.Rows>
-                                <ListBox Classes="virtualized-table" ItemsSource="{Binding PaginadorCuentas.Elementos}">
+                                <ListBox Classes="virtualized-table" ItemsSource="{Binding PaginadorCuentas.Elementos}" SelectedItem="{Binding CuentaSeleccionada, Mode=TwoWay}">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="cont:CuentaDto">
                                             <Border Classes="data-row">
@@ -103,6 +106,22 @@
                                 </ListBox>
                             </controls:StandardTable.Rows>
                         </controls:StandardTable>
+                        <Border Classes="info-banner" IsVisible="{Binding CuentaSeleccionada, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            <layout:AdaptiveFieldsGrid>
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Cuenta seleccionada" Classes="field-caption"/>
+                                    <TextBlock Text="{Binding CuentaSeleccionada.Codigo}" Classes="card-heading"/>
+                                    <TextBlock Text="{Binding CuentaSeleccionada.Nombre}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="{Binding CuentaSeleccionada.Tipo, StringFormat={}Tipo: {0}}" TextWrapping="Wrap"/>
+                                    <TextBlock Text="Recibe movimientos contables" IsVisible="{Binding CuentaSeleccionada.Posteable}" TextWrapping="Wrap"/>
+                                    <TextBlock Text="Cuenta de agrupación" IsVisible="{Binding !CuentaSeleccionada.Posteable}" TextWrapping="Wrap"/>
+                                    <primitives:StatusBadge Text="Activa" Kind="active" IsVisible="{Binding CuentaSeleccionada.Activa}" HorizontalAlignment="Left"/>
+                                    <primitives:StatusBadge Text="Inactiva" Kind="cancelled" IsVisible="{Binding !CuentaSeleccionada.Activa}" HorizontalAlignment="Left"/>
+                                </StackPanel>
+                            </layout:AdaptiveFieldsGrid>
+                        </Border>
                         <primitives:EmptyState IsVisible="{Binding MostrarSinCuentas}"
                                                IconKind="BookOpenPageVariantOutline"
                                                Title="Sin cuentas"
@@ -121,30 +140,30 @@
                                 <TextBlock Text="Nueva equivalencia" Classes="section-subtitle" />
                                 <TextBlock Text="Convierte un movimiento (ej.: cobro de un cargo, cobro a la persona que respalda) en débito y crédito contable. Sin tipo de cuenta = aplica a todos."
                                            Classes="caption-text" TextWrapping="Wrap" />
-                                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
-                                    <StackPanel Grid.Column="0" Spacing="6">
+                                <layout:AdaptiveFieldsGrid>
+                                    <StackPanel Spacing="6">
                                         <TextBlock TextWrapping="Wrap" Text="Movimiento *" Classes="form-label" />
                                         <TextBox x:Name="campoOperacion" AutomationProperties.Name="Movimiento" Text="{Binding NuevoMapeoOperacion}" PlaceholderText="PGCA" />
                                     </StackPanel>
-                                    <StackPanel Grid.Column="1" Spacing="6">
+                                    <StackPanel Spacing="6">
                                         <TextBlock TextWrapping="Wrap" Text="Cuenta debe *" Classes="form-label" />
                                         <TextBox x:Name="campoDebe" AutomationProperties.Name="Cuenta debe" Text="{Binding NuevoMapeoDebe}" PlaceholderText="1.1.01.01" />
                                     </StackPanel>
-                                    <StackPanel Grid.Column="2" Spacing="6">
+                                    <StackPanel Spacing="6">
                                         <TextBlock TextWrapping="Wrap" Text="Cuenta haber *" Classes="form-label" />
                                         <TextBox x:Name="campoHaber" AutomationProperties.Name="Cuenta haber" Text="{Binding NuevoMapeoHaber}" PlaceholderText="4.1.01.01" />
                                     </StackPanel>
-                                </Grid>
-                                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-                                    <StackPanel Grid.Column="0" Spacing="6">
+                                </layout:AdaptiveFieldsGrid>
+                                <layout:AdaptiveFieldsGrid>
+                                    <StackPanel Spacing="6">
                                         <TextBlock TextWrapping="Wrap" Text="Producto específico (opcional)" Classes="form-label" />
                                         <TextBox x:Name="campoProductoId" AutomationProperties.Name="Identificador del producto específico" Text="{Binding NuevoMapeoProductoId}" PlaceholderText="Identificador del producto; vacío = todos" />
                                     </StackPanel>
-                                    <StackPanel Grid.Column="1" Spacing="6">
+                                    <StackPanel Spacing="6">
                                         <TextBlock TextWrapping="Wrap" Text="Descripción" Classes="form-label" />
                                         <TextBox AutomationProperties.Name="Descripción" Text="{Binding NuevoMapeoDescripcion}" PlaceholderText="Opcional..." />
                                     </StackPanel>
-                                </Grid>
+                                </layout:AdaptiveFieldsGrid>
                                 <WrapPanel Classes="form-actions form-actions-right" HorizontalAlignment="Right">
                                     <Button Margin="0,0,10,8" AutomationProperties.Name="Crear equivalencia" Classes="primary-button"
                                             Command="{Binding CrearMapeoCommand}"

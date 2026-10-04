@@ -51,6 +51,9 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
     private bool _mostrarRecibo;
 
     public string Titulo => EsDeposito ? "Depositar" : "Retirar";
+    public string EtiquetaImporte => EsDeposito ? "Importe a depositar" : "Importe a retirar";
+    public string AccionRevision => EsDeposito ? "Revisar depósito" : "Revisar retiro";
+    public string TituloRecibo => EsDeposito ? "Depósito registrado" : "Retiro registrado";
 
     /// <summary>Efectivo elegido sin turno abierto: se avisa antes de operar.</summary>
     public bool NecesitaTurno =>
@@ -83,6 +86,9 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
     {
         BusyMessage = value ? "Depositando..." : "Retirando...";
         OnPropertyChanged(nameof(Titulo));
+        OnPropertyChanged(nameof(AccionRevision));
+        OnPropertyChanged(nameof(EtiquetaImporte));
+        OnPropertyChanged(nameof(TituloRecibo));
         OnPropertyChanged(nameof(SaldoResultante));
         ConfirmarCommand.NotifyCanExecuteChanged();
     }

@@ -1,4 +1,4 @@
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Material.Icons;
@@ -69,14 +69,43 @@ public sealed partial class IconLabel : UserControl
     {
         InitializeComponent();
         UpdateWeight();
+        var label = this.FindControl<TextBlock>("LabelText");
+        if (label is not null)
+        {
+            label.PropertyChanged += (_, change) =>
+            {
+                if (change.Property == TextBlock.ForegroundProperty)
+                {
+                    UpdateIconBrush();
+                }
+            };
+        }
+
+        UpdateIconBrush();
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        if (change.Property == IconBrushProperty)
+        {
+            UpdateIconBrush();
+        }
+
         if (change.Property == IsBoldProperty)
         {
             UpdateWeight();
+        }
+    }
+
+    private void UpdateIconBrush()
+    {
+        var icon = this.FindControl<Material.Icons.Avalonia.MaterialIcon>("LabelIcon");
+        var label = this.FindControl<TextBlock>("LabelText");
+        if (icon is not null && label is not null)
+        {
+            // Sin color explícito, el icono acompaña al texto, también al cambiar de tema.
+            icon.Foreground = IconBrush ?? label.Foreground;
         }
     }
 

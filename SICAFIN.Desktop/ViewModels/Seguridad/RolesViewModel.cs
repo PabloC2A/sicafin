@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
@@ -20,6 +21,15 @@ namespace SICAFIN.Desktop.ViewModels.Seguridad;
 public sealed partial class PermisoOpcion : ObservableObject
 {
     public string Nombre { get; }
+    public string Etiqueta => Describir(Nombre);
+    public static string Describir(string nombre) => nombre.Split('.').Last() switch
+    {
+        "crear" => "Crear", "editar" => "Editar", "aprobar" => "Aprobar",
+        "cerrar" => "Cerrar", "consultar" => "Consultar", "solicitar" => "Solicitar crédito",
+        "desembolsar" => "Entregar crédito", "operar" => "Realizar operaciones",
+        "ver" => "Ver reportes", "usuarios" => "Gestionar usuarios", "roles" => "Gestionar roles",
+        "gestionar" => "Gestionar catálogos", _ => nombre
+    };
 
     [ObservableProperty]
     private bool _seleccionado;
@@ -35,8 +45,19 @@ public sealed partial class GrupoPermisos : ObservableObject
     public ObservableCollection<PermisoOpcion> Opciones { get; } = [];
 
     [ObservableProperty]
-    private bool _expandido = true;
+    private bool _expandido;
 
+    private string _filtro = string.Empty;
+    public IEnumerable<PermisoOpcion> OpcionesVisibles => string.IsNullOrWhiteSpace(_filtro) || Nombre.Contains(_filtro, StringComparison.OrdinalIgnoreCase)
+        ? Opciones : Opciones.Where(p => p.Nombre.Contains(_filtro, StringComparison.OrdinalIgnoreCase) || p.Etiqueta.Contains(_filtro, StringComparison.OrdinalIgnoreCase));
+    public bool TieneOpciones => OpcionesVisibles.Any();
+    public void Filtrar(string texto)
+    {
+        _filtro = texto.Trim();
+        OnPropertyChanged(nameof(OpcionesVisibles));
+        OnPropertyChanged(nameof(TieneOpciones));
+        if (_filtro.Length > 0) Expandido = true;
+    }
     public string Resumen => $"{Opciones.Count(o => o.Seleccionado)} de {Opciones.Count}";
 
     public GrupoPermisos(string nombre) => Nombre = nombre;
@@ -45,7 +66,10 @@ public sealed partial class GrupoPermisos : ObservableObject
 }
 
 /// <summary>Permisos concedidos de un módulo, para la ficha del rol.</summary>
-public sealed record GrupoPermisosVista(string Nombre, IReadOnlyList<string> Items);
+public sealed record GrupoPermisosVista(string Nombre, IReadOnlyList<string> Items)
+{
+    public IEnumerable<PermisoOpcion> Opciones => Items.Select(p => new PermisoOpcion(p));
+}
 
 /// <summary>
 /// Roles y matriz de permisos: creación con permisos y desactivación.
@@ -68,6 +92,28 @@ public sealed partial class RolesViewModel : ViewModelBase
     [ObservableProperty]
     private string? _descripcionRol;
 
+    [ObservableProperty] private string _busquedaRoles = string.Empty;
+    [ObservableProperty] private string _busquedaPermisos = string.Empty;
+    public IEnumerable<RolDto> RolesVisibles => Roles.Where(r => string.IsNullOrWhiteSpace(BusquedaRoles)
+        || r.Nombre.Contains(BusquedaRoles.Trim(), StringComparison.OrdinalIgnoreCase)
+        || (r.Descripcion?.Contains(BusquedaRoles.Trim(), StringComparison.OrdinalIgnoreCase) ?? false));
+    public string ResumenSeleccion => Permisos.Count(p => p.Seleccionado) == 1
+        ? "1 permiso seleccionado" : $"{Permisos.Count(p => p.Seleccionado)} permisos seleccionados";
+    public bool HayRolesVisibles => RolesVisibles.Any();
+    public bool SinResultadosPermisos => (MostrarFormulario || RolSeleccionado is not null)
+        && (MostrarFormulario ? !GruposPermisos.Any(g => g.TieneOpciones) : GruposDelSeleccionado.Count == 0);
+    partial void OnMostrarFormularioChanged(bool value) => OnPropertyChanged(nameof(SinResultadosPermisos));
+    partial void OnBusquedaRolesChanged(string value)
+    {
+        OnPropertyChanged(nameof(RolesVisibles));
+        OnPropertyChanged(nameof(HayRolesVisibles));
+    }
+    partial void OnBusquedaPermisosChanged(string value)
+    {
+        foreach (var grupo in GruposPermisos) grupo.Filtrar(value);
+        OnRolSeleccionadoChanged(RolSeleccionado);
+    }
+
     public ObservableCollection<RolDto> Roles { get; } = [];
     public ObservableCollection<PermisoOpcion> Permisos { get; } =
         [.. SeguridadPermisos.Todos().Select(p => new PermisoOpcion(p))];
@@ -84,6 +130,7 @@ public sealed partial class RolesViewModel : ViewModelBase
     public RolesViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
         BusyMessage = "Cargando roles...";
+        Roles.CollectionChanged += (_, _) => OnBusquedaRolesChanged(BusquedaRoles);
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
@@ -138,6 +185,7 @@ public sealed partial class RolesViewModel : ViewModelBase
     {
         if (e.PropertyName == nameof(PermisoOpcion.Seleccionado))
         {
+            OnPropertyChanged(nameof(ResumenSeleccion));
             RevalidarSiTieneError("Permisos", ValidarPermisos);
             CrearRolCommand.NotifyCanExecuteChanged();
         }
@@ -178,6 +226,9 @@ public sealed partial class RolesViewModel : ViewModelBase
             }
 
             foreach (var grupo in value.Permisos
+                         .Where(p => string.IsNullOrWhiteSpace(BusquedaPermisos) || p.Contains(BusquedaPermisos.Trim(), StringComparison.OrdinalIgnoreCase)
+                             || PermisoOpcion.Describir(p).Contains(BusquedaPermisos.Trim(), StringComparison.OrdinalIgnoreCase)
+                             || NombreModulo(p.Split('.')[0]).Contains(BusquedaPermisos.Trim(), StringComparison.OrdinalIgnoreCase))
                          .GroupBy(p => p.Split('.')[0])
                          .OrderBy(g => NombreModulo(g.Key)))
             {
@@ -186,6 +237,7 @@ public sealed partial class RolesViewModel : ViewModelBase
                     grupo.OrderBy(p => p).ToList()));
             }
         }
+        OnPropertyChanged(nameof(SinResultadosPermisos));
     }
 
     [RelayCommand]

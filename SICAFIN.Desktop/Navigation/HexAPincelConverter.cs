@@ -15,7 +15,7 @@ public sealed class HexAPincelConverter : IValueConverter
 
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
-        return PincelTema.DesdeHex(value as string) ?? PincelTema.Neutro();
+        return PincelTema.ParaGrafico(value as string);
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>

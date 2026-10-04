@@ -12,15 +12,15 @@
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Roles y permisos"
                            Breadcrumb="Inicio › Administración › Roles"
-                           Subtitle="Roles y qué puede hacer cada uno"
+                           Subtitle="Consulte los accesos de cada perfil o cree un rol con los permisos necesarios."
                            PrimaryActionText="Nuevo rol"
-                           PrimaryActionCommand="{Binding AlternarFormularioCommand}" />
+                           PrimaryActionCommand="{Binding AlternarFormularioCommand}" SecondaryActionText="Actualizar" ShowSecondaryAction="True" SecondaryActionCommand="{Binding ActualizarVistaCommand}" />
         <StackPanel Spacing="8">
             <TextBlock Text="{Binding ErrorConsulta}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding HayErrorConsulta}" />
-            <Button AutomationProperties.Name="Actualizar consulta" Classes="secondary-button" Content="Actualizar consulta" Command="{Binding ActualizarVistaCommand}" IsEnabled="{Binding !Ocupado}" HorizontalAlignment="Left" />
+            <TextBlock Text="{Binding BusyMessage}" IsVisible="{Binding Ocupado}" Classes="caption-text"/>
         </StackPanel>
 
-        <StackPanel Spacing="16" IsEnabled="{Binding !Ocupado}">
+        <layout:AdaptiveFieldsGrid IsEnabled="{Binding !Ocupado}">
             <StackPanel Spacing="14">
                 <Border Classes="card" IsVisible="{Binding MostrarFormulario}">
                     <StackPanel Spacing="12">
@@ -38,10 +38,12 @@
                     </StackPanel>
                 </Border>
 
-                <Border Classes="card" Padding="8" IsVisible="{Binding !MostrarFormulario}">
+                <Border Classes="card" Padding="20" IsVisible="{Binding !MostrarFormulario}">
                     <StackPanel Spacing="8">
-                        <TextBlock Text="Perfiles registrados" Classes="card-heading" Margin="8,4,8,0" />
-                        <ListBox Classes="virtualized-table" ItemsSource="{Binding Roles}"
+                        <TextBlock Text="Perfiles registrados" Classes="card-heading"/>
+                        <TextBox Text="{Binding BusquedaRoles, Mode=TwoWay}" PlaceholderText="Buscar rol por nombre o descripción" AutomationProperties.Name="Buscar roles"/>
+                        <TextBlock Text="Seleccione un perfil para consultar sus permisos." Classes="caption-text" TextWrapping="Wrap"/>
+                        <ListBox Classes="virtualized-table" ItemsSource="{Binding RolesVisibles}"
                                  SelectedItem="{Binding RolSeleccionado}"
                                  MinHeight="120"
                                  MaxHeight="440">
@@ -64,17 +66,22 @@
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
-                        <primitives:EmptyState IconKind="ShieldAccountOutline" Title="Sin roles" Message="No hay perfiles registrados." ShowAction="False">
-                            <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="!Roles.Count"/><Binding Path="!Ocupado"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
+                        <primitives:EmptyState IconKind="ShieldAccountOutline" Title="Sin perfiles para mostrar" Message="Revise la búsqueda o cree un nuevo rol." ShowAction="False">
+                            <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="!HayRolesVisibles"/><Binding Path="!Ocupado"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
                         </primitives:EmptyState>
+                        <Expander Header="Administrar perfil" HorizontalAlignment="Stretch" IsVisible="{Binding RolSeleccionado, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Desactivar impide utilizar este rol. Revise el perfil seleccionado antes de continuar." Classes="caption-text" TextWrapping="Wrap"/>
                         <Button AutomationProperties.Name="Desactivar rol" Classes="danger-button"
-                                HorizontalAlignment="Stretch"
+                                HorizontalAlignment="Left"
                                 HorizontalContentAlignment="Center"
                                 Command="{Binding DesactivarRolCommand}"
                                 IsEnabled="{Binding RolSeleccionado, Converter={x:Static ObjectConverters.IsNotNull}}"
-                                Margin="8,0,8,4">
+                                Margin="0,8,0,0">
                             <primitives:IconLabel Icon="Cancel" Text="Desactivar rol" IconSize="16" Gap="8" IsBold="False" />
                         </Button>
+                            </StackPanel>
+                        </Expander>
                     </StackPanel>
                 </Border>
             </StackPanel>
@@ -84,15 +91,19 @@
                     <StackPanel Spacing="12">
                         <TextBlock Text="Permisos del nuevo rol" Classes="card-heading"
                                    IsVisible="{Binding MostrarFormulario}" />
-                        <TextBlock Text="{Binding RolSeleccionado.Nombre, StringFormat={}Permisos de {0}, FallbackValue='Permisos del rol'}" Classes="card-heading"
+                        <TextBlock Text="{Binding RolSeleccionado.Nombre, TargetNullValue='Detalle del rol', FallbackValue='Detalle del rol'}" Classes="card-heading"
                                    IsVisible="{Binding !MostrarFormulario}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding RolSeleccionado.Nombre}" />
+                        <TextBlock Text="{Binding RolSeleccionado.Descripcion}" TextWrapping="Wrap" Classes="caption-text" IsVisible="{Binding !MostrarFormulario}"/>
+                        <TextBox Text="{Binding BusquedaPermisos, Mode=TwoWay}" PlaceholderText="Buscar permiso o módulo" AutomationProperties.Name="Buscar permisos"/>
+                        <TextBlock Text="{Binding ResumenSeleccion}" Classes="card-heading" IsVisible="{Binding MostrarFormulario}"/>
                         <TextBlock Text="Marque los permisos antes de guardar." Classes="caption-text"
                                    IsVisible="{Binding MostrarFormulario}" />
+                        <TextBlock Text="No hay permisos que coincidan con esta búsqueda." Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding SinResultadosPermisos}"/>
                         <StackPanel Spacing="12" IsVisible="{Binding MostrarFormulario}">
                         <ItemsControl ItemsSource="{Binding GruposPermisos}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:GrupoPermisos">
-                                    <Expander IsExpanded="{Binding Expandido, Mode=TwoWay}"
+                                    <Expander IsVisible="{Binding TieneOpciones}" IsExpanded="{Binding Expandido, Mode=TwoWay}"
                                               HorizontalAlignment="Stretch"
                                               Margin="0,0,0,8"
                                               Padding="12,8">
@@ -102,7 +113,7 @@
                                                 <TextBlock Grid.Column="1" Text="{Binding Resumen}" Classes="caption-text" VerticalAlignment="Center" />
                                             </Grid>
                                         </Expander.Header>
-                                        <ItemsControl ItemsSource="{Binding Opciones}" Margin="0,8,0,0">
+                                        <ItemsControl ItemsSource="{Binding OpcionesVisibles}" Margin="0,8,0,0">
                                             <ItemsControl.ItemsPanel>
                                                 <ItemsPanelTemplate>
                                                     <WrapPanel Orientation="Horizontal" />
@@ -116,10 +127,10 @@
                                                             CornerRadius="6"
                                                             Padding="10,6"
                                                             Margin="4"
-                                                            MinWidth="200">
-                                                        <CheckBox Content="{Binding Nombre}"
-                                                                  IsChecked="{Binding Seleccionado}"
-                                                                  FontSize="{DynamicResource DenseTextFontSize}" />
+                                                            MinWidth="160" MaxWidth="300">
+                                                        <CheckBox IsChecked="{Binding Seleccionado, Mode=TwoWay}" ToolTip.Tip="{Binding Nombre}">
+                                                            <TextBlock Text="{Binding Etiqueta}" TextWrapping="Wrap"/>
+                                                        </CheckBox>
                                                     </Border>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
@@ -138,19 +149,20 @@
                         </StackPanel>
                         <StackPanel Spacing="8" IsVisible="{Binding !MostrarFormulario}">
                         <TextBlock Text="Seleccione un perfil para consultar sus permisos." Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding RolSeleccionado, Converter={x:Static ObjectConverters.IsNull}}" />
+                        <TextBlock Text="Accesos asignados · consulta" Classes="field-caption" IsVisible="{Binding RolSeleccionado, Converter={x:Static ObjectConverters.IsNotNull}}"/>
                         <ItemsControl ItemsSource="{Binding GruposDelSeleccionado}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:GrupoPermisosVista">
                                     <StackPanel Spacing="6" Margin="0,0,0,10">
                                         <TextBlock Text="{Binding Nombre}" Classes="micro-header" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" />
-                                        <ItemsControl ItemsSource="{Binding Items}">
+                                        <ItemsControl ItemsSource="{Binding Opciones}">
                                             <ItemsControl.ItemsPanel>
                                                 <ItemsPanelTemplate>
                                                     <WrapPanel Orientation="Horizontal" />
                                                 </ItemsPanelTemplate>
                                             </ItemsControl.ItemsPanel>
                                             <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
+                                                <DataTemplate x:DataType="vm:PermisoOpcion">
                                                     <Border Background="{DynamicResource MutedSurfaceColor}"
                                                             BorderBrush="{DynamicResource BorderColor}"
                                                             BorderThickness="1"
@@ -159,7 +171,7 @@
                                                             Margin="0,0,6,6">
                                                         <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                                             <material:MaterialIcon Kind="Check" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
-                                                            <TextBlock Text="{Binding}" FontSize="{DynamicResource DenseTextFontSize}" />
+                                                            <TextBlock Text="{Binding Etiqueta}" ToolTip.Tip="{Binding Nombre}" TextWrapping="Wrap" FontSize="{DynamicResource DenseTextFontSize}" />
                                                         </StackPanel>
                                                     </Border>
                                                 </DataTemplate>
@@ -173,6 +185,6 @@
                     </StackPanel>
                 </Border>
             </StackPanel>
-        </StackPanel>
+        </layout:AdaptiveFieldsGrid>
     </StackPanel>
 </UserControl>

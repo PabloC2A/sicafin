@@ -1,5 +1,6 @@
-﻿using System;
+using System;
 using System.Collections.ObjectModel;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -10,12 +11,16 @@ using MediatR;
 using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Desktop.Navigation;
 using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Services;
+using SICAFIN.Desktop.Shell;
 
 namespace SICAFIN.Desktop.ViewModels.Dialogs;
 
 /// <summary>
 /// Resultado del buscador global: socio encontrado o pantalla por nombre.
 /// </summary>
+public sealed record GrupoBusqueda(string Nombre, IReadOnlyList<ResultadoBusqueda> Items);
+
 public sealed record ResultadoBusqueda(
     string Grupo,
     string Titulo,
@@ -33,6 +38,7 @@ public sealed partial class GlobalSearchViewModel : ViewModelBase
 {
     private readonly IMediator _mediador;
     private readonly NavigationStore _navigationStore;
+    private readonly SesionActual? _sesion;
     private CancellationTokenSource? _busquedaCts;
     private int _revisionBusqueda;
 
@@ -70,6 +76,10 @@ public sealed partial class GlobalSearchViewModel : ViewModelBase
     private string _busqueda = string.Empty;
 
     public ObservableCollection<ResultadoBusqueda> Resultados { get; } = [];
+    public IEnumerable<GrupoBusqueda> GruposResultados => Resultados
+        .GroupBy(r => r.Grupo).Select(g => new GrupoBusqueda(g.Key == "Socio" ? "Socios encontrados" : "Pantallas y acciones", g.ToArray()));
+    public IReadOnlyList<ResultadoBusqueda> AccesosRapidos { get; }
+
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(BusquedaEnCurso))]
@@ -80,11 +90,19 @@ public sealed partial class GlobalSearchViewModel : ViewModelBase
 
     public bool SinResultados => !BusquedaEnCurso && !HayErrorBusqueda && Resultados.Count == 0 && Busqueda.Trim().Length >= 2;
 
-    public GlobalSearchViewModel(IMediator mediador, NavigationStore navigationStore)
+    public GlobalSearchViewModel(IMediator mediador, NavigationStore navigationStore, SesionActual? sesion = null)
     {
         BusyMessage = "Buscando...";
         _mediador = mediador;
         _navigationStore = navigationStore;
+        _sesion = sesion;
+        AccesosRapidos = Pantallas.Where(p => PuedeAbrir(p.RouteKey) &&
+            p.RouteKey is "Socios" or "SolicitudCredito" or "CobroCredito" or "TurnoCaja").ToArray();
+        Resultados.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(GruposResultados));
+            OnPropertyChanged(nameof(SinResultados));
+        };
         PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(Ocupado))
@@ -139,23 +157,26 @@ public sealed partial class GlobalSearchViewModel : ViewModelBase
         var token = linked.Token;
         ErrorBusqueda = string.Empty;
         var resultados = Pantallas
-            .Where(p => p.Titulo.Contains(texto, StringComparison.OrdinalIgnoreCase)
-                || p.Detalle.Contains(texto, StringComparison.OrdinalIgnoreCase))
+            .Where(p => PuedeAbrir(p.RouteKey) && (p.Titulo.Contains(texto, StringComparison.OrdinalIgnoreCase)
+                || p.Detalle.Contains(texto, StringComparison.OrdinalIgnoreCase)))
             .ToList();
         await EjecutarOperacionAsync(async () =>
         {
             try
             {
-                var socios = await _mediador.Send(new ListarClientes(Busqueda: texto, TamanoPagina: 8), token);
-                if (token.IsCancellationRequested || revision != _revisionBusqueda) return;
-                if (socios.EsExitoso)
+                if (PuedeAbrir("FichaSocio"))
                 {
-                    foreach (var socio in socios.Valor.Items)
-                        resultados.Add(new ResultadoBusqueda("Socio", socio.NombreCompleto,
-                            $"{socio.NumeroCliente} · {socio.NumeroDocumento} · {socio.Estado}",
-                            MaterialIconKind.AccountOutline, "FichaSocio", socio.Id));
+                    var socios = await _mediador.Send(new ListarClientes(Busqueda: texto, TamanoPagina: 8), token);
+                    if (token.IsCancellationRequested || revision != _revisionBusqueda) return;
+                    if (socios.EsExitoso)
+                    {
+                        foreach (var socio in socios.Valor.Items)
+                            resultados.Add(new ResultadoBusqueda("Socio", socio.NombreCompleto,
+                                $"{socio.NumeroCliente} · {socio.NumeroDocumento} · {socio.Estado}",
+                                MaterialIconKind.AccountOutline, "FichaSocio", socio.Id));
+                    }
+                    else ErrorBusqueda = "No se pudieron consultar los socios. Intenta buscar de nuevo. Los accesos a pantallas siguen disponibles.";
                 }
-                else ErrorBusqueda = "No se pudieron consultar los socios. Intenta buscar de nuevo. Los accesos a pantallas siguen disponibles.";
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
             catch (Exception)
@@ -174,13 +195,15 @@ public sealed partial class GlobalSearchViewModel : ViewModelBase
         }, sigueVigente: () => revision == _revisionBusqueda);
     }
 
+    private bool PuedeAbrir(string ruta) => _sesion is null || PermisosPorRuta.PuedeNavegar(ruta, _sesion.Tiene);
+
     [RelayCommand]
     private void Cerrar() => _navigationStore.CloseModal();
 
     [RelayCommand]
     private void Elegir(ResultadoBusqueda? resultado)
     {
-        if (resultado is null)
+        if (resultado is null || !PuedeAbrir(resultado.RouteKey))
             return;
 
         _navigationStore.CloseModal();

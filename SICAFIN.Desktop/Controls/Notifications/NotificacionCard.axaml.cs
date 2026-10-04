@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
@@ -17,11 +17,16 @@ namespace SICAFIN.Desktop.Controls.Notifications;
 public sealed partial class NotificacionCard : UserControl
 {
     /// <summary>Acción al pulsar el check (la fija la bandeja con su comando).</summary>
+    private string _tipo = string.Empty;
+    private string _mensaje = string.Empty;
+    private string _fecha = string.Empty;
+    private bool _mostrarCheck;
     public Action? AlMarcarLeida { get; set; }
 
     public NotificacionCard()
     {
         InitializeComponent();
+        ActualThemeVariantChanged += (_, _) => Configurar(_tipo, _mensaje, _fecha, _mostrarCheck);
         var marcar = this.FindControl<Button>("MarcarButton");
         if (marcar is not null)
         {
@@ -31,6 +36,10 @@ public sealed partial class NotificacionCard : UserControl
 
     public void Configurar(string tipo, string mensaje, string fechaTexto, bool mostrarCheck = true)
     {
+        _tipo = tipo;
+        _mensaje = mensaje;
+        _fecha = fechaTexto;
+        _mostrarCheck = mostrarCheck;
         var (texto, pincel, icono) = Presentacion(tipo);
 
         var fondo = this.FindControl<Border>("IconoFondo");
@@ -56,6 +65,7 @@ public sealed partial class NotificacionCard : UserControl
         if (mensajeTexto is not null)
         {
             mensajeTexto.Text = mensaje;
+            ToolTip.SetTip(mensajeTexto, mensaje);
         }
 
         var fecha = this.FindControl<TextBlock>("FechaTexto");
@@ -81,7 +91,7 @@ public sealed partial class NotificacionCard : UserControl
 
     private static IBrush Pincel(string clave)
     {
-        if (Avalonia.Application.Current?.TryGetResource(clave, null, out var recurso) == true
+        if (Avalonia.Application.Current?.TryGetResource(clave, Avalonia.Application.Current.ActualThemeVariant, out var recurso) == true
             && recurso is IBrush pincel)
         {
             return pincel;

@@ -9,7 +9,7 @@
                                Title="{Binding Title, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}"
                                Subtitle="{Binding Subtitle, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}"
                                CloseCommand="{Binding CancelCommand, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}"
-                               ShowClose="{Binding ShowCancelButton, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}" />
+                               ShowClose="{Binding ShowCloseButton, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}" />
 
         <Border Grid.Row="1" x:Name="ErrorAlert"
                 Classes="form-error-alert">

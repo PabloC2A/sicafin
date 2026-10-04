@@ -146,9 +146,27 @@ public sealed partial class PageHeader : UserControl
         UpdateVisibility();
     }
 
+    private void UpdateHeaderLayout()
+    {
+        var layout = this.FindControl<Grid>("HeaderLayout");
+        var actions = this.FindControl<StackPanel>("HeaderActions");
+        if (layout is null || actions is null) return;
+        var compact = Bounds.Width > 0 && Bounds.Width < 720;
+        if (layout.ColumnDefinitions.Count != (compact ? 1 : 2))
+        {
+            layout.ColumnDefinitions = new ColumnDefinitions(compact ? "*" : "*,Auto");
+            layout.RowDefinitions = new RowDefinitions(compact ? "Auto,Auto" : "Auto");
+            layout.RowSpacing = compact ? 12 : 0;
+        }
+        Grid.SetColumn(actions, compact ? 0 : 1);
+        Grid.SetRow(actions, compact ? 1 : 0);
+        actions.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right;
+    }
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        if (change.Property == BoundsProperty) UpdateHeaderLayout();
         if (change.Property == ShowPrimaryActionProperty
             || change.Property == PrimaryActionTextProperty
             || change.Property == ShowSecondaryActionProperty

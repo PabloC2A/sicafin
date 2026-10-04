@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Reflection;
@@ -30,6 +30,7 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
     private readonly IMediator _mediator;
     private readonly SesionActual _sesion;
     private readonly ShellNavigator _navigator;
+    private readonly IAppearanceService? _appearance;
     private object? _parametroNavegacion;
     private readonly string _userName;
     private readonly string _userRole;
@@ -41,11 +42,13 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
         IMediator mediator,
         SesionActual sesion,
         IViewModelFactory viewModelFactory,
-        IFechaOperativa fecha)
+        IFechaOperativa fecha,
+        IAppearanceService? appearance = null)
     {
         this.navigationStore = navigationStore ?? throw new ArgumentNullException(nameof(navigationStore));
         _mediator = mediator ?? throw new ArgumentNullException(nameof(mediator));
         _sesion = sesion ?? throw new ArgumentNullException(nameof(sesion));
+        _appearance = appearance;
         ArgumentNullException.ThrowIfNull(viewModelFactory);
         ArgumentNullException.ThrowIfNull(fecha);
 
@@ -157,6 +160,8 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
     public string NotificationTitle => navigationStore.NotificationTitle;
     public string NotificationMessage => navigationStore.NotificationMessage;
 
+    public void RefreshThemeColors() => OnPropertyChanged(nameof(NotificationKind));
+
     public SidebarViewModel SidebarViewModel { get; }
     public string ModuleName { get; }
 
@@ -202,6 +207,10 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
     }
 
     [RelayCommand]
+    private void AbrirApariencia() => navigationStore.ShowModal(
+        new ViewModels.Dialogs.AppearanceDialogViewModel(navigationStore, _appearance ?? new AppearanceService()));
+
+    [RelayCommand]
     private void Logout()
     {
         LogoutRequested?.Invoke();
@@ -222,7 +231,7 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
     [RelayCommand]
     private void AbrirBusqueda()
     {
-        navigationStore.ShowModal(new ViewModels.Dialogs.GlobalSearchViewModel(_mediator, navigationStore));
+        navigationStore.ShowModal(new ViewModels.Dialogs.GlobalSearchViewModel(_mediator, navigationStore, _sesion));
     }
 
     [RelayCommand]

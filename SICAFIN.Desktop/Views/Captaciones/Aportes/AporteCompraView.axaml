@@ -4,13 +4,14 @@
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Captaciones.Aportes"
              xmlns:medio="using:SICAFIN.Application.Catalogos.Dtos"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+             xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              x:Class="SICAFIN.Desktop.Views.Captaciones.Aportes.AporteCompraView"
              x:DataType="vm:AporteCompraViewModel">
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Compra de certificados"
                            Breadcrumb="Inicio › Captaciones › Compra"
-                           Subtitle="Emisión de certificados en ventanilla con validación de caja"
+                           Subtitle="Elija la cantidad de certificados y revise el total antes de confirmar la compra."
                            PrimaryIconKind="ArrowLeft" PrimaryActionText="Volver a la cuenta"
                            PrimaryActionCommand="{Binding VolverCommand}" />
 
@@ -20,7 +21,14 @@
                                   DocumentInfo="{Binding TurnoTexto}"
                                   Initials="AP"
                                   BadgeText="{Binding Cuenta.Estado}"
-                                  BadgeKind="{Binding Cuenta.Estado}" />
+                                  BadgeKind="{Binding Cuenta.Estado}">
+            <layout:AccountHeaderCard.ExtraInfo>
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Capital social actual" Classes="field-caption"/>
+                    <TextBlock Text="{Binding Cuenta.Total, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}"/>
+                </StackPanel>
+            </layout:AccountHeaderCard.ExtraInfo>
+        </layout:AccountHeaderCard>
 
         <primitives:EmptyState IsVisible="{Binding NecesitaTurno}"
                                IconKind="AlertCircleOutline"
@@ -64,8 +72,8 @@
 
         <Border Classes="card" IsVisible="{Binding !MostrarRecibo}" IsEnabled="{Binding !IsBusy}">
             <StackPanel Spacing="12">
-                <StackPanel Spacing="4">
-                    <TextBlock Text="TOTAL ESTIMADO DE LA COMPRA" Classes="micro-header" />
+                <StackPanel Spacing="8">
+                    <TextBlock Text="TOTAL DE LA COMPRA" Classes="micro-header" />
                     <TextBlock Text="{Binding TotalCalculado, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource HeroFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                     <WrapPanel Orientation="Horizontal">
                         <Button AutomationProperties.Name="Cantidad 1" Classes="secondary-button" Margin="0,0,8,0"
@@ -79,13 +87,13 @@
                     </WrapPanel>
                 </StackPanel>
 
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
-                    <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="Certificados a comprar *" Classes="form-label" />
-                        <NumericUpDown x:Name="campoCertificados" AutomationProperties.Name="Certificados a comprar" Value="{Binding Certificados, Mode=TwoWay}" Minimum="1" Maximum="100000" Increment="1" FormatString="N0" />
+                <layout:AdaptiveFieldsGrid>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Cantidad de certificados *" Classes="form-label" />
+                        <forms:AccessibleNumericUpDown x:Name="campoCertificados" AutomationProperties.Name="Certificados a comprar" Value="{Binding Certificados, Mode=TwoWay}" Minimum="1" Maximum="100000" Increment="1" FormatString="N0" />
                         <TextBlock Text="{Binding Cuenta.ValorNominal, StringFormat={}Valor nominal $ {0:N2}}" Classes="caption-text" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Spacing="6">
+                    <StackPanel Spacing="6">
                         <TextBlock Text="Medio de pago *" Classes="form-label" />
                         <ComboBox x:Name="campoMedio" AutomationProperties.Name="Medio de pago" ItemsSource="{Binding MediosPago}"
                                   SelectedValue="{Binding MedioPagoId}"
@@ -101,18 +109,18 @@
                         <TextBlock Text="{Binding TurnoTexto}" Classes="caption-text" />
                         <TextBlock Text="Fecha valor asignada por el sistema al registrar." Classes="caption-text" />
                     </StackPanel>
-                </Grid>
+                </layout:AdaptiveFieldsGrid>
 
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="14" IsVisible="{Binding RequiereBancoYReferencia}">
-                    <StackPanel Grid.Column="0" Spacing="6">
+                <layout:AdaptiveFieldsGrid IsVisible="{Binding RequiereBancoYReferencia}">
+                    <StackPanel Spacing="6">
                         <TextBlock Text="Banco" Classes="form-label" />
                         <TextBox AutomationProperties.Name="Banco" Text="{Binding Banco}" PlaceholderText="Banco emisor" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Spacing="6">
+                    <StackPanel Spacing="6">
                         <TextBlock Text="Referencia / comprobante *" Classes="form-label" />
                         <TextBox x:Name="campoReferencia" AutomationProperties.Name="Referencia / comprobante" Text="{Binding Referencia}" PlaceholderText="Número de referencia" />
                     </StackPanel>
-                </Grid>
+                </layout:AdaptiveFieldsGrid>
 
                 <Border Background="{DynamicResource MutedSurfaceColor}"
                         BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
