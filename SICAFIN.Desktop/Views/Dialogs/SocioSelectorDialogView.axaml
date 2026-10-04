@@ -1,155 +1,92 @@
-<UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Dialogs"
-             xmlns:dto="using:SICAFIN.Application.Clientes.Dtos"
-             xmlns:material="using:Material.Icons.Avalonia"
-             xmlns:controls="using:SICAFIN.Desktop.Controls"
-             x:Class="SICAFIN.Desktop.Views.Dialogs.SocioSelectorDialogView"
-             x:DataType="vm:SocioSelectorDialogViewModel"
-             x:Name="root"
-             MaxWidth="860" MinWidth="320"
-             MaxHeight="620">
-
-    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Margin="24" RowSpacing="16">
-        <!-- 1. Encabezado institucional -->
-        <StackPanel Grid.Row="0" Spacing="4">
-            <TextBlock Text="Buscar Socio" Classes="dialog-title" FontSize="{DynamicResource SectionTitleFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-            <TextBlock Text="Filtra la lista cargada por número, documento o apellidos." TextWrapping="Wrap"
-                       FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
-        </StackPanel>
-
-        <!-- 2. Alerta de error -->
-        <Border Grid.Row="1"
-                Background="{DynamicResource ErrorSurfaceColor}"
-                BorderBrush="{DynamicResource ErrorBorderColor}"
-                BorderThickness="1"
-                CornerRadius="8"
-                Padding="16,8"
-                IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-            <TextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorTextColor}" FontSize="{DynamicResource DenseTextFontSize}" />
+﻿<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Dialogs" xmlns:dto="using:SICAFIN.Application.Clientes.Dtos"
+             xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs" xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             xmlns:controls="using:SICAFIN.Desktop.Controls" xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Views.Dialogs.SocioSelectorDialogView" x:DataType="vm:SocioSelectorDialogViewModel"
+             x:Name="root" MaxWidth="960" MaxHeight="720">
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Margin="28" RowSpacing="18">
+        <dialogs:DialogHeader Title="Seleccionar socio" Subtitle="Busque por nombre, número de socio o documento."
+                              CloseCommand="{Binding CancelarCommand}" />
+        <Border Grid.Row="1" Classes="form-error-alert" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Text="{Binding ErrorMessage}" Classes="form-error-alert-text" />
         </Border>
-
-        <!-- 3. Buscador interactivo -->
-        <StackPanel Grid.Row="2" Spacing="6">
-        <TextBlock Text="Filtrar socios" Classes="form-label" />
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-            <TextBox AutomationProperties.Name="Escriba número de socio, cédula o apellidos..." Grid.Column="0"
-                     Text="{Binding SearchText}"
-                      PlaceholderText="Escriba número de socio, cédula o apellidos..."
-                     MinHeight="40">
-                <TextBox.InnerLeftContent>
-                    <material:MaterialIcon Kind="Magnify"
-                                           Width="18" Height="18"
-                                           Margin="12,0,4,0"
-                                           Foreground="{DynamicResource TextSecondaryColor}" />
-                </TextBox.InnerLeftContent>
-            </TextBox>
-
-            <Button AutomationProperties.Name="Recargar" Grid.Column="1"
-                    Classes="secondary-button"
-                    Command="{Binding CargarCommand}"
-                    IsEnabled="{Binding !IsBusy}"
-                    ToolTip.Tip="Recargar catálogo">
-                <primitives:IconLabel Icon="Refresh" Text="Recargar" IconBrush="{DynamicResource PrimaryColor}" Gap="8" IsBold="False" />
-            </Button>
-        </Grid>
+        <StackPanel Grid.Row="2" Spacing="8">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <TextBox x:Name="SearchInput" AutomationProperties.Name="Buscar socio por nombre, número o documento"
+                         Text="{Binding SearchText, Mode=TwoWay}" PlaceholderText="Nombre, número de socio o documento" MinHeight="44">
+                    <TextBox.InnerLeftContent><material:MaterialIcon Kind="Magnify" Width="18" Height="18" Margin="12,0,4,0" Foreground="{DynamicResource TextSecondaryColor}" /></TextBox.InnerLeftContent>
+                </TextBox>
+                <Button Grid.Column="1" Classes="secondary-button" Command="{Binding CargarCommand}" IsEnabled="{Binding !IsBusy}"
+                        AutomationProperties.Name="Recargar socios" ToolTip.Tip="Recargar la lista de socios" Width="44" Padding="0">
+                    <material:MaterialIcon Kind="Refresh" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                </Button>
+            </Grid>
+            <TextBlock Text="Un clic destaca la fila. Doble clic o Enter selecciona al socio." Classes="caption-text" TextWrapping="Wrap" />
         </StackPanel>
-
-        <!-- 4. Tabla de Socios con paginación -->
-        <Grid Grid.Row="3">
-        <controls:StandardTable MaxHeight="324" ContentMinWidth="950">
-            <controls:StandardTable.Header>
-                <!-- Cabecera de la tabla -->
-
-                    <Grid ColumnDefinitions="145,145,*,100,110,130">
-                        <TextBlock Grid.Column="0" Text="Nº SOCIO" Classes="micro-header" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1" Text="DOCUMENTO" Classes="micro-header" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="2" Text="NOMBRES Y APELLIDOS" Classes="micro-header" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="3" Text="CIUDAD" Classes="micro-header" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="4" Text="ESTADO" Classes="micro-header" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="5" Text="ACCIÓN" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Grid>
-            </controls:StandardTable.Header>
-            <controls:StandardTable.Rows>
-                <!-- Filas de socios -->
-                <ListBox Classes="virtualized-table"
-                         ItemsSource="{Binding DisplayedItems}"
-                         SelectedItem="{Binding SelectedSocio}"
->
-                    <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="dto:ClienteDto">
-                            <Border Padding="16,8" BorderBrush="{DynamicResource BorderSubtleColor}" BorderThickness="0,0,0,1">
-                                <Grid ColumnDefinitions="145,145,*,100,110,130" MinHeight="40">
-                                    <TextBlock Grid.Column="0"
-                                               Text="{Binding NumeroCliente}"
-                                               FontSize="{DynamicResource DenseTextFontSize}"
-                                               FontWeight="Bold"
-                                               Foreground="{DynamicResource PrimaryColor}"
-                                               VerticalAlignment="Center" />
-
-                                    <TextBlock Grid.Column="1"
-                                               Text="{Binding NumeroDocumento}"
-                                               FontSize="{DynamicResource DenseTextFontSize}"
-                                               VerticalAlignment="Center" />
-
-                                    <TextBlock Grid.Column="2"
-                                               Text="{Binding NombreCompleto}" ToolTip.Tip="{Binding NombreCompleto}"
-                                               FontSize="{DynamicResource DenseTextFontSize}"
-                                               FontWeight="Medium"
-                                               TextTrimming="CharacterEllipsis"
-                                               VerticalAlignment="Center"
-                                               Margin="0,0,12,0" />
-
-                                    <TextBlock Grid.Column="3"
-                                               Text="{Binding Ciudad, FallbackValue='-'}"
-                                               FontSize="{DynamicResource CaptionTextFontSize}"
-                                               Foreground="{DynamicResource TextSecondaryColor}"
-                                               VerticalAlignment="Center" />
-
-                                    <primitives:StatusBadge Grid.Column="4" Text="{Binding Estado}" Kind="{Binding Estado}" HorizontalAlignment="Left" VerticalAlignment="Center" />
-
-                                    <Button AutomationProperties.Name="Seleccionar" Grid.Column="5"
-                                            Classes="secondary-button"
-                                            Command="{Binding #root.((vm:SocioSelectorDialogViewModel)DataContext).SeleccionarCommand}"
-                                            CommandParameter="{Binding}"
-                                            VerticalAlignment="Center"
-                                            Padding="10,6">
-                                        <primitives:IconLabel Icon="Check" Text="Seleccionar" IconSize="14" IconBrush="{DynamicResource PrimaryColor}" />
+        <Grid Grid.Row="3" MinHeight="80">
+            <ListBox x:Name="SocioResults" AutomationProperties.Name="Resultados de socios" ItemsSource="{Binding DisplayedItems}"
+                     SelectedItem="{Binding SelectedSocio, Mode=TwoWay}" IsEnabled="{Binding !IsBusy}"
+                     MaxHeight="360" MinHeight="80" Padding="0" Background="Transparent"
+                     BorderBrush="{DynamicResource BorderColor}" BorderThickness="1" CornerRadius="10"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                <ListBox.Styles>
+                    <Style Selector="ListBoxItem"><Setter Property="Padding" Value="0" /><Setter Property="HorizontalContentAlignment" Value="Stretch" /></Style>
+                    <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+                        <Setter Property="Background" Value="{DynamicResource SelectionSurfaceColor}" />
+                        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
+                    </Style>
+                </ListBox.Styles>
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="dto:ClienteDto">
+                        <Border Padding="16,12" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1" DoubleTapped="SocioDoubleTapped">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                <StackPanel Spacing="6" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding NombreCompleto}" Classes="body-text" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <WrapPanel Orientation="Horizontal">
+                                        <TextBlock Classes="caption-text" Margin="0,0,16,4"><Run Text="Socio " /><Run Text="{Binding NumeroCliente}" /></TextBlock>
+                                        <TextBlock Classes="caption-text" Margin="0,0,16,4"><Run Text="Documento " /><Run Text="{Binding NumeroDocumento}" /></TextBlock>
+                                        <TextBlock Text="{Binding Ciudad}" Classes="caption-text" Margin="0,0,0,4" />
+                                    </WrapPanel>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
+                                    <primitives:StatusBadge Text="{Binding Estado}" Kind="{Binding Estado}" HorizontalAlignment="Right" />
+                                    <Button Classes="secondary-button" AutomationProperties.Name="{Binding NombreCompleto, StringFormat='Seleccionar {0}'}"
+                                            Command="{Binding #root.((vm:SocioSelectorDialogViewModel)DataContext).SeleccionarCommand}" CommandParameter="{Binding}" Padding="12,6">
+                                        <primitives:IconLabel Icon="Check" Text="Seleccionar" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                                     </Button>
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-            </controls:StandardTable.Rows>
-        </controls:StandardTable>
-        <primitives:EmptyState IsVisible="{Binding MostrarVacio}" Title="{Binding TituloVacio}" Message="Puedes cambiar el filtro o recargar la lista." ShowAction="False" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <primitives:EmptyState IsVisible="{Binding MostrarVacio}" Title="{Binding TituloVacio}" Message="Cambie la búsqueda o recargue la lista de socios." ShowAction="False" />
+            <Border Background="{DynamicResource OverlayLightScrimColor}" IsVisible="{Binding IsBusy}" CornerRadius="10">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
+                    <ProgressBar Width="160" Height="4" IsIndeterminate="True" />
+                    <TextBlock Text="{Binding BusyMessage}" Classes="body-text" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
         </Grid>
-
-        <!-- 5. Barra Inferior: Paginación y Cancelar -->
-        <StackPanel Grid.Row="4" Spacing="12">
-            <controls:PaginationControl VerticalAlignment="Center" />
-
-            <Button AutomationProperties.Name="Cancelar" HorizontalAlignment="Right"
-                    Classes="secondary-button"
-                    Content="Cancelar"
-                    Command="{Binding CancelarCommand}"
-                    MinWidth="110"
-                    MinHeight="42"
-                    Padding="14,8"
-                    VerticalAlignment="Center" />
+        <StackPanel Grid.Row="4" Spacing="16">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <TextBlock Classes="caption-text" TextWrapping="Wrap" VerticalAlignment="Center">
+                    <Run Text="Mostrando " /><Run Text="{Binding ShowingFrom}" /><Run Text="–" /><Run Text="{Binding ShowingTo}" />
+                    <Run Text=" de " /><Run Text="{Binding TotalItems}" /><Run Text=" socios" />
+                </TextBlock>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                    <Button Classes="secondary-button" Command="{Binding PreviousPageCommand}" Width="36" MinWidth="36" Padding="0"
+                            AutomationProperties.Name="Página anterior de socios" ToolTip.Tip="Página anterior">
+                        <material:MaterialIcon Kind="ChevronLeft" Width="18" Height="18" />
+                    </Button>
+                    <TextBlock Classes="caption-text" VerticalAlignment="Center"><Run Text="{Binding CurrentPage}" /><Run Text=" / " /><Run Text="{Binding TotalPages}" /></TextBlock>
+                    <Button Classes="secondary-button" Command="{Binding NextPageCommand}" Width="36" MinWidth="36" Padding="0"
+                            AutomationProperties.Name="Página siguiente de socios" ToolTip.Tip="Página siguiente">
+                        <material:MaterialIcon Kind="ChevronRight" Width="18" Height="18" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+            <Button Classes="secondary-button" Content="Cancelar" Command="{Binding CancelarCommand}" HorizontalAlignment="Right" AutomationProperties.Name="Cancelar selección de socio" />
         </StackPanel>
-
-        <!-- Overlay de Carga -->
-        <Border Grid.RowSpan="5"
-                Background="{DynamicResource OverlayLightScrimColor}"
-                IsVisible="{Binding IsBusy}"
-                CornerRadius="12">
-            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
-                <ProgressBar Width="180" Height="6" IsIndeterminate="True" Foreground="{DynamicResource SecondaryColor}" />
-                <TextBlock Text="{Binding BusyMessage}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-            </StackPanel>
-        </Border>
     </Grid>
 </UserControl>

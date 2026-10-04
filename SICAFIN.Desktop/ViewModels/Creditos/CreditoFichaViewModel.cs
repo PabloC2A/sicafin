@@ -98,7 +98,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
     public bool HayCuotas => Cuotas.Count > 0;
     public bool HayTransacciones => Transacciones.Count > 0;
 
-    public decimal? ProximaCuota => Credito?.ProximaCuota?.Total;
+    public decimal? ProximaCuota => Credito?.ProximaCuota?.SaldoPendiente;
 
     public CreditoFichaViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes, NavigationStore navigationStore, IDialogService dialogos)
     {

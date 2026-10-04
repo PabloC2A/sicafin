@@ -32,7 +32,7 @@ public sealed class ReversarPagoCreditoTests
     {
         var credito = CreditoConUnPago();
         var cuota1 = credito.Cuotas[0].Total;
-        var turno = TurnoCaja.Abrir(Guid.CreateVersion7(), Guid.CreateVersion7(), 5000m, "CAJERO1");
+        var turno = TurnoCaja.Abrir(Guid.CreateVersion7(), Guid.CreateVersion7(), 5000m, UsuarioId);
 
         var creditos = Substitute.For<ICreditoRepositorio>();
         creditos.ObtenerPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(credito);

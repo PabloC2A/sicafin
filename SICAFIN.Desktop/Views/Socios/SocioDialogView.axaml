@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Socios"
              xmlns:catalog="using:SICAFIN.Application.Catalogos.Dtos"
@@ -16,7 +16,7 @@
                              AcceptCommand="{Binding ConfirmarCommand}"
                              CancelCommand="{Binding CancelarCommand}">
         <dialogs:FormDialogShell.FormContent>
-            <StackPanel Spacing="12" >
+            <StackPanel Spacing="18">
 
                 <!-- Dirección -->
                 <StackPanel Spacing="12" IsVisible="{Binding EsDireccion}">
@@ -24,7 +24,7 @@
                         <TextBlock Text="Tipo *" Classes="form-label" />
                         <ComboBox AutomationProperties.Name="Tipo" ItemsSource="{Binding Padre.TiposDireccion}" SelectedItem="{Binding Padre.DlgDirTipo}" HorizontalAlignment="Stretch" />
                     </StackPanel>
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                    <dialogs:DialogFieldGrid>
                         <StackPanel Grid.Column="0" Spacing="6">
                             <TextBlock Text="Ciudad *" Classes="form-label" />
                             <TextBox AutomationProperties.Name="Ciudad" Text="{Binding Padre.DlgDirCiudad}" />
@@ -33,12 +33,12 @@
                             <TextBlock Text="Provincia *" Classes="form-label" />
                             <TextBox AutomationProperties.Name="Provincia" Text="{Binding Padre.DlgDirProvincia}" />
                         </StackPanel>
-                    </Grid>
+                    </dialogs:DialogFieldGrid>
                     <StackPanel Spacing="6">
                         <TextBlock Text="Calle" Classes="form-label" />
                         <TextBox AutomationProperties.Name="Calle" Text="{Binding Padre.DlgDirCalle}" />
                     </StackPanel>
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                    <dialogs:DialogFieldGrid>
                         <StackPanel Grid.Column="0" Spacing="6">
                             <TextBlock Text="Recinto" Classes="form-label" />
                             <TextBox AutomationProperties.Name="Recinto" Text="{Binding Padre.DlgDirRecinto}" />
@@ -47,8 +47,8 @@
                             <TextBlock Text="País" Classes="form-label" />
                             <TextBox AutomationProperties.Name="País" Text="{Binding Padre.DlgDirPais}" />
                         </StackPanel>
-                    </Grid>
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                    </dialogs:DialogFieldGrid>
+                    <dialogs:DialogFieldGrid>
                         <StackPanel Grid.Column="0" Spacing="6">
                             <TextBlock Text="Código postal" Classes="form-label" />
                             <TextBox AutomationProperties.Name="Código postal" Text="{Binding Padre.DlgDirPostal}" />
@@ -57,12 +57,12 @@
                             <TextBlock Text="Observación" Classes="form-label" />
                             <TextBox AutomationProperties.Name="Observación" Text="{Binding Padre.DlgDirObservacion}" />
                         </StackPanel>
-                    </Grid>
+                    </dialogs:DialogFieldGrid>
                 </StackPanel>
 
                 <!-- Familiar -->
                 <StackPanel Spacing="12" IsVisible="{Binding EsFamiliar}">
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                    <dialogs:DialogFieldGrid>
                         <StackPanel Grid.Column="0" Spacing="6">
                             <TextBlock Text="Nombres *" Classes="form-label" />
                             <TextBox AutomationProperties.Name="Nombres" Text="{Binding Padre.DlgFamNombres}" />
@@ -71,8 +71,8 @@
                             <TextBlock Text="Apellidos" Classes="form-label" />
                             <TextBox AutomationProperties.Name="Apellidos" Text="{Binding Padre.DlgFamApellidos}" />
                         </StackPanel>
-                    </Grid>
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                    </dialogs:DialogFieldGrid>
+                    <dialogs:DialogFieldGrid>
                         <StackPanel Grid.Column="0" Spacing="6">
                             <TextBlock Text="Parentesco *" Classes="form-label" />
                             <ComboBox AutomationProperties.Name="Parentesco" ItemsSource="{Binding Padre.Parentescos}" SelectedItem="{Binding Padre.DlgFamParentesco}" HorizontalAlignment="Stretch" />
@@ -81,8 +81,8 @@
                             <TextBlock Text="Teléfono" Classes="form-label" />
                             <TextBox AutomationProperties.Name="Teléfono" Text="{Binding Padre.DlgFamTelefono}" forms:EntradaTexto.SoloDigitos="True" forms:EntradaTexto.MaximoDigitos="10" />
                         </StackPanel>
-                    </Grid>
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                    </dialogs:DialogFieldGrid>
+                    <dialogs:DialogFieldGrid>
                         <StackPanel Grid.Column="0" Spacing="6">
                             <forms:DateField Label="Fecha de nacimiento" SelectedDate="{Binding Padre.DlgFamFechaNacFecha, Mode=TwoWay}" />
                         </StackPanel>
@@ -90,8 +90,8 @@
                             <TextBlock Text="Género" Classes="form-label" />
                             <ComboBox AutomationProperties.Name="Género" ItemsSource="{Binding Padre.GenerosDisponibles}" SelectedItem="{Binding Padre.DlgFamGenero}" HorizontalAlignment="Stretch" PlaceholderText="Elija el género" />
                         </StackPanel>
-                    </Grid>
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                    </dialogs:DialogFieldGrid>
+                    <dialogs:DialogFieldGrid>
                         <StackPanel Grid.Column="0" Spacing="6">
                             <TextBlock Text="Ocupación" Classes="form-label" />
                             <TextBox AutomationProperties.Name="Ocupación" Text="{Binding Padre.DlgFamOcupacion}" />
@@ -100,12 +100,12 @@
                                   Content="Es dependiente"
                                   IsChecked="{Binding Padre.DlgFamEsDependiente, Mode=TwoWay}"
                                   VerticalAlignment="Bottom" />
-                    </Grid>
+                    </dialogs:DialogFieldGrid>
                 </StackPanel>
 
                 <!-- Identificador -->
                 <StackPanel Spacing="12" IsVisible="{Binding EsIdentificador}">
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                    <dialogs:DialogFieldGrid>
                         <StackPanel Grid.Column="0" Spacing="6">
                             <TextBlock Text="Tipo *" Classes="form-label" />
                             <ComboBox AutomationProperties.Name="Tipo" ItemsSource="{Binding Padre.TiposIdentificador}" SelectedItem="{Binding Padre.DlgIdTipo}" HorizontalAlignment="Stretch" />
@@ -114,19 +114,19 @@
                             <TextBlock Text="Número *" Classes="form-label" />
                             <TextBox AutomationProperties.Name="Número" Text="{Binding Padre.DlgIdNumero}" forms:EntradaTexto.SoloDigitos="True" forms:EntradaTexto.MaximoDigitos="13" />
                         </StackPanel>
-                    </Grid>
+                    </dialogs:DialogFieldGrid>
                     <StackPanel Spacing="6">
                         <TextBlock Text="Descripción" Classes="form-label" />
                         <TextBox AutomationProperties.Name="Descripción" Text="{Binding Padre.DlgIdDescripcion}" />
                     </StackPanel>
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                    <dialogs:DialogFieldGrid>
                         <StackPanel Grid.Column="0" Spacing="6">
                             <forms:DateField Label="Fecha de emisión" SelectedDate="{Binding Padre.DlgIdEmisionFecha, Mode=TwoWay}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="6">
                             <forms:DateField Label="Fecha de vencimiento" SelectedDate="{Binding Padre.DlgIdVencimientoFecha, Mode=TwoWay}" />
                         </StackPanel>
-                    </Grid>
+                    </dialogs:DialogFieldGrid>
                 </StackPanel>
 
                 <!-- Cargo -->

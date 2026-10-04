@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:wizard="using:SICAFIN.Desktop.Controls.Wizard"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
@@ -25,65 +25,58 @@
             <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor}" />
         </Style>
         <Style Selector="Border.step-circle.done">
-            <Setter Property="Background" Value="{DynamicResource SuccessColor}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource SuccessColor}" />
+            <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SecondarySurfaceColor}" />
         </Style>
         <Style Selector="Border.step-circle TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
             <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontSize" Value="{DynamicResource BodyTextFontSize}" />
             <Setter Property="HorizontalAlignment" Value="Center" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
-        <Style Selector="Border.step-circle.current TextBlock, Border.step-circle.done TextBlock">
+        <Style Selector="Border.step-circle.current TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource SurfaceColor}" />
         </Style>
+        <Style Selector="Border.step-circle.done TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}" />
+        </Style>
+        <Style Selector="Grid.compact-header"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="wizard|StepperWizard:compact Grid.compact-header"><Setter Property="IsVisible" Value="True" /></Style>
+        <Style Selector="wizard|StepperWizard:compact ItemsControl.wide-header"><Setter Property="IsVisible" Value="False" /></Style>
     </UserControl.Styles>
 
     <StackPanel Spacing="16">
-        <Border Classes="card" Padding="16,12">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                <ItemsControl Grid.Column="0"
-                              ItemsSource="{Binding StepHeaders, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}"
-                              VerticalAlignment="Center">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <WrapPanel Orientation="Horizontal" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
+        <Border x:Name="HeaderPanel" Classes="card" Padding="20,16">
+            <Grid>
+                <ItemsControl Classes="wide-header" ItemsSource="{Binding StepHeaders, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <StackPanel Orientation="Horizontal" Spacing="0" VerticalAlignment="Center">
-                                <Button AutomationProperties.Name="{Binding Badge}" Classes="wizard-step"
-                                        Command="{Binding $parent[wizard:StepperWizard].GoToStepCommand}"
-                                        CommandParameter="{Binding Index}">
-                                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                        <Border Classes="step-circle"
-                                                Classes.current="{Binding IsCurrent}"
-                                                Classes.done="{Binding IsCompleted}">
-                                            <TextBlock Text="{Binding Badge}" />
-                                        </Border>
-                                        <TextBlock Text="{Binding Title}" TextWrapping="Wrap" MaxWidth="150"
-                                                   FontSize="{DynamicResource DenseTextFontSize}"
-                                                   FontWeight="SemiBold"
-                                                   Foreground="{DynamicResource TextPrimaryColor}"
-                                                   VerticalAlignment="Center" />
+                            <Button Classes="wizard-step" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                    AutomationProperties.Name="{Binding AccessibleName}" IsEnabled="{Binding CanNavigate}"
+                                    Command="{Binding $parent[wizard:StepperWizard].GoToStepCommand}" CommandParameter="{Binding Index}">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                    <Border Classes="step-circle" Classes.current="{Binding IsCurrent}" Classes.done="{Binding IsCompleted}">
+                                        <TextBlock Text="{Binding Badge}" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Spacing="3">
+                                        <TextBlock Text="{Binding Title}" Classes="body-text" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding StatusText}" Classes="caption-text" />
                                     </StackPanel>
-                                </Button>
-                                <Border Width="24" Height="1"
-                                        Background="{DynamicResource BorderColor}"
-                                        VerticalAlignment="Center"
-                                        Margin="8,0" />
-                            </StackPanel>
+                                </Grid>
+                            </Button>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <TextBlock Grid.Column="1"
-                           Text="{Binding CounterText, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}"
-                           FontSize="{DynamicResource CaptionTextFontSize}"
-                           FontWeight="SemiBold"
-                           Foreground="{DynamicResource TextSecondaryColor}"
-                           VerticalAlignment="Center" />
+                <Grid Classes="compact-header" RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="12" ColumnSpacing="12">
+                    <TextBlock Text="{Binding CurrentStepTitle, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}" Classes="body-text" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Grid.Column="1" Text="{Binding CounterText, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}" Classes="caption-text" VerticalAlignment="Center" />
+                    <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Minimum="0" Height="4"
+                                 Maximum="{Binding StepCount, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}"
+                                 Value="{Binding ProgressValue, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}"
+                                 Foreground="{DynamicResource PrimaryColor}" Background="{DynamicResource SecondarySurfaceColor}" />
+                </Grid>
             </Grid>
         </Border>
 
@@ -96,20 +89,18 @@
                                Message="{Binding EmptyMessage, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}"
                                ShowAction="False" />
 
-        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="10">
-            <Button AutomationProperties.Name="{Binding CancelText, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}" x:Name="CancelButton"
-                    Grid.Column="0"
+        <DockPanel x:Name="FooterPanel" LastChildFill="True">
+            <Button AutomationProperties.Name="{Binding CancelText, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}" x:Name="CancelButton" DockPanel.Dock="Left" HorizontalAlignment="Left"
                     Classes="secondary-button"
                     Content="{Binding CancelText, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}"
                     Command="{Binding CancelCommand, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}" />
+            <StackPanel x:Name="ActionsPanel" Classes="wizard-actions" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
             <Button AutomationProperties.Name="{Binding BackText, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}" x:Name="BackButton"
-                    Grid.Column="2"
                     Classes="secondary-button"
                     Command="{Binding BackCommand, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}">
                 <primitives:IconLabel Icon="ArrowLeft" Text="{Binding BackText, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
             </Button>
             <Button AutomationProperties.Name="{Binding NextText, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}" x:Name="NextButton"
-                    Grid.Column="3"
                     Classes="primary-button"
                     Command="{Binding NextCommand, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}">
                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -120,11 +111,11 @@
                 </StackPanel>
             </Button>
             <Button AutomationProperties.Name="{Binding FinishText, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}" x:Name="FinishButton"
-                    Grid.Column="4"
-                    Classes="success-button"
+                    Classes="primary-button"
                     Content="{Binding FinishText, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}"
                     Command="{Binding FinishCommand, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}"
                     CommandParameter="{Binding FinishParameter, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}" />
-        </Grid>
+            </StackPanel>
+        </DockPanel>
     </StackPanel>
 </UserControl>

@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Ventanilla"
              xmlns:caja="using:SICAFIN.Application.Caja.Dtos"
@@ -18,7 +18,7 @@
                 <WrapPanel IsEnabled="{Binding !IsBusy}">
                     <StackPanel Width="320" Spacing="6" Margin="0,0,16,12">
                         <TextBlock Text="Filtrar cajero o estado en la lista" Classes="form-label" />
-                        <forms:SearchBox SearchText="{Binding SearchText, Mode=TwoWay}" Watermark="Nombre del cajero o estado" SearchCommand="{Binding FiltrarCommand}" />
+                        <forms:SearchBox Mode="Automatic" SearchText="{Binding SearchText, Mode=TwoWay}" Watermark="Nombre del cajero o estado" SearchCommand="{Binding FiltrarCommand}" />
                     </StackPanel>
                     <StackPanel Width="220" Spacing="6" Margin="0,0,16,12">
                         <TextBlock Text="Equipo de caja" Classes="form-label" />

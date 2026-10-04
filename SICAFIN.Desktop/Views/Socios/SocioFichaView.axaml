@@ -5,6 +5,7 @@
              xmlns:ah="using:SICAFIN.Application.Ahorros.Dtos"
              xmlns:ap="using:SICAFIN.Application.Aportes.Dtos"
              xmlns:cr="using:SICAFIN.Application.Creditos.Dtos"
+             xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              xmlns:controls="using:SICAFIN.Desktop.Controls"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs"
@@ -18,26 +19,14 @@
                            Breadcrumb="Inicio › Socios › Ficha"
                            Subtitle="Información integral, cargos e historial del socio"
                            PrimaryIconKind="ArrowLeft" PrimaryActionText="Volver a la lista"
-                           PrimaryActionCommand="{Binding VolverCommand}"
-                           SecondaryIconKind="AccountEditOutline" SecondaryActionText="Editar"
-                           ShowSecondaryAction="{Binding PuedeUsarFicha}"
-                           SecondaryActionCommand="{Binding EditarCommand}" />
+                           PrimaryActionCommand="{Binding VolverCommand}" />
 
-        <!-- Buscador de ficha -->
-        <Border Classes="card" Padding="14,12">
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                <TextBlock Grid.Column="0" Text="Socio:" Classes="dense-label" VerticalAlignment="Center" />
-                <TextBox AutomationProperties.Name="Socio:" Grid.Column="1"
-                         Text="{Binding BusquedaSocio, Mode=TwoWay}"
-                         PlaceholderText="Ingrese número de socio, cédula o apellidos..."
-                         MinHeight="40"  MaxWidth="560" HorizontalAlignment="Stretch"/>
-                <Button AutomationProperties.Name="Consultar" Grid.Column="2"
-                        Classes="primary-button"
-                        Command="{Binding ConsultarCommand}"
-                        MinHeight="40">
-                    <primitives:IconLabel Icon="FileSearchOutline" Text="Consultar" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
-                </Button>
-            </Grid>
+        <Border Classes="card" Padding="20">
+            <StackPanel Spacing="8">
+                <TextBlock Text="Consultar otra ficha" Classes="form-label" />
+                <forms:SearchBox SearchText="{Binding BusquedaSocio, Mode=TwoWay}" SearchCommand="{Binding ConsultarCommand}" ShowClearButton="False" Watermark="Número de socio, documento o apellidos" />
+                <TextBlock Text="Ingrese el dato y pulse el botón de búsqueda o Enter para consultar." Classes="caption-text" TextWrapping="Wrap" />
+            </StackPanel>
         </Border>
 
         <TextBlock Text="{Binding BusyMessage}" Classes="caption-text" IsVisible="{Binding Ocupado}" TextWrapping="Wrap" />
@@ -62,6 +51,10 @@
                         <material:MaterialIcon Kind="DotsVertical" Width="20" Height="20" Foreground="{DynamicResource TextSecondaryColor}" />
                         <Button.Flyout>
                             <MenuFlyout>
+                                <MenuItem Header="Marcar como retirado" Command="{Binding RetirarCommand}" IsVisible="{Binding PuedeRetirar}" />
+                                <MenuItem Header="Cerrar ficha" Command="{Binding CerrarCommand}" IsVisible="{Binding PuedeCerrar}" />
+                                <MenuItem Header="Reactivar" Command="{Binding ReactivarCommand}" IsVisible="{Binding PuedeReactivar}" />
+                                <MenuItem Header="Suspender" Command="{Binding SuspenderCommand}" IsVisible="{Binding PuedeSuspender}" />
                                 <MenuItem Header="Asignar oficial" Command="{Binding AbrirAsignarOficialCommand}" />
                                 <MenuItem Header="Aplicar cargo" Command="{Binding AbrirAplicarCargoCommand}" />
                                 <MenuItem Header="Agregar dirección" Command="{Binding AbrirDireccionCommand}" />
@@ -72,78 +65,46 @@
                     </Button>
                 </layout:AccountHeaderCard.Menu>
                 <layout:AccountHeaderCard.ExtraInfo>
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <TextBlock Text="OFICIAL:" Classes="field-caption" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding NombreOficial}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                            <TextBlock Text="INGRESO:" Classes="field-caption" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding Detalle.FechaIngreso, StringFormat={}{0:dd/MM/yyyy}}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                        </StackPanel>
-                    </Grid>
+                    <layout:AdaptiveFieldsGrid>
+                        <StackPanel Spacing="4"><TextBlock Text="Oficial encargado" Classes="field-caption"/><TextBlock Text="{Binding NombreOficial}" TextWrapping="Wrap"/></StackPanel>
+                        <StackPanel Spacing="4"><TextBlock Text="Fecha de ingreso" Classes="field-caption"/><TextBlock Text="{Binding Detalle.FechaIngreso, StringFormat={}{0:dd/MM/yyyy}}" TextWrapping="Wrap"/></StackPanel>
+                    </layout:AdaptiveFieldsGrid>
                 </layout:AccountHeaderCard.ExtraInfo>
                 <layout:AccountHeaderCard.Actions>
                     <WrapPanel Orientation="Horizontal">
                         <Button Margin="0,0,8,8" AutomationProperties.Name="Editar" Classes="secondary-button"
                                 Command="{Binding EditarCommand}">
-                            <primitives:IconLabel Icon="AccountEditOutline" Text="Editar" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
+                            <primitives:IconLabel Icon="AccountEditOutline" Text="Editar información" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                         </Button>
                         <Button Margin="0,0,8,8" AutomationProperties.Name="Aprobar" Classes="primary-button"
                                 Command="{Binding AprobarCommand}"
                                 IsVisible="{Binding PuedeAprobar}">
-                            <primitives:IconLabel Icon="CheckBold" Text="Aprobar" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
-                        </Button>
-                        <Button Margin="0,0,8,8" AutomationProperties.Name="Suspender" Classes="secondary-button"
-                                Command="{Binding SuspenderCommand}"
-                                IsVisible="{Binding PuedeSuspender}"
-                                ToolTip.Tip="Suspender temporalmente">
-                            <primitives:IconLabel Icon="Pause" Text="Suspender" IconSize="16" IconBrush="{DynamicResource WarningColor}" />
-                        </Button>
-                        <Button Margin="0,0,8,8" AutomationProperties.Name="Reactivar" Classes="secondary-button"
-                                Command="{Binding ReactivarCommand}"
-                                IsVisible="{Binding PuedeReactivar}"
-                                ToolTip.Tip="Volver a estado Activo">
-                            <primitives:IconLabel Icon="Play" Text="Reactivar" IconSize="16" IconBrush="{DynamicResource SuccessColor}" />
-                        </Button>
-                        <Button Margin="0,0,8,8" AutomationProperties.Name="Cerrar" Classes="danger-button"
-                                Command="{Binding CerrarCommand}"
-                                IsVisible="{Binding PuedeCerrar}"
-                                ToolTip.Tip="Cerrar la ficha del socio">
-                            <primitives:IconLabel Icon="CloseOctagonOutline" Text="Cerrar" IconSize="16" />
-                        </Button>
-                        <Button Margin="0,0,8,8" AutomationProperties.Name="Retirar" Classes="secondary-button"
-                                Command="{Binding RetirarCommand}"
-                                IsVisible="{Binding PuedeRetirar}"
-                                ToolTip.Tip="Marcar como retirado">
-                            <primitives:IconLabel Icon="AccountRemoveOutline" Text="Retirar" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
+                            <primitives:IconLabel Icon="CheckBold" Text="Aprobar socio" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
                         </Button>
                     </WrapPanel>
                 </layout:AccountHeaderCard.Actions>
             </layout:AccountHeaderCard>
 
-            <!-- Rechazo con motivo (solo pendientes) -->
-            <Border Classes="card" Padding="14,12" IsVisible="{Binding PuedeAprobar}">
-                <StackPanel Spacing="8"><TextBlock Text="Motivo de rechazo" Classes="form-label" />
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                    <TextBox AutomationProperties.Name="Motivo de rechazo..." Grid.Column="0"
-                             Text="{Binding Motivo, Mode=TwoWay}"
-                             PlaceholderText="Motivo de rechazo..."
-                             MinHeight="40" />
-                    <Button AutomationProperties.Name="Rechazar solicitud" Grid.Column="1"
-                            Classes="danger-button"
-                            Command="{Binding RechazarCommand}"
-                            Content="Rechazar solicitud"
-                            MinHeight="40" />
-                </Grid></StackPanel>
+            <Border Classes="card" Padding="20" IsVisible="{Binding PuedeAprobar}">
+                <StackPanel Spacing="12">
+                    <TextBlock Classes="card-heading" Text="Revisión del registro" />
+                    <TextBlock Classes="caption-text" Text="Este socio está pendiente de aprobación. Revise sus datos antes de aprobar o rechazar el registro." TextWrapping="Wrap" />
+                    <Expander Header="Rechazar registro" HorizontalAlignment="Stretch">
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="Motivo de rechazo" Classes="form-label" />
+                            <TextBox AutomationProperties.Name="Motivo de rechazo" Text="{Binding Motivo, Mode=TwoWay}" PlaceholderText="Explique el motivo del rechazo" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80" />
+                            <Button AutomationProperties.Name="Rechazar solicitud" Classes="danger-button" Command="{Binding RechazarCommand}" Content="Rechazar solicitud" HorizontalAlignment="Right" />
+                        </StackPanel>
+                    </Expander>
+                </StackPanel>
             </Border>
 
-            <layout:DetailTabs SelectedTabIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
+            <layout:DetailTabs MinHeight="560" SelectedTabIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
                 <layout:DetailTabs.Tabs>
                     <TabItem>
-                        <TabItem.Header><primitives:IconLabel Icon="FileDocumentOutline" Text="General" Gap="8" /></TabItem.Header>
-                        <Grid ColumnDefinitions="*,*" ColumnSpacing="16" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="12" Margin="0,8,0,0">
-                            <StackPanel Grid.Column="0" Grid.Row="0" Spacing="4">
+                        <TabItem.Header><primitives:IconLabel Icon="FileDocumentOutline" Text="Información personal" Gap="8" /></TabItem.Header>
+                        <layout:AdaptiveFieldsGrid Margin="0,16,0,0">
+                            <StackPanel Spacing="4">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <TextBlock Text="DOCUMENTO" Classes="micro-header" VerticalAlignment="Center" />
                                     <Button AutomationProperties.Name="Mostrar u ocultar datos sensibles" Classes="row-action"
@@ -158,35 +119,35 @@
                                 </StackPanel>
                                 <TextBlock Text="{Binding DocumentoVisible}" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="SemiBold" TextWrapping="Wrap" />
                             </StackPanel>
-                            <StackPanel Grid.Column="1" Grid.Row="0" Spacing="4">
+                            <StackPanel Spacing="4">
                                 <TextBlock Text="CELULAR" Classes="micro-header" />
                                 <TextBlock Text="{Binding CelularVisible}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
                             </StackPanel>
-                            <StackPanel Grid.Column="0" Grid.Row="1" Spacing="4">
+                            <StackPanel Spacing="4">
                                 <TextBlock Text="CORREO" Classes="micro-header" />
                                 <TextBlock Text="{Binding CorreoVisible}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
                             </StackPanel>
-                            <StackPanel Grid.Column="1" Grid.Row="1" Spacing="4">
+                            <StackPanel Spacing="4">
                                 <TextBlock Text="CIUDAD" Classes="micro-header" />
-                                <TextBlock Text="{Binding Detalle.Ciudad, FallbackValue='-'}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding CiudadResumen}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
                             </StackPanel>
-                            <StackPanel Grid.Column="0" Grid.Row="2" Spacing="4">
+                            <StackPanel Spacing="4">
                                 <TextBlock Text="DIRECCIÓN" Classes="micro-header" />
-                                <TextBlock Text="{Binding Detalle.Calle, FallbackValue='-'}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding CalleResumen}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
                             </StackPanel>
-                            <StackPanel Grid.Column="1" Grid.Row="2" Spacing="4">
+                            <StackPanel Spacing="4">
                                 <TextBlock Text="FECHA NACIMIENTO" Classes="micro-header" />
-                                <TextBlock Text="{Binding Detalle.FechaNacimiento, StringFormat={}{0:dd/MM/yyyy}}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding FechaNacimientoResumen}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
                             </StackPanel>
-                            <StackPanel Grid.Column="0" Grid.Row="3" Spacing="4">
+                            <StackPanel Spacing="4">
                                 <TextBlock Text="FECHA INGRESO" Classes="micro-header" />
                                 <TextBlock Text="{Binding Detalle.FechaIngreso, StringFormat={}{0:dd/MM/yyyy}}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
                             </StackPanel>
-                            <StackPanel Grid.Column="1" Grid.Row="3" Spacing="4">
+                            <StackPanel Spacing="4">
                                 <TextBlock Text="GÉNERO" Classes="micro-header" />
-                                <TextBlock Text="{Binding Detalle.Genero, FallbackValue='-'}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding GeneroResumen}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
                             </StackPanel>
-                            <StackPanel Grid.Column="0" Grid.Row="4" Spacing="4">
+                            <StackPanel Spacing="4">
                                 <TextBlock Text="OFICIAL ENCARGADO" Classes="micro-header" />
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <TextBlock Text="{Binding NombreOficial}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
@@ -197,11 +158,11 @@
                                     </Button>
                                 </StackPanel>
                             </StackPanel>
-                            <StackPanel Grid.Column="0" Grid.Row="5" Grid.ColumnSpan="2" Spacing="4">
+                            <StackPanel Spacing="4">
                                 <TextBlock Text="OBSERVACIONES" Classes="micro-header" />
-                                <TextBlock Text="{Binding Detalle.Observaciones, FallbackValue='Sin observaciones'}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding ObservacionesResumen}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
                             </StackPanel>
-                        </Grid>
+                        </layout:AdaptiveFieldsGrid>
                     </TabItem>
 
                     <TabItem>
@@ -516,7 +477,7 @@
                                             Margin="0,0,0,8">
                                         <StackPanel Spacing="4">
                                             <TextBlock Classes="entity-title">
-                                                <Run Text="{Binding EstadoAnterior}" /><Run Text=" → " /><Run Text="{Binding EstadoNuevo}" />
+                                                <Run Text="{Binding EstadoAnterior}" /><Run Text=" â†’ " /><Run Text="{Binding EstadoNuevo}" />
                                             </TextBlock>
                                             <TextBlock Classes="caption-text">
                                                 <Run Text="{Binding FechaCambio}" /><Run Text=" · " /><Run Text="{Binding UsuarioId}" />

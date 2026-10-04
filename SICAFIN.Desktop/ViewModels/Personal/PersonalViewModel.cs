@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -40,6 +40,8 @@ public sealed partial class PersonalViewModel : ViewModelBase
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
     private readonly IDialogService _dialogos;
+    private CancellationTokenSource? _cargaPersonal;
+    private int _revisionCarga;
 
     [ObservableProperty]
     private bool _mostrarInactivos;
@@ -92,6 +94,8 @@ public sealed partial class PersonalViewModel : ViewModelBase
 
     partial void OnSearchTextChanged(string value) => NotificarLista();
 
+    partial void OnMostrarInactivosChanged(bool value) => IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
+
     private void NotificarLista()
     {
         OnPropertyChanged(nameof(FilasVisibles));
@@ -104,47 +108,62 @@ public sealed partial class PersonalViewModel : ViewModelBase
     [RelayCommand]
     private async Task CargarAsync(CancellationToken ct)
     {
+        var revision = ++_revisionCarga;
+        _cargaPersonal?.Cancel();
+        using var carga = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        _cargaPersonal = carga;
+        var token = carga.Token;
+        var soloActivos = !MostrarInactivos;
         ErrorConsulta = null;
-        await EjecutarOperacionAsync(async () =>
+        try
         {
-            var sucs = await _mediador.Send(new ListarSucursales(), ct);
-            var porSucursal = sucs.EsExitoso
-                ? sucs.Valor.ToDictionary(s => s.Id, s => s.Nombre)
-                : new Dictionary<Guid, string>();
+            await EjecutarOperacionAsync(async () =>
+            {
+                var sucs = await _mediador.Send(new ListarSucursales(), token);
+                if (token.IsCancellationRequested || revision != _revisionCarga) return;
+                var porSucursal = sucs.EsExitoso
+                    ? sucs.Valor.ToDictionary(s => s.Id, s => s.Nombre)
+                    : new Dictionary<Guid, string>();
 
-            if (!sucs.EsExitoso)
-            {
-                ErrorConsulta = "No se pudieron actualizar las sucursales del personal.";
-                _navigationStore.MostrarErrores(sucs.Errores);
-            }
-            if (sucs.EsExitoso)
-            {
-                Sucursales.Clear();
-                foreach (var s in sucs.Valor)
+                if (!sucs.EsExitoso)
                 {
-                    Sucursales.Add(s);
+                    ErrorConsulta = "No se pudieron actualizar las sucursales del personal.";
+                    _navigationStore.MostrarErrores(sucs.Errores);
                 }
-            }
+                if (sucs.EsExitoso)
+                {
+                    Sucursales.Clear();
+                    foreach (var s in sucs.Valor)
+                    {
+                        Sucursales.Add(s);
+                    }
+                }
 
-            var r = await _mediador.Send(new ListarPersonal(SoloActivos: !MostrarInactivos), ct);
-            if (!r.EsExitoso)
-            {
-                ErrorConsulta = "No se pudo actualizar el personal. Intente de nuevo.";
-                _navigationStore.MostrarErrores(r.Errores);
-                return;
-            }
+                var r = await _mediador.Send(new ListarPersonal(SoloActivos: soloActivos), token);
+                if (token.IsCancellationRequested || revision != _revisionCarga) return;
+                if (!r.EsExitoso)
+                {
+                    ErrorConsulta = "No se pudo actualizar el personal. Intente de nuevo.";
+                    _navigationStore.MostrarErrores(r.Errores);
+                    return;
+                }
 
-            Filas.Clear();
-            foreach (var p in r.Valor)
-            {
-                Filas.Add(new PersonalFila(
-                    p.Id, p.NombreCompleto, p.Cedula, p.Celular,
-                    porSucursal.TryGetValue(p.SucursalId, out var nombre) ? nombre : "-",
-                    p.EsOficialCredito, p.Puesto, p.Activo));
-            }
+                Filas.Clear();
+                foreach (var p in r.Valor)
+                {
+                    Filas.Add(new PersonalFila(
+                        p.Id, p.NombreCompleto, p.Cedula, p.Celular,
+                        porSucursal.TryGetValue(p.SucursalId, out var nombre) ? nombre : "-",
+                        p.EsOficialCredito, p.Puesto, p.Activo));
+                }
 
-            NotificarLista();
-        }, ex => { ErrorConsulta = "No se pudo actualizar el personal. Intente de nuevo."; _navigationStore.MostrarErrorInesperado(ex); });
+                NotificarLista();
+            }, ex => { if (revision != _revisionCarga || token.IsCancellationRequested) return; ErrorConsulta = "No se pudo actualizar el personal. Intente de nuevo."; _navigationStore.MostrarErrorInesperado(ex); }, sigueVigente: () => revision == _revisionCarga && !token.IsCancellationRequested);
+        }
+        finally
+        {
+            if (ReferenceEquals(_cargaPersonal, carga)) _cargaPersonal = null;
+        }
     }
 
     [RelayCommand]
@@ -152,7 +171,6 @@ public sealed partial class PersonalViewModel : ViewModelBase
     {
         MostrarInactivos = false;
         SearchText = string.Empty;
-        IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]

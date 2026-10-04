@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Sucursales"
              xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs"
@@ -13,11 +13,11 @@
                              AcceptCommand="{Binding ConfirmarCommand}"
                              CancelCommand="{Binding CancelarCommand}">
         <dialogs:FormDialogShell.FormContent>
-            <StackPanel Spacing="12" >
+            <StackPanel Spacing="18">
 
                 <!-- Crear sucursal -->
                 <StackPanel Spacing="12" IsVisible="{Binding EsCrear}">
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                    <dialogs:DialogFieldGrid>
                         <StackPanel Grid.Column="0" Spacing="6">
                             <TextBlock Text="Nombre *" Classes="form-label" />
                             <TextBox AutomationProperties.Name="Nombre" Text="{Binding Padre.NuevaNombre}" PlaceholderText="Sucursal Norte" />
@@ -26,7 +26,7 @@
                             <TextBlock Text="Código *" Classes="form-label" />
                             <TextBox AutomationProperties.Name="Código" Text="{Binding Padre.NuevaCodigo}" PlaceholderText="02" />
                         </StackPanel>
-                    </Grid>
+                    </dialogs:DialogFieldGrid>
                     <StackPanel Spacing="6">
                         <TextBlock Text="Depende de (opcional)" Classes="form-label" />
                         <ComboBox AutomationProperties.Name="Depende de (opcional)" ItemsSource="{Binding Padre.Sucursales}"

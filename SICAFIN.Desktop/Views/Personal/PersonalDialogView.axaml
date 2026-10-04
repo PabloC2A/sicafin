@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Personal"
              xmlns:suc="using:SICAFIN.Application.Clientes.Dtos"
@@ -16,8 +16,8 @@
                              AcceptCommand="{Binding ConfirmarCommand}"
                              CancelCommand="{Binding CancelarCommand}">
         <dialogs:FormDialogShell.FormContent>
-            <StackPanel Spacing="12">
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+            <StackPanel Spacing="18">
+                <dialogs:DialogFieldGrid>
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Nombres *" Classes="form-label" />
                         <TextBox x:Name="campoNombres" AutomationProperties.Name="Nombres" Text="{Binding Padre.Nombres}" />
@@ -26,8 +26,8 @@
                         <TextBlock Text="Apellidos *" Classes="form-label" />
                         <TextBox x:Name="campoApellidos" AutomationProperties.Name="Apellidos" Text="{Binding Padre.Apellidos}" />
                     </StackPanel>
-                </Grid>
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                </dialogs:DialogFieldGrid>
+                <dialogs:DialogFieldGrid>
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Cédula *" Classes="form-label" />
                         <TextBox x:Name="campoCedula" AutomationProperties.Name="Cédula" Text="{Binding Padre.Cedula}" PlaceholderText="10 dígitos" forms:EntradaTexto.SoloDigitos="True" forms:EntradaTexto.MaximoDigitos="10" />
@@ -36,8 +36,8 @@
                         <TextBlock Text="Celular *" Classes="form-label" />
                         <TextBox x:Name="campoCelular" AutomationProperties.Name="Celular" Text="{Binding Padre.Celular}" forms:EntradaTexto.SoloDigitos="True" forms:EntradaTexto.MaximoDigitos="10" />
                     </StackPanel>
-                </Grid>
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                </dialogs:DialogFieldGrid>
+                <dialogs:DialogFieldGrid>
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Sucursal *" Classes="form-label" />
                         <ComboBox x:Name="campoSucursal" AutomationProperties.Name="Sucursal" ItemsSource="{Binding Padre.Sucursales}"
@@ -56,8 +56,8 @@
                         <TextBlock Text="Puesto" Classes="form-label" />
                         <TextBox AutomationProperties.Name="Puesto" Text="{Binding Padre.Puesto}" PlaceholderText="Ej: Cajero" />
                     </StackPanel>
-                </Grid>
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                </dialogs:DialogFieldGrid>
+                <dialogs:DialogFieldGrid>
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Correo" Classes="form-label" />
                         <TextBox AutomationProperties.Name="Correo" Text="{Binding Padre.Email}" />
@@ -65,7 +65,7 @@
                     <StackPanel Grid.Column="1" Spacing="6">
                         <forms:DateField Label="Fecha de ingreso" SelectedDate="{Binding Padre.FechaIngresoFecha, Mode=TwoWay}" />
                     </StackPanel>
-                </Grid>
+                </dialogs:DialogFieldGrid>
                 <CheckBox Content="Es oficial de crédito"
                           IsChecked="{Binding Padre.EsOficialCredito, Mode=TwoWay}" />
             </StackPanel>

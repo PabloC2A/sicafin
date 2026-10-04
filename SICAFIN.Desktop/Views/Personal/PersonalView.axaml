@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Personal"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
@@ -23,14 +23,14 @@
 
         <TextBlock Text="{Binding BusyMessage}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Ocupado}" />
 
-        <layout:FilterBar SearchText="{Binding SearchText, Mode=TwoWay}"
+        <layout:FilterBar Mode="Automatic" SearchText="{Binding SearchText, Mode=TwoWay}"
                           SearchWatermark="Buscar por nombres, cédula, celular o sucursal..."
-                          SearchCommand="{Binding CargarCommand}"
+                          FilterHint="El texto filtra la lista cargada. Mostrar inactivos actualiza los datos."
                           ClearCommand="{Binding LimpiarFiltrosCommand}">
             <layout:FilterBar.Filters>
                 <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <TextBlock Text="Mostrar inactivos" VerticalAlignment="Center" Classes="dense-label" />
-                    <ToggleSwitch IsChecked="{Binding MostrarInactivos, Mode=TwoWay}"
+                    <ToggleSwitch AutomationProperties.Name="Mostrar personal inactivo" IsChecked="{Binding MostrarInactivos, Mode=TwoWay}"
                                   VerticalAlignment="Center" />
                 </StackPanel>
             </layout:FilterBar.Filters>

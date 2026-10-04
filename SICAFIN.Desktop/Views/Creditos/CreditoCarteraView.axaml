@@ -34,15 +34,16 @@
                 </Grid>
                 <Button AutomationProperties.Name="Actualizar cartera" Classes="secondary-button" Content="Actualizar cartera" Command="{Binding ActualizarCarteraCommand}" HorizontalAlignment="Left" />
                 <TextBlock Text="{Binding ErrorCartera}" IsVisible="{Binding HayErrorCartera}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryColor}" />
-                <primitives:EmptyState IsVisible="{Binding MostrarSinResultados}" IconKind="FileSearchOutline" Title="Sin resultados de cartera" Message="No hay operaciones para la búsqueda y el rango seleccionados." />
-                <layout:FilterBar SearchText="{Binding SearchText, Mode=TwoWay}"
-                                  SearchWatermark="Buscar operación o rango..."
+
+                <layout:FilterBar Mode="Automatic" SearchText="{Binding SearchText, Mode=TwoWay}"
+                                  SearchWatermark="Buscar número de crédito o días de atraso..."
+                                  FilterHint="La búsqueda y los días de atraso se aplican automáticamente."
                                   SearchCommand="{Binding AplicarFiltroCommand}"
                                   ClearCommand="{Binding LimpiarFiltrosCommand}">
                     <layout:FilterBar.Filters>
                         <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <TextBlock Text="Rango:" VerticalAlignment="Center" Classes="dense-label" />
-                            <ComboBox AutomationProperties.Name="Rango:" ItemsSource="{Binding RangosFiltro}"
+                            <TextBlock Text="Días de atraso:" VerticalAlignment="Center" Classes="dense-label" />
+                            <ComboBox AutomationProperties.Name="Días de atraso" ItemsSource="{Binding RangosFiltro}"
                                       SelectedItem="{Binding RangoFiltro}"
                                       MinWidth="140" />
                         </StackPanel>
@@ -60,21 +61,8 @@
                     </WrapPanel>
                 </Border>
                 <TextBlock Text="Los totales corresponden al filtro actual. El PDF incluye la cartera consultada completa." Classes="caption-text" TextWrapping="Wrap" />
-                <ItemsControl ItemsSource="{Binding RangosFiltro}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <WrapPanel Orientation="Horizontal" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Button AutomationProperties.Name="Filtro de rango" Classes="secondary-button" Margin="0,0,8,8"
-                                    Command="{Binding $parent[UserControl].((vm:CreditoCarteraViewModel)DataContext).ElegirRangoCommand}"
-                                    CommandParameter="{Binding}"
-                                    Content="{Binding}" />
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+
+                <primitives:EmptyState IsVisible="{Binding MostrarSinResultados}" IconKind="FileSearchOutline" Title="Sin resultados de cartera" Message="No hay créditos atrasados que coincidan con los filtros. Puede limpiar los filtros o actualizar la cartera." />
                 <controls:StandardTable IsVisible="{Binding !MostrarSinResultados}" ContentMinWidth="920">
                     <controls:StandardTable.Header>
                         <Grid ColumnDefinitions="*,140,150,150,170" ColumnSpacing="12">

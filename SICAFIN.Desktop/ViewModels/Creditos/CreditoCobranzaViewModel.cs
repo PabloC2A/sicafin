@@ -50,15 +50,24 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
     private bool _mostrarRecibo;
 
     public string ProximaCuotaTexto => Credito?.ProximaCuota is { } cuota
-        ? $"Cuota {cuota.Numero} · vence {cuota.Vencimiento:dd/MM/yyyy} · $ {cuota.Total:N2}"
+        ? $"Cuota {cuota.Numero} · vence {cuota.Vencimiento:dd/MM/yyyy} · pendiente $ {cuota.SaldoPendiente:N2}"
         : "Sin cuotas pendientes";
 
     // Desglose de la próxima cuota para el hero de cobro (solo lectura).
-    public decimal CuotaCapital => Credito?.ProximaCuota?.Capital ?? 0m;
+    public decimal CuotaCapital => Credito?.ProximaCuota?.CapitalPendiente ?? 0m;
 
-    public decimal CuotaInteres => Credito?.ProximaCuota?.Interes ?? 0m;
+    public decimal CuotaInteres => Credito?.ProximaCuota?.InteresPendiente ?? 0m;
 
-    public decimal CuotaTotal => Credito?.ProximaCuota?.Total ?? 0m;
+    public decimal CuotaTotal => Credito?.ProximaCuota?.SaldoPendiente ?? 0m;
+    public decimal CuotaMora => Credito?.ProximaCuota?.MoraPendiente ?? 0m;
+    public decimal CuotaCargos => Credito?.ProximaCuota?.CargosPendientes ?? 0m;
+    public decimal SobrepagoRecibo { get; private set; }
+    private bool UltimoEsSobrepago => Credito?.Transacciones is { Count: > 0 } t && t[^1].Tipo == "Sobrepago";
+    public string TituloDevolucion => UltimoEsSobrepago ? "Devolver el valor a favor" : "Devolver el último pago";
+    public string DetalleDevolucion => UltimoEsSobrepago
+        ? "Devuelve únicamente el valor a favor del último movimiento. Las cuotas liquidadas permanecen pagadas. Exige un turno abierto del operador."
+        : "Revierte el último pago, restaura sus abonos a las cuotas y registra el movimiento contrario. Exige un turno abierto del operador.";
+    public bool HayMovimientoReversible => Credito?.Transacciones is { Count: > 0 } t && t[^1].Tipo is "Pago" or "Sobrepago";
 
     public bool HayCuotaPendiente => Credito?.ProximaCuota is not null;
 
@@ -90,9 +99,11 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
                 return $"Faltan $ {-diferencia:N2} para la cuota";
             }
 
-            return PermitirExcedente
-                ? $"Exceden $ {diferencia:N2} (abono extra)"
-                : $"Exceden $ {diferencia:N2} (marque excedente o ajuste)";
+            if (Credito?.TotalAdeudado is { } deuda && MontoCobro > deuda)
+                return PermitirExcedente
+                    ? $"Valor a favor: $ {MontoCobro - deuda:N2}"
+                    : "Supera la deuda total: autorice el valor a favor o ajuste el importe";
+            return $"Abono a cuotas siguientes: $ {diferencia:N2}";
         }
     }
 
@@ -116,7 +127,7 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
                 return "warning";
             }
 
-            return PermitirExcedente ? "success" : "error";
+            return Credito?.TotalAdeudado is { } deuda && MontoCobro > deuda && !PermitirExcedente ? "error" : "success";
         }
     }
 
@@ -144,6 +155,11 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
         OnPropertyChanged(nameof(CuotaCapital));
         OnPropertyChanged(nameof(CuotaInteres));
         OnPropertyChanged(nameof(CuotaTotal));
+        OnPropertyChanged(nameof(CuotaMora));
+        OnPropertyChanged(nameof(CuotaCargos));
+        OnPropertyChanged(nameof(TituloDevolucion));
+        OnPropertyChanged(nameof(DetalleDevolucion));
+        OnPropertyChanged(nameof(HayMovimientoReversible));
         OnPropertyChanged(nameof(HayCuotaPendiente));
         OnPropertyChanged(nameof(DiferenciaCobro));
         OnPropertyChanged(nameof(TextoCobertura));
@@ -285,7 +301,9 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
         var motivo = MotivoReversion.Trim();
         _navigationStore.ShowConfirmation(
             title: "Devolución del pago",
-            message: $"¿Confirma la anulación del último pago realizado en el crédito {numero}? Se reabrirán las cuotas y se creará el movimiento contrario.",
+            message: UltimoEsSobrepago
+                ? $"¿Confirma devolver el valor a favor de $ {Credito.SaldoAFavor:N2} del crédito {numero}? Las cuotas permanecen pagadas."
+                : $"¿Confirma la anulación del último pago realizado en el crédito {numero}? Se restaurarán sus abonos y se creará el movimiento contrario.",
             confirmText: "Devolver pago",
             confirmCommand: new AsyncRelayCommand(async token => await EjecutarReversionAsync(creditoId, numero, motivo, token)),
             isDanger: true,
@@ -315,7 +333,8 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
         MostrarRecibo = false;
         UltimoCobro = null;
         IdUltimoCobro = Guid.Empty;
-        MontoCobro = Credito?.ProximaCuota?.Total;
+        MontoCobro = Credito?.ProximaCuota?.SaldoPendiente;
+        PermitirExcedente = false;
     }
 
     [RelayCommand]
@@ -344,7 +363,7 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
             }
 
             Credito = r.Valor;
-            MontoCobro = Credito.ProximaCuota?.Total;
+            MontoCobro = Credito.ProximaCuota?.SaldoPendiente;
 
             await CargarMediosPagoAsync(_mediador, ct);
 
@@ -362,6 +381,8 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
             var usuarioId = _sesion.UsuarioId;
             var turnoId = TurnoIdParaEfectivo(medio.EsEfectivo);
 
+            var ultimaSecuencia = Credito?.Transacciones.Select(t => t.Secuencia).DefaultIfEmpty().Max() ?? 0;
+            var transaccionesPrevias = Credito?.Transacciones.Count ?? 0;
             var r = await _mediador.Send(new PagarCuota(
                 creditoId, monto, medio.Id, usuarioId, turnoId,
                 string.IsNullOrWhiteSpace(Referencia) ? null : Referencia.Trim(),
@@ -378,7 +399,19 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
             if (det.EsExitoso)
             {
                 Credito = det.Valor;
-                UltimoCobro = det.Valor.Transacciones is { Count: > 0 } transacciones ? transacciones[^1] : null;
+                var nuevas = det.Valor.Transacciones.Any(t => t.Secuencia > 0)
+                    ? det.Valor.Transacciones.Where(t => t.Secuencia > ultimaSecuencia).ToList()
+                    : det.Valor.Transacciones.Skip(transaccionesPrevias).ToList();
+                var pago = nuevas.LastOrDefault(t => t.Tipo == "Pago");
+                SobrepagoRecibo = nuevas.Where(t => t.Tipo == "Sobrepago").Sum(t => t.Monto);
+                OnPropertyChanged(nameof(SobrepagoRecibo));
+                UltimoCobro = pago is null ? null : pago with { Monto = monto };
+            }
+            else
+            {
+                UltimoCobro = null;
+                ErrorCarga = "El cobro se registró, pero no se pudo cargar su comprobante. Consulte la ficha antes de realizar otro pago.";
+                _navigationStore.ShowError(ErrorCarga);
             }
 
             IdUltimoCobro = r.Valor;
@@ -401,7 +434,9 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
                 return;
             }
 
-            _navigationStore.ShowSuccess("¡Último pago reversado exitosamente! Las cuotas fueron restauradas.");
+            _navigationStore.ShowSuccess(UltimoEsSobrepago
+                ? "Valor a favor devuelto. Las cuotas permanecen pagadas."
+                : "Último pago reversado. Sus abonos a las cuotas fueron restaurados.");
             _navigationStore.IrACreditos(creditoId);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Reversando pago y reabriendo cuotas...");
     }

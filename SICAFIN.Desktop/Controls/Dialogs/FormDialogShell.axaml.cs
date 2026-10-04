@@ -1,4 +1,4 @@
-using System.Windows.Input;
+﻿using System.Windows.Input;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Avalonia;
@@ -185,7 +185,7 @@ public sealed partial class FormDialogShell : UserControl
     {
         // Reserve space for the modal header, title, feedback and actions.
         if (_host is not null && this.FindControl<ScrollViewer>("FormScroll") is { } scroll)
-            scroll.MaxHeight = System.Math.Clamp(_host.ClientSize.Height - 420, 120, 440);
+            scroll.MaxHeight = System.Math.Clamp(_host.ClientSize.Height - 280, 80, 520);
     }
 
     private void ObserveCommand()
@@ -201,11 +201,8 @@ public sealed partial class FormDialogShell : UserControl
     private void RefreshVisualState()
     {
         var processing = IsBusy || (AcceptCommand as IAsyncRelayCommand)?.IsRunning == true;
-        var subtitle = this.FindControl<TextBlock>("SubtitleText");
-        if (subtitle is not null)
-        {
-            subtitle.IsVisible = !string.IsNullOrWhiteSpace(Subtitle);
-        }
+        var heading = this.FindControl<DialogHeader>("DialogHeading");
+        if (heading is not null) heading.IsEnabled = !processing;
 
         var error = this.FindControl<Border>("ErrorAlert");
         if (error is not null)

@@ -3399,6 +3399,9 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                                 .HasMaxLength(60)
                                 .HasColumnType("TEXT");
 
+                            b1.Property<int>("Secuencia")
+                                .HasColumnType("INTEGER");
+
                             b1.Property<string>("Tipo")
                                 .IsRequired()
                                 .HasMaxLength(20)

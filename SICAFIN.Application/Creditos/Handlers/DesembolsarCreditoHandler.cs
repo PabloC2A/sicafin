@@ -18,7 +18,8 @@ internal sealed class DesembolsarCreditoHandler(
     IPeriodoRepositorio periodos,
     IMapeoContableRepositorio mapeos,
     IUnitOfWork unitOfWork,
-    IFechaOperativa fecha)
+    IFechaOperativa fecha,
+    ICierreContableRepositorio? cierres = null)
     : IManejadorComando<DesembolsarCredito, Guid>
 {
 
@@ -44,8 +45,8 @@ internal sealed class DesembolsarCreditoHandler(
             if (turno is not null)
                 turnos.Actualizar(turno);
 
-            var contabilizado = await Contabilizador.ContabilizarAsync(
-                asientos, planCuentas, periodos, mapeos, credito.ProductoCreditoId,
+            var contabilizado = await Contabilizador.ContabilizarConCierreAsync(
+                asientos, planCuentas, periodos, mapeos, cierres, credito.SucursalId, credito.ProductoCreditoId,
                 [new("DECR", credito.MontoAprobado)],
                 $"Desembolso {credito.NumeroCredito}", null,
                 comando.UsuarioId.Trim(), credito.Id, "DECR", fecha.Hoy, ct);

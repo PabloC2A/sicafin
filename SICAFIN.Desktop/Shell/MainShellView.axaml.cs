@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -6,6 +6,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using SICAFIN.Desktop.Views.Dialogs;
+using SICAFIN.Desktop.Controls.Dialogs;
 
 namespace SICAFIN.Desktop.Shell;
 
@@ -17,6 +18,7 @@ public sealed partial class MainShellView : UserControl
     {
         InitializeComponent();
         this.FindControl<Grid>("ModalOverlay")!.PropertyChanged += ModalChanged;
+        this.FindControl<ContentControl>("ModalContent")!.PropertyChanged += ModalContentChanged;
         this.FindControl<ContentControl>("PageContent")!.PropertyChanged += PageContentChanged;
     }
 
@@ -34,33 +36,76 @@ public sealed partial class MainShellView : UserControl
         if (sender is not Grid overlay) return;
         if (e.Property == BoundsProperty)
         {
-            this.FindControl<Border>("ModalSurface")!.MaxHeight = System.Math.Max(0, overlay.Bounds.Height - 48);
+            UpdateModalSize();
             return;
         }
         if (e.Property != IsVisibleProperty) return;
         if (overlay.IsVisible)
         {
             _previousFocus = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
-            Dispatcher.UIThread.Post(() =>
-            {
-                if (!overlay.IsVisible) return;
-                var confirmation = overlay.GetVisualDescendants().OfType<ConfirmationDialogView>().FirstOrDefault();
-                Control? target = confirmation?.FindControl<Button>("CancelButton");
-                target ??= overlay.GetVisualDescendants().OfType<Control>().FirstOrDefault(c =>
-                    c is TextBox or ComboBox or CalendarDatePicker or NumericUpDown
-                    && c.IsEffectivelyVisible && c.IsEffectivelyEnabled && c.Focusable
-                    && c is not TextBox { IsReadOnly: true }
-                    && c is not NumericUpDown { IsReadOnly: true });
-                target ??= overlay.GetVisualDescendants().OfType<Button>().FirstOrDefault(b =>
-                    b.IsEffectivelyVisible && b.IsEffectivelyEnabled);
-                target?.Focus();
-            }, DispatcherPriority.Loaded);
+            Dispatcher.UIThread.Post(FocusModal, DispatcherPriority.Loaded);
         }
         else
         {
             if (_previousFocus is Control { IsEffectivelyVisible: true, IsEffectivelyEnabled: true } previous)
                 previous.Focus();
             _previousFocus = null;
+        }
+    }
+
+    private void ModalContentChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property != ContentControl.ContentProperty) return;
+        Dispatcher.UIThread.Post(FocusModal, DispatcherPriority.Loaded);
+    }
+
+    private void FocusModal()
+    {
+        var overlay = this.FindControl<Grid>("ModalOverlay")!;
+        if (!overlay.IsVisible) return;
+        UpdateModalSize();
+        var confirmation = overlay.GetVisualDescendants().OfType<ConfirmationDialogView>().FirstOrDefault();
+        Control? target = confirmation?.FindControl<Button>("CancelButton");
+        target ??= overlay.GetVisualDescendants().OfType<Control>().FirstOrDefault(c =>
+            c is TextBox or ComboBox or CalendarDatePicker or NumericUpDown
+            && c.IsEffectivelyVisible && c.IsEffectivelyEnabled && c.Focusable
+            && c is not TextBox { IsReadOnly: true }
+            && c is not NumericUpDown { IsReadOnly: true });
+        target ??= overlay.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.IsEffectivelyVisible && b.IsEffectivelyEnabled);
+        target?.Focus();
+    }
+
+    private void UpdateModalSize()
+    {
+        var overlay = this.FindControl<Grid>("ModalOverlay")!;
+        var surface = this.FindControl<Border>("ModalSurface")!;
+        var preferred = overlay.GetVisualDescendants().OfType<SocioSelectorDialogView>().Any() ? 960
+            : overlay.GetVisualDescendants().OfType<ConfirmationDialogView>().Any() ? 480
+            : overlay.GetVisualDescendants().OfType<GlobalSearchView>().Any() ? 560 : 640;
+        surface.Width = System.Math.Max(0, System.Math.Min(preferred, overlay.Bounds.Width - 48));
+        surface.MaxHeight = System.Math.Max(0, overlay.Bounds.Height - 48);
+        var results = overlay.GetVisualDescendants().OfType<ListBox>().FirstOrDefault(c => c.Name == "SocioResults");
+        if (results is not null) results.MaxHeight = System.Math.Clamp(overlay.Bounds.Height - 340, 80, 360);
+        foreach (var scroll in overlay.GetVisualDescendants().OfType<ScrollViewer>())
+        {
+            if (scroll.Name == "MessageScroll") scroll.MaxHeight = System.Math.Clamp(overlay.Bounds.Height - 240, 60, 360);
+            if (scroll.Name == "SearchResultsScroll") scroll.MaxHeight = System.Math.Clamp(overlay.Bounds.Height - 280, 60, 300);
+        }
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        var overlay = this.FindControl<Grid>("ModalOverlay")!;
+        if (e.Handled || e.Key != Key.Escape || !overlay.IsVisible) return;
+        // Escape pertenece primero a calendarios y desplegables abiertos.
+        if (overlay.GetVisualDescendants().OfType<CalendarDatePicker>().Any(c => c.IsDropDownOpen)
+            || overlay.GetVisualDescendants().OfType<ComboBox>().Any(c => c.IsDropDownOpen)) return;
+        var close = overlay.GetVisualDescendants().OfType<DialogHeader>().FirstOrDefault()?.FindControl<Button>("CloseButton");
+        if (close is { IsEffectivelyVisible: true, IsEffectivelyEnabled: true } && close.Command?.CanExecute(close.CommandParameter) == true)
+        {
+            close.Command.Execute(close.CommandParameter);
+            e.Handled = true;
         }
     }
 

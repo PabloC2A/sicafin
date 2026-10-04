@@ -52,6 +52,12 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
     [ObservableProperty]
     private int _pasoSolicitud;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HayErrorConsulta))]
+    private string? _errorConsulta;
+
+    public bool HayErrorConsulta => !string.IsNullOrWhiteSpace(ErrorConsulta);
+
     public ObservableCollection<ProductoCreditoDto> Productos { get; } = [];
     public ObservableCollection<GaranteSolicitudItem> Garantes { get; } = [];
     public ObservableCollection<GarantiaSolicitudItem> Garantias { get; } = [];
@@ -409,6 +415,7 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
 
     private async Task CargarAsync(CancellationToken ct)
     {
+        ErrorConsulta = null;
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new ListarProductosCredito(SoloActivos: true), ct);
@@ -425,6 +432,15 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
                     ProductoId = Productos[0].Id;
                 }
             }
-        }, _navigationStore.MostrarErrorInesperado);
+            else
+            {
+                ErrorConsulta = "No se pudieron cargar los productos de crédito. Vuelva a abrir la solicitud para intentar de nuevo.";
+                _navigationStore.MostrarErrores(r.Errores);
+            }
+        }, ex =>
+        {
+            ErrorConsulta = "No se pudieron cargar los productos de crédito. Vuelva a abrir la solicitud para intentar de nuevo.";
+            _navigationStore.MostrarErrorInesperado(ex);
+        });
     }
 }

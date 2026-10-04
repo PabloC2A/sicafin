@@ -1,4 +1,4 @@
-<Styles xmlns="https://github.com/avaloniaui"
+﻿<Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Style Selector="Border.dialog-surface">
         <Setter Property="Background" Value="{DynamicResource SurfaceColor}" />
@@ -10,13 +10,13 @@
 
     <Style Selector="TextBlock.dialog-title">
         <Setter Property="TextWrapping" Value="Wrap" />
-        <Setter Property="FontSize" Value="20" />
+        <Setter Property="FontSize" Value="{DynamicResource SectionTitleFontSize}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
     </Style>
 
     <Style Selector="TextBlock.dialog-message">
-        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontSize" Value="{DynamicResource BodyTextFontSize}" />
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
     </Style>
 

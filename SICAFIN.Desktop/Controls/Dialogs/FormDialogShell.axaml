@@ -1,18 +1,15 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="using:SICAFIN.Desktop.Controls.Dialogs"
              x:Class="SICAFIN.Desktop.Controls.Dialogs.FormDialogShell"
-             MinWidth="320"
+             MinWidth="0"
              MaxWidth="720">
-    <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="16" Margin="24">
-        <StackPanel Spacing="4">
-            <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}"
-                       Classes="dialog-title" />
-            <TextBlock x:Name="SubtitleText"
-                       Text="{Binding Subtitle, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}"
-                       Classes="dialog-message"
-                       TextWrapping="Wrap" />
-        </StackPanel>
+    <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="20" Margin="28">
+        <controls:DialogHeader x:Name="DialogHeading"
+                               Title="{Binding Title, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}"
+                               Subtitle="{Binding Subtitle, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}"
+                               CloseCommand="{Binding CancelCommand, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}"
+                               ShowClose="{Binding ShowCancelButton, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}" />
 
         <Border Grid.Row="1" x:Name="ErrorAlert"
                 Classes="form-error-alert">
@@ -20,7 +17,7 @@
                        Classes="form-error-alert-text" />
         </Border>
 
-        <ScrollViewer x:Name="FormScroll" Grid.Row="2" MaxHeight="440" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer x:Name="FormScroll" Grid.Row="2" MaxHeight="520" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
         <ContentControl x:Name="FormBody" Content="{Binding FormContent, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}"
                         HorizontalContentAlignment="Stretch" />
         </ScrollViewer>

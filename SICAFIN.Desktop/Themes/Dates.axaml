@@ -1,0 +1,48 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:material="using:Material.Icons.Avalonia">
+    <!-- Se conserva el template nativo: edición, validación, límites y popup. -->
+    <Style Selector="CalendarDatePicker">
+        <Setter Property="MinHeight" Value="44" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="SelectedDateFormat" Value="Custom" />
+        <Setter Property="CustomDateFormatString" Value="dd/MM/yyyy" />
+    </Style>
+    <Style Selector="CalendarDatePicker /template/ Button#PART_Button">
+        <Setter Property="Width" Value="36" />
+        <Setter Property="MinWidth" Value="36" />
+        <Setter Property="MinHeight" Value="36" />
+        <Setter Property="Margin" Value="0,3,4,3" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="AutomationProperties.Name" Value="Abrir calendario" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}" CornerRadius="6">
+                    <material:MaterialIcon Kind="CalendarMonthOutline" Width="18" Height="18"
+                                           Foreground="{TemplateBinding Foreground}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="CalendarDatePicker /template/ Button#PART_Button:pointerover">
+        <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}" />
+    </Style>
+    <Style Selector="CalendarDatePicker /template/ Button#PART_Button:pressed">
+        <Setter Property="Background" Value="{DynamicResource SelectionSurfaceColor}" />
+    </Style>
+    <Style Selector="CalendarDatePicker:disabled /template/ Button#PART_Button">
+        <Setter Property="Opacity" Value="0.5" />
+    </Style>
+    <Style Selector="CalendarDatePicker:focus-within /template/ Border#Background">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusBorderColor}" />
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="Background" Value="{DynamicResource InputSurfaceColor}" />
+    </Style>
+    <Style Selector="CalendarDatePicker:error /template/ Border#Background">
+        <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+</Styles>

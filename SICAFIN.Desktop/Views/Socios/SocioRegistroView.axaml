@@ -1,131 +1,197 @@
-<UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Socios"
-             xmlns:dto="using:SICAFIN.Application.Clientes.Dtos"
-             xmlns:nav="using:SICAFIN.Desktop.Navigation"
-             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
-             xmlns:wizard="using:SICAFIN.Desktop.Controls.Wizard"
-             xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
-             x:Class="SICAFIN.Desktop.Views.Socios.SocioRegistroView"
-             x:DataType="vm:SocioRegistroViewModel">
-
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:SICAFIN.Desktop.ViewModels.Socios" xmlns:dto="using:SICAFIN.Application.Clientes.Dtos" xmlns:nav="using:SICAFIN.Desktop.Navigation" xmlns:layout="using:SICAFIN.Desktop.Controls.Layout" xmlns:wizard="using:SICAFIN.Desktop.Controls.Wizard" xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives" xmlns:forms="using:SICAFIN.Desktop.Controls.Forms" x:Class="SICAFIN.Desktop.Views.Socios.SocioRegistroView" x:DataType="vm:SocioRegistroViewModel">
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader IsEnabled="{Binding !Ocupado}" Title="Registrar socio"
-                           Breadcrumb="Inicio › Socios › Registrar"
-                           Subtitle="El socio queda Pendiente. Se aprueba desde su ficha." />
-        <TextBlock Text="{Binding BusyMessage}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Ocupado}" />
-        <TextBlock Text="{Binding ErrorConsulta}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding HayErrorConsulta}" />
-
-        <wizard:StepperWizard IsEnabled="{Binding !Ocupado}" FinishText="Registrar socio"
-                              FinishCommand="{Binding RegistrarCommand}"
-                              CancelCommand="{Binding CancelarCommand}"
-                              StepValidator="{Binding ValidadorPaso}">
+        <layout:PageHeader IsEnabled="{Binding !Ocupado}" Title="Registrar socio" Breadcrumb="Inicio › Socios › Registrar" Subtitle="Complete los datos, revise la información y registre al socio."/>
+        <TextBlock Text="{Binding BusyMessage}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Ocupado}"/>
+        <TextBlock Text="{Binding ErrorConsulta}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding HayErrorConsulta}"/>
+        <Border Classes="info-banner">
+            <TextBlock Classes="info-banner-text" Text="Los campos con * son obligatorios. El nuevo socio quedará Pendiente hasta su aprobación desde la ficha."/>
+        </Border>
+        <wizard:StepperWizard IsEnabled="{Binding !Ocupado}" FinishText="Registrar socio" FinishCommand="{Binding RegistrarCommand}" CancelCommand="{Binding CancelarCommand}" StepValidator="{Binding ValidadorPaso}">
             <wizard:StepperWizard.Steps>
                 <wizard:WizardStep Title="Datos personales">
-                    <Border Classes="card">
-                        <Grid ColumnDefinitions="*,*" ColumnSpacing="14" RowDefinitions="Auto,Auto,Auto" RowSpacing="12">
-                            <StackPanel Grid.Column="0" Grid.Row="0" Spacing="6">
-                                <TextBlock Text="Tipo de Documento *" Classes="form-label" />
-                                <ComboBox AutomationProperties.Name="Tipo de Documento" ItemsSource="{Binding TiposDocumento}" SelectedItem="{Binding TipoDocumento}" HorizontalAlignment="Stretch" />
+                    <StackPanel Spacing="20">
+                        <Border Classes="card" Padding="24">
+                            <StackPanel Spacing="20">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Classes="card-heading" Text="Identificación"/>
+                                    <TextBlock Classes="caption-text" TextWrapping="Wrap" Text="Use los nombres y el documento del socio."/>
+                                </StackPanel>
+                                <layout:AdaptiveFieldsGrid>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Tipo de Documento *" Classes="form-label"/>
+                                        <ComboBox AutomationProperties.Name="Tipo de Documento" ItemsSource="{Binding TiposDocumento}" SelectedItem="{Binding TipoDocumento}" HorizontalAlignment="Stretch"/>
+                                    </StackPanel>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Número de Documento *" Classes="form-label"/>
+                                        <TextBox x:Name="campoDocumento" AutomationProperties.Name="Número de Documento" Text="{Binding NumeroDocumento}" PlaceholderText="Cédula 10 dígitos o RUC" forms:EntradaTexto.SoloDigitos="True" forms:EntradaTexto.MaximoDigitos="13"/>
+                                    </StackPanel>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Nombres *" Classes="form-label"/>
+                                        <TextBox x:Name="campoNombres" AutomationProperties.Name="Nombres" Text="{Binding Nombres}" PlaceholderText="Ej: Carlos Eduardo"/>
+                                    </StackPanel>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Apellidos *" Classes="form-label"/>
+                                        <TextBox x:Name="campoApellidos" AutomationProperties.Name="Apellidos" Text="{Binding Apellidos}" PlaceholderText="Ej: Mendoza Andrade"/>
+                                    </StackPanel>
+                                </layout:AdaptiveFieldsGrid>
                             </StackPanel>
-                            <StackPanel Grid.Column="1" Grid.Row="0" Spacing="6">
-                                <TextBlock Text="Número de Documento *" Classes="form-label" />
-                                <TextBox x:Name="campoDocumento" AutomationProperties.Name="Número de Documento" Text="{Binding NumeroDocumento}" PlaceholderText="Cédula 10 dígitos o RUC" forms:EntradaTexto.SoloDigitos="True" forms:EntradaTexto.MaximoDigitos="13" />
+                        </Border>
+                        <Border Classes="card" Padding="24">
+                            <StackPanel Spacing="20">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Classes="card-heading" Text="Datos personales"/>
+                                    <TextBlock Classes="caption-text" TextWrapping="Wrap" Text="Información adicional para completar su perfil."/>
+                                </StackPanel>
+                                <layout:AdaptiveFieldsGrid>
+                                    <StackPanel Spacing="6">
+                                        <forms:DateField Label="Fecha de nacimiento" SelectedDate="{Binding FechaNacimientoFecha, Mode=TwoWay}"/>
+                                    </StackPanel>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Género" Classes="form-label"/>
+                                        <ComboBox AutomationProperties.Name="Género" ItemsSource="{Binding GenerosDisponibles}" SelectedItem="{Binding Genero}" HorizontalAlignment="Stretch" PlaceholderText="Elija el género"/>
+                                    </StackPanel>
+                                </layout:AdaptiveFieldsGrid>
                             </StackPanel>
-                            <StackPanel Grid.Column="0" Grid.Row="1" Spacing="6">
-                                <TextBlock Text="Nombres *" Classes="form-label" />
-                                <TextBox x:Name="campoNombres" AutomationProperties.Name="Nombres" Text="{Binding Nombres}" PlaceholderText="Ej: Carlos Eduardo" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Grid.Row="1" Spacing="6">
-                                <TextBlock Text="Apellidos *" Classes="form-label" />
-                                <TextBox x:Name="campoApellidos" AutomationProperties.Name="Apellidos" Text="{Binding Apellidos}" PlaceholderText="Ej: Mendoza Andrade" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="0" Grid.Row="2" Spacing="6">
-                                <forms:DateField Label="Fecha de nacimiento" SelectedDate="{Binding FechaNacimientoFecha, Mode=TwoWay}" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Grid.Row="2" Spacing="6">
-                                <TextBlock Text="Género" Classes="form-label" />
-                                <ComboBox AutomationProperties.Name="Género" ItemsSource="{Binding GenerosDisponibles}" SelectedItem="{Binding Genero}" HorizontalAlignment="Stretch" PlaceholderText="Elija el género" />
-                            </StackPanel>
-                        </Grid>
-                    </Border>
+                        </Border>
+                    </StackPanel>
                 </wizard:WizardStep>
-
                 <wizard:WizardStep Title="Contacto y sucursal">
-                    <Border Classes="card">
-                        <Grid ColumnDefinitions="*,*" ColumnSpacing="14" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="12">
-                            <StackPanel Grid.Column="0" Grid.Row="0" Spacing="6">
-                                <TextBlock Text="Sucursal *" Classes="form-label" />
-                                <ComboBox x:Name="campoSucursal" AutomationProperties.Name="Sucursal" ItemsSource="{Binding Sucursales}"
-                                          SelectedValue="{Binding SucursalId}"
-                                          SelectedValueBinding="{Binding Id}"
-                                          HorizontalAlignment="Stretch"
-                                          PlaceholderText="Elija la sucursal">
-                                    <ComboBox.ItemTemplate>
-                                        <DataTemplate x:DataType="dto:SucursalDto">
-                                            <TextBlock Text="{Binding Nombre}" />
-                                        </DataTemplate>
-                                    </ComboBox.ItemTemplate>
-                                </ComboBox>
+                    <StackPanel Spacing="20">
+                        <Border Classes="card" Padding="24">
+                            <StackPanel Spacing="20">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Classes="card-heading" Text="Sucursal y contacto"/>
+                                    <TextBlock Classes="caption-text" TextWrapping="Wrap" Text="Seleccione la sucursal y añada los medios de contacto disponibles."/>
+                                </StackPanel>
+                                <layout:AdaptiveFieldsGrid>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Sucursal *" Classes="form-label"/>
+                                        <ComboBox x:Name="campoSucursal" AutomationProperties.Name="Sucursal" ItemsSource="{Binding Sucursales}" SelectedValue="{Binding SucursalId}" SelectedValueBinding="{Binding Id}" HorizontalAlignment="Stretch" PlaceholderText="Elija la sucursal">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="dto:SucursalDto">
+                                                    <TextBlock Text="{Binding Nombre}" TextWrapping="Wrap"/>
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Celular" Classes="form-label"/>
+                                        <TextBox AutomationProperties.Name="Celular" Text="{Binding Celular}" PlaceholderText="Ej: 0987654321" forms:EntradaTexto.SoloDigitos="True" forms:EntradaTexto.MaximoDigitos="10"/>
+                                    </StackPanel>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Teléfono fijo" Classes="form-label"/>
+                                        <TextBox AutomationProperties.Name="Teléfono fijo" Text="{Binding Telefono}" PlaceholderText="Ej: 072834567" forms:EntradaTexto.SoloDigitos="True" forms:EntradaTexto.MaximoDigitos="9"/>
+                                    </StackPanel>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Correo electrónico" Classes="form-label"/>
+                                        <TextBox AutomationProperties.Name="Correo electrónico" Text="{Binding Email}" PlaceholderText="ejemplo@correo.com"/>
+                                    </StackPanel>
+                                </layout:AdaptiveFieldsGrid>
                             </StackPanel>
-                            <StackPanel Grid.Column="1" Grid.Row="0" Spacing="6">
-                                <TextBlock Text="Celular" Classes="form-label" />
-                                <TextBox AutomationProperties.Name="Celular" Text="{Binding Celular}" PlaceholderText="Ej: 0987654321" forms:EntradaTexto.SoloDigitos="True" forms:EntradaTexto.MaximoDigitos="10" />
+                        </Border>
+                        <Border Classes="card" Padding="24">
+                            <StackPanel Spacing="20">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Classes="card-heading" Text="Domicilio y observaciones"/>
+                                    <TextBlock Classes="caption-text" TextWrapping="Wrap" Text="Estos datos adicionales son opcionales."/>
+                                </StackPanel>
+                                <layout:AdaptiveFieldsGrid>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Ciudad / Cantón" Classes="form-label"/>
+                                        <TextBox AutomationProperties.Name="Ciudad / Cantón" Text="{Binding Ciudad}" PlaceholderText="Ej: Cuenca"/>
+                                    </StackPanel>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Provincia" Classes="form-label"/>
+                                        <TextBox AutomationProperties.Name="Provincia" Text="{Binding Provincia}" PlaceholderText="Ej: Azuay"/>
+                                    </StackPanel>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Dirección / Calle" Classes="form-label"/>
+                                        <TextBox AutomationProperties.Name="Dirección / Calle" Text="{Binding Calle}" PlaceholderText="Calle y número..."/>
+                                    </StackPanel>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Observaciones" Classes="form-label"/>
+                                        <TextBox AutomationProperties.Name="Observaciones" Text="{Binding Observaciones}" PlaceholderText="Notas adicionales..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48"/>
+                                    </StackPanel>
+                                </layout:AdaptiveFieldsGrid>
                             </StackPanel>
-                            <StackPanel Grid.Column="0" Grid.Row="1" Spacing="6">
-                                <TextBlock Text="Teléfono fijo" Classes="form-label" />
-                                <TextBox AutomationProperties.Name="Teléfono fijo" Text="{Binding Telefono}" PlaceholderText="Ej: 072834567" forms:EntradaTexto.SoloDigitos="True" forms:EntradaTexto.MaximoDigitos="9" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Grid.Row="1" Spacing="6">
-                                <TextBlock Text="Correo electrónico" Classes="form-label" />
-                                <TextBox AutomationProperties.Name="Correo electrónico" Text="{Binding Email}" PlaceholderText="ejemplo@correo.com" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="0" Grid.Row="2" Spacing="6">
-                                <TextBlock Text="Ciudad / Cantón" Classes="form-label" />
-                                <TextBox AutomationProperties.Name="Ciudad / Cantón" Text="{Binding Ciudad}" PlaceholderText="Ej: Cuenca" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Grid.Row="2" Spacing="6">
-                                <TextBlock Text="Provincia" Classes="form-label" />
-                                <TextBox AutomationProperties.Name="Provincia" Text="{Binding Provincia}" PlaceholderText="Ej: Azuay" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="0" Grid.Row="3" Spacing="6">
-                                <TextBlock Text="Dirección / Calle" Classes="form-label" />
-                                <TextBox AutomationProperties.Name="Dirección / Calle" Text="{Binding Calle}" PlaceholderText="Calle y número..." />
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Grid.Row="3" Spacing="6">
-                                <TextBlock Text="Observaciones" Classes="form-label" />
-                                <TextBox AutomationProperties.Name="Observaciones" Text="{Binding Observaciones}" PlaceholderText="Notas adicionales..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
-                            </StackPanel>
-                        </Grid>
-                    </Border>
+                        </Border>
+                    </StackPanel>
                 </wizard:WizardStep>
-
-                <wizard:WizardStep Title="Confirmación">
-                    <Border Classes="card">
-                        <StackPanel Spacing="12">
-                            <TextBlock Text="Revise los datos antes de registrar" Classes="card-heading" />
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
-                                <TextBlock Grid.Column="0" Grid.Row="0" Text="Documento:" Classes="dense-label" />
-                                <TextBlock Grid.Column="1" Grid.Row="0" TextWrapping="Wrap" FontSize="{DynamicResource DenseTextFontSize}">
-                                    <Run Text="{Binding TipoDocumento}" /><Run Text=" " /><Run Text="{Binding NumeroDocumento}" />
-                                </TextBlock>
-                                <TextBlock Grid.Column="0" Grid.Row="1" Text="Nombres:" Classes="dense-label" />
-                                <TextBlock Grid.Column="1" Grid.Row="1" TextWrapping="Wrap" FontSize="{DynamicResource DenseTextFontSize}">
-                                    <Run Text="{Binding Nombres}" /><Run Text=" " /><Run Text="{Binding Apellidos}" />
-                                </TextBlock>
-                                <TextBlock Grid.Column="0" Grid.Row="2" Text="Contacto:" Classes="dense-label" />
-                                <TextBlock Grid.Column="1" Grid.Row="2" TextWrapping="Wrap" FontSize="{DynamicResource DenseTextFontSize}">
-                                    <Run Text="{Binding Celular, FallbackValue='-'}" /><Run Text=" · " /><Run Text="{Binding Email, FallbackValue='-'}" />
-                                </TextBlock>
-                                <TextBlock Grid.Column="0" Grid.Row="3" Text="Ubicación:" Classes="dense-label" />
-                                <TextBlock Grid.Column="1" Grid.Row="3" TextWrapping="Wrap" FontSize="{DynamicResource DenseTextFontSize}">
-                                    <Run Text="{Binding Ciudad, FallbackValue='-'}" /><Run Text=", " /><Run Text="{Binding Calle, FallbackValue='-'}" />
-                                </TextBlock>
-                                <TextBlock Grid.Column="0" Grid.Row="4" Text="Estado inicial:" Classes="dense-label" />
-                                <TextBlock Grid.Column="1" Grid.Row="4" Text="Pendiente (falta aprobar)" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource WarningColor}" />
-                            </Grid>
-                        </StackPanel>
-                    </Border>
+                <wizard:WizardStep Title="Revisar y registrar">
+                    <StackPanel Spacing="20">
+                        <Border Classes="card" Padding="24">
+                            <StackPanel Spacing="20">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Revise antes de registrar" Classes="card-heading"/>
+                                    <TextBlock Text="Puede volver a los pasos anteriores para corregir los datos. La información ingresada se conservará." Classes="caption-text" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <layout:AdaptiveFieldsGrid>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Tipo de documento" Classes="field-caption"/>
+                                        <TextBlock Text="{Binding TipoDocumento}" TextWrapping="Wrap" FontSize="{DynamicResource BodyTextFontSize}"/>
+                                    </StackPanel>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Número de documento" Classes="field-caption"/>
+                                        <TextBlock Text="{Binding NumeroDocumento}" TextWrapping="Wrap" FontSize="{DynamicResource BodyTextFontSize}"/>
+                                    </StackPanel>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Nombres" Classes="field-caption"/>
+                                        <TextBlock Text="{Binding Nombres}" TextWrapping="Wrap" FontSize="{DynamicResource BodyTextFontSize}"/>
+                                    </StackPanel>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Apellidos" Classes="field-caption"/>
+                                        <TextBlock Text="{Binding Apellidos}" TextWrapping="Wrap" FontSize="{DynamicResource BodyTextFontSize}"/>
+                                    </StackPanel>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Fecha de nacimiento" Classes="field-caption"/>
+                                        <TextBlock Text="{Binding FechaNacimientoResumen}" TextWrapping="Wrap" FontSize="{DynamicResource BodyTextFontSize}"/>
+                                    </StackPanel>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Género" Classes="field-caption"/>
+                                        <TextBlock Text="{Binding GeneroResumen}" TextWrapping="Wrap" FontSize="{DynamicResource BodyTextFontSize}"/>
+                                    </StackPanel>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Sucursal" Classes="field-caption"/>
+                                        <TextBlock Text="{Binding SucursalResumen}" TextWrapping="Wrap" FontSize="{DynamicResource BodyTextFontSize}"/>
+                                    </StackPanel>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Celular" Classes="field-caption"/>
+                                        <TextBlock Text="{Binding CelularResumen}" TextWrapping="Wrap" FontSize="{DynamicResource BodyTextFontSize}"/>
+                                    </StackPanel>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Teléfono fijo" Classes="field-caption"/>
+                                        <TextBlock Text="{Binding TelefonoResumen}" TextWrapping="Wrap" FontSize="{DynamicResource BodyTextFontSize}"/>
+                                    </StackPanel>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Correo electrónico" Classes="field-caption"/>
+                                        <TextBlock Text="{Binding EmailResumen}" TextWrapping="Wrap" FontSize="{DynamicResource BodyTextFontSize}"/>
+                                    </StackPanel>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Ciudad / cantón" Classes="field-caption"/>
+                                        <TextBlock Text="{Binding CiudadResumen}" TextWrapping="Wrap" FontSize="{DynamicResource BodyTextFontSize}"/>
+                                    </StackPanel>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Provincia" Classes="field-caption"/>
+                                        <TextBlock Text="{Binding ProvinciaResumen}" TextWrapping="Wrap" FontSize="{DynamicResource BodyTextFontSize}"/>
+                                    </StackPanel>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Dirección / calle" Classes="field-caption"/>
+                                        <TextBlock Text="{Binding CalleResumen}" TextWrapping="Wrap" FontSize="{DynamicResource BodyTextFontSize}"/>
+                                    </StackPanel>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Observaciones" Classes="field-caption"/>
+                                        <TextBlock Text="{Binding ObservacionesResumen}" TextWrapping="Wrap" FontSize="{DynamicResource BodyTextFontSize}"/>
+                                    </StackPanel>
+                                </layout:AdaptiveFieldsGrid>
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="info-banner">
+                            <StackPanel Spacing="8">
+                                <primitives:StatusBadge Text="Pendiente" Kind="pending"/>
+                                <TextBlock Classes="info-banner-text" Text="Al registrar se abrirá la ficha del socio. La aprobación se realiza desde esa ficha."/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
                 </wizard:WizardStep>
             </wizard:StepperWizard.Steps>
         </wizard:StepperWizard>

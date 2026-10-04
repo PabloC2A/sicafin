@@ -9,6 +9,14 @@ namespace SICAFIN.Domain.Creditos;
 /// </summary>
 public sealed class TransaccionCredito : ValueObject
 {
+    /// <summary>Orden de registro dentro del crédito; no depende del GUID ni de la fecha valor.</summary>
+    public int Secuencia { get; private set; }
+    internal void EstablecerSecuencia(int secuencia)
+    {
+        if (Secuencia != 0 || secuencia <= 0)
+            throw new DomainException("La secuencia del movimiento debe asignarse una sola vez.");
+        Secuencia = secuencia;
+    }
     public TipoTransaccionCredito Tipo { get; init; }
     public decimal Monto { get; init; }
     public DateOnly Fecha { get; init; }

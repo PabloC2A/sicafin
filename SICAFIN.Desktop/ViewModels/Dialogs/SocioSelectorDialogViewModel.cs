@@ -31,6 +31,7 @@ public sealed partial class SocioSelectorDialogViewModel : PagedViewModelBase<Cl
     protected override void OnPropertyChanged(PropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
+        if (e.PropertyName is nameof(IsBusy) or nameof(SelectedSocio)) SeleccionarCommand.NotifyCanExecuteChanged();
         if (e.PropertyName is nameof(IsBusy) or nameof(TotalItems) or nameof(ErrorMessage) or nameof(SearchText))
         {
             OnPropertyChanged(nameof(MostrarVacio));
@@ -101,11 +102,13 @@ public sealed partial class SocioSelectorDialogViewModel : PagedViewModelBase<Cl
         }, ex => ErrorMessage = _navigationStore.RegistrarErrorInesperado(ex), tragarCancelacion: false);
     }
 
-    [RelayCommand]
+    private bool PuedeSeleccionar(ClienteDto? socio) => !IsBusy && (socio ?? SelectedSocio) is not null;
+
+    [RelayCommand(CanExecute = nameof(PuedeSeleccionar))]
     private void Seleccionar(ClienteDto? socio)
     {
         var elegido = socio ?? SelectedSocio;
-        if (elegido is null) return;
+        if (IsBusy || elegido is null) return;
 
         _onSelected(elegido);
         _navigationStore.CloseModal();

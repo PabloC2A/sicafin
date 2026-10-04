@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Contabilidad"
              xmlns:cont="using:SICAFIN.Application.Contabilidad.Dtos"
@@ -47,7 +47,7 @@
                     </StackPanel>
                 </Border>
                 <TextBlock Text="Buscar en los resultados" Classes="form-label" />
-                <forms:SearchBox SearchText="{Binding SearchText, Mode=TwoWay}" Watermark="Detalle, código de cuenta o tipo..."
+                <forms:SearchBox Mode="Automatic" SearchText="{Binding SearchText, Mode=TwoWay}" Watermark="Detalle, código de cuenta o tipo..."
                                  SearchCommand="{Binding AplicarFiltroCommand}" ClearCommand="{Binding LimpiarFiltrosCommand}"
                                  HorizontalAlignment="Stretch" />
                 <TextBlock Text="Búsqueda activa · use × para mostrar todos los movimientos." Classes="caption-text"

@@ -8,10 +8,10 @@ internal sealed class CreditoRepositorio(SicafinDbContext context)
 {
     private IQueryable<Credito> ConAgregados() => Set
         .AsSplitQuery()
-        .Include(c => c.Cuotas)
+        .Include(c => c.Cuotas.OrderBy(q => q.Numero))
         .Include(c => c.Garantes)
         .Include(c => c.Garantias)
-        .Include(c => c.Transacciones)
+        .Include(c => c.Transacciones.OrderBy(t => t.Secuencia))
         .Include(c => c.Cargos);
 
     public async Task<Credito?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default) =>

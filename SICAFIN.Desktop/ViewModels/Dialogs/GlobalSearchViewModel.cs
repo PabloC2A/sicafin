@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
@@ -71,7 +71,14 @@ public sealed partial class GlobalSearchViewModel : ViewModelBase
 
     public ObservableCollection<ResultadoBusqueda> Resultados { get; } = [];
 
-    public bool SinResultados => !Ocupado && !HayErrorBusqueda && Resultados.Count == 0 && Busqueda.Trim().Length >= 2;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(BusquedaEnCurso))]
+    [NotifyPropertyChangedFor(nameof(SinResultados))]
+    private bool _esperandoBusqueda;
+
+    public bool BusquedaEnCurso => IsBusy || EsperandoBusqueda;
+
+    public bool SinResultados => !BusquedaEnCurso && !HayErrorBusqueda && Resultados.Count == 0 && Busqueda.Trim().Length >= 2;
 
     public GlobalSearchViewModel(IMediator mediador, NavigationStore navigationStore)
     {
@@ -83,6 +90,7 @@ public sealed partial class GlobalSearchViewModel : ViewModelBase
             if (e.PropertyName == nameof(Ocupado))
             {
                 OnPropertyChanged(nameof(SinResultados));
+                OnPropertyChanged(nameof(BusquedaEnCurso));
             }
         };
     }
@@ -92,6 +100,9 @@ public sealed partial class GlobalSearchViewModel : ViewModelBase
         _busquedaCts?.Cancel();
         _revisionBusqueda++;
         ErrorBusqueda = string.Empty;
+        EsperandoBusqueda = value.Trim().Length >= 2;
+        Resultados.Clear();
+        OnPropertyChanged(nameof(SinResultados));
         OnPropertyChanged(nameof(MostrarAyudaBusqueda));
         if (value.Trim().Length < 2)
         {
@@ -103,7 +114,20 @@ public sealed partial class GlobalSearchViewModel : ViewModelBase
 
         var cts = new CancellationTokenSource();
         _busquedaCts = cts;
-        _ = BuscarAsync(value.Trim(), cts.Token);
+        _ = BuscarConEsperaAsync(value.Trim(), cts.Token);
+    }
+
+    private async Task BuscarConEsperaAsync(string texto, CancellationToken ct)
+    {
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
+        try
+        {
+            await Task.Delay(350, linked.Token);
+            linked.Token.ThrowIfCancellationRequested();
+            EsperandoBusqueda = false;
+            await BuscarAsync(texto, linked.Token);
+        }
+        catch (OperationCanceledException) when (linked.IsCancellationRequested) { }
     }
 
     [RelayCommand]
@@ -149,6 +173,9 @@ public sealed partial class GlobalSearchViewModel : ViewModelBase
                 ErrorBusqueda = "No se pudieron consultar los socios. Intenta buscar de nuevo.";
         }, sigueVigente: () => revision == _revisionBusqueda);
     }
+
+    [RelayCommand]
+    private void Cerrar() => _navigationStore.CloseModal();
 
     [RelayCommand]
     private void Elegir(ResultadoBusqueda? resultado)

@@ -90,6 +90,12 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
                 ? $"{Detalle.TipoDocumento}: {Detalle.NumeroDocumento}"
                 : $"{Detalle.TipoDocumento}: {EnmascararFinal(Detalle.NumeroDocumento)}";
 
+    public string CiudadResumen => string.IsNullOrWhiteSpace(Detalle?.Ciudad) ? "No indicado" : Detalle.Ciudad;
+    public string CalleResumen => string.IsNullOrWhiteSpace(Detalle?.Calle) ? "No indicado" : Detalle.Calle;
+    public string GeneroResumen => string.IsNullOrWhiteSpace(Detalle?.Genero) ? "No indicado" : Detalle.Genero;
+    public string ObservacionesResumen => string.IsNullOrWhiteSpace(Detalle?.Observaciones) ? "No indicado" : Detalle.Observaciones;
+    public string FechaNacimientoResumen => Detalle?.FechaNacimiento?.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture) ?? "No indicada";
+
     /// <summary>
     /// Datos sensibles enmascarados por defecto (privacidad en ventanilla):
     /// el ojo los revela solo mientras se mira la ficha.
@@ -184,6 +190,11 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
         OnPropertyChanged(nameof(BadgeKind));
         OnPropertyChanged(nameof(DocumentoFicha));
         OnPropertyChanged(nameof(NombreOficial));
+        OnPropertyChanged(nameof(CiudadResumen));
+        OnPropertyChanged(nameof(CalleResumen));
+        OnPropertyChanged(nameof(GeneroResumen));
+        OnPropertyChanged(nameof(ObservacionesResumen));
+        OnPropertyChanged(nameof(FechaNacimientoResumen));
         NotificarSensibles();
     }
 

@@ -13,6 +13,34 @@ namespace SICAFIN.Tests.Desktop.ViewModels;
 
 public sealed class CreditoCobranzaViewModelTests
 {
+    [Fact]
+    public void AbonoParcial_ProponeSoloSaldoPendiente()
+    {
+        using var navigation = new NavigationStore();
+        var credito = Credito() with { Cuotas = [new CuotaDto(1, new DateOnly(2026, 11, 3), 94.62m, 12m, 106.62m, "Pendiente")
+            { CapitalPagado = 88m, InteresPagado = 12m }] };
+        var vm = CrearCobro(Substitute.For<IMediator>(), navigation, credito, Turno());
+        vm.NuevoCobroCommand.Execute(null);
+        Assert.Equal(6.62m, vm.MontoCobro);
+        Assert.Equal(6.62m, vm.CuotaCapital);
+        Assert.Equal(0m, vm.CuotaInteres);
+        Assert.Contains("6,62", vm.ProximaCuotaTexto);
+    }
+
+    [Fact]
+    public void AbonoVariasCuotas_NoExigeAutorizarValorAFavor()
+    {
+        using var navigation = new NavigationStore();
+        var vm = CrearCobro(Substitute.For<IMediator>(), navigation, Credito() with { TotalAdeudado = 1000m }, Turno());
+        vm.MontoCobro = 500m;
+        Assert.Contains("cuotas siguientes", vm.TextoCobertura);
+        Assert.Equal("success", vm.KindCobertura);
+        vm.MontoCobro = 1010m;
+        Assert.Equal("error", vm.KindCobertura);
+        vm.PermitirExcedente = true;
+        Assert.Contains("Valor a favor", vm.TextoCobertura);
+        Assert.Equal("success", vm.KindCobertura);
+    }
     private static CuotaDto CuotaPendiente() => new(
         Numero: 1, Vencimiento: new DateOnly(2026, 10, 5),
         Capital: 200m, Interes: 25m, Total: 225m, Estado: "Pendiente");

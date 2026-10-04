@@ -6,14 +6,14 @@ using SICAFIN.Domain.Creditos;
 
 namespace SICAFIN.Application.Creditos.Handlers;
 
-internal sealed class ObtenerCreditoHandler(ICreditoRepositorio creditos)
+internal sealed class ObtenerCreditoHandler(ICreditoRepositorio creditos, IFechaOperativa fecha)
     : IManejadorConsulta<ObtenerCredito, CreditoDto>
 {
     public async Task<Resultado<CreditoDto>> Handle(ObtenerCredito q, CancellationToken ct)
     {
         var c = await creditos.ObtenerPorIdAsync(q.CreditoId, ct);
         if (c is null) return DomainError.NotFound("Crédito", q.CreditoId);
-        return CreditosMapper.ADto(c);
+        return CreditosMapper.ADto(c, fecha.Hoy);
     }
 }
 

@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Socios"
              xmlns:dto="using:SICAFIN.Application.Clientes.Dtos"
@@ -37,19 +37,19 @@
                         <ComboBox AutomationProperties.Name="Estado del socio" ItemsSource="{Binding EstadosFiltro}"
                                   SelectedItem="{Binding EstadoFiltro, Mode=TwoWay}" HorizontalAlignment="Stretch" />
                     </StackPanel>
-                    <Button Classes="primary-button" AutomationProperties.Name="Aplicar filtros" Content="Aplicar filtros"
+                    <Button Classes="primary-button" AutomationProperties.Name="Consultar socios" Content="Consultar"
                             Command="{Binding BuscarCommand}" VerticalAlignment="Bottom" Margin="0,0,12,8" />
                     <Button Classes="secondary-button" AutomationProperties.Name="Restablecer filtros" Content="Restablecer"
                             Command="{Binding LimpiarFiltrosCommand}" IsVisible="{Binding HayFiltros}" VerticalAlignment="Bottom" Margin="0,0,0,8" />
                 </WrapPanel>
                 <TextBlock Text="{Binding ContextoResultados}" Classes="caption-text" TextWrapping="Wrap" />
-                <TextBlock Text="Cambios sin aplicar · pulse Aplicar filtros para actualizar los resultados."
+                <TextBlock Text="Cambios sin aplicar · pulse Consultar para actualizar los resultados."
                            IsVisible="{Binding HayCambiosSinAplicar}" Classes="form-label" TextWrapping="Wrap" />
             </StackPanel>
         </Border>
 
         <Border Classes="card" IsVisible="{Binding ConsultaFallida}">
-            <TextBlock Text="No se pudo actualizar el padrón. Revise el aviso de error y vuelva a aplicar los filtros. Los últimos resultados cargados, si existen, se conservan."
+            <TextBlock Text="No se pudo actualizar el padrón. Revise el aviso de error y vuelva a consultar. Los últimos resultados cargados, si existen, se conservan."
                        TextWrapping="Wrap" />
         </Border>
 

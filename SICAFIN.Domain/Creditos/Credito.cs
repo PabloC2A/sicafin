@@ -49,6 +49,12 @@ public sealed class Credito : AgregadoRaiz
 
     private Credito() { }
 
+    private void RegistrarTransaccion(TransaccionCredito movimiento)
+    {
+        movimiento.EstablecerSecuencia(_transacciones.Count == 0 ? 1 : _transacciones.Max(t => t.Secuencia) + 1);
+        _transacciones.Add(movimiento);
+    }
+
     public static Credito Solicitar(
         string numeroCredito,
         Guid clienteId,
@@ -188,7 +194,7 @@ public sealed class Credito : AgregadoRaiz
 
         Estado = EstadoCredito.Activo;
         FechaDesembolso = fechaDesembolso;
-        _transacciones.Add(new TransaccionCredito(
+        RegistrarTransaccion(new TransaccionCredito(
             TipoTransaccionCredito.Desembolso, MontoAprobado, fechaDesembolso, usuarioId.Trim(), turnoId, medioPagoId));
         ModificadoEn = DateTime.UtcNow;
         AgregarEvento(new Eventos.CreditoDesembolsado(Id, NumeroCredito, MontoAprobado));
@@ -317,10 +323,10 @@ public sealed class Credito : AgregadoRaiz
             TipoTransaccionCredito.Pago, monto - sobrepago == 0 ? monto : monto - sobrepago,
             fechaPago, usuarioId.Trim(), turnoId, medioPagoId, referencia, banco);
         pago.DefinirDesglose(aCapital, aInteres, aMora, aCargo);
-        _transacciones.Add(pago);
+        RegistrarTransaccion(pago);
 
         if (sobrepago > 0)
-            _transacciones.Add(new TransaccionCredito(
+            RegistrarTransaccion(new TransaccionCredito(
                 TipoTransaccionCredito.Sobrepago, sobrepago, fechaPago, usuarioId.Trim(), turnoId, medioPagoId, referencia, banco));
 
         ModificadoEn = DateTime.UtcNow;
@@ -419,7 +425,7 @@ public sealed class Credito : AgregadoRaiz
     /// (mismo monto + cargos). Si el último es Sobrepago, se devuelve el valor
     /// a favor. Solo el último movimiento es reversible; el desembolso nunca.
     /// </summary>
-    public TransaccionCredito ReversarUltimoPago(string motivo, string usuarioId, DateOnly fecha)
+    public TransaccionCredito ReversarUltimoPago(string motivo, string usuarioId, DateOnly fecha, Guid? turnoId = null)
     {
         if (Estado != EstadoCredito.Activo && Estado != EstadoCredito.Pagado)
             throw new DomainException("Solo se revierten pagos de créditos activos.");
@@ -438,8 +444,9 @@ public sealed class Credito : AgregadoRaiz
                 throw new DomainException("El valor a favor no cuadra con lo registrado.");
             SaldoAFavor -= sobre.Monto;
             var revSobre = new TransaccionCredito(
-                TipoTransaccionCredito.Reversion, sobre.Monto, fecha, usuarioId.Trim());
-            _transacciones.Add(revSobre);
+                TipoTransaccionCredito.Reversion, sobre.Monto, fecha, usuarioId.Trim(), turnoId ?? sobre.TurnoId,
+                sobre.MedioPagoId, sobre.Referencia, sobre.Banco);
+            RegistrarTransaccion(revSobre);
             ModificadoEn = DateTime.UtcNow;
             AgregarEvento(new Eventos.PagoCreditoRevertido(Id, NumeroCredito, sobre.Monto, motivo.Trim()));
             return revSobre;
@@ -483,9 +490,10 @@ public sealed class Credito : AgregadoRaiz
             throw new DomainException("La reversión no cuadra con los abonos registrados.");
 
         var reversion = new TransaccionCredito(
-            TipoTransaccionCredito.Reversion, pago.Monto, fecha, usuarioId.Trim());
+            TipoTransaccionCredito.Reversion, pago.Monto, fecha, usuarioId.Trim(), turnoId ?? pago.TurnoId,
+            pago.MedioPagoId, pago.Referencia, pago.Banco);
         reversion.DefinirDesglose(pago.ACapital, pago.AInteres, pago.AMora, pago.ACargo);
-        _transacciones.Add(reversion);
+        RegistrarTransaccion(reversion);
 
         if (Estado == EstadoCredito.Pagado)
             Estado = EstadoCredito.Activo;
@@ -528,9 +536,9 @@ public sealed class Credito : AgregadoRaiz
         var cobro = new TransaccionCredito(
             TipoTransaccionCredito.EjecucionGarante, monto, fecha, usuarioId.Trim());
         cobro.DefinirDesglose(aCapital, aInteres, aMora, aCargo);
-        _transacciones.Add(cobro);
+        RegistrarTransaccion(cobro);
         if (sobrepago > 0)
-            _transacciones.Add(new TransaccionCredito(
+            RegistrarTransaccion(new TransaccionCredito(
                 TipoTransaccionCredito.Sobrepago, sobrepago, fecha, usuarioId.Trim()));
 
         ModificadoEn = DateTime.UtcNow;
@@ -599,10 +607,9 @@ public sealed class Credito : AgregadoRaiz
         TasaAnual = nuevaTasa;
         PlazoMeses += solicitud.MesesExtra;
         Reestructuras++;
-        _transacciones.Add(new TransaccionCredito(
+        RegistrarTransaccion(new TransaccionCredito(
             TipoTransaccionCredito.Reestructura, saldo, fechaAplicacion, solicitud.AprobadoPor ?? "SISTEMA"));
         ModificadoEn = DateTime.UtcNow;
         AgregarEvento(new Eventos.CreditoReestructurado(Id, NumeroCredito, nuevoPlazo, nuevaTasa));
     }
 }
-

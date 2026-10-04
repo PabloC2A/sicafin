@@ -8,6 +8,7 @@ public sealed partial class CreditoAprobacionViewModel
     private string? _errorCarga;
     public bool HayErrorCarga => !string.IsNullOrWhiteSpace(ErrorCarga);
     public bool PuedeEditar => Credito is not null && !IsBusy && !HayErrorCarga;
+    public bool MostrarSinAcciones => PuedeEditar && !PuedeAprobar && !PuedeDesembolsar;
     public bool MostrarSinCredito => Credito is null && !IsBusy && !HayErrorCarga;
     protected override void OnPropertyChanged(PropertyChangedEventArgs e)
     {
@@ -16,6 +17,7 @@ public sealed partial class CreditoAprobacionViewModel
         {
             OnPropertyChanged(nameof(MostrarSinCredito));
             OnPropertyChanged(nameof(PuedeEditar));
+            OnPropertyChanged(nameof(MostrarSinAcciones));
         }
     }
 }

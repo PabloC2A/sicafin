@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Globalization;
 using System.Windows.Input;
@@ -70,6 +70,19 @@ public sealed partial class StepperWizard : UserControl
     public static readonly DirectProperty<StepperWizard, string> CounterTextProperty =
         AvaloniaProperty.RegisterDirect<StepperWizard, string>(
             nameof(CounterText), o => o.CounterText);
+
+    public static readonly DirectProperty<StepperWizard, string> CurrentStepTitleProperty =
+        AvaloniaProperty.RegisterDirect<StepperWizard, string>(nameof(CurrentStepTitle), o => o.CurrentStepTitle);
+    public static readonly DirectProperty<StepperWizard, int> StepCountProperty =
+        AvaloniaProperty.RegisterDirect<StepperWizard, int>(nameof(StepCount), o => o.StepCount);
+    public static readonly DirectProperty<StepperWizard, int> ProgressValueProperty =
+        AvaloniaProperty.RegisterDirect<StepperWizard, int>(nameof(ProgressValue), o => o.ProgressValue);
+    private string _currentStepTitle = string.Empty;
+    public string CurrentStepTitle { get => _currentStepTitle; private set => SetAndRaise(CurrentStepTitleProperty, ref _currentStepTitle, value); }
+    private int _stepCount = 1;
+    public int StepCount { get => _stepCount; private set => SetAndRaise(StepCountProperty, ref _stepCount, value); }
+    private int _progressValue;
+    public int ProgressValue { get => _progressValue; private set => SetAndRaise(ProgressValueProperty, ref _progressValue, value); }
 
     public int CurrentStepIndex
     {
@@ -200,6 +213,10 @@ public sealed partial class StepperWizard : UserControl
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        if (change.Property == BoundsProperty)
+        {
+            UpdateResponsiveState();
+        }
         if (change.Property == CurrentStepIndexProperty || change.Property == ShowCancelButtonProperty)
         {
             RefreshWizardState();
@@ -256,8 +273,8 @@ public sealed partial class StepperWizard : UserControl
             return;
         }
 
-        // Atrás siempre; adelante solo con el paso actual válido.
-        if (index <= CurrentStepIndex || PasoActualValido())
+        // El encabezado permite volver o avanzar un paso, sin omitir validaciones intermedias.
+        if (index <= CurrentStepIndex || (index == CurrentStepIndex + 1 && PasoActualValido()))
         {
             CurrentStepIndex = index;
         }
@@ -297,7 +314,7 @@ public sealed partial class StepperWizard : UserControl
                 title,
                 i == index,
                 i < index,
-                i < index ? "✓" : (i + 1).ToString(CultureInfo.InvariantCulture)));
+                i < index ? "✓" : (i + 1).ToString(CultureInfo.InvariantCulture)) { CanNavigate = i <= index + 1 });
         }
 
         CurrentStep = count > 0 ? Steps[index] : null;
@@ -306,6 +323,13 @@ public sealed partial class StepperWizard : UserControl
         // Extraer .Content lo dejaba huérfano y los botones morían (sin comando).
         CurrentStepContent = CurrentStep;
         CounterText = count > 0 ? $"Paso {index + 1} de {count}" : string.Empty;
+
+        CurrentStepTitle = count > 0 ? StepHeaders[index].Title : string.Empty;
+        StepCount = System.Math.Max(1, count);
+        ProgressValue = count > 0 ? index + 1 : 0;
+        var header = this.FindControl<Border>("HeaderPanel");
+        if (header is not null) header.IsVisible = count > 0;
+        UpdateResponsiveState();
 
         var empty = this.FindControl<Controls.Primitives.EmptyState>("EmptyPanel");
         if (empty is not null)
@@ -341,5 +365,23 @@ public sealed partial class StepperWizard : UserControl
         (NextCommand as RelayCommand)?.NotifyCanExecuteChanged();
     }
 
-    public sealed record WizardStepHeader(int Index, string Title, bool IsCurrent, bool IsCompleted, string Badge);
+    private void UpdateResponsiveState()
+    {
+        PseudoClasses.Set(":compact", Bounds.Width < System.Math.Max(680, Steps.Count * 220));
+        var small = Bounds.Width < 480;
+        PseudoClasses.Set(":small", small);
+        var cancel = this.FindControl<Button>("CancelButton");
+        if (cancel is not null)
+        {
+            DockPanel.SetDock(cancel, small ? Dock.Bottom : Dock.Left);
+            cancel.Margin = small ? new Thickness(0, 12, 0, 0) : new Thickness(0, 0, 16, 0);
+        }
+    }
+
+    public sealed record WizardStepHeader(int Index, string Title, bool IsCurrent, bool IsCompleted, string Badge)
+    {
+        public bool CanNavigate { get; init; } = true;
+        public string StatusText => IsCurrent ? "Paso actual" : IsCompleted ? "Completado" : "Pendiente";
+        public string AccessibleName => $"Paso {Index + 1}: {Title}. {StatusText}";
+    }
 }

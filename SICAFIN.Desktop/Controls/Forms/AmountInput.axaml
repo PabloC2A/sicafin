@@ -21,7 +21,7 @@
                            Foreground="{DynamicResource TextSecondaryColor}"
                            VerticalAlignment="Center" />
             </Border>
-            <NumericUpDown x:Name="NumeroInterno"
+            <controls:AccessibleNumericUpDown x:Name="NumeroInterno"
                            Grid.Column="1"
                            AutomationProperties.Name="{Binding Label, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}" AutomationProperties.HelpText="{Binding HelpText, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}"
                            Value="{Binding Amount, RelativeSource={RelativeSource AncestorType=controls:AmountInput}, Mode=TwoWay}"

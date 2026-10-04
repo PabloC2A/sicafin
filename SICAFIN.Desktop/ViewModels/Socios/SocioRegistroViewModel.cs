@@ -80,6 +80,7 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase
     public SocioRegistroViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
         BusyMessage = "Registrando socio...";
+        Sucursales.CollectionChanged += (_, _) => OnPropertyChanged(nameof(SucursalResumen));
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
@@ -113,6 +114,36 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase
     {
         RevalidarSiTieneError(nameof(SucursalId), ValidarSucursal);
         RegistrarCommand.NotifyCanExecuteChanged();
+    }
+
+    private static string Resumir(string? valor) => string.IsNullOrWhiteSpace(valor) ? "No indicado" : valor.Trim();
+    public string SucursalResumen => Sucursales.FirstOrDefault(s => s.Id == SucursalId)?.Nombre ?? "Sin seleccionar";
+    public string FechaNacimientoResumen => FechaNacimiento?.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture) ?? "No indicada";
+    public string GeneroResumen => Resumir(Genero);
+    public string CelularResumen => Resumir(Celular);
+    public string TelefonoResumen => Resumir(Telefono);
+    public string EmailResumen => Resumir(Email);
+    public string CiudadResumen => Resumir(Ciudad);
+    public string ProvinciaResumen => Resumir(Provincia);
+    public string CalleResumen => Resumir(Calle);
+    public string ObservacionesResumen => Resumir(Observaciones);
+
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        switch (e.PropertyName)
+        {
+            case nameof(SucursalId): OnPropertyChanged(nameof(SucursalResumen)); break;
+            case nameof(FechaNacimiento): OnPropertyChanged(nameof(FechaNacimientoResumen)); break;
+            case nameof(Genero): OnPropertyChanged(nameof(GeneroResumen)); break;
+            case nameof(Celular): OnPropertyChanged(nameof(CelularResumen)); break;
+            case nameof(Telefono): OnPropertyChanged(nameof(TelefonoResumen)); break;
+            case nameof(Email): OnPropertyChanged(nameof(EmailResumen)); break;
+            case nameof(Ciudad): OnPropertyChanged(nameof(CiudadResumen)); break;
+            case nameof(Provincia): OnPropertyChanged(nameof(ProvinciaResumen)); break;
+            case nameof(Calle): OnPropertyChanged(nameof(CalleResumen)); break;
+            case nameof(Observaciones): OnPropertyChanged(nameof(ObservacionesResumen)); break;
+        }
     }
 
     private bool PuedeRegistrar() => !HasErrors;

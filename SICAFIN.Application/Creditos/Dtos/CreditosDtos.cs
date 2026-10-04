@@ -10,6 +10,13 @@ public sealed record CuotaDto(
     decimal Total,
     string Estado)
 {
+    public decimal CapitalPagado { get; init; }
+    public decimal InteresPagado { get; init; }
+    public decimal MoraPendiente { get; init; }
+    public decimal CargosPendientes { get; init; }
+    public decimal CapitalPendiente => Capital - CapitalPagado;
+    public decimal InteresPendiente => Interes - InteresPagado;
+    public decimal SaldoPendiente => CapitalPendiente + InteresPendiente + MoraPendiente + CargosPendientes;
     public bool EstaPendiente => Estado == nameof(EstadoCuota.Pendiente);
 }
 
@@ -25,7 +32,11 @@ public sealed record TransaccionDto(
     decimal AMora,
     DateOnly Fecha,
     string UsuarioId,
-    string? Referencia);
+    string? Referencia)
+{
+    public decimal ACargo { get; init; }
+    public int Secuencia { get; init; }
+}
 
 public sealed record CreditoDto(
     Guid Id,
@@ -46,6 +57,8 @@ public sealed record CreditoDto(
     IReadOnlyList<GarantiaDto> Garantias,
     IReadOnlyList<TransaccionDto> Transacciones)
 {
+    public decimal? TotalAdeudado { get; init; }
+    public decimal SaldoAFavor { get; init; }
     // Precondiciones de las transiciones de Credito (fuente: el agregado de dominio).
     public bool EstaActivo => Estado == nameof(EstadoCredito.Activo);
     public bool PuedeAprobarse => Estado == nameof(EstadoCredito.Solicitado);

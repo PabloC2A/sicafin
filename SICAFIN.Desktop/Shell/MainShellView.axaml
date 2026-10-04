@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
               xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
               xmlns:controls="using:SICAFIN.Desktop.Controls.Navigation"
@@ -42,30 +42,14 @@
             <Border x:Name="ModalSurface" Background="{DynamicResource SurfaceColor}"
                     CornerRadius="16"
                     Margin="24"
-                    BoxShadow="0 10 30 0 #40000000"
+                    BoxShadow="{DynamicResource CardShadow}"
                     VerticalAlignment="Center"
                     HorizontalAlignment="Center"
                     ClipToBounds="True">
-                <Grid RowDefinitions="Auto,*">
-                    <Border Grid.Row="0" Background="{DynamicResource MutedSurfaceColor}">
-                        <Button AutomationProperties.Name="Cerrar ventana" ToolTip.Tip="Cerrar ventana" HorizontalAlignment="Right"
-                                Margin="16"
-                                Command="{Binding CloseModalCommand}"
-                                Classes="icon"
-                                Background="Transparent"
-                                BorderThickness="0"
-                                Cursor="Hand">
-                            <material:MaterialIcon Kind="Close" Width="24" Height="24" Foreground="{DynamicResource TextSecondaryColor}" />
-                        </Button>
-                    </Border>
-
-                    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                    <ContentControl x:Name="ModalContent"
-                                    Content="{Binding CurrentModalViewModel}"
-                                    HorizontalContentAlignment="Stretch"
-                                    VerticalContentAlignment="Stretch" />
-                    </ScrollViewer>
-                </Grid>
+                <ContentControl x:Name="ModalContent"
+                                Content="{Binding CurrentModalViewModel}"
+                                HorizontalContentAlignment="Stretch"
+                                VerticalContentAlignment="Stretch" />
             </Border>
         </Grid>
 
