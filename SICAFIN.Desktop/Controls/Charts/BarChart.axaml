@@ -9,12 +9,12 @@
         <ItemsControl ItemsSource="{Binding Items, RelativeSource={RelativeSource AncestorType=charts:BarChart}}">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <StackPanel Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center" VerticalAlignment="Bottom" />
+                    <WrapPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Bottom" />
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="charts:DatoGrafico">
-                    <StackPanel Spacing="6" Width="72">
+                    <StackPanel Spacing="6" Width="72" Margin="8,0,8,12">
                         <TextBlock Text="{Binding TextoValor}"
                                    Classes="form-label"
                                    TextAlignment="Center" />

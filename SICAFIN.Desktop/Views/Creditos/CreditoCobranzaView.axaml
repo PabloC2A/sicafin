@@ -1,10 +1,46 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:SICAFIN.Desktop.ViewModels.Creditos" xmlns:medio="using:SICAFIN.Application.Catalogos.Dtos" xmlns:nav="using:SICAFIN.Desktop.Navigation" xmlns:layout="using:SICAFIN.Desktop.Controls.Layout" xmlns:forms="using:SICAFIN.Desktop.Controls.Forms" x:Class="SICAFIN.Desktop.Views.Creditos.CreditoCobranzaView" x:DataType="vm:CreditoCobranzaViewModel">
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:SICAFIN.Desktop.ViewModels.Creditos" xmlns:credito="using:SICAFIN.Application.Creditos.Dtos" xmlns:medio="using:SICAFIN.Application.Catalogos.Dtos" xmlns:nav="using:SICAFIN.Desktop.Navigation" xmlns:layout="using:SICAFIN.Desktop.Controls.Layout" xmlns:forms="using:SICAFIN.Desktop.Controls.Forms" x:Class="SICAFIN.Desktop.Views.Creditos.CreditoCobranzaView" x:DataType="vm:CreditoCobranzaViewModel">
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Cobro de cuota" Breadcrumb="Inicio › Créditos › Cobro" Subtitle="Revise la cuota pendiente, capture el pago y confirme su registro." PrimaryIconKind="ArrowLeft" PrimaryActionText="Volver al crédito" PrimaryActionCommand="{Binding VolverCommand}"/>
         <Border Classes="card" IsVisible="{Binding HayErrorCarga}">
             <TextBlock Text="{Binding ErrorCarga}" TextWrapping="Wrap" Classes="form-error"/>
         </Border>
-        <primitives:EmptyState IsVisible="{Binding MostrarSinCredito}" IconKind="FileSearchOutline" Title="Ningún crédito seleccionado" Message="Seleccione un crédito desde su ficha o consulte los créditos de un socio."/>
+        <Border Classes="card" IsEnabled="{Binding !IsBusy}">
+            <StackPanel Spacing="14">
+                <TextBlock Text="1. Selecciona al socio" Classes="section-title"/>
+                <TextBlock Text="Busca por nombre, cédula o número de socio. Después elige el crédito que deseas cobrar." Classes="caption-text" TextWrapping="Wrap"/>
+                <WrapPanel>
+                    <TextBlock Text="{Binding SocioCobro.NombreCompleto}" Classes="entity-title" VerticalAlignment="Center" Margin="0,0,16,8" TextWrapping="Wrap"/>
+                    <Button Classes="secondary-button" Content="Buscar / cambiar socio" Command="{Binding ElegirSocioCommand}" AutomationProperties.Name="Buscar socio para cobrar" Margin="0,0,0,8"/>
+                </WrapPanel>
+                <TextBlock Text="2. Selecciona el crédito" Classes="section-title" IsVisible="{Binding SocioCobro, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                <primitives:EmptyState Title="Este socio no tiene créditos" Message="Selecciona otro socio para consultar sus operaciones." IsVisible="{Binding SinCreditosDelSocio}"/>
+                <ItemsControl ItemsSource="{Binding CreditosParaCobro}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="credito:CreditoDto">
+                            <Border Classes="data-card" Width="280" Margin="0,0,12,12" Padding="18" CornerRadius="12">
+                                <StackPanel Spacing="14">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <TextBlock Text="{Binding NumeroCredito}" Classes="entity-title" VerticalAlignment="Center"/>
+                                        <primitives:StatusBadge Grid.Column="1" Text="{Binding Estado}" Kind="{Binding Estado}"/>
+                                    </Grid>
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="Próxima cuota pendiente" Classes="caption-text"/>
+                                        <TextBlock Text="{Binding ProximaCuota.SaldoPendiente, StringFormat='$ {0:N2}', TargetNullValue='—', FallbackValue='—'}" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}"/>
+                                        <TextBlock Text="{Binding ProximaCuota.Vencimiento, StringFormat='Vence el {0:dd/MM/yyyy}', TargetNullValue='Sin cuota pendiente', FallbackValue='Sin cuota pendiente'}" Classes="caption-text"/>
+                                    </StackPanel>
+                                    <Border BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,1,0,0" Padding="0,12,0,0">
+                                        <TextBlock Text="{Binding SaldoCapital, StringFormat='Capital pendiente: $ {0:N2}'}" Classes="caption-text" TextWrapping="Wrap"/>
+                                    </Border>
+                                    <TextBlock Text="El cobro está disponible al estar activo." Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding !PuedeCobrarse}"/>
+                                    <Button Classes="primary-button" Content="Continuar con este crédito →" HorizontalAlignment="Stretch" IsEnabled="{Binding PuedeCobrarse}" Command="{Binding $parent[UserControl].((vm:CreditoCobranzaViewModel)DataContext).ElegirCreditoCommand}" CommandParameter="{Binding}"/>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
         <layout:AccountHeaderCard IsVisible="{Binding Credito, Converter={x:Static ObjectConverters.IsNotNull}}" DisplayName="Crédito" AccountCode="{Binding Credito.NumeroCredito}" AccountCodeLabel="N° Operación" DocumentInfo="{Binding ProximaCuotaTexto}" Initials="CR" BadgeText="{Binding Credito.Estado}" BadgeKind="{Binding Credito.Estado}">
             <layout:AccountHeaderCard.ExtraInfo>
                 <StackPanel Spacing="4">
@@ -51,7 +87,7 @@
         <Border Classes="card" IsVisible="{Binding MostrarCobroNoDisponible}">
             <TextBlock Text="El estado actual del crédito no permite registrar cobros. Consulte su ficha para revisar las acciones disponibles." Classes="caption-text" TextWrapping="Wrap"/>
         </Border>
-        <Border Classes="card" IsEnabled="{Binding PuedeRegistrarCobro}" IsVisible="{Binding !MostrarRecibo}">
+        <Border Classes="card" IsEnabled="{Binding PuedeRegistrarCobro}" ><Border.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="!MostrarRecibo"/><Binding Path="Credito" Converter="{x:Static ObjectConverters.IsNotNull}"/></MultiBinding></Border.IsVisible>
             <StackPanel Spacing="14">
                 <TextBlock Text="Registrar pago" Classes="card-heading"/>
                 <Border Classes="info-banner" IsVisible="{Binding HayCuotaPendiente}">

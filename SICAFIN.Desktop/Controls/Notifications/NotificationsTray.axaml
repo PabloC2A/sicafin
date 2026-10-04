@@ -41,8 +41,8 @@
         <Popup x:Name="TrayPopup"
                 IsOpen="{Binding IsOpen, RelativeSource={RelativeSource AncestorType=controls:NotificationsTray}, Mode=TwoWay}"
                 PlacementTarget="{Binding #BellButton}"
-                Placement="Bottom"
-                HorizontalOffset="-48"
+                Placement="BottomEdgeAlignedRight"
+                HorizontalOffset="0"
                 VerticalOffset="8"
                 IsLightDismissEnabled="True"
                 OverlayDismissEventPassThrough="True">
@@ -57,56 +57,68 @@
                     BoxShadow="0 8 24 0 #33000000"
                     Width="440"
                     Padding="20">
-                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                <StackPanel Spacing="12">
+                <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="14">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                         <StackPanel Spacing="4">
-                            <TextBlock x:Name="TitleText" FontSize="{DynamicResource CardTitleFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryColor}"/>
-                            <TextBlock x:Name="SummaryText" Classes="caption-text" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="TitleText" FontSize="{DynamicResource CardTitleFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryColor}" />
+                            <TextBlock x:Name="SummaryText" Classes="caption-text" TextWrapping="Wrap" />
                         </StackPanel>
-                        <Button x:Name="MarkAllButton" Grid.Column="1" AutomationProperties.Name="Marcar todas como leídas" Classes="icon-button" ToolTip.Tip="Marcar todas como leídas">
-                            <material:MaterialIcon Kind="CheckAll" Width="20" Height="20"/>
-                        </Button>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                            <Button x:Name="RefreshButton" AutomationProperties.Name="Actualizar avisos" Classes="icon-button" ToolTip.Tip="Actualizar avisos">
+                                <material:MaterialIcon Kind="Refresh" Width="18" Height="18" />
+                            </Button>
+                            <Button x:Name="CloseTrayButton" AutomationProperties.Name="Cerrar notificaciones" Classes="icon-button" ToolTip.Tip="Cerrar">
+                                <material:MaterialIcon Kind="Close" Width="18" Height="18" />
+                            </Button>
+                        </StackPanel>
                     </Grid>
-                    <Expander Header="Filtrar por fecha" HorizontalAlignment="Stretch">
-                        <StackPanel Spacing="8">
-                            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                                <StackPanel Spacing="4">
-                                    <TextBlock Text="Desde" Classes="form-label"/>
-                                    <CalendarDatePicker AutomationProperties.Name="Desde" x:Name="FiltroDesde" PlaceholderText="dd/mm/aaaa" HorizontalAlignment="Stretch"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Spacing="4">
-                                    <TextBlock Text="Hasta" Classes="form-label"/>
-                                    <CalendarDatePicker AutomationProperties.Name="Hasta" x:Name="FiltroHasta" PlaceholderText="dd/mm/aaaa" HorizontalAlignment="Stretch"/>
-                                </StackPanel>
-                            </Grid>
-                            <TextBlock x:Name="FilterErrorText" Text="La fecha inicial debe ser anterior o igual a la final." Classes="form-error" TextWrapping="Wrap" IsVisible="False"/>
-                            <Button x:Name="LimpiarFiltrosButton" AutomationProperties.Name="Limpiar fechas" Classes="secondary-button" Content="Limpiar fechas" HorizontalAlignment="Left"/>
-                        </StackPanel>
-                    </Expander>
-                    <StackPanel x:Name="LoadingPanel" Spacing="6" IsVisible="False">
-                        <ProgressBar IsIndeterminate="True" Height="3"/>
-                        <TextBlock Text="Consultando avisos…" Classes="caption-text"/>
+                    <StackPanel Grid.Row="1" Spacing="8">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <ComboBox x:Name="FiltroTipo" AutomationProperties.Name="Tipo de aviso" SelectedIndex="0" HorizontalAlignment="Stretch">
+                                <ComboBoxItem Content="Todos los avisos" />
+                                <ComboBoxItem Content="Créditos por aprobar" />
+                                <ComboBoxItem Content="Cuotas vencidas" />
+                                <ComboBoxItem Content="Caja y cierres" />
+                                <ComboBoxItem Content="Otros avisos" />
+                            </ComboBox>
+                            <Button x:Name="LimpiarFiltrosButton" Grid.Column="1" AutomationProperties.Name="Limpiar filtros de avisos" Classes="icon-button" ToolTip.Tip="Limpiar filtros">
+                                <material:MaterialIcon Kind="FilterRemoveOutline" Width="18" Height="18" />
+                            </Button>
+                        </Grid>
+                        <Expander x:Name="FechasExpander" Header="Fechas" HorizontalAlignment="Stretch">
+                            <StackPanel Spacing="8">
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="Desde" Classes="form-label" />
+                                        <CalendarDatePicker AutomationProperties.Name="Desde" x:Name="FiltroDesde" PlaceholderText="dd/mm/aaaa" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Spacing="4">
+                                        <TextBlock Text="Hasta" Classes="form-label" />
+                                        <CalendarDatePicker AutomationProperties.Name="Hasta" x:Name="FiltroHasta" PlaceholderText="dd/mm/aaaa" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock x:Name="FilterErrorText" Text="La fecha inicial debe ser anterior o igual a la final." Classes="form-error" TextWrapping="Wrap" IsVisible="False" />
+                            </StackPanel>
+                        </Expander>
                     </StackPanel>
-                    <Border x:Name="ErrorPanel" Classes="form-error-alert" IsVisible="False">
-                        <StackPanel Spacing="8">
-                            <TextBlock x:Name="ErrorText" Classes="form-error-alert-text" TextWrapping="Wrap"/>
-                            <Button x:Name="RefreshButton" Content="Actualizar avisos" Classes="secondary-button" HorizontalAlignment="Left"/>
+                    <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Spacing="10">
+                            <StackPanel x:Name="LoadingPanel" Spacing="6" IsVisible="False">
+                                <ProgressBar IsIndeterminate="True" Height="3" />
+                                <TextBlock Text="Consultando avisos…" Classes="caption-text" />
+                            </StackPanel>
+                            <Border x:Name="ErrorPanel" Classes="form-error-alert" IsVisible="False">
+                                <TextBlock x:Name="ErrorText" Classes="form-error-alert-text" TextWrapping="Wrap" />
+                            </Border>
+                            <StackPanel x:Name="ItemsPanel" Spacing="8" Margin="0,0,8,0" />
+                            <primitives:EmptyState x:Name="EmptyPanel" IconKind="BellOffOutline" ShowAction="False" />
+                            <Button x:Name="VerTodasButton" AutomationProperties.Name="Mostrar más avisos" Classes="table-action" HorizontalAlignment="Center" />
                         </StackPanel>
+                    </ScrollViewer>
+                    <Border Grid.Row="3" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+                        <Button x:Name="MarkAllButton" AutomationProperties.Name="Marcar todas como leídas" Classes="secondary-button" Content="Marcar todas como leídas" HorizontalAlignment="Stretch" />
                     </Border>
-                        <StackPanel Spacing="8">
-                            <StackPanel x:Name="ItemsPanel" Spacing="6" />
-                            <primitives:EmptyState x:Name="EmptyPanel"
-                                                   IconKind="BellOffOutline"
-                                                   ShowAction="False" />
-                        </StackPanel>
-                    <Button x:Name="VerTodasButton"
-                            AutomationProperties.Name="Ver todas"
-                            Classes="table-action"
-                            HorizontalAlignment="Center"
-                            ToolTip.Tip="Ver todas las notificaciones" />
-                </StackPanel>
-                </ScrollViewer>
+                </Grid>
             </Border>
         </Popup>
     </Grid>

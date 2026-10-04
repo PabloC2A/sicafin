@@ -44,6 +44,10 @@ public sealed partial class NotificationsTray : UserControl
     public static readonly StyledProperty<ICommand?> MarkOneReadCommandProperty =
         AvaloniaProperty.Register<NotificationsTray, ICommand?>(nameof(MarkOneReadCommand));
 
+    public static readonly StyledProperty<ICommand?> OpenNotificationCommandProperty =
+        AvaloniaProperty.Register<NotificationsTray, ICommand?>(nameof(OpenNotificationCommand));
+    public ICommand? OpenNotificationCommand { get => GetValue(OpenNotificationCommandProperty); set => SetValue(OpenNotificationCommandProperty, value); }
+
     public static readonly StyledProperty<string> MarkAllReadTextProperty =
         AvaloniaProperty.Register<NotificationsTray, string>(nameof(MarkAllReadText), "Marcar leídas");
 
@@ -155,12 +159,23 @@ public sealed partial class NotificationsTray : UserControl
     }
 
     private INotifyCollectionChanged? _coleccionObservada;
+    private TopLevel? _ventanaObservada;
 
     public NotificationsTray()
     {
         InitializeComponent();
         UpdateBadge();
         UpdateEmptyVisibility();
+        this.FindControl<Border>("TraySurface")!.KeyDown += (_, e) =>
+        {
+            if (e.Key == Avalonia.Input.Key.Escape) { IsOpen = false; e.Handled = true; }
+        };
+        this.FindControl<Button>("CloseTrayButton")!.Click += (_, _) => IsOpen = false;
+        this.FindControl<ComboBox>("FiltroTipo")!.SelectionChanged += (_, _) =>
+        {
+            _verTodas = false;
+            ActualizarContenido();
+        };
         foreach (var nombre in new[] { "FiltroDesde", "FiltroHasta" })
             if (this.FindControl<CalendarDatePicker>(nombre) is { } selector)
                 selector.PropertyChanged += (_, cambio) =>
@@ -185,6 +200,7 @@ public sealed partial class NotificationsTray : UserControl
             || change.Property == TitleProperty
             || change.Property == MarkAllReadCommandProperty
             || change.Property == MarkOneReadCommandProperty
+            || change.Property == OpenNotificationCommandProperty
             || change.Property == MarkAllReadTextProperty
             || change.Property == ShowMarkAllReadProperty
             || change.Property == EmptyTitleProperty
@@ -237,12 +253,21 @@ public sealed partial class NotificationsTray : UserControl
     {
         base.OnAttachedToVisualTree(e);
         ObservarColeccion();
+        _ventanaObservada = TopLevel.GetTopLevel(this);
+        if (_ventanaObservada is not null) _ventanaObservada.PropertyChanged += AlCambiarVentana;
+    }
+
+    private void AlCambiarVentana(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == TopLevel.ClientSizeProperty && IsOpen) ActualizarContenido();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         if (_coleccionObservada is not null) _coleccionObservada.CollectionChanged -= AlCambiarColeccion;
         _coleccionObservada = null;
+        if (_ventanaObservada is not null) _ventanaObservada.PropertyChanged -= AlCambiarVentana;
+        _ventanaObservada = null;
         base.OnDetachedFromVisualTree(e);
     }
 
@@ -273,9 +298,21 @@ public sealed partial class NotificationsTray : UserControl
             hasta.SelectedDate = null;
         }
 
+        if (this.FindControl<ComboBox>("FiltroTipo") is { } tipo) tipo.SelectedIndex = 0;
         _verTodas = false;
         ActualizarContenido();
     }
+
+    private bool PasaFiltroTipo(string tipo) => (this.FindControl<ComboBox>("FiltroTipo")?.SelectedIndex ?? 0) switch
+    {
+        1 => tipo == "CreditoPorAprobar",
+        2 => tipo == "CuotaVencida",
+        3 => tipo is "TurnoSinCerrar" or "CierrePendiente",
+        4 => tipo is not ("CreditoPorAprobar" or "CuotaVencida" or "TurnoSinCerrar" or "CierrePendiente"),
+        _ => true
+    };
+
+    private bool HayFiltros() => HayFiltroFechas() || this.FindControl<ComboBox>("FiltroTipo")?.SelectedIndex > 0;
 
     private bool PasaFiltroFechas(DateOnly fecha)
     {
@@ -346,12 +383,22 @@ public sealed partial class NotificationsTray : UserControl
         if (this.FindControl<Border>("TraySurface") is { } superficie)
         {
             var ventana = TopLevel.GetTopLevel(this);
-            superficie.Width = Math.Min(440, Math.Max(280, (ventana?.ClientSize.Width ?? 464) - 24));
-            superficie.MaxHeight = Math.Max(200, (ventana?.ClientSize.Height ?? 780) - 96);
+            superficie.Width = Math.Min(460, Math.Max(120, (ventana?.ClientSize.Width ?? 484) - 24));
+            superficie.MaxHeight = Math.Max(120, (ventana?.ClientSize.Height ?? 780) - 112);
+            if (ventana is not null && this.FindControl<Button>("BellButton") is { } campana
+                && campana.TranslatePoint(new Point(campana.Bounds.Width, campana.Bounds.Height), ventana) is { } borde
+                && this.FindControl<Popup>("TrayPopup") is { } popup)
+            {
+                // Alinea el borde derecho al disparador y corrige desbordes dentro de la ventana.
+                var derecha = Math.Min(ventana.ClientSize.Width - 12, Math.Max(superficie.Width + 12, borde.X));
+                popup.HorizontalOffset = derecha - borde.X;
+            }
         }
         var desde = this.FindControl<CalendarDatePicker>("FiltroDesde")?.SelectedDate;
         var hasta = this.FindControl<CalendarDatePicker>("FiltroHasta")?.SelectedDate;
         var rangoInvalido = desde.HasValue && hasta.HasValue && desde.Value.Date > hasta.Value.Date;
+        if (this.FindControl<Button>("LimpiarFiltrosButton") is { } limpiar) limpiar.IsEnabled = HayFiltros();
+        if (this.FindControl<Expander>("FechasExpander") is { } fechas) fechas.Header = HayFiltroFechas() ? "Fechas · filtro activo" : "Fechas";
         if (this.FindControl<TextBlock>("FilterErrorText") is { } error) error.IsVisible = rangoInvalido;
         if (this.FindControl<StackPanel>("LoadingPanel") is { } cargando) cargando.IsVisible = IsLoading;
         if (this.FindControl<Border>("ErrorPanel") is { } errorPanel) errorPanel.IsVisible = !string.IsNullOrWhiteSpace(ErrorMessage);
@@ -374,14 +421,14 @@ public sealed partial class NotificationsTray : UserControl
             ToolTip.SetTip(marcar, MarkAllReadText);
             marcar.IsEnabled = UnreadCount > 0 && !IsLoading;
             marcar.Command = MarkAllReadCommand;
-            marcar.IsVisible = ShowMarkAllRead;
+            marcar.IsVisible = ShowMarkAllRead && MarkAllReadCommand is not null;
         }
 
         var total = ContarNotificaciones();
         if (this.FindControl<TextBlock>("SummaryText") is { } resumen)
             resumen.Text = IsLoading ? "Consultando avisos de la sucursal…"
                 : !string.IsNullOrWhiteSpace(ErrorMessage) ? "La lista no se pudo actualizar"
-                : HayFiltroFechas() ? $"{total} avisos en el rango seleccionado" : $"{total} avisos pendientes";
+                : HayFiltros() ? $"{total} de {UnreadCount} avisos pendientes" : total == 1 ? "1 aviso pendiente" : $"{total} avisos pendientes";
         var verTodas = this.FindControl<Button>("VerTodasButton");
         if (verTodas is not null)
         {
@@ -415,7 +462,7 @@ public sealed partial class NotificationsTray : UserControl
                             ultimaFecha = dto.Fecha;
                         }
                         var tarjeta = new NotificacionCard();
-                        tarjeta.Configurar(dto.Tipo, dto.Mensaje, "Pendiente de lectura", MarkOneReadCommand is not null);
+                        tarjeta.Configurar(dto.Tipo, dto.Mensaje, string.Empty, MarkOneReadCommand is not null && !IsLoading);
                         tarjeta.AlMarcarLeida = () =>
                         {
                             if (MarkOneReadCommand?.CanExecute(dto) != false)
@@ -423,6 +470,19 @@ public sealed partial class NotificationsTray : UserControl
                                 MarkOneReadCommand?.Execute(dto);
                             }
                         };
+                        var accion = dto.Tipo switch
+                        {
+                            "CreditoPorAprobar" => "Revisar solicitud →",
+                            "CuotaVencida" => "Ver crédito y cuotas →",
+                            "TurnoSinCerrar" => "Ver turno →",
+                            _ => null
+                        };
+                        if (accion is not null && dto.ReferenciaId is { } referencia && referencia != Guid.Empty
+                            && OpenNotificationCommand is not null && !IsLoading)
+                            tarjeta.ConfigurarDestino(accion, () =>
+                            {
+                                if (OpenNotificationCommand?.CanExecute(dto) == true) OpenNotificationCommand.Execute(dto);
+                            });
                         visual = tarjeta;
                     }
                     else
@@ -444,9 +504,9 @@ public sealed partial class NotificationsTray : UserControl
         var empty = this.FindControl<Controls.Primitives.EmptyState>("EmptyPanel");
         if (empty is not null)
         {
-            empty.Title = HayFiltroFechas() ? "Sin coincidencias" : EmptyTitle;
-            empty.Message = total == 0 && HayFiltroFechas()
-                ? "Sin notificaciones en el rango elegido."
+            empty.Title = HayFiltros() ? "Sin coincidencias" : EmptyTitle;
+            empty.Message = total == 0 && HayFiltros()
+                ? "No hay avisos con los filtros elegidos. Puede limpiarlos para ver los pendientes."
                 : EmptyMessage;
             empty.IsVisible = total == 0 && !IsLoading && string.IsNullOrWhiteSpace(ErrorMessage);
         }
@@ -463,7 +523,7 @@ public sealed partial class NotificationsTray : UserControl
         foreach (var item in Notifications)
         {
             if (item is SICAFIN.Application.Notificaciones.NotificacionDto dto
-                && !PasaFiltroFechas(dto.Fecha))
+                && (!PasaFiltroFechas(dto.Fecha) || !PasaFiltroTipo(dto.Tipo)))
             {
                 continue;
             }

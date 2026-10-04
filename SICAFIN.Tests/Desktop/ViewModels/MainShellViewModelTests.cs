@@ -248,4 +248,138 @@ public sealed class MainShellViewModelTests
         Assert.Equal(aviso, Assert.Single(shell.Notificaciones));
         Assert.Equal(1, shell.UnreadCount);
     }
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public async Task AbrirAviso_EsperaLaCargaYLeeSoloCuandoEsExitosa(bool cargaExitosa, bool cambiaPantalla)
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var store = new NavigationStore();
+        var sesion = SesionCon(SICAFIN.Domain.Seguridad.Permisos.CreditosConsultar);
+        var factory = Substitute.For<IViewModelFactory>();
+        var credito = NotificationNavigationTests.Credito(Guid.NewGuid());
+        var ficha = new SICAFIN.Desktop.ViewModels.Creditos.CreditoFichaViewModel(mediador, sesion,
+            Substitute.For<SICAFIN.Application.Reporting.IServicioReportes>(), store, Substitute.For<IDialogService>());
+        factory.Crear<SICAFIN.Desktop.ViewModels.Creditos.CreditoFichaViewModel>().Returns(ficha);
+        using var shell = CrearShell(mediador, store, sesion, factory);
+        var aviso = new SICAFIN.Application.Notificaciones.NotificacionDto(Guid.NewGuid(), "CuotaVencida",
+            "Aviso de prueba", new DateOnly(2026, 10, 4), credito.Id);
+        shell.Notificaciones.Add(aviso); shell.UnreadCount = 1; shell.NotificacionesAbiertas = true;
+        var carga = new TaskCompletionSource<SICAFIN.Domain.Common.Resultado<SICAFIN.Application.Creditos.Dtos.CreditoDto>>();
+        mediador.Send(new SICAFIN.Application.Creditos.Consultas.ObtenerCredito(credito.Id), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(SICAFIN.Domain.Common.Resultado<SICAFIN.Application.Creditos.Dtos.CreditoDto>.Exitoso(credito)), carga.Task);
+        mediador.Send(Arg.Any<SICAFIN.Application.Clientes.Consultas.ConsultarCliente>(), Arg.Any<CancellationToken>())
+            .Returns(SICAFIN.Domain.Common.Resultado<SICAFIN.Application.Clientes.Dtos.ClienteDto>.Fallido(SICAFIN.Domain.Common.DomainError.Invalid("Sin datos secundarios de prueba")));
+        mediador.Send(Arg.Any<SICAFIN.Application.Productos.Consultas.ListarProductosCredito>(), Arg.Any<CancellationToken>())
+            .Returns(SICAFIN.Domain.Common.Resultado<IReadOnlyList<SICAFIN.Application.Productos.Dtos.ProductoCreditoDto>>.Exitoso([]));
+        mediador.Send(Arg.Any<SICAFIN.Application.Notificaciones.MarcarNotificacionLeida>(), Arg.Any<CancellationToken>())
+            .Returns(SICAFIN.Domain.Common.Resultado<Guid>.Exitoso(aviso.Id));
+        var apertura = shell.AbrirNotificacionCommand.ExecuteAsync(aviso);
+        Assert.False(shell.NotificacionesAbiertas);
+        Assert.True(shell.AbriendoNotificacion);
+        Assert.Single(shell.Notificaciones);
+        await mediador.DidNotReceive().Send(Arg.Any<SICAFIN.Application.Notificaciones.MarcarNotificacionLeida>(), Arg.Any<CancellationToken>());
+        if (cambiaPantalla) store.CurrentViewModel = new SimpleModuleDashboardViewModel("Otra sección", "Prueba de navegación durante la carga");
+        carga.SetResult(cargaExitosa
+            ? SICAFIN.Domain.Common.Resultado<SICAFIN.Application.Creditos.Dtos.CreditoDto>.Exitoso(credito)
+            : SICAFIN.Domain.Common.Resultado<SICAFIN.Application.Creditos.Dtos.CreditoDto>.Fallido(SICAFIN.Domain.Common.DomainError.NotFound("Crédito", credito.Id)));
+        await apertura;
+        Assert.False(shell.AbriendoNotificacion);
+        Assert.Equal(cargaExitosa && !cambiaPantalla ? 0 : 1, shell.UnreadCount);
+        Assert.Equal(cargaExitosa && !cambiaPantalla ? 0 : 1, shell.Notificaciones.Count);
+    }
+    private static void PrepararBuzon(IMediator mediator)
+    {
+        mediator.Send(Arg.Any<SICAFIN.Application.Clientes.Consultas.ListarSucursales>(), Arg.Any<CancellationToken>())
+            .Returns(SICAFIN.Domain.Common.Resultado<IReadOnlyList<SICAFIN.Application.Clientes.Dtos.SucursalDto>>.Exitoso(
+                [new(Guid.NewGuid(), "Matriz", "01", null, null, null, true, null, true)]));
+    }
+
+    [Fact]
+    public async Task AvisosNuevos_NoAnunciaInicialesNiRepiteUnaActualizacion()
+    {
+        var mediator = Substitute.For<IMediator>();
+        PrepararBuzon(mediator);
+        var inicial = new SICAFIN.Application.Notificaciones.NotificacionDto(Guid.NewGuid(), "CuotaVencida", "Inicial", new DateOnly(2026, 10, 4), Guid.NewGuid());
+        var nuevo = inicial with { Id = Guid.NewGuid(), Mensaje = "Nuevo" };
+        mediator.Send(Arg.Any<SICAFIN.Application.Notificaciones.ListarPendientes>(), Arg.Any<CancellationToken>())
+            .Returns(SICAFIN.Domain.Common.Resultado<IReadOnlyList<SICAFIN.Application.Notificaciones.NotificacionDto>>.Exitoso([inicial]));
+        using var store = new NavigationStore();
+        using var shell = CrearShell(mediator, store);
+        store.ClearNotification();
+        Assert.Equal(1, shell.UnreadCount);
+        Assert.Empty(shell.AvisosNuevos);
+        mediator.Send(Arg.Any<SICAFIN.Application.Notificaciones.ListarPendientes>(), Arg.Any<CancellationToken>())
+            .Returns(SICAFIN.Domain.Common.Resultado<IReadOnlyList<SICAFIN.Application.Notificaciones.NotificacionDto>>.Exitoso([inicial, nuevo, nuevo]));
+        await shell.ActualizarNotificacionesCommand.ExecuteAsync(null);
+        Assert.Equal(2, shell.UnreadCount);
+        Assert.Equal(nuevo, Assert.Single(shell.AvisosNuevos));
+        Assert.True(shell.MostrarAvisoNuevo);
+        shell.CerrarAvisoNuevoCommand.Execute(null);
+        int cambios = 0;
+        shell.Notificaciones.CollectionChanged += (_, _) => cambios++;
+        await shell.ActualizarNotificacionesCommand.ExecuteAsync(null);
+        Assert.Empty(shell.AvisosNuevos);
+        Assert.Equal(0, cambios);
+    }
+
+    [Fact]
+    public async Task AvisosNuevos_LecturaNoSeRevierteConRespuestaAntigua()
+    {
+        var mediator = Substitute.For<IMediator>();
+        PrepararBuzon(mediator);
+        using var store = new NavigationStore();
+        using var shell = CrearShell(mediator, store);
+        var aviso = new SICAFIN.Application.Notificaciones.NotificacionDto(Guid.NewGuid(), "CuotaVencida", "Aviso", new DateOnly(2026, 10, 4), null);
+        shell.Notificaciones.Add(aviso);
+        var pendiente = new TaskCompletionSource<SICAFIN.Domain.Common.Resultado<IReadOnlyList<SICAFIN.Application.Notificaciones.NotificacionDto>>>();
+        mediator.Send(Arg.Any<SICAFIN.Application.Notificaciones.ListarPendientes>(), Arg.Any<CancellationToken>()).Returns(pendiente.Task);
+        mediator.Send(Arg.Any<SICAFIN.Application.Notificaciones.MarcarNotificacionLeida>(), Arg.Any<CancellationToken>())
+            .Returns(SICAFIN.Domain.Common.Resultado<Guid>.Exitoso(aviso.Id));
+        var actualizar = shell.ActualizarNotificacionesCommand.ExecuteAsync(null);
+        await shell.MarkOneReadCommand.ExecuteAsync(aviso);
+        pendiente.SetResult(SICAFIN.Domain.Common.Resultado<IReadOnlyList<SICAFIN.Application.Notificaciones.NotificacionDto>>.Exitoso([aviso]));
+        await actualizar;
+        Assert.Empty(shell.Notificaciones);
+        Assert.Empty(shell.AvisosNuevos);
+        Assert.Equal(0, shell.UnreadCount);
+    }
+
+    [Fact]
+    public async Task AvisosNuevos_CierreDeSesionDescartaRespuestaTardia()
+    {
+        var mediator = Substitute.For<IMediator>();
+        PrepararBuzon(mediator);
+        using var store = new NavigationStore();
+        using var shell = CrearShell(mediator, store);
+        var pendiente = new TaskCompletionSource<SICAFIN.Domain.Common.Resultado<IReadOnlyList<SICAFIN.Application.Notificaciones.NotificacionDto>>>();
+        mediator.Send(Arg.Any<SICAFIN.Application.Notificaciones.ListarPendientes>(), Arg.Any<CancellationToken>()).Returns(pendiente.Task);
+        var actualizar = shell.ActualizarNotificacionesCommand.ExecuteAsync(null);
+        shell.Dispose();
+        pendiente.SetResult(SICAFIN.Domain.Common.Resultado<IReadOnlyList<SICAFIN.Application.Notificaciones.NotificacionDto>>.Exitoso(
+            [new(Guid.NewGuid(), "CuotaVencida", "Tardío", new DateOnly(2026, 10, 4), null)]));
+        await actualizar;
+        Assert.Empty(shell.Notificaciones);
+        Assert.Empty(shell.AvisosNuevos);
+    }
+
+    [Fact]
+    public async Task AvisosNuevos_VariosAbrenBuzonYSinInterrumpirModal()
+    {
+        var mediator = Substitute.For<IMediator>();
+        using var store = new NavigationStore();
+        using var shell = CrearShell(mediator, store);
+        var aviso = new SICAFIN.Application.Notificaciones.NotificacionDto(Guid.NewGuid(), "CuotaVencida", "Uno", new DateOnly(2026, 10, 4), null);
+        store.ClearNotification();
+        shell.AvisosNuevos = [aviso, aviso with { Id = Guid.NewGuid() }];
+        Assert.True(shell.MostrarAvisoNuevo);
+        shell.AbrirBusquedaCommand.Execute(null);
+        Assert.False(shell.MostrarAvisoNuevo);
+        shell.CloseModalCommand.Execute(null);
+        Assert.True(shell.MostrarAvisoNuevo);
+        await shell.VerAvisoNuevoCommand.ExecuteAsync(null);
+        Assert.True(shell.NotificacionesAbiertas);
+        Assert.Empty(shell.AvisosNuevos);
+    }
 }

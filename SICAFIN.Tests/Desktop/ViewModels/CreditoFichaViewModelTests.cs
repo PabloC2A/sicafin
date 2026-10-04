@@ -140,4 +140,18 @@ public sealed class CreditoFichaViewModelTests
             "Consulte un crédito primero para generar su tabla de amortización.",
             navigationStore.NotificationMessage);
     }
+    [Fact]
+    public void VolverAFicha_DevuelveElContextoDelSocio()
+    {
+        using var nav = new NavigationStore();
+        var vm = new CreditoFichaViewModel(Substitute.For<IMediator>(), new SesionActual(),
+            Substitute.For<IServicioReportes>(), nav, Substitute.For<IDialogService>());
+        var contexto = new SICAFIN.Desktop.Navigation.SocioFichaContext(Guid.NewGuid(), 1);
+        string? ruta = null; object? parametro = null;
+        nav.NavegacionSolicitada += (r, p) => { ruta = r; parametro = p; };
+        vm.EstablecerOrigenSocio(contexto); vm.VolverAFichaSocioCommand.Execute(null);
+        Assert.True(vm.TieneOrigenSocio);
+        Assert.Equal(SICAFIN.Desktop.Navigation.Rutas.FichaSocio, ruta);
+        Assert.Equal(contexto, parametro);
+    }
 }

@@ -575,7 +575,7 @@ public sealed partial class HomeViewModel : ViewModelBase
             coloresEstado[i % coloresEstado.Length])).ToArray();
         TotalSociosTablero = socios.Count.ToString("N0", CultureInfo.InvariantCulture);
 
-        var tramos = mora.GroupBy(f => f.Rango).OrderBy(g => g.Key, StringComparer.Ordinal).ToList();
+        var tramos = mora.GroupBy(f => f.Rango).OrderBy(g => g.Min(f => f.DiasMora)).ToList();
         string[] paletaMora = ["#D4A017", "#B42318", "#1A73E8", "#5DC1B9", "#8FA5BC"];
         BarrasMora = tramos.Select((g, i) =>
         {

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Reflection;
@@ -71,6 +71,7 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
         SystemVersionDisplay = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0";
 
         _ = CargarNotificacionesAsync(_vidaSesion.Token);
+        IniciarActualizacionAvisos();
 
         navigationStore.PropertyChanged += OnNavigationStorePropertyChanged;
     }
@@ -86,6 +87,8 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
 
     private void OnNavigationStorePropertyChanged(object? sender, PropertyChangedEventArgs args)
     {
+        if (args.PropertyName is nameof(NavigationStore.IsModalOpen) or nameof(NavigationStore.IsBusy) or nameof(NavigationStore.IsNotificationOpen))
+            OnPropertyChanged(nameof(MostrarAvisoNuevo));
         if (args.PropertyName == nameof(NavigationStore.CurrentViewModel))
         {
             OnPropertyChanged(nameof(CurrentViewModel));
@@ -136,6 +139,7 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
     {
         if (_disposed) return;
         _disposed = true;
+        DetenerActualizacionAvisos();
 
         _vidaSesion.Cancel();
         _vidaSesion.Dispose();

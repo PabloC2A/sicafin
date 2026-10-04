@@ -50,6 +50,9 @@ public abstract partial class ViewModelBase : SICAFIN.Desktop.Navigation.Observa
     /// <summary>Idempotente. Cancela las cargas en curso de la pantalla.</summary>
     public void Desactivar() => _vida.Cancel();
 
+    /// <summary>Carga inicial vigente; permite confirmar destinos antes de leer un aviso.</summary>
+    public Task CargaActual { get; private set; } = Task.CompletedTask;
+
     /// <summary>
     /// Lanza una carga sin esperarla (desde el ctor o un Inicializar) atada a
     /// <see cref="TokenVida"/>. La cancelación por salir de la pantalla se ignora y
@@ -61,7 +64,7 @@ public abstract partial class ViewModelBase : SICAFIN.Desktop.Navigation.Observa
         ArgumentNullException.ThrowIfNull(carga);
         ArgumentNullException.ThrowIfNull(alFallar);
 
-        _ = EjecutarCargaAsync(carga, alFallar, TokenVida);
+        CargaActual = EjecutarCargaAsync(carga, alFallar, TokenVida);
     }
 
     private static async Task EjecutarCargaAsync(

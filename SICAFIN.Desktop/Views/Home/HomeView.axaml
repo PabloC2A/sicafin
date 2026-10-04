@@ -1,7 +1,8 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                xmlns:vm="using:SICAFIN.Desktop.ViewModels.Home"
                xmlns:views="using:SICAFIN.Desktop.Views.Home"
+              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
               xmlns:cards="using:SICAFIN.Desktop.Controls.Cards"
               xmlns:charts="using:SICAFIN.Desktop.Controls.Charts"
               xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
@@ -24,39 +25,74 @@
         <Style Selector="views|HomeView:narrow Border#AltasChart"><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.Row" Value="2"/><Setter Property="Grid.ColumnSpan" Value="1"/></Style>
         <Style Selector="views|HomeView Border#FlujoChart"><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.Row" Value="2"/><Setter Property="Grid.ColumnSpan" Value="2"/></Style>
         <Style Selector="views|HomeView:narrow Border#FlujoChart"><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.Row" Value="3"/><Setter Property="Grid.ColumnSpan" Value="1"/></Style>
+        <Style Selector="views|HomeView:compact UniformGrid#KpiGrid"><Setter Property="Columns" Value="1" /></Style>
+        <Style Selector="views|HomeView Button.quick-access"><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="18"/><Setter Property="MinHeight" Value="100"/><Setter Property="Background" Value="{DynamicResource SurfaceColor}"/><Setter Property="BorderBrush" Value="{DynamicResource BorderColor}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="12"/></Style>
+        <Style Selector="views|HomeView Button.quick-access:pointerover"><Setter Property="Background" Value="{DynamicResource InputHoverColor}"/><Setter Property="BorderBrush" Value="{DynamicResource FocusBorderColor}"/></Style>
+        <Style Selector="views|HomeView cards|KpiCard Border.kpi-card"><Setter Property="CornerRadius" Value="12"/><Setter Property="Padding" Value="18"/><Setter Property="MinWidth" Value="0"/></Style>
+        <Style Selector="views|HomeView cards|KpiCard TextBlock.kpi-label"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="LetterSpacing" Value="0"/></Style>
+        <Style Selector="views|HomeView Button#RefreshHome"><Setter Property="Grid.Column" Value="1"/></Style>
+        <Style Selector="views|HomeView:compact Button#RefreshHome"><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.Row" Value="1"/><Setter Property="HorizontalAlignment" Value="Left"/><Setter Property="Margin" Value="0,12,0,0"/></Style>
     </UserControl.Styles>
 
-    <StackPanel Spacing="16" Margin="0,0,0,24">
-        <!-- Héroe de bienvenida -->
-        <Border Background="{DynamicResource BrandSurfaceColor}"
-                CornerRadius="12"
-                Padding="24,20">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                <StackPanel Grid.Column="0" Spacing="6" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding Saludo}"
-                               FontSize="{DynamicResource HeroFontSize}"
-                               FontWeight="Bold"
-                               Foreground="{DynamicResource OnPrimaryColor}"
-                               TextWrapping="Wrap" />
-                    <TextBlock FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource OnPrimaryMutedColor}" TextWrapping="Wrap">
-                        <Run Text="{Binding RolUsuario}" /><Run Text=" · " /><Run Text="{Binding FechaActual}" />
-                    </TextBlock>
-                    <WrapPanel Orientation="Horizontal" Margin="0,6,0,0" IsVisible="{Binding !HayErrorConsulta}">
-                        <primitives:StatusBadge Margin="0,0,8,8" Text="{Binding TurnoTexto}" Kind="{Binding TurnoBadgeKind}" />
-                        <primitives:StatusBadge Margin="0,0,8,8" Text="{Binding MoraTexto}" Kind="{Binding MoraBadgeKind}" />
+    <StackPanel Spacing="24" Margin="0,0,0,24">
+        <Border Background="{DynamicResource BrandSurfaceColor}" CornerRadius="16" Padding="24">
+            <Grid x:Name="WelcomeGrid" ColumnDefinitions="*,Auto" RowDefinitions="Auto" ColumnSpacing="20">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="INICIO · RESUMEN OPERATIVO" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OnPrimaryMutedColor}" />
+                    <TextBlock Text="{Binding Saludo}" FontSize="26" FontWeight="Bold" Foreground="{DynamicResource OnPrimaryColor}" TextWrapping="Wrap"/>
+                    <TextBlock Foreground="{DynamicResource OnPrimaryMutedColor}" TextWrapping="Wrap"><Run Text="{Binding RolUsuario}"/><Run Text=" · "/><Run Text="{Binding FechaActual}"/></TextBlock>
+                    <WrapPanel Margin="0,8,0,0" IsVisible="{Binding !HayErrorConsulta}">
+                        <primitives:StatusBadge Margin="0,0,8,4" Text="{Binding TurnoTexto}" Kind="{Binding TurnoBadgeKind}"/>
+                        <primitives:StatusBadge Margin="0,0,8,4" Text="{Binding MoraTexto}" Kind="{Binding MoraBadgeKind}"/>
                     </WrapPanel>
                 </StackPanel>
-                <Button AutomationProperties.Name="Actualizar" Grid.Column="1"
-                        Classes="secondary-button"
-                        Command="{Binding RecargarCommand}"
-                        VerticalAlignment="Center"
-                        ToolTip.Tip="Actualizar estado">
-                    <primitives:IconLabel Icon="Refresh" Text="Actualizar" Gap="8" IsBold="False" />
-                </Button>
+                <Button x:Name="RefreshHome" AutomationProperties.Name="Actualizar inicio" Classes="secondary-button" Command="{Binding RecargarCommand}" VerticalAlignment="Center"><primitives:IconLabel Icon="Refresh" Text="Actualizar"/></Button>
             </Grid>
         </Border>
+        <StackPanel Spacing="12">
+            <TextBlock Text="¿Qué necesitas hacer?" Classes="section-title"/>
+            <layout:AdaptiveFieldsGrid ColumnSpacing="12" RowSpacing="12">
+                <Button Classes="quick-access" Command="{Binding IrVentanillaCommand}" AutomationProperties.Name="Ir a ventanilla">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14"><material:MaterialIcon Kind="CashRegister" Width="28" Height="28" Foreground="{DynamicResource SecondaryColor}"/><StackPanel Grid.Column="1" Spacing="5"><TextBlock Text="Ventanilla" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}"/><TextBlock Text="Depósitos, retiros y caja" Classes="caption-text" TextWrapping="Wrap"/></StackPanel><material:MaterialIcon Grid.Column="2" Kind="ChevronRight" Width="20" Height="20"/></Grid>
+                </Button>
+                <Button Classes="quick-access" Command="{Binding IrCobroCommand}" AutomationProperties.Name="Ir a cobrar cuota">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14"><material:MaterialIcon Kind="CashCheck" Width="28" Height="28" Foreground="{DynamicResource SecondaryColor}"/><StackPanel Grid.Column="1" Spacing="5"><TextBlock Text="Cobrar cuota" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}"/><TextBlock Text="Registrar un pago de crédito" Classes="caption-text" TextWrapping="Wrap"/></StackPanel><material:MaterialIcon Grid.Column="2" Kind="ChevronRight" Width="20" Height="20"/></Grid>
+                </Button>
+                <Button Classes="quick-access" Command="{Binding IrSolicitudCommand}" AutomationProperties.Name="Ir a solicitud de crédito">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14"><material:MaterialIcon Kind="FileDocumentEditOutline" Width="28" Height="28" Foreground="{DynamicResource SecondaryColor}"/><StackPanel Grid.Column="1" Spacing="5"><TextBlock Text="Solicitar crédito" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}"/><TextBlock Text="Iniciar una nueva solicitud" Classes="caption-text" TextWrapping="Wrap"/></StackPanel><material:MaterialIcon Grid.Column="2" Kind="ChevronRight" Width="20" Height="20"/></Grid>
+                </Button>
+                <Button Classes="quick-access" Command="{Binding IrPadronCommand}" AutomationProperties.Name="Consultar socios">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14"><material:MaterialIcon Kind="AccountGroupOutline" Width="28" Height="28" Foreground="{DynamicResource SecondaryColor}"/><StackPanel Grid.Column="1" Spacing="5"><TextBlock Text="Consultar socios" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}"/><TextBlock Text="Padrón y datos de los socios" Classes="caption-text" TextWrapping="Wrap"/></StackPanel><material:MaterialIcon Grid.Column="2" Kind="ChevronRight" Width="20" Height="20"/></Grid>
+                </Button>
+            </layout:AdaptiveFieldsGrid>
+        </StackPanel>                <!-- Atención requerida -->
+        <TextBlock Text="Pendientes de operación"
+                   Classes="section-title" />
+        <Border Classes="info-banner" ><Border.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="TodoAlDia"/><Binding Path="!IsBusy"/><Binding Path="!HayErrorConsulta"/></MultiBinding></Border.IsVisible>
+            <TextBlock Classes="info-banner-text" Text="Sin alertas en las consultas realizadas." />
+        </Border>
+        <Border Classes="data-card" Padding="8,4"><Border.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="!TodoAlDia"/><Binding Path="!IsBusy"/><Binding Path="!HayErrorConsulta"/></MultiBinding></Border.IsVisible>
+            <ItemsControl ItemsSource="{Binding Alertas}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:AlertaOperativa">
+                        <Border BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1" Padding="14,10">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                <material:MaterialIcon Grid.Column="0" Kind="{Binding Icono}" Width="22" Height="22" Foreground="{DynamicResource WarningColor}" VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Titulo}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryColor}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Detalle}" Classes="caption-text" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <Button Grid.Column="2" AutomationProperties.Name="{Binding AccionTexto}" Classes="secondary-button"
+                                        Content="{Binding AccionTexto}" Command="{Binding Accion}"
+                                        Padding="12,6" MinHeight="34" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Border>
 
-        <Border Classes="card">
+        <Border Classes="toolbar-card">
             <StackPanel Spacing="12">
                 <WrapPanel Orientation="Horizontal">
                     <StackPanel Spacing="6" Margin="0,0,16,8"><TextBlock Text="Período" Classes="form-label" /><ComboBox AutomationProperties.Name="Período" ItemsSource="{Binding PresetsFiltro}" SelectedItem="{Binding PresetSeleccionado}" Width="180" /></StackPanel>
@@ -68,7 +104,7 @@
             </StackPanel>
         </Border>
 
-        <!-- Indicadores -->
+        <TextBlock Text="Indicadores de operación" Classes="section-title"/>        <!-- Indicadores -->
         <UniformGrid x:Name="KpiGrid" HorizontalAlignment="Stretch" IsVisible="{Binding !HayErrorConsulta}">
             <cards:KpiCard Margin="0,0,12,12"
                            IconKind="AccountGroupOutline"
@@ -88,36 +124,36 @@
                            Valor="{Binding Pendientes}"
                            TendenciaTexto="{Binding PendientesTendencia}"
                            TendenciaKind="{Binding PendientesTendenciaKind}" />
-            <cards:KpiCard Margin="0,0,0,12"
+            <cards:KpiCard Margin="0,0,12,12"
                            IconKind="AlertOutline"
                            Etiqueta="CARTERA EN RIESGO"
                            Valor="{Binding CarteraRiesgo}"
                            Subtexto="{Binding CarteraRiesgoSub}"
                            Acento="{DynamicResource ErrorColor}" />
-            <cards:KpiCard Margin="0,0,12,0"
+            <cards:KpiCard Margin="0,0,12,12"
                            IconKind="Finance"
                            Etiqueta="CRÉDITOS EN MORA"
                            Valor="{Binding CreditosMora}"
                            Subtexto="{Binding CreditosMoraSub}" />
-            <cards:KpiCard Margin="0,0,12,0"
+            <cards:KpiCard Margin="0,0,12,12"
                            IconKind="CalendarAlertOutline"
                            Etiqueta="DÍAS MORA PROMEDIO"
                            Valor="{Binding DiasMoraProm}"
                            Subtexto="{Binding DiasMoraPromSub}" />
-            <cards:KpiCard Margin="0,0,12,0"
+            <cards:KpiCard Margin="0,0,12,12"
                            IconKind="AccountAlertOutline"
                            Etiqueta="SOCIOS EN MORA"
                            Valor="{Binding SociosEnMora}"
                            Subtexto="{Binding SociosEnMoraSub}"
                            Acento="{DynamicResource WarningColor}" />
-            <cards:KpiCard IconKind="CashRegister"
+            <cards:KpiCard Margin="0,0,12,12" IconKind="CashRegister"
                            Etiqueta="TURNO"
                            Valor="{Binding TurnoKpi}"
                            Subtexto="{Binding TurnoKpiDetalle}" />
         </UniformGrid>
 
         <!-- Tablero -->
-        <TextBlock Text="Tablero"
+        <TextBlock Text="Tendencias y distribución"
                    Classes="section-title" />
         <Border Classes="data-card" Padding="18,14" IsVisible="{Binding IsBusy}">
             <StackPanel Spacing="8">
@@ -137,14 +173,15 @@
             <Border x:Name="MoraChart" Classes="data-card" Padding="18,14">
                 <StackPanel Spacing="8">
                     <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <TextBlock Text="Atraso por días" Classes="card-title" VerticalAlignment="Center" />
+                        <TextBlock Text="Deuda por tramo de atraso" Classes="card-title" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding TotalMoraTablero}"
                                    FontSize="{DynamicResource DenseTextFontSize}"
                                    FontWeight="Bold"
                                    Foreground="{DynamicResource ErrorColor}"
                                    VerticalAlignment="Center" />
                     </StackPanel>
-                    <charts:BarChart Items="{Binding BarrasMora}"
+                    <TextBlock Text="Total adeudado ($), agrupado por días de mora. Situación actual." Classes="caption-text" TextWrapping="Wrap"/>
+                    <charts:BarChart TextoVacio="No hay créditos con atraso en la consulta." Items="{Binding BarrasMora}"
                                      Maximo="{Binding MaxMora}" />
                 </StackPanel>
             </Border>
@@ -183,43 +220,6 @@
             </Border>
         </Grid>
 
-                <!-- Atención requerida -->
-        <TextBlock Text="Atención requerida"
-                   Classes="section-title" />
-        <Border Classes="info-banner" ><Border.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="TodoAlDia"/><Binding Path="!IsBusy"/><Binding Path="!HayErrorConsulta"/></MultiBinding></Border.IsVisible>
-            <TextBlock Classes="info-banner-text" Text="Sin alertas en las consultas realizadas." />
-        </Border>
-        <Border Classes="data-card" Padding="8,4" IsVisible="{Binding !TodoAlDia}">
-            <ItemsControl ItemsSource="{Binding Alertas}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:AlertaOperativa">
-                        <Border BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1" Padding="14,10">
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                                <material:MaterialIcon Grid.Column="0" Kind="{Binding Icono}" Width="22" Height="22" Foreground="{DynamicResource WarningColor}" VerticalAlignment="Center" />
-                                <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding Titulo}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryColor}" TextWrapping="Wrap" />
-                                    <TextBlock Text="{Binding Detalle}" Classes="caption-text" TextWrapping="Wrap" />
-                                </StackPanel>
-                                <Button Grid.Column="2" AutomationProperties.Name="{Binding AccionTexto}" Classes="secondary-button"
-                                        Content="{Binding AccionTexto}" Command="{Binding Accion}"
-                                        Padding="12,6" MinHeight="34" VerticalAlignment="Center" />
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </Border>
 
-        <!-- Acciones frecuentes -->
-        <WrapPanel Orientation="Horizontal">
-            <Button AutomationProperties.Name="Ventanilla" Classes="secondary-button" Margin="0,0,12,12" Command="{Binding IrVentanillaCommand}">
-                <primitives:IconLabel Icon="CashRegister" Text="Ventanilla" IconBrush="{DynamicResource SecondaryColor}" />
-            </Button>
-            <Button AutomationProperties.Name="Cobrar cuota" Classes="secondary-button" Margin="0,0,12,12" Command="{Binding IrCobroCommand}">
-                <primitives:IconLabel Icon="CashCheck" Text="Cobrar cuota" IconBrush="{DynamicResource SecondaryColor}" />
-            </Button>
-            <Button AutomationProperties.Name="Solicitud de crédito" Classes="secondary-button" Margin="0,0,12,12" Command="{Binding IrSolicitudCommand}">
-                <primitives:IconLabel Icon="FileDocumentEditOutline" Text="Solicitud de crédito" IconBrush="{DynamicResource SecondaryColor}" />
-            </Button>
-        </WrapPanel>
-    </StackPanel></UserControl>
+    </StackPanel>
+</UserControl>

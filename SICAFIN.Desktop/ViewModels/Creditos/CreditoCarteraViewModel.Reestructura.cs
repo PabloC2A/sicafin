@@ -205,7 +205,7 @@ public sealed partial class CreditoCarteraViewModel
         var s = await _mediador.Send(new ListarSolicitudesReestructura(Credito.Id), ct);
         if (s.EsExitoso)
         {
-            foreach (var sol in s.Valor)
+            foreach (var sol in s.Valor.OrderByDescending(sol => sol.Id == _solicitudAvisoId))
             {
                 Solicitudes.Add(sol);
             }

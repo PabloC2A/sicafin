@@ -141,12 +141,13 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
         ? string.Empty
         : $"N° {IdUltimoCobro.ToString()[..8].ToUpperInvariant()}";
 
-    public CreditoCobranzaViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
+    public CreditoCobranzaViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IDialogService? dialogos = null)
     {
         BusyMessage = "Procesando cobro...";
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
+        _dialogos = dialogos;
     }
 
     partial void OnCreditoChanged(CreditoDto? value)
@@ -355,6 +356,7 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new ObtenerCredito(creditoId), ct);
+            ct.ThrowIfCancellationRequested();
             if (!r.EsExitoso)
             {
                 ErrorCarga = "No se pudo consultar el crédito. Intente nuevamente desde su ficha; los datos previos se conservan si existen.";

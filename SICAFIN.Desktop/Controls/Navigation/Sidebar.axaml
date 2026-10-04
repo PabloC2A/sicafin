@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.Navigation.ViewModels"
              xmlns:nav="using:SICAFIN.Desktop.Navigation"
@@ -62,7 +62,7 @@
                                FontWeight="Bold"
                                Foreground="{DynamicResource TextOnSecondaryColor}"
                                HorizontalAlignment="Center"
-                               VerticalAlignment="Center" />
+                               VerticalAlignment="Center" RenderTransform="translate(0px,-2px)" />
                 </Border>
 
                 <StackPanel Spacing="1" HorizontalAlignment="Center">

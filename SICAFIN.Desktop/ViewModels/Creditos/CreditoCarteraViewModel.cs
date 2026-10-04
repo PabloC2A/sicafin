@@ -148,8 +148,11 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
         OnPropertyChanged(nameof(TieneGarantes));
     }
 
+    private Guid? _solicitudAvisoId;
+
     public void Inicializar(CreditoParams? parametros)
     {
+        _solicitudAvisoId = parametros?.SolicitudId;
         IniciarCarga(ct => CargarAsync(parametros?.CreditoId, ct), _navigationStore.MostrarErrorInesperado);
     }
 

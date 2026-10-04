@@ -22,10 +22,21 @@ public sealed partial class NotificacionCard : UserControl
     private string _fecha = string.Empty;
     private bool _mostrarCheck;
     public Action? AlMarcarLeida { get; set; }
+    private Action? _alAbrir;
+
+    public void ConfigurarDestino(string? texto, Action? alAbrir)
+    {
+        _alAbrir = alAbrir;
+        var boton = this.FindControl<Button>("AbrirButton")!;
+        boton.Content = texto;
+        boton.IsVisible = alAbrir is not null && !string.IsNullOrWhiteSpace(texto);
+        Avalonia.Automation.AutomationProperties.SetName(boton, texto ?? "Abrir operación");
+    }
 
     public NotificacionCard()
     {
         InitializeComponent();
+        this.FindControl<Button>("AbrirButton")!.Click += (_, _) => _alAbrir?.Invoke();
         ActualThemeVariantChanged += (_, _) => Configurar(_tipo, _mensaje, _fecha, _mostrarCheck);
         var marcar = this.FindControl<Button>("MarcarButton");
         if (marcar is not null)
@@ -72,6 +83,7 @@ public sealed partial class NotificacionCard : UserControl
         if (fecha is not null)
         {
             fecha.Text = fechaTexto;
+            fecha.IsVisible = !string.IsNullOrWhiteSpace(fechaTexto);
         }
 
         var marcar = this.FindControl<Button>("MarcarButton");
@@ -86,6 +98,8 @@ public sealed partial class NotificacionCard : UserControl
         "CuotaVencida" => ("Cuota vencida", Pincel("ErrorColor"), MaterialIconKind.AlertCircleOutline),
         "CreditoPorAprobar" => ("Crédito por aprobar", Pincel("WarningColor"), MaterialIconKind.ClockOutline),
         "TurnoSinCerrar" => ("Turno sin cerrar", Pincel("PrimaryColor"), MaterialIconKind.CashRegister),
+        "CierrePendiente" => ("Cierre pendiente", Pincel("WarningColor"), MaterialIconKind.CashRegister),
+        "ProvisionGenerada" => ("Provisión generada", Pincel("PrimaryColor"), MaterialIconKind.FileDocumentOutline),
         _ => (SepararPascal(tipo), Pincel("TextSecondaryColor"), MaterialIconKind.BellOutline),
     };
 

@@ -198,6 +198,17 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
         NotificarSensibles();
     }
 
+    public void CargarDesdeContexto(SocioFichaContext contexto)
+    {
+        MostrarDatosSensibles = false;
+        IniciarCarga(async ct =>
+        {
+            await CargarDetalleAsync(contexto.SocioId, ct);
+            if (!ct.IsCancellationRequested && Detalle?.Id == contexto.SocioId)
+                SelectedTabIndex = Math.Clamp(contexto.TabIndex, 0, 6);
+        }, _navigationStore.MostrarErrorInesperado);
+    }
+
     public void Cargar(Guid socioId)
     {
         MostrarDatosSensibles = false;
@@ -352,6 +363,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
     private async Task CargarCuentasAsync(Guid socioId, CancellationToken ct)
     {
         ErrorCuentas = null;
+        ErrorCreditos = null;
         await CargaAdministracion.CargarAsync(CuentasAhorro,
             token => _mediador.Send(new ListarCuentasAhorro(socioId), token), _navigationStore,
             mensaje => ErrorCuentas = "No se pudieron actualizar todas las cuentas del socio. Consulte de nuevo.", ct);
@@ -360,7 +372,26 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
             mensaje => ErrorCuentas = "No se pudieron actualizar todas las cuentas del socio. Consulte de nuevo.", ct);
         await CargaAdministracion.CargarAsync(CreditosSocio,
             token => _mediador.Send(new ListarCreditos(socioId), token), _navigationStore,
-            mensaje => ErrorCuentas = "No se pudieron actualizar todas las cuentas del socio. Consulte de nuevo.", ct);
+            mensaje => ErrorCreditos = "No se pudieron consultar los créditos. Consulte de nuevo; la lista anterior se conserva si existe.", ct);
+        if (CreditosSocio.Count > 0) await CargarNombresProductosAsync(ct);
+    }
+
+    private async Task CargarNombresProductosAsync(CancellationToken ct)
+    {
+        try
+        {
+            var productos = await _mediador.Send(new SICAFIN.Application.Productos.Consultas.ListarProductosCredito(SoloActivos: false), ct);
+            if (!productos.EsExitoso) return;
+            _nombresProductos.Clear();
+            foreach (var producto in productos.Valor) _nombresProductos[producto.Id] = producto.Nombre;
+            OnPropertyChanged(nameof(CreditosVinculados));
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex)
+        {
+            // El catálogo enriquece la presentación; su fallo no invalida la consulta financiera.
+            _navigationStore.RegistrarErrorInesperado(ex, "Nombres de productos en la ficha del socio");
+        }
     }
 
     [RelayCommand]
@@ -386,7 +417,9 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
     {
         if (creditoId != Guid.Empty)
         {
-            _navigationStore.IrACreditos(creditoId);
+            var origen = Detalle is null ? null : new SocioFichaContext(Detalle.Id, SelectedTabIndex);
+            _navigationStore.SolicitarNavegacion(Rutas.Prestamos,
+                new SICAFIN.Desktop.ViewModels.Creditos.CreditoParams(creditoId, OrigenSocio: origen));
         }
     }
 

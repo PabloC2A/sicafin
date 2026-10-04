@@ -9,7 +9,7 @@
             BorderThickness="1"
             CornerRadius="10"
             Padding="14,12"
-            Margin="0,0,0,6">
+            Margin="0">
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
             <Grid Grid.Column="0" Width="36" Height="36" VerticalAlignment="Center">
                 <Border x:Name="IconoFondo"
@@ -20,7 +20,7 @@
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center" />
             </Grid>
-            <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+            <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
                 <TextBlock x:Name="TipoTexto" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" TextWrapping="Wrap"/>
                 <TextBlock x:Name="FechaTexto" Classes="caption-text"/>
 
@@ -30,11 +30,12 @@
                            TextWrapping="Wrap"
                            MaxLines="4"
                            TextTrimming="CharacterEllipsis" />
+                <Button x:Name="AbrirButton" Classes="table-action" HorizontalAlignment="Left" IsVisible="False" Margin="0,3,0,0" />
             </StackPanel>
             <Button x:Name="MarcarButton" Grid.Column="2"
                     AutomationProperties.Name="Marcar leída"
-                    Classes="table-action"
-                    VerticalAlignment="Center"
+                    Classes="icon-button"
+                    VerticalAlignment="Top"
                     ToolTip.Tip="Marcar como leída">
                 <material:MaterialIcon Kind="Check" Width="16" Height="16" />
             </Button>

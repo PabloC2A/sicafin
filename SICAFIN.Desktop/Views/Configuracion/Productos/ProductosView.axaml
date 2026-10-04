@@ -21,7 +21,7 @@
 
         <TextBlock Text="{Binding BusyMessage}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Ocupado}" />
 
-        <Border Classes="info-banner"><TextBlock Classes="info-banner-text" Text="Seleccione el tipo de producto. Sus condiciones se usan al abrir cuentas o solicitar créditos." TextWrapping="Wrap"/></Border>
+        <TextBlock Classes="caption-text" Text="Las condiciones de cada producto se aplican al abrir cuentas o solicitar créditos." TextWrapping="Wrap" />
         <layout:FilterBar Mode="Automatic" SearchText="{Binding SearchText, Mode=TwoWay}"
                           SearchWatermark="Buscar por nombre o descripción..."
                           SearchCommand="{Binding AplicarFiltroCommand}"
@@ -38,7 +38,7 @@
                                     <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="1" Text="TASA" Classes="entity-list-header" HorizontalAlignment="Right" />
                                     <TextBlock Grid.Column="2" Text="MONTO MÁXIMO" Classes="entity-list-header" HorizontalAlignment="Right" />
-                                    <TextBlock Grid.Column="3" Text="PLAZO" Classes="entity-list-header" />
+                                    <TextBlock Grid.Column="3" Text="PLAZO" Classes="entity-list-header" HorizontalAlignment="Center" />
                                     <TextBlock Grid.Column="4" Text="ESTADO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="5" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Grid></tables:CrudTable.TableHeader>
@@ -53,9 +53,7 @@
                                                     </StackPanel>
                                                     <TextBlock Grid.Column="1" Text="{Binding TasaInteresAnual, StringFormat={}{0:N2} %}" Classes="entity-mono" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Right" />
                                                     <TextBlock Grid.Column="2" Text="{Binding MontoMaximo, StringFormat={}$ {0:N2}}" Classes="entity-mono" VerticalAlignment="Center" HorizontalAlignment="Right" />
-                                                    <TextBlock Grid.Column="3" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center">
-                                                        <Run Text="{Binding PlazoMaximoMeses}" /><Run Text=" m." />
-                                                    </TextBlock>
+                                                    <TextBlock Grid.Column="3" Text="{Binding PlazoMaximoMeses, StringFormat={}{0} meses}" Classes="entity-mono" VerticalAlignment="Center" HorizontalAlignment="Center" />
                                                     <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
                                                         <primitives:StatusBadge Text="Activo" Kind="active" IsVisible="{Binding Activo}" />
                                                         <primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}" />

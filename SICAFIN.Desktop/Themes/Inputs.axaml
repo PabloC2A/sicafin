@@ -1,4 +1,4 @@
-﻿<Styles xmlns="https://github.com/avaloniaui"
+<Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Style Selector="TextBox">
         <Setter Property="Background" Value="{DynamicResource InputSurfaceColor}" />
@@ -8,6 +8,12 @@
         <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}" />
         <Setter Property="MinHeight" Value="{DynamicResource ControlMinHeight}" />
         <Setter Property="Padding" Value="{DynamicResource ControlPadding}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <!-- Los campos de varias líneas comienzan arriba, como un área de texto. -->
+    <Style Selector="TextBox[AcceptsReturn=True]">
+        <Setter Property="VerticalContentAlignment" Value="Top" />
     </Style>
 
     <Style Selector="TextBox:pointerover">

@@ -71,10 +71,8 @@ public sealed partial class ShellNavigator
     private SocioFichaViewModel CrearSocioFichaViewModel()
     {
         var vm = _viewModelFactory.Crear<SocioFichaViewModel>();
-        if (_parametroNavegacion is Guid socioId)
-        {
-            vm.Cargar(socioId);
-        }
+        if (_parametroNavegacion is SocioFichaContext contexto) vm.CargarDesdeContexto(contexto);
+        else if (_parametroNavegacion is Guid socioId) vm.Cargar(socioId);
         return vm;
     }
 
@@ -106,6 +104,7 @@ public sealed partial class ShellNavigator
         switch (_parametroNavegacion)
         {
             case ViewModels.Creditos.CreditoParams p:
+                vm.EstablecerOrigenSocio(p.OrigenSocio);
                 vm.CargarPorId(p.CreditoId);
                 break;
             case Guid socioId:
@@ -260,6 +259,7 @@ public sealed partial class ShellNavigator
     private ViewModels.Ventanilla.CajaHistorialViewModel CrearCajaHistorialViewModel()
     {
         var vm = _viewModelFactory.Crear<ViewModels.Ventanilla.CajaHistorialViewModel>();
+        if (_parametroNavegacion is ViewModels.Ventanilla.TurnoCajaParams p) vm.SeleccionarDesdeAviso(p.TurnoId);
         return vm;
     }
 

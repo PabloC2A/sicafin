@@ -91,6 +91,17 @@ public sealed class HomeTableroTests
         TotalAdeudado: total);
 
     [Fact]
+    public async Task TramosMora_SeOrdenanPorDiasAunqueSusCodigosNoSeanAlfabeticos()
+    {
+        var fecha = Substitute.For<IFechaOperativa>(); fecha.Hoy.Returns(new DateOnly(2026, 10, 4));
+        using var nav = new NavigationStore();
+        var vm = CrearTablero(Substitute.For<IMediator>(), fecha, nav, [],
+            [FilaMora("100+", 500m) with { DiasMora = 130 }, FilaMora("31-60", 200m) with { DiasMora = 40 }, FilaMora("1-30", 150m) with { DiasMora = 15 }]);
+        await vm.CargaActual;
+        Assert.Equal("1-30|31-60|100+", string.Join("|", vm.BarrasMora.Select(b => b.Etiqueta)));
+        Assert.Equal("$850", vm.TotalMoraTablero);
+    }
+    [Fact]
     public async Task Cargar_Tablero_AgrupaSociosPorEstadoYMoraPorTramo()
     {
         var mediador = Substitute.For<IMediator>();

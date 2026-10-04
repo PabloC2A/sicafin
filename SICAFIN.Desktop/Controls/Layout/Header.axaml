@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:nav="using:SICAFIN.Desktop.Navigation"
@@ -373,7 +373,9 @@
 
                 <notifications:NotificationsTray Notifications="{Binding Notificaciones}"
                                                 UnreadCount="{Binding UnreadCount}"
-                                                IsLoading="{Binding CargandoNotificaciones}"
+                                                IsLoading="{Binding NotificacionesOcupadas}"
+                                                IsOpen="{Binding NotificacionesAbiertas, Mode=TwoWay}"
+                                                OpenNotificationCommand="{Binding AbrirNotificacionCommand}"
                                                 ErrorMessage="{Binding ErrorNotificaciones}"
                                                 RefreshCommand="{Binding ActualizarNotificacionesCommand}"
                                                  MarkAllReadCommand="{Binding MarkAllReadCommand}"
@@ -416,7 +418,7 @@
                                    FontWeight="Bold"
                                    Foreground="{DynamicResource TextOnSecondaryColor}"
                                    HorizontalAlignment="Center"
-                                   VerticalAlignment="Center" />
+                                   VerticalAlignment="Center" RenderTransform="translate(0px,-2px)" />
                     </Border>
                 </Button>
 

@@ -19,6 +19,12 @@ public sealed partial class HomeView : UserControl
         if (change.Property == BoundsProperty)
         {
             PseudoClasses.Set(":narrow", Bounds.Width < 1000);
+            PseudoClasses.Set(":compact", Bounds.Width < 600);
+            if (this.FindControl<Grid>("WelcomeGrid") is { } welcome)
+            {
+                welcome.ColumnDefinitions = new ColumnDefinitions(Bounds.Width < 600 ? "*" : "*,Auto");
+                welcome.RowDefinitions = new RowDefinitions(Bounds.Width < 600 ? "Auto,Auto" : "Auto");
+            }
             if (this.FindControl<Grid>("ChartsGrid") is { } charts)
                 charts.ColumnDefinitions = new ColumnDefinitions(Bounds.Width < 1000 ? "*" : "*,*");
         }

@@ -25,7 +25,7 @@ namespace SICAFIN.Desktop.ViewModels.Creditos;
 /// <summary>
 /// Parámetro de navegación hacia las pantallas operativas del crédito.
 /// </summary>
-public sealed record CreditoParams(Guid CreditoId);
+public sealed record CreditoParams(Guid CreditoId, Guid? SolicitudId = null, SocioFichaContext? OrigenSocio = null);
 
 /// <summary>
 /// Ficha del crédito: buscador, cabecera, tabla francesa, transacciones,
@@ -160,6 +160,20 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
     partial void OnProductoCreditoChanged(ProductoCreditoDto? value)
     {
         OnPropertyChanged(nameof(EncabezadoInfo));
+    }
+
+    public SocioFichaContext? OrigenSocio { get; private set; }
+    public bool TieneOrigenSocio => OrigenSocio is not null;
+    public void EstablecerOrigenSocio(SocioFichaContext? origen)
+    {
+        OrigenSocio = origen;
+        OnPropertyChanged(nameof(TieneOrigenSocio));
+    }
+
+    [RelayCommand]
+    private void VolverAFichaSocio()
+    {
+        if (OrigenSocio is { } origen) _navigationStore.SolicitarNavegacion(Rutas.FichaSocio, origen);
     }
 
     public void CargarPorId(Guid creditoId)

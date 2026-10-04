@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.ComponentModel;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -31,6 +31,7 @@ public sealed partial class SocioSelectorDialogViewModel : PagedViewModelBase<Cl
     protected override void OnPropertyChanged(PropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
+        if (e.PropertyName == nameof(SearchText)) SelectedSocio = null;
         if (e.PropertyName is nameof(IsBusy) or nameof(SelectedSocio)) SeleccionarCommand.NotifyCanExecuteChanged();
         if (e.PropertyName is nameof(IsBusy) or nameof(TotalItems) or nameof(ErrorMessage) or nameof(SearchText))
         {

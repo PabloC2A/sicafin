@@ -259,4 +259,68 @@ public sealed class SocioFichaViewModelTests
 
         Assert.Equal("MP", vm.Iniciales);
     }
+    [Fact]
+    public void AbrirCredito_ConservaSocioYPestanaDeOrigen()
+    {
+        using var nav = new NavigationStore();
+        var vm = CrearViewModel(Substitute.For<IMediator>(), nav);
+        vm.Detalle = Cliente(estado: "Activo"); vm.SelectedTabIndex = 1;
+        string? ruta = null; object? parametro = null;
+        nav.NavegacionSolicitada += (r, p) => { ruta = r; parametro = p; };
+        var id = Guid.NewGuid(); vm.VerCreditoSocioCommand.Execute(id);
+        Assert.Equal(SICAFIN.Desktop.Navigation.Rutas.Prestamos, ruta);
+        var destino = Assert.IsType<SICAFIN.Desktop.ViewModels.Creditos.CreditoParams>(parametro);
+        Assert.Equal(id, destino.CreditoId);
+        Assert.Equal(new SICAFIN.Desktop.Navigation.SocioFichaContext(vm.Detalle.Id, 1), destino.OrigenSocio);
+    }
+
+    [Fact]
+    public async Task RegresarAFicha_RestauraPestanaDespuesDeCargarYEnmascaraDatos()
+    {
+        var mediator = Substitute.For<IMediator>(); using var nav = new NavigationStore();
+        var vm = CrearViewModel(mediator, nav); var socio = Cliente(estado: "Activo");
+        ConfigurarCargaExitosa(mediator, socio);
+        vm.MostrarDatosSensibles = true;
+        vm.CargarDesdeContexto(new SICAFIN.Desktop.Navigation.SocioFichaContext(socio.Id, 1));
+        await vm.CargaActual;
+        Assert.Equal(socio.Id, vm.Detalle?.Id);
+        Assert.Equal(1, vm.SelectedTabIndex);
+        Assert.False(vm.MostrarDatosSensibles);
+    }
+
+    [Fact]
+    public void ErrorDeCreditos_NoSePresentaComoListaVacia()
+    {
+        using var nav = new NavigationStore(); var vm = CrearViewModel(Substitute.For<IMediator>(), nav);
+        Assert.True(vm.MostrarSinCreditos);
+        vm.ErrorCreditos = "No se pudo consultar";
+        Assert.False(vm.MostrarSinCreditos);
+        Assert.False(vm.MostrarSinCuentas);
+    }
+
+    [Fact]
+    public void ResumenSolicitado_NoConfundeMontoAprobadoNiInventaCuotas()
+    {
+        var dto = NotificationNavigationTests.Credito(Guid.NewGuid(), "Solicitado") with { MontoAprobado = 0m };
+        var resumen = new CreditoVinculado(dto, "Microcrédito");
+        Assert.Equal("Monto solicitado", resumen.MontoTitulo);
+        Assert.Equal("Sin cuota pendiente en el cronograma", resumen.ProximaCuota);
+        Assert.Equal("pending", resumen.EstadoVisual);
+    }
+    [Fact]
+    public async Task FalloDelCatalogo_NoOcultaLosCreditosNiImpideRestaurarLaPestana()
+    {
+        var mediator = Substitute.For<IMediator>(); using var nav = new NavigationStore();
+        var vm = CrearViewModel(mediator, nav); var socio = Cliente(estado: "Activo");
+        ConfigurarCargaExitosa(mediator, socio);
+        var credito = NotificationNavigationTests.Credito(Guid.NewGuid()) with { ClienteId = socio.Id };
+        mediator.Send(Arg.Any<ListarCreditos>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<CreditoDto>>.Exitoso([credito]));
+        mediator.Send(Arg.Any<SICAFIN.Application.Productos.Consultas.ListarProductosCredito>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<Resultado<IReadOnlyList<SICAFIN.Application.Productos.Dtos.ProductoCreditoDto>>>(new InvalidOperationException("Fallo ficticio del catálogo")));
+        vm.CargarDesdeContexto(new SICAFIN.Desktop.Navigation.SocioFichaContext(socio.Id, 1));
+        await vm.CargaActual;
+        Assert.False(vm.HayErrorConsulta);
+        Assert.Equal(1, vm.SelectedTabIndex);
+        Assert.Equal(credito.Id, Assert.Single(vm.CreditosVinculados).Id);
+    }
 }

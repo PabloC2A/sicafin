@@ -6,6 +6,9 @@
             Classes="badge badge-active">
         <TextBlock x:Name="BadgeLabel"
                    Classes="badge-label"
+                   VerticalAlignment="Center"
+                   HorizontalAlignment="Center"
+                   TextAlignment="Center"
                    Text="{Binding Text, RelativeSource={RelativeSource AncestorType=controls:StatusBadge}}" />
     </Border>
 </UserControl>

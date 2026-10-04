@@ -120,5 +120,22 @@
                 </Button>
             </Grid>
         </Border>
+        <!-- Avisos nuevos del buzón: independientes de los mensajes de las operaciones. -->
+        <Border x:Name="NuevoAvisoSurface" ZIndex="900" IsVisible="{Binding MostrarAvisoNuevo}"
+                HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="16" MaxWidth="420"
+                Padding="18" CornerRadius="12" Background="{DynamicResource SurfaceColor}"
+                BorderBrush="{DynamicResource SecondaryColor}" BorderThickness="1" BoxShadow="0 8 24 0 #33000000">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                <material:MaterialIcon Kind="BellRingOutline" Width="22" Height="22" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Top" />
+                <StackPanel Grid.Column="1" Spacing="8">
+                    <TextBlock Text="{Binding TituloAvisoNuevo}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                    <TextBlock Text="{Binding MensajeAvisoNuevo}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextSecondaryColor}" />
+                    <Button Classes="table-action" Content="{Binding AccionAvisoNuevo}" Command="{Binding VerAvisoNuevoCommand}" HorizontalAlignment="Left" AutomationProperties.Name="Ver aviso nuevo" />
+                </StackPanel>
+                <Button Grid.Column="2" Classes="icon-button" Command="{Binding CerrarAvisoNuevoCommand}" AutomationProperties.Name="Cerrar aviso nuevo" VerticalAlignment="Top" ToolTip.Tip="Cerrar">
+                    <material:MaterialIcon Kind="Close" Width="18" Height="18" />
+                </Button>
+            </Grid>
+        </Border>
     </Grid>
 </UserControl>

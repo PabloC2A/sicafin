@@ -1,7 +1,10 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Text.Json;
 using Avalonia.Styling;
+using Avalonia.Platform;
+using Avalonia.Threading;
+using Microsoft.Win32;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -17,8 +20,10 @@ public interface IAppearanceService
 }
 
 /// <summary>Preferencia local de este equipo; no modifica la sesión ni los datos financieros.</summary>
-public sealed partial class AppearanceService : IAppearanceService
+public sealed partial class AppearanceService : IAppearanceService, IDisposable
 {
+    private DispatcherTimer? systemWatcher;
+    private IPlatformSettings? platformSettings;
     private readonly string path;
     private readonly ILogger<AppearanceService> logger;
     public AppearanceMode Mode { get; private set; } = AppearanceMode.Light;
@@ -48,15 +53,82 @@ public sealed partial class AppearanceService : IAppearanceService
 
     public void Apply()
     {
-        if (Avalonia.Application.Current is { } app)
-            app.RequestedThemeVariant = Mode switch
-            {
-                AppearanceMode.Dark => ThemeVariant.Dark,
-                AppearanceMode.System => ThemeVariant.Default,
-                _ => ThemeVariant.Light,
-            };
+        if (Avalonia.Application.Current is not { } app) return;
+        if (platformSettings is null && app.PlatformSettings is { } settings)
+        {
+            platformSettings = settings;
+            settings.ColorValuesChanged += OnSystemColorsChanged;
+        }
+        app.RequestedThemeVariant = Mode switch
+        {
+            AppearanceMode.Dark => ThemeVariant.Dark,
+            AppearanceMode.System => GetSystemTheme(),
+            _ => ThemeVariant.Light,
+        };
+        // Windows puede notificar cambios de acento sin actualizar el tema de aplicaciones.
+        // Se consulta solo la preferencia local mientras la opción Sistema está activa.
+        if (Mode == AppearanceMode.System && OperatingSystem.IsWindows())
+        {
+            systemWatcher ??= CreateSystemWatcher();
+            systemWatcher.Start();
+        }
+        else systemWatcher?.Stop();
     }
 
+    private DispatcherTimer CreateSystemWatcher()
+    {
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        timer.Tick += OnSystemPreferenceTick;
+        return timer;
+    }
+
+    private void OnSystemPreferenceTick(object? sender, EventArgs e) => UpdateSystemTheme();
+    private void OnSystemColorsChanged(object? sender, PlatformColorValues e)
+        => Dispatcher.UIThread.Post(UpdateSystemTheme);
+
+    private void UpdateSystemTheme()
+    {
+        if (Mode != AppearanceMode.System || Avalonia.Application.Current is not { } app) return;
+        var theme = GetSystemTheme();
+        if (app.RequestedThemeVariant != theme) app.RequestedThemeVariant = theme;
+    }
+
+    private ThemeVariant GetSystemTheme()
+    {
+        bool? appsUseLight = null;
+        if (OperatingSystem.IsWindows())
+        {
+            try
+            {
+                using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+                if (key?.GetValue("AppsUseLightTheme") is int value) appsUseLight = value != 0;
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+            {
+                LogReadFailure(logger, ex);
+            }
+        }
+        return ResolveSystemTheme(appsUseLight, platformSettings?.GetColorValues().ThemeVariant);
+    }
+
+    internal static ThemeVariant ResolveSystemTheme(bool? appsUseLight, PlatformThemeVariant? platformTheme)
+        => appsUseLight.HasValue ? (appsUseLight.Value ? ThemeVariant.Light : ThemeVariant.Dark)
+            : platformTheme == PlatformThemeVariant.Dark ? ThemeVariant.Dark : ThemeVariant.Light;
+
+    public void Dispose()
+    {
+        if (systemWatcher is not null)
+        {
+            systemWatcher.Stop();
+            systemWatcher.Tick -= OnSystemPreferenceTick;
+            systemWatcher = null;
+        }
+        if (platformSettings is not null)
+        {
+            platformSettings.ColorValuesChanged -= OnSystemColorsChanged;
+            platformSettings = null;
+        }
+    }
     public string? SetMode(AppearanceMode mode)
     {
         if (!Enum.IsDefined(mode)) throw new ArgumentOutOfRangeException(nameof(mode));

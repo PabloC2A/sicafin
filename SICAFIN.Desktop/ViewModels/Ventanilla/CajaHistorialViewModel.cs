@@ -16,13 +16,34 @@ using SICAFIN.Desktop.Services;
 namespace SICAFIN.Desktop.ViewModels.Ventanilla;
 
 /// <summary>
-/// Historial de turnos con filtro por terminal y detalle de movimientos.
+/// Referencia de navegación a un turno concreto.
 /// </summary>
+public sealed record TurnoCajaParams(Guid TurnoId);
+
+/// <summary>Historial de turnos con filtro por terminal y detalle de movimientos.</summary>
 public sealed partial class CajaHistorialViewModel : PagedViewModelBase<TurnoCajaDto>
 {
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
+
+    private Guid? _turnoDestinoId;
+    public void SeleccionarDesdeAviso(Guid turnoId)
+    {
+        _turnoDestinoId = turnoId;
+        SeleccionarDestino();
+    }
+
+    private void SeleccionarDestino()
+    {
+        if (_turnoDestinoId is not { } id) return;
+        var turno = Turnos.FirstOrDefault(t => t.Id == id);
+        if (turno is null) return;
+        var posicion = Turnos.IndexOf(turno);
+        CurrentPage = posicion / ItemsPerPage + 1;
+        UpdatePagination();
+        TurnoSeleccionado = turno;
+    }
 
     private bool _consultaCargada;
     private Guid? _cajaConsultadaId;
@@ -188,6 +209,7 @@ public sealed partial class CajaHistorialViewModel : PagedViewModelBase<TurnoCaj
             }
 
             UpdatePagination();
+            SeleccionarDestino();
 
             if (Turnos.Count == 0)
             {

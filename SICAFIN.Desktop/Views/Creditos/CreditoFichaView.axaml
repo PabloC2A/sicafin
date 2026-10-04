@@ -16,6 +16,8 @@
                            PrimaryActionText="Nueva solicitud"
                            PrimaryActionCommand="{Binding IrSolicitudCommand}" />
 
+        <Button Classes="secondary-button" Content="← Volver a la ficha del socio" Command="{Binding VolverAFichaSocioCommand}" IsVisible="{Binding TieneOrigenSocio}" HorizontalAlignment="Left" AutomationProperties.Name="Volver a la ficha del socio" />
+
         <Border Classes="card" IsEnabled="{Binding !IsBusy}">
             <StackPanel Spacing="12">
                 <TextBlock Text="Consultar créditos" Classes="card-heading" />

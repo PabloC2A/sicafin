@@ -1,4 +1,4 @@
-﻿using NSubstitute;
+using NSubstitute;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.ViewModels.Dialogs;
@@ -7,6 +7,16 @@ namespace SICAFIN.Tests.Desktop;
 
 public sealed class AppearanceTests
 {
+    [Theory]
+    [InlineData(false, Avalonia.Platform.PlatformThemeVariant.Light, false)]
+    [InlineData(true, Avalonia.Platform.PlatformThemeVariant.Dark, true)]
+    [InlineData(null, Avalonia.Platform.PlatformThemeVariant.Dark, false)]
+    [InlineData(null, Avalonia.Platform.PlatformThemeVariant.Light, true)]
+    public void Sistema_UsaTemaDeAplicacionesYRecurrenciaDePlataforma(bool? appsLight, Avalonia.Platform.PlatformThemeVariant platform, bool expectedLight)
+    {
+        Assert.Equal(expectedLight ? Avalonia.Styling.ThemeVariant.Light : Avalonia.Styling.ThemeVariant.Dark,
+            AppearanceService.ResolveSystemTheme(appsLight, platform));
+    }
     [Theory]
     [InlineData(AppearanceMode.Light)]
     [InlineData(AppearanceMode.Dark)]

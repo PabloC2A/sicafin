@@ -1,4 +1,4 @@
-﻿using System.Linq;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -80,14 +80,14 @@ public sealed partial class MainShellView : UserControl
     {
         var overlay = this.FindControl<Grid>("ModalOverlay")!;
         var surface = this.FindControl<Border>("ModalSurface")!;
-        var preferred = overlay.GetVisualDescendants().OfType<SocioSelectorDialogView>().Any() ? 960
+        var preferred = overlay.GetVisualDescendants().OfType<SocioSelectorDialogView>().Any() ? 760
             : overlay.GetVisualDescendants().OfType<ConfirmationDialogView>().Any() ? 480
             : overlay.GetVisualDescendants().OfType<GlobalSearchView>().Any() ? 680 : 640;
         if (overlay.GetVisualDescendants().OfType<AppearanceDialogView>().Any()) preferred = 520;
         surface.Width = System.Math.Max(0, System.Math.Min(preferred, overlay.Bounds.Width - 48));
         surface.MaxHeight = System.Math.Max(0, overlay.Bounds.Height - 48);
         var results = overlay.GetVisualDescendants().OfType<ListBox>().FirstOrDefault(c => c.Name == "SocioResults");
-        if (results is not null) results.MaxHeight = System.Math.Clamp(overlay.Bounds.Height - 340, 80, 360);
+        if (results is not null) results.MaxHeight = System.Math.Clamp(overlay.Bounds.Height - 300, 80, 300);
         foreach (var scroll in overlay.GetVisualDescendants().OfType<ScrollViewer>())
         {
             if (scroll.Name == "MessageScroll") scroll.MaxHeight = System.Math.Clamp(overlay.Bounds.Height - 240, 60, 360);
