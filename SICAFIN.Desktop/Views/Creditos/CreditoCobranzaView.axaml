@@ -12,9 +12,9 @@
                     <TextBlock Text="{Binding SocioCobro.NombreCompleto}" Classes="entity-title" VerticalAlignment="Center" Margin="0,0,16,8" TextWrapping="Wrap"/>
                     <Button Classes="secondary-button" Content="Buscar / cambiar socio" Command="{Binding ElegirSocioCommand}" AutomationProperties.Name="Buscar socio para cobrar" Margin="0,0,0,8"/>
                 </WrapPanel>
-                <TextBlock Text="2. Selecciona el crédito" Classes="section-title" IsVisible="{Binding SocioCobro, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                <TextBlock Text="2. Selecciona el crédito" Classes="section-title" IsVisible="{Binding MostrarSelectorCredito}"/>
                 <primitives:EmptyState Title="Este socio no tiene créditos" Message="Selecciona otro socio para consultar sus operaciones." IsVisible="{Binding SinCreditosDelSocio}"/>
-                <ItemsControl ItemsSource="{Binding CreditosParaCobro}">
+                <ItemsControl ItemsSource="{Binding CreditosParaCobro}" IsVisible="{Binding MostrarSelectorCredito}">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="credito:CreditoDto">
@@ -41,8 +41,9 @@
                 </ItemsControl>
             </StackPanel>
         </Border>
+        <Button Content="Elegir otro crédito" Classes="secondary-button" Command="{Binding ElegirOtroCreditoCommand}" IsVisible="{Binding PuedeElegirOtroCredito}" HorizontalAlignment="Left" IsEnabled="{Binding !IsBusy}"/>
         <layout:AccountHeaderCard IsVisible="{Binding Credito, Converter={x:Static ObjectConverters.IsNotNull}}" DisplayName="Crédito" AccountCode="{Binding Credito.NumeroCredito}" AccountCodeLabel="N° Operación" DocumentInfo="{Binding ProximaCuotaTexto}" Initials="CR" BadgeText="{Binding Credito.Estado}" BadgeKind="{Binding Credito.Estado}">
-            <layout:AccountHeaderCard.ExtraInfo>
+        <layout:AccountHeaderCard.ExtraInfo>
                 <StackPanel Spacing="4">
                     <TextBlock Text="Saldo de capital" Classes="field-caption"/>
                     <TextBlock Text="{Binding Credito.SaldoCapital, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}"/>

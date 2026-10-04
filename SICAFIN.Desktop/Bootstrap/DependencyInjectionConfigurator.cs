@@ -66,6 +66,7 @@ internal static class DependencyInjectionConfigurator
         services.AddScoped<Navigation.Services.NavigationStore>();
         services.AddScoped<IViewModelFactory, ScopeViewModelFactory>();
         services.AddScoped<Services.IDialogService, Services.DialogService>();
+        services.AddSingleton<Services.IKeyboardShortcutService, Services.KeyboardShortcutService>();
         services.AddScoped<Shell.MainShellViewModel>();
         RegistrarPresentacion(services);
 

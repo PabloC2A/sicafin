@@ -26,6 +26,7 @@ namespace SICAFIN.Desktop.Shell;
 /// </summary>
 public sealed partial class MainShellViewModel : ObservableViewModel, IDisposable
 {
+    public IKeyboardShortcutService? KeyboardShortcuts { get; }
     private readonly NavigationStore navigationStore;
     private readonly IMediator _mediator;
     private readonly SesionActual _sesion;
@@ -43,12 +44,14 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
         SesionActual sesion,
         IViewModelFactory viewModelFactory,
         IFechaOperativa fecha,
-        IAppearanceService? appearance = null)
+        IAppearanceService? appearance = null,
+        IKeyboardShortcutService? keyboardShortcuts = null)
     {
         this.navigationStore = navigationStore ?? throw new ArgumentNullException(nameof(navigationStore));
         _mediator = mediator ?? throw new ArgumentNullException(nameof(mediator));
         _sesion = sesion ?? throw new ArgumentNullException(nameof(sesion));
         _appearance = appearance;
+        KeyboardShortcuts = keyboardShortcuts;
         ArgumentNullException.ThrowIfNull(viewModelFactory);
         ArgumentNullException.ThrowIfNull(fecha);
 
@@ -210,6 +213,23 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
         }
     }
 
+    [RelayCommand]
+    private void AbrirTeclado() => navigationStore.ShowModal(
+        new ViewModels.Dialogs.KeyboardShortcutsDialogViewModel(navigationStore, KeyboardShortcuts ?? new KeyboardShortcutService()));
+
+    public bool ExecuteShortcut(string action)
+    {
+        if (_disposed || IsModalOpen || IsBusy) return false;
+        switch (action)
+        {
+            case "Search": AbrirBusquedaCommand.Execute(null); return true;
+            case "Help": AbrirTecladoCommand.Execute(null); return true;
+            case "Socios": NavigateToCommand.Execute(Rutas.Socios); return true;
+            case "Caja": NavigateToCommand.Execute(Rutas.TurnoCaja); return true;
+            case "Cobro": NavigateToCommand.Execute(Rutas.CobroCredito); return true;
+            default: return false;
+        }
+    }
     [RelayCommand]
     private void AbrirApariencia() => navigationStore.ShowModal(
         new ViewModels.Dialogs.AppearanceDialogViewModel(navigationStore, _appearance ?? new AppearanceService()));

@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:SICAFIN.Desktop.ViewModels.Dialogs" xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs" x:Class="SICAFIN.Desktop.Views.Dialogs.KeyboardShortcutsDialogView" x:DataType="vm:KeyboardShortcutsDialogViewModel">
+    <dialogs:FormDialogShell Title="Teclado y atajos" Subtitle="Trabaja con el teclado y personaliza los accesos en este equipo." AcceptText="Guardar" AcceptCommand="{Binding SaveCommand}" CancelCommand="{Binding CloseCommand}" CancelText="Cerrar" MaxWidth="640">
+        <dialogs:FormDialogShell.FormContent>
+            <StackPanel Spacing="16">
+                <Border Classes="info-banner"><TextBlock Text="Tab: siguiente control · Shift+Tab: anterior. Enter: buscar o seleccionar. Escape: cerrar el diálogo. Los atajos abren pantallas; el cobro conserva su confirmación." TextWrapping="Wrap" Classes="info-banner-text"/></Border>
+                <CheckBox IsChecked="{Binding EnterAdvances, Mode=TwoWay}" HorizontalAlignment="Stretch"><TextBlock Text="Enter avanza al siguiente campo de texto" TextWrapping="Wrap"/></CheckBox>
+                <TextBlock Text="Se aplica a campos de una línea. Buscadores, contraseñas, fechas, campos numéricos, listas y textos de varias líneas conservan su comportamiento." Classes="caption-text" TextWrapping="Wrap"/>
+                <ItemsControl ItemsSource="{Binding Items}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:KeyboardShortcutItem">
+                    <Border BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1" Padding="0,10">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12"><TextBlock Text="{Binding Title}" VerticalAlignment="Center" TextWrapping="Wrap"/><TextBlock Grid.Column="1" Text="{Binding Gesture}" Classes="entity-mono" VerticalAlignment="Center"/><Button Grid.Column="2" Content="Cambiar" Classes="secondary-button" Command="{Binding $parent[UserControl].((vm:KeyboardShortcutsDialogViewModel)DataContext).RecordCommand}" CommandParameter="{Binding}"/></Grid>
+                    </Border>
+                </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                <TextBlock Text="Pulsa Cambiar y la combinación deseada. Usa Ctrl+Alt, Ctrl+Shift o una tecla F; se evitan atajos de edición y combinaciones repetidas." Classes="caption-text" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryColor}"/>
+                <Button Content="Restaurar valores predeterminados" Classes="secondary-button" Command="{Binding RestoreCommand}" HorizontalAlignment="Left"/>
+            </StackPanel>
+        </dialogs:FormDialogShell.FormContent>
+    </dialogs:FormDialogShell>
+</UserControl>

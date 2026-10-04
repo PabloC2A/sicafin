@@ -16,6 +16,31 @@ public sealed partial class CreditoCobranzaViewModel
     [ObservableProperty]
     private bool _sinCreditosDelSocio;
     public ObservableCollection<CreditoDto> CreditosParaCobro { get; } = [];
+    public bool MostrarSelectorCredito => Credito is null;
+    public bool PuedeElegirOtroCredito => Credito is not null && CreditosParaCobro.Count > 1;
+    private async Task CargarAlternativasAsync(CreditoDto credito, CancellationToken ct)
+    {
+        if (CreditosParaCobro.Count > 0) return;
+        try
+        {
+            var result = await _mediador.Send(new ListarCreditos(credito.ClienteId), ct);
+            ct.ThrowIfCancellationRequested();
+            if (result is { EsExitoso: true })
+            {
+                foreach(var item in result.Valor) CreditosParaCobro.Add(item);
+                OnPropertyChanged(nameof(PuedeElegirOtroCredito));
+            }
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex) { _navigationStore.RegistrarErrorInesperado(ex,"Consultar alternativas de crédito para cobro"); }
+    }
+    [RelayCommand]
+    private void ElegirOtroCredito()
+    {
+        if (IsBusy || !PuedeElegirOtroCredito) return;
+        Credito = null; MontoCobro = null; MostrarRecibo = false; UltimoCobro = null;
+        Banco = string.Empty; Referencia = string.Empty; PermitirExcedente = false;
+    }
 
     [RelayCommand]
     private void ElegirSocio()
@@ -34,8 +59,8 @@ public sealed partial class CreditoCobranzaViewModel
             MostrarRecibo = false;
             UltimoCobro = null;
             PermitirExcedente = false;
-        Banco = string.Empty;
-        Referencia = string.Empty;
+            Banco = string.Empty;
+            Referencia = string.Empty;
             ErrorCarga = null;
             SinCreditosDelSocio = false;
             CreditosParaCobro.Clear();

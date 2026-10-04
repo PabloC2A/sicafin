@@ -17,6 +17,7 @@ public sealed partial class MainShellView : UserControl
     public MainShellView()
     {
         InitializeComponent();
+        AddHandler(KeyDownEvent, OnGlobalShortcut, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         ActualThemeVariantChanged += (_, _) => (DataContext as MainShellViewModel)?.RefreshThemeColors();
         this.FindControl<Grid>("ModalOverlay")!.PropertyChanged += ModalChanged;
         this.FindControl<ContentControl>("ModalContent")!.PropertyChanged += ModalContentChanged;
@@ -95,9 +96,35 @@ public sealed partial class MainShellView : UserControl
         }
     }
 
+    private void OnGlobalShortcut(object? sender, KeyEventArgs e)
+    {
+        if (AdvanceTextField(e)) { e.Handled = true; return; }
+        if (e.Handled || DataContext is not MainShellViewModel vm || vm.IsModalOpen || vm.IsBusy) return;
+        if (this.GetVisualDescendants().OfType<ComboBox>().Any(c => c.IsDropDownOpen)
+            || this.GetVisualDescendants().OfType<CalendarDatePicker>().Any(c => c.IsDropDownOpen)) return;
+        var action = vm.KeyboardShortcuts?.Match(e);
+        if (action is not null && vm.ExecuteShortcut(action)) e.Handled = true;
+    }
+
+    private bool AdvanceTextField(KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter || e.KeyModifiers != KeyModifiers.None || e.Handled
+            || DataContext is not MainShellViewModel { KeyboardShortcuts.EnterAdvances: true } vm || vm.IsBusy) return false;
+        var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
+        if (focused is not TextBox input || input.AcceptsReturn || (input.PasswordChar is { } password && password != '\0')
+            || input.Name?.Contains("Search", System.StringComparison.OrdinalIgnoreCase) == true
+            || input.PlaceholderText?.Contains("busca", System.StringComparison.OrdinalIgnoreCase) == true
+            || input.KeyBindings.Any(b => b.Gesture?.Key == Key.Enter)
+            || input.GetVisualAncestors().Any(c => c is SocioSelectorDialogView or GlobalSearchView or KeyboardShortcutsDialogView or SICAFIN.Desktop.Controls.Forms.PasswordField or NumericUpDown or CalendarDatePicker)) return false;
+        // Reutiliza la navegación Tab del framework: respeta orden, controles deshabilitados y ciclo del modal.
+        var tab = new KeyEventArgs { RoutedEvent = KeyDownEvent, Key = Key.Tab, KeyModifiers = KeyModifiers.None };
+        input.RaiseEvent(tab);
+        return !ReferenceEquals(TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement(), input);
+    }
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+        if (AdvanceTextField(e)) { e.Handled = true; return; }
         var overlay = this.FindControl<Grid>("ModalOverlay")!;
         if (e.Handled || e.Key != Key.Escape || !overlay.IsVisible) return;
         // Escape pertenece primero a calendarios y desplegables abiertos.

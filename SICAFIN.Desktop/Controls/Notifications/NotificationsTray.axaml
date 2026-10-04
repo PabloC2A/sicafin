@@ -8,28 +8,29 @@
         <Button AutomationProperties.Name="Notificaciones" x:Name="BellButton"
                 Background="Transparent"
                 BorderThickness="0"
-                Padding="8"
+                Padding="4"
+                Width="40" Height="40"
                 MinWidth="0"
                 MinHeight="0"
                 Cursor="Hand"
                 Click="OnBellClick"
                 ToolTip.Tip="Notificaciones">
-            <Grid>
+            <Grid Width="32" Height="32">
                 <material:MaterialIcon Kind="BellOutline"
-                                       Width="24" Height="24"
+                                       Width="22" Height="22"
                                        Foreground="{Binding IconForeground, RelativeSource={RelativeSource AncestorType=controls:NotificationsTray}}"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center" />
                 <Border x:Name="CountBadge"
                         Background="{DynamicResource ErrorActionColor}"
-                        CornerRadius="9"
-                        MinWidth="18" MinHeight="18"
-                        Padding="4,1"
+                        CornerRadius="8"
+                        MinWidth="16" Height="16"
+                        Padding="3,0"
                         HorizontalAlignment="Right"
                         VerticalAlignment="Top"
-                        Margin="0,-6,-6,0">
+                        Margin="0">
                     <TextBlock x:Name="CountText"
-                               FontSize="{DynamicResource MicroLabelFontSize}"
+                               FontSize="10"
                                FontWeight="Bold"
                                Foreground="{DynamicResource OnPrimaryColor}"
                                HorizontalAlignment="Center"

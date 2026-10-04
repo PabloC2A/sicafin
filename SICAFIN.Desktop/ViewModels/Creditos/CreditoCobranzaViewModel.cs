@@ -152,6 +152,8 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
 
     partial void OnCreditoChanged(CreditoDto? value)
     {
+        OnPropertyChanged(nameof(MostrarSelectorCredito));
+        OnPropertyChanged(nameof(PuedeElegirOtroCredito));
         OnPropertyChanged(nameof(ProximaCuotaTexto));
         OnPropertyChanged(nameof(CuotaCapital));
         OnPropertyChanged(nameof(CuotaInteres));
@@ -365,6 +367,7 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
             }
 
             Credito = r.Valor;
+            await CargarAlternativasAsync(Credito, ct);
             MontoCobro = Credito.ProximaCuota?.SaldoPendiente;
 
             await CargarMediosPagoAsync(_mediador, ct);

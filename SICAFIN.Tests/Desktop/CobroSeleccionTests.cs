@@ -86,9 +86,44 @@ public sealed class CobroSeleccionTests
         vm.CargarPorSocio(socio); await vm.CargaActual;
         vm.ElegirCreditoCommand.Execute(segundo); await vm.CargaActual;
         Assert.Equal(segundo.Id, vm.Credito?.Id);
+        Assert.False(vm.MostrarSelectorCredito);
+        Assert.True(vm.PuedeElegirOtroCredito);
         Assert.Equal(2, vm.CreditosParaCobro.Count);
         Assert.False(vm.MostrarRecibo);
+        vm.ElegirOtroCreditoCommand.Execute(null);
+        Assert.True(vm.MostrarSelectorCredito);
+        Assert.Null(vm.Credito);
         Assert.All(mediator.ReceivedCalls().Where(c => c.GetMethodInfo().Name == "Send"), c => Assert.DoesNotContain("Comandos", c.GetArguments()[0]!.GetType().Namespace!));
+    }
+    [Fact]
+    public void UnSoloCredito_NoOfreceCambiarPorOtro()
+    {
+        using var nav=new NavigationStore();var vm=new CreditoCobranzaViewModel(Substitute.For<IMediator>(),new SesionActual(),nav);
+        var credito=NotificationNavigationTests.Credito(Guid.NewGuid());
+        vm.CreditosParaCobro.Add(credito);vm.Credito=credito;
+        Assert.False(vm.PuedeElegirOtroCredito);Assert.False(vm.MostrarSelectorCredito);
+        vm.ElegirOtroCreditoCommand.Execute(null);Assert.Equal(credito,vm.Credito);
+    }
+    [Fact]
+    public async Task EntradaDesdeFicha_ConsultaOtrosCreditosDelMismoSocio()
+    {
+        var mediator = Substitute.For<IMediator>();
+        using var nav = new NavigationStore();
+        var credito = NotificationNavigationTests.Credito(Guid.NewGuid());
+        var otro = credito with { Id = Guid.NewGuid(), NumeroCredito = "CRE-01-000999" };
+        mediator.Send(new ObtenerCredito(credito.Id), Arg.Any<CancellationToken>()).Returns(Resultado<CreditoDto>.Exitoso(credito));
+        mediator.Send(new ListarCreditos(credito.ClienteId), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<CreditoDto>>.Exitoso([credito, otro]));
+        mediator.Send(Arg.Any<SICAFIN.Application.Catalogos.Consultas.ListarMediosPago>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<SICAFIN.Application.Catalogos.Dtos.MedioPagoDto>>.Exitoso([]));
+        mediator.Send(Arg.Any<SICAFIN.Application.Caja.Consultas.ObtenerTurnoDelOperador>(), Arg.Any<CancellationToken>()).Returns(Resultado<SICAFIN.Application.Caja.Dtos.TurnoCajaDto?>.Exitoso(null));
+        var vm = new CreditoCobranzaViewModel(mediator, new SesionActual(), nav);
+        vm.Inicializar(new CreditoParams(credito.Id));
+        await vm.CargaActual;
+        Assert.Equal(credito.Id, vm.Credito?.Id);
+        Assert.True(vm.PuedeElegirOtroCredito);
+        vm.ElegirOtroCreditoCommand.Execute(null);
+        Assert.Null(vm.Credito);
+        Assert.True(vm.MostrarSelectorCredito);
+        Assert.Equal(2, vm.CreditosParaCobro.Count);
     }
     private static ClienteDto Cliente(
         Guid? id = null,
