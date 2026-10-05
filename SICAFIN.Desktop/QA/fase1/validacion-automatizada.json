@@ -1,0 +1,493 @@
+{
+  "total": 1060,
+  "aprobadas": 1060,
+  "fallidas": 0,
+  "compilacion": {
+    "advertencias": 0,
+    "errores": 0,
+    "comando": "dotnet build SICAFIN.sln --no-restore --verbosity quiet"
+  },
+  "trx": "TestResults/QA-UX-FASE1/qa-fase1-final.trx",
+  "pruebas_transversales": [
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ViewModels.LoginViewModelTests.Entrar_Exito_IniciaSesionYLimpiaLaClaveAntesDeNavegar",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.DialogServiceTests.MostrarDialogoPersonal_PresentaModalConPadre",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.DesktopLoggingTests.LoggingSeguro_Allowlist_VerificaQueSecretosPlantadosNuncaAparecenEnLog",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ApplicationLifecycleTests.T4_NavigationStore_Clear_LimpiaVMModalYNotificacion",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.DialogServiceTests.AbrirSelectorSocio_PideDialogoAlServicio_NoAlStore",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.VistasXamlSmokeTests.Vista_SeInstanciaSinErrores(vista: typeof(SICAFIN.Desktop.Views.Dialogs.GlobalSearchView))",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ApplicationLifecycleTests.T2b_LifetimeAusente_TestHook_RetornaCeroSinPublicarPuente",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.RutasSeguridadFitnessTests.TodaRuta_ResuelveModuloConocido_ExceptoDashboard",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ApplicationLifecycleTests.T8_BootstrapResult_EjecutarArranque_LiberaEnOrdenYNoPublicaPuenteSinLifetime",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.AppearanceTests.Preferencia_SeConservaAlCrearOtraInstancia(mode: Dark)",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ApplicationLifecycleTests.T6_LoginViewModel_DiPrimario_IniciaSesionSinAppServicios",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.NotificacionesTests.Hex_Valido_DevuelvePincel",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.NotificacionesTests.Proporcion_MitadDelMaximo_MitadDeAltura",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.AppearanceTests.Sistema_UsaTemaDeAplicacionesYRecurrenciaDePlataforma(appsLight: null, platform: Light, expectedLight: True)",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Application.ClientesCicloVidaTests.Aprobar_SinUsuario_Invalid",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.CicloVidaYErroresTests.Reactivar_RenuevaElTokenDeVida",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Application.PipelineBehaviorsTests.AuditLoggingBehavior_ComandoConEjecutadoPor_ExtraeUsuarioCorrectamente",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.DialogServiceTests.MostrarSelectorSocio_PresentaModalConBusquedaInicial",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.Controles.StepperWizardTests.Validador_RecibeIndiceDelPasoActual",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ApplicationLifecycleTests.T1_CompositionRootUnico_AppNoConstruyeContenedorNiSiembraBD",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.NotificacionesTests.ShowSuccess_MarcaExitoCompatible",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.DesktopLoggingTests.CrashReporting_FatalBootstrapExceptionEnDi_PersisteDetalleEnLogAntesDeDispose",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Application.ClientesCicloVidaTests.Retirar_DesdeActivo_Retira",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ViewModels.GlobalSearchViewModelTests.Inicio_MuestraAccesosRapidosSinConsultarSocios",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.DesktopLoggingTests.CrashReporting_EstadoA_FalloPreLogger_RetornaUnoSinGenerarArchivoCrashLogHuerfano",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.AppearanceTests.Preferencia_SeConservaAlCrearOtraInstancia(mode: Light)",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.VistasXamlSmokeTests.Vista_SeInstanciaSinErrores(vista: typeof(SICAFIN.Desktop.Views.Captaciones.Ahorros.AhorroOperacionView))",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.CicloVidaYErroresTests.IniciarCarga_CanceladaAlSalir_NoReportaError",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.VistasXamlSmokeTests.Vista_SeInstanciaSinErrores(vista: typeof(SICAFIN.Desktop.Controls.Wizard.StepperWizard))",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.KeyboardShortcutTests.Preferencias_SeGuardanYSeAplicanAlReiniciar",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.Controles.StepperWizardTests.ValidadorFalso_BloqueaAvance",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.NotificacionesTests.Apariencia_AdvertenciaAcento_UsaAmbarOscuro",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ViewModels.AhorroOperacionViewModelTests.Confirmar_RetiroConSaldoInsuficiente_MuestraError",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Application.ClientesCicloVidaTests.Rechazar_SinMotivo_Invalid",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.Controles.StepperWizardTests.SaltoAtras_PermitidoAunqueFalleValidador",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.CicloVidaYErroresTests.ErroresInesperados_ReferenciasDistintasPorError",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.KeyboardShortcutTests.FalloAlGuardar_NoCambiaLasPreferenciasActivas",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ViewModels.AhorroOperacionViewModelTests.Inicializar_SinCuenta_ConservaModoYEsperaSeleccion(deposito: False, titulo: \"Retirar\")",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ViewModels.AhorroOperacionViewModelTests.Confirmar_SinCuenta_MuestraError",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ViewModels.AhorroOperacionViewModelTests.Confirmar_CuentaInactiva_MuestraError",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ViewModels.GlobalSearchViewModelTests.RespuestaAntigua_NoRestauraResultadosDeUnaBusquedaBorrada",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.AppearanceTests.Sistema_UsaTemaDeAplicacionesYRecurrenciaDePlataforma(appsLight: True, platform: Dark, expectedLight: True)",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Application.ClientesCicloVidaTests.Rechazar_Pendiente_Rechaza",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.DialogServiceTests.MostrarDialogoCatalogo_PresentaModalConPadreYModo",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ViewModels.AhorroOperacionViewModelTests.Confirmar_MontoInvalido_MuestraErrorInline",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Application.PipelineBehaviorsTests.AuditLoggingBehavior_ComandoFallido_RegistraAuditoriaConMensajeDeError",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.AppearanceTests.Preferencia_Danada_UsaClaroSinFallar",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.DesktopLoggingTests.Logging_Development_RegistraMensajesDebugEInformation",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.Controles.StepperWizardTests.Atras_SiemprePermitidoAunqueFalleValidador",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ApplicationLifecycleTests.T5_MainShell_Dispose_DesuscribeNavegacionDeSesion",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.NotificacionesTests.Apariencia_InfoSurface_UsaAzulClaro",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ViewModels.AhorroOperacionViewModelTests.Confirmar_DepositoValido_PideConfirmacionExplicita",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.VistasXamlSmokeTests.Vista_SeInstanciaSinErrores(vista: typeof(SICAFIN.Desktop.Views.Dialogs.KeyboardShortcutsDialogView))",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ViewModels.AhorroOperacionViewModelTests.Confirmar_EfectivoSinTurno_BloqueaPorReglaDeVentanilla",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Application.PipelineBehaviorsTests.AuditLoggingBehavior_ComandoExitoso_RegistraAuditoriaComoExitosa",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Application.ClientesCicloVidaTests.Suspender_Reactivar_FlujoCompleto",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ViewModels.LoginViewModelTests.Entrar_Fallo_ConservaUsuarioYLimpiaYOcultaLaClave",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ViewModels.AhorroOperacionViewModelTests.Inicializar_CargaCuentaMediosYTurno",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.NotificacionesTests.ShowWarning_PublicaAdvertencia",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.RutasSeguridadFitnessTests.OperacionSinParametro_RespetaTipoDeRuta(ruta: \"RetiroAhorro\", deposito: False)",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.CompositionRootTests.T5_IntegracionLogging_MicrosoftExtensionsLogging_CanalizaTrazasHaciaSerilog",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.CicloVidaYErroresTests.MostrarErrorInesperado_RegistraExcepcionYMuestraMensajeAmigableConReferencia",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ApplicationLifecycleTests.T2_LifetimeSeam_AsignaPuenteDuranteEjecucionYLoLimpiaEnFinally",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ViewModels.SocioFichaViewModelTests.FlagsCicloVida_SegunEstado_EvaluanCorrectamente(estado: \"Cerrado\", aprobar: False, suspender: False, reactivar: False, cerrar: False, retirar: False)",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.VistasXamlSmokeTests.Vista_SeInstanciaSinErrores(vista: typeof(SICAFIN.Desktop.Views.Dialogs.AppearanceDialogView))",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.DialogServiceTests.NuevoProductoAhorro_PideDialogoAlServicio_NoAlStore",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.AppearanceTests.Sistema_UsaTemaDeAplicacionesYRecurrenciaDePlataforma(appsLight: False, platform: Light, expectedLight: False)",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ViewModels.GlobalSearchViewModelTests.Resultados_SeparanSociosDePantallasYNotificanCambios",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.AppearanceTests.Dialogo_NoAplicaOpcionesDesmarcadasYCierraModal",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ViewModels.AhorroOperacionViewModelTests.Buscar_DesdeMenu_CargaContextoRealYConservaRetiro",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.RutasSeguridadFitnessTests.OperacionSinParametro_RespetaTipoDeRuta(ruta: \"DepositoAhorro\", deposito: True)",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.Controles.StepperWizardTests.SinValidador_AvanzarLibre",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ViewModels.SocioFichaViewModelTests.FlagsCicloVida_SegunEstado_EvaluanCorrectamente(estado: \"Pendiente\", aprobar: True, suspender: False, reactivar: False, cerrar: False, retirar: False)",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.AppearanceTests.SinPermisoDeGuardar_ConservaTemaElegidoYAvisa",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.CicloVidaYErroresTests.EjecutarOperacion_CancelacionPorSalirDeLaPantalla_SeTragaAunqueNoSeTragueLaCooperativa",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ViewModels.SocioFichaViewModelTests.FlagsCicloVida_SegunEstado_EvaluanCorrectamente(estado: \"Activo\", aprobar: False, suspender: True, reactivar: False, cerrar: True, retirar: True)",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.AppearanceTests.Sistema_UsaTemaDeAplicacionesYRecurrenciaDePlataforma(appsLight: null, platform: Dark, expectedLight: False)",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ViewModels.LoginViewModelTests.Entrar_SinDatos_NoConsultaYExplicaLoNecesario",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.CicloVidaYErroresTests.IniciarCarga_ErrorInesperado_SeDerivaAlManejador",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Application.ClientesCicloVidaTests.Aprobar_Pendiente_Activa",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.CicloVidaYErroresTests.MostrarErrorInesperado_TrasDisposeSoloRegistraYNoLanza",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ViewModels.GlobalSearchViewModelTests.FalloConsultaSocios_MantieneAccesosAPantallas",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.AppearanceTests.Preferencia_SeConservaAlCrearOtraInstancia(mode: System)",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.NotificacionesTests.Hex_Invalido_CaeAGrisNeutro",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.DesktopLoggingTests.LoggingConfigurator_ConNivelInvalidoEnConfiguracion_LanzaFatalBootstrapException",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.DesktopLoggingTests.Logging_ArchivoSaturado_RotaYConservaNuevosEventos",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.RutasSeguridadFitnessTests.TodaRutaOperativa_ExigePermisoExplicito",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.CicloVidaYErroresTests.ClearDeSesion_DesactivaPantallaYModal",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.RutasSeguridadFitnessTests.TodaRutaDeclarada_EstaRegistradaConFabrica",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Application.ClientesCicloVidaTests.Cerrar_Pendiente_BusinessRule",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.RutasSeguridadFitnessTests.RutaInexistente_ConservaPantallaYExplicaError",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ApplicationLifecycleTests.T7_Scopes_NavigationStoreYMainShell_SonScopedPorSesion",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.NotificacionesTests.ClearNotification_CierraElAviso",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.DesktopLoggingTests.CrashReporting_EstadoB_FalloPostLogger_RegistraEventoFatalYLiberaArchivo",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ViewModels.AhorroOperacionViewModelTests.Buscar_AlSalir_IgnoraRespuestaTardiaSinPublicarCuenta",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Application.PipelineBehaviorsTests.AuditLoggingBehavior_Consulta_NoRegistraEnAuditoriaComando",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.DesktopLoggingTests.Logging_Production_FiltraMensajesDebugYRegistraInformation",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Application.PipelineBehaviorsTests.AuditLoggingBehavior_ExcepcionNoControlada_RegistraFalloYRelanzaExcepcion",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ViewModels.SocioFichaViewModelTests.FlagsCicloVida_SegunEstado_EvaluanCorrectamente(estado: \"Suspendido\", aprobar: False, suspender: False, reactivar: True, cerrar: True, retirar: True)",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.KeyboardShortcutTests.Captura_EscapeCancelaYRestaurarNoGuardaHastaConfirmar",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.DialogServiceTests.MostrarDialogoProducto_PresentaModalConPadreYModo",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.KeyboardShortcutTests.DuplicadosYTeclasDeEdicion_NoSeGuardan",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.DesktopLoggingTests.Bootstrapper_Iniciar_EmiteEventoInicialConEntorno",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.RutasSeguridadFitnessTests.RutaProtegida_SinPermiso_BloqueaNavegacionYConservaPantalla",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ViewModels.AhorroOperacionViewModelTests.Confirmar_NoEfectivoSinReferencia_MuestraErrorInline",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ViewModels.AhorroOperacionViewModelTests.Inicializar_SinCuenta_ConservaModoYEsperaSeleccion(deposito: True, titulo: \"Depositar\")",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Application.ClientesCicloVidaTests.Aprobar_YaActivo_BusinessRule",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ApplicationLifecycleTests.T3_RootNavigator_ShowLogin_DisposeIdempotenteYTrasDisposeLanza",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.NotificacionesTests.ShowInfo_PublicaAvisoInformativo",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.Controles.StepperWizardTests.ValidadorVerdadero_PermiteAvance",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ViewModels.LoginViewModelTests.Entrar_EnCurso_NoDuplicaConsultaNiRevelaClave",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.NotificacionesTests.Proporcion_MaximoCero_DevuelveCero",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.Controles.StepperWizardTests.SaltoAdelante_BloqueadoSiPasoActualInvalido",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.CicloVidaYErroresTests.CerrarModal_DesactivaElModal",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ViewModels.GlobalSearchViewModelTests.SesionSinPermiso_NoSugiereRutasNiConsultaSocios",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ViewModels.SocioFichaViewModelTests.FlagsCicloVida_SegunEstado_EvaluanCorrectamente(estado: \"Aprobado\", aprobar: False, suspender: False, reactivar: False, cerrar: False, retirar: False)",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.CicloVidaYErroresTests.Navegar_DesactivaLaPantallaAnteriorYCancelaSusCargas",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Application.ClientesCicloVidaTests.Aprobar_Inexistente_NotFound",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.DialogServiceTests.MostrarDialogoSocio_PresentaModalConPadreYModo",
+      "resultado": "Passed"
+    },
+    {
+      "prueba": "SICAFIN.Tests.Desktop.ApplicationLifecycleTests.T9_IViewModelFactory_ResuelveDesdeElScopeActivo",
+      "resultado": "Passed"
+    }
+  ]
+}

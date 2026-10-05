@@ -1,7 +1,7 @@
 # Plan de remodelación UX/UI de SICAFIN Desktop
 
 Fecha: 3 de octubre de 2026.
-Estado: fases 0, 1 y 2 completadas. Tablas compiladas, pruebas existentes superadas y componentes observados en galería aislada; revisión por pantalla continúa en las fases siguientes.
+Estado: fases 0, 1, 2, 3, 4 y 5 completadas. Tablas compiladas, pruebas existentes superadas y componentes observados en galería aislada; revisión por pantalla continúa en las fases siguientes.
 
 ## Objetivo y alcance
 
@@ -165,6 +165,8 @@ El usuario identifica dónde escribir, qué falta y qué acción puede realizar.
 
 ## Fase 6 — Formularios, diálogos y estados comunes
 
+Estado: completada el 3 de octubre de 2026. Evidencia y límites en [VALIDACION-UI-FASE-6.md](VALIDACION-UI-FASE-6.md).
+
 ### Archivos principales
 Themes/Inputs.axaml, Buttons.axaml, Dialogs.axaml y Badges.axaml; Controls/Forms; Controls/Dialogs; Controls/Primitives; Views/Dialogs.
 
@@ -188,6 +190,8 @@ Los mismos controles se ven y se comportan igual en distintas vistas. Los errore
 Cada módulo sigue el ciclo: inventario específico → aplicación de patrones → ajuste de excepciones → compilación y verificación → capturas y registro.
 
 ### 7A. Ventanilla y Caja
+
+Estado: completada el 3 de octubre de 2026. Evidencia y límites en [VALIDACION-UI-FASE-7A.md](VALIDACION-UI-FASE-7A.md).
 - VentanillaView, CajaAperturaView, CajaArqueoView y CajaHistorialView.
 - Priorizar lectura de movimientos, entrada/salida, saldo, totales y estado del turno.
 - Corregir la tabla de movimientos mostrada en las capturas.
@@ -211,6 +215,8 @@ Cada módulo sigue el ciclo: inventario específico → aplicación de patrones 
 - Revisar datos extensos y lectura de agrupaciones.
 
 ### 7E. Administración y configuración
+
+Estado: completada el 3 de octubre de 2026. Evidencia y límites en [VALIDACION-UI-FASE-7E.md](VALIDACION-UI-FASE-7E.md).
 - Usuarios, Roles, Personal, Sucursales, Productos, Catalogos y ConfiguracionCajas.
 - Aplicar patrón de listas y diálogos CRUD.
 - Revisar permisos y disponibilidad visual de acciones sin modificar autorizaciones.
@@ -275,15 +281,15 @@ No asignar fechas antes de conocer los bloqueos y el volumen de excepciones. Reg
 - [x] Fase 0: línea base, diagnóstico y revisión visual en vivo de los tres pilotos (ver DIAGNOSTICO-UI-FASE-0.md).
 - [x] Fase 1: sistema visual compartido (ver GUIA-VISUAL-UI.md; revisión inicial en galería aislada).
 - [x] Fase 2: tablas (ver VALIDACION-UI-FASE-2.md).
-- [ ] Fase 3: movimientos contables.
-- [ ] Fase 4: socios.
-- [ ] Fase 5: asiento manual.
-- [ ] Fase 6: controles comunes.
-- [ ] Fase 7A: caja.
-- [ ] Fase 7B: captaciones.
-- [ ] Fase 7C: créditos.
-- [ ] Fase 7D: contabilidad restante.
-- [ ] Fase 7E: administración.
-- [ ] Fase 7F: socios y navegación.
-- [ ] Fase 7G: reportes.
-- [ ] Fase 8: verificación final.
+- [x] Fase 3: movimientos contables (ver VALIDACION-UI-FASE-3.md).
+- [x] Fase 4: socios (ver VALIDACION-UI-FASE-4.md).
+- [x] Fase 5: asiento manual (ver VALIDACION-UI-FASE-5.md).
+- [x] Fase 6: controles comunes.
+- [x] Fase 7A: caja (ver VALIDACION-UI-FASE-7A.md).
+- [x] Fase 7B: captaciones (ver VALIDACION-UI-FASE-7B.md; integración y límites registrados).
+- [x] Fase 7C: créditos (ver VALIDACION-UI-FASE-7C.md; incidencias generales registradas para 7F/8).
+- [x] Fase 7D: contabilidad restante (ver VALIDACION-UI-FASE-7D.md).
+- [x] Fase 7E: administración (ver VALIDACION-UI-FASE-7E.md).
+- [x] Fase 7F: socios y navegación (ver VALIDACION-UI-FASE-7F.md; cuatro incidencias anteriores de pruebas pendientes para fase 8).
+- [x] Fase 7G: reportes y comprobantes visibles (ver VALIDACION-UI-FASE-7G.md).
+- [x] Fase 8: revisión frontend y limpieza (ver VALIDACION-UI-FASE-8.md; 475/479 pruebas Desktop correctas, cuatro fixtures pendientes en SICAFIN.Tests e integración real por validar).

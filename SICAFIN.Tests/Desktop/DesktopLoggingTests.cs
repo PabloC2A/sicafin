@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -246,6 +246,26 @@ public sealed class DesktopLoggingTests
         {
             EliminarDirTemporal(dirLogs);
         }
+    }
+
+    [Fact]
+    public void Logging_ArchivoSaturado_RotaYConservaNuevosEventos()
+    {
+        string dirLogs = CrearDirTemporal();
+        try
+        {
+            string archivo = Path.Combine(dirLogs, $"sicafin-{DateTime.Now:yyyyMMdd}.log");
+            using (var stream = File.Create(archivo)) stream.SetLength(10_485_761);
+            var config = new ConfigurationBuilder().Build();
+            using var logger = LoggingConfigurator.Configurar(config, dirLogs) as IDisposable;
+            Assert.NotNull(logger);
+            ((Serilog.ILogger)logger).Information("Evento posterior al límite de tamaño");
+            logger.Dispose();
+            var nuevos = Directory.GetFiles(dirLogs, "sicafin-*.log").Where(p => p != archivo).ToArray();
+            Assert.NotEmpty(nuevos);
+            Assert.Contains(nuevos, p => File.ReadAllText(p).Contains("Evento posterior al límite de tamaño"));
+        }
+        finally { EliminarDirTemporal(dirLogs); }
     }
 
     private static string LeerContenidoLogs(string dirLogs)

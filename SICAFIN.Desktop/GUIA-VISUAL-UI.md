@@ -81,3 +81,81 @@ Themes/Spacing.axaml, Colors.axaml, Typography.axaml, Buttons.axaml, Inputs.axam
 ## Siguiente entrega
 
 Fase 2 realizada: contrato de geometría de StandardTable, alineación de Diario/Socios, selección persistente y desplazamiento. Siguiente entrega: fase 3, pulido específico de Movimientos contables.
+
+
+## Patrón de Socios — fase 4
+
+- Nombre principal y fecha de ingreso como metadato; ciudad se mantiene en su propia columna.
+- Avatar de 32 px con iniciales en azul sobre superficie suave, para acompañar al nombre.
+- Selección con fondo y marca vertical, más el nombre y número en el área de Ver ficha. El hover conserva un tono más suave.
+- Datos opcionales ausentes o en blanco se representan con una raya. Textos recortados conservan su valor completo en tooltip.
+- Búsqueda y estado tienen etiquetas y una única acción Aplicar filtros. Restablecer limpia ambos.
+- Los resultados identifican filtros aplicados. Editar los controles muestra Cambios sin aplicar; pasar de página conserva los filtros cargados.
+- Los encabezados ordenan únicamente la página actual; no comunicar un orden global que el contrato del servidor no permite solicitar.
+- Paginador: debajo de 760 px de ancho propio, contador y botones ocupan líneas separadas.
+
+
+## Patrón de edición contable — fase 5
+
+- Campos editables visibles desde el inicio; código a la izquierda e importes a la derecha. El nombre de cuenta es de solo lectura y se consulta mediante ListarPlanCuentas existente.
+- JournalEntryTable usa StandardTable con plantillas de fila y campos TextBox; reemplaza el DataGrid de edición de este componente. Código, debe, haber y quitar línea forman un recorrido explícito de Tab y Shift+Tab.
+- Cada importe conserva texto y decimal por separado: un texto inválido se muestra con error, limpia el decimal anterior y bloquea el guardado. No redondear silenciosamente importes con más de dos decimales.
+- Mostrar formato de ejemplo según CultureInfo.CurrentCulture y rechazar agrupaciones ambiguas de miles.
+- Una sola fuente de totales en la pantalla, AsientoManualViewModel. Igualdad de importes no equivale a disponibilidad de Guardar: distinguir partidas incompletas, importes por revisar, datos generales pendientes y listo para guardar.
+- Cero de diferencia tiene color neutro; una diferencia se acompaña de aviso y estado de revisión. No mostrar una confirmación verde para dos totales vacíos.
+- Errores de formato junto al campo; falta de código o debe y haber simultáneos junto a la línea; resumen antes de Guardar.
+- El backend conserva la validación definitiva de cuentas, período y publicación. La consulta de nombres no demuestra que la cuenta esté activa o admita partidas.
+
+
+## Formularios y diálogos comunes — fase 6
+
+- Mantener una etiqueta visible por campo. El placeholder aporta un ejemplo; no sustituye la etiqueta.
+- DateField y AmountInput: usar `IsRequired="True"` para requisitos existentes y `HelpText` para instrucciones breves. IsRequired no valida por sí mismo.
+- Usar `field-help` para ayuda y el mecanismo DataValidationErrors para errores junto al campo. Actualizar el mensaje cuando cambia el error.
+- FormDialogShell separa contenido desplazable y acciones, observa comandos asíncronos y admite ErrorMessage/BusyMessage. Aceptar debe describir la acción; reservar danger para acciones destructivas y conservar Cancelar secundario.
+- La capa modal limita la altura y contiene Tab. Foco inicial en el primer editor; confirmaciones en Cancelar. Conservar el comando de cierre y el foco de origen.
+- Mostrar estados inicial, carga, ausencia de coincidencias y fallo con textos distintos. Un error de consulta no equivale a una lista vacía.
+- EmptyState requiere ActionText y ActionCommand para mostrar una acción. Mantener nombre accesible y tooltip en botones con icono.
+- Selector de socios usa StandardTable y permite desplazamiento horizontal; no comprimir columnas hasta ocultar valores financieros o identidades.
+
+
+## Ventanilla y Caja — fase 7A
+
+- Separar saldo autoritativo, fondo inicial y totales de movimientos. Los totales del turno no deben depender de la página visible.
+- Usar MovimientosCajaTable para fecha completa, tipo, monto, efecto firmado y descripción; conservar ancho mínimo y tooltip del texto recortado.
+- No presentar un fallo de consulta como turno cerrado. Conservar los datos previos con aviso y bloquear edición hasta actualizar.
+- Sin conteo físico, diferencia pendiente con raya. Mostrar explicación de faltante/sobrante además del color.
+- Copiar denominaciones solo actualiza el conteo local. El cierre conserva una confirmación explícita con los importes.
+- Identificar el turno seleccionado y limpiar su detalle cuando deja de estar en la página/filtro. Distinguir equipo pendiente del equipo de la consulta cargada.
+
+
+## Captaciones — fase 7B
+
+AccountHeaderCard separa las acciones del titular y la información de cuenta. Los historiales de ahorro y aportes usan StandardTable con mínimo de 950 px y altura máxima de 460 px; el scroll lo controla la tabla. Los datos opcionales usan raya, las cantidades se alinean a la derecha y el estado sin movimientos pertenece a la cuenta consultada. Ver VALIDACION-UI-FASE-7B.md para comprobaciones y límites.
+
+
+## Créditos — fase 7C
+
+Saldo de capital, próxima cuota y vencimiento se muestran antes de las pestañas. Cronograma y transacciones comparten columnas entre encabezado y filas, con importes a la derecha; A mora forma parte del historial. Los formularios distinguen importes por registrar de operaciones registradas y mantienen las acciones según el estado del crédito. FilterBar usa un único contenedor de filtros al reorganizarse bajo 880 px, evitando duplicar un control visual. Ver VALIDACION-UI-FASE-7C.md.
+
+
+## Contabilidad — fase 7D
+
+Identificar el período aplicado al balance y bloquear exportación cuando el selector cambia o falla la consulta. Mostrar cuadre únicamente con datos. Separar estado activo de capacidad de recibir movimientos en cuentas; mostrar alcance de equivalencias por producto. Los fallos conservan datos con aviso y bloquean la edición del catálogo afectado. Separar acciones mensuales del cierre por sucursal y su fecha. Ver VALIDACION-UI-FASE-7D.md.
+
+
+## Administración y configuración — fase 7E
+
+En listas de administración, conservar ejes compartidos y tooltip para texto recortado. Alinear tasas, importes y cantidades a la derecha también en el encabezado. Separar creación de un perfil de consulta de perfiles; colocar Crear rol después de los permisos. Mostrar el selector de rol junto a la cuenta seleccionada. Distinguir bloqueo de actividad y avisos de consulta de validación del formulario. Los diálogos usan el estado ocupado del padre. Las acciones por fila reciben su entidad como parámetro cuando corresponda, conservando la confirmación existente. Ver VALIDACION-UI-FASE-7E.md.
+
+## Socios y navegación — fase 7F
+
+Ficha en dos columnas con textos ajustados y privacidad restablecida al cambiar de socio. Separar errores de identidad, cuentas y cargos; bloquear acciones sobre datos cuya consulta falló. Pasos del asistente y acciones se ajustan de línea. Header mantiene acciones de sesión visibles y desplaza módulos. Portadas pasan a una columna bajo 680 px; Inicio apila gráficos bajo 1000 px. Mostrar el alcance temporal real de cada indicador. Ver VALIDACION-UI-FASE-7F.md.
+
+## Reportes y comprobantes — fase 7G
+
+Agrupar parámetros y formatos por reporte; explicar el alcance independiente de cada filtro. Dos columnas de formatos pasan a una bajo 680 px. Ajustar textos largos en tarjetas y comprobantes; colocar el código en una fila propia. Mostrar errores locales y bloquear filtros/descargas durante generación. Mantener comandos y generadores existentes. Ver VALIDACION-UI-FASE-7G.md.
+
+## Revisión final — fase 8
+
+Usar tokens de tipografía y nombres accesibles en los controles interactivos. Botones de éxito usan SuccessDarkColor para texto blanco legible. Los modelos de filas editables comparten validación sin participar en navegación. Operaciones de búsqueda reemplazables mantienen el estado ocupado de la consulta vigente. Ver VALIDACION-UI-FASE-8.md para evidencia y límites de aceptación.

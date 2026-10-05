@@ -1,4 +1,4 @@
-using NSubstitute;
+﻿using NSubstitute;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.ViewModels.Dialogs;
@@ -23,14 +23,19 @@ public sealed class AppearanceTests
     [InlineData(AppearanceMode.System)]
     public void Preferencia_SeConservaAlCrearOtraInstancia(AppearanceMode mode)
     {
-        var directory = Path.Combine(Path.GetTempPath(), "sicafin-appearance-test-" + Guid.NewGuid().ToString("N"));
-        var path = Path.Combine(directory, "appearance.json");
-        try
+        HeadlessAvalonia.Ejecutar(() =>
         {
-            Assert.Null(new AppearanceService(path).SetMode(mode));
-            Assert.Equal(mode, new AppearanceService(path).Mode);
-        }
-        finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+            var directory = Path.Combine(Path.GetTempPath(), "sicafin-appearance-test-" + Guid.NewGuid().ToString("N"));
+            var path = Path.Combine(directory, "appearance.json");
+            try
+            {
+                using var service = new AppearanceService(path);
+                Assert.Null(service.SetMode(mode));
+                Assert.Equal(mode, new AppearanceService(path).Mode);
+            }
+            finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+
+        });
     }
 
     [Fact]
@@ -50,15 +55,19 @@ public sealed class AppearanceTests
     [Fact]
     public void SinPermisoDeGuardar_ConservaTemaElegidoYAvisa()
     {
-        var path = Path.Combine(Path.GetTempPath(), "sicafin-appearance-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(path); // Un directorio no puede sustituirse por el archivo de preferencias.
-        try
+        HeadlessAvalonia.Ejecutar(() =>
         {
-            var service = new AppearanceService(path);
-            Assert.NotNull(service.SetMode(AppearanceMode.Dark));
-            Assert.Equal(AppearanceMode.Dark, service.Mode);
-        }
-        finally { Directory.Delete(path); File.Delete(path + ".tmp"); }
+            var path = Path.Combine(Path.GetTempPath(), "sicafin-appearance-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(path); // Un directorio no puede sustituirse por el archivo de preferencias.
+            try
+            {
+                using var service = new AppearanceService(path);
+                Assert.NotNull(service.SetMode(AppearanceMode.Dark));
+                Assert.Equal(AppearanceMode.Dark, service.Mode);
+            }
+            finally { Directory.Delete(path); File.Delete(path + ".tmp"); }
+
+        });
     }
 
     [Fact]

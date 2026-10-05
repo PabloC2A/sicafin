@@ -1,0 +1,258 @@
+{
+  "fecha": "2026-10-04",
+  "pid": 29936,
+  "entorno": "Development",
+  "ruta_base": "C:\\Users\\DENIS\\AppData\\Roaming\\Sicafin\\sicafin.db",
+  "fuente": "CLI y entorno del proceso + JSON de salida; conexión independiente READONLY y query_only",
+  "database_list": [
+    {
+      "seq": "0",
+      "name": "main",
+      "file": "C:\\Users\\DENIS\\AppData\\Roaming\\Sicafin\\sicafin.db"
+    }
+  ],
+  "cipher_version": [
+    {
+      "cipher_version": "4.5.2 community"
+    }
+  ],
+  "migraciones": [
+    {
+      "MigrationId": "20260910150643_Inicial"
+    },
+    {
+      "MigrationId": "20260910151634_Fase5"
+    },
+    {
+      "MigrationId": "20260910171952_FaseD3Mora"
+    },
+    {
+      "MigrationId": "20260910172632_FaseD4Cartera"
+    },
+    {
+      "MigrationId": "20260910174239_FaseD6Cierre"
+    },
+    {
+      "MigrationId": "20260911201404_FaseD7Integridad"
+    },
+    {
+      "MigrationId": "20260917034925_FaseD8Dpf"
+    },
+    {
+      "MigrationId": "20261004025656_OrdenTransaccionesCredito"
+    }
+  ],
+  "conteos": {
+    "AbonoCargo": 12,
+    "AsientosContables": 211,
+    "AuditoriaComandos": 931,
+    "Cajas": 2,
+    "Calendario": 1,
+    "CambioEstadoCliente": 45,
+    "CanastasMora": 3,
+    "CargoCredito": 6,
+    "Cargos": 3,
+    "CargosCliente": 11,
+    "CierresContables": 0,
+    "Clientes": 14,
+    "Configuraciones": 4,
+    "Creditos": 8,
+    "CuentasAhorro": 12,
+    "CuentasAporte": 3,
+    "CuentasContables": 64,
+    "CuotaCredito": 72,
+    "CuotaRetirada": 0,
+    "DireccionesCliente": 8,
+    "EjecucionesProceso": 2,
+    "EtiquetasMora": 0,
+    "FamiliaresCliente": 2,
+    "Feriados": 1,
+    "Fondos": 2,
+    "GaranteCredito": 2,
+    "GarantiaCredito": 0,
+    "GruposImpuestos": 2,
+    "HistorialOficiales": 1,
+    "IdentificadoresCliente": 15,
+    "MapeosContables": 23,
+    "MapeosMedioPagoCuenta": 5,
+    "MapeosProductoCanasta": 0,
+    "MediosPago": 5,
+    "Monedas": 1,
+    "MovimientoAhorro": 112,
+    "MovimientoAporte": 43,
+    "MovimientoCaja": 235,
+    "Notificaciones": 2,
+    "ParametroProceso": 4,
+    "Partida": 482,
+    "PausasMora": 1,
+    "PeriodosContables": 3,
+    "Personal": 3,
+    "ProcesosProgramados": 5,
+    "ProductosAhorro": 2,
+    "ProductosAporte": 1,
+    "ProductosCredito": 1,
+    "PropiedadServicioExterno": 3,
+    "ProvisionesCartera": 0,
+    "RangosMora": 9,
+    "ResumenesAnuales": 0,
+    "Roles": 6,
+    "SecuenciasAsiento": 1,
+    "SecuenciasCliente": 1,
+    "SecuenciasCuenta": 3,
+    "ServiciosExternos": 3,
+    "SolicitudesReestructura": 2,
+    "Sucursales": 3,
+    "TramoImpuesto": 2,
+    "TransaccionCredito": 35,
+    "TurnosCaja": 4,
+    "Usuarios": 4,
+    "VerificacionesBuro": 6,
+    "__EFMigrationsHistory": 8,
+    "__EFMigrationsLock": 0
+  },
+  "estados": {
+    "AsientosContables": [
+      {
+        "Estado": "Publicado",
+        "cantidad": "211"
+      }
+    ],
+    "CargoCredito": [
+      {
+        "Estado": "Pendiente",
+        "cantidad": "6"
+      }
+    ],
+    "CargosCliente": [
+      {
+        "Estado": "Anulado",
+        "cantidad": "3"
+      },
+      {
+        "Estado": "Pagado",
+        "cantidad": "6"
+      },
+      {
+        "Estado": "Pendiente",
+        "cantidad": "2"
+      }
+    ],
+    "Clientes": [
+      {
+        "Estado": "Activo",
+        "cantidad": "8"
+      },
+      {
+        "Estado": "Cerrado",
+        "cantidad": "2"
+      },
+      {
+        "Estado": "Pendiente",
+        "cantidad": "1"
+      },
+      {
+        "Estado": "Rechazado",
+        "cantidad": "1"
+      },
+      {
+        "Estado": "Retirado",
+        "cantidad": "1"
+      },
+      {
+        "Estado": "Suspendido",
+        "cantidad": "1"
+      }
+    ],
+    "Creditos": [
+      {
+        "Estado": "Activo",
+        "cantidad": "5"
+      },
+      {
+        "Estado": "Aprobado",
+        "cantidad": "1"
+      },
+      {
+        "Estado": "Rechazado",
+        "cantidad": "1"
+      },
+      {
+        "Estado": "Solicitado",
+        "cantidad": "1"
+      }
+    ],
+    "CuentasAhorro": [
+      {
+        "Estado": "Activa",
+        "cantidad": "10"
+      },
+      {
+        "Estado": "Cerrada",
+        "cantidad": "2"
+      }
+    ],
+    "CuentasAporte": [
+      {
+        "Estado": "Activa",
+        "cantidad": "1"
+      },
+      {
+        "Estado": "Cerrada",
+        "cantidad": "2"
+      }
+    ],
+    "CuotaCredito": [
+      {
+        "Estado": "Pagada",
+        "cantidad": "24"
+      },
+      {
+        "Estado": "Pendiente",
+        "cantidad": "48"
+      }
+    ],
+    "EjecucionesProceso": [
+      {
+        "Estado": "Ok",
+        "cantidad": "2"
+      }
+    ],
+    "GaranteCredito": [
+      {
+        "Estado": "Activo",
+        "cantidad": "2"
+      }
+    ],
+    "IdentificadoresCliente": [
+      {
+        "Estado": "Activo",
+        "cantidad": "15"
+      }
+    ],
+    "SolicitudesReestructura": [
+      {
+        "Estado": "Solicitada",
+        "cantidad": "2"
+      }
+    ],
+    "TurnosCaja": [
+      {
+        "Estado": "Abierto",
+        "cantidad": "1"
+      },
+      {
+        "Estado": "Cerrado",
+        "cantidad": "3"
+      }
+    ]
+  },
+  "totales": {
+    "Creditos": {
+      "MontoSolicitado": "13200.0",
+      "MontoAprobado": "9200.0"
+    },
+    "CuentasAhorro": {
+      "Saldo": "4899.1"
+    }
+  }
+}

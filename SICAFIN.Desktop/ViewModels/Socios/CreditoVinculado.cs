@@ -1,4 +1,5 @@
-﻿using SICAFIN.Application.Creditos.Dtos;
+﻿using SICAFIN.Domain.Creditos;
+using SICAFIN.Application.Creditos.Dtos;
 
 namespace SICAFIN.Desktop.ViewModels.Socios;
 
@@ -10,10 +11,10 @@ public sealed record CreditoVinculado(CreditoDto Credito, string Producto)
     public string Estado => Credito.Estado;
     public string EstadoVisual => Estado switch
     {
-        "Activo" or "Pagado" => "success",
-        "Solicitado" => "pending",
-        "Aprobado" => "active",
-        "Rechazado" => "cancelled",
+        nameof(EstadoCredito.Activo) or nameof(EstadoCredito.Pagado) => "success",
+        nameof(EstadoCredito.Solicitado) => "pending",
+        nameof(EstadoCredito.Aprobado) => "active",
+        nameof(EstadoCredito.Rechazado) => "cancelled",
         _ => "closed"
     };
     public string MontoTitulo => Credito.MontoAprobado > 0 ? "Monto aprobado" : "Monto solicitado";

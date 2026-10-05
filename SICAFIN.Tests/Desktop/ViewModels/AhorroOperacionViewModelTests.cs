@@ -1,4 +1,4 @@
-using MediatR;
+﻿using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Ahorros.Consultas;
 using SICAFIN.Application.Ahorros.Dtos;
@@ -170,14 +170,71 @@ public sealed class AhorroOperacionViewModelTests
         var vm = new AhorroOperacionViewModel(mediador, new SesionActual(), navigationStore);
 
         vm.Inicializar(new AhorroOperacionParams("AHO-01-000001", EsDeposito: true));
-        for (int i = 0; i < 200 && vm.Cuenta is null; i++)
-        {
-            await Task.Delay(25);
-        }
+        await vm.CargaActual;
 
         Assert.Equal("Depositar", vm.Titulo);
         Assert.NotNull(vm.Cuenta);
         Assert.Equal(efectivo.Id, vm.MedioPagoId);
         Assert.Equal("Turno de caja abierto", vm.TurnoTexto);
     }
+    [Theory]
+    [InlineData(true, "Depositar")]
+    [InlineData(false, "Retirar")]
+    public void Inicializar_SinCuenta_ConservaModoYEsperaSeleccion(bool deposito, string titulo)
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var store = new NavigationStore();
+        var vm = new AhorroOperacionViewModel(mediador, new SesionActual(), store);
+        vm.Inicializar(new AhorroOperacionParams(string.Empty, deposito));
+        Assert.Equal(titulo, vm.Titulo);
+        Assert.False(vm.TieneCuenta);
+        Assert.False(vm.MostrarFormulario);
+        Assert.False(vm.ConfirmarCommand.CanExecute(null));
+        Assert.Empty(mediador.ReceivedCalls());
+    }
+
+    [Fact]
+    public async Task Buscar_AlSalir_IgnoraRespuestaTardiaSinPublicarCuenta()
+    {
+        var respuesta = new TaskCompletionSource<Resultado<CuentaAhorroDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var mediador = Substitute.For<IMediator>();
+        mediador.Send(Arg.Any<ObtenerCuentaAhorro>(), Arg.Any<CancellationToken>()).Returns(respuesta.Task);
+        using var store = new NavigationStore();
+        var vm = new AhorroOperacionViewModel(mediador, new SesionActual(), store);
+        vm.NumeroCuentaBusqueda = "AHO-01-000001";
+        var consulta = vm.BuscarCuentaCommand.ExecuteAsync(null);
+        vm.Desactivar();
+        respuesta.SetResult(Resultado<CuentaAhorroDto>.Exitoso(Cuenta()));
+        await consulta;
+        Assert.Null(vm.Cuenta);
+        Assert.False(vm.IsBusy);
+        Assert.False(store.IsNotificationOpen);
+        await mediador.DidNotReceive().Send(Arg.Any<ListarMediosPago>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Buscar_DesdeMenu_CargaContextoRealYConservaRetiro()
+    {
+        var mediador = Substitute.For<IMediator>();
+        var cuenta = Cuenta();
+        var efectivo = Efectivo();
+        mediador.Send(Arg.Any<ObtenerCuentaAhorro>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<CuentaAhorroDto>.Exitoso(cuenta));
+        mediador.Send(Arg.Any<ListarMediosPago>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<MedioPagoDto>>.Exitoso([efectivo]));
+        mediador.Send(Arg.Any<ObtenerTurnoDelOperador>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<TurnoCajaDto?>.Exitoso(Turno()));
+        using var store = new NavigationStore();
+        var vm = new AhorroOperacionViewModel(mediador, new SesionActual(), store);
+        vm.Inicializar(new AhorroOperacionParams(string.Empty, false));
+        vm.NumeroCuentaBusqueda = "  AHO-01-000001  ";
+        await vm.BuscarCuentaCommand.ExecuteAsync(null);
+        Assert.Equal("Retirar", vm.Titulo);
+        Assert.Same(cuenta, vm.Cuenta);
+        Assert.True(vm.MostrarFormulario);
+        Assert.Equal(efectivo.Id, vm.MedioPagoId);
+        Assert.NotNull(vm.TurnoActivo);
+        await mediador.Received(1).Send(Arg.Is<ObtenerCuentaAhorro>(q => q.NumeroCuenta == "AHO-01-000001"), Arg.Any<CancellationToken>());
+    }
+
 }

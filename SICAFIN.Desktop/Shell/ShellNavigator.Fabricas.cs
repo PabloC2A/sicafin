@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Threading;
 using SICAFIN.Desktop.Bootstrap;
 using SICAFIN.Desktop.Navigation;
@@ -208,14 +208,11 @@ public sealed partial class ShellNavigator
         var vm = _viewModelFactory.Crear<ViewModels.Captaciones.Ahorros.AhorroOperacionViewModel>();
         var parametros = _parametroNavegacion switch
         {
-            ViewModels.Captaciones.Ahorros.AhorroOperacionParams p => p,
+            ViewModels.Captaciones.Ahorros.AhorroOperacionParams p => p with { EsDeposito = esDeposito },
             string numero => new ViewModels.Captaciones.Ahorros.AhorroOperacionParams(numero, esDeposito),
-            _ => null,
+            _ => new ViewModels.Captaciones.Ahorros.AhorroOperacionParams(string.Empty, esDeposito),
         };
-        if (parametros is not null)
-        {
-            vm.Inicializar(parametros);
-        }
+        vm.Inicializar(parametros);
 
         return vm;
     }

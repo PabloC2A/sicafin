@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Avalonia.Media;
 using SICAFIN.Desktop.Navigation;
 using SICAFIN.Desktop.Navigation.Services;
@@ -59,41 +59,93 @@ public sealed class NotificacionesTests
     [Fact]
     public void Apariencia_InfoSurface_UsaAzulClaro()
     {
-        var resultado = TipoNotificacionAPincelConverter.Instancia.Convert(
-            TipoNotificacion.Informacion, typeof(object), "Surface", CultureInfo.InvariantCulture);
+        HeadlessAvalonia.Ejecutar(() =>
+        {
+            var app = Avalonia.Application.Current!;
+            var previousTheme = app.RequestedThemeVariant;
+            app.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light;
+            try
+            {
 
-        var pincel = Assert.IsType<SolidColorBrush>(resultado);
-        Assert.Equal(Color.Parse("#E8F0FE"), pincel.Color);
+                var resultado = TipoNotificacionAPincelConverter.Instancia.Convert(
+                    TipoNotificacion.Informacion, typeof(object), "Surface", CultureInfo.InvariantCulture);
+
+                var pincel = Assert.IsType<SolidColorBrush>(resultado);
+                Assert.Equal(Color.Parse("#E8F0FE"), pincel.Color);
+
+            }
+            finally { app.RequestedThemeVariant = previousTheme; }
+
+        });
     }
 
     [Fact]
     public void Apariencia_AdvertenciaAcento_UsaAmbarOscuro()
     {
-        var resultado = TipoNotificacionAPincelConverter.Instancia.Convert(
-            TipoNotificacion.Advertencia, typeof(object), "Acento", CultureInfo.InvariantCulture);
+        HeadlessAvalonia.Ejecutar(() =>
+        {
+            var app = Avalonia.Application.Current!;
+            var previousTheme = app.RequestedThemeVariant;
+            app.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light;
+            try
+            {
 
-        var pincel = Assert.IsType<SolidColorBrush>(resultado);
-        Assert.Equal(Color.Parse("#92400E"), pincel.Color);
+                var resultado = TipoNotificacionAPincelConverter.Instancia.Convert(
+                    TipoNotificacion.Advertencia, typeof(object), "Acento", CultureInfo.InvariantCulture);
+
+                var pincel = Assert.IsType<SolidColorBrush>(resultado);
+                Assert.Equal(Color.Parse("#92400E"), pincel.Color);
+
+            }
+            finally { app.RequestedThemeVariant = previousTheme; }
+
+        });
     }
 
     [Fact]
     public void Hex_Valido_DevuelvePincel()
     {
-        var resultado = HexAPincelConverter.Instancia.Convert(
-            "#2E8B57", typeof(object), null, CultureInfo.InvariantCulture);
+        HeadlessAvalonia.Ejecutar(() =>
+        {
+            var app = Avalonia.Application.Current!;
+            var previousTheme = app.RequestedThemeVariant;
+            app.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light;
+            try
+            {
 
-        var pincel = Assert.IsType<SolidColorBrush>(resultado);
-        Assert.Equal(Color.Parse("#2E8B57"), pincel.Color);
+                var resultado = HexAPincelConverter.Instancia.Convert(
+                    "#2E8B57", typeof(object), null, CultureInfo.InvariantCulture);
+
+                var pincel = Assert.IsType<SolidColorBrush>(resultado);
+                Assert.Equal(Color.Parse("#2E8B57"), pincel.Color);
+
+            }
+            finally { app.RequestedThemeVariant = previousTheme; }
+
+        });
     }
 
     [Fact]
     public void Hex_Invalido_CaeAGrisNeutro()
     {
-        var resultado = HexAPincelConverter.Instancia.Convert(
-            "no-es-hex", typeof(object), null, CultureInfo.InvariantCulture);
+        HeadlessAvalonia.Ejecutar(() =>
+        {
+            var app = Avalonia.Application.Current!;
+            var previousTheme = app.RequestedThemeVariant;
+            app.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light;
+            try
+            {
 
-        var pincel = Assert.IsType<SolidColorBrush>(resultado);
-        Assert.Equal(Color.Parse("#8FA5BC"), pincel.Color);
+                var resultado = HexAPincelConverter.Instancia.Convert(
+                    "no-es-hex", typeof(object), null, CultureInfo.InvariantCulture);
+
+                var pincel = Assert.IsType<SolidColorBrush>(resultado);
+                Assert.Equal(Color.Parse("#8FA5BC"), pincel.Color);
+
+            }
+            finally { app.RequestedThemeVariant = previousTheme; }
+
+        });
     }
 
     [Fact]

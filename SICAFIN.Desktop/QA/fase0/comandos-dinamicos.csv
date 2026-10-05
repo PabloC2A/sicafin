@@ -1,0 +1,44 @@
+﻿archivo,linea,fragmento,clasificacion,estado_funcional
+SICAFIN.Desktop/Controls/Accounting/JournalEntryTable.axaml.cs,112,new RelayCommand(AddLine);,Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/Controls/Accounting/JournalEntryTable.axaml.cs,113,new RelayCommand<JournalEntryLine>(RemoveLine);,Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/Controls/Wizard/StepperWizard.axaml.cs,199,new RelayCommand<int>(GoToStep);,Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/Controls/Wizard/StepperWizard.axaml.cs,200,"new RelayCommand(GoPrevious, () => CurrentStepIndex > 0 && Steps.Count > 0);",Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/Controls/Wizard/StepperWizard.axaml.cs,201,"new RelayCommand(GoNext, () => CurrentStepIndex < Steps.Count - 1);",Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Captaciones/Ahorros/AhorroFichaViewModel.cs,204,new AsyncRelayCommand(async ct => await EjecutarLiquidarDpfAsync(ct)));,Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Captaciones/Ahorros/AhorroMantenimientoViewModel.cs,180,"new AsyncRelayCommand(async token => await EjecutarCapitalizacionCorteAsync(cuentaId, token)),",Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Captaciones/Ahorros/AhorroMantenimientoViewModel.cs,256,"new AsyncRelayCommand(async ct => await EjecutarCierreAsync(ct)),",Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Captaciones/Ahorros/AhorroMantenimientoViewModel.cs,275,"new AsyncRelayCommand(async ct => await EjecutarInteresMensualAsync(dias, ct)),",Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Captaciones/Ahorros/AhorroOperacionViewModel.cs,203,"new AsyncRelayCommand(async token => await EjecutarAsync(numero, montoValor, medio, token)),",Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Captaciones/Aportes/AporteCompraViewModel.cs,133,"new AsyncRelayCommand(async token => await EjecutarAsync(numero, socioId, cantidad, medio, token)),",Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Captaciones/Aportes/AporteMantenimientoViewModel.cs,162,"new AsyncRelayCommand(async token => await EjecutarLiquidacionAsync(numero, socioId, medio, token)),",Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Configuracion/Cajas/ConfiguracionCajasViewModel.cs,163,"new AsyncRelayCommand(async token => await EjecutarDesactivarCajaAsync(id, token)),",Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Configuracion/Catalogos/ConfiguracionCatalogosViewModel.Calendario.cs,102,"new AsyncRelayCommand(async ct => await EjecutarDesactivarFeriadoAsync(id, ct)));",Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Configuracion/Catalogos/ConfiguracionCatalogosViewModel.Calendario.cs,129,"new AsyncRelayCommand(async ct => await EjecutarReactivarFeriadoAsync(id, ct)));",Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Configuracion/Catalogos/ConfiguracionCatalogosViewModel.Financieros.cs,97,"new AsyncRelayCommand(async ct => await EjecutarDesactivarMedioAsync(id, ct)));",Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Configuracion/Catalogos/ConfiguracionCatalogosViewModel.Financieros.cs,211,"new AsyncRelayCommand(async ct => await EjecutarDesactivarCargoAsync(id, ct)));",Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Configuracion/Catalogos/ConfiguracionCatalogosViewModel.Procesos.cs,32,new AsyncRelayCommand(async ct => await EjecutarCierreAsync(ct)));,Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Configuracion/Productos/ProductosViewModel.Ahorro.cs,183,"new AsyncRelayCommand(async ct => await EjecutarDesactivarAhorroAsync(id, ct)));",Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Configuracion/Productos/ProductosViewModel.Aporte.cs,178,"new AsyncRelayCommand(async ct => await EjecutarDesactivarAporteAsync(id, ct)));",Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Configuracion/Productos/ProductosViewModel.Credito.cs,274,"new AsyncRelayCommand(async ct => await EjecutarDesactivarCreditoAsync(id, ct)));",Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Contabilidad/LibroDiarioViewModel.cs,235,"new AsyncRelayCommand(async token => await EjecutarReversoAsync(id, motivo, token)),",Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Contabilidad/PeriodoContableViewModel.cs,131,"new AsyncRelayCommand(async token => await EjecutarCierrePeriodoAsync(anio, mes, token)),",Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Contabilidad/PeriodoContableViewModel.cs,223,"new AsyncRelayCommand(async token => await EjecutarAperturaPeriodoAsync(anio, mes, token)),",Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Contabilidad/PlanCuentasViewModel.cs,246,"new AsyncRelayCommand(async token => await EjecutarDesactivarCuentaAsync(cod, token)),",Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Creditos/CreditoAprobacionViewModel.cs,183,"new AsyncRelayCommand(async token => await EjecutarDesembolsoAsync(creditoId, numero, medio, token)),",Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Creditos/CreditoCarteraViewModel.Gestion.cs,355,"new AsyncRelayCommand(async token => await EjecutarAnularCargoCreditoAsync(creditoId, indice, token)),",Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Creditos/CreditoCarteraViewModel.Gestion.cs,391,"new AsyncRelayCommand(async token => await EjecutarExonerarCargoCreditoAsync(creditoId, indice, token)),",Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Creditos/CreditoCarteraViewModel.Gestion.cs,499,"new AsyncRelayCommand(async token => await EjecutarReasignacionCarteraAsync(origenValor, destinoValor, motivo, token)),",Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Creditos/CreditoCarteraViewModel.Reestructura.cs,140,"new AsyncRelayCommand(async token => await EjecutarRechazoAsync(solicitudId, motivo, token)),",Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Creditos/CreditoCobranzaViewModel.cs,269,"new AsyncRelayCommand(async token => await EjecutarCobroAsync(creditoId, numero, montoValor, medio, token)),",Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Creditos/CreditoCobranzaViewModel.cs,311,"new AsyncRelayCommand(async token => await EjecutarReversionAsync(creditoId, numero, motivo, token)),",Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Dialogs/AppearanceDialogViewModel.cs,14,new RelayCommand(navigation.CloseModal);,Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Dialogs/ConfirmationDialogViewModel.cs,31,new RelayCommand(navigationStore.CloseModal);,Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Dialogs/ConfirmationDialogViewModel.cs,32,"new RelayCommand(Confirm, () => confirmCommand.CanExecute(null));",Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Personal/PersonalViewModel.cs,284,"new AsyncRelayCommand(async ct => await EjecutarDesactivarAsync(id, ct)));",Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Seguridad/RolesViewModel.cs,308,"new AsyncRelayCommand(async token => await EjecutarDesactivarAsync(id, nombre, token)), details: [(""Rol:"", nombre)]);",Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Seguridad/UsuariosViewModel.cs,255,"new AsyncRelayCommand(async token => await EjecutarDesactivarAsync(id, codigo, token)), details: [(""Usuario:"", codigo)]);",Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Socios/SocioFichaViewModel.cs,497,new AsyncRelayCommand(async ct => await EjecutarCambioEstadoAsync(,Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Socios/SocioFichaViewModel.Direcciones.cs,92,new AsyncRelayCommand(async ct => await EjecutarCambioEstadoAsync(,Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Socios/SocioFichaViewModel.Familiares.cs,106,new AsyncRelayCommand(async ct => await EjecutarCambioEstadoAsync(,Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Socios/SocioFichaViewModel.Identificadores.cs,99,new AsyncRelayCommand(async ct => await EjecutarCambioEstadoAsync(,Comando explícito/dinámico a revisar,Pendiente
+SICAFIN.Desktop/ViewModels/Ventanilla/CajaArqueoViewModel.cs,186,"new AsyncRelayCommand(async token => await EjecutarCierreAsync(turnoId, conteoValor, token)),",Comando explícito/dinámico a revisar,Pendiente
