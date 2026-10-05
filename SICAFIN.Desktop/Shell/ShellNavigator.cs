@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using SICAFIN.Desktop.Navigation;
 using SICAFIN.Desktop.Navigation.Services;
@@ -75,9 +75,7 @@ public sealed partial class ShellNavigator
             if (!_routeFactories.TryGetValue(routeKey, out var factory))
             {
                 modulo = null;
-                _navigationStore.CurrentViewModel = new ViewModels.Navigation.SimpleModuleDashboardViewModel(
-                    routeKey,
-                    $"Sección '{routeKey}'. La pantalla se conectará con el nuevo backend en la siguiente fase de migración.");
+                _navigationStore.ShowError("La sección solicitada no existe. Seleccione una opción del menú.", "Navegación no disponible");
                 return false;
             }
 

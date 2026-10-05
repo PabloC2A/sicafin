@@ -1,4 +1,4 @@
-using MediatR;
+﻿using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Seguridad.Dtos;
 using SICAFIN.Desktop.Bootstrap;
@@ -8,7 +8,6 @@ using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.Shell;
 using SICAFIN.Desktop.ViewModels.Dialogs;
 using SICAFIN.Desktop.ViewModels.Home;
-using SICAFIN.Desktop.ViewModels.Navigation;
 using SICAFIN.Desktop.ViewModels.Socios;
 using SICAFIN.Domain.Seguridad;
 
@@ -16,6 +15,8 @@ namespace SICAFIN.Tests.Desktop.ViewModels;
 
 public sealed class MainShellViewModelTests
 {
+    private sealed class PantallaDePrueba : SICAFIN.Desktop.ViewModels.ViewModelBase { }
+
     private static SesionActual SesionCon(params string[] permisos)
     {
         var sesion = new SesionActual();
@@ -66,16 +67,16 @@ public sealed class MainShellViewModelTests
     }
 
     [Fact]
-    public void NavigateTo_RutaDesconocida_MuestraPlaceholder()
+    public void NavigateTo_RutaDesconocida_ConservaVistaYNotifica()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
         using var shell = CrearShell(mediador, navigationStore);
 
+        var anterior = shell.CurrentViewModel;
         shell.NavigateToCommand.Execute("RutaInventada");
-
-        var placeholder = Assert.IsType<SimpleModuleDashboardViewModel>(shell.CurrentViewModel);
-        Assert.Equal("RutaInventada", placeholder.Title);
+        Assert.Same(anterior, shell.CurrentViewModel);
+        Assert.Equal("Navegación no disponible", navigationStore.NotificationTitle);
     }
 
     [Fact]
@@ -280,7 +281,7 @@ public sealed class MainShellViewModelTests
         Assert.True(shell.AbriendoNotificacion);
         Assert.Single(shell.Notificaciones);
         await mediador.DidNotReceive().Send(Arg.Any<SICAFIN.Application.Notificaciones.MarcarNotificacionLeida>(), Arg.Any<CancellationToken>());
-        if (cambiaPantalla) store.CurrentViewModel = new SimpleModuleDashboardViewModel("Otra sección", "Prueba de navegación durante la carga");
+        if (cambiaPantalla) store.CurrentViewModel = new PantallaDePrueba();
         carga.SetResult(cargaExitosa
             ? SICAFIN.Domain.Common.Resultado<SICAFIN.Application.Creditos.Dtos.CreditoDto>.Exitoso(credito)
             : SICAFIN.Domain.Common.Resultado<SICAFIN.Application.Creditos.Dtos.CreditoDto>.Fallido(SICAFIN.Domain.Common.DomainError.NotFound("Crédito", credito.Id)));

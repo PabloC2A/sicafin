@@ -30,7 +30,7 @@
                         VerticalAlignment="Top"
                         Margin="0">
                     <TextBlock x:Name="CountText"
-                               FontSize="10"
+                               FontSize="{DynamicResource NotificationCountFontSize}"
                                FontWeight="Bold"
                                Foreground="{DynamicResource OnPrimaryColor}"
                                HorizontalAlignment="Center"

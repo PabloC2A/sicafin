@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Globalization;
 using System.IO;
 using Microsoft.Extensions.Configuration;
@@ -62,6 +62,7 @@ internal static class LoggingConfigurator
                     rollingInterval: RollingInterval.Day,
                     retainedFileCountLimit: 30,
                     fileSizeLimitBytes: 10_485_760,
+                    rollOnFileSizeLimit: true,
                     shared: true,
                     outputTemplate: DefaultLogTemplate,
                     formatProvider: CultureInfo.InvariantCulture)

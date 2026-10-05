@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
@@ -33,6 +33,9 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
     private bool _esDeposito = true;
 
     [ObservableProperty]
+    private string _numeroCuentaBusqueda = string.Empty;
+
+    [ObservableProperty]
     private CuentaAhorroDto? _cuenta;
 
     [ObservableProperty]
@@ -49,6 +52,11 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
 
     [ObservableProperty]
     private bool _mostrarRecibo;
+
+    public bool TieneCuenta => Cuenta is not null;
+    public bool MostrarFormulario => TieneCuenta && !MostrarRecibo;
+
+    partial void OnMostrarReciboChanged(bool value) => OnPropertyChanged(nameof(MostrarFormulario));
 
     public string Titulo => EsDeposito ? "Depositar" : "Retirar";
     public string EtiquetaImporte => EsDeposito ? "Importe a depositar" : "Importe a retirar";
@@ -93,7 +101,13 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
         ConfirmarCommand.NotifyCanExecuteChanged();
     }
 
-    partial void OnCuentaChanged(CuentaAhorroDto? value) => OnPropertyChanged(nameof(SaldoResultante));
+    partial void OnCuentaChanged(CuentaAhorroDto? value)
+    {
+        OnPropertyChanged(nameof(SaldoResultante));
+        OnPropertyChanged(nameof(TieneCuenta));
+        OnPropertyChanged(nameof(MostrarFormulario));
+        ConfirmarCommand.NotifyCanExecuteChanged();
+    }
 
     [RelayCommand]
     private void ElegirDeposito() => EsDeposito = true;
@@ -136,7 +150,7 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
         ConfirmarCommand.NotifyCanExecuteChanged();
     }
 
-    private bool PuedeConfirmar() => !HasErrors;
+    private bool PuedeConfirmar() => Cuenta is not null && !HasErrors;
 
     private bool ValidarMontoOperacion()
     {
@@ -147,7 +161,23 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
     {
         EsDeposito = parametros.EsDeposito;
         BusyMessage = EsDeposito ? "Depositando..." : "Retirando...";
-        IniciarCarga(ct => CargarAsync(parametros.NumeroCuenta, ct), _navigationStore.MostrarErrorInesperado);
+        NumeroCuentaBusqueda = parametros.NumeroCuenta;
+        if (!string.IsNullOrWhiteSpace(parametros.NumeroCuenta))
+            IniciarCarga(ct => CargarAsync(parametros.NumeroCuenta, ct), _navigationStore.MostrarErrorInesperado);
+    }
+
+    [RelayCommand]
+    private async Task BuscarCuentaAsync(CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(NumeroCuentaBusqueda))
+        {
+            _navigationStore.ShowError("Ingrese el número de libreta para consultar.");
+            return;
+        }
+        Cuenta = null;
+        NuevaOperacion();
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
+        await CargarAsync(NumeroCuentaBusqueda.Trim(), linked.Token);
     }
 
     [RelayCommand(CanExecute = nameof(PuedeConfirmar))]
@@ -230,6 +260,7 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new ObtenerCuentaAhorro(numeroCuenta), ct);
+            ct.ThrowIfCancellationRequested();
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);

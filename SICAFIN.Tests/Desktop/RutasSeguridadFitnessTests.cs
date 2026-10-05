@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -97,4 +97,34 @@ public sealed class RutasSeguridadFitnessTests
         Assert.True(store.IsNotificationOpen);
         Assert.Equal("Acceso restringido", store.NotificationTitle);
     }
+    [Theory]
+    [InlineData(Rutas.DepositoAhorro, true)]
+    [InlineData(Rutas.RetiroAhorro, false)]
+    public void OperacionSinParametro_RespetaTipoDeRuta(string ruta, bool deposito)
+    {
+        using var store = new NavigationStore();
+        var factory = Substitute.For<IViewModelFactory>();
+        var vm = new SICAFIN.Desktop.ViewModels.Captaciones.Ahorros.AhorroOperacionViewModel(
+            Substitute.For<MediatR.IMediator>(), new SICAFIN.Desktop.Services.SesionActual(), store);
+        factory.Crear<SICAFIN.Desktop.ViewModels.Captaciones.Ahorros.AhorroOperacionViewModel>().Returns(vm);
+        var navigator = new ShellNavigator(store, new SidebarViewModel("test", "Administrador", _ => true),
+            factory, "test", "Administrador", _ => true);
+        Assert.True(navigator.NavegarA(ruta, null, out _));
+        Assert.Same(vm, store.CurrentViewModel);
+        Assert.Equal(deposito, vm.EsDeposito);
+        Assert.False(vm.TieneCuenta);
+    }
+
+    [Fact]
+    public void RutaInexistente_ConservaPantallaYExplicaError()
+    {
+        using var store = new NavigationStore();
+        var navigator = CrearNavegadorDenegado(store);
+        Assert.False(navigator.NavegarA("QA-ruta-inexistente", null, out var modulo));
+        Assert.Null(modulo);
+        Assert.Null(store.CurrentViewModel);
+        Assert.True(store.IsNotificationOpen);
+        Assert.Equal("Navegación no disponible", store.NotificationTitle);
+    }
+
 }
