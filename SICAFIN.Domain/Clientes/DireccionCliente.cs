@@ -66,6 +66,20 @@ public sealed class DireccionCliente : EntidadBase
         EsActiva = true;
     }
 
+    internal void Actualizar(TipoDireccion tipo, string ciudad, string provincia, string? calle, string? recinto, string? pais, string? postal, string? observacion, string? numero = null, bool actualizarNumero = false)
+    {
+        if (string.IsNullOrWhiteSpace(ciudad) || string.IsNullOrWhiteSpace(provincia))
+            throw new DomainException("Ciudad y provincia son obligatorias.");
+        if (actualizarNumero) Linea1 = numero;
+        Tipo = tipo; Ciudad = ciudad.Trim(); Provincia = provincia.Trim();
+        Calle = string.IsNullOrWhiteSpace(calle) ? null : calle.Trim();
+        Recinto = string.IsNullOrWhiteSpace(recinto) ? null : recinto.Trim();
+        Pais = string.IsNullOrWhiteSpace(pais) ? "Ecuador" : pais.Trim();
+        CodigoPostal = string.IsNullOrWhiteSpace(postal) ? null : postal.Trim();
+        Observacion = string.IsNullOrWhiteSpace(observacion) ? null : observacion.Trim();
+        ModificadoEn = DateTime.UtcNow;
+    }
+
     public void Desactivar()
     {
         EsActiva = false;

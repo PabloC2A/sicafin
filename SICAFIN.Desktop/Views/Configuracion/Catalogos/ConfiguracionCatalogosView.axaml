@@ -11,31 +11,29 @@
              x:DataType="vm:ConfiguracionCatalogosViewModel">
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader Title="Configuración general"
-                           Breadcrumb="Inicio › Administración › Catálogos"
-                            Subtitle="Formas de pago, cargos, calendario, atrasos y procesos automáticos" />
-        <StackPanel Spacing="8">
+        <layout:PageHeader x:Name="GuidePageHeader" Title="{Binding TituloListado}" Breadcrumb="{Binding BreadcrumbListado}" BreadcrumbCommand="{Binding NavegarRutaCommand}" Subtitle="{Binding DescripcionListado}" >
+<layout:PageHeader.ExtraActions><WrapPanel Orientation="Horizontal">
+<Button AutomationProperties.Name="Nuevo medio" Classes="primary-button" IsVisible="{Binding EsMedios}" IsEnabled="{Binding !Ocupado}" Command="{Binding AbrirMedioCommand}"><primitives:IconLabel Icon="Plus" Text="Nuevo medio" IconBrush="{DynamicResource PrimaryActionForegroundColor}" /></Button>
+<Button AutomationProperties.Name="Nuevo feriado" Classes="primary-button" IsVisible="{Binding EsCalendario}" IsEnabled="{Binding !Ocupado}" Command="{Binding AbrirFeriadoCommand}"><primitives:IconLabel Icon="Plus" Text="Nuevo feriado" IconBrush="{DynamicResource PrimaryActionForegroundColor}" /></Button>
+<Button AutomationProperties.Name="Nuevo cargo" Classes="primary-button" IsVisible="{Binding EsCargos}" IsEnabled="{Binding !Ocupado}" Command="{Binding AbrirCargoCommand}"><primitives:IconLabel Icon="Plus" Text="Nuevo cargo" IconBrush="{DynamicResource PrimaryActionForegroundColor}" /></Button>
+</WrapPanel></layout:PageHeader.ExtraActions></layout:PageHeader>
+        <StackPanel Spacing="8" IsVisible="{Binding HayErrorConsulta}">
             <TextBlock Text="{Binding ErrorConsulta}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding HayErrorConsulta}" />
-            <Button AutomationProperties.Name="Actualizar consulta" Classes="secondary-button" Content="Actualizar consulta" Command="{Binding ActualizarVistaCommand}" IsEnabled="{Binding !Ocupado}" HorizontalAlignment="Left" />
+            <Button AutomationProperties.Name="Reintentar consulta" Classes="secondary-button" Content="Reintentar" Command="{Binding ActualizarVistaCommand}" IsEnabled="{Binding !Ocupado}" HorizontalAlignment="Left"  IsVisible="{Binding HayErrorConsulta}" />
         </StackPanel>
 
         <TextBlock Text="{Binding BusyMessage}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Ocupado}" />
 
-        <Border Classes="info-banner"><TextBlock Classes="info-banner-text" Text="Formas de pago y cargos configuran operaciones habituales. Calendario y riesgo definen condiciones; los procesos programados se revisan por separado." TextWrapping="Wrap"/></Border>
-        <layout:FilterBar Mode="Automatic" SearchText="{Binding SearchText, Mode=TwoWay}"
-                          SearchWatermark="Buscar en catálogos por nombre..."
+        <layout:FilterBar x:Name="GuideFilter" Mode="Automatic" SearchText="{Binding SearchText, Mode=TwoWay}"
+                          SearchWatermark="Buscar por nombre..."
                           SearchCommand="{Binding AplicarFiltroCommand}"
                           ClearCommand="{Binding LimpiarFiltrosCommand}" />
 
-        <layout:DetailTabs IsEnabled="{Binding !Ocupado}" SelectedTabIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
-            <layout:DetailTabs.Tabs>
-
-                <TabItem>
-                    <TabItem.Header><primitives:IconLabel Icon="CreditCardMultipleOutline" Text="Formas de pago y cargos" Gap="8" /></TabItem.Header>
-                    <StackPanel Spacing="16" Margin="0,8,0,0">
-                        <StackPanel Spacing="8">
+        <StackPanel x:Name="GuideSections" Spacing="16" IsEnabled="{Binding !Ocupado}">
+            <Border Classes="card" IsVisible="{Binding EsMedios}">
+<StackPanel Spacing="8">
                             <TextBlock Text="Formas de pago" Classes="section-subtitle" />
-                            <tables:CrudTable NuevoTexto="Nuevo medio" NuevoCommand="{Binding AbrirMedioCommand}">
+                            <tables:CrudTable>
                                 <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,160,110,110" ColumnSpacing="12">
                                         <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
                                         <TextBlock Grid.Column="1" Text="TIPO" Classes="entity-list-header" />
@@ -80,68 +78,10 @@
         </primitives:EmptyState>
                             <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorMedios}" />
                         </StackPanel>
-
-                        <StackPanel Spacing="8">
-                            <TextBlock Text="Cargos" Classes="section-subtitle" />
-                            <tables:CrudTable NuevoTexto="Nuevo cargo" NuevoCommand="{Binding AbrirCargoCommand}">
-                                <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,110,120,130,110,110" ColumnSpacing="12">
-                                        <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
-                                        <TextBlock Grid.Column="1" Text="MONTO" Classes="entity-list-header" HorizontalAlignment="Right" />
-                                        <TextBlock Grid.Column="2" Text="APLICA A" Classes="entity-list-header" />
-                                        <TextBlock Grid.Column="3" Text="MOMENTO" Classes="entity-list-header" />
-                                        <TextBlock Grid.Column="4" Text="ESTADO" Classes="entity-list-header" />
-                                        <TextBlock Grid.Column="5" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                    </Grid></tables:CrudTable.TableHeader>
-                                <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding PaginadorCargos.Elementos}">
-                                        <ListBox.ItemTemplate>
-                                            <DataTemplate x:DataType="catalog:CargoDto">
-                                                <Border Classes="data-row">
-                                                    <Grid ColumnDefinitions="*,110,120,130,110,110" ColumnSpacing="12">
-                                                        <TextBlock Grid.Column="0" Text="{Binding Nombre}" Classes="entity-title" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" />
-                                                        <TextBlock Grid.Column="1" Text="{Binding Monto, StringFormat={}$ {0:N2}}" Classes="entity-mono" VerticalAlignment="Center" HorizontalAlignment="Right" />
-                                                        <TextBlock Grid.Column="2" Text="{Binding AplicaA}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                                                        <TextBlock Grid.Column="3" Text="{Binding Momento}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                                                        <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
-                                                            <primitives:StatusBadge Text="Activo" Kind="active" IsVisible="{Binding Activo}" />
-                                                            <primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}" />
-                                                        </StackPanel>
-                                                        <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                            <Button AutomationProperties.Name="Editar" Classes="row-action"
-                                                                    Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).EditarCargoCommand}"
-                                                                    CommandParameter="{Binding}"
-                                                                    ToolTip.Tip="Editar">
-                                                                <material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
-                                                            </Button>
-                                                            <Button AutomationProperties.Name="Desactivar" Classes="row-action"
-                                                                    Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).DesactivarCargoCommand}"
-                                                                    CommandParameter="{Binding Id}"
-                                                                    IsVisible="{Binding Activo}"
-                                                                    ToolTip.Tip="Desactivar">
-                                                                <material:MaterialIcon Kind="ArchiveOffOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
-                                                            </Button>
-                                                        </StackPanel>
-                                                    </Grid>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ListBox.ItemTemplate>
-                                    </ListBox></tables:CrudTable.TableRows>
-                            </tables:CrudTable>
-                            <primitives:EmptyState
-                                                                       IconKind="TagOutline"
-                                                                       Title="Sin cargos"
-                                                                       Message="No hay registros con los filtros actuales."
-                                                                       ShowAction="False">
-            <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PaginadorCargos.Vacio"/><Binding Path="!Ocupado"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
-        </primitives:EmptyState>
-                            <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorCargos}" />
-                        </StackPanel>
-                    </StackPanel>
-                </TabItem>
-
-                <TabItem>
-                    <TabItem.Header><primitives:IconLabel Icon="CalendarMonthOutline" Text="Calendario y Feriados" Gap="8" /></TabItem.Header>
-                    <StackPanel Spacing="12" Margin="0,8,0,0">
-                    <tables:CrudTable NuevoTexto="Nuevo feriado" NuevoCommand="{Binding AbrirFeriadoCommand}">
+            </Border>
+            <Border Classes="card" IsVisible="{Binding EsCalendario}">
+<StackPanel Spacing="12" Margin="0,8,0,0">
+                    <tables:CrudTable>
                         <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,130,130,110,110" ColumnSpacing="12">
                                     <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="1" Text="DESDE" Classes="entity-list-header" />
@@ -192,11 +132,9 @@
         </primitives:EmptyState>
                     <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorFeriados}" />
                     </StackPanel>
-                </TabItem>
-
-                <TabItem>
-                    <TabItem.Header><primitives:IconLabel Icon="ShieldAlertOutline" Text="Riesgo y atrasos" Gap="8" /></TabItem.Header>
-                    <StackPanel Spacing="16" Margin="0,8,0,0">
+            </Border>
+            <Border Classes="card" IsVisible="{Binding EsRiesgo}">
+<StackPanel Spacing="16" Margin="0,8,0,0">
                         <StackPanel Spacing="8">
                             <TextBlock Text="Tramos de atraso (SEPS)" Classes="section-subtitle" />
                             <tables:CrudTable>
@@ -248,17 +186,15 @@
                             </tables:CrudTable>
                         </StackPanel>
                     </StackPanel>
-                </TabItem>
-
-                <TabItem>
-                    <TabItem.Header><primitives:IconLabel Icon="CogOutline" Text="Procesos Programados" Gap="8" /></TabItem.Header>
-                    <StackPanel Spacing="12" Margin="0,8,0,0">
+            </Border>
+            <Border Classes="card" IsVisible="{Binding EsProcesos}">
+<StackPanel Spacing="12" Margin="0,8,0,0">
                         <Button AutomationProperties.Name="Ejecutar cierre de hoy" Classes="secondary-button"
                                 HorizontalAlignment="Left"
                                 Command="{Binding EjecutarCierreCommand}">
                             <primitives:IconLabel Icon="MoonWaningCrescent" Text="Ejecutar cierre de hoy" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                         </Button>
-                        <controls:StandardTable ContentMinWidth="960">
+                        <controls:StandardTable x:Name="GuideTable" ContentMinWidth="960">
                             <controls:StandardTable.Header>
                                 <Grid ColumnDefinitions="*,220,150,110" ColumnSpacing="12">
                                     <TextBlock Grid.Column="0" Text="PROCESO" Classes="entity-list-header" />
@@ -299,9 +235,63 @@
         </primitives:EmptyState>
                         <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorProcesos}" />
                     </StackPanel>
-                </TabItem>
-
-            </layout:DetailTabs.Tabs>
-        </layout:DetailTabs>
+            </Border>
+            <Border Classes="card" IsVisible="{Binding EsCargos}">
+<StackPanel Spacing="8">
+                            <TextBlock Text="Cargos" Classes="section-subtitle" />
+                            <tables:CrudTable>
+                                <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,110,120,130,110,110" ColumnSpacing="12">
+                                        <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
+                                        <TextBlock Grid.Column="1" Text="MONTO" Classes="entity-list-header" HorizontalAlignment="Right" />
+                                        <TextBlock Grid.Column="2" Text="APLICA A" Classes="entity-list-header" />
+                                        <TextBlock Grid.Column="3" Text="MOMENTO" Classes="entity-list-header" />
+                                        <TextBlock Grid.Column="4" Text="ESTADO" Classes="entity-list-header" />
+                                        <TextBlock Grid.Column="5" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Grid></tables:CrudTable.TableHeader>
+                                <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding PaginadorCargos.Elementos}">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate x:DataType="catalog:CargoDto">
+                                                <Border Classes="data-row">
+                                                    <Grid ColumnDefinitions="*,110,120,130,110,110" ColumnSpacing="12">
+                                                        <TextBlock Grid.Column="0" Text="{Binding Nombre}" Classes="entity-title" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding Monto, StringFormat={}$ {0:N2}}" Classes="entity-mono" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                                                        <TextBlock Grid.Column="2" Text="{Binding AplicaA}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="3" Text="{Binding Momento}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                                                        <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <primitives:StatusBadge Text="Activo" Kind="active" IsVisible="{Binding Activo}" />
+                                                            <primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}" />
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                            <Button AutomationProperties.Name="Editar" Classes="row-action"
+                                                                    Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).EditarCargoCommand}"
+                                                                    CommandParameter="{Binding}"
+                                                                    ToolTip.Tip="Editar">
+                                                                <material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                                                            </Button>
+                                                            <Button AutomationProperties.Name="Desactivar" Classes="row-action"
+                                                                    Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).DesactivarCargoCommand}"
+                                                                    CommandParameter="{Binding Id}"
+                                                                    IsVisible="{Binding Activo}"
+                                                                    ToolTip.Tip="Desactivar">
+                                                                <material:MaterialIcon Kind="ArchiveOffOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
+                                                            </Button>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox></tables:CrudTable.TableRows>
+                            </tables:CrudTable>
+                            <primitives:EmptyState
+                                                                       IconKind="TagOutline"
+                                                                       Title="Sin cargos"
+                                                                       Message="No hay registros con los filtros actuales."
+                                                                       ShowAction="False">
+            <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PaginadorCargos.Vacio"/><Binding Path="!Ocupado"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
+        </primitives:EmptyState>
+                            <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorCargos}" />
+                        </StackPanel>
+            </Border>
+        </StackPanel>
     </StackPanel>
 </UserControl>

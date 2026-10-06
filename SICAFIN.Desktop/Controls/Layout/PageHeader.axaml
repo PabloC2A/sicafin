@@ -10,6 +10,7 @@
                        FontSize="{DynamicResource CaptionTextFontSize}"
                        Foreground="{DynamicResource TextSecondaryColor}"
                        TextWrapping="Wrap" />
+            <WrapPanel x:Name="BreadcrumbLinks" Orientation="Horizontal" />
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                 <Border Grid.Column="0"
                         Width="3"
@@ -17,7 +18,7 @@
                         Background="{DynamicResource SecondaryColor}"
                         VerticalAlignment="Stretch"
                         Margin="0,2" />
-                <TextBlock Grid.Column="1"
+                <TextBlock x:Name="TitleText" Grid.Column="1" HorizontalAlignment="Left"
                            Text="{Binding Title, RelativeSource={RelativeSource AncestorType=controls:PageHeader}}"
                            FontSize="{DynamicResource KpiFontSize}"
                            FontWeight="Bold"

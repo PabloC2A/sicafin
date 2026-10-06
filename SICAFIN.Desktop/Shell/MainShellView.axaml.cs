@@ -98,6 +98,11 @@ public sealed partial class MainShellView : UserControl
 
     private void OnGlobalShortcut(object? sender, KeyEventArgs e)
     {
+        if (DataContext is MainShellViewModel { AsistenteAbierto: true } guideVm)
+        {
+            if (e.Key == Key.Escape) { guideVm.AsistenteAbierto = false; e.Handled = true; }
+            return;
+        }
         if (AdvanceTextField(e)) { e.Handled = true; return; }
         if (e.Handled || DataContext is not MainShellViewModel vm || vm.IsModalOpen || vm.IsBusy) return;
         if (this.GetVisualDescendants().OfType<ComboBox>().Any(c => c.IsDropDownOpen)

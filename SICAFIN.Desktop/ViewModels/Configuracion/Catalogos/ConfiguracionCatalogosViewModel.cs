@@ -22,8 +22,41 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
     private readonly IDialogService _dialogos;
     private readonly IFechaOperativa _fecha;
 
-    // Tabs: 0=Medios/Cargos, 1=Calendario, 2=Riesgo/Mora, 3=Procesos
+    // Secciones: 0=Medios, 1=Calendario, 2=Riesgo, 3=Procesos, 4=Cargos
     [ObservableProperty] private int _selectedTabIndex;
+
+    public bool EsMedios => SelectedTabIndex == 0;
+    public bool EsCalendario => SelectedTabIndex == 1;
+    public bool EsRiesgo => SelectedTabIndex == 2;
+    public bool EsProcesos => SelectedTabIndex == 3;
+    public bool EsCargos => SelectedTabIndex == 4;
+    public string TituloListado => SelectedTabIndex switch
+    {
+        1 => "Calendario y feriados", 2 => "Riesgo y atrasos",
+        3 => "Procesos automáticos", 4 => "Cargos", _ => "Formas de pago"
+    };
+    public string BreadcrumbListado => "Inicio › Administración › " + (EsCargos ? "Productos" : "Sistema") + " › " + TituloListado;
+    public string DescripcionListado => SelectedTabIndex switch
+    {
+        1 => "Feriados utilizados en el calendario operativo",
+        2 => "Tramos de atraso y porcentajes de provisión",
+        3 => "Procesos programados y próximas ejecuciones",
+        4 => "Cargos aplicables a socios, ahorros y créditos",
+        _ => "Medios disponibles para registrar pagos"
+    };
+    partial void OnSelectedTabIndexChanged(int value)
+    {
+        OnPropertyChanged(nameof(EsMedios)); OnPropertyChanged(nameof(EsCalendario));
+        OnPropertyChanged(nameof(EsRiesgo)); OnPropertyChanged(nameof(EsProcesos)); OnPropertyChanged(nameof(EsCargos));
+        OnPropertyChanged(nameof(TituloListado)); OnPropertyChanged(nameof(BreadcrumbListado)); OnPropertyChanged(nameof(DescripcionListado));
+    }
+    [RelayCommand]
+    private void NavegarRuta(string text) => _navigationStore.SolicitarNavegacion(text switch
+    {
+        "Inicio" => Rutas.Dashboard, "Administración" => Rutas.Administracion,
+        "Productos" => Rutas.Productos, _ => Rutas.Sistema
+    });
+
 
     // ---- Medios de Pago ----
     public ObservableCollection<MedioPagoDto> MediosPago { get; } = [];
@@ -133,7 +166,11 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
         SearchText = string.Empty;
     }
 
-    public void ActivarTab(int tab) => SelectedTabIndex = tab;
+    public void ActivarTab(int tab)
+    {
+        if (SelectedTabIndex != tab) SearchText = string.Empty;
+        SelectedTabIndex = tab;
+    }
 
     [RelayCommand]
     public void CancelarDialogo() => _navigationStore.CloseModal();

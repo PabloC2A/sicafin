@@ -265,6 +265,8 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
             }
 
             var nuevaCuentaId = r.Valor;
+            if (_navigationStore.ObtenerAhorroRegistro(_sesion.UsuarioId, Socio!.Id) == ProductoId)
+                _navigationStore.CompletarAhorroRegistro(_sesion.UsuarioId, Socio.Id);
             _navigationStore.ShowSuccess(
                 DepositoInicial is > 0
                     ? $"Libreta de ahorro creada con depósito inicial de $ {DepositoInicial.Value:N2}."
@@ -323,7 +325,9 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
             return;
         }
 
-        _navigationStore.ShowSuccess(
+        if (_navigationStore.ObtenerAhorroRegistro(_sesion.UsuarioId, Socio!.Id) == ProductoId)
+                _navigationStore.CompletarAhorroRegistro(_sesion.UsuarioId, Socio.Id);
+            _navigationStore.ShowSuccess(
             $"Plazo fijo listo: {PlazoDias} días. {VencimientoTexto}", "Plazo fijo listo");
 
         var cuentas = await _mediador.Send(new ListarCuentasAhorro(Socio!.Id), ct);
@@ -376,7 +380,8 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
                     Productos.Add(p);
                 }
 
-                ProductoId = Productos.FirstOrDefault()?.Id ?? Guid.Empty;
+                if (ProductoId == Guid.Empty) ProductoId = Productos.FirstOrDefault()?.Id ?? Guid.Empty;
+                else OnProductoIdChanged(ProductoId);
             }
 
             await CargarTurnoAsync(ct);

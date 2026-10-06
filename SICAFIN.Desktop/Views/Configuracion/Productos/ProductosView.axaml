@@ -11,29 +11,30 @@
              x:DataType="vm:ProductosViewModel">
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader Title="Productos financieros"
-                           Breadcrumb="Inicio › Administración › Productos"
-                            Subtitle="Líneas de crédito, productos de ahorro y certificados de aporte" />
-        <StackPanel Spacing="8">
+        <layout:PageHeader x:Name="GuidePageHeader" Title="{Binding TituloListado}"
+                           Breadcrumb="{Binding BreadcrumbListado}" BreadcrumbCommand="{Binding NavegarRutaCommand}"
+                            Subtitle="Líneas de crédito, productos de ahorro y certificados de aporte" >
+<layout:PageHeader.ExtraActions><WrapPanel Orientation="Horizontal">
+<Button AutomationProperties.Name="Nueva línea de crédito" Classes="primary-button" IsVisible="{Binding EsCredito}" IsEnabled="{Binding !Ocupado}" Command="{Binding NuevoProductoCreditoCommand}"><primitives:IconLabel Icon="Plus" Text="Nueva línea de crédito" IconBrush="{DynamicResource PrimaryActionForegroundColor}" /></Button>
+<Button AutomationProperties.Name="Nuevo producto de ahorro" Classes="primary-button" IsVisible="{Binding EsAhorro}" IsEnabled="{Binding !Ocupado}" Command="{Binding NuevoProductoAhorroCommand}"><primitives:IconLabel Icon="Plus" Text="Nuevo producto de ahorro" IconBrush="{DynamicResource PrimaryActionForegroundColor}" /></Button>
+<Button AutomationProperties.Name="Nuevo certificado" Classes="primary-button" IsVisible="{Binding EsAporte}" IsEnabled="{Binding !Ocupado}" Command="{Binding NuevoProductoAporteCommand}"><primitives:IconLabel Icon="Plus" Text="Nuevo certificado" IconBrush="{DynamicResource PrimaryActionForegroundColor}" /></Button>
+</WrapPanel></layout:PageHeader.ExtraActions></layout:PageHeader>
+        <StackPanel Spacing="8" IsVisible="{Binding HayErrorConsulta}">
             <TextBlock Text="{Binding ErrorConsulta}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding HayErrorConsulta}" />
-            <Button AutomationProperties.Name="Actualizar consulta" Classes="secondary-button" Content="Actualizar consulta" Command="{Binding ActualizarVistaCommand}" IsEnabled="{Binding !Ocupado}" HorizontalAlignment="Left" />
+            <Button AutomationProperties.Name="Reintentar consulta" Classes="secondary-button" Content="Reintentar" Command="{Binding ActualizarVistaCommand}" IsEnabled="{Binding !Ocupado}" HorizontalAlignment="Left"  IsVisible="{Binding HayErrorConsulta}" />
         </StackPanel>
 
         <TextBlock Text="{Binding BusyMessage}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Ocupado}" />
 
         <TextBlock Classes="caption-text" Text="Las condiciones de cada producto se aplican al abrir cuentas o solicitar créditos." TextWrapping="Wrap" />
-        <layout:FilterBar Mode="Automatic" SearchText="{Binding SearchText, Mode=TwoWay}"
+        <layout:FilterBar x:Name="GuideFilter" Mode="Automatic" SearchText="{Binding SearchText, Mode=TwoWay}"
                           SearchWatermark="Buscar por nombre o descripción..."
                           SearchCommand="{Binding AplicarFiltroCommand}"
                           ClearCommand="{Binding LimpiarFiltrosCommand}" />
 
-        <layout:DetailTabs IsEnabled="{Binding !Ocupado}" SelectedTabIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
-            <layout:DetailTabs.Tabs>
-
-                <TabItem>
-                    <TabItem.Header><primitives:IconLabel Icon="CreditCardOutline" Text="Líneas de Crédito" Gap="8" /></TabItem.Header>
+<Border Classes="card" IsVisible="{Binding EsCredito}" IsEnabled="{Binding !Ocupado}">
                     <StackPanel Spacing="12" Margin="0,8,0,0">
-                    <tables:CrudTable NuevoTexto="Nueva línea de crédito" NuevoCommand="{Binding NuevoProductoCreditoCommand}">
+                    <tables:CrudTable x:Name="GuideCreditProducts">
                         <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,110,130,90,110,110" ColumnSpacing="12">
                                     <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="1" Text="TASA" Classes="entity-list-header" HorizontalAlignment="Right" />
@@ -88,12 +89,10 @@
         </primitives:EmptyState>
                     <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorCredito}" />
                     </StackPanel>
-                </TabItem>
-
-                <TabItem>
-                    <TabItem.Header><primitives:IconLabel Icon="PiggyBankOutline" Text="Productos de Ahorro" Gap="8" /></TabItem.Header>
+                </Border>
+<Border Classes="card" IsVisible="{Binding EsAhorro}" IsEnabled="{Binding !Ocupado}">
                     <StackPanel Spacing="12" Margin="0,8,0,0">
-                    <tables:CrudTable NuevoTexto="Nuevo producto de ahorro" NuevoCommand="{Binding NuevoProductoAhorroCommand}">
+                    <tables:CrudTable x:Name="GuideSavingsProducts">
                         <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,120,110,130,110,110" ColumnSpacing="12">
                                     <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="1" Text="TIPO" Classes="entity-list-header" />
@@ -145,12 +144,10 @@
         </primitives:EmptyState>
                     <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorAhorro}" />
                     </StackPanel>
-                </TabItem>
-
-                <TabItem>
-                    <TabItem.Header><primitives:IconLabel Icon="CertificateOutline" Text="Certificados de Aportación" Gap="8" /></TabItem.Header>
+                </Border>
+<Border Classes="card" IsVisible="{Binding EsAporte}" IsEnabled="{Binding !Ocupado}">
                     <StackPanel Spacing="12" Margin="0,8,0,0">
-                    <tables:CrudTable NuevoTexto="Nuevo certificado" NuevoCommand="{Binding NuevoProductoAporteCommand}">
+                    <tables:CrudTable x:Name="GuideShareProducts">
                         <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,140,140,110,110" ColumnSpacing="12">
                                     <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="1" Text="VALOR NOMINAL" Classes="entity-list-header" HorizontalAlignment="Right" />
@@ -200,9 +197,6 @@
         </primitives:EmptyState>
                     <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorAporte}" />
                     </StackPanel>
-                </TabItem>
-
-            </layout:DetailTabs.Tabs>
-        </layout:DetailTabs>
+                </Border>
     </StackPanel>
 </UserControl>

@@ -94,6 +94,7 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase
 
     partial void OnNumeroDocumentoChanged(string value)
     {
+        InvalidarVerificacionDocumento();
         RevalidarSiTieneError(nameof(NumeroDocumento), ValidarNumeroDocumento);
         RegistrarCommand.NotifyCanExecuteChanged();
     }
@@ -116,6 +117,8 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase
         RegistrarCommand.NotifyCanExecuteChanged();
     }
 
+    public string ResumenIdentidad => $"{Resumir(Nombres)} {Resumir(Apellidos)} · {TipoDocumento}: {Resumir(NumeroDocumento)}";
+    public string ResumenContacto => $"{SucursalResumen} · {CiudadResumen} · {CelularResumen}";
     private static string Resumir(string? valor) => string.IsNullOrWhiteSpace(valor) ? "No indicado" : valor.Trim();
     public string SucursalResumen => Sucursales.FirstOrDefault(s => s.Id == SucursalId)?.Nombre ?? "Sin seleccionar";
     public string FechaNacimientoResumen => FechaNacimiento?.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture) ?? "No indicada";
@@ -131,6 +134,9 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase
     protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
+        if(e.PropertyName is nameof(Nombres) or nameof(Apellidos) or nameof(NumeroDocumento) or nameof(TipoDocumento)) OnPropertyChanged(nameof(EstadoPasoIdentidad));
+        if (e.PropertyName is nameof(Nombres) or nameof(Apellidos) or nameof(TipoDocumento) or nameof(NumeroDocumento)) OnPropertyChanged(nameof(ResumenIdentidad));
+        if (e.PropertyName is nameof(SucursalId) or nameof(Ciudad) or nameof(Celular)) OnPropertyChanged(nameof(ResumenContacto));
         switch (e.PropertyName)
         {
             case nameof(SucursalId): OnPropertyChanged(nameof(SucursalResumen)); break;
@@ -146,7 +152,7 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase
         }
     }
 
-    private bool PuedeRegistrar() => !HasErrors;
+    private bool PuedeRegistrar() => !HasErrors && !VerificandoDocumento;
 
     /// <summary>
     /// Validador por paso para el StepperWizard (no se avanza con el paso inválido):
@@ -159,7 +165,7 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase
         return paso switch
         {
             0 => ValidarNumeroDocumento() & ValidarNombres() & ValidarApellidos(),
-            1 => ValidarSucursal(),
+            1 => ValidarSucursal() & ValidarAhorro(),
             _ => true,
         };
     }
@@ -172,12 +178,30 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase
         valido &= ValidarNombres();
         valido &= ValidarApellidos();
         valido &= ValidarSucursal();
+        valido &= ValidarAhorro();
 
         return valido;
     }
 
-    private bool ValidarNumeroDocumento() =>
-        ValidarRequerido(NumeroDocumento, nameof(NumeroDocumento), "número de documento");
+    private bool ValidarNumeroDocumento()
+    {
+        if (!ValidarRequerido(NumeroDocumento, nameof(NumeroDocumento), "número de documento")) return false;
+        var numero = NumeroDocumento?.Trim() ?? string.Empty;
+        var valido = TipoDocumento switch
+        {
+            "Cedula" => SICAFIN.Domain.Clientes.ValidadorCedula.EsValida(numero),
+            "RUC" => SICAFIN.Domain.Clientes.ValidadorCedula.EsRucValido(numero),
+            "Pasaporte" => numero.Length is >= 6 and <= 20,
+            _ => false
+        };
+        AsignarError(nameof(NumeroDocumento), valido ? null : TipoDocumento switch
+        {
+            "Cedula" => "La cédula ecuatoriana no es válida.",
+            "RUC" => "El RUC ecuatoriano no es válido.",
+            _ => "El pasaporte debe tener entre 6 y 20 caracteres."
+        });
+        return valido;
+    }
 
     private bool ValidarNombres() =>
         ValidarRequerido(Nombres, nameof(Nombres), "nombres");
@@ -198,6 +222,8 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase
             RegistrarCommand.NotifyCanExecuteChanged();
             return;
         }
+
+        if (!await VerificarDocumentoAsync()) return;
 
         await EjecutarOperacionAsync(async () =>
         {
@@ -220,6 +246,9 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase
                 _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
+
+            if (PrepararCuentaAhorro && ProductoAhorro is not null)
+                _navigationStore.PrepararAhorroRegistro(_sesion.UsuarioId, r.Valor, ProductoAhorro.Id);
 
             _navigationStore.ShowSuccess("Socio registrado exitosamente con estado Pendiente.");
             _navigationStore.IrAFichaSocio(r.Valor);

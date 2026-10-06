@@ -14,20 +14,22 @@
              x:Class="SICAFIN.Desktop.Views.Socios.SocioFichaView"
              x:DataType="vm:SocioFichaViewModel">
 
+    <UserControl.Styles>
+        <Style Selector="Button.cuenta-filtro"><Setter Property="CornerRadius" Value="18"/><Setter Property="Padding" Value="14,6"/><Setter Property="MinHeight" Value="34"/></Style>
+        <Style Selector="Button.cuenta-filtro.current"><Setter Property="Background" Value="{DynamicResource PrimaryActionColor}"/><Setter Property="Foreground" Value="{DynamicResource PrimaryActionForegroundColor}"/><Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionColor}"/></Style>
+        <Style Selector="Button.socio-menu"><Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/></Style>
+        <Style Selector="Button.socio-menu:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource BrandScrimColor}"/></Style>
+    </UserControl.Styles>
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Ficha del socio"
-                           Breadcrumb="Inicio › Socios › Ficha"
+                           BreadcrumbCommand="{Binding NavegarRutaCommand}" Breadcrumb="Inicio › Socios › Ficha"
                            Subtitle="Información integral, cargos e historial del socio"
                            PrimaryIconKind="ArrowLeft" PrimaryActionText="Volver a la lista"
                            PrimaryActionCommand="{Binding VolverCommand}" />
 
-        <Border Classes="card" Padding="20">
-            <StackPanel Spacing="8">
-                <TextBlock Text="Consultar otra ficha" Classes="form-label" />
-                <forms:SearchBox SearchText="{Binding BusquedaSocio, Mode=TwoWay}" SearchCommand="{Binding ConsultarCommand}" ShowClearButton="False" Watermark="Número de socio, documento o apellidos" />
-                <TextBlock Text="Ingrese el dato y pulse el botón de búsqueda o Enter para consultar." Classes="caption-text" TextWrapping="Wrap" />
-            </StackPanel>
-        </Border>
+        <Expander Header="Consultar otra ficha" IsExpanded="{Binding MostrarSinSocio}" HorizontalAlignment="Stretch">
+            <forms:SearchBox SearchText="{Binding BusquedaSocio, Mode=TwoWay}" SearchCommand="{Binding ConsultarCommand}" ShowClearButton="True" Watermark="Número de socio, documento o apellidos" />
+        </Expander>
 
         <TextBlock Text="{Binding BusyMessage}" Classes="caption-text" IsVisible="{Binding Ocupado}" TextWrapping="Wrap" />
         <TextBlock Text="{Binding ErrorConsulta}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding HayErrorConsulta}" />
@@ -37,54 +39,54 @@
                                Message="Busque un socio arriba o ábralo desde la lista."
                                ShowAction="False" />
 
-        <StackPanel Spacing="16" IsEnabled="{Binding PuedeUsarFicha}" IsVisible="{Binding Detalle, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <layout:AccountHeaderCard DisplayName="{Binding Detalle.NombreCompleto}"
-                                      AccountCode="{Binding Detalle.NumeroCliente}"
-                                      AccountCodeLabel="N° Socio"
-                                      DocumentInfo="{Binding DocumentoFicha}"
-                                      Initials="{Binding Iniciales}"
-                                       BadgeText="{Binding Detalle.Estado}"
-                                       BadgeKind="{Binding BadgeKind}">
-                <layout:AccountHeaderCard.Menu>
-                    <Button AutomationProperties.Name="Mas acciones" Classes="icon-button"
-                            ToolTip.Tip="Más acciones">
-                        <material:MaterialIcon Kind="DotsVertical" Width="20" Height="20" Foreground="{DynamicResource TextSecondaryColor}" />
+        <Border Classes="card" Padding="0" IsVisible="{Binding Detalle, Converter={x:Static ObjectConverters.IsNotNull}}"><StackPanel Spacing="0" IsEnabled="{Binding PuedeUsarFicha}" IsVisible="{Binding Detalle, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <Border Background="{DynamicResource BrandSurfaceColor}" CornerRadius="12,12,0,0" Padding="24">
+                <Grid x:Name="SocioIdentityGrid" ColumnDefinitions="112,*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="24" RowSpacing="20">
+                    <Border x:Name="SocioPortrait" Grid.RowSpan="2" Background="{DynamicResource SecondaryColor}" Width="112" Height="128" CornerRadius="8" VerticalAlignment="Top">
+                        <material:MaterialIcon x:Name="SocioPortraitIcon" Kind="Account" Width="76" Height="96" Foreground="{DynamicResource OnPrimaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <WrapPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Detalle.NombreCompleto, StringFormat={}Nombre del socio: {0}}" Foreground="{DynamicResource OnPrimaryColor}" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,12,6" />
+                        <primitives:StatusBadge Text="{Binding Detalle.Estado}" Kind="{Binding BadgeKind}" />
+                    </WrapPanel>
+                    <Button Grid.Column="2" AutomationProperties.Name="Acciones del socio" Classes="socio-menu" ToolTip.Tip="Acciones del socio" VerticalAlignment="Top">
+                        <material:MaterialIcon Kind="Menu" Width="26" Height="26" Foreground="{DynamicResource OnPrimaryColor}" />
                         <Button.Flyout>
-                            <MenuFlyout>
-                                <MenuItem Header="Marcar como retirado" Command="{Binding RetirarCommand}" IsVisible="{Binding PuedeRetirar}" />
-                                <MenuItem Header="Cerrar ficha" Command="{Binding CerrarCommand}" IsVisible="{Binding PuedeCerrar}" />
-                                <MenuItem Header="Reactivar" Command="{Binding ReactivarCommand}" IsVisible="{Binding PuedeReactivar}" />
-                                <MenuItem Header="Suspender" Command="{Binding SuspenderCommand}" IsVisible="{Binding PuedeSuspender}" />
-                                <MenuItem Header="Asignar oficial" Command="{Binding AbrirAsignarOficialCommand}" />
-                                <MenuItem Header="Aplicar cargo" Command="{Binding AbrirAplicarCargoCommand}" />
-                                <MenuItem Header="Agregar dirección" Command="{Binding AbrirDireccionCommand}" />
-                                <MenuItem Header="Agregar familiar" Command="{Binding AbrirFamiliarCommand}" />
-                                <MenuItem Header="Agregar identificador" Command="{Binding AbrirIdentificadorCommand}" />
+                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                <MenuItem Command="{Binding EditarCommand}"><MenuItem.Header><primitives:IconLabel Icon="PencilOutline" Text="Edición" Gap="10"/></MenuItem.Header></MenuItem>
+                                <MenuItem IsEnabled="{Binding PuedeAbrirProductos}"><MenuItem.Header><primitives:IconLabel Icon="CreditCardOutline" Text="Aplicaciones" Gap="10"/></MenuItem.Header>
+                                    <MenuItem Header="Nueva solicitud de crédito" Command="{Binding NuevoProductoCommand}" CommandParameter="credito" />
+                                    <MenuItem Header="Nueva cuenta de ahorro" Command="{Binding NuevoProductoCommand}" CommandParameter="ahorro" />
+                                    <MenuItem Header="Nueva cuenta de aportes" Command="{Binding NuevoProductoCommand}" CommandParameter="aporte" />
+                                </MenuItem>
+                                <MenuItem><MenuItem.Header><primitives:IconLabel Icon="FormatListChecks" Text="Acciones" Gap="10"/></MenuItem.Header>
+                                    <MenuItem Header="Aprobar socio" Command="{Binding AprobarCommand}" IsVisible="{Binding PuedeAprobar}" />
+                                    <MenuItem Header="Cerrar ficha" Command="{Binding CerrarCommand}" IsVisible="{Binding PuedeCerrar}" />
+                                    <MenuItem Header="Marcar como retirado" Command="{Binding RetirarCommand}" IsVisible="{Binding PuedeRetirar}" />
+                                    <MenuItem Header="Reactivar" Command="{Binding ReactivarCommand}" IsVisible="{Binding PuedeReactivar}" />
+                                    <MenuItem Header="Suspender" Command="{Binding SuspenderCommand}" IsVisible="{Binding PuedeSuspender}" />
+                                </MenuItem>
+                                <MenuItem Command="{Binding AbrirAsignarOficialCommand}"><MenuItem.Header><primitives:IconLabel Icon="AccountTieOutline" Text="Asignar oficial" Gap="10"/></MenuItem.Header></MenuItem>
+                                <MenuItem><MenuItem.Header><primitives:IconLabel Icon="DotsHorizontal" Text="Más" Gap="10"/></MenuItem.Header>
+                                    <MenuItem Header="Aplicar cargo" Command="{Binding AbrirAplicarCargoCommand}" />
+                                    <MenuItem Header="Agregar dirección" Command="{Binding AbrirDireccionCommand}" />
+                                    <MenuItem Header="Agregar familiar" Command="{Binding AbrirFamiliarCommand}" />
+                                    <MenuItem Header="Agregar identificador" Command="{Binding AbrirIdentificadorCommand}" />
+                                    <MenuItem Header="Mostrar u ocultar datos sensibles" Command="{Binding AlternarDatosSensiblesCommand}" />
+                                </MenuItem>
                             </MenuFlyout>
                         </Button.Flyout>
                     </Button>
-                </layout:AccountHeaderCard.Menu>
-                <layout:AccountHeaderCard.ExtraInfo>
-                    <layout:AdaptiveFieldsGrid>
-                        <StackPanel Spacing="4"><TextBlock Text="Oficial encargado" Classes="field-caption"/><TextBlock Text="{Binding NombreOficial}" TextWrapping="Wrap"/></StackPanel>
-                        <StackPanel Spacing="4"><TextBlock Text="Fecha de ingreso" Classes="field-caption"/><TextBlock Text="{Binding Detalle.FechaIngreso, StringFormat={}{0:dd/MM/yyyy}}" TextWrapping="Wrap"/></StackPanel>
+                    <layout:AdaptiveFieldsGrid x:Name="SocioIdentityFields" Grid.Column="1" Grid.Row="1" Grid.ColumnSpan="2" ColumnSpacing="24" RowSpacing="10">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16"><TextBlock Text="N° de socio" Foreground="{DynamicResource OnPrimaryColor}" FontWeight="SemiBold"/><TextBlock Grid.Column="1" Text="{Binding Detalle.NumeroCliente}" Foreground="{DynamicResource OnPrimaryColor}" TextWrapping="Wrap"/></Grid>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16"><TextBlock Text="Correo electrónico" Foreground="{DynamicResource OnPrimaryColor}" FontWeight="SemiBold"/><TextBlock Grid.Column="1" Text="{Binding CorreoVisible}" Foreground="{DynamicResource OnPrimaryColor}" TextWrapping="Wrap"/></Grid>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16"><TextBlock Text="Documento" Foreground="{DynamicResource OnPrimaryColor}" FontWeight="SemiBold"/><TextBlock Grid.Column="1" Text="{Binding DocumentoFicha}" Foreground="{DynamicResource OnPrimaryColor}" TextWrapping="Wrap"/></Grid>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16"><TextBlock Text="Celular" Foreground="{DynamicResource OnPrimaryColor}" FontWeight="SemiBold"/><TextBlock Grid.Column="1" Text="{Binding CelularVisible}" Foreground="{DynamicResource OnPrimaryColor}" TextWrapping="Wrap"/></Grid>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16"><TextBlock Text="Fecha de ingreso" Foreground="{DynamicResource OnPrimaryColor}" FontWeight="SemiBold"/><TextBlock Grid.Column="1" Text="{Binding FechaIngresoIdentidad}" Foreground="{DynamicResource OnPrimaryColor}" TextWrapping="Wrap"/></Grid>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16"><TextBlock Text="Oficial encargado" Foreground="{DynamicResource OnPrimaryColor}" FontWeight="SemiBold"/><TextBlock Grid.Column="1" Text="{Binding NombreOficial}" Foreground="{DynamicResource OnPrimaryColor}" TextWrapping="Wrap"/></Grid>
                     </layout:AdaptiveFieldsGrid>
-                </layout:AccountHeaderCard.ExtraInfo>
-                <layout:AccountHeaderCard.Actions>
-                    <WrapPanel Orientation="Horizontal">
-                        <Button Margin="0,0,8,8" AutomationProperties.Name="Editar" Classes="secondary-button"
-                                Command="{Binding EditarCommand}">
-                            <primitives:IconLabel Icon="AccountEditOutline" Text="Editar información" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
-                        </Button>
-                        <Button Margin="0,0,8,8" AutomationProperties.Name="Aprobar" Classes="primary-button"
-                                Command="{Binding AprobarCommand}"
-                                IsVisible="{Binding PuedeAprobar}">
-                            <primitives:IconLabel Icon="CheckBold" Text="Aprobar socio" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
-                        </Button>
-                    </WrapPanel>
-                </layout:AccountHeaderCard.Actions>
-            </layout:AccountHeaderCard>
-
+                </Grid>
+            </Border>
             <Border Classes="card" Padding="20" IsVisible="{Binding PuedeAprobar}">
                 <StackPanel Spacing="12">
                     <TextBlock Classes="card-heading" Text="Revisión del registro" />
@@ -99,81 +101,50 @@
                 </StackPanel>
             </Border>
 
-            <layout:DetailTabs MinHeight="560" SelectedTabIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
+            <Border Classes="info-banner" IsVisible="{Binding TieneAhorroPreparado}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Apertura de ahorro preparada" Classes="card-heading" />
+                    <TextBlock Text="Apruebe al socio y complete la apertura con el producto seleccionado. Esta elección se conserva durante esta sesión." TextWrapping="Wrap" Classes="caption-text" />
+                    <Button Content="Completar apertura de ahorro" Command="{Binding CompletarAhorroCommand}" IsEnabled="{Binding PuedeCompletarAhorro}" Classes="primary-button" HorizontalAlignment="Left" />
+                </StackPanel>
+            </Border>
+            <layout:DetailTabs Frameless="True" MinHeight="360" SelectedTabIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
                 <layout:DetailTabs.Tabs>
                     <TabItem>
-                        <TabItem.Header><primitives:IconLabel Icon="FileDocumentOutline" Text="Información personal" Gap="8" /></TabItem.Header>
-                        <layout:AdaptiveFieldsGrid Margin="0,16,0,0">
-                            <StackPanel Spacing="4">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <TextBlock Text="DOCUMENTO" Classes="micro-header" VerticalAlignment="Center" />
-                                    <Button AutomationProperties.Name="Mostrar u ocultar datos sensibles" Classes="row-action"
-                                            Command="{Binding AlternarDatosSensiblesCommand}"
-                                            ToolTip.Tip="Mostrar u ocultar datos sensibles"
-                                            Padding="4,2" VerticalAlignment="Center">
-                                        <Grid>
-                                            <material:MaterialIcon Kind="Eye" Width="16" Height="16" Foreground="{DynamicResource TextSecondaryColor}" IsVisible="{Binding !MostrarDatosSensibles}" />
-                                            <material:MaterialIcon Kind="EyeOff" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" IsVisible="{Binding MostrarDatosSensibles}" />
-                                        </Grid>
-                                    </Button>
-                                </StackPanel>
-                                <TextBlock Text="{Binding DocumentoVisible}" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                            </StackPanel>
-                            <StackPanel Spacing="4">
-                                <TextBlock Text="CELULAR" Classes="micro-header" />
-                                <TextBlock Text="{Binding CelularVisible}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
-                            </StackPanel>
-                            <StackPanel Spacing="4">
-                                <TextBlock Text="CORREO" Classes="micro-header" />
-                                <TextBlock Text="{Binding CorreoVisible}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
-                            </StackPanel>
-                            <StackPanel Spacing="4">
-                                <TextBlock Text="CIUDAD" Classes="micro-header" />
-                                <TextBlock Text="{Binding CiudadResumen}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
-                            </StackPanel>
-                            <StackPanel Spacing="4">
-                                <TextBlock Text="DIRECCIÓN" Classes="micro-header" />
-                                <TextBlock Text="{Binding CalleResumen}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
-                            </StackPanel>
-                            <StackPanel Spacing="4">
-                                <TextBlock Text="FECHA NACIMIENTO" Classes="micro-header" />
-                                <TextBlock Text="{Binding FechaNacimientoResumen}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
-                            </StackPanel>
-                            <StackPanel Spacing="4">
-                                <TextBlock Text="FECHA INGRESO" Classes="micro-header" />
-                                <TextBlock Text="{Binding Detalle.FechaIngreso, StringFormat={}{0:dd/MM/yyyy}}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
-                            </StackPanel>
-                            <StackPanel Spacing="4">
-                                <TextBlock Text="GÉNERO" Classes="micro-header" />
-                                <TextBlock Text="{Binding GeneroResumen}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
-                            </StackPanel>
-                            <StackPanel Spacing="4">
-                                <TextBlock Text="OFICIAL ENCARGADO" Classes="micro-header" />
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <TextBlock Text="{Binding NombreOficial}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
-                                    <Button AutomationProperties.Name="Asignar o cambiar oficial" Classes="row-action"
-                                            Command="{Binding AbrirAsignarOficialCommand}"
-                                            ToolTip.Tip="Asignar o cambiar oficial">
-                                        <material:MaterialIcon Kind="AccountSwitchOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
-                                    </Button>
-                                </StackPanel>
-                            </StackPanel>
-                            <StackPanel Spacing="4">
-                                <TextBlock Text="OBSERVACIONES" Classes="micro-header" />
-                                <TextBlock Text="{Binding ObservacionesResumen}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
-                            </StackPanel>
-                        </layout:AdaptiveFieldsGrid>
-                    </TabItem>
-
-                    <TabItem>
-                        <TabItem.Header><primitives:IconLabel Icon="WalletOutline" Text="Cuentas" Gap="8" /></TabItem.Header>
+                        <TabItem.Header><primitives:IconLabel Icon="ViewDashboardOutline" Text="General" Gap="8" /></TabItem.Header>
+                        <Border Background="{DynamicResource MutedSurfaceColor}" Padding="20">
+                            <StackPanel Spacing="24">
+                                <TextBlock Text="RESUMEN FINANCIERO" Classes="micro-header" />
+                                <layout:AdaptiveFieldsGrid MaxColumns="4" ColumnSpacing="12" RowSpacing="12">
+                                    <Border Classes="data-card" Padding="0" CornerRadius="6"><Grid ColumnDefinitions="4,*"><Border Background="{DynamicResource SecondaryColor}" CornerRadius="6,0,0,6"/><StackPanel Grid.Column="1" Spacing="10" Margin="16"><TextBlock Text="CRÉDITOS REGISTRADOS" Classes="micro-header" TextWrapping="Wrap"/><TextBlock Text="{Binding ResumenTotalCreditos}" FontSize="{DynamicResource KpiFontSize}" FontWeight="SemiBold" TextWrapping="Wrap" /></StackPanel></Grid></Border>
+                                    <Border Classes="data-card" Padding="0" CornerRadius="6"><Grid ColumnDefinitions="4,*"><Border Background="{DynamicResource SecondaryColor}" CornerRadius="6,0,0,6"/><StackPanel Grid.Column="1" Spacing="10" Margin="16"><TextBlock Text="CRÉDITOS ACTIVOS" Classes="micro-header" TextWrapping="Wrap"/><TextBlock Text="{Binding ResumenCreditos}" FontSize="{DynamicResource KpiFontSize}" FontWeight="SemiBold" TextWrapping="Wrap" /></StackPanel></Grid></Border>
+                                    <Border Classes="data-card" Padding="0" CornerRadius="6"><Grid ColumnDefinitions="4,*"><Border Background="{DynamicResource SecondaryColor}" CornerRadius="6,0,0,6"/><StackPanel Grid.Column="1" Spacing="10" Margin="16"><TextBlock Text="ÚLTIMO CRÉDITO DESEMBOLSADO" Classes="micro-header" TextWrapping="Wrap"/><TextBlock Text="{Binding ResumenUltimoCredito}" FontSize="{DynamicResource KpiFontSize}" FontWeight="SemiBold" TextWrapping="Wrap" /></StackPanel></Grid></Border>
+                                    <Border Classes="data-card" Padding="0" CornerRadius="6"><Grid ColumnDefinitions="4,*"><Border Background="{DynamicResource SecondaryColor}" CornerRadius="6,0,0,6"/><StackPanel Grid.Column="1" Spacing="10" Margin="16"><TextBlock Text="AHORRO TOTAL ACTIVO" Classes="micro-header" TextWrapping="Wrap"/><TextBlock Text="{Binding ResumenAhorros}" FontSize="{DynamicResource KpiFontSize}" FontWeight="SemiBold" TextWrapping="Wrap" /></StackPanel></Grid></Border>
+                                </layout:AdaptiveFieldsGrid>
+                                <Grid ColumnDefinitions="*,Auto"><TextBlock Text="CARGOS PENDIENTES" Classes="micro-header" VerticalAlignment="Center"/><Button Grid.Column="1" Classes="table-action" Content="Resumen de cargos →" Command="{Binding IrAPestanaCommand}" CommandParameter="5" /></Grid>
+                                <Border Classes="data-card" Padding="16"><TextBlock Text="{Binding ResumenCargosPendientes}" TextWrapping="Wrap" Classes="caption-text"/></Border>
+                                <TextBlock Text="CUENTAS DEL SOCIO" Classes="micro-header" />
+                                <Border Classes="data-card" Padding="16">
+                                    <StackPanel Spacing="12">
+                                        <WrapPanel>
+                                            <Button Content="{Binding ChipTodos}" Classes.current="{Binding FiltroTodos}" Command="{Binding FiltrarCuentaCommand}" CommandParameter="0" Classes="secondary-button cuenta-filtro" Margin="0,0,8,8" />
+                                            <Button Content="{Binding ChipCreditos}" Classes.current="{Binding FiltroCreditos}" Command="{Binding FiltrarCuentaCommand}" CommandParameter="1" Classes="secondary-button cuenta-filtro" Margin="0,0,8,8" />
+                                            <Button Content="{Binding ChipAhorros}" Classes.current="{Binding FiltroAhorros}" Command="{Binding FiltrarCuentaCommand}" CommandParameter="2" Classes="secondary-button cuenta-filtro" Margin="0,0,8,8" />
+                                            <Button Content="{Binding ChipAportes}" Classes.current="{Binding FiltroAportes}" Command="{Binding FiltrarCuentaCommand}" CommandParameter="3" Classes="secondary-button cuenta-filtro" Margin="0,0,8,8" />
+                                        </WrapPanel>
+                                        <TextBlock Text="{Binding FiltroCuentasTexto}" Classes="caption-text" />
+                                        <CheckBox Content="Mostrar cuentas cerradas" IsChecked="{Binding MostrarCuentasCerradas}" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Classes="data-card" Padding="24" IsVisible="{Binding SinCuentasDelFiltro}"><TextBlock Text="No se han encontrado cuentas para esta selección." HorizontalAlignment="Center" Classes="caption-text" TextWrapping="Wrap" /></Border>
                         <StackPanel Spacing="12" Margin="0,8,0,0">
                             <TextBlock Text="{Binding ErrorCuentas}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding ErrorCuentas, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
-                            <StackPanel Spacing="8">
+                            <StackPanel Spacing="8" IsVisible="{Binding VerAhorros}">
                                 <TextBlock Text="{Binding CuentasAhorro.Count, StringFormat={}Libretas de ahorro ({0})}" Classes="entity-title" />
                                 <TextBlock Text="No hay libretas de ahorro en la lista consultada." Classes="caption-text" IsVisible="{Binding MostrarSinAhorros}" />
-                                <ItemsControl ItemsSource="{Binding CuentasAhorro}">
+                                <ItemsControl ItemsSource="{Binding AhorrosVisibles}">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><layout:AdaptiveFieldsGrid ColumnSpacing="12" RowSpacing="12"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="ah:CuentaAhorroDto">
                                             <Border Background="{DynamicResource MutedSurfaceColor}"
@@ -203,10 +174,11 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                             </StackPanel>
-                            <StackPanel Spacing="8">
+                            <StackPanel Spacing="8" IsVisible="{Binding VerAportes}">
                                 <TextBlock Text="{Binding CuentasAporte.Count, StringFormat={}Cuentas de aportes ({0})}" Classes="entity-title" />
                                 <TextBlock Text="No hay cuentas de aportes en la lista consultada." Classes="caption-text" IsVisible="{Binding MostrarSinAportes}" />
-                                <ItemsControl ItemsSource="{Binding CuentasAporte}">
+                                <ItemsControl ItemsSource="{Binding AportesVisibles}">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><layout:AdaptiveFieldsGrid ColumnSpacing="12" RowSpacing="12"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="ap:CuentaAporteDto">
                                             <Border Background="{DynamicResource MutedSurfaceColor}"
@@ -236,14 +208,15 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                             </StackPanel>
-                            <StackPanel Spacing="10">
+                            <StackPanel Spacing="10" IsVisible="{Binding VerCreditos}">
                                 <TextBlock Text="{Binding CreditosSocio.Count, StringFormat={}Créditos ({0})}" Classes="entity-title" />
                                 <TextBlock Text="{Binding ErrorCreditos}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding ErrorCreditos, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 <primitives:EmptyState Title="Sin créditos vinculados" Message="Este socio no tiene créditos en la consulta realizada." IconKind="CreditCardOutline" ShowAction="False" IsVisible="{Binding MostrarSinCreditos}" />
                                 <ItemsControl ItemsSource="{Binding CreditosVinculados}">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><layout:AdaptiveFieldsGrid ColumnSpacing="12" RowSpacing="12"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:CreditoVinculado">
-                                            <Border Background="{DynamicResource SurfaceColor}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1" CornerRadius="12" Padding="16" Margin="0,0,0,10">
+                                            <Border Background="{DynamicResource SurfaceColor}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1" CornerRadius="12" Padding="16">
                                                 <StackPanel Spacing="12">
                                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                                         <StackPanel Spacing="3">
@@ -254,7 +227,7 @@
                                                         </StackPanel>
                                                         <primitives:StatusBadge Grid.Column="1" Text="{Binding Estado}" Kind="{Binding EstadoVisual}" VerticalAlignment="Top" />
                                                     </Grid>
-                                                    <layout:AdaptiveFieldsGrid ColumnSpacing="16" RowSpacing="12">
+                                                    <layout:AdaptiveFieldsGrid CollapseWidth="340" ColumnSpacing="16" RowSpacing="12">
                                                         <StackPanel Spacing="4"><TextBlock Text="{Binding MontoTitulo}" Classes="caption-text" /><TextBlock Text="{Binding Monto}" Classes="entity-mono" FontWeight="SemiBold" /></StackPanel>
                                                         <StackPanel Spacing="4"><TextBlock Text="Saldo de capital" Classes="caption-text" /><TextBlock Text="{Binding Saldo}" Classes="entity-mono" FontWeight="SemiBold" /></StackPanel>
                                                         <StackPanel Spacing="4"><TextBlock Text="Plazo y tasa" Classes="caption-text" /><TextBlock Text="{Binding Condiciones}" TextWrapping="Wrap" /></StackPanel>
@@ -268,7 +241,78 @@
                                 </ItemsControl>
                             </StackPanel>
                         </StackPanel>
+                            </StackPanel>
+                        </Border>
                     </TabItem>
+
+                    <TabItem>
+                        <TabItem.Header><primitives:IconLabel Icon="FileDocumentOutline" Text="Datos personales" Gap="8" /></TabItem.Header>
+                        <StackPanel Spacing="12">
+<Button Content="Editar datos básicos" Classes="secondary-button" HorizontalAlignment="Right" Command="{Binding EditarCommand}" IsVisible="{Binding PuedeEditarDatos}" />
+<layout:AdaptiveFieldsGrid Margin="0,16,0,0" MaxColumns="4" ColumnSpacing="12" RowSpacing="12">
+                            <Border Classes="data-card" Padding="14"><StackPanel Spacing="4">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Text="DOCUMENTO" Classes="micro-header" VerticalAlignment="Center" />
+                                    <Button AutomationProperties.Name="Mostrar u ocultar datos sensibles" Classes="row-action"
+                                            Command="{Binding AlternarDatosSensiblesCommand}"
+                                            ToolTip.Tip="Mostrar u ocultar datos sensibles"
+                                            Padding="4,2" VerticalAlignment="Center">
+                                        <Grid>
+                                            <material:MaterialIcon Kind="Eye" Width="16" Height="16" Foreground="{DynamicResource TextSecondaryColor}" IsVisible="{Binding !MostrarDatosSensibles}" />
+                                            <material:MaterialIcon Kind="EyeOff" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" IsVisible="{Binding MostrarDatosSensibles}" />
+                                        </Grid>
+                                    </Button>
+                                </StackPanel>
+                                <TextBlock Text="{Binding DocumentoVisible}" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            </StackPanel></Border>
+                            <Border Classes="data-card" Padding="14"><StackPanel Spacing="4">
+                                <TextBlock Text="CELULAR" Classes="micro-header" />
+                                <TextBlock Text="{Binding CelularVisible}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
+                            </StackPanel></Border>
+                            <Border Classes="data-card" Padding="14"><StackPanel Spacing="4">
+                                <TextBlock Text="CORREO" Classes="micro-header" />
+                                <TextBlock Text="{Binding CorreoVisible}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
+                            </StackPanel></Border>
+                            <Border Classes="data-card" Padding="14"><StackPanel Spacing="4">
+                                <TextBlock Text="CIUDAD" Classes="micro-header" />
+                                <TextBlock Text="{Binding CiudadResumen}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
+                            </StackPanel></Border>
+                            <Border Classes="data-card" Padding="14"><StackPanel Spacing="4">
+                                <TextBlock Text="DIRECCIÓN" Classes="micro-header" />
+                                <TextBlock Text="{Binding CalleResumen}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
+                            </StackPanel></Border>
+                            <Border Classes="data-card" Padding="14"><StackPanel Spacing="4">
+                                <TextBlock Text="FECHA NACIMIENTO" Classes="micro-header" />
+                                <TextBlock Text="{Binding FechaNacimientoResumen}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
+                            </StackPanel></Border>
+                            <Border Classes="data-card" Padding="14"><StackPanel Spacing="4">
+                                <TextBlock Text="FECHA INGRESO" Classes="micro-header" />
+                                <TextBlock Text="{Binding Detalle.FechaIngreso, StringFormat={}{0:dd/MM/yyyy}}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
+                            </StackPanel></Border>
+                            <Border Classes="data-card" Padding="14"><StackPanel Spacing="4">
+                                <TextBlock Text="GÉNERO" Classes="micro-header" />
+                                <TextBlock Text="{Binding GeneroResumen}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
+                            </StackPanel></Border>
+                            <Border Classes="data-card" Padding="14"><StackPanel Spacing="4">
+                                <TextBlock Text="OFICIAL ENCARGADO" Classes="micro-header" />
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Text="{Binding NombreOficial}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                    <Button AutomationProperties.Name="Asignar o cambiar oficial" Classes="row-action"
+                                            Command="{Binding AbrirAsignarOficialCommand}"
+                                            ToolTip.Tip="Asignar o cambiar oficial">
+                                        <material:MaterialIcon Kind="AccountSwitchOutline" Width="16" Height="16" Foreground="{DynamicResource PrimaryColor}" />
+                                    </Button>
+                                </StackPanel>
+                            </StackPanel></Border>
+                            <Border Classes="data-card" Padding="14"><StackPanel Spacing="4">
+                                <TextBlock Text="OBSERVACIONES" Classes="micro-header" />
+                                <TextBlock Text="{Binding ObservacionesResumen}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
+                            </StackPanel></Border>
+                        </layout:AdaptiveFieldsGrid>
+</StackPanel>
+                    </TabItem>
+
+
 
                     <TabItem>
                         <TabItem.Header><primitives:IconLabel Icon="MapMarkerOutline" Text="Direcciones" Gap="8" /></TabItem.Header>
@@ -278,8 +322,17 @@
                                 Command="{Binding AbrirDireccionCommand}">
                             <primitives:IconLabel Icon="Plus" Text="Agregar dirección" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                         </Button>
+                        <Border Classes="data-card" Padding="12" IsVisible="{Binding MostrarDomicilioAnterior}">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="Domicilio registrado" Classes="entity-title"/>
+                                <TextBlock Text="{Binding Detalle.Calle}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding CiudadResumen}" Classes="caption-text"/>
+                                <Button Content="Editar domicilio" Classes="secondary-button" HorizontalAlignment="Left" Command="{Binding EditarCommand}" IsVisible="{Binding PuedeEditarDatos}"/>
+                            </StackPanel>
+                        </Border>
+                        <primitives:EmptyState Title="Sin direcciones" Message="Agregue una dirección para completar los datos de contacto." IconKind="MapMarkerOutline" ShowAction="False" IsVisible="{Binding SinDirecciones}" />
                         <ItemsControl ItemsSource="{Binding Detalle.Direcciones}">
-                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><layout:AdaptiveFieldsGrid MaxColumns="3" ColumnSpacing="12" RowSpacing="12"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="dto:DireccionClienteDto">
                                     <Border Background="{DynamicResource MutedSurfaceColor}"
@@ -287,20 +340,26 @@
                                             BorderThickness="1"
                                             CornerRadius="8"
                                             Padding="12,10"
-                                            Width="280" Margin="0,0,12,12">
-                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                            <StackPanel Grid.Column="0" Spacing="4">
+                                            HorizontalAlignment="Stretch">
+                                        <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="6">
+                                            <StackPanel Grid.Column="0" Grid.ColumnSpan="3" Spacing="4">
                                                 <WrapPanel Orientation="Horizontal">
                                                     <TextBlock Text="{Binding Tipo}" Classes="entity-title" TextWrapping="Wrap" />
-                                                    <primitives:StatusBadge Text="Activa" Kind="active" IsVisible="{Binding EsActiva}" />
-                                                    <primitives:StatusBadge Text="Inactiva" Kind="cancelled" IsVisible="{Binding !EsActiva}" />
+                                                    <primitives:StatusBadge Text="Activa" Kind="active" Margin="8,0,0,0" IsVisible="{Binding EsActiva}" />
+                                                    <primitives:StatusBadge Text="Inactiva" Kind="cancelled" Margin="8,0,0,0" IsVisible="{Binding !EsActiva}" />
                                                 </WrapPanel>
                                                 <TextBlock Text="{Binding Calle, FallbackValue=''}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
-                                                <TextBlock Classes="caption-text">
+                                                <TextBlock Classes="caption-text" TextWrapping="Wrap">
                                                     <Run Text="{Binding Ciudad}" /><Run Text=", " /><Run Text="{Binding Provincia}" />
                                                 </TextBlock>
                                             </StackPanel>
-                                            <Button AutomationProperties.Name="Desactivar dirección" Grid.Column="1"
+                                            <Button AutomationProperties.Name="Editar dirección" Grid.Row="1" Grid.Column="1" Classes="row-action"
+                                                    Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).EditarDireccionCommand}"
+                                                    CommandParameter="{Binding}" ToolTip.Tip="Editar dirección" VerticalAlignment="Center"
+                                                    IsVisible="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).PuedeEditarDatos}">
+                                                <material:MaterialIcon Kind="PencilOutline" Width="18" Height="18"/>
+                                            </Button>
+                                            <Button AutomationProperties.Name="Desactivar dirección" Grid.Row="1" Grid.Column="2"
                                                     Classes="row-action"
                                                     Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).DesactivarDireccionCommand}"
                                                     CommandParameter="{Binding Id}"
@@ -320,37 +379,33 @@
                     <TabItem>
                         <TabItem.Header><primitives:IconLabel Icon="AccountGroupOutline" Text="Familiares" Gap="8" /></TabItem.Header>
                         <StackPanel Spacing="8" Margin="0,8,0,0">
-                        <Button AutomationProperties.Name="Agregar familiar" Classes="secondary-button"
-                                HorizontalAlignment="Left"
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12"><TextBlock Text="Miembros de la familia" Classes="card-heading" VerticalAlignment="Center"/><StackPanel Grid.Column="1">                        <Button AutomationProperties.Name="Agregar familiar" Classes="primary-button"
+                                HorizontalAlignment="Right"
                                 Command="{Binding AbrirFamiliarCommand}">
                             <primitives:IconLabel Icon="Plus" Text="Agregar familiar" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
-                        </Button>
+                        </Button></StackPanel></Grid>
+                        <primitives:EmptyState Title="Sin familiares o referencias" Message="Agregue un familiar o una referencia cuando corresponda." IconKind="AccountGroupOutline" ShowAction="False" IsVisible="{Binding SinFamiliares}" />
                         <ItemsControl ItemsSource="{Binding Detalle.Familiares}">
-                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="dto:FamiliarDto">
-                                    <Border Background="{DynamicResource MutedSurfaceColor}"
-                                            BorderBrush="{DynamicResource BorderColor}"
-                                            BorderThickness="1"
-                                            CornerRadius="8"
-                                            Padding="12,10"
-                                            Width="280" Margin="0,0,12,12">
-                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                            <StackPanel Grid.Column="0" Spacing="4">
-                                                <TextBlock Text="{Binding NombreCompleto}" Classes="entity-title" TextWrapping="Wrap" />
-                                                <TextBlock Classes="caption-text">
-                                                    <Run Text="{Binding Parentesco}" /><Run Text=" · " /><Run Text="{Binding Telefono, FallbackValue='Sin teléfono'}" />
-                                                </TextBlock>
+                                    <Border Classes="data-card" Padding="16" Margin="0,0,0,12">
+                                        <Expander HorizontalAlignment="Stretch" IsExpanded="True">
+                                            <Expander.Header>
+                                                <layout:AdaptiveFieldsGrid><TextBlock Text="{Binding NombreCompleto}" Classes="entity-title"/><TextBlock Text="{Binding Parentesco}" Classes="caption-text"/></layout:AdaptiveFieldsGrid>
+                                            </Expander.Header>
+                                            <StackPanel Spacing="16" Margin="8,12,8,0">
+                                                <WrapPanel HorizontalAlignment="Right">
+                                                    <Button Content="Editar" Classes="primary-button" Margin="0,0,10,8" Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).EditarFamiliarCommand}" CommandParameter="{Binding}" IsVisible="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).PuedeEditarDatos}" />
+                                                    <Button Content="Eliminar" Classes="danger-button" Margin="0,0,0,8" Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).EliminarFamiliarCommand}" CommandParameter="{Binding Id}" IsVisible="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).PuedeEditarDatos}" />
+                                                </WrapPanel>
+                                                <TextBlock Text="{Binding Nombres, StringFormat={}Nombres: {0}}" TextWrapping="Wrap" />
+                                                <TextBlock Text="{Binding Apellidos, StringFormat={}Apellidos: {0}, TargetNullValue='Apellidos: —'}" TextWrapping="Wrap" />
+                                                <TextBlock Text="{Binding Edad, StringFormat={}Edad: {0}, TargetNullValue='Edad: —'}" />
+                                                <TextBlock Text="{Binding Genero, StringFormat={}Género: {0}, TargetNullValue='Género: —'}" />
+                                                <TextBlock Text="{Binding FechaNacimiento, StringFormat={}Fecha de nacimiento: {0:dd/MM/yyyy}, TargetNullValue='Fecha de nacimiento: —'}" />
+                                                <TextBlock Text="{Binding Telefono, StringFormat={}Teléfono: {0}, TargetNullValue='Teléfono: —'}" />
                                             </StackPanel>
-                                            <Button AutomationProperties.Name="Eliminar familiar" Grid.Column="1"
-                                                    Classes="row-action"
-                                                    Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).EliminarFamiliarCommand}"
-                                                    CommandParameter="{Binding Id}"
-                                                    ToolTip.Tip="Eliminar familiar"
-                                                    VerticalAlignment="Center">
-                                                <material:MaterialIcon Kind="DeleteOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
-                                            </Button>
-                                        </Grid>
+                                        </Expander>
                                     </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -359,15 +414,16 @@
                     </TabItem>
 
                     <TabItem>
-                        <TabItem.Header><primitives:IconLabel Icon="CardAccountDetailsOutline" Text="Identificadores" Gap="8" /></TabItem.Header>
+                        <TabItem.Header><primitives:IconLabel Icon="CardAccountDetailsOutline" Text="Identidades" Gap="8" /></TabItem.Header>
                         <StackPanel Spacing="8" Margin="0,8,0,0">
                         <Button AutomationProperties.Name="Agregar identificador" Classes="secondary-button"
                                 HorizontalAlignment="Left"
                                 Command="{Binding AbrirIdentificadorCommand}">
                             <primitives:IconLabel Icon="Plus" Text="Agregar identificador" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                         </Button>
+                        <primitives:EmptyState Title="Sin identificadores" Message="Agregue un documento de identificación del socio." IconKind="CardAccountDetailsOutline" ShowAction="False" IsVisible="{Binding SinIdentificadores}" />
                         <ItemsControl ItemsSource="{Binding Detalle.Identificadores}">
-                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><layout:AdaptiveFieldsGrid MaxColumns="3" ColumnSpacing="12" RowSpacing="12"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="dto:IdentificadorDto">
                                     <Border Background="{DynamicResource MutedSurfaceColor}"
@@ -375,16 +431,22 @@
                                             BorderThickness="1"
                                             CornerRadius="8"
                                             Padding="12,10"
-                                            Width="280" Margin="0,0,12,12">
-                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                            <StackPanel Grid.Column="0" Spacing="4">
+                                            HorizontalAlignment="Stretch">
+                                        <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="6">
+                                            <StackPanel Grid.Column="0" Grid.ColumnSpan="3" Spacing="4">
                                                 <WrapPanel Orientation="Horizontal">
                                                     <TextBlock Text="{Binding TipoDocumento}" Classes="entity-title" TextWrapping="Wrap" />
-                                                    <TextBlock Text="{Binding Estado}" Classes="caption-text" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding Estado}" Margin="8,0,0,0" Classes="caption-text" TextWrapping="Wrap" />
                                                 </WrapPanel>
                                                 <TextBlock Text="{Binding Numero}" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="SemiBold" TextWrapping="Wrap" />
                                             </StackPanel>
-                                            <Button AutomationProperties.Name="Desactivar identificador" Grid.Column="1"
+                                            <Button AutomationProperties.Name="Editar identificador" Grid.Row="1" Grid.Column="1" Classes="row-action"
+                                                    Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).EditarIdentificadorCommand}"
+                                                    CommandParameter="{Binding}" ToolTip.Tip="Editar identificador" VerticalAlignment="Center"
+                                                    IsVisible="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).PuedeEditarDatos}">
+                                                <material:MaterialIcon Kind="PencilOutline" Width="18" Height="18"/>
+                                            </Button>
+                                            <Button AutomationProperties.Name="Desactivar identificador" Grid.Row="1" Grid.Column="2"
                                                     Classes="row-action"
                                                     Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).DesactivarIdentificadorCommand}"
                                                     CommandParameter="{Binding Id}"
@@ -432,7 +494,7 @@
                                                     <Grid ColumnDefinitions="*,110,110,110,130" ColumnSpacing="16">
                                                         <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
                                                             <TextBlock Text="{Binding Nombre}" Classes="entity-title" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" />
-                                                            <TextBlock Text="{Binding Estado}" Classes="caption-text" TextWrapping="Wrap" />
+                                                            <TextBlock Text="{Binding Estado}" Margin="8,0,0,0" Classes="caption-text" TextWrapping="Wrap" />
                                                         </StackPanel>
                                                         <TextBlock Grid.Column="1" Classes="entity-mono" Text="{Binding Monto, StringFormat={}{0:N2}}" TextAlignment="Right" VerticalAlignment="Center" TextWrapping="Wrap" />
                                                         <TextBlock Grid.Column="2" Classes="entity-mono" Text="{Binding MontoPagado, StringFormat={}{0:N2}}" TextAlignment="Right" VerticalAlignment="Center" TextWrapping="Wrap" />
@@ -470,31 +532,22 @@
 
                     <TabItem>
                         <TabItem.Header><primitives:IconLabel Icon="History" Text="Historial" Gap="8" /></TabItem.Header>
-                        <dialogs:AuditTab Entries="{Binding Detalle.Historial}" Margin="0,8,0,0">
-                            <dialogs:AuditTab.EntryTemplate>
-                                <DataTemplate x:DataType="dto:CambioEstadoDto">
-                                    <Border Background="{DynamicResource MutedSurfaceColor}"
-                                            BorderBrush="{DynamicResource BorderColor}"
-                                            BorderThickness="1"
-                                            CornerRadius="8"
-                                            Padding="12,10"
-                                            Margin="0,0,0,8">
-                                        <StackPanel Spacing="4">
-                                            <TextBlock Classes="entity-title">
-                                                <Run Text="{Binding EstadoAnterior}" /><Run Text=" → " /><Run Text="{Binding EstadoNuevo}" />
-                                            </TextBlock>
-                                            <TextBlock Classes="caption-text">
-                                                <Run Text="{Binding FechaCambio}" /><Run Text=" · " /><Run Text="{Binding UsuarioId}" />
-                                            </TextBlock>
-                                            <TextBlock Text="{Binding Motivo, FallbackValue=''}" FontSize="{DynamicResource CaptionTextFontSize}" TextWrapping="Wrap" />
-                                        </StackPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </dialogs:AuditTab.EntryTemplate>
-                        </dialogs:AuditTab>
+                        <StackPanel Spacing="14" Margin="0,12,0,0">
+                            <TextBlock Text="Actividad del socio" Classes="card-heading"/>
+                            <layout:AdaptiveFieldsGrid ColumnSpacing="12" RowSpacing="10">
+                                <StackPanel Spacing="6"><TextBlock Text="Desde" Classes="form-label"/><CalendarDatePicker SelectedDate="{Binding HistorialDesde}"/></StackPanel>
+                                <StackPanel Spacing="6"><TextBlock Text="Hasta" Classes="form-label"/><CalendarDatePicker SelectedDate="{Binding HistorialHasta}"/></StackPanel>
+                            </layout:AdaptiveFieldsGrid>
+                            <WrapPanel><Button Content="Filtrar fechas" Command="{Binding ConsultarHistorialCommand}" Classes="primary-button" Margin="0,0,10,8"/><Button Content="Todo el historial" Command="{Binding TodoHistorialCommand}" Classes="secondary-button" Margin="0,0,0,8"/></WrapPanel>
+                            <TextBlock Text="{Binding ErrorHistorial}" Classes="form-error" TextWrapping="Wrap"/>
+                            <ItemsControl ItemsSource="{Binding ActividadSocio}">
+                                <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:ActividadSocioFila"><Border Classes="data-card" Padding="14" Margin="0,0,0,8"><StackPanel Spacing="6"><Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding Titulo}" Classes="entity-title" TextWrapping="Wrap"/><TextBlock Grid.Column="1" Text="{Binding Resultado}" Classes="caption-text"/></Grid><TextBlock Text="{Binding FechaUsuario}" Classes="caption-text" TextWrapping="Wrap"/><TextBlock Text="{Binding Detalle}" TextWrapping="Wrap"/></StackPanel></Border></DataTemplate></ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <WrapPanel><Button Content="Anterior" Command="{Binding HistorialAnteriorCommand}" IsEnabled="{Binding HayHistorialAnterior}" Classes="secondary-button" Margin="0,0,10,0"/><TextBlock Text="{Binding ResumenPaginaHistorial}" VerticalAlignment="Center" Margin="0,0,10,0"/><Button Content="Siguiente" Command="{Binding HistorialSiguienteCommand}" IsEnabled="{Binding HayHistorialSiguiente}" Classes="secondary-button"/></WrapPanel>
+                        </StackPanel>
                     </TabItem>
                 </layout:DetailTabs.Tabs>
             </layout:DetailTabs>
-        </StackPanel>
+        </StackPanel></Border>
     </StackPanel>
 </UserControl>

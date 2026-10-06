@@ -7,11 +7,11 @@ public sealed partial class SocioFichaViewModel
     [ObservableProperty] private string? _errorCuentas;
     [ObservableProperty] private string? _errorCreditos;
     private readonly Dictionary<Guid, string> _nombresProductos = new();
-    public IEnumerable<CreditoVinculado> CreditosVinculados => CreditosSocio.Select(c =>
+    public IEnumerable<CreditoVinculado> CreditosVinculados => CreditosSocio.Where(CreditoVisible).Select(c =>
         new CreditoVinculado(c, _nombresProductos.GetValueOrDefault(c.ProductoCreditoId, "Línea de crédito")));
-    public bool MostrarSinCreditos => !Ocupado && string.IsNullOrWhiteSpace(ErrorCreditos) && CreditosSocio.Count == 0;
-    public bool HayAhorros => CuentasAhorro.Count > 0;
-    public bool HayAportes => CuentasAporte.Count > 0;
+    public bool MostrarSinCreditos => !Ocupado && string.IsNullOrWhiteSpace(ErrorCreditos) && !CreditosVinculados.Any();
+    public bool HayAhorros => AhorrosVisibles.Any();
+    public bool HayAportes => AportesVisibles.Any();
     public bool MostrarSinAhorros => !Ocupado && string.IsNullOrWhiteSpace(ErrorCuentas) && !HayAhorros;
     public bool MostrarSinAportes => !Ocupado && string.IsNullOrWhiteSpace(ErrorCuentas) && !HayAportes;
     [ObservableProperty] private string? _errorCargos;
@@ -24,6 +24,15 @@ public sealed partial class SocioFichaViewModel
     public bool MostrarSinCargos => !Ocupado && string.IsNullOrWhiteSpace(ErrorCargos) && Cargos.Count == 0;
     private void NotificarListasFicha()
     {
+        NotificarFiltrosCuenta();
+        OnPropertyChanged(nameof(ResumenTotalCreditos));
+        OnPropertyChanged(nameof(ResumenCargosPendientes));
+        OnPropertyChanged(nameof(ResumenCreditos));
+        OnPropertyChanged(nameof(ResumenUltimoCredito));
+        OnPropertyChanged(nameof(ResumenAhorros));
+        OnPropertyChanged(nameof(ResumenAportes));
+        OnPropertyChanged(nameof(AhorrosVisibles));
+        OnPropertyChanged(nameof(AportesVisibles));
         OnPropertyChanged(nameof(CreditosVinculados));
         OnPropertyChanged(nameof(MostrarSinCreditos));
         OnPropertyChanged(nameof(HayAhorros));

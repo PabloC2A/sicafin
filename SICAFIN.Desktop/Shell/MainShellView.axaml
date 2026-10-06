@@ -21,7 +21,7 @@
                 <layout:Header Grid.Row="0" />
 
                 <!-- Content Area -->
-                <Border Grid.Row="1"
+                <Border x:Name="GuidePageArea" Grid.Row="1"
                         Background="{DynamicResource PageSurfaceColor}">
                     <ScrollViewer x:Name="PageScroll" HorizontalScrollBarVisibility="Disabled"
                                   VerticalScrollBarVisibility="Auto"
@@ -137,5 +137,6 @@
                 </Button>
             </Grid>
         </Border>
+        <layout:SetupGuide x:Name="SetupGuide" ZIndex="1300" IsVisible="{Binding AsistenteAbierto, Mode=TwoWay}" />
     </Grid>
 </UserControl>

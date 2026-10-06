@@ -11,14 +11,14 @@
              x:DataType="vm:AsientoManualViewModel">
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader Title="Registro contable manual"
+        <layout:PageHeader x:Name="GuidePageHeader" Title="Registro contable manual"
                            Breadcrumb="Inicio › Contabilidad › Asiento"
                            Subtitle="Complete los datos y las partidas; revise los importes antes de guardar"
                            PrimaryActionText="Volver al diario"
                            PrimaryIconKind="ArrowLeft"
                            PrimaryActionCommand="{Binding VolverCommand}" />
 
-        <Border Classes="toolbar-card" Padding="16">
+        <Border x:Name="GuideTotals" Classes="toolbar-card" Padding="16">
             <StackPanel Spacing="12">
                 <WrapPanel>
                     <StackPanel Spacing="4" Width="220" Margin="0,0,16,8">

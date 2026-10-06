@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Personal"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
@@ -9,21 +9,21 @@
              x:DataType="vm:PersonalViewModel">
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader Title="Personal"
+        <layout:PageHeader x:Name="GuidePageHeader" Title="Personal"
                            Breadcrumb="Inicio › Administración › Personal"
                            Subtitle="Nómina de la caja: cajeros, oficiales de crédito y administrativos"
                            PrimaryActionText="Nuevo integrante"
                            PrimaryActionCommand="{Binding AbrirNuevoCommand}"
-                           SecondaryActionText="Recargar"
-                           ShowSecondaryAction="True"
+                           SecondaryActionText="Reintentar"
+                           ShowSecondaryAction="{Binding HayErrorConsulta}"
                            SecondaryActionCommand="{Binding CargarCommand}" />
-        <StackPanel Spacing="8">
+        <StackPanel Spacing="8" IsVisible="{Binding HayErrorConsulta}">
             <TextBlock Text="{Binding ErrorConsulta}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding HayErrorConsulta}" />
         </StackPanel>
 
         <TextBlock Text="{Binding BusyMessage}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Ocupado}" />
 
-        <layout:FilterBar Mode="Automatic" SearchText="{Binding SearchText, Mode=TwoWay}"
+        <layout:FilterBar x:Name="GuideFilter" Mode="Automatic" SearchText="{Binding SearchText, Mode=TwoWay}"
                           SearchWatermark="Buscar por nombres, cédula, celular o sucursal..."
                           FilterHint="El texto filtra la lista cargada. Mostrar inactivos actualiza los datos."
                           ClearCommand="{Binding LimpiarFiltrosCommand}">
@@ -36,7 +36,7 @@
             </layout:FilterBar.Filters>
         </layout:FilterBar>
 
-        <controls:StandardTable ContentMinWidth="1100">
+        <controls:StandardTable x:Name="GuideTable" ContentMinWidth="1100">
             <controls:StandardTable.Header>
                 <Grid ColumnDefinitions="*,130,120,*,110,110,90" ColumnSpacing="12">
                     <TextBlock Grid.Column="0" Text="NOMBRES Y APELLIDOS" Classes="entity-list-header" />

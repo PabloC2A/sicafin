@@ -13,7 +13,22 @@ namespace SICAFIN.Desktop.ViewModels.Socios;
 /// </summary>
 public sealed partial class SocioFichaViewModel
 {
-    public string[] TiposIdentificador { get; } = ["Cédula", "RUC", "Pasaporte", "Licencia de conducir", "Planilla de servicio", "Otro"];
+    private Guid? _identificadorEditado;
+    private static string TipoDocumentoComando(string tipo) => tipo == "Cédula" ? "Cedula" : tipo;
+
+    [RelayCommand]
+    private void EditarIdentificador(SICAFIN.Application.Clientes.Dtos.IdentificadorDto identificador)
+    {
+        if (!PuedeEditarDatos || IsBusy) return;
+        _identificadorEditado = identificador.Id;
+        DlgIdTipo = identificador.TipoDocumento switch { "Cedula" => "Cédula", "Ruc" => "RUC", _ => identificador.TipoDocumento };
+        DlgIdNumero = identificador.Numero; DlgIdDescripcion = identificador.Descripcion;
+        DlgIdEmision = identificador.FechaEmision; DlgIdVencimiento = identificador.FechaVencimiento;
+        _dialogos.MostrarDialogoSocio(this, "Editar identificador", "Corrige el documento del socio. Se verificará que no esté duplicado.",
+            ModoDialogoSocio.Identificador, ConfirmarIdentificadorCommand, CancelarDialogoCommand);
+    }
+
+    public string[] TiposIdentificador { get; } = ["Cédula", "RUC", "Pasaporte"];
 
     [ObservableProperty] private string _dlgIdTipo = "Cédula";
     [ObservableProperty] private string _dlgIdNumero = string.Empty;
@@ -44,6 +59,7 @@ public sealed partial class SocioFichaViewModel
             return;
         }
 
+        _identificadorEditado = null;
         DlgIdTipo = "Cédula";
         DlgIdNumero = string.Empty;
         DlgIdDescripcion = null;
@@ -70,11 +86,15 @@ public sealed partial class SocioFichaViewModel
 
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new AgregarIdentificador(
-                Detalle.Id, DlgIdTipo, DlgIdNumero.Trim(), UsuarioActual(),
+            SICAFIN.Application.Common.IComando<Guid> comando = _identificadorEditado is { } identificadorId
+                ? new ActualizarIdentificador(Detalle.Id, identificadorId, TipoDocumentoComando(DlgIdTipo), DlgIdNumero.Trim(), UsuarioActual(),
+                    DlgIdDescripcion, DlgIdEmision, DlgIdVencimiento)
+                : new AgregarIdentificador(
+                Detalle.Id, TipoDocumentoComando(DlgIdTipo), DlgIdNumero.Trim(), UsuarioActual(),
                 Descripcion: string.IsNullOrWhiteSpace(DlgIdDescripcion) ? null : DlgIdDescripcion.Trim(),
                 FechaEmision: DlgIdEmision,
-                FechaVencimiento: DlgIdVencimiento), ct);
+                FechaVencimiento: DlgIdVencimiento);
+            var r = await _mediador.Send(comando, ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
@@ -82,7 +102,7 @@ public sealed partial class SocioFichaViewModel
             }
 
             _navigationStore.CloseModal();
-            _navigationStore.ShowSuccess("Identificador agregado correctamente.");
+            _navigationStore.ShowSuccess(_identificadorEditado.HasValue ? "Identificador actualizado correctamente." : "Identificador agregado correctamente.");
             await RecargarFichaAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
     }

@@ -185,16 +185,7 @@
 
         <Border Classes="card" IsVisible="{Binding MostrarResultados}">
             <StackPanel Spacing="12">
-                <WrapPanel>
-                    <Button AutomationProperties.Name="Ver ficha" Classes="secondary-button" Command="{Binding VerFichaCommand}"
-                            ToolTip.Tip="Abrir la ficha del socio seleccionado" Margin="0,0,16,8">
-                        <primitives:IconLabel Icon="FileDocumentOutline" Text="Ver ficha" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" IsBold="False" />
-                    </Button>
-                    <StackPanel Spacing="4" VerticalAlignment="Center" Margin="0,0,0,8" MaxWidth="500">
-                        <TextBlock Text="{Binding ContextoSeleccion}" Classes="form-label" TextWrapping="Wrap" />
-                        <TextBlock Text="También puede abrir la ficha con doble clic sobre una fila." Classes="caption-text" TextWrapping="Wrap" />
-                    </StackPanel>
-                </WrapPanel>
+
                 <controls:PaginationControl HorizontalAlignment="Stretch" />
             </StackPanel>
         </Border>

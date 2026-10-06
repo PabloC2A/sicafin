@@ -84,24 +84,13 @@ public sealed class ContabilidadLandingViewModel : ModuleLandingViewModel
 
 public sealed class AdminLandingViewModel : ModuleLandingViewModel
 {
-    public AdminLandingViewModel(NavigationStore navigationStore) : base(navigationStore)
+    public AdminLandingViewModel(NavigationStore store) : base(store)
     {
-        Titulo = "Administración";
-        Subtitulo = "Usuarios, organización, productos y catálogos";
-        AgregarGrupo("Seguridad",
-            new LandingLink("Usuarios del sistema", "Crear, bloquear y dar roles", MaterialIconKind.AccountGroupOutline, "UsuariosSistema"),
-            new LandingLink("Roles y permisos", "Qué puede hacer cada rol", MaterialIconKind.Security, "RolesPermisos"),
-            new LandingLink("Cambiar mi contraseña", "Actualiza tu contraseña", MaterialIconKind.KeyOutline, "CambiarClave"));
-        AgregarGrupo("Organización",
-            new LandingLink("Personal", "Cajeros y oficiales", MaterialIconKind.AccountTieOutline, "Personal"),
-            new LandingLink("Sucursales", "Oficina principal y sucursales", MaterialIconKind.OfficeBuildingOutline, "Sucursales"),
-            new LandingLink("Equipos de caja", "Equipos donde atienden los cajeros", MaterialIconKind.DesktopClassic, "TerminalesCaja"));
-        AgregarGrupo("Productos",
-            new LandingLink("Tipos de crédito y ahorro", "Crédito, ahorro y aporte", MaterialIconKind.PackageVariantClosed, "Productos"));
-        AgregarGrupo("Catálogos del sistema",
-            new LandingLink("Formas de pago y cargos", "Formas de pago y costo de servicios", MaterialIconKind.CreditCardMultipleOutline, "CatalogosMediosPago"),
-            new LandingLink("Calendario y feriados", "Días no laborables", MaterialIconKind.CalendarMonthOutline, "CatalogosCalendario"),
-            new LandingLink("Riesgo y atrasos", "Tramos de atraso", MaterialIconKind.ShieldAlertOutline, "CatalogosRiesgo"),
-            new LandingLink("Procesos automáticos", "Atrasos, intereses y cierres", MaterialIconKind.CogOutline, "CatalogosProcesos"));
+        Titulo = "Administración"; Subtitulo = "Seleccione la sección que desea gestionar";
+        AgregarGrupo("Secciones",
+            new LandingLink("Usuarios", "Cuentas de acceso", MaterialIconKind.AccountGroupOutline, "UsuariosSistema"),
+            new LandingLink("Organización", "Sucursales y personal", MaterialIconKind.OfficeBuildingOutline, "Organizacion"),
+            new LandingLink("Sistema", "Roles y configuración", MaterialIconKind.CogOutline, "Sistema"),
+            new LandingLink("Productos", "Créditos, ahorros y aportes", MaterialIconKind.PackageVariantClosed, "Productos"));
     }
 }

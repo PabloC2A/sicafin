@@ -78,7 +78,9 @@ public sealed partial class ShellNavigator
         _routeFactories[Rutas.CambiarClave] = CrearClaveViewModel;
 
         // Rutas del Módulo de Configuración / Catálogo de Productos
-        _routeFactories[Rutas.Productos] = () => ObtenerProductosViewModel(0);
+        _routeFactories[Rutas.Productos] = () => CrearLanding<ViewModels.Navigation.ProductosLandingViewModel>();
+        _routeFactories[Rutas.Organizacion] = () => CrearLanding<ViewModels.Navigation.OrganizacionLandingViewModel>();
+        _routeFactories[Rutas.Sistema] = () => CrearLanding<ViewModels.Navigation.SistemaLandingViewModel>();
         _routeFactories[Rutas.ProductosCredito] = () => ObtenerProductosViewModel(0);
         _routeFactories[Rutas.ProductosAhorro] = () => ObtenerProductosViewModel(1);
         _routeFactories[Rutas.ProductosAporte] = () => ObtenerProductosViewModel(2);
@@ -106,7 +108,7 @@ public sealed partial class ShellNavigator
         _routeFactories[Rutas.MenuAportes] = () => CrearLanding<ViewModels.Navigation.CaptacionesLandingViewModel>();
         _routeFactories[Rutas.MenuDPF] = () => CrearLanding<ViewModels.Navigation.CaptacionesLandingViewModel>();
         _routeFactories[Rutas.MenuVentanilla] = () => CrearLanding<ViewModels.Navigation.CajaLandingViewModel>();
-        _routeFactories[Rutas.MenuProductos] = () => CrearLanding<ViewModels.Navigation.AdminLandingViewModel>();
+        _routeFactories[Rutas.MenuProductos] = () => CrearLanding<ViewModels.Navigation.ProductosLandingViewModel>();
         _routeFactories[Rutas.MenuPuntosCaja] = () => CrearLanding<ViewModels.Navigation.AdminLandingViewModel>();
         _routeFactories[Rutas.MenuCatalogos] = () => CrearLanding<ViewModels.Navigation.AdminLandingViewModel>();
         _routeFactories[Rutas.Caja] = () => CrearLanding<ViewModels.Navigation.CajaLandingViewModel>();
@@ -114,6 +116,7 @@ public sealed partial class ShellNavigator
         _routeFactories[Rutas.Administracion] = () => CrearLanding<ViewModels.Navigation.AdminLandingViewModel>();
 
         // Rutas del Módulo de Configuración / Catálogos del Sistema
+        _routeFactories[Rutas.CatalogosCargos] = () => ObtenerConfigCatalogosViewModel(4);
         _routeFactories[Rutas.CatalogosMediosPago] = () => ObtenerConfigCatalogosViewModel(0);
         _routeFactories[Rutas.CatalogosCalendario] = () => ObtenerConfigCatalogosViewModel(1);
         _routeFactories[Rutas.CatalogosRiesgo] = () => ObtenerConfigCatalogosViewModel(2);
@@ -182,12 +185,15 @@ public sealed partial class ShellNavigator
         [Rutas.RolesPermisos] = Modulos.Admin,
         [Rutas.CambiarClave] = Modulos.Admin,
         [Rutas.Productos] = Modulos.Admin,
+        [Rutas.Organizacion] = Modulos.Admin,
+        [Rutas.Sistema] = Modulos.Admin,
         [Rutas.ProductosCredito] = Modulos.Admin,
         [Rutas.ProductosAhorro] = Modulos.Admin,
         [Rutas.ProductosAporte] = Modulos.Admin,
         [Rutas.TerminalesCaja] = Modulos.Admin,
         [Rutas.Personal] = Modulos.Admin,
         [Rutas.Sucursales] = Modulos.Admin,
+        [Rutas.CatalogosCargos] = Modulos.Admin,
         [Rutas.CatalogosMediosPago] = Modulos.Admin,
         [Rutas.CatalogosCalendario] = Modulos.Admin,
         [Rutas.CatalogosRiesgo] = Modulos.Admin,

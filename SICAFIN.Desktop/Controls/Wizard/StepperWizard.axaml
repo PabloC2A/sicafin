@@ -41,12 +41,17 @@
         <Style Selector="Border.step-circle.done TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}" />
         </Style>
+        <Style Selector="Border.step-circle.invalid"><Setter Property="Background" Value="{DynamicResource ErrorColor}"/><Setter Property="BorderBrush" Value="{DynamicResource ErrorColor}"/></Style>
+        <Style Selector="Border.step-circle.invalid TextBlock"><Setter Property="Foreground" Value="{DynamicResource OnPrimaryColor}"/></Style>
         <Style Selector="Grid.compact-header"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="wizard|StepperWizard:compact Grid.compact-header"><Setter Property="IsVisible" Value="True" /></Style>
         <Style Selector="wizard|StepperWizard:compact ItemsControl.wide-header"><Setter Property="IsVisible" Value="False" /></Style>
     </UserControl.Styles>
 
     <StackPanel Spacing="16">
+        <Border Classes="data-card" Padding="0" IsVisible="{Binding IsVertical, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}">
+            <StackPanel x:Name="VerticalStepsPanel"/>
+        </Border>
         <Border x:Name="HeaderPanel" Classes="card" Padding="20,16">
             <Grid>
                 <ItemsControl Classes="wide-header" ItemsSource="{Binding StepHeaders, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}">
@@ -80,7 +85,7 @@
             </Grid>
         </Border>
 
-        <ContentControl Content="{Binding CurrentStepContent, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}"
+        <ContentControl IsVisible="{Binding !IsVertical, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}" Content="{Binding CurrentStepContent, RelativeSource={RelativeSource AncestorType=wizard:StepperWizard}}"
                         HorizontalContentAlignment="Stretch" />
 
         <primitives:EmptyState x:Name="EmptyPanel"

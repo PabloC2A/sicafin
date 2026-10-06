@@ -28,6 +28,8 @@ public sealed partial class DetailTabs : UserControl
         set => SetValue(SelectedTabIndexProperty, value);
     }
 
+    public static readonly StyledProperty<bool> FramelessProperty = AvaloniaProperty.Register<DetailTabs, bool>(nameof(Frameless));
+    public bool Frameless { get => GetValue(FramelessProperty); set => SetValue(FramelessProperty, value); }
     public IList<object> Tabs { get; } = new AvaloniaList<object>();
 
     public DetailTabs()
@@ -42,6 +44,11 @@ public sealed partial class DetailTabs : UserControl
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        if (change.Property == FramelessProperty && this.FindControl<Border>("TabsFrame") is { } frame)
+        {
+            frame.Classes.Set("card", !Frameless);
+            frame.Padding = Frameless ? new Thickness(16, 0, 16, 16) : new Thickness(20, 16);
+        }
         if (change.Property == SelectedTabIndexProperty)
         {
             SyncSelectionToTabs();

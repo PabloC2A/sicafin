@@ -75,284 +75,111 @@
                                 Spacing="4"
                                 VerticalAlignment="Center">
 
-                <Button AutomationProperties.Name="Socios" Classes="toolbar-link tab-socios" Classes.activo="{Binding EsModuloSocios}"
-                        ToolTip.Tip="Socios">
-                    <Button.Flyout>
-                        <MenuFlyout Placement="Bottom">
-                            <MenuItem Header="Lista de socios"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.Socios}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="AccountMultipleOutline" Width="18" Height="18" />
-                                </MenuItem.Icon>
+<Button AutomationProperties.Name="Institución" Classes="toolbar-link" Classes.activo="{Binding EsModuloInstitucion}" ToolTip.Tip="Institución"><Button.Flyout><MenuFlyout Placement="BottomEdgeAlignedLeft"><MenuItem Header="Socios"><MenuItem
+                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.Socios}"><MenuItem.Header><primitives:IconLabel Icon="AccountMultipleOutline" Text="Lista de socios" Gap="10"/></MenuItem.Header>
                             </MenuItem>
-                            <MenuItem Header="Registrar socio"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.RegistrarSocio}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="AccountPlusOutline" Width="18" Height="18" />
-                                </MenuItem.Icon>
+                            <MenuItem
+                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.RegistrarSocio}"><MenuItem.Header><primitives:IconLabel Icon="AccountPlusOutline" Text="Registrar socio" Gap="10"/></MenuItem.Header>
                             </MenuItem>
-                            <MenuItem Header="Ficha del socio"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.FichaSocio}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="AccountDetailsOutline" Width="18" Height="18" />
-                                </MenuItem.Icon>
+                            <MenuItem
+                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.FichaSocio}"><MenuItem.Header><primitives:IconLabel Icon="AccountDetailsOutline" Text="Ficha del socio" Gap="10"/></MenuItem.Header>
+                            </MenuItem></MenuItem><MenuItem Header="Créditos"><MenuItem
+                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.Creditos}"><MenuItem.Header><primitives:IconLabel Icon="CreditCardSearchOutline" Text="Consulta de créditos" Gap="10"/></MenuItem.Header>
                             </MenuItem>
-                        </MenuFlyout>
-                    </Button.Flyout>
-                    <primitives:IconLabel Icon="AccountGroupOutline" Text="Socios" IconSize="20" IconBrush="{DynamicResource OnPrimaryColor}" Gap="8" IsBold="False" />
-                </Button>
-                <Button AutomationProperties.Name="Créditos" Classes="toolbar-link tab-creditos" Classes.activo="{Binding EsModuloCreditos}"
-                        ToolTip.Tip="Créditos">
-                    <Button.Flyout>
-                        <MenuFlyout Placement="Bottom">
-                            <MenuItem Header="Consulta de créditos"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.Creditos}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="CreditCardSearchOutline" Width="18" Height="18" />
-                                </MenuItem.Icon>
+                            <MenuItem
+                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.SolicitudCredito}"><MenuItem.Header><primitives:IconLabel Icon="FileDocumentEditOutline" Text="Solicitud de crédito" Gap="10"/></MenuItem.Header>
                             </MenuItem>
-                            <MenuItem Header="Solicitud de crédito"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.SolicitudCredito}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="FileDocumentEditOutline" Width="18" Height="18" />
-                                </MenuItem.Icon>
+                            <MenuItem
+                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.CobroCredito}"><MenuItem.Header><primitives:IconLabel Icon="CashCheck" Text="Cobro de cuota" Gap="10"/></MenuItem.Header>
                             </MenuItem>
-                            <MenuItem Header="Cobro de cuota"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.CobroCredito}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="CashCheck" Width="18" Height="18" />
-                                </MenuItem.Icon>
+                            <MenuItem
+                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.AprobacionCredito}"><MenuItem.Header><primitives:IconLabel Icon="CheckDecagramOutline" Text="Aprobación y entrega" Gap="10"/></MenuItem.Header>
                             </MenuItem>
-                            <MenuItem Header="Aprobación y entrega"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.AprobacionCredito}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="CheckDecagramOutline" Width="18" Height="18" />
-                                </MenuItem.Icon>
+                            <MenuItem
+                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.CarteraCredito}"><MenuItem.Header><primitives:IconLabel Icon="BriefcaseOutline" Text="Créditos y cobros" Gap="10"/></MenuItem.Header>
+                            </MenuItem></MenuItem><MenuItem Header="Ahorros y aportes"><MenuItem
+                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.Ahorros}"><MenuItem.Header><primitives:IconLabel Icon="PiggyBankOutline" Text="Libretas de ahorro" Gap="10"/></MenuItem.Header>
                             </MenuItem>
-                            <MenuItem Header="Créditos y cobros"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.CarteraCredito}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="BriefcaseOutline" Width="18" Height="18" />
-                                </MenuItem.Icon>
+                            <MenuItem
+                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.AperturaAhorro}"><MenuItem.Header><primitives:IconLabel Icon="BookPlusOutline" Text="Apertura de libreta" Gap="10"/></MenuItem.Header>
                             </MenuItem>
-                        </MenuFlyout>
-                    </Button.Flyout>
-                    <primitives:IconLabel Icon="CreditCardOutline" Text="Créditos" IconSize="20" IconBrush="{DynamicResource OnPrimaryColor}" Gap="8" IsBold="False" />
-                </Button>
-                <Button AutomationProperties.Name="Ahorros y aportes" Classes="toolbar-link tab-captaciones" Classes.activo="{Binding EsModuloCaptaciones}"
-                        ToolTip.Tip="Captaciones">
-                    <Button.Flyout>
-                        <MenuFlyout Placement="Bottom">
-                            <MenuItem Header="Libretas de ahorro"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.Ahorros}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="PiggyBankOutline" Width="18" Height="18" />
-                                </MenuItem.Icon>
+                            <MenuItem
+                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.DepositoAhorro}"><MenuItem.Header><primitives:IconLabel Icon="CashPlus" Text="Depositar" Gap="10"/></MenuItem.Header>
                             </MenuItem>
-                            <MenuItem Header="Apertura de libreta"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.AperturaAhorro}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="BookPlusOutline" Width="18" Height="18" />
-                                </MenuItem.Icon>
+                            <MenuItem
+                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.RetiroAhorro}"><MenuItem.Header><primitives:IconLabel Icon="CashMinus" Text="Retirar" Gap="10"/></MenuItem.Header>
                             </MenuItem>
-                            <MenuItem Header="Depositar"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.DepositoAhorro}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="CashPlus" Width="18" Height="18" />
-                                </MenuItem.Icon>
+                            <MenuItem
+                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.Aportes}"><MenuItem.Header><primitives:IconLabel Icon="HandshakeOutline" Text="Aportes" Gap="10"/></MenuItem.Header>
                             </MenuItem>
-                            <MenuItem Header="Retirar"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.RetiroAhorro}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="CashMinus" Width="18" Height="18" />
-                                </MenuItem.Icon>
+                            <MenuItem
+                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.DepositoPlazoFijo}"><MenuItem.Header><primitives:IconLabel Icon="CertificateOutline" Text="Ahorro a plazo fijo" Gap="10"/></MenuItem.Header>
+                            </MenuItem></MenuItem><MenuItem Header="Caja"><MenuItem
+                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.Caja}"><MenuItem.Header><primitives:IconLabel Icon="ViewDashboardOutline" Text="Caja" Gap="10"/></MenuItem.Header>
                             </MenuItem>
-                            <MenuItem Header="Aportes"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.Aportes}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="HandshakeOutline" Width="18" Height="18" />
-                                </MenuItem.Icon>
+                            <MenuItem
+                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.TurnoCaja}"><MenuItem.Header><primitives:IconLabel Icon="CashRegister" Text="Turno de ventanilla" Gap="10"/></MenuItem.Header>
                             </MenuItem>
-                            <MenuItem Header="Ahorro a plazo fijo"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.DepositoPlazoFijo}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="CertificateOutline" Width="18" Height="18" />
-                                </MenuItem.Icon>
+                            <MenuItem
+                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.ArqueoCaja}"><MenuItem.Header><primitives:IconLabel Icon="CalculatorVariantOutline" Text="Conteo de caja" Gap="10"/></MenuItem.Header>
                             </MenuItem>
-                        </MenuFlyout>
-                    </Button.Flyout>
-                    <primitives:IconLabel Icon="PiggyBankOutline" Text="Ahorros y aportes" IconSize="20" IconBrush="{DynamicResource OnPrimaryColor}" Gap="8" IsBold="False" />
-                </Button>
-                <Button AutomationProperties.Name="Caja" Classes="toolbar-link tab-caja" Classes.activo="{Binding EsModuloCaja}"
-                        ToolTip.Tip="Caja">
-                    <Button.Flyout>
-                        <MenuFlyout Placement="Bottom">
-                            <MenuItem Header="Caja"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.Caja}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="ViewDashboardOutline" Width="18" Height="18" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="Turno de ventanilla"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.TurnoCaja}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="CashRegister" Width="18" Height="18" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="Conteo de caja"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.ArqueoCaja}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="CalculatorVariantOutline" Width="18" Height="18" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="Historial de turnos"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.HistorialTurnos}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="History" Width="18" Height="18" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                        </MenuFlyout>
-                    </Button.Flyout>
-                    <primitives:IconLabel Icon="CashRegister" Text="Caja" IconSize="20" IconBrush="{DynamicResource OnPrimaryColor}" Gap="8" IsBold="False" />
-                </Button>
-                <Button AutomationProperties.Name="Contabilidad" Classes="toolbar-link tab-contabilidad" Classes.activo="{Binding EsModuloContabilidad}"
+                            <MenuItem
+                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.HistorialTurnos}"><MenuItem.Header><primitives:IconLabel Icon="History" Text="Historial de turnos" Gap="10"/></MenuItem.Header>
+                            </MenuItem></MenuItem></MenuFlyout></Button.Flyout><primitives:IconLabel Icon="BankOutline" Text="Institución" IconSize="20" IconBrush="{DynamicResource OnPrimaryColor}" Gap="8" IsBold="False"/></Button>
+<Button AutomationProperties.Name="Contabilidad" Classes="toolbar-link tab-contabilidad" Classes.activo="{Binding EsModuloContabilidad}"
                         ToolTip.Tip="Contabilidad">
                     <Button.Flyout>
                         <MenuFlyout Placement="Bottom">
-                            <MenuItem Header="Contabilidad"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.Contabilidad}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="ViewDashboardOutline" Width="18" Height="18" />
-                                </MenuItem.Icon>
+                            <MenuItem
+                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.Contabilidad}"><MenuItem.Header><primitives:IconLabel Icon="ViewDashboardOutline" Text="Contabilidad" Gap="10"/></MenuItem.Header>
                             </MenuItem>
-                            <MenuItem Header="Movimientos contables"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.LibroDiario}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="BookSearchOutline" Width="18" Height="18" />
-                                </MenuItem.Icon>
+                            <MenuItem
+                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.LibroDiario}"><MenuItem.Header><primitives:IconLabel Icon="BookSearchOutline" Text="Movimientos contables" Gap="10"/></MenuItem.Header>
                             </MenuItem>
-                            <MenuItem Header="Registro contable"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.AsientoManual}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="BookPlusOutline" Width="18" Height="18" />
-                                </MenuItem.Icon>
+                            <MenuItem
+                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.AsientoManual}"><MenuItem.Header><primitives:IconLabel Icon="BookPlusOutline" Text="Registro contable" Gap="10"/></MenuItem.Header>
                             </MenuItem>
-                            <MenuItem Header="Balance de comprobación"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.Balance}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="ScaleBalance" Width="18" Height="18" />
-                                </MenuItem.Icon>
+                            <MenuItem
+                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.Balance}"><MenuItem.Header><primitives:IconLabel Icon="ScaleBalance" Text="Balance de comprobación" Gap="10"/></MenuItem.Header>
                             </MenuItem>
-                            <MenuItem Header="Cuentas contables"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.PlanCuentas}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="FileTreeOutline" Width="18" Height="18" />
-                                </MenuItem.Icon>
+                            <MenuItem
+                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.PlanCuentas}"><MenuItem.Header><primitives:IconLabel Icon="FileTreeOutline" Text="Cuentas contables" Gap="10"/></MenuItem.Header>
                             </MenuItem>
-                            <MenuItem Header="Período contable"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.PeriodoContable}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="CalendarLockOutline" Width="18" Height="18" />
-                                </MenuItem.Icon>
+                            <MenuItem
+                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.PeriodoContable}"><MenuItem.Header><primitives:IconLabel Icon="CalendarLockOutline" Text="Período contable" Gap="10"/></MenuItem.Header>
                             </MenuItem>
                         </MenuFlyout>
                     </Button.Flyout>
                     <primitives:IconLabel Icon="Calculator" Text="Contabilidad" IconSize="20" IconBrush="{DynamicResource OnPrimaryColor}" Gap="8" IsBold="False" />
                 </Button>
-                <Button AutomationProperties.Name="Reportes" Classes="toolbar-link tab-reportes" Classes.activo="{Binding EsModuloReportes}"
+<Button AutomationProperties.Name="Reportes" Classes="toolbar-link tab-reportes" Classes.activo="{Binding EsModuloReportes}"
                         ToolTip.Tip="Reportes">
                     <Button.Flyout>
                         <MenuFlyout Placement="Bottom">
-                            <MenuItem Header="Reportes"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.Reportes}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="ViewDashboardOutline" Width="18" Height="18" />
-                                </MenuItem.Icon>
+                            <MenuItem
+                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.Reportes}"><MenuItem.Header><primitives:IconLabel Icon="ViewDashboardOutline" Text="Reportes" Gap="10"/></MenuItem.Header>
                             </MenuItem>
-                            <MenuItem Header="Movimientos contables"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.LibroDiario}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="BookSearchOutline" Width="18" Height="18" />
-                                </MenuItem.Icon>
+                            <MenuItem
+                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.LibroDiario}"><MenuItem.Header><primitives:IconLabel Icon="BookSearchOutline" Text="Movimientos contables" Gap="10"/></MenuItem.Header>
                             </MenuItem>
-                            <MenuItem Header="Balance de comprobación"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.Balance}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="ScaleBalance" Width="18" Height="18" />
-                                </MenuItem.Icon>
+                            <MenuItem
+                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.Balance}"><MenuItem.Header><primitives:IconLabel Icon="ScaleBalance" Text="Balance de comprobación" Gap="10"/></MenuItem.Header>
                             </MenuItem>
-                            <MenuItem Header="Créditos atrasados"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.CarteraCredito}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="Finance" Width="18" Height="18" />
-                                </MenuItem.Icon>
+                            <MenuItem
+                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.CarteraCredito}"><MenuItem.Header><primitives:IconLabel Icon="Finance" Text="Créditos atrasados" Gap="10"/></MenuItem.Header>
                             </MenuItem>
                         </MenuFlyout>
                     </Button.Flyout>
                     <primitives:IconLabel Icon="FileChartOutline" Text="Reportes" IconSize="20" IconBrush="{DynamicResource OnPrimaryColor}" Gap="8" IsBold="False" />
                 </Button>
-                <Button AutomationProperties.Name="Administración" Classes="toolbar-link tab-admin" Classes.activo="{Binding EsModuloAdmin}"
+<Button AutomationProperties.Name="Administración" Classes="toolbar-link tab-admin" Classes.activo="{Binding EsModuloAdmin}"
                         ToolTip.Tip="Administración">
                     <Button.Flyout>
-                        <MenuFlyout Placement="Bottom">
-                            <MenuItem Header="Administración"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.Administracion}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="ViewDashboardOutline" Width="18" Height="18" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="Usuarios del sistema"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.UsuariosSistema}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="AccountCogOutline" Width="18" Height="18" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="Roles y permisos"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.RolesPermisos}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="ShieldKeyOutline" Width="18" Height="18" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="Personal"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.Personal}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="AccountTieOutline" Width="18" Height="18" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="Sucursales"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.Sucursales}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="OfficeBuildingOutline" Width="18" Height="18" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="Productos"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.Productos}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="PackageVariantClosed" Width="18" Height="18" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="Configuración general"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.CatalogosMediosPago}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="CogOutline" Width="18" Height="18" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="Equipos de caja"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.TerminalesCaja}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="DesktopClassic" Width="18" Height="18" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="Cambiar contraseña"
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.CambiarClave}">
-                                <MenuItem.Icon>
-                                    <material:MaterialIcon Kind="KeyOutline" Width="18" Height="18" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                        </MenuFlyout>
+                        <MenuFlyout Placement="Bottom"><MenuItem Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.UsuariosSistema}"><MenuItem.Header><primitives:IconLabel Icon="AccountGroupOutline" Text="Usuarios" Gap="10"/></MenuItem.Header></MenuItem><MenuItem Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.Organizacion}"><MenuItem.Header><primitives:IconLabel Icon="OfficeBuildingOutline" Text="Organización" Gap="10"/></MenuItem.Header></MenuItem><MenuItem Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.Sistema}"><MenuItem.Header><primitives:IconLabel Icon="CogOutline" Text="Sistema" Gap="10"/></MenuItem.Header></MenuItem><MenuItem Command="{Binding NavigateToCommand}" CommandParameter="{x:Static nav:Rutas.Productos}"><MenuItem.Header><primitives:IconLabel Icon="PackageVariantClosed" Text="Productos" Gap="10"/></MenuItem.Header></MenuItem></MenuFlyout>
                     </Button.Flyout>
                     <primitives:IconLabel Icon="CogOutline" Text="Administración" IconSize="20" IconBrush="{DynamicResource OnPrimaryColor}" Gap="8" IsBold="False" />
                 </Button>
+<Button AutomationProperties.Name="Asistente de configuración" Classes="toolbar-link" Command="{Binding AbrirAsistenteCommand}"><primitives:IconLabel Icon="InformationOutline" Text="Asistente de configuración" IconSize="20" IconBrush="{DynamicResource OnPrimaryColor}" Gap="8" IsBold="False"/></Button>
                     </StackPanel>
                 </ScrollViewer>
             </Grid>

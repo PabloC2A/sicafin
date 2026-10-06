@@ -71,6 +71,7 @@ internal sealed class RegistrarClienteHandler(
                 comando.Observaciones);
 
             cliente.EstablecerCreadoPor(comando.UsuarioId.Trim());
+            foreach (var domicilio in cliente.Direcciones) domicilio.EstablecerCreadoPor(comando.UsuarioId.Trim());
             await clientes.AgregarAsync(cliente, ct);
             await unitOfWork.GuardarCambiosAsync(ct);
 

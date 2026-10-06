@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System.Threading.Tasks;
+using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Globalization;
 using System.Windows.Input;
@@ -28,6 +29,15 @@ public sealed partial class StepperWizard : UserControl
 
     public static readonly StyledProperty<System.Func<int, bool>?> StepValidatorProperty =
         AvaloniaProperty.Register<StepperWizard, System.Func<int, bool>?>(nameof(StepValidator));
+
+    public static readonly StyledProperty<System.Func<int, Task<bool>>?> StepValidatorAsyncProperty =
+        AvaloniaProperty.Register<StepperWizard, System.Func<int, Task<bool>>?>(nameof(StepValidatorAsync));
+    public System.Func<int, Task<bool>>? StepValidatorAsync
+    {
+        get => GetValue(StepValidatorAsyncProperty);
+        set => SetValue(StepValidatorAsyncProperty, value);
+    }
+    private bool _validating;
 
     public static readonly StyledProperty<string> BackTextProperty =
         AvaloniaProperty.Register<StepperWizard, string>(nameof(BackText), "Atrás");
@@ -196,9 +206,9 @@ public sealed partial class StepperWizard : UserControl
 
     public StepperWizard()
     {
-        GoToStepCommand = new RelayCommand<int>(GoToStep);
-        BackCommand = new RelayCommand(GoPrevious, () => CurrentStepIndex > 0 && Steps.Count > 0);
-        NextCommand = new RelayCommand(GoNext, () => CurrentStepIndex < Steps.Count - 1);
+        GoToStepCommand = new AsyncRelayCommand<int>(GoToStepAsync);
+        BackCommand = new RelayCommand(GoPrevious, () => !_validating && CurrentStepIndex > 0 && Steps.Count > 0);
+        NextCommand = new AsyncRelayCommand(GoNextAsync, () => !_validating && CurrentStepIndex < Steps.Count - 1);
 
         InitializeComponent();
 
@@ -217,7 +227,7 @@ public sealed partial class StepperWizard : UserControl
         {
             UpdateResponsiveState();
         }
-        if (change.Property == CurrentStepIndexProperty || change.Property == ShowCancelButtonProperty)
+        if (change.Property == CurrentStepIndexProperty || change.Property == ShowCancelButtonProperty || change.Property == IsVerticalProperty)
         {
             RefreshWizardState();
         }
@@ -229,6 +239,8 @@ public sealed partial class StepperWizard : UserControl
         {
             foreach (var item in e.NewItems)
             {
+                if (item is WizardStep step && !step.IsSet(DataContextProperty))
+                    step.Bind(DataContextProperty, new Avalonia.Data.Binding("DataContext") { Source = this });
                 if (item is AvaloniaObject ao)
                 {
                     ao.PropertyChanged -= OnStepPropertyChanged;
@@ -258,6 +270,7 @@ public sealed partial class StepperWizard : UserControl
 
     private void OnStepPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
+        if(e.Property == WizardStep.ValidationStateProperty) ActualizarValidacionPasos();
         // XAML asigna Title/Content después de agregar el paso a Steps:
         // refrescar para tomar los valores finales.
         if (e.Property == WizardStep.TitleProperty || e.Property == ContentControl.ContentProperty)
@@ -266,37 +279,31 @@ public sealed partial class StepperWizard : UserControl
         }
     }
 
-    private void GoToStep(int index)
+    private async Task GoToStepAsync(int index)
     {
-        if (index < 0 || index >= Steps.Count)
-        {
-            return;
-        }
-
-        // El encabezado permite volver o avanzar un paso, sin omitir validaciones intermedias.
-        if (index <= CurrentStepIndex || (index == CurrentStepIndex + 1 && PasoActualValido()))
-        {
-            CurrentStepIndex = index;
-        }
+        if (_validating || index < 0 || index >= Steps.Count) return;
+        var actual = CurrentStepIndex;
+        if (index <= actual || (index == actual + 1 && await PasoActualValidoAsync()))
+            if (actual == CurrentStepIndex) CurrentStepIndex = index;
     }
-
     private void GoPrevious()
     {
-        if (CurrentStepIndex > 0)
-        {
-            CurrentStepIndex--;
-        }
+        if (!_validating && CurrentStepIndex > 0) CurrentStepIndex--;
     }
-
-    private void GoNext()
+    private Task GoNextAsync() => GoToStepAsync(CurrentStepIndex + 1);
+    private async Task<bool> PasoActualValidoAsync()
     {
-        if (CurrentStepIndex < Steps.Count - 1 && PasoActualValido())
+        if (_validating || StepValidator?.Invoke(CurrentStepIndex) == false) return false;
+        _validating = true;
+        (BackCommand as RelayCommand)?.NotifyCanExecuteChanged();
+        try { return StepValidatorAsync is null || await StepValidatorAsync(CurrentStepIndex); }
+        finally
         {
-            CurrentStepIndex++;
+            _validating = false;
+            (BackCommand as RelayCommand)?.NotifyCanExecuteChanged();
+            (NextCommand as AsyncRelayCommand)?.NotifyCanExecuteChanged();
         }
     }
-
-    private bool PasoActualValido() => StepValidator?.Invoke(CurrentStepIndex) != false;
 
     private void RefreshWizardState()
     {
@@ -321,14 +328,15 @@ public sealed partial class StepperWizard : UserControl
         // Se muestra el WizardStep completo (no solo su Content): así el
         // contenido conserva padre lógico y hereda el DataContext de la vista.
         // Extraer .Content lo dejaba huérfano y los botones morían (sin comando).
-        CurrentStepContent = CurrentStep;
+        CurrentStepContent = IsVertical ? null : CurrentStep;
+        RefreshVerticalSteps();
         CounterText = count > 0 ? $"Paso {index + 1} de {count}" : string.Empty;
 
         CurrentStepTitle = count > 0 ? StepHeaders[index].Title : string.Empty;
         StepCount = System.Math.Max(1, count);
         ProgressValue = count > 0 ? index + 1 : 0;
         var header = this.FindControl<Border>("HeaderPanel");
-        if (header is not null) header.IsVisible = count > 0;
+        if (header is not null) header.IsVisible = count > 0 && !IsVertical;
         UpdateResponsiveState();
 
         var empty = this.FindControl<Controls.Primitives.EmptyState>("EmptyPanel");
@@ -362,7 +370,7 @@ public sealed partial class StepperWizard : UserControl
         }
 
         (BackCommand as RelayCommand)?.NotifyCanExecuteChanged();
-        (NextCommand as RelayCommand)?.NotifyCanExecuteChanged();
+        (NextCommand as AsyncRelayCommand)?.NotifyCanExecuteChanged();
     }
 
     private void UpdateResponsiveState()

@@ -181,6 +181,15 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
 
     partial void OnDetalleChanged(ClienteDto? value)
     {
+        OnPropertyChanged(nameof(TieneAhorroPreparado));
+        OnPropertyChanged(nameof(PuedeCompletarAhorro));
+        OnPropertyChanged(nameof(PuedeEditarDatos));
+        OnPropertyChanged(nameof(MostrarDomicilioAnterior));
+        OnPropertyChanged(nameof(SinDirecciones));
+        OnPropertyChanged(nameof(SinFamiliares));
+        OnPropertyChanged(nameof(SinIdentificadores));
+        OnPropertyChanged(nameof(FechaIngresoIdentidad));
+        OnPropertyChanged(nameof(PuedeAbrirProductos));
         OnPropertyChanged(nameof(Iniciales));
         OnPropertyChanged(nameof(PuedeAprobar));
         OnPropertyChanged(nameof(PuedeSuspender));
@@ -342,6 +351,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
             {
                 // Never mix secondary data or a revealed document from two members.
                 Cargos.Clear(); CuentasAhorro.Clear(); CuentasAporte.Clear(); CreditosSocio.Clear();
+                ActividadSocio.Clear(); _paginaHistorial = 1; _totalHistorial = 0; ErrorHistorial = null; NotificarHistorial();
                 MostrarDatosSensibles = false;
                 Motivo = string.Empty;
                 SelectedTabIndex = 0;
@@ -349,6 +359,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
             Detalle = r.Valor;
             await CargarCargosAsync(socioId, ct);
             await CargarCuentasAsync(socioId, ct);
+            if (SelectedTabIndex == 6) await CargarHistorialAsync();
         }, ex => { ErrorConsulta = "No se pudo actualizar la ficha. Intente consultar de nuevo."; _navigationStore.MostrarErrorInesperado(ex); });
     }
 

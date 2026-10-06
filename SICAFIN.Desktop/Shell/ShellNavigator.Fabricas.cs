@@ -118,6 +118,7 @@ public sealed partial class ShellNavigator
     private ViewModels.Creditos.CreditoSolicitudViewModel CrearCreditoSolicitudViewModel()
     {
         var vm = _viewModelFactory.Crear<ViewModels.Creditos.CreditoSolicitudViewModel>();
+        if (_parametroNavegacion is SICAFIN.Application.Clientes.Dtos.ClienteDto socio) vm.SocioSolicitante = socio;
         return vm;
     }
 
@@ -165,6 +166,7 @@ public sealed partial class ShellNavigator
     private ViewModels.Captaciones.Aportes.AporteAperturaViewModel CrearAporteAperturaViewModel()
     {
         var vm = _viewModelFactory.Crear<ViewModels.Captaciones.Aportes.AporteAperturaViewModel>();
+        if (_parametroNavegacion is SICAFIN.Application.Clientes.Dtos.ClienteDto socio) vm.Socio = socio;
         return vm;
     }
 
@@ -200,6 +202,11 @@ public sealed partial class ShellNavigator
     private ViewModels.Captaciones.Ahorros.AhorroAperturaViewModel CrearAhorroAperturaViewModel()
     {
         var vm = _viewModelFactory.Crear<ViewModels.Captaciones.Ahorros.AhorroAperturaViewModel>();
+        if (_parametroNavegacion is SICAFIN.Desktop.Navigation.Services.AhorroRegistroContext contexto)
+        {
+            vm.Socio = contexto.Socio;
+            vm.ProductoId = contexto.ProductoId;
+        }
         return vm;
     }
 

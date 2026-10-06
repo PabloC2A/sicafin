@@ -1,16 +1,16 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:SICAFIN.Desktop.ViewModels.Socios" xmlns:dto="using:SICAFIN.Application.Clientes.Dtos" xmlns:nav="using:SICAFIN.Desktop.Navigation" xmlns:layout="using:SICAFIN.Desktop.Controls.Layout" xmlns:wizard="using:SICAFIN.Desktop.Controls.Wizard" xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives" xmlns:forms="using:SICAFIN.Desktop.Controls.Forms" x:Class="SICAFIN.Desktop.Views.Socios.SocioRegistroView" x:DataType="vm:SocioRegistroViewModel">
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:SICAFIN.Desktop.ViewModels.Socios" xmlns:productos="using:SICAFIN.Application.Productos.Dtos" xmlns:dto="using:SICAFIN.Application.Clientes.Dtos" xmlns:nav="using:SICAFIN.Desktop.Navigation" xmlns:layout="using:SICAFIN.Desktop.Controls.Layout" xmlns:wizard="using:SICAFIN.Desktop.Controls.Wizard" xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives" xmlns:forms="using:SICAFIN.Desktop.Controls.Forms" x:Class="SICAFIN.Desktop.Views.Socios.SocioRegistroView" x:DataType="vm:SocioRegistroViewModel">
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader IsEnabled="{Binding !Ocupado}" Title="Registrar socio" Breadcrumb="Inicio › Socios › Registrar" Subtitle="Complete los datos, revise la información y registre al socio."/>
+        <layout:PageHeader IsEnabled="{Binding !Ocupado}" Title="Registrar socio" BreadcrumbCommand="{Binding NavegarRutaCommand}" Breadcrumb="Inicio › Socios › Registrar" Subtitle="Complete los datos, revise la información y registre al socio."/>
         <TextBlock Text="{Binding BusyMessage}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Ocupado}"/>
         <TextBlock Text="{Binding ErrorConsulta}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding HayErrorConsulta}"/>
         <Border Classes="info-banner">
             <TextBlock Classes="info-banner-text" Text="Los campos con * son obligatorios. El nuevo socio quedará Pendiente hasta su aprobación desde la ficha."/>
         </Border>
-        <wizard:StepperWizard IsEnabled="{Binding !Ocupado}" FinishText="Registrar socio" FinishCommand="{Binding RegistrarCommand}" CancelCommand="{Binding CancelarCommand}" StepValidator="{Binding ValidadorPaso}">
+        <wizard:StepperWizard IsVertical="True" IsEnabled="{Binding !Ocupado}" FinishText="Registrar socio" FinishCommand="{Binding RegistrarCommand}" CancelCommand="{Binding CancelarCommand}" StepValidator="{Binding ValidadorPaso}" StepValidatorAsync="{Binding ValidadorPasoAsync}">
             <wizard:StepperWizard.Steps>
-                <wizard:WizardStep Title="Datos personales">
+                <wizard:WizardStep Title="Datos generales" ValidationState="{Binding EstadoPasoIdentidad}" Summary="{Binding ResumenIdentidad}">
                     <StackPanel Spacing="20">
-                        <Border Classes="card" Padding="24">
+                        <Border Padding="12">
                             <StackPanel Spacing="20">
                                 <StackPanel Spacing="4">
                                     <TextBlock Classes="card-heading" Text="Identificación"/>
@@ -23,7 +23,8 @@
                                     </StackPanel>
                                     <StackPanel Spacing="6">
                                         <TextBlock Text="Número de Documento *" Classes="form-label"/>
-                                        <TextBox x:Name="campoDocumento" AutomationProperties.Name="Número de Documento" Text="{Binding NumeroDocumento}" PlaceholderText="Cédula 10 dígitos o RUC" forms:EntradaTexto.SoloDigitos="True" forms:EntradaTexto.MaximoDigitos="13"/>
+                                        <TextBox x:Name="campoDocumento" AutomationProperties.Name="Número de Documento" Text="{Binding NumeroDocumento}" PlaceholderText="Número de documento" forms:EntradaTexto.SoloDigitos="{Binding DocumentoNumerico}" forms:EntradaTexto.MaximoDigitos="{Binding LongitudDocumento}"/>
+                                        <TextBlock Text="{Binding EstadoDocumento}" Classes="caption-text" TextWrapping="Wrap"/>
                                     </StackPanel>
                                     <StackPanel Spacing="6">
                                         <TextBlock Text="Nombres *" Classes="form-label"/>
@@ -36,7 +37,7 @@
                                 </layout:AdaptiveFieldsGrid>
                             </StackPanel>
                         </Border>
-                        <Border Classes="card" Padding="24">
+                        <Border Padding="12">
                             <StackPanel Spacing="20">
                                 <StackPanel Spacing="4">
                                     <TextBlock Classes="card-heading" Text="Datos personales"/>
@@ -55,9 +56,9 @@
                         </Border>
                     </StackPanel>
                 </wizard:WizardStep>
-                <wizard:WizardStep Title="Contacto y sucursal">
+                <wizard:WizardStep Title="Contacto, dirección y sucursal" Summary="{Binding ResumenContacto}">
                     <StackPanel Spacing="20">
-                        <Border Classes="card" Padding="24">
+                        <Border Padding="12">
                             <StackPanel Spacing="20">
                                 <StackPanel Spacing="4">
                                     <TextBlock Classes="card-heading" Text="Sucursal y contacto"/>
@@ -89,7 +90,7 @@
                                 </layout:AdaptiveFieldsGrid>
                             </StackPanel>
                         </Border>
-                        <Border Classes="card" Padding="24">
+                        <Border Padding="12">
                             <StackPanel Spacing="20">
                                 <StackPanel Spacing="4">
                                     <TextBlock Classes="card-heading" Text="Domicilio y observaciones"/>
@@ -115,11 +116,24 @@
                                 </layout:AdaptiveFieldsGrid>
                             </StackPanel>
                         </Border>
+                        <StackPanel Spacing="12" Margin="12,0">
+                            <CheckBox Content="Preparar una cuenta de ahorro" IsChecked="{Binding PrepararCuentaAhorro}" />
+                            <StackPanel Spacing="10" IsVisible="{Binding PrepararCuentaAhorro}">
+                                <TextBlock Text="Producto de ahorro" Classes="form-label" />
+                                <ComboBox ItemsSource="{Binding ProductosAhorro}" SelectedItem="{Binding ProductoAhorro}" HorizontalAlignment="Stretch" PlaceholderText="Seleccione un producto">
+                                    <ComboBox.ItemTemplate><DataTemplate x:DataType="productos:ProductoAhorroDto"><TextBlock Text="{Binding Nombre}" /></DataTemplate></ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <TextBlock Text="{Binding ErrorProductosAhorro}" IsVisible="{Binding ErrorProductosAhorro, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Classes="form-error" TextWrapping="Wrap" />
+                                <TextBlock Text="Consultando productos…" IsVisible="{Binding CargandoProductosAhorro}" Classes="caption-text" />
+                                <Button Content="Reintentar" Command="{Binding ReintentarProductosAhorroCommand}" IsEnabled="{Binding !CargandoProductosAhorro}" IsVisible="{Binding ErrorProductosAhorro, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Classes="secondary-button" HorizontalAlignment="Left" />
+                                <TextBlock Text="La elección se conserva durante esta sesión. Después de aprobar al socio, complete la apertura desde su ficha. El depósito se registra en ese momento." Classes="caption-text" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </StackPanel>
                     </StackPanel>
                 </wizard:WizardStep>
                 <wizard:WizardStep Title="Revisar y registrar">
                     <StackPanel Spacing="20">
-                        <Border Classes="card" Padding="24">
+                        <Border Padding="12">
                             <StackPanel Spacing="20">
                                 <StackPanel Spacing="4">
                                     <TextBlock Text="Revise antes de registrar" Classes="card-heading"/>
@@ -188,6 +202,7 @@
                         <Border Classes="info-banner">
                             <StackPanel Spacing="8">
                                 <primitives:StatusBadge Text="Pendiente" Kind="pending"/>
+                                <TextBlock Text="{Binding ResumenAhorro}" TextWrapping="Wrap" />
                                 <TextBlock Classes="info-banner-text" Text="Al registrar se abrirá la ficha del socio. La aprobación se realiza desde esa ficha."/>
                             </StackPanel>
                         </Border>

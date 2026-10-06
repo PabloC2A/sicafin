@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
               xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Cajas"
@@ -12,7 +12,7 @@
         <layout:PageHeader Title="Equipos de caja" Breadcrumb="Inicio › Administración › Equipos de caja"
             Subtitle="Ventanillas físicas disponibles en cada sucursal"
             PrimaryActionText="Nuevo equipo" PrimaryActionCommand="{Binding AbrirFormularioCommand}"
-            ShowSecondaryAction="True" SecondaryActionText="Actualizar" SecondaryActionCommand="{Binding ActualizarVistaCommand}" />
+            ShowSecondaryAction="{Binding HayErrorConsulta}" SecondaryActionText="Reintentar" SecondaryActionCommand="{Binding ActualizarVistaCommand}" />
         <TextBlock Text="{Binding BusyMessage}" Classes="caption-text" IsVisible="{Binding Ocupado}" />
         <TextBlock Text="{Binding ErrorConsulta}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding HayErrorConsulta}" />
         <!-- Error global -->

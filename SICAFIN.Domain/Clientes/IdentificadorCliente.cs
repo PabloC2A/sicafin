@@ -47,6 +47,17 @@ public sealed class IdentificadorCliente : EntidadBase
 
     public bool EstaActivo => Estado == EstadoIdentificador.Activo;
 
+    internal void Actualizar(TipoDocumento tipo, string numero, string? descripcion, DateOnly? emision, DateOnly? vencimiento)
+    {
+        ValidarDocumento(numero, tipo);
+        if (emision.HasValue && vencimiento.HasValue && vencimiento < emision)
+            throw new DomainException("El vencimiento no puede ser anterior a la emisión.");
+        TipoDocumento = tipo; Numero = numero.Trim();
+        Descripcion = string.IsNullOrWhiteSpace(descripcion) ? null : descripcion.Trim();
+        FechaEmision = emision; FechaVencimiento = vencimiento;
+        ModificadoEn = DateTime.UtcNow;
+    }
+
     public void Desactivar()
     {
         if (Estado == EstadoIdentificador.Inactivo)

@@ -10,13 +10,13 @@
              x:DataType="vm:BalanceViewModel">
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader Title="Balance de comprobación"
+        <layout:PageHeader x:Name="GuidePageHeader" Title="Balance de comprobación"
                            Breadcrumb="Inicio › Contabilidad › Balance"
                            Subtitle="Saldos deudores y acreedores por período"
                            PrimaryIconKind="FileExcelOutline" PrimaryActionText="Exportar Excel"
                            PrimaryActionCommand="{Binding ExportarExcelCommand}" />
 
-        <Border Classes="card" Padding="14,12" IsEnabled="{Binding !IsBusy}">
+        <Border x:Name="GuidePeriod" Classes="card" Padding="14,12" IsEnabled="{Binding !IsBusy}">
             <Grid ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="12">
                 <StackPanel Grid.Column="0" Spacing="6" Width="140">
                     <TextBlock Text="Año" Classes="form-label" />

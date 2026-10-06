@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.Collections.Generic;
+using System.Linq;
 using CommunityToolkit.Mvvm.Input;
 using Material.Icons;
 using SICAFIN.Desktop.Navigation;
@@ -27,6 +29,12 @@ public abstract partial class ModuleLandingViewModel : ViewModelBase
     public string Titulo { get; protected set; } = string.Empty;
     public string Subtitulo { get; protected set; } = string.Empty;
     public ObservableCollection<LandingGroup> Grupos { get; } = [];
+
+    public IEnumerable<LandingLink> Enlaces => Grupos.SelectMany(g => g.Links);
+    public string Breadcrumb => Titulo == "Administración" ? "Inicio › Administración" : "Inicio › Administración › " + Titulo;
+
+    [RelayCommand]
+    private void NavegarRuta(string text) => Store.SolicitarNavegacion(text == "Inicio" ? Rutas.Dashboard : Rutas.Administracion);
 
     protected ModuleLandingViewModel(NavigationStore navigationStore)
     {

@@ -20,7 +20,7 @@ internal sealed class ActualizarClienteHandler(
 
         Direccion? direccion = null;
         if (!string.IsNullOrWhiteSpace(comando.Calle) && !string.IsNullOrWhiteSpace(comando.Ciudad))
-            direccion = new Direccion(comando.Calle, comando.NumeroCalle, comando.Ciudad, comando.Provincia ?? "No especificada");
+            direccion = new Direccion(comando.Calle, comando.NumeroCalle ?? cliente.Direccion?.Numero, comando.Ciudad, comando.Provincia ?? "No especificada");
 
         Genero? genero = !string.IsNullOrWhiteSpace(comando.Genero)
             ? Enum.Parse<Genero>(comando.Genero, true)
@@ -39,6 +39,11 @@ internal sealed class ActualizarClienteHandler(
                 comando.Celular,
                 comando.Observaciones);
 
+            foreach (var domicilio in cliente.Direcciones.Where(d => d.EsActiva && d.Tipo == TipoDireccion.Domicilio))
+            {
+                if (domicilio.CreadoPor is null) domicilio.EstablecerCreadoPor(comando.UsuarioId.Trim());
+                domicilio.EstablecerModificadoPor(comando.UsuarioId.Trim());
+            }
             cliente.EstablecerModificadoPor(comando.UsuarioId.Trim());
             clientes.Actualizar(cliente);
             await unitOfWork.GuardarCambiosAsync(ct);

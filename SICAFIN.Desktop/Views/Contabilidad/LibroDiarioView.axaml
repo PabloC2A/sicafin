@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Contabilidad"
              xmlns:cont="using:SICAFIN.Application.Contabilidad.Dtos"
@@ -12,14 +12,14 @@
              x:DataType="vm:LibroDiarioViewModel">
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader Title="Movimientos contables"
+        <layout:PageHeader x:Name="GuidePageHeader" Title="Movimientos contables"
                            Breadcrumb="Inicio › Contabilidad › Diario"
                            Subtitle="Consulte el diario y compare los importes del período"
                            PrimaryActionText="Exportar PDF"
                            PrimaryIconKind="Download"
                            PrimaryActionCommand="{Binding ExportarPdfCommand}" />
 
-        <Border Classes="card" Padding="14,12">
+        <Border x:Name="GuidePeriod" Classes="card" Padding="14,12">
             <StackPanel Spacing="12">
                 <TextBlock Text="Período de consulta" Classes="card-heading" />
                 <WrapPanel Orientation="Horizontal">

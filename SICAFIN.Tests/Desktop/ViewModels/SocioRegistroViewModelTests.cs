@@ -22,6 +22,7 @@ public sealed class SocioRegistroViewModelTests
     {
         mediador.Send(Arg.Any<ListarSucursales>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<SucursalDto>>.Exitoso(sucursales ?? [Matriz()]));
+        mediador.Send(Arg.Any<VerificarDocumentoDisponible>(), Arg.Any<CancellationToken>()).Returns(Resultado<bool>.Exitoso(true));
         return new SocioRegistroViewModel(mediador, new SesionActual(), navigationStore);
     }
 

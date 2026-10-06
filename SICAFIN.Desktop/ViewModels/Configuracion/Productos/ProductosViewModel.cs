@@ -28,6 +28,18 @@ public sealed partial class ProductosViewModel : ViewModelBase
     // --- Control de Pestañas (0 = Crédito, 1 = Ahorro, 2 = Aporte) ---
     [ObservableProperty]
     private int _selectedTabIndex;
+    public bool EsCredito => SelectedTabIndex == 0;
+    public bool EsAhorro => SelectedTabIndex == 1;
+    public bool EsAporte => SelectedTabIndex == 2;
+    public string TituloListado => EsCredito ? "Productos de crédito" : EsAhorro ? "Productos de ahorro" : "Productos de aporte";
+    public string BreadcrumbListado => "Inicio › Administración › Productos › " + (EsCredito ? "Créditos" : EsAhorro ? "Ahorros" : "Aportes");
+    partial void OnSelectedTabIndexChanged(int value)
+    {
+        OnPropertyChanged(nameof(EsCredito)); OnPropertyChanged(nameof(EsAhorro)); OnPropertyChanged(nameof(EsAporte));
+        OnPropertyChanged(nameof(TituloListado)); OnPropertyChanged(nameof(BreadcrumbListado));
+    }
+    [RelayCommand]
+    private void NavegarRuta(string text) => _navigationStore.SolicitarNavegacion(text == "Inicio" ? Rutas.Dashboard : text == "Administración" ? Rutas.Administracion : Rutas.Productos);
 
     // --- Estado de Alertas ---
     [ObservableProperty]
@@ -104,6 +116,7 @@ public sealed partial class ProductosViewModel : ViewModelBase
 
     public void ActivarTab(int tabIndex)
     {
+        if (SelectedTabIndex != tabIndex) SearchText = string.Empty;
         SelectedTabIndex = tabIndex;
         Error = null;
         Aviso = null;

@@ -5,6 +5,8 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Application.Clientes.Comandos;
+using SICAFIN.Application.Clientes.Dtos;
+using SICAFIN.Application.Common;
 
 namespace SICAFIN.Desktop.ViewModels.Socios;
 
@@ -13,6 +15,7 @@ namespace SICAFIN.Desktop.ViewModels.Socios;
 /// </summary>
 public sealed partial class SocioFichaViewModel
 {
+    private Guid? _familiarEditado;
     public string[] Parentescos { get; } = ["Padre", "Madre", "Hijo/a", "Hermano/a", "Cónyuge", "Otro familiar", "Garante", "Referencia"];
     public string[] GenerosDisponibles { get; } = ["Masculino", "Femenino", "Otro"];
 
@@ -41,6 +44,7 @@ public sealed partial class SocioFichaViewModel
             return;
         }
 
+        _familiarEditado = null;
         DlgFamNombres = string.Empty;
         DlgFamApellidos = null;
         DlgFamParentesco = "Referencia";
@@ -53,6 +57,19 @@ public sealed partial class SocioFichaViewModel
             this, "Agregar familiar", "Familiar, garante o referencia del socio.",
             ModoDialogoSocio.Familiar, ConfirmarFamiliarCommand, CancelarDialogoCommand);
     }
+
+    [RelayCommand]
+    private void EditarFamiliar(FamiliarDto familiar)
+    {
+        if (!PuedeEditarDatos) return;
+        _familiarEditado = familiar.Id;
+        DlgFamNombres = familiar.Nombres; DlgFamApellidos = familiar.Apellidos;
+        DlgFamParentesco = familiar.Parentesco switch { "Conyuge" => "Cónyuge", "Hijo" => "Hijo/a", "Hermano" => "Hermano/a", "ReferenciaPersonal" => "Referencia", "Otro" => "Otro familiar", _ => familiar.Parentesco };
+        DlgFamTelefono = familiar.Telefono; DlgFamFechaNac = familiar.FechaNacimiento;
+        DlgFamGenero = familiar.Genero; DlgFamEsDependiente = familiar.EsDependiente; DlgFamOcupacion = familiar.Ocupacion;
+        _dialogos.MostrarDialogoSocio(this, "Editar familiar", "Actualice los datos del familiar o referencia.", ModoDialogoSocio.Familiar, ConfirmarFamiliarCommand, CancelarDialogoCommand);
+    }
+    private string ParentescoComando => DlgFamParentesco switch { "Cónyuge" => "Conyuge", "Hijo/a" => "Hijo", "Hermano/a" => "Hermano", "Referencia" => "ReferenciaPersonal", "Otro familiar" => "Otro", _ => DlgFamParentesco };
 
     [RelayCommand]
     private async Task ConfirmarFamiliarAsync(CancellationToken ct)
@@ -70,14 +87,12 @@ public sealed partial class SocioFichaViewModel
 
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new AgregarFamiliar(
-                Detalle.Id, DlgFamNombres.Trim(), DlgFamParentesco, UsuarioActual(),
-                Apellidos: string.IsNullOrWhiteSpace(DlgFamApellidos) ? null : DlgFamApellidos.Trim(),
-                Telefono: string.IsNullOrWhiteSpace(DlgFamTelefono) ? null : DlgFamTelefono.Trim(),
-                FechaNacimiento: DlgFamFechaNac,
-                Genero: DlgFamGenero,
-                EsDependiente: DlgFamEsDependiente,
-                Ocupacion: string.IsNullOrWhiteSpace(DlgFamOcupacion) ? null : DlgFamOcupacion.Trim()), ct);
+            IComando<Guid> comando = _familiarEditado is { } id
+                ? new ActualizarFamiliar(Detalle.Id, id, DlgFamNombres.Trim(), ParentescoComando, UsuarioActual(),
+                    DlgFamApellidos, DlgFamTelefono, DlgFamFechaNac, DlgFamGenero, DlgFamEsDependiente, DlgFamOcupacion)
+                : new AgregarFamiliar(Detalle.Id, DlgFamNombres.Trim(), ParentescoComando, UsuarioActual(),
+                    DlgFamApellidos, DlgFamTelefono, DlgFamFechaNac, DlgFamGenero, DlgFamEsDependiente, DlgFamOcupacion);
+            var r = await _mediador.Send(comando, ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
@@ -85,7 +100,7 @@ public sealed partial class SocioFichaViewModel
             }
 
             _navigationStore.CloseModal();
-            _navigationStore.ShowSuccess("Familiar agregado correctamente.");
+            _navigationStore.ShowSuccess(_familiarEditado.HasValue ? "Familiar actualizado correctamente." : "Familiar agregado correctamente.");
             await RecargarFichaAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
     }

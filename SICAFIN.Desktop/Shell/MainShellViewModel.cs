@@ -45,13 +45,15 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
         IViewModelFactory viewModelFactory,
         IFechaOperativa fecha,
         IAppearanceService? appearance = null,
-        IKeyboardShortcutService? keyboardShortcuts = null)
+        IKeyboardShortcutService? keyboardShortcuts = null,
+        GuideProgressService? guideProgress = null)
     {
         this.navigationStore = navigationStore ?? throw new ArgumentNullException(nameof(navigationStore));
         _mediator = mediator ?? throw new ArgumentNullException(nameof(mediator));
         _sesion = sesion ?? throw new ArgumentNullException(nameof(sesion));
         _appearance = appearance;
         KeyboardShortcuts = keyboardShortcuts;
+        GuideProgress = guideProgress ?? new GuideProgressService(sesion.Id);
         ArgumentNullException.ThrowIfNull(viewModelFactory);
         ArgumentNullException.ThrowIfNull(fecha);
 

@@ -52,6 +52,17 @@ public sealed class FamiliarCliente : EntidadBase
         Observacion = string.IsNullOrWhiteSpace(observacion) ? null : observacion.Trim();
     }
 
+    internal void Actualizar(string nombres, Parentesco parentesco, string? apellidos, string? telefono,
+        DateOnly? fechaNacimiento, Genero? genero, bool esDependiente, string? ocupacion)
+    {
+        var datos = new FamiliarCliente(ClienteId, nombres, parentesco, apellidos, telefono,
+            fechaNacimiento, genero, esDependiente, ocupacion, Observacion);
+        Nombres = datos.Nombres; Apellidos = datos.Apellidos; Parentesco = datos.Parentesco;
+        Telefono = datos.Telefono; FechaNacimiento = datos.FechaNacimiento; Genero = datos.Genero;
+        EsDependiente = datos.EsDependiente; Ocupacion = datos.Ocupacion;
+        ModificadoEn = DateTime.UtcNow;
+    }
+
     public string NombreCompleto =>
         string.IsNullOrWhiteSpace(Apellidos) ? Nombres : $"{Nombres} {Apellidos}";
 

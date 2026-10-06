@@ -119,4 +119,39 @@ public sealed class StepperWizardTests
 
         Assert.Equal(0, indice);
     }
+    [Fact]
+    public void VerificacionAsincrona_EsperaSinSaltarNiDuplicarAvance()
+    {
+        HeadlessAvalonia.Ejecutar(() =>
+        {
+            var wizard = CrearWizard(_ => true);
+            var consulta = new TaskCompletionSource<bool>();
+            wizard.StepValidatorAsync = _ => consulta.Task;
+            wizard.NextCommand.Execute(null);
+            Assert.Equal(0, wizard.CurrentStepIndex);
+            wizard.GoToStepCommand.Execute(1);
+            Assert.Equal(0, wizard.CurrentStepIndex);
+            consulta.SetResult(true);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.Equal(1, wizard.CurrentStepIndex);
+        });
+    }
+    [Fact]
+    public void Vertical_ConservaContenidoYContextoAlVolver()
+    {
+        HeadlessAvalonia.Ejecutar(() =>
+        {
+            var datos = new object();
+            var wizard = CrearWizard(_ => true); wizard.DataContext = datos; wizard.IsVertical = true;
+            var primero = (WizardStep)wizard.Steps[0];
+            var campo = new Avalonia.Controls.TextBox { Text = "Dato editado" }; primero.Content = campo;
+            wizard.NextCommand.Execute(null);
+            Assert.Equal(1, wizard.CurrentStepIndex);
+            Assert.Same(datos, primero.DataContext);
+            wizard.BackCommand.Execute(null);
+            Assert.Equal(0, wizard.CurrentStepIndex);
+            Assert.Same(campo, primero.Content); Assert.Equal("Dato editado", campo.Text);
+            Assert.Null(wizard.CurrentStepContent);
+        });
+    }
 }

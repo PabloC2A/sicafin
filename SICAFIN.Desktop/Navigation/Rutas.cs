@@ -50,6 +50,8 @@ public static class Rutas
     public const string UsuariosSistema = nameof(UsuariosSistema);
     public const string RolesPermisos = nameof(RolesPermisos);
     public const string CambiarClave = nameof(CambiarClave);
+    public const string Organizacion = nameof(Organizacion);
+    public const string Sistema = nameof(Sistema);
     public const string Productos = nameof(Productos);
     public const string ProductosCredito = nameof(ProductosCredito);
     public const string ProductosAhorro = nameof(ProductosAhorro);
@@ -73,6 +75,7 @@ public static class Rutas
     public const string Caja = nameof(Caja);
     public const string Contabilidad = nameof(Contabilidad);
     public const string Administracion = nameof(Administracion);
+    public const string CatalogosCargos = nameof(CatalogosCargos);
     public const string CatalogosMediosPago = nameof(CatalogosMediosPago);
     public const string CatalogosCalendario = nameof(CatalogosCalendario);
     public const string CatalogosRiesgo = nameof(CatalogosRiesgo);

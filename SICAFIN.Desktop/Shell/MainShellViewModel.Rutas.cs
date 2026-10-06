@@ -16,6 +16,7 @@ public sealed partial class MainShellViewModel
     /// Contabilidad, Admin). Nulo cuando la ruta no pertenece a un módulo.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EsModuloInstitucion))]
     [NotifyPropertyChangedFor(nameof(EsModuloSocios))]
     [NotifyPropertyChangedFor(nameof(EsModuloCreditos))]
     [NotifyPropertyChangedFor(nameof(EsModuloCaptaciones))]
@@ -24,6 +25,8 @@ public sealed partial class MainShellViewModel
     [NotifyPropertyChangedFor(nameof(EsModuloContabilidad))]
     [NotifyPropertyChangedFor(nameof(EsModuloAdmin))]
     private string? _moduloActual;
+
+    public bool EsModuloInstitucion => EsModuloSocios || EsModuloCreditos || EsModuloCaptaciones || EsModuloCaja;
 
     public bool EsModuloSocios => ModuloActual == Modulos.Socios;
     public bool EsModuloCreditos => ModuloActual == Modulos.Creditos;

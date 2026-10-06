@@ -13,6 +13,22 @@ namespace SICAFIN.Desktop.ViewModels.Socios;
 /// </summary>
 public sealed partial class SocioFichaViewModel
 {
+    private Guid? _direccionEditada;
+    public bool PuedeEditarDatos => Detalle is not null && Detalle.Estado is not ("Cerrado" or "Rechazado" or "Retirado") && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.ClientesEditar);
+    public bool MostrarDomicilioAnterior => Detalle?.Calle is not null && !Detalle.Direcciones.Any(d => d.Tipo == "Domicilio");
+
+    [RelayCommand]
+    private void EditarDireccion(SICAFIN.Application.Clientes.Dtos.DireccionClienteDto direccion)
+    {
+        if (!PuedeEditarDatos || IsBusy) return;
+        _direccionEditada = direccion.Id;
+        DlgDirTipo = direccion.Tipo; DlgDirCiudad = direccion.Ciudad; DlgDirProvincia = direccion.Provincia;
+        DlgDirCalle = direccion.Calle; DlgDirRecinto = direccion.Recinto; DlgDirPais = direccion.Pais;
+        DlgDirPostal = direccion.CodigoPostal; DlgDirObservacion = direccion.Observacion;
+        _dialogos.MostrarDialogoSocio(this, "Editar dirección", "Actualiza los datos de la dirección del socio.",
+            ModoDialogoSocio.Direccion, ConfirmarDireccionCommand, CancelarDialogoCommand);
+    }
+
     public string[] TiposDireccion { get; } = ["Domicilio", "Negocio", "Referencia", "Correspondencia"];
 
     [ObservableProperty] private string _dlgDirTipo = "Domicilio";
@@ -32,6 +48,7 @@ public sealed partial class SocioFichaViewModel
             return;
         }
 
+        _direccionEditada = null;
         DlgDirTipo = "Domicilio";
         DlgDirCiudad = Detalle.Ciudad ?? string.Empty;
         DlgDirProvincia = Detalle.Provincia ?? string.Empty;
@@ -61,13 +78,17 @@ public sealed partial class SocioFichaViewModel
 
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new AgregarDireccion(
+            SICAFIN.Application.Common.IComando<Guid> comando = _direccionEditada is { } direccionId
+                ? new ActualizarDireccion(Detalle.Id, direccionId, DlgDirTipo, DlgDirCiudad.Trim(), DlgDirProvincia.Trim(), UsuarioActual(),
+                    Calle: DlgDirCalle, Recinto: DlgDirRecinto, Pais: DlgDirPais, CodigoPostal: DlgDirPostal, Observacion: DlgDirObservacion)
+                : new AgregarDireccion(
                 Detalle.Id, DlgDirTipo, DlgDirCiudad.Trim(), DlgDirProvincia.Trim(), UsuarioActual(),
                 Calle: string.IsNullOrWhiteSpace(DlgDirCalle) ? null : DlgDirCalle.Trim(),
                 Recinto: string.IsNullOrWhiteSpace(DlgDirRecinto) ? null : DlgDirRecinto.Trim(),
                 Pais: string.IsNullOrWhiteSpace(DlgDirPais) ? null : DlgDirPais.Trim(),
                 CodigoPostal: string.IsNullOrWhiteSpace(DlgDirPostal) ? null : DlgDirPostal.Trim(),
-                Observacion: string.IsNullOrWhiteSpace(DlgDirObservacion) ? null : DlgDirObservacion.Trim()), ct);
+                Observacion: string.IsNullOrWhiteSpace(DlgDirObservacion) ? null : DlgDirObservacion.Trim());
+            var r = await _mediador.Send(comando, ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
@@ -75,7 +96,7 @@ public sealed partial class SocioFichaViewModel
             }
 
             _navigationStore.CloseModal();
-            _navigationStore.ShowSuccess("Dirección agregada correctamente.");
+            _navigationStore.ShowSuccess(_direccionEditada.HasValue ? "Dirección actualizada correctamente." : "Dirección agregada correctamente.");
             await RecargarFichaAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
     }

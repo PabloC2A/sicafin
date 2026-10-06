@@ -80,6 +80,7 @@ public static class PermisosPorRuta
         [Rutas.ProductosAporte] = Permisos.CatalogosGestionar,
         [Rutas.TerminalesCaja] = Permisos.CatalogosGestionar,
         [Rutas.Sucursales] = Permisos.CatalogosGestionar,
+        [Rutas.CatalogosCargos] = Permisos.CatalogosGestionar,
         [Rutas.CatalogosMediosPago] = Permisos.CatalogosGestionar,
         [Rutas.CatalogosCalendario] = Permisos.CatalogosGestionar,
         [Rutas.CatalogosRiesgo] = Permisos.CatalogosGestionar,

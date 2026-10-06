@@ -114,6 +114,9 @@ public sealed class Cliente : AgregadoRaiz
             Observaciones = observaciones?.Trim()
         };
 
+        if (direccion is not null)
+            cliente.AgregarDireccion(TipoDireccion.Domicilio, direccion.Ciudad, direccion.Provincia, direccion.Calle, linea1: direccion.Numero);
+
         // Identificador principal (equiv. m_client_identifier activo).
         cliente._identificadores.Add(new IdentificadorCliente(
             cliente.Id, tipoDocumento, numeroDocumento.Trim()));
@@ -155,6 +158,18 @@ public sealed class Cliente : AgregadoRaiz
         Nombres = nombres.Trim();
         Apellidos = apellidos.Trim();
         Direccion = direccion;
+        if (direccion is not null)
+        {
+            var domicilio = Direcciones.FirstOrDefault(d => d.EsActiva && d.Tipo == TipoDireccion.Domicilio);
+            if (domicilio is null)
+                AgregarDireccion(TipoDireccion.Domicilio, direccion.Ciudad, direccion.Provincia, direccion.Calle, linea1: direccion.Numero);
+            else
+                domicilio.Actualizar(domicilio.Tipo, direccion.Ciudad, direccion.Provincia, direccion.Calle, domicilio.Recinto, domicilio.Pais, domicilio.CodigoPostal, domicilio.Observacion, direccion.Numero, true);
+        }
+        else
+        {
+            foreach (var domicilio in Direcciones.Where(d => d.EsActiva && d.Tipo == TipoDireccion.Domicilio)) domicilio.Desactivar();
+        }
         FechaNacimiento = fechaNacimiento;
         Genero = genero;
         Telefono = telefono?.Trim();
@@ -353,6 +368,26 @@ public sealed class Cliente : AgregadoRaiz
         return identificador;
     }
 
+    public IdentificadorCliente ActualizarIdentificador(Guid identificadorId, TipoDocumento tipo, string numero, string? descripcion, DateOnly? emision, DateOnly? vencimiento)
+    {
+        ValidarEdicionRelacionada();
+        var identificador = Identificadores.FirstOrDefault(i => i.Id == identificadorId)
+            ?? throw new DomainException("El identificador no pertenece a este cliente.");
+        if (Identificadores.Any(i => i.Id != identificadorId && i.TipoDocumento == tipo && i.Numero == numero.Trim()))
+            throw new DomainException("Ya existe otro identificador con ese tipo y número.");
+        var esPrincipal = identificador.TipoDocumento == TipoDocumento && identificador.Numero == NumeroDocumento;
+        identificador.Actualizar(tipo, numero, descripcion, emision, vencimiento);
+        if (esPrincipal) { TipoDocumento = tipo; NumeroDocumento = numero.Trim(); }
+        ModificadoEn = DateTime.UtcNow;
+        return identificador;
+    }
+
+    private void ValidarEdicionRelacionada()
+    {
+        if (Estado is EstadoCliente.Cerrado or EstadoCliente.Rechazado or EstadoCliente.Retirado)
+            throw new DomainException($"No se puede editar un cliente en estado {Estado}.");
+    }
+
     public void DesactivarIdentificador(Guid identificadorId)
     {
         var identificador = Identificadores.FirstOrDefault(i => i.Id == identificadorId)
@@ -406,20 +441,41 @@ public sealed class Cliente : AgregadoRaiz
         if (Estado == EstadoCliente.Cerrado || Estado == EstadoCliente.Rechazado || Estado == EstadoCliente.Retirado)
             throw new DomainException($"No se pueden agregar direcciones en estado {Estado}.");
 
+        var direccion = new DireccionCliente(Id, tipo, ciudad, provincia, calle, linea1, linea2, recinto, pais, codigoPostal, latitud, longitud, observacion);
         foreach (var anterior in Direcciones.Where(d => d.EsActiva && d.Tipo == tipo))
             anterior.Desactivar();
-
-        var direccion = new DireccionCliente(Id, tipo, ciudad, provincia, calle, linea1, linea2, recinto, pais, codigoPostal, latitud, longitud, observacion);
         _direcciones.Add(direccion);
+        if (tipo == TipoDireccion.Domicilio) SincronizarDomicilio(direccion);
         ModificadoEn = DateTime.UtcNow;
         return direccion;
     }
+
+    public DireccionCliente ActualizarDireccion(Guid direccionId, TipoDireccion tipo, string ciudad, string provincia, string? calle, string? recinto, string? pais, string? postal, string? observacion)
+    {
+        ValidarEdicionRelacionada();
+        var direccion = Direcciones.FirstOrDefault(d => d.Id == direccionId)
+            ?? throw new DomainException("La dirección no pertenece a este cliente.");
+        var eraDomicilio = direccion.EsActiva && direccion.Tipo == TipoDireccion.Domicilio;
+        direccion.Actualizar(tipo, ciudad, provincia, calle, recinto, pais, postal, observacion);
+        if (direccion.EsActiva)
+        {
+            foreach (var otra in Direcciones.Where(d => d.Id != direccionId && d.EsActiva && d.Tipo == tipo)) otra.Desactivar();
+            if (eraDomicilio && tipo != TipoDireccion.Domicilio) Direccion = null;
+            if (tipo == TipoDireccion.Domicilio) SincronizarDomicilio(direccion);
+        }
+        ModificadoEn = DateTime.UtcNow;
+        return direccion;
+    }
+
+    private void SincronizarDomicilio(DireccionCliente domicilio) => Direccion = string.IsNullOrWhiteSpace(domicilio.Calle)
+        ? null : new Direccion(domicilio.Calle, domicilio.Linea1, domicilio.Ciudad, domicilio.Provincia);
 
     public void DesactivarDireccion(Guid direccionId)
     {
         var direccion = Direcciones.FirstOrDefault(d => d.Id == direccionId)
             ?? throw new DomainException("La dirección no pertenece a este cliente.");
         direccion.Desactivar();
+        if (direccion.Tipo == TipoDireccion.Domicilio && !Direcciones.Any(d => d.EsActiva && d.Tipo == TipoDireccion.Domicilio)) Direccion = null;
         ModificadoEn = DateTime.UtcNow;
     }
 
@@ -441,6 +497,18 @@ public sealed class Cliente : AgregadoRaiz
 
         var familiar = new FamiliarCliente(Id, nombres, parentesco, apellidos, telefono, fechaNacimiento, genero, esDependiente, ocupacion, observacion);
         _familiares.Add(familiar);
+        ModificadoEn = DateTime.UtcNow;
+        return familiar;
+    }
+
+    public FamiliarCliente ActualizarFamiliar(Guid familiarId, string nombres, Parentesco parentesco,
+        string? apellidos, string? telefono, DateOnly? fechaNacimiento, Genero? genero, bool esDependiente, string? ocupacion)
+    {
+        if (Estado is EstadoCliente.Cerrado or EstadoCliente.Rechazado or EstadoCliente.Retirado)
+            throw new DomainException($"No se pueden editar familiares en estado {Estado}.");
+        var familiar = Familiares.FirstOrDefault(f => f.Id == familiarId)
+            ?? throw new DomainException("El familiar/referencia no pertenece a este cliente.");
+        familiar.Actualizar(nombres, parentesco, apellidos, telefono, fechaNacimiento, genero, esDependiente, ocupacion);
         ModificadoEn = DateTime.UtcNow;
         return familiar;
     }

@@ -100,6 +100,10 @@ internal static class DependencyInjectionConfigurator
         services.AddTransient<ViewModels.Navigation.CajaLandingViewModel>();
         services.AddTransient<ViewModels.Navigation.ContabilidadLandingViewModel>();
         services.AddTransient<ViewModels.Navigation.AdminLandingViewModel>();
+        services.AddTransient<ViewModels.Navigation.ProductosLandingViewModel>();
+        services.AddTransient<ViewModels.Navigation.OrganizacionLandingViewModel>();
+        services.AddTransient<ViewModels.Navigation.SistemaLandingViewModel>();
+
         services.AddTransient<ViewModels.Socios.SociosListViewModel>();
         services.AddTransient<ViewModels.Socios.SocioFichaViewModel>();
         services.AddTransient<ViewModels.Socios.SocioRegistroViewModel>();

@@ -84,6 +84,23 @@ public sealed class SocioFichaViewModelTests
     }
 
     [Fact]
+    public void ResumenDistingueConsultaFallidaDeSaldoCeroYNavegaRuta()
+    {
+        using var nav = new NavigationStore();
+        var vm = CrearViewModel(Substitute.For<IMediator>(), nav);
+        Assert.StartsWith("$ ", vm.ResumenAhorros);
+        vm.ErrorCuentas = "Error de consulta";
+        Assert.Equal("No disponible", vm.ResumenAhorros);
+        Assert.Equal("No disponible", vm.ResumenAportes);
+        vm.ErrorCreditos = "Error de consulta";
+        Assert.Equal("No disponible", vm.ResumenCreditos);
+        string? destino = null;
+        nav.NavegacionSolicitada += (ruta, _) => destino = ruta;
+        vm.NavegarRutaCommand.Execute("Inicio");
+        Assert.Equal(SICAFIN.Desktop.Navigation.Rutas.Dashboard, destino);
+    }
+
+    [Fact]
     public async Task ConsultarAsync_BusquedaVacia_MuestraErrorYSinDetalle()
     {
         var mediador = Substitute.For<IMediator>();

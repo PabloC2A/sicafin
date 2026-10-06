@@ -10,15 +10,13 @@
              x:DataType="vm:RolesViewModel">
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader Title="Roles y permisos"
+        <layout:PageHeader x:Name="GuidePageHeader" Title="Roles y permisos"
                            Breadcrumb="Inicio › Administración › Roles"
                            Subtitle="Consulte los accesos de cada perfil o cree un rol con los permisos necesarios."
                            PrimaryActionText="Nuevo rol"
-                           PrimaryActionCommand="{Binding AlternarFormularioCommand}" SecondaryActionText="Actualizar" ShowSecondaryAction="True" SecondaryActionCommand="{Binding ActualizarVistaCommand}" />
-        <StackPanel Spacing="8">
-            <TextBlock Text="{Binding ErrorConsulta}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding HayErrorConsulta}" />
-            <TextBlock Text="{Binding BusyMessage}" IsVisible="{Binding Ocupado}" Classes="caption-text"/>
-        </StackPanel>
+                           PrimaryActionCommand="{Binding AlternarFormularioCommand}" SecondaryActionText="Reintentar" ShowSecondaryAction="{Binding HayErrorConsulta}" SecondaryActionCommand="{Binding ActualizarVistaCommand}" />
+        <TextBlock Text="{Binding ErrorConsulta}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding HayErrorConsulta}" />
+        <TextBlock Text="{Binding BusyMessage}" IsVisible="{Binding Ocupado}" Classes="caption-text" />
 
         <layout:AdaptiveFieldsGrid IsEnabled="{Binding !Ocupado}">
             <StackPanel Spacing="14">
@@ -41,7 +39,7 @@
                 <Border Classes="card" Padding="20" IsVisible="{Binding !MostrarFormulario}">
                     <StackPanel Spacing="8">
                         <TextBlock Text="Perfiles registrados" Classes="card-heading"/>
-                        <TextBox Text="{Binding BusquedaRoles, Mode=TwoWay}" PlaceholderText="Buscar rol por nombre o descripción" AutomationProperties.Name="Buscar roles"/>
+                        <TextBox x:Name="GuideRoleSearch" Text="{Binding BusquedaRoles, Mode=TwoWay}" PlaceholderText="Buscar rol por nombre o descripción" AutomationProperties.Name="Buscar roles"/>
                         <TextBlock Text="Seleccione un perfil para consultar sus permisos." Classes="caption-text" TextWrapping="Wrap"/>
                         <ListBox Classes="virtualized-table" ItemsSource="{Binding RolesVisibles}"
                                  SelectedItem="{Binding RolSeleccionado}"
@@ -94,7 +92,7 @@
                         <TextBlock Text="{Binding RolSeleccionado.Nombre, TargetNullValue='Detalle del rol', FallbackValue='Detalle del rol'}" Classes="card-heading"
                                    IsVisible="{Binding !MostrarFormulario}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding RolSeleccionado.Nombre}" />
                         <TextBlock Text="{Binding RolSeleccionado.Descripcion}" TextWrapping="Wrap" Classes="caption-text" IsVisible="{Binding !MostrarFormulario}"/>
-                        <TextBox Text="{Binding BusquedaPermisos, Mode=TwoWay}" PlaceholderText="Buscar permiso o módulo" AutomationProperties.Name="Buscar permisos"/>
+                        <TextBox x:Name="GuidePermissionSearch" Text="{Binding BusquedaPermisos, Mode=TwoWay}" PlaceholderText="Buscar permiso o módulo" AutomationProperties.Name="Buscar permisos"/>
                         <TextBlock Text="{Binding ResumenSeleccion}" Classes="card-heading" IsVisible="{Binding MostrarFormulario}"/>
                         <TextBlock Text="Marque los permisos antes de guardar." Classes="caption-text"
                                    IsVisible="{Binding MostrarFormulario}" />

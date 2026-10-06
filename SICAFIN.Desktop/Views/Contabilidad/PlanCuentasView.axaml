@@ -12,7 +12,7 @@
              x:DataType="vm:PlanCuentasViewModel">
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader Title="Cuentas contables"
+        <layout:PageHeader x:Name="GuidePageHeader" Title="Cuentas contables"
                            Breadcrumb="Inicio › Contabilidad › Plan"
                            Subtitle="Jerarquía de cuentas y equivalencias contables"
                            PrimaryIconKind="Refresh" PrimaryActionText="Actualizar" PrimaryActionCommand="{Binding RefrescarCommand}" />
@@ -25,7 +25,7 @@
                     <StackPanel Spacing="12" Margin="0,8,0,0">
                         <TextBlock Text="{Binding ErrorCuentas}" IsVisible="{Binding HayErrorCuentas}" Classes="caption-text" TextWrapping="Wrap" />
 
-                        <layout:FilterBar Mode="Automatic" SearchText="{Binding SearchText, Mode=TwoWay}"
+                        <layout:FilterBar x:Name="GuideFilter" Mode="Automatic" SearchText="{Binding SearchText, Mode=TwoWay}"
                                           SearchWatermark="Buscar por código, nombre o tipo..."
                                           SearchCommand="{Binding AplicarFiltroCommand}"
                                           ClearCommand="{Binding LimpiarFiltrosCommand}" />
@@ -54,7 +54,7 @@
                             </StackPanel>
                         </Border>
                         </Expander>
-                        <controls:StandardTable ContentMinWidth="1040">
+                        <controls:StandardTable x:Name="GuideTable" ContentMinWidth="1040">
                             <controls:StandardTable.Header>
                                 <Grid ColumnDefinitions="150,*,120,140,120,90" ColumnSpacing="12">
                                     <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="entity-list-header" />

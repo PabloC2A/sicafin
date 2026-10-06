@@ -4,5 +4,5 @@
              xmlns:nav="using:SICAFIN.Desktop.Controls.Navigation"
              x:Class="SICAFIN.Desktop.Views.Navigation.AdminLandingView"
              x:DataType="vm:AdminLandingViewModel">
-    <nav:ModuleLanding />
+    <nav:SectionMenu />
 </UserControl>

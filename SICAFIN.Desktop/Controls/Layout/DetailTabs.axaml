@@ -2,7 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="using:SICAFIN.Desktop.Controls.Layout"
              x:Class="SICAFIN.Desktop.Controls.Layout.DetailTabs">
-    <Border Classes="card" Padding="20,16">
+    <Border x:Name="TabsFrame" Classes="card" Padding="20,16">
         <TabControl x:Name="InnerTabs"
                     ItemsSource="{Binding Tabs, RelativeSource={RelativeSource AncestorType=controls:DetailTabs}}" />
     </Border>

@@ -166,6 +166,7 @@ public sealed partial class PageHeader : UserControl
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        if (change.Property == BreadcrumbCommandProperty) ActualizarEnlaces();
         if (change.Property == BoundsProperty) UpdateHeaderLayout();
         if (change.Property == ShowPrimaryActionProperty
             || change.Property == PrimaryActionTextProperty
@@ -198,10 +199,11 @@ public sealed partial class PageHeader : UserControl
             subtitle.IsVisible = !string.IsNullOrWhiteSpace(Subtitle);
         }
 
+        ActualizarEnlaces();
         var breadcrumb = this.FindControl<TextBlock>("BreadcrumbText");
         if (breadcrumb is not null)
         {
-            breadcrumb.IsVisible = !string.IsNullOrWhiteSpace(Breadcrumb);
+            breadcrumb.IsVisible = BreadcrumbCommand is null && !string.IsNullOrWhiteSpace(Breadcrumb);
         }
     }
 }
