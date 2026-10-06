@@ -7,8 +7,8 @@ internal sealed class ConsultarActividadSocioHandler(IAuditoriaRepositorio audit
 {
     public async Task<Resultado<ActividadSocioPagina>> Handle(ConsultarActividadSocio q, CancellationToken ct)
     {
-        if(q.ClienteId==Guid.Empty || q.Pagina<1 || (q.Desde.HasValue && q.Hasta.HasValue && q.Desde>=q.Hasta)) return DomainError.Invalid("Revise el socio y el rango de fechas.");
-        var r=await auditoria.ListarSocioAsync(q.ClienteId,q.Desde,q.Hasta,q.Pagina,ct);
+        if(q.ClienteId==Guid.Empty || q.Pagina<1 || q.TamanoPagina is <= 0 or > 100 || (q.Desde.HasValue && q.Hasta.HasValue && q.Desde>=q.Hasta)) return DomainError.Invalid("Revise el socio y el rango de fechas.");
+        var r=await auditoria.ListarSocioAsync(q.ClienteId,q.Desde,q.Hasta,q.Pagina,q.TamanoPagina,ct);
         return Resultado<ActividadSocioPagina>.Exitoso(new(r.Items,r.Total));
     }
 }

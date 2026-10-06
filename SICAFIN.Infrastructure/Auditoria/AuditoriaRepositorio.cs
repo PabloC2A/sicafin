@@ -7,7 +7,7 @@ namespace SICAFIN.Infrastructure.Auditoria;
 internal sealed class AuditoriaRepositorio(SicafinDbContext context) : RepositorioBase<AuditoriaComando>(context), IAuditoriaRepositorio
 {
 
-    public async Task<(IReadOnlyList<ActividadSocioRegistro> Items, int Total)> ListarSocioAsync(Guid socioId, DateTime? desde, DateTime? hasta, int pagina, CancellationToken ct = default)
+    public async Task<(IReadOnlyList<ActividadSocioRegistro> Items, int Total)> ListarSocioAsync(Guid socioId, DateTime? desde, DateTime? hasta, int pagina, int? tamanoPagina = 10, CancellationToken ct = default)
     {
         var ids = new List<string> { socioId.ToString() };
         ids.AddRange(await Contexto.Creditos.Where(c=>c.ClienteId==socioId).Select(c=>c.Id.ToString()).ToListAsync(ct));
@@ -22,7 +22,9 @@ internal sealed class AuditoriaRepositorio(SicafinDbContext context) : Repositor
         if (desde.HasValue) consulta=consulta.Where(a=>a.Fecha>=desde.Value);
         if (hasta.HasValue) consulta=consulta.Where(a=>a.Fecha<hasta.Value);
         var total = await consulta.CountAsync(ct);
-        var filas=await consulta.OrderByDescending(a=>a.Fecha).ThenBy(a=>a.Accion).Skip((pagina-1)*10).Take(10).ToListAsync(ct);
+        var ordenada = consulta.OrderByDescending(a=>a.Fecha).ThenBy(a=>a.Accion).AsQueryable();
+        if (tamanoPagina is { } tamano) ordenada = ordenada.Skip((pagina-1)*tamano).Take(tamano);
+        var filas = await ordenada.ToListAsync(ct);
         return (filas.Select(a=>new ActividadSocioRegistro(a.Fecha,a.Accion,a.Usuario,a.Resultado,a.Detalle)).ToArray(),total);
     }
 

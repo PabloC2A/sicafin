@@ -13,15 +13,33 @@ namespace SICAFIN.Desktop.ViewModels.Socios;
 /// </summary>
 public sealed partial class SocioFichaViewModel
 {
+    public System.Collections.Generic.IEnumerable<SICAFIN.Application.Clientes.Dtos.DireccionClienteDto> DireccionesFicha
+    {
+        get
+        {
+            if (Detalle is null) return [];
+            var filas = Detalle.Direcciones.ToList();
+            if (!MostrarDomicilioAnterior) return filas;
+            var repetida = filas.FirstOrDefault(d => d.EsActiva && d.Tipo == "Referencia" &&
+                string.Equals(d.Calle?.Trim(), Detalle.Calle?.Trim(), StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(d.Ciudad?.Trim(), Detalle.Ciudad?.Trim(), StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(d.Provincia?.Trim(), Detalle.Provincia?.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (repetida is not null)
+                filas[filas.IndexOf(repetida)] = repetida with { Tipo = "Domicilio", PermiteDesactivar = false };
+            else filas.Insert(0, new(Guid.Empty, "Domicilio", Detalle.Calle, null, null, null,
+                Detalle.Ciudad ?? "", Detalle.Provincia ?? "", "Ecuador", null, true, null));
+            return filas;
+        }
+    }
     private Guid? _direccionEditada;
     public bool PuedeEditarDatos => Detalle is not null && Detalle.Estado is not ("Cerrado" or "Rechazado" or "Retirado") && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.ClientesEditar);
-    public bool MostrarDomicilioAnterior => Detalle?.Calle is not null && !Detalle.Direcciones.Any(d => d.Tipo == "Domicilio");
+    public bool MostrarDomicilioAnterior => !string.IsNullOrWhiteSpace(Detalle?.Calle) && !Detalle.Direcciones.Any(d => d.EsActiva && d.Tipo == "Domicilio");
 
     [RelayCommand]
     private void EditarDireccion(SICAFIN.Application.Clientes.Dtos.DireccionClienteDto direccion)
     {
         if (!PuedeEditarDatos || IsBusy) return;
-        _direccionEditada = direccion.Id;
+        _direccionEditada = direccion.Id == Guid.Empty ? null : direccion.Id;
         DlgDirTipo = direccion.Tipo; DlgDirCiudad = direccion.Ciudad; DlgDirProvincia = direccion.Provincia;
         DlgDirCalle = direccion.Calle; DlgDirRecinto = direccion.Recinto; DlgDirPais = direccion.Pais;
         DlgDirPostal = direccion.CodigoPostal; DlgDirObservacion = direccion.Observacion;
@@ -49,10 +67,10 @@ public sealed partial class SocioFichaViewModel
         }
 
         _direccionEditada = null;
-        DlgDirTipo = "Domicilio";
+        DlgDirTipo = "Referencia";
         DlgDirCiudad = Detalle.Ciudad ?? string.Empty;
         DlgDirProvincia = Detalle.Provincia ?? string.Empty;
-        DlgDirCalle = Detalle.Calle;
+        DlgDirCalle = null;
         DlgDirRecinto = null;
         DlgDirPais = "Ecuador";
         DlgDirPostal = null;

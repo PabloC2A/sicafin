@@ -59,6 +59,22 @@ public sealed partial class SocioFichaViewModel
     }
 
     [RelayCommand]
+    private void VerFamiliar(FamiliarDto familiar)
+    {
+        if (familiar is null)
+        {
+            return;
+        }
+
+        _familiarEditado = null;
+        DlgFamNombres = familiar.Nombres; DlgFamApellidos = familiar.Apellidos;
+        DlgFamParentesco = familiar.Parentesco switch { "Conyuge" => "Cónyuge", "Hijo" => "Hijo/a", "Hermano" => "Hermano/a", "ReferenciaPersonal" => "Referencia", "Otro" => "Otro familiar", _ => familiar.Parentesco };
+        DlgFamTelefono = familiar.Telefono; DlgFamFechaNac = familiar.FechaNacimiento;
+        DlgFamGenero = familiar.Genero; DlgFamEsDependiente = familiar.EsDependiente; DlgFamOcupacion = familiar.Ocupacion;
+        _dialogos.MostrarDialogoSocio(this, "Ver familiar", "Solo lectura.", ModoDialogoSocio.VerFamiliar, CancelarDialogoCommand, CancelarDialogoCommand, "Cerrar");
+    }
+
+    [RelayCommand]
     private void EditarFamiliar(FamiliarDto familiar)
     {
         if (!PuedeEditarDatos) return;

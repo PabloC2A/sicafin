@@ -185,6 +185,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
         OnPropertyChanged(nameof(PuedeCompletarAhorro));
         OnPropertyChanged(nameof(PuedeEditarDatos));
         OnPropertyChanged(nameof(MostrarDomicilioAnterior));
+        OnPropertyChanged(nameof(DireccionesFicha));
         OnPropertyChanged(nameof(SinDirecciones));
         OnPropertyChanged(nameof(SinFamiliares));
         OnPropertyChanged(nameof(SinIdentificadores));

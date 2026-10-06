@@ -61,4 +61,58 @@ public sealed class SocioEdicionUiTests
         }
         Assert.DoesNotContain(mediator.ReceivedCalls(), c => c.GetArguments().Any(a => a is AgregarDireccion or AgregarIdentificador));
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DomicilioAnterior_SePresentaUnaVezYSeEditaEnModal(bool referenciaExistente)
+    {
+        var cliente = Cliente.Crear("CLI-01-000001", "1101010104", TipoDocumento.Cedula, "Juan", "Pérez",
+            Guid.NewGuid(), new DateOnly(2026,10,5), "operador", new Direccion("Av. Loja", null, "Loja", "Loja"));
+        var dto = ClienteMapper.ADto(cliente);
+        var direccion = dto.Direcciones.Single() with { Tipo = "Referencia" };
+        var session = new SesionActual();
+        session.Iniciar(new SesionDto(Guid.NewGuid(),"operador","Operador",Guid.NewGuid(),"Administrador",
+            [SICAFIN.Domain.Seguridad.Permisos.ClientesEditar],DateTime.UtcNow));
+        using var nav = new NavigationStore();
+        var dialogs = Substitute.For<IDialogService>();
+        var vm = new SocioFichaViewModel(Substitute.For<IMediator>(),session,nav,dialogs)
+        { Detalle = dto with { Direcciones = referenciaExistente ? [direccion] : [] } };
+        var domicilio = Assert.Single(vm.DireccionesFicha);
+        Assert.Equal("Domicilio",domicilio.Tipo);
+        Assert.Equal(referenciaExistente ? direccion.Id : Guid.Empty,domicilio.Id);
+        vm.EditarDireccionCommand.Execute(domicilio);
+        Assert.Equal("Av. Loja",vm.DlgDirCalle);
+        Assert.Equal("Domicilio",vm.DlgDirTipo);
+        Assert.Contains(dialogs.ReceivedCalls(),c=>c.GetMethodInfo().Name=="MostrarDialogoSocio");
+        vm.AbrirDireccionCommand.Execute(null);
+        Assert.Null(vm.DlgDirCalle);
+        Assert.Equal("Referencia",vm.DlgDirTipo);
+    }
+
+    [Fact]
+    public async Task Historial_OchoPorPagina_TodoSinPaginacion_YLimpiarRestauraPagina()
+    {
+        var cliente = Cliente.Crear("CLI-01-000001","1101010104",TipoDocumento.Cedula,"Juan","Pérez",Guid.NewGuid(),new DateOnly(2026,10,5),"operador");
+        var mediator = Substitute.For<IMediator>();
+        mediator.Send(Arg.Any<SICAFIN.Application.Clientes.Consultas.ConsultarActividadSocio>(),Arg.Any<CancellationToken>())
+            .Returns(call => {
+                var query = call.Arg<SICAFIN.Application.Clientes.Consultas.ConsultarActividadSocio>();
+                var items = Enumerable.Range(0,query.TamanoPagina ?? 24).Select(i=>new SICAFIN.Domain.Auditoria.ActividadSocioRegistro(DateTime.UtcNow,"Editar","operador","Completado",i.ToString(System.Globalization.CultureInfo.InvariantCulture))).ToArray();
+                return Resultado<SICAFIN.Application.Clientes.Consultas.ActividadSocioPagina>.Exitoso(new(items,24));
+            });
+        using var nav = new NavigationStore();
+        var vm = new SocioFichaViewModel(mediator,new SesionActual(),nav,Substitute.For<IDialogService>()) { Detalle=ClienteMapper.ADto(cliente) };
+        await vm.ConsultarHistorialCommand.ExecuteAsync(null);
+        Assert.Equal(8,vm.ActividadSocio.Count);
+        Assert.True(vm.HayHistorialSiguiente);
+        await vm.TodoHistorialCommand.ExecuteAsync(null);
+        Assert.Equal(24,vm.ActividadSocio.Count);
+        Assert.False(vm.MostrarPaginacionHistorial);
+        vm.HistorialDesde=DateTime.Today;
+        await vm.LimpiarHistorialCommand.ExecuteAsync(null);
+        Assert.Null(vm.HistorialDesde);
+        Assert.True(vm.MostrarPaginacionHistorial);
+        Assert.Equal(8,vm.ActividadSocio.Count);
+    }
 }

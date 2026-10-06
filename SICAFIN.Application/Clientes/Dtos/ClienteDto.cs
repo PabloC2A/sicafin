@@ -30,7 +30,11 @@ public sealed record DireccionClienteDto(
     string Pais,
     string? CodigoPostal,
     bool EsActiva,
-    string? Observacion);
+    string? Observacion)
+{
+    public bool EsPersistida => Id != Guid.Empty;
+    public bool PermiteDesactivar { get; init; } = true;
+}
 
 public sealed record FamiliarDto(
     Guid Id,

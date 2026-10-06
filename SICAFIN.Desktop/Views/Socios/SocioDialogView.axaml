@@ -60,8 +60,8 @@
                     </dialogs:DialogFieldGrid>
                 </StackPanel>
 
-                <!-- Familiar -->
-                <StackPanel Spacing="12" IsVisible="{Binding EsFamiliar}">
+                <!-- Familiar (edición y solo lectura) -->
+                <StackPanel Spacing="12" IsVisible="{Binding EsFormaFamiliar}" IsEnabled="{Binding !EsVerFamiliar}">
                     <dialogs:DialogFieldGrid>
                         <StackPanel Grid.Column="0" Spacing="6">
                             <TextBlock Text="Nombres *" Classes="form-label" />

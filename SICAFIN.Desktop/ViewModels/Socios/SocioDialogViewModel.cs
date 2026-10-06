@@ -10,6 +10,7 @@ public enum ModoDialogoSocio
 {
     Direccion,
     Familiar,
+    VerFamiliar,
     Identificador,
     Cargo,
     Oficial,
@@ -39,6 +40,10 @@ public sealed partial class SocioDialogViewModel : DialogContenedorBase<SocioFic
 
     public bool EsDireccion => Es(ModoDialogoSocio.Direccion);
     public bool EsFamiliar => Es(ModoDialogoSocio.Familiar);
+    public bool EsVerFamiliar => Es(ModoDialogoSocio.VerFamiliar);
+
+    /// <summary>El formulario de familiar sirve para editar y para ver.</summary>
+    public bool EsFormaFamiliar => EsFamiliar || EsVerFamiliar;
     public bool EsIdentificador => Es(ModoDialogoSocio.Identificador);
     public bool EsCargo => Es(ModoDialogoSocio.Cargo);
     public bool EsOficial => Es(ModoDialogoSocio.Oficial);

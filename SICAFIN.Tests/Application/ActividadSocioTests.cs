@@ -20,6 +20,10 @@ public sealed class ActividadSocioTests
         var pagina=await repo.ListarSocioAsync(socio.Id,null,null,1);
         Assert.Equal(24,pagina.Total);Assert.Equal(10,pagina.Items.Count);
         var ultima=await repo.ListarSocioAsync(socio.Id,null,null,3);Assert.Equal(4,ultima.Items.Count);
+        var ocho = await repo.ListarSocioAsync(socio.Id,null,null,1,tamanoPagina:8);
+        Assert.Equal(8,ocho.Items.Count);
+        var todos = await repo.ListarSocioAsync(socio.Id,null,null,1,tamanoPagina:null);
+        Assert.Equal(24,todos.Items.Count);
         var vacia=await repo.ListarSocioAsync(socio.Id,DateTime.UtcNow.AddDays(1),DateTime.UtcNow.AddDays(2),1);Assert.Equal(0,vacia.Total);
         Assert.DoesNotContain(pagina.Items,x=>x.Detalle.Contains("ClienteId",StringComparison.Ordinal));
     }
