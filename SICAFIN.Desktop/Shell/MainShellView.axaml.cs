@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -98,6 +98,21 @@ public sealed partial class MainShellView : UserControl
 
     private void OnGlobalShortcut(object? sender, KeyEventArgs e)
     {
+        // El campo de fecha puede conservar el foco al abrir el calendario.
+        // En ese caso el popup no recibe Escape: cerrarlo antes del modal o los atajos.
+        if (!e.Handled && e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None)
+        {
+            var calendar = this.GetVisualDescendants().OfType<CalendarDatePicker>()
+                .FirstOrDefault(c => c.IsEffectivelyVisible && c.IsDropDownOpen);
+            if (calendar is not null)
+            {
+                calendar.IsDropDownOpen = false;
+                calendar.GetVisualDescendants().OfType<TextBox>()
+                    .FirstOrDefault(t => t.Name == "PART_TextBox")?.Focus();
+                e.Handled = true;
+                return;
+            }
+        }
         if (DataContext is MainShellViewModel { AsistenteAbierto: true } guideVm)
         {
             if (e.Key == Key.Escape) { guideVm.AsistenteAbierto = false; e.Handled = true; }

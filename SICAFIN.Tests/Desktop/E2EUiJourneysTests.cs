@@ -129,6 +129,54 @@ public sealed class E2EUiJourneysTests : E2EJourneyTest
         finally { window.Close(); }
     });
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task Journey_UI_EscapeCierraCalendarioAntesDelDialogo(bool dentroDeDialogo) => HeadlessAvalonia.EjecutarAsync(async () =>
+    {
+        var boot = Start();
+        var window = new Window { Width = 1400, Height = 1000 };
+        using var root = new RootNavigator(window, boot.Services);
+        try
+        {
+            root.ShowLogin();
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var shell = await Login(window);
+            shell.NavigateToCommand.Execute(dentroDeDialogo ? Rutas.CatalogosCalendario : Rutas.LibroDiario);
+            await Assert.IsAssignableFrom<SICAFIN.Desktop.ViewModels.ViewModelBase>(shell.CurrentViewModel)
+                .CargaActual.WaitAsync(TimeSpan.FromSeconds(15));
+            if (dentroDeDialogo)
+            {
+                Assert.IsType<SICAFIN.Desktop.ViewModels.Configuracion.Catalogos.ConfiguracionCatalogosViewModel>(shell.CurrentViewModel)
+                    .AbrirFeriadoCommand.Execute(null);
+            }
+            Dispatcher.UIThread.RunJobs();
+            var shellView = Assert.IsType<MainShellView>(window.Content);
+            Visual surface = dentroDeDialogo ? shellView.FindControl<Grid>("ModalOverlay")! : shellView;
+            var calendar = surface.GetVisualDescendants().OfType<CalendarDatePicker>().First(c => c.IsEffectivelyVisible);
+            var input = calendar.GetVisualDescendants().OfType<TextBox>().First(t => t.Name == "PART_TextBox");
+            Assert.True(input.Focus());
+            calendar.IsDropDownOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(calendar.IsDropDownOpen);
+            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(calendar.IsDropDownOpen);
+            Assert.Equal(dentroDeDialogo, shell.IsModalOpen);
+            Assert.Same(input, window.FocusManager!.GetFocusedElement());
+            if (dentroDeDialogo)
+            {
+                window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+                window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(shell.IsModalOpen);
+            }
+        }
+        finally { window.Close(); }
+    });
+
     [Fact]
     public Task Journey_UI_RegistrarAprobarSocioYSolicitarCredito() => HeadlessAvalonia.EjecutarAsync(async () =>
     {
