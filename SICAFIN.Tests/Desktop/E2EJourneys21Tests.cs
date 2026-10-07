@@ -1,4 +1,4 @@
-using MediatR;
+﻿using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Catalogos.Comandos;
@@ -17,10 +17,10 @@ using SICAFIN.Infrastructure.Persistence;
 namespace SICAFIN.Tests.Desktop;
 
 /// <summary>
-/// Nivel 1 E2E (parte 21): catálogos admin (impuestos, medios de pago, misceláneos).
+/// Integración de journeys (parte 21): catálogos admin (impuestos, medios de pago, misceláneos).
 /// </summary>
 [Collection("BootstrapLifecycle")]
-public sealed class E2EJourneys21Tests
+public sealed class E2EJourneys21Tests : E2EJourneyTest
 {
     private sealed class FechaPrueba : IFechaOperativa
     {
@@ -30,27 +30,27 @@ public sealed class E2EJourneys21Tests
 
     private const string ClaveAdmin = "E2E-admin-local-2026";
 
-    private sealed class Mundo(string nombre)
+    private sealed class Mundo(BootstrapResult boot)
     {
-        public BootstrapResult Boot { get; } = Arrancar(nombre);
+        public BootstrapResult Boot { get; } = boot;
         public SesionDto Sesion { get; set; } = null!;
         public string Usuario => Sesion.Codigo;
     }
 
-    private static BootstrapResult Arrancar(string nombre)
+    private BootstrapResult Arrancar(string nombre)
     {
         var dir = Path.Combine(Path.GetTempPath(), $"sicafin-e2e21-{nombre}-" + Guid.NewGuid().ToString("N"));
-        return Bootstrapper.Iniciar(["--environment", "Development"],
+        return Own(Bootstrapper.Iniciar(["--environment", "Development"],
             rutaDbOverride: Path.Combine(dir, "e2e.db"),
             claveDbOverride: $"E2E21-{nombre}-local",
             claveAdminOverride: ClaveAdmin,
             rutaLogsOverride: dir,
-            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>());
+            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>()), dir);
     }
 
-    private static async Task<Mundo> MundoLogueadoAsync(string nombre)
+    private async Task<Mundo> MundoLogueadoAsync(string nombre)
     {
-        var mundo = new Mundo(nombre);
+        var mundo = new Mundo(Arrancar(nombre));
         using (var login = mundo.Boot.Services.CreateScope())
         {
             var mediador = login.ServiceProvider.GetRequiredService<IMediator>();
@@ -146,7 +146,7 @@ public sealed class E2EJourneys21Tests
         Assert.False(await Db(mundo, async db => (await db.MediosPago.FindAsync(medio.Valor))!.Activo));
 
         var segundo = await CreditoAprobadoAsync();
-        var intento = await Send(mundo, new DesembolsarCredito(segundo, medio.Valor, usuario, null));
+        var intento = await Rejected(mundo.Boot, () => Send(mundo, new DesembolsarCredito(segundo, medio.Valor, usuario, null)), "no está activo");
         Assert.False(intento.EsExitoso, "Medio inactivo no debe desembolsar");
         Assert.Contains(intento.Errores, e => e.Mensaje.Contains("no está activo"));
     }
@@ -180,8 +180,8 @@ public sealed class E2EJourneys21Tests
         Assert.True(await Db(mundo, db =>
             db.ResumenesAnuales.AnyAsync(r => r.Id == resumen.Valor)));
 
-        var duplicado = await Send(mundo, new RegistrarResumenAnual(2025, "3.1.01", oficina, monedaBase,
-            500m, 500m, usuario));
+        var duplicado = await Rejected(mundo.Boot, () => Send(mundo, new RegistrarResumenAnual(2025, "3.1.01", oficina, monedaBase,
+            500m, 500m, usuario)), "existe");
         Assert.False(duplicado.EsExitoso, "Resumen duplicado debe rechazarse");
     }
 }

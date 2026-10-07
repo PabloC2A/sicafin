@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Threading;
 using Avalonia;
@@ -14,6 +14,7 @@ public sealed class TestApp : Avalonia.Application
 {
     public override void Initialize()
     {
+        DataTemplates.Add(new SICAFIN.Desktop.ViewLocator());
         Styles.Add(new Avalonia.Themes.Fluent.FluentTheme());
         Styles.Add(new Avalonia.Markup.Xaml.Styling.StyleInclude(new Uri("avares://SICAFIN.Desktop/Themes/Theme.axaml"))
         {
@@ -43,6 +44,12 @@ internal static class HeadlessAvalonia
 
     public static void Ejecutar(Action accion)
         => Sesion.Value.Dispatch(accion, CancellationToken.None).GetAwaiter().GetResult();
+
+    public static async System.Threading.Tasks.Task EjecutarAsync(Func<System.Threading.Tasks.Task> accion)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        await Sesion.Value.Dispatch(async () => { await accion(); return true; }, timeout.Token);
+    }
 }
 
 internal static class RepoRoot

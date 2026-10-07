@@ -1,4 +1,4 @@
-using MediatR;
+﻿using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Ahorros.Comandos;
@@ -21,10 +21,10 @@ using SICAFIN.Infrastructure.Persistence;
 namespace SICAFIN.Tests.Desktop;
 
 /// <summary>
-/// Nivel 1 E2E (parte 7): garante ejecutado, interés mensual y cierre de período.
+/// Integración de journeys (parte 7): garante ejecutado, interés mensual y cierre de período.
 /// </summary>
 [Collection("BootstrapLifecycle")]
-public sealed class E2EJourneys7Tests
+public sealed class E2EJourneys7Tests : E2EJourneyTest
 {
     private sealed class FechaPrueba : IFechaOperativa
     {
@@ -34,27 +34,27 @@ public sealed class E2EJourneys7Tests
 
     private const string ClaveAdmin = "E2E-admin-local-2026";
 
-    private sealed class Mundo(string nombre)
+    private sealed class Mundo(BootstrapResult boot)
     {
-        public BootstrapResult Boot { get; } = Arrancar(nombre);
+        public BootstrapResult Boot { get; } = boot;
         public SesionDto Sesion { get; set; } = null!;
         public string Usuario => Sesion.Codigo;
     }
 
-    private static BootstrapResult Arrancar(string nombre)
+    private BootstrapResult Arrancar(string nombre)
     {
         var dir = Path.Combine(Path.GetTempPath(), $"sicafin-e2e7-{nombre}-" + Guid.NewGuid().ToString("N"));
-        return Bootstrapper.Iniciar(["--environment", "Development"],
+        return Own(Bootstrapper.Iniciar(["--environment", "Development"],
             rutaDbOverride: Path.Combine(dir, "e2e.db"),
             claveDbOverride: $"E2E7-{nombre}-local",
             claveAdminOverride: ClaveAdmin,
             rutaLogsOverride: dir,
-            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>());
+            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>()), dir);
     }
 
-    private static async Task<Mundo> MundoLogueadoAsync(string nombre)
+    private async Task<Mundo> MundoLogueadoAsync(string nombre)
     {
-        var mundo = new Mundo(nombre);
+        var mundo = new Mundo(Arrancar(nombre));
         using (var login = mundo.Boot.Services.CreateScope())
         {
             var mediador = login.ServiceProvider.GetRequiredService<IMediator>();
@@ -171,11 +171,11 @@ public sealed class E2EJourneys7Tests
 
         var corridas = await Send(mundo, new EjecutarInteresMensual(30, usuario));
         Exitoso(corridas, "EjecutarInteresMensual");
-        Assert.True(corridas.Valor >= 1);
+        Assert.Equal(1, corridas.Valor);
 
         var saldo = await Db(mundo, async db =>
             (await db.CuentasAhorro.SingleAsync(c => c.Id == cuenta.Valor)).Saldo);
-        Assert.True(saldo > 1200m);
+        Assert.Equal(1211.60m, saldo);
     }
 
     [Fact]
@@ -190,5 +190,9 @@ public sealed class E2EJourneys7Tests
         var abierto = await Db(mundo, async db =>
             (await db.PeriodosContables.SingleAsync(p => p.Anio == 2026 && p.Mes == 10)).Abierto);
         Assert.False(abierto);
+        await Rejected(mundo.Boot, () => Send(mundo,
+            new RegistrarAsientoManual("Ingresos", new DateOnly(2026, 10, 3), "E2E período cerrado", null, usuario,
+                [new SICAFIN.Application.Contabilidad.Dtos.PartidaDto("1.1.01.05.05", 100m, 0m),
+                 new SICAFIN.Application.Contabilidad.Dtos.PartidaDto("2.1.01.35.05", 0m, 100m)])), "no está abierto");
     }
 }

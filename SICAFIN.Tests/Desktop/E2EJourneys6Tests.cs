@@ -1,4 +1,4 @@
-using MediatR;
+﻿using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Caja.Comandos;
@@ -22,10 +22,10 @@ using SICAFIN.Infrastructure.Persistence;
 namespace SICAFIN.Tests.Desktop;
 
 /// <summary>
-/// Nivel 1 E2E (parte 6): cierre diario, reestructura 4-ojos y garante+buró.
+/// Integración de journeys (parte 6): cierre diario, reestructura 4-ojos y garante+buró.
 /// </summary>
 [Collection("BootstrapLifecycle")]
-public sealed class E2EJourneys6Tests
+public sealed class E2EJourneys6Tests : E2EJourneyTest
 {
     private sealed class FechaPrueba : IFechaOperativa
     {
@@ -35,22 +35,22 @@ public sealed class E2EJourneys6Tests
 
     private const string ClaveAdmin = "E2E-admin-local-2026";
 
-    private sealed class Mundo(string nombre)
+    private sealed class Mundo(BootstrapResult boot)
     {
-        public BootstrapResult Boot { get; } = Arrancar(nombre);
+        public BootstrapResult Boot { get; } = boot;
         public SesionDto Sesion { get; set; } = null!;
         public string Usuario => Sesion.Codigo;
     }
 
-    private static BootstrapResult Arrancar(string nombre)
+    private BootstrapResult Arrancar(string nombre)
     {
         var dir = Path.Combine(Path.GetTempPath(), $"sicafin-e2e6-{nombre}-" + Guid.NewGuid().ToString("N"));
-        return Bootstrapper.Iniciar(["--environment", "Development"],
+        return Own(Bootstrapper.Iniciar(["--environment", "Development"],
             rutaDbOverride: Path.Combine(dir, "e2e.db"),
             claveDbOverride: $"E2E6-{nombre}-local",
             claveAdminOverride: ClaveAdmin,
             rutaLogsOverride: dir,
-            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>());
+            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>()), dir);
     }
 
     private static async Task<SesionDto> LoginComoAsync(Mundo mundo, string codigo, string clave)
@@ -67,9 +67,9 @@ public sealed class E2EJourneys6Tests
         return dto!;
     }
 
-    private static async Task<Mundo> MundoLogueadoAsync(string nombre)
+    private async Task<Mundo> MundoLogueadoAsync(string nombre)
     {
-        var mundo = new Mundo(nombre);
+        var mundo = new Mundo(Arrancar(nombre));
         mundo.Sesion = await LoginComoAsync(mundo, "admin", ClaveAdmin);
         return mundo;
     }
@@ -180,7 +180,7 @@ public sealed class E2EJourneys6Tests
         Exitoso(reest, "SolicitarReestructura");
 
         // ...pero el mismo oficial no puede aprobarse (4-ojos).
-        var autoAprob = await Send(mundo, new AprobarReestructura(reest.Valor, sesionOficial.Codigo), sesionOficial);
+        var autoAprob = await Rejected(mundo.Boot, () => Send(mundo, new AprobarReestructura(reest.Valor, sesionOficial.Codigo), sesionOficial), "distinto");
         Assert.False(autoAprob.EsExitoso);
 
         // Aprueba el admin y se aplica: 12 cuotas -> 18.

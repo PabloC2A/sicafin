@@ -1,4 +1,4 @@
-# 03.6 — Estrategia de Pruebas Automáticas y Fitness Functions
+﻿# 03.6 — Estrategia de Pruebas Automáticas y Fitness Functions
 
 Este documento define la estrategia de pruebas unitarias, de integración y pruebas de arquitectura (*Fitness Functions*) en **`SICAFIN.Tests`**.
 
@@ -104,7 +104,49 @@ public void ComandosYConsultas_DebenSer_SealedRecords()
 
 ---
 
-## 5. Regla de Oro del Desarrollador
+## 5. Journeys de integración y de interfaz
+
+`E2EJourneys*Tests` comprueba los recorridos de negocio con el bootstrap,
+login, permisos, pipeline MediatR y SQLite cifrado reales. Los comandos se
+ejecutan directamente; esta suite no garantiza que los controles de una
+pantalla estén conectados correctamente.
+
+`E2EUiJourneysTests` complementa esa cobertura con las vistas XAML reales
+en Avalonia headless, `RootNavigator`, `MainShellView` y `ViewLocator`.
+Comprueba los bindings de entrada, las acciones de botones y menús, y la
+navegación de login/logout y registro/aprobación de socio/solicitud de crédito.
+La entrega y el cobro de crédito siguen cubiertos por los journeys de integración.
+Headless no verifica el renderizado nativo de Windows ni la apariencia visual.
+
+Reglas para estos recorridos:
+
+- Usar una base independiente y una fecha operativa fija por caso.
+- Registrar el bootstrap con `E2EJourneyTest.Own`: xUnit cierra el contenedor,
+  logger y configuración, libera el pool de esa conexión y borra el directorio
+  temporal incluso cuando una aserción falla.
+- Esperar `CargaActual` para las cargas iniciales; las esperas de estados de
+  interfaz deben tener un tiempo límite.
+- Probar el efecto anunciado por el nombre: intentar usar un producto inactivo,
+  operar tras un cierre o recalificar durante una pausa de mora.
+- Para rechazos, usar `Rejected`: verificar el motivo y comparar los datos
+  persistidos antes/después. La auditoría del intento puede cambiar; las
+  excepciones adicionales, como la bitácora de un proceso fallido, deben ser
+  explícitas y comprobarse por separado.
+- Comprobar importes esperados, estados y efectos en caja/contabilidad.
+- Leer el contenido de PDF y Excel exportados. Abrir el respaldo como una base
+  independiente, ejecutar `integrity_check` y comparar sus datos con el origen,
+  incluida la auditoría.
+
+Ejecución de todos los journeys:
+
+```powershell
+dotnet test SICAFIN.Tests/SICAFIN.Tests.csproj --filter "FullyQualifiedName~E2E"
+```
+
+Para validar un cambio que afecta al entorno headless o a utilidades compartidas,
+ejecutar también la suite completa.
+
+## 6. Regla de Oro del Desarrollador
 
 > [!IMPORTANT]
 > **REGLA DE COMPILACIÓN Y PRUEBAS**:

@@ -1,3 +1,7 @@
+﻿using ClosedXML.Excel;
+using Microsoft.Data.Sqlite;
+using UglyToad.PdfPig;
+using System.Globalization;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,15 +22,14 @@ using SICAFIN.Domain.Caja;
 using SICAFIN.Domain.Common;
 using SICAFIN.Domain.Personal;
 using SICAFIN.Infrastructure.Persistence;
-using System.Text;
 
 namespace SICAFIN.Tests.Desktop;
 
 /// <summary>
-/// Nivel 1 E2E (parte 22): reportes con datos reales y respaldo del libro.
+/// Integración de journeys (parte 22): reportes con datos reales y respaldo del libro.
 /// </summary>
 [Collection("BootstrapLifecycle")]
-public sealed class E2EJourneys22Tests
+public sealed class E2EJourneys22Tests : E2EJourneyTest
 {
     private sealed class FechaPrueba : IFechaOperativa
     {
@@ -36,27 +39,27 @@ public sealed class E2EJourneys22Tests
 
     private const string ClaveAdmin = "E2E-admin-local-2026";
 
-    private sealed class Mundo(string nombre)
+    private sealed class Mundo(BootstrapResult boot)
     {
-        public BootstrapResult Boot { get; } = Arrancar(nombre);
+        public BootstrapResult Boot { get; } = boot;
         public SesionDto Sesion { get; set; } = null!;
         public string Usuario => Sesion.Codigo;
     }
 
-    private static BootstrapResult Arrancar(string nombre)
+    private BootstrapResult Arrancar(string nombre)
     {
         var dir = Path.Combine(Path.GetTempPath(), $"sicafin-e2e22-{nombre}-" + Guid.NewGuid().ToString("N"));
-        return Bootstrapper.Iniciar(["--environment", "Development"],
+        return Own(Bootstrapper.Iniciar(["--environment", "Development"],
             rutaDbOverride: Path.Combine(dir, "e2e.db"),
             claveDbOverride: $"E2E22-{nombre}-local",
             claveAdminOverride: ClaveAdmin,
             rutaLogsOverride: dir,
-            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>());
+            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>()), dir);
     }
 
-    private static async Task<Mundo> MundoLogueadoAsync(string nombre)
+    private async Task<Mundo> MundoLogueadoAsync(string nombre)
     {
-        var mundo = new Mundo(nombre);
+        var mundo = new Mundo(Arrancar(nombre));
         using (var login = mundo.Boot.Services.CreateScope())
         {
             var mediador = login.ServiceProvider.GetRequiredService<IMediator>();
@@ -84,20 +87,15 @@ public sealed class E2EJourneys22Tests
         return await leer(scope.ServiceProvider.GetRequiredService<SicafinDbContext>());
     }
 
-    private static T Svc<T>(Mundo mundo) where T : notnull
-    {
-        var scope = mundo.Boot.Services.CreateScope();
-        scope.ServiceProvider.GetRequiredService<SesionActual>().Iniciar(mundo.Sesion);
-        return scope.ServiceProvider.GetRequiredService<T>();
-    }
-
     private static void Exitoso<T>(Resultado<T> r, string paso) =>
         Assert.True(r.EsExitoso, $"{paso}: " + string.Join(" | ", r.Errores.Select(e => e.Mensaje)));
 
-    private static void EsPdf(byte[] bytes, string cual)
+    private static void EsPdf(byte[] bytes, params string[] expected)
     {
-        Assert.True(bytes.Length > 500, $"{cual}: PDF vacío ({bytes.Length} bytes)");
-        Assert.Equal("%PDF", Encoding.ASCII.GetString(bytes, 0, 4));
+        using var pdf = PdfDocument.Open(bytes);
+        Assert.True(pdf.NumberOfPages > 0);
+        var text = string.Join(" ", pdf.GetPages().Select(p => p.Text));
+        foreach (var value in expected) Assert.Contains(value, text);
     }
 
     private static async Task<Guid> SocioConCreditoDesembolsadoAsync(Mundo mundo, string doc, Guid? turnoId = null)
@@ -136,24 +134,51 @@ public sealed class E2EJourneys22Tests
     {
         var mundo = await MundoLogueadoAsync("reportes");
         var creditoId = await SocioConCreditoDesembolsadoAsync(mundo, "1101010112");
-        var reportes = Svc<IServicioReportes>(mundo);
+        using var reportScope = mundo.Boot.Services.CreateScope();
+        var reportes = reportScope.ServiceProvider.GetRequiredService<IServicioReportes>();
 
         var diario = await Send(mundo, new ConsultarLibroDiario(new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 3)));
         Exitoso(diario, "ConsultarLibroDiario");
         Assert.NotEmpty(diario.Valor);
-        EsPdf(reportes.LibroDiarioPdf(diario.Valor, "E2E Libro"), "LibroDiarioPdf");
+        EsPdf(reportes.LibroDiarioPdf(diario.Valor, "E2E Libro"),
+            ["E2E Libro", .. diario.Valor.SelectMany(l => new[] { l.Detalle, l.CuentaCodigo,
+                l.Debe.ToString("N2", CultureInfo.InvariantCulture), l.Haber.ToString("N2", CultureInfo.InvariantCulture) })]);
         var excel = reportes.LibroExcel(diario.Valor);
-        Assert.True(excel.Length > 500, "LibroExcel vacío");
-        Assert.Equal("PK", Encoding.ASCII.GetString(excel, 0, 2));
+        using (var book = new XLWorkbook(new MemoryStream(excel)))
+        {
+            var sheet = book.Worksheet("Diario");
+            Assert.Equal(diario.Valor.Count + 1, sheet.LastRowUsed()!.RowNumber());
+            Assert.Equal("Debe", sheet.Cell(1, 5).GetString());
+            Assert.Equal("Haber", sheet.Cell(1, 6).GetString());
+            for (var i = 0; i < diario.Valor.Count; i++)
+            {
+                var expected = diario.Valor[i];
+                Assert.Equal(expected.Fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), sheet.Cell(i + 2, 1).GetString());
+                Assert.Equal(expected.Numero, sheet.Cell(i + 2, 2).GetValue<int>());
+                Assert.Equal(expected.Detalle, sheet.Cell(i + 2, 3).GetString());
+                Assert.Equal(expected.CuentaCodigo, sheet.Cell(i + 2, 4).GetString());
+                Assert.Equal(expected.Debe, sheet.Cell(i + 2, 5).GetValue<decimal>());
+                Assert.Equal(expected.Haber, sheet.Cell(i + 2, 6).GetValue<decimal>());
+            }
+        }
 
         var balance = await Send(mundo, new ConsultarBalanceComprobacion(2026, 10));
         Exitoso(balance, "ConsultarBalanceComprobacion");
         Assert.NotEmpty(balance.Valor);
-        EsPdf(reportes.BalancePdf(balance.Valor, "E2E Balance"), "BalancePdf");
+        Assert.Equal(balance.Valor.Sum(l => l.Debe), balance.Valor.Sum(l => l.Haber));
+        EsPdf(reportes.BalancePdf(balance.Valor, "E2E Balance"),
+            ["E2E Balance", .. balance.Valor.SelectMany(l => new[] { l.CuentaCodigo, l.CuentaNombre,
+                l.SaldoDeudor.ToString("N2", CultureInfo.InvariantCulture), l.SaldoAcreedor.ToString("N2", CultureInfo.InvariantCulture) })]);
 
         var credito = await Send(mundo, new ObtenerCredito(creditoId));
         Exitoso(credito, "ObtenerCredito");
-        EsPdf(reportes.TablaAmortizacionPdf(credito.Valor), "TablaAmortizacionPdf");
+        Assert.Equal(12, credito.Valor.Cuotas.Count);
+        Assert.Equal(1200m, credito.Valor.Cuotas.Sum(c => c.Capital));
+        EsPdf(reportes.TablaAmortizacionPdf(credito.Valor),
+            [credito.Valor.NumeroCredito, .. credito.Valor.Cuotas.SelectMany(c => new[] {
+                c.Vencimiento.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                c.Capital.ToString("N2", CultureInfo.InvariantCulture), c.Interes.ToString("N2", CultureInfo.InvariantCulture),
+                c.Total.ToString("N2", CultureInfo.InvariantCulture), c.Estado })]);
     }
 
     [Fact]
@@ -181,7 +206,10 @@ public sealed class E2EJourneys22Tests
         Exitoso(vencida, "ListarCarteraVencida");
         Assert.NotEmpty(vencida.Valor);
 
-        EsPdf(Svc<IServicioReportes>(mundo).CarteraVencidaPdf(vencida.Valor, "E2E Vencida"), "CarteraVencidaPdf");
+        using var reportScope = mundo.Boot.Services.CreateScope();
+        EsPdf(reportScope.ServiceProvider.GetRequiredService<IServicioReportes>().CarteraVencidaPdf(vencida.Valor, "E2E Vencida"),
+            ["E2E Vencida", .. vencida.Valor.SelectMany(f => new[] { f.NumeroCredito,
+                f.SaldoCapital.ToString("N2", CultureInfo.InvariantCulture), f.TotalAdeudado.ToString("N2", CultureInfo.InvariantCulture), f.Rango })]);
     }
 
     [Fact]
@@ -190,13 +218,25 @@ public sealed class E2EJourneys22Tests
         var mundo = await MundoLogueadoAsync("respaldo");
         await SocioConCreditoDesembolsadoAsync(mundo, "1002003000");
 
-        var destino = Path.Combine(Path.GetTempPath(), "sicafin-e2e22-respaldo-" + Guid.NewGuid().ToString("N"));
-        var ruta = await Svc<IServicioRespaldo>(mundo).CrearAsync(destino);
+        using var backupScope = mundo.Boot.Services.CreateScope();
+        var source = backupScope.ServiceProvider.GetRequiredService<SicafinDbContext>();
+        var settings = new SqliteConnectionStringBuilder(source.Database.GetConnectionString());
+        var destino = Path.Combine(Path.GetDirectoryName(settings.DataSource)!, "respaldo");
+        var expected = await Snapshot(mundo.Boot);
+        var ruta = await backupScope.ServiceProvider.GetRequiredService<IServicioRespaldo>().CrearAsync(destino);
 
         Assert.True(File.Exists(ruta), "El respaldo debe existir: " + ruta);
         Assert.StartsWith("sicafin-", Path.GetFileName(ruta));
         Assert.EndsWith(".db", Path.GetFileName(ruta));
-        var bytes = await File.ReadAllBytesAsync(ruta);
-        Assert.True(bytes.Length > 10_000, "Respaldo sospechosamente pequeño: " + bytes.Length);
+        // Abrir la copia independiente prueba que se puede recuperar el libro cifrado completo.
+        settings.DataSource = ruta;
+        settings.Mode = SqliteOpenMode.ReadOnly;
+        settings.Pooling = false;
+        using var restored = new SqliteConnection(settings.ConnectionString);
+        await restored.OpenAsync();
+        using var integrity = restored.CreateCommand();
+        integrity.CommandText = "PRAGMA integrity_check";
+        Assert.Equal("ok", await integrity.ExecuteScalarAsync());
+        Assert.Equal(expected, await Snapshot(restored));
     }
 }

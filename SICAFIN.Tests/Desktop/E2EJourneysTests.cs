@@ -1,4 +1,4 @@
-using MediatR;
+﻿using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Clientes.Comandos;
@@ -24,11 +24,11 @@ using SICAFIN.Infrastructure.Persistence;
 namespace SICAFIN.Tests.Desktop;
 
 /// <summary>
-/// Nivel 1 E2E (journeys headless): arranca la app real con DB temporal y
+/// Integración de journeys (journeys headless): arranca la app real con DB temporal y
 /// recorre login, registro de socio y flujo de crédito como un usuario.
 /// </summary>
 [Collection("BootstrapLifecycle")]
-public sealed class E2EJourneysTests
+public sealed class E2EJourneysTests : E2EJourneyTest
 {
     private sealed class FechaPrueba : IFechaOperativa
     {
@@ -38,15 +38,15 @@ public sealed class E2EJourneysTests
 
     private const string ClaveAdmin = "E2E-admin-local-2026";
 
-    private static BootstrapResult Arrancar(string nombre)
+    private BootstrapResult Arrancar(string nombre)
     {
         var dir = Path.Combine(Path.GetTempPath(), $"sicafin-e2e-{nombre}-" + Guid.NewGuid().ToString("N"));
-        return Bootstrapper.Iniciar(["--environment", "Development"],
+        return Own(Bootstrapper.Iniciar(["--environment", "Development"],
             rutaDbOverride: Path.Combine(dir, "e2e.db"),
             claveDbOverride: $"E2E-{nombre}-local",
             claveAdminOverride: ClaveAdmin,
             rutaLogsOverride: dir,
-            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>());
+            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>()), dir);
     }
 
     private static async Task<SesionDto> LoginConViewModelAsync(IMediator mediador, SesionActual sesion)
@@ -68,8 +68,7 @@ public sealed class E2EJourneysTests
 
     private static async Task EsperarSucursalesAsync(SocioRegistroViewModel vm)
     {
-        for (var i = 0; i < 200 && vm.Sucursales.Count == 0; i++)
-            await Task.Delay(50);
+        await vm.CargaActual.WaitAsync(TimeSpan.FromSeconds(15));
         Assert.NotEmpty(vm.Sucursales);
     }
 
@@ -103,7 +102,7 @@ public sealed class E2EJourneysTests
         var mediador = scope.ServiceProvider.GetRequiredService<IMediator>();
         var sesion = scope.ServiceProvider.GetRequiredService<SesionActual>();
         sesion.Iniciar(dto);
-        var store = new NavigationStore();
+        using var store = new NavigationStore();
 
         (string Ruta, object? Parametro)? navegacion = null;
         store.NavegacionSolicitada += (ruta, parametro) => navegacion = (ruta, parametro);
@@ -202,14 +201,18 @@ public sealed class E2EJourneysTests
         Assert.True((await Send(new PagarCuota(creditoId, 100m, efectivoId, usuario, turnoAbierto.Valor))).EsExitoso);
 
         var ficha = (await Send(new ObtenerCredito(creditoId))).Valor;
-        Assert.True(ficha.SaldoCapital < 1200m);
+        Assert.Equal(1112m, ficha.SaldoCapital);
 
         using (var scope = boot.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<SicafinDbContext>();
             var asientos = await db.AsientosContables.Include(a => a.Partidas).ToListAsync();
-            Assert.NotEmpty(asientos);
+            Assert.Equal(2, asientos.Count);
             Assert.All(asientos, a => Assert.Equal(a.TotalDebe, a.TotalHaber));
+            Assert.Contains(asientos, a => a.TotalDebe == 1200m);
+            Assert.Contains(asientos, a => a.TotalDebe == 100m);
+            var turno = await db.TurnosCaja.SingleAsync(t => t.Id == turnoAbierto.Valor);
+            Assert.Equal(8900m, turno.SaldoSistema);
         }
     }
 }

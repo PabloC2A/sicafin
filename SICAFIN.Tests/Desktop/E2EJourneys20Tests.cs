@@ -1,4 +1,4 @@
-using MediatR;
+﻿using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Caja.Comandos;
@@ -19,10 +19,10 @@ using SICAFIN.Infrastructure.Persistence;
 namespace SICAFIN.Tests.Desktop;
 
 /// <summary>
-/// Nivel 1 E2E (parte 20): pausa de mora, reactivación de socio y desactivación de rol.
+/// Integración de journeys (parte 20): pausa de mora, reactivación de socio y desactivación de rol.
 /// </summary>
 [Collection("BootstrapLifecycle")]
-public sealed class E2EJourneys20Tests
+public sealed class E2EJourneys20Tests : E2EJourneyTest
 {
     private sealed class FechaPrueba : IFechaOperativa
     {
@@ -32,27 +32,27 @@ public sealed class E2EJourneys20Tests
 
     private const string ClaveAdmin = "E2E-admin-local-2026";
 
-    private sealed class Mundo(string nombre)
+    private sealed class Mundo(BootstrapResult boot)
     {
-        public BootstrapResult Boot { get; } = Arrancar(nombre);
+        public BootstrapResult Boot { get; } = boot;
         public SesionDto Sesion { get; set; } = null!;
         public string Usuario => Sesion.Codigo;
     }
 
-    private static BootstrapResult Arrancar(string nombre)
+    private BootstrapResult Arrancar(string nombre)
     {
         var dir = Path.Combine(Path.GetTempPath(), $"sicafin-e2e20-{nombre}-" + Guid.NewGuid().ToString("N"));
-        return Bootstrapper.Iniciar(["--environment", "Development"],
+        return Own(Bootstrapper.Iniciar(["--environment", "Development"],
             rutaDbOverride: Path.Combine(dir, "e2e.db"),
             claveDbOverride: $"E2E20-{nombre}-local",
             claveAdminOverride: ClaveAdmin,
             rutaLogsOverride: dir,
-            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>());
+            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>()), dir);
     }
 
-    private static async Task<Mundo> MundoLogueadoAsync(string nombre)
+    private async Task<Mundo> MundoLogueadoAsync(string nombre)
     {
-        var mundo = new Mundo(nombre);
+        var mundo = new Mundo(Arrancar(nombre));
         using (var login = mundo.Boot.Services.CreateScope())
         {
             var mediador = login.ServiceProvider.GetRequiredService<IMediator>();
@@ -117,6 +117,17 @@ public sealed class E2EJourneys20Tests
         Exitoso(await Send(mundo, new DesembolsarCredito(creditoId, efectivoId, usuario, turno.Valor)),
             "DesembolsarCredito");
 
+        await Db(mundo, async db =>
+        {
+            await db.Database.ExecuteSqlRawAsync("UPDATE CuotaCredito SET Vencimiento = '2026-08-04' WHERE CreditoId = {0} AND Numero = 1", creditoId);
+            return 0;
+        });
+        var primera = await Send(mundo, new CalificarMoraDiaria(usuario));
+        Exitoso(primera, "Calificar antes de pausa");
+        Assert.Equal(1, primera.Valor);
+        var etiquetaInicial = await Db(mundo, db => db.EtiquetasMora.SingleAsync(e => e.CreditoId == creditoId));
+        Assert.Equal(60, etiquetaInicial.DiasMora);
+
         var pausa = await Send(mundo, new RegistrarPausaMora(creditoId,
             new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 10), "Calamidad doméstica", usuario));
         Exitoso(pausa, "RegistrarPausaMora");
@@ -124,9 +135,20 @@ public sealed class E2EJourneys20Tests
         var guardada = await Db(mundo, db => db.PausasMora.SingleAsync(p => p.Id == pausa.Valor));
         Assert.Equal(creditoId, guardada.CreditoId);
         Assert.Equal(new DateOnly(2026, 10, 1), guardada.Desde);
+        await Db(mundo, async db =>
+        {
+            await db.Database.ExecuteSqlRawAsync("UPDATE CuotaCredito SET Vencimiento = '2026-07-04' WHERE CreditoId = {0} AND Numero = 1", creditoId);
+            return 0;
+        });
+        var pausada = await Send(mundo, new CalificarMoraDiaria(usuario));
+        Exitoso(pausada, "Calificar durante pausa");
+        Assert.Equal(0, pausada.Valor);
+        var congelada = await Db(mundo, db => db.EtiquetasMora.SingleAsync(e => e.CreditoId == creditoId));
+        Assert.Equal(etiquetaInicial.RangoCodigo, congelada.RangoCodigo);
+        Assert.Equal(etiquetaInicial.DiasMora, congelada.DiasMora);
 
-        var invertida = await Send(mundo, new RegistrarPausaMora(creditoId,
-            new DateOnly(2026, 10, 10), new DateOnly(2026, 10, 1), "Rango inválido", usuario));
+        var invertida = await Rejected(mundo.Boot, () => Send(mundo, new RegistrarPausaMora(creditoId,
+            new DateOnly(2026, 10, 10), new DateOnly(2026, 10, 1), "Rango inválido", usuario)), "anterior");
         Assert.False(invertida.EsExitoso, "Fin anterior al inicio debe rechazarse");
     }
 
@@ -168,7 +190,7 @@ public sealed class E2EJourneys20Tests
         Guid rolAdminId = await Db(mundo, db =>
             Task.FromResult(db.Roles.First(r => r.Nombre == "Administrador").Id));
 
-        var desactivarConGente = await Send(mundo, new DesactivarRol(rol.Valor, admin));
+        var desactivarConGente = await Rejected(mundo.Boot, () => Send(mundo, new DesactivarRol(rol.Valor, admin)), "asignados");
         Assert.False(desactivarConGente.EsExitoso, "Con usuarios asignados no debe desactivarse");
         Assert.Contains(desactivarConGente.Errores, e => e.Mensaje.Contains("asignados"));
 
@@ -176,9 +198,9 @@ public sealed class E2EJourneys20Tests
         Exitoso(await Send(mundo, new DesactivarRol(rol.Valor, admin)), "DesactivarRol");
         Assert.False(await Db(mundo, async db => (await db.Roles.FindAsync(rol.Valor))!.Activo));
 
-        var conRolMuerto = await Send(mundo, new RegistrarUsuario("e2e.huerfano", "E2E Huérfano", "Hue12345*", rol.Valor, admin));
+        var conRolMuerto = await Rejected(mundo.Boot, () => Send(mundo, new RegistrarUsuario("e2e.huerfano", "E2E Huérfano", "Hue12345*", rol.Valor, admin)), "no está activo");
         Assert.False(conRolMuerto.EsExitoso, "No debe crearse usuario con rol inactivo");
-        var asignarMuerto = await Send(mundo, new AsignarRol(cajero.Valor, rol.Valor, admin));
+        var asignarMuerto = await Rejected(mundo.Boot, () => Send(mundo, new AsignarRol(cajero.Valor, rol.Valor, admin)), "no está activo");
         Assert.False(asignarMuerto.EsExitoso, "No debe asignarse un rol inactivo");
     }
 }

@@ -1,4 +1,4 @@
-using MediatR;
+﻿using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Ahorros.Comandos;
@@ -20,10 +20,10 @@ using SICAFIN.Infrastructure.Persistence;
 namespace SICAFIN.Tests.Desktop;
 
 /// <summary>
-/// Nivel 1 E2E (parte 12): sucursal, rol a medida e interés individual.
+/// Integración de journeys (parte 12): sucursal, rol a medida e interés individual.
 /// </summary>
 [Collection("BootstrapLifecycle")]
-public sealed class E2EJourneys12Tests
+public sealed class E2EJourneys12Tests : E2EJourneyTest
 {
     private sealed class FechaPrueba : IFechaOperativa
     {
@@ -33,27 +33,27 @@ public sealed class E2EJourneys12Tests
 
     private const string ClaveAdmin = "E2E-admin-local-2026";
 
-    private sealed class Mundo(string nombre)
+    private sealed class Mundo(BootstrapResult boot)
     {
-        public BootstrapResult Boot { get; } = Arrancar(nombre);
+        public BootstrapResult Boot { get; } = boot;
         public SesionDto Sesion { get; set; } = null!;
         public string Usuario => Sesion.Codigo;
     }
 
-    private static BootstrapResult Arrancar(string nombre)
+    private BootstrapResult Arrancar(string nombre)
     {
         var dir = Path.Combine(Path.GetTempPath(), $"sicafin-e2e12-{nombre}-" + Guid.NewGuid().ToString("N"));
-        return Bootstrapper.Iniciar(["--environment", "Development"],
+        return Own(Bootstrapper.Iniciar(["--environment", "Development"],
             rutaDbOverride: Path.Combine(dir, "e2e.db"),
             claveDbOverride: $"E2E12-{nombre}-local",
             claveAdminOverride: ClaveAdmin,
             rutaLogsOverride: dir,
-            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>());
+            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>()), dir);
     }
 
-    private static async Task<Mundo> MundoLogueadoAsync(string nombre)
+    private async Task<Mundo> MundoLogueadoAsync(string nombre)
     {
-        var mundo = new Mundo(nombre);
+        var mundo = new Mundo(Arrancar(nombre));
         using (var login = mundo.Boot.Services.CreateScope())
         {
             var mediador = login.ServiceProvider.GetRequiredService<IMediator>();
@@ -134,8 +134,12 @@ public sealed class E2EJourneys12Tests
             await vm.LoginCommand.ExecuteAsync(null);
         }
         Assert.NotNull(dto);
-        Assert.Contains(Permisos.AhorrosOperar, dto!.Permisos);
-        Assert.DoesNotContain(Permisos.CreditosAprobar, dto.Permisos);
+        Assert.Equal(new[] { Permisos.ClientesConsultar, Permisos.AhorrosOperar }.Order(), dto!.Permisos.Order());
+        using var restricted = mundo.Boot.Services.CreateScope();
+        restricted.ServiceProvider.GetRequiredService<SesionActual>().Iniciar(dto);
+        var denied = await Rejected(mundo.Boot, () => restricted.ServiceProvider.GetRequiredService<IMediator>().Send(
+            new SICAFIN.Application.Creditos.Comandos.AprobarCredito(Guid.NewGuid(), dto.Codigo)), Permisos.CreditosAprobar);
+        Assert.Contains(denied.Errores, e => e.Codigo == "FORBIDDEN");
     }
 
     [Fact]
@@ -180,9 +184,9 @@ public sealed class E2EJourneys12Tests
 
         var interes = await Send(mundo, new CapitalizarInteresConRetencion(cuenta.Valor, 30, usuario));
         Exitoso(interes, "CapitalizarInteresConRetencion");
-        Assert.True(interes.Valor > 0m);
+        Assert.Equal(11.60m, interes.Valor);
 
-        Assert.True(await Db(mundo, async db =>
-            (await db.CuentasAhorro.SingleAsync(x => x.Id == cuenta.Valor)).Saldo) > 1200m);
+        Assert.Equal(1211.60m, await Db(mundo, async db =>
+            (await db.CuentasAhorro.SingleAsync(x => x.Id == cuenta.Valor)).Saldo));
     }
 }

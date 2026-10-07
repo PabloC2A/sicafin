@@ -1,4 +1,4 @@
-using MediatR;
+﻿using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Ahorros.Comandos;
@@ -23,10 +23,10 @@ using SICAFIN.Infrastructure.Persistence;
 namespace SICAFIN.Tests.Desktop;
 
 /// <summary>
-/// Nivel 1 E2E (parte 9): liquidación DPF, cierre de aporte y anulación de cargo del crédito.
+/// Integración de journeys (parte 9): liquidación DPF, cierre de aporte y anulación de cargo del crédito.
 /// </summary>
 [Collection("BootstrapLifecycle")]
-public sealed class E2EJourneys9Tests
+public sealed class E2EJourneys9Tests : E2EJourneyTest
 {
     private sealed class FechaPrueba : IFechaOperativa
     {
@@ -36,27 +36,27 @@ public sealed class E2EJourneys9Tests
 
     private const string ClaveAdmin = "E2E-admin-local-2026";
 
-    private sealed class Mundo(string nombre)
+    private sealed class Mundo(BootstrapResult boot)
     {
-        public BootstrapResult Boot { get; } = Arrancar(nombre);
+        public BootstrapResult Boot { get; } = boot;
         public SesionDto Sesion { get; set; } = null!;
         public string Usuario => Sesion.Codigo;
     }
 
-    private static BootstrapResult Arrancar(string nombre)
+    private BootstrapResult Arrancar(string nombre)
     {
         var dir = Path.Combine(Path.GetTempPath(), $"sicafin-e2e9-{nombre}-" + Guid.NewGuid().ToString("N"));
-        return Bootstrapper.Iniciar(["--environment", "Development"],
+        return Own(Bootstrapper.Iniciar(["--environment", "Development"],
             rutaDbOverride: Path.Combine(dir, "e2e.db"),
             claveDbOverride: $"E2E9-{nombre}-local",
             claveAdminOverride: ClaveAdmin,
             rutaLogsOverride: dir,
-            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>());
+            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>()), dir);
     }
 
-    private static async Task<Mundo> MundoLogueadoAsync(string nombre)
+    private async Task<Mundo> MundoLogueadoAsync(string nombre)
     {
-        var mundo = new Mundo(nombre);
+        var mundo = new Mundo(Arrancar(nombre));
         using (var login = mundo.Boot.Services.CreateScope())
         {
             var mediador = login.ServiceProvider.GetRequiredService<IMediator>();
@@ -133,7 +133,7 @@ public sealed class E2EJourneys9Tests
         Exitoso(cuenta, "ConstituirDpf");
 
         // Antes del vencimiento no se puede liquidar (regla de dominio).
-        var anticipada = await Send(mundo, new LiquidarDpf(cuenta.Valor, efectivoId, turnoId, usuario));
+        var anticipada = await Rejected(mundo.Boot, () => Send(mundo, new LiquidarDpf(cuenta.Valor, efectivoId, turnoId, usuario)), "vence");
         Assert.False(anticipada.EsExitoso);
 
         // Simula vencimiento y liquida: devuelve capital + interés.
@@ -149,7 +149,12 @@ public sealed class E2EJourneys9Tests
 
         var liquidacion = await Send(mundo, new LiquidarDpf(cuenta.Valor, efectivoId, turnoId, usuario));
         Exitoso(liquidacion, "LiquidarDpf");
-        Assert.True(liquidacion.Valor >= 1000m);
+        // 124 días, 6% anual base 365: bruto 20.38, retención 2% = 0.41.
+        Assert.Equal(1019.97m, liquidacion.Valor);
+        var cerrada = await Db(mundo, db => db.CuentasAhorro.SingleAsync(c => c.Id == cuenta.Valor));
+        Assert.Equal(0m, cerrada.Saldo);
+        Assert.Equal(SICAFIN.Domain.Ahorros.EstadoCuentaAhorro.Cerrada, cerrada.Estado);
+        Assert.Equal(19980.03m, await Db(mundo, async db => (await db.TurnosCaja.SingleAsync(t => t.Id == turnoId)).SaldoSistema));
     }
 
     [Fact]

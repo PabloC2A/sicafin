@@ -1,4 +1,4 @@
-using MediatR;
+﻿using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Ahorros.Comandos;
@@ -23,11 +23,11 @@ using SICAFIN.Infrastructure.Persistence;
 namespace SICAFIN.Tests.Desktop;
 
 /// <summary>
-/// Nivel 1 E2E (parte 4): seguridad, cierre de ahorro y reverso de pago.
+/// Integración de journeys (parte 4): seguridad, cierre de ahorro y reverso de pago.
 /// Si algo está mal conectado, estos journeys lo evidencian y se corrige aquí.
 /// </summary>
 [Collection("BootstrapLifecycle")]
-public sealed class E2EJourneys4Tests
+public sealed class E2EJourneys4Tests : E2EJourneyTest
 {
     private sealed class FechaPrueba : IFechaOperativa
     {
@@ -37,27 +37,27 @@ public sealed class E2EJourneys4Tests
 
     private const string ClaveAdmin = "E2E-admin-local-2026";
 
-    private sealed class Mundo(string nombre)
+    private sealed class Mundo(BootstrapResult boot)
     {
-        public BootstrapResult Boot { get; } = Arrancar(nombre);
+        public BootstrapResult Boot { get; } = boot;
         public SesionDto Sesion { get; set; } = null!;
         public string Usuario => Sesion.Codigo;
     }
 
-    private static BootstrapResult Arrancar(string nombre)
+    private BootstrapResult Arrancar(string nombre)
     {
         var dir = Path.Combine(Path.GetTempPath(), $"sicafin-e2e4-{nombre}-" + Guid.NewGuid().ToString("N"));
-        return Bootstrapper.Iniciar(["--environment", "Development"],
+        return Own(Bootstrapper.Iniciar(["--environment", "Development"],
             rutaDbOverride: Path.Combine(dir, "e2e.db"),
             claveDbOverride: $"E2E4-{nombre}-local",
             claveAdminOverride: ClaveAdmin,
             rutaLogsOverride: dir,
-            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>());
+            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>()), dir);
     }
 
-    private static async Task<Mundo> MundoLogueadoAsync(string nombre)
+    private async Task<Mundo> MundoLogueadoAsync(string nombre)
     {
-        var mundo = new Mundo(nombre);
+        var mundo = new Mundo(Arrancar(nombre));
         using (var login = mundo.Boot.Services.CreateScope())
         {
             var mediador = login.ServiceProvider.GetRequiredService<IMediator>();
@@ -158,7 +158,7 @@ public sealed class E2EJourneys4Tests
         Exitoso(cuenta, "AbrirCuentaAhorro");
 
         // Con saldo no se puede cerrar (regla de dominio visible punta a punta).
-        var cierrePrematuro = await Send(mundo, new CerrarCuentaAhorro(cuenta.Valor, usuario));
+        var cierrePrematuro = await Rejected(mundo.Boot, () => Send(mundo, new CerrarCuentaAhorro(cuenta.Valor, usuario)), "saldo");
         Assert.False(cierrePrematuro.EsExitoso);
 
         Exitoso(await Send(mundo, new RetirarAhorro(cuenta.Valor, 300m, efectivoId, usuario, TurnoId: turno.Valor)),
@@ -205,7 +205,7 @@ public sealed class E2EJourneys4Tests
         Exitoso(await Send(mundo, new PagarCuota(creditoId, 100m, efectivoId, usuario, turno.Valor)), "PagarCuota");
 
         var pagado = (await Send(mundo, new ObtenerCredito(creditoId))).Valor;
-        Assert.True(pagado.SaldoCapital < 1200m);
+        Assert.Equal(1112m, pagado.SaldoCapital);
 
         Exitoso(await Send(mundo, new ReversarPagoCredito(creditoId, "E2E cobro duplicado", usuario, turno.Valor)),
             "ReversarPagoCredito");

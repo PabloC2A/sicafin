@@ -1,3 +1,4 @@
+﻿using SICAFIN.Application.Ahorros.Comandos;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,10 +15,10 @@ using SICAFIN.Infrastructure.Persistence;
 namespace SICAFIN.Tests.Desktop;
 
 /// <summary>
-/// Nivel 1 E2E (parte 16): ecosistema del socio y gobierno de productos.
+/// Integración de journeys (parte 16): ecosistema del socio y gobierno de productos.
 /// </summary>
 [Collection("BootstrapLifecycle")]
-public sealed class E2EJourneys16Tests
+public sealed class E2EJourneys16Tests : E2EJourneyTest
 {
     private sealed class FechaPrueba : IFechaOperativa
     {
@@ -27,27 +28,27 @@ public sealed class E2EJourneys16Tests
 
     private const string ClaveAdmin = "E2E-admin-local-2026";
 
-    private sealed class Mundo(string nombre)
+    private sealed class Mundo(BootstrapResult boot)
     {
-        public BootstrapResult Boot { get; } = Arrancar(nombre);
+        public BootstrapResult Boot { get; } = boot;
         public SesionDto Sesion { get; set; } = null!;
         public string Usuario => Sesion.Codigo;
     }
 
-    private static BootstrapResult Arrancar(string nombre)
+    private BootstrapResult Arrancar(string nombre)
     {
         var dir = Path.Combine(Path.GetTempPath(), $"sicafin-e2e16-{nombre}-" + Guid.NewGuid().ToString("N"));
-        return Bootstrapper.Iniciar(["--environment", "Development"],
+        return Own(Bootstrapper.Iniciar(["--environment", "Development"],
             rutaDbOverride: Path.Combine(dir, "e2e.db"),
             claveDbOverride: $"E2E16-{nombre}-local",
             claveAdminOverride: ClaveAdmin,
             rutaLogsOverride: dir,
-            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>());
+            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>()), dir);
     }
 
-    private static async Task<Mundo> MundoLogueadoAsync(string nombre)
+    private async Task<Mundo> MundoLogueadoAsync(string nombre)
     {
-        var mundo = new Mundo(nombre);
+        var mundo = new Mundo(Arrancar(nombre));
         using (var login = mundo.Boot.Services.CreateScope())
         {
             var mediador = login.ServiceProvider.GetRequiredService<IMediator>();
@@ -119,13 +120,24 @@ public sealed class E2EJourneys16Tests
 
         var producto = await Send(mundo, new CrearProductoAhorro("E2E Vista", "Vista", 2.5m, usuario));
         Exitoso(producto, "CrearProductoAhorro");
+        var sucursal = await Db(mundo, db => Task.FromResult(db.Sucursales.First().Id));
+        var socio = await Send(mundo, new RegistrarCliente("1101010104", "Cedula", "E2E", "Tasa", sucursal, usuario));
+        Exitoso(socio, "RegistrarCliente");
+        Exitoso(await Send(mundo, new AprobarCliente(socio.Valor, usuario)), "AprobarCliente");
+        var anterior = await Send(mundo, new AbrirCuentaAhorro(socio.Valor, producto.Valor, usuario));
+        Exitoso(anterior, "AbrirCuentaAnterior");
 
         Exitoso(await Send(mundo, new ActualizarTasaAhorro(producto.Valor, 4m, usuario)), "ActualizarTasaAhorro");
         Assert.Equal(4m, await Db(mundo, async db =>
             (await db.ProductosAhorro.SingleAsync(p => p.Id == producto.Valor)).TasaInteresAnual));
 
+        var futura = await Send(mundo, new AbrirCuentaAhorro(socio.Valor, producto.Valor, usuario));
+        Exitoso(futura, "AbrirCuentaFutura");
+        Assert.Equal(2.5m, await Db(mundo, async db => (await db.CuentasAhorro.SingleAsync(c => c.Id == anterior.Valor)).TasaPactada));
+        Assert.Equal(4m, await Db(mundo, async db => (await db.CuentasAhorro.SingleAsync(c => c.Id == futura.Valor)).TasaPactada));
+
         // Tasa fuera de rango se rechaza.
-        var mala = await Send(mundo, new ActualizarTasaAhorro(producto.Valor, 150m, usuario));
+        var mala = await Rejected(mundo.Boot, () => Send(mundo, new ActualizarTasaAhorro(producto.Valor, 150m, usuario)), "100");
         Assert.False(mala.EsExitoso);
     }
 
@@ -142,5 +154,11 @@ public sealed class E2EJourneys16Tests
             "DesactivarProductoAhorro");
         Assert.False(await Db(mundo, async db =>
             (await db.ProductosAhorro.SingleAsync(p => p.Id == producto.Valor)).Activo));
+        var sucursal = await Db(mundo, db => Task.FromResult(db.Sucursales.First().Id));
+        var socio = await Send(mundo, new RegistrarCliente("1101010104", "Cedula", "E2E", "Inactivo", sucursal, usuario));
+        Exitoso(socio, "RegistrarCliente");
+        Exitoso(await Send(mundo, new AprobarCliente(socio.Valor, usuario)), "AprobarCliente");
+        await Rejected(mundo.Boot, () => Send(mundo,
+            new AbrirCuentaAhorro(socio.Valor, producto.Valor, usuario)), "producto de ahorro no está activo");
     }
 }

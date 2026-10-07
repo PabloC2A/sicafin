@@ -1,4 +1,4 @@
-using MediatR;
+﻿using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Caja.Comandos;
@@ -22,10 +22,10 @@ using SICAFIN.Infrastructure.Persistence;
 namespace SICAFIN.Tests.Desktop;
 
 /// <summary>
-/// Nivel 1 E2E (parte 8): sobrepago, cargos del crédito y reverso de asiento.
+/// Integración de journeys (parte 8): sobrepago, cargos del crédito y reverso de asiento.
 /// </summary>
 [Collection("BootstrapLifecycle")]
-public sealed class E2EJourneys8Tests
+public sealed class E2EJourneys8Tests : E2EJourneyTest
 {
     private sealed class FechaPrueba : IFechaOperativa
     {
@@ -35,27 +35,27 @@ public sealed class E2EJourneys8Tests
 
     private const string ClaveAdmin = "E2E-admin-local-2026";
 
-    private sealed class Mundo(string nombre)
+    private sealed class Mundo(BootstrapResult boot)
     {
-        public BootstrapResult Boot { get; } = Arrancar(nombre);
+        public BootstrapResult Boot { get; } = boot;
         public SesionDto Sesion { get; set; } = null!;
         public string Usuario => Sesion.Codigo;
     }
 
-    private static BootstrapResult Arrancar(string nombre)
+    private BootstrapResult Arrancar(string nombre)
     {
         var dir = Path.Combine(Path.GetTempPath(), $"sicafin-e2e8-{nombre}-" + Guid.NewGuid().ToString("N"));
-        return Bootstrapper.Iniciar(["--environment", "Development"],
+        return Own(Bootstrapper.Iniciar(["--environment", "Development"],
             rutaDbOverride: Path.Combine(dir, "e2e.db"),
             claveDbOverride: $"E2E8-{nombre}-local",
             claveAdminOverride: ClaveAdmin,
             rutaLogsOverride: dir,
-            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>());
+            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>()), dir);
     }
 
-    private static async Task<Mundo> MundoLogueadoAsync(string nombre)
+    private async Task<Mundo> MundoLogueadoAsync(string nombre)
     {
-        var mundo = new Mundo(nombre);
+        var mundo = new Mundo(Arrancar(nombre));
         using (var login = mundo.Boot.Services.CreateScope())
         {
             var mediador = login.ServiceProvider.GetRequiredService<IMediator>();
@@ -129,8 +129,8 @@ public sealed class E2EJourneys8Tests
         var deuda = (await Send(mundo, new ObtenerCredito(vivo.CreditoId))).Valor.TotalAdeudado!.Value;
 
         // Sin permiso de excedente, pagar de más se rechaza.
-        var estricto = await Send(mundo, new PagarCuota(vivo.CreditoId, deuda + 10m, vivo.EfectivoId,
-            usuario, vivo.TurnoId));
+        var estricto = await Rejected(mundo.Boot, () => Send(mundo, new PagarCuota(vivo.CreditoId, deuda + 10m, vivo.EfectivoId,
+            usuario, vivo.TurnoId)), "excede");
         Assert.False(estricto.EsExitoso);
 
         Exitoso(await Send(mundo, new PagarCuota(vivo.CreditoId, deuda + 10m, vivo.EfectivoId,

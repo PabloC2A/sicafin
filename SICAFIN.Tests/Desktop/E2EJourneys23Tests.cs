@@ -1,4 +1,4 @@
-using MediatR;
+﻿using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Caja.Comandos;
@@ -20,11 +20,11 @@ using SICAFIN.Infrastructure.Persistence;
 namespace SICAFIN.Tests.Desktop;
 
 /// <summary>
-/// Nivel 1 E2E (parte 23): garante por comando, rechazo de reestructura y
+/// Integración de journeys (parte 23): garante por comando, rechazo de reestructura y
 /// operativa contable (período, mapeos, desactivar cuenta).
 /// </summary>
 [Collection("BootstrapLifecycle")]
-public sealed class E2EJourneys23Tests
+public sealed class E2EJourneys23Tests : E2EJourneyTest
 {
     private sealed class FechaPrueba : IFechaOperativa
     {
@@ -34,27 +34,27 @@ public sealed class E2EJourneys23Tests
 
     private const string ClaveAdmin = "E2E-admin-local-2026";
 
-    private sealed class Mundo(string nombre)
+    private sealed class Mundo(BootstrapResult boot)
     {
-        public BootstrapResult Boot { get; } = Arrancar(nombre);
+        public BootstrapResult Boot { get; } = boot;
         public SesionDto Sesion { get; set; } = null!;
         public string Usuario => Sesion.Codigo;
     }
 
-    private static BootstrapResult Arrancar(string nombre)
+    private BootstrapResult Arrancar(string nombre)
     {
         var dir = Path.Combine(Path.GetTempPath(), $"sicafin-e2e23-{nombre}-" + Guid.NewGuid().ToString("N"));
-        return Bootstrapper.Iniciar(["--environment", "Development"],
+        return Own(Bootstrapper.Iniciar(["--environment", "Development"],
             rutaDbOverride: Path.Combine(dir, "e2e.db"),
             claveDbOverride: $"E2E23-{nombre}-local",
             claveAdminOverride: ClaveAdmin,
             rutaLogsOverride: dir,
-            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>());
+            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>()), dir);
     }
 
-    private static async Task<Mundo> MundoLogueadoAsync(string nombre)
+    private async Task<Mundo> MundoLogueadoAsync(string nombre)
     {
-        var mundo = new Mundo(nombre);
+        var mundo = new Mundo(Arrancar(nombre));
         using (var login = mundo.Boot.Services.CreateScope())
         {
             var mediador = login.ServiceProvider.GetRequiredService<IMediator>();
@@ -174,7 +174,7 @@ public sealed class E2EJourneys23Tests
             await Db(mundo, async db =>
                 (await db.SolicitudesReestructura.FindAsync(reest.Valor))!.Estado));
 
-        var aprobar = await Send(mundo, new AprobarReestructura(reest.Valor, usuario));
+        var aprobar = await Rejected(mundo.Boot, () => Send(mundo, new AprobarReestructura(reest.Valor, usuario)), "pendientes");
         Assert.False(aprobar.EsExitoso, "Rechazada no debe aprobarse");
     }
 
@@ -209,7 +209,7 @@ public sealed class E2EJourneys23Tests
         Guid medioId = (await Send(mundo,
             new SICAFIN.Application.Catalogos.Comandos.CrearMedioPago("E2E Vale", false, usuario))).Valor;
         Exitoso(await Send(mundo, new CrearMapeoMedioPago(medioId, "7.9.01", usuario)), "CrearMapeoMedioPago");
-        var mapeoInvalido = await Send(mundo, new CrearMapeoMedioPago(medioId, "9.9.99", usuario));
+        var mapeoInvalido = await Rejected(mundo.Boot, () => Send(mundo, new CrearMapeoMedioPago(medioId, "9.9.99", usuario)), "no encontrado");
         Assert.False(mapeoInvalido.EsExitoso, "Cuenta inexistente debe rechazarse");
 
         Exitoso(await Send(mundo, new CrearCuentaContable("7.8", "E2E Sin uso", false, usuario)), "Cuenta(7.8)");

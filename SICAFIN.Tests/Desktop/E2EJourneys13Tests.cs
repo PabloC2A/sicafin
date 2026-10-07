@@ -1,3 +1,4 @@
+﻿using SICAFIN.Application.Creditos.Comandos;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,10 +20,10 @@ using SICAFIN.Infrastructure.Persistence;
 namespace SICAFIN.Tests.Desktop;
 
 /// <summary>
-/// Nivel 1 E2E (parte 13): desactivar producto, DPF anticipado y cierre contable.
+/// Integración de journeys (parte 13): desactivar producto, DPF anticipado y cierre contable.
 /// </summary>
 [Collection("BootstrapLifecycle")]
-public sealed class E2EJourneys13Tests
+public sealed class E2EJourneys13Tests : E2EJourneyTest
 {
     private sealed class FechaPrueba : IFechaOperativa
     {
@@ -32,27 +33,27 @@ public sealed class E2EJourneys13Tests
 
     private const string ClaveAdmin = "E2E-admin-local-2026";
 
-    private sealed class Mundo(string nombre)
+    private sealed class Mundo(BootstrapResult boot)
     {
-        public BootstrapResult Boot { get; } = Arrancar(nombre);
+        public BootstrapResult Boot { get; } = boot;
         public SesionDto Sesion { get; set; } = null!;
         public string Usuario => Sesion.Codigo;
     }
 
-    private static BootstrapResult Arrancar(string nombre)
+    private BootstrapResult Arrancar(string nombre)
     {
         var dir = Path.Combine(Path.GetTempPath(), $"sicafin-e2e13-{nombre}-" + Guid.NewGuid().ToString("N"));
-        return Bootstrapper.Iniciar(["--environment", "Development"],
+        return Own(Bootstrapper.Iniciar(["--environment", "Development"],
             rutaDbOverride: Path.Combine(dir, "e2e.db"),
             claveDbOverride: $"E2E13-{nombre}-local",
             claveAdminOverride: ClaveAdmin,
             rutaLogsOverride: dir,
-            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>());
+            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>()), dir);
     }
 
-    private static async Task<Mundo> MundoLogueadoAsync(string nombre)
+    private async Task<Mundo> MundoLogueadoAsync(string nombre)
     {
-        var mundo = new Mundo(nombre);
+        var mundo = new Mundo(Arrancar(nombre));
         using (var login = mundo.Boot.Services.CreateScope())
         {
             var mediador = login.ServiceProvider.GetRequiredService<IMediator>();
@@ -96,6 +97,13 @@ public sealed class E2EJourneys13Tests
             "DesactivarProductoCredito");
         Assert.False(await Db(mundo, async db =>
             (await db.ProductosCredito.SingleAsync(p => p.Id == producto.Valor)).Activo));
+
+        var sucursal = await Db(mundo, db => Task.FromResult(db.Sucursales.First().Id));
+        var socio = await Send(mundo, new RegistrarCliente("1101010104", "Cedula", "E2E", "Producto", sucursal, usuario));
+        Exitoso(socio, "RegistrarCliente");
+        Exitoso(await Send(mundo, new AprobarCliente(socio.Valor, usuario)), "AprobarCliente");
+        await Rejected(mundo.Boot, () => Send(mundo,
+            new SolicitarCredito(socio.Valor, producto.Valor, 1000m, 12, usuario)), "producto de crédito no está activo");
     }
 
     [Fact]
@@ -130,8 +138,8 @@ public sealed class E2EJourneys13Tests
         Exitoso(cuenta, "ConstituirDpf");
 
         // El plazo vence en 90 días: hoy no hay retiro ni liquidación.
-        var retiro = await Send(mundo, new RetirarAhorro(cuenta.Valor, 100m, efectivoId, usuario,
-            TurnoId: turno.Valor));
+        var retiro = await Rejected(mundo.Boot, () => Send(mundo, new RetirarAhorro(cuenta.Valor, 100m, efectivoId, usuario,
+            TurnoId: turno.Valor)), "retiros anticipados");
         Assert.False(retiro.EsExitoso);
     }
 
@@ -152,5 +160,25 @@ public sealed class E2EJourneys13Tests
             return c.Bloquea(new DateOnly(2026, 9, 15)) && !c.Bloquea(new DateOnly(2026, 10, 1));
         });
         Assert.True(bloquea);
+
+        var producto = await Send(mundo, new CrearProductoAhorro("E2E Cierre", "Vista", 2.5m, usuario));
+        Exitoso(producto, "CrearProductoAhorro");
+        var socio = await Send(mundo, new RegistrarCliente("1101010104", "Cedula", "E2E", "Cierre", sucursalId, usuario));
+        Exitoso(socio, "RegistrarCliente");
+        Exitoso(await Send(mundo, new AprobarCliente(socio.Valor, usuario)), "AprobarCliente");
+        var cuenta = await Send(mundo, new AbrirCuentaAhorro(socio.Valor, producto.Valor, usuario));
+        Exitoso(cuenta, "AbrirCuentaAhorro");
+        await Db(mundo, async db =>
+        {
+            var c = await db.CuentasAhorro.SingleAsync(c => c.Id == cuenta.Valor);
+            c.Depositar(100m, usuario);
+            await db.SaveChangesAsync();
+            return 0;
+        });
+        // Octubre queda abierto después del cierre de septiembre.
+        Exitoso(await Send(mundo, new AplicarCargoAhorro(cuenta.Valor, 5m, usuario, "Antes del cierre")), "Cargo permitido");
+        Exitoso(await Send(mundo, new RegistrarCierreContable(sucursalId, new DateOnly(2026, 10, 3), usuario, "Cierre vigente")), "Cierre vigente");
+        await Rejected(mundo.Boot, () => Send(mundo,
+            new AplicarCargoAhorro(cuenta.Valor, 5m, usuario, "Después del cierre")), "bloqueada por el cierre contable");
     }
 }
