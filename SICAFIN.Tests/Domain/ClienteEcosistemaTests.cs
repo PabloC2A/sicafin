@@ -10,15 +10,19 @@ public sealed class ClienteEcosistemaTests
     private static readonly Guid SucursalId = Guid.CreateVersion7();
     private const string Usuario = "USER_PRUEBA";
 
+    private static int _secuencialEco;
+    private static string SiguienteNumero() =>
+        GeneradorNumeroCliente.Generar("01", Interlocked.Increment(ref _secuencialEco) + 500000);
+
     private static Cliente CrearCliente(string documento = "1101010104") =>
         Cliente.Crear(
-            GeneradorNumeroCliente.Generar("01", Random.Shared.Next(1, 999998)),
+            SiguienteNumero(),
             documento,
             TipoDocumento.Cedula,
             "Juan",
             "Perez",
             SucursalId,
-            DateOnly.FromDateTime(DateTime.Now),
+            new DateOnly(1990, 1, 1),
             Usuario);
 
     [Fact]

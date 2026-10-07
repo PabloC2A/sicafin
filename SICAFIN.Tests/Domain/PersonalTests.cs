@@ -9,6 +9,9 @@ namespace SICAFIN.Tests.Domain;
 public sealed class PersonalTests
 {
     private static readonly Guid SucursalId = Guid.CreateVersion7();
+    private static int _secuencialPersonal;
+    private static string SiguienteNumero() =>
+        GeneradorNumeroCliente.Generar("01", Interlocked.Increment(ref _secuencialPersonal) + 600000);
 
     private static Personal CrearOficial() =>
         Personal.Crear("Ana", "Torres", "1101010104", "0999999999", SucursalId,
@@ -70,13 +73,13 @@ public sealed class PersonalTests
     public void AsignarOficial_ClienteCerrado_Lanza()
     {
         var cliente = Cliente.Crear(
-            GeneradorNumeroCliente.Generar("01", Random.Shared.Next(1, 999998)),
+            SiguienteNumero(),
             "1701234567",
             TipoDocumento.Cedula,
             "Juan",
             "Perez",
             SucursalId,
-            DateOnly.FromDateTime(DateTime.Now),
+            new DateOnly(1990, 1, 1),
             "USER_PRUEBA");
         cliente.Aprobar("USER_PRUEBA");
         cliente.Cerrar("USER_PRUEBA", "Prueba");
@@ -89,13 +92,13 @@ public sealed class PersonalTests
     public void AsignarOficial_OkYNulo()
     {
         var cliente = Cliente.Crear(
-            GeneradorNumeroCliente.Generar("01", Random.Shared.Next(1, 999998)),
+            SiguienteNumero(),
             "1101010104",
             TipoDocumento.Cedula,
             "Juan",
             "Perez",
             SucursalId,
-            DateOnly.FromDateTime(DateTime.Now),
+            new DateOnly(1990, 1, 1),
             "USER_PRUEBA");
         var oficialId = Guid.CreateVersion7();
 

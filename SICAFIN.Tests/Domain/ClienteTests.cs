@@ -28,7 +28,7 @@ public class ClienteTests
             nombres,
             apellidos,
             SucursalId,
-            DateOnly.FromDateTime(DateTime.Now),
+            new DateOnly(1990, 1, 1),
             UsuarioId);
 
     [Fact]
@@ -41,7 +41,7 @@ public class ClienteTests
             "Juan Carlos",
             "Perez Lopez",
             SucursalId,
-            DateOnly.FromDateTime(DateTime.Now),
+            new DateOnly(1990, 1, 1),
             UsuarioId);
 
         Assert.True(GeneradorNumeroCliente.EsValido(cliente.NumeroCliente));

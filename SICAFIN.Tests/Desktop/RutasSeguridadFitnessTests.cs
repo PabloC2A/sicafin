@@ -29,12 +29,14 @@ public sealed class RutasSeguridadFitnessTests
             .ToList();
 
     // Portadas y utilidades: solo exigen sesión, por diseño (ver PermisosPorRuta).
+    // Organizacion/Sistema son landings que filtran sus links por permiso interno.
     private static readonly HashSet<string> SoloSesion = new(StringComparer.OrdinalIgnoreCase)
     {
         Rutas.Dashboard, Rutas.CambiarClave,
         Rutas.MenuSocios, Rutas.MenuPrestamos, Rutas.MenuAhorros, Rutas.MenuAportes,
         Rutas.MenuDPF, Rutas.MenuVentanilla, Rutas.MenuProductos, Rutas.MenuPuntosCaja,
         Rutas.MenuCatalogos, Rutas.Caja, Rutas.Contabilidad, Rutas.Administracion,
+        Rutas.Organizacion, Rutas.Sistema,
     };
 
     private static readonly HashSet<string> ModulosConocidos = new(StringComparer.Ordinal)

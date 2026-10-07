@@ -16,7 +16,7 @@ public sealed class ProcesosProgramadosTests
     public void Proceso_RegistraCorrida()
     {
         var proceso = ProcesoProgramado.Crear("MORA-DIARIA", "0 22 * * *", "Mora cada noche");
-        var fecha = DateTime.UtcNow;
+        var fecha = new DateTime(2026, 2, 1, 22, 0, 0, DateTimeKind.Utc);
         proceso.RegistrarCorrida(fecha);
         Assert.Equal(fecha, proceso.UltimaEjecucion);
     }

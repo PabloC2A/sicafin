@@ -105,7 +105,7 @@
                 <StackPanel Spacing="10">
                     <TextBlock Text="Apertura de ahorro preparada" Classes="card-heading" />
                     <TextBlock Text="Apruebe al socio y complete la apertura con el producto seleccionado. Esta elección se conserva durante esta sesión." TextWrapping="Wrap" Classes="caption-text" />
-                    <Button Content="Completar apertura de ahorro" Command="{Binding CompletarAhorroCommand}" IsEnabled="{Binding PuedeCompletarAhorro}" Classes="primary-button" HorizontalAlignment="Left" />
+                    <Button Content="Completar apertura de ahorro" Command="{Binding CompletarAhorroCommand}" IsEnabled="{Binding PuedeCompletarAhorro}" Classes="primary-button" HorizontalAlignment="Left" AutomationProperties.Name="Completar apertura de ahorro" />
                 </StackPanel>
             </Border>
             <layout:DetailTabs Frameless="True" MinHeight="360" SelectedTabIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
@@ -121,16 +121,16 @@
                                     <Border Classes="data-card" Padding="0" CornerRadius="6"><Grid ColumnDefinitions="4,*"><Border Background="{DynamicResource SecondaryColor}" CornerRadius="6,0,0,6"/><StackPanel Grid.Column="1" Spacing="10" Margin="16"><TextBlock Text="ÚLTIMO CRÉDITO DESEMBOLSADO" Classes="micro-header" TextWrapping="Wrap"/><TextBlock Text="{Binding ResumenUltimoCredito}" FontSize="{DynamicResource KpiFontSize}" FontWeight="SemiBold" TextWrapping="Wrap" /></StackPanel></Grid></Border>
                                     <Border Classes="data-card" Padding="0" CornerRadius="6"><Grid ColumnDefinitions="4,*"><Border Background="{DynamicResource SecondaryColor}" CornerRadius="6,0,0,6"/><StackPanel Grid.Column="1" Spacing="10" Margin="16"><TextBlock Text="AHORRO TOTAL ACTIVO" Classes="micro-header" TextWrapping="Wrap"/><TextBlock Text="{Binding ResumenAhorros}" FontSize="{DynamicResource KpiFontSize}" FontWeight="SemiBold" TextWrapping="Wrap" /></StackPanel></Grid></Border>
                                 </layout:AdaptiveFieldsGrid>
-                                <Grid ColumnDefinitions="*,Auto"><TextBlock Text="CARGOS PENDIENTES" Classes="micro-header" VerticalAlignment="Center"/><Button Grid.Column="1" Classes="table-action" Content="Resumen de cargos →" Command="{Binding IrAPestanaCommand}" CommandParameter="5" /></Grid>
+                                <Grid ColumnDefinitions="*,Auto"><TextBlock Text="CARGOS PENDIENTES" Classes="micro-header" VerticalAlignment="Center"/><Button Grid.Column="1" Classes="table-action" Content="Resumen de cargos →" Command="{Binding IrAPestanaCommand}" CommandParameter="5" AutomationProperties.Name="Ir a resumen de cargos" /></Grid>
                                 <Border Classes="data-card" Padding="16"><TextBlock Text="{Binding ResumenCargosPendientes}" TextWrapping="Wrap" Classes="caption-text"/></Border>
                                 <TextBlock Text="CUENTAS DEL SOCIO" Classes="micro-header" />
                                 <Border Classes="data-card" Padding="16">
                                     <StackPanel Spacing="12">
                                         <WrapPanel>
-                                            <Button Content="{Binding ChipTodos}" Classes.current="{Binding FiltroTodos}" Command="{Binding FiltrarCuentaCommand}" CommandParameter="0" Classes="secondary-button cuenta-filtro" Margin="0,0,8,8" />
-                                            <Button Content="{Binding ChipCreditos}" Classes.current="{Binding FiltroCreditos}" Command="{Binding FiltrarCuentaCommand}" CommandParameter="1" Classes="secondary-button cuenta-filtro" Margin="0,0,8,8" />
-                                            <Button Content="{Binding ChipAhorros}" Classes.current="{Binding FiltroAhorros}" Command="{Binding FiltrarCuentaCommand}" CommandParameter="2" Classes="secondary-button cuenta-filtro" Margin="0,0,8,8" />
-                                            <Button Content="{Binding ChipAportes}" Classes.current="{Binding FiltroAportes}" Command="{Binding FiltrarCuentaCommand}" CommandParameter="3" Classes="secondary-button cuenta-filtro" Margin="0,0,8,8" />
+                                            <Button Content="{Binding ChipTodos}" Classes.current="{Binding FiltroTodos}" Command="{Binding FiltrarCuentaCommand}" CommandParameter="0" Classes="secondary-button cuenta-filtro" Margin="0,0,8,8" AutomationProperties.Name="Filtrar todas las cuentas" />
+                                            <Button Content="{Binding ChipCreditos}" Classes.current="{Binding FiltroCreditos}" Command="{Binding FiltrarCuentaCommand}" CommandParameter="1" Classes="secondary-button cuenta-filtro" Margin="0,0,8,8" AutomationProperties.Name="Filtrar creditos" />
+                                            <Button Content="{Binding ChipAhorros}" Classes.current="{Binding FiltroAhorros}" Command="{Binding FiltrarCuentaCommand}" CommandParameter="2" Classes="secondary-button cuenta-filtro" Margin="0,0,8,8" AutomationProperties.Name="Filtrar ahorros" />
+                                            <Button Content="{Binding ChipAportes}" Classes.current="{Binding FiltroAportes}" Command="{Binding FiltrarCuentaCommand}" CommandParameter="3" Classes="secondary-button cuenta-filtro" Margin="0,0,8,8" AutomationProperties.Name="Filtrar aportes" />
                                         </WrapPanel>
                                         <TextBlock Text="{Binding FiltroCuentasTexto}" Classes="caption-text" />
                                         <CheckBox Content="Mostrar cuentas cerradas" IsChecked="{Binding MostrarCuentasCerradas}" />
@@ -554,19 +554,19 @@
                         <StackPanel Spacing="14" Margin="0,12,0,0">
                             <TextBlock Text="Actividad del socio" Classes="section-subtitle"/>
                             <WrapPanel Orientation="Horizontal">
-                                <StackPanel Width="230" Spacing="6" Margin="0,0,12,12"><TextBlock Text="Desde" Classes="form-label"/><CalendarDatePicker SelectedDate="{Binding HistorialDesde, Mode=TwoWay}"/></StackPanel>
-                                <StackPanel Width="230" Spacing="6" Margin="0,0,12,12"><TextBlock Text="Hasta" Classes="form-label"/><CalendarDatePicker SelectedDate="{Binding HistorialHasta, Mode=TwoWay}"/></StackPanel>
+                                <StackPanel Width="230" Spacing="6" Margin="0,0,12,12"><TextBlock Text="Desde" Classes="form-label"/><CalendarDatePicker SelectedDate="{Binding HistorialDesde, Mode=TwoWay}" AutomationProperties.Name="Historial desde"/></StackPanel>
+                                <StackPanel Width="230" Spacing="6" Margin="0,0,12,12"><TextBlock Text="Hasta" Classes="form-label"/><CalendarDatePicker SelectedDate="{Binding HistorialHasta, Mode=TwoWay}" AutomationProperties.Name="Historial hasta"/></StackPanel>
                             </WrapPanel>
                             <WrapPanel IsEnabled="{Binding PuedeConsultarHistorial}">
-                                <Button Content="Filtrar fechas" Command="{Binding ConsultarHistorialCommand}" Classes="primary-button" Margin="0,0,10,8"/>
-                                <Button Content="Todo el historial" Command="{Binding TodoHistorialCommand}" Classes="secondary-button" Margin="0,0,10,8"/>
+                                <Button Content="Filtrar fechas" Command="{Binding ConsultarHistorialCommand}" Classes="primary-button" Margin="0,0,10,8" AutomationProperties.Name="Filtrar fechas"/>
+                                <Button Content="Todo el historial" Command="{Binding TodoHistorialCommand}" Classes="secondary-button" Margin="0,0,10,8" AutomationProperties.Name="Ver todo el historial"/>
                                 <Button AutomationProperties.Name="Limpiar filtros del historial" Command="{Binding LimpiarHistorialCommand}" Classes="secondary-button" Margin="0,0,0,8"><primitives:IconLabel Icon="FilterRemoveOutline" Text="Limpiar" /></Button>
                             </WrapPanel>
                             <TextBlock Text="{Binding ErrorHistorial}" Classes="form-error" TextWrapping="Wrap"/>
                             <ItemsControl ItemsSource="{Binding ActividadSocio}">
                                 <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:ActividadSocioFila"><Border Classes="data-card" Padding="14" Margin="0,0,0,8"><StackPanel Spacing="6"><Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding Titulo}" Classes="entity-title" TextWrapping="Wrap"/><TextBlock Grid.Column="1" Text="{Binding Resultado}" Classes="caption-text"/></Grid><TextBlock Text="{Binding FechaUsuario}" Classes="caption-text" TextWrapping="Wrap"/><TextBlock Text="{Binding Detalle}" TextWrapping="Wrap"/></StackPanel></Border></DataTemplate></ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            <WrapPanel IsVisible="{Binding MostrarPaginacionHistorial}"><Button Content="Anterior" Command="{Binding HistorialAnteriorCommand}" IsEnabled="{Binding HayHistorialAnterior}" Classes="secondary-button" Margin="0,0,10,0"/><TextBlock Text="{Binding ResumenPaginaHistorial}" VerticalAlignment="Center" Margin="0,0,10,0"/><Button Content="Siguiente" Command="{Binding HistorialSiguienteCommand}" IsEnabled="{Binding HayHistorialSiguiente}" Classes="secondary-button"/></WrapPanel>
+                            <WrapPanel IsVisible="{Binding MostrarPaginacionHistorial}"><Button Content="Anterior" Command="{Binding HistorialAnteriorCommand}" IsEnabled="{Binding HayHistorialAnterior}" Classes="secondary-button" Margin="0,0,10,0" AutomationProperties.Name="Pagina anterior del historial"/><TextBlock Text="{Binding ResumenPaginaHistorial}" VerticalAlignment="Center" Margin="0,0,10,0"/><Button Content="Siguiente" Command="{Binding HistorialSiguienteCommand}" IsEnabled="{Binding HayHistorialSiguiente}" Classes="secondary-button" AutomationProperties.Name="Pagina siguiente del historial"/></WrapPanel>
                         </StackPanel>
                     </TabItem>
                 </layout:DetailTabs.Tabs>

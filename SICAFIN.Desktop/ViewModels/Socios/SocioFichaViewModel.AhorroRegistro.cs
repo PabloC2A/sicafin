@@ -7,7 +7,7 @@ namespace SICAFIN.Desktop.ViewModels.Socios;
 public sealed partial class SocioFichaViewModel
 {
     public bool TieneAhorroPreparado => Detalle is not null && _navigationStore.ObtenerAhorroRegistro(_sesion.UsuarioId, Detalle.Id).HasValue;
-    public bool PuedeCompletarAhorro => TieneAhorroPreparado && Detalle?.Estado == "Activo" && _sesion.Tiene(Permisos.AhorrosOperar);
+    public bool PuedeCompletarAhorro => TieneAhorroPreparado && Detalle?.EstaActivo == true && _sesion.Tiene(Permisos.AhorrosOperar);
     [RelayCommand]
     private void CompletarAhorro()
     {

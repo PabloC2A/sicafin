@@ -71,13 +71,13 @@ public sealed class AhorroCuentaTests
     }
 
     [Fact]
-    public void Movimiento_FechaValor_PorDefectoHoyYAdmiteRetroactiva()
+    public void Movimiento_FechaValor_ExplicitaYRetroactiva()
     {
         var cuenta = Abrir();
-        cuenta.Depositar(100m, "CAJERO1");
+        cuenta.Depositar(100m, "CAJERO1", fechaValor: new DateOnly(2026, 1, 5));
         cuenta.Retirar(10m, "CAJERO1", fechaValor: new DateOnly(2026, 1, 6));
 
-        Assert.Equal(DateOnly.FromDateTime(DateTime.UtcNow), cuenta.Movimientos[0].FechaValor);
+        Assert.Equal(new DateOnly(2026, 1, 5), cuenta.Movimientos[0].FechaValor);
         Assert.Equal(new DateOnly(2026, 1, 6), cuenta.Movimientos[1].FechaValor);
     }
 

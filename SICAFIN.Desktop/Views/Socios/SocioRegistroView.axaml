@@ -120,12 +120,12 @@
                             <CheckBox Content="Preparar una cuenta de ahorro" IsChecked="{Binding PrepararCuentaAhorro}" />
                             <StackPanel Spacing="10" IsVisible="{Binding PrepararCuentaAhorro}">
                                 <TextBlock Text="Producto de ahorro" Classes="form-label" />
-                                <ComboBox ItemsSource="{Binding ProductosAhorro}" SelectedItem="{Binding ProductoAhorro}" HorizontalAlignment="Stretch" PlaceholderText="Seleccione un producto">
+                                <ComboBox ItemsSource="{Binding ProductosAhorro}" SelectedItem="{Binding ProductoAhorro}" HorizontalAlignment="Stretch" PlaceholderText="Seleccione un producto" AutomationProperties.Name="Producto de ahorro">
                                     <ComboBox.ItemTemplate><DataTemplate x:DataType="productos:ProductoAhorroDto"><TextBlock Text="{Binding Nombre}" /></DataTemplate></ComboBox.ItemTemplate>
                                 </ComboBox>
                                 <TextBlock Text="{Binding ErrorProductosAhorro}" IsVisible="{Binding ErrorProductosAhorro, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Classes="form-error" TextWrapping="Wrap" />
                                 <TextBlock Text="Consultando productos…" IsVisible="{Binding CargandoProductosAhorro}" Classes="caption-text" />
-                                <Button Content="Reintentar" Command="{Binding ReintentarProductosAhorroCommand}" IsEnabled="{Binding !CargandoProductosAhorro}" IsVisible="{Binding ErrorProductosAhorro, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Classes="secondary-button" HorizontalAlignment="Left" />
+                                <Button Content="Reintentar" Command="{Binding ReintentarProductosAhorroCommand}" IsEnabled="{Binding !CargandoProductosAhorro}" IsVisible="{Binding ErrorProductosAhorro, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Classes="secondary-button" HorizontalAlignment="Left" AutomationProperties.Name="Reintentar carga de productos" />
                                 <TextBlock Text="La elección se conserva durante esta sesión. Después de aprobar al socio, complete la apertura desde su ficha. El depósito se registra en ese momento." Classes="caption-text" TextWrapping="Wrap" />
                             </StackPanel>
                         </StackPanel>
