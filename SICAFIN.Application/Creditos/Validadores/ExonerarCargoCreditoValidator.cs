@@ -18,10 +18,8 @@ internal sealed class ExonerarCargoCreditoValidator : AbstractValidator<Exonerar
         RuleFor(x => x.UsuarioId)
             .NotEmpty().WithMessage("El usuario que exonera el cargo es obligatorio.");
 
-        When(x => !string.IsNullOrWhiteSpace(x.Motivo), () =>
-        {
-            RuleFor(x => x.Motivo)
-                .MaximumLength(500).WithMessage("El motivo no puede superar 500 caracteres.");
-        });
+        RuleFor(x => x.Motivo)
+            .NotEmpty().WithMessage("El motivo de la exoneración es obligatorio.")
+            .MaximumLength(500).WithMessage("El motivo no puede superar 500 caracteres.");
     }
 }

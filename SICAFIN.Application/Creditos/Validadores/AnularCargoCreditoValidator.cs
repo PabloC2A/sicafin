@@ -18,10 +18,8 @@ internal sealed class AnularCargoCreditoValidator : AbstractValidator<AnularCarg
         RuleFor(x => x.UsuarioId)
             .NotEmpty().WithMessage("El usuario que anula el cargo es obligatorio.");
 
-        When(x => !string.IsNullOrWhiteSpace(x.Motivo), () =>
-        {
-            RuleFor(x => x.Motivo)
-                .MaximumLength(500).WithMessage("El motivo no puede superar 500 caracteres.");
-        });
+        RuleFor(x => x.Motivo)
+            .NotEmpty().WithMessage("El motivo de la anulación es obligatorio.")
+            .MaximumLength(500).WithMessage("El motivo no puede superar 500 caracteres.");
     }
 }

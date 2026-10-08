@@ -7,7 +7,8 @@ namespace SICAFIN.Application.Creditos.Handlers;
 
 internal sealed class ExonerarCargoCreditoHandler(
     ICreditoRepositorio creditos,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    IFechaOperativa fecha)
     : IManejadorComando<ExonerarCargoCredito, Guid>
 {
     public async Task<Resultado<Guid>> Handle(ExonerarCargoCredito comando, CancellationToken ct)
@@ -18,7 +19,7 @@ internal sealed class ExonerarCargoCreditoHandler(
 
         try
         {
-            credito.ExonerarCargo(comando.Indice);
+            credito.ExonerarCargo(comando.Indice, comando.Motivo ?? string.Empty, comando.UsuarioId.Trim(), fecha.Hoy);
             credito.EstablecerModificadoPor(comando.UsuarioId.Trim());
             creditos.Actualizar(credito);
             await unitOfWork.GuardarCambiosAsync(ct);

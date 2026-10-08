@@ -10,14 +10,21 @@ namespace SICAFIN.Domain.Creditos;
 /// </summary>
 public sealed class CargoCredito : ValueObject
 {
-    public Guid CargoId { get; init; }
-    public string Nombre { get; init; } = null!;
-    public TipoCargoCredito Tipo { get; init; }
-    public MomentoCargoCredito Momento { get; init; }
-    public decimal Monto { get; init; }
+    /// <summary>Identidad estable del renglón (mapea a la columna Id existente).
+    /// Sin valor inicial a propósito: EF genera el GUID al insertar. Un valor
+    /// no-default haría que DetectChanges marque el renglón nuevo como Modified.</summary>
+    public Guid Id { get; private set; }
+
+    public Guid CargoId { get; private init; }
+    public string Nombre { get; private init; } = null!;
+    public TipoCargoCredito Tipo { get; private init; }
+    public MomentoCargoCredito Momento { get; private init; }
+    public decimal Monto { get; private init; }
     public decimal MontoPagado { get; private set; }
-    public int? CuotaNumero { get; init; }
+    public int? CuotaNumero { get; private init; }
     public EstadoCargoCredito Estado { get; private set; } = EstadoCargoCredito.Pendiente;
+    /// <summary>Motivo de anulación (auditoría: anular exige motivo).</summary>
+    public string? MotivoAnulacion { get; private set; }
 
     public CargoCredito(
         Guid cargoId,
@@ -48,7 +55,7 @@ public sealed class CargoCredito : ValueObject
 
     public decimal Saldo => Monto - MontoPagado;
 
-    public void AplicarAbono(decimal monto)
+    internal void AplicarAbono(decimal monto)
     {
         if (Estado != EstadoCargoCredito.Pendiente)
             throw new DomainException("Solo se abona a cargos pendientes.");
@@ -62,7 +69,7 @@ public sealed class CargoCredito : ValueObject
             Estado = EstadoCargoCredito.Pagado;
     }
 
-    public void RevertirAbono(decimal monto)
+    internal void RevertirAbono(decimal monto)
     {
         if (monto > MontoPagado)
             throw new DomainException("La reversión excede lo abonado al cargo.");
@@ -72,7 +79,7 @@ public sealed class CargoCredito : ValueObject
             Estado = EstadoCargoCredito.Pendiente;
     }
 
-    public void Exonerar()
+    internal void Exonerar()
     {
         if (Estado != EstadoCargoCredito.Pendiente)
             throw new DomainException("Solo se exoneran cargos pendientes.");
@@ -80,16 +87,20 @@ public sealed class CargoCredito : ValueObject
         Estado = EstadoCargoCredito.Exonerado;
     }
 
-    public void Anular()
+    internal void Anular(string motivo)
     {
         if (Estado != EstadoCargoCredito.Pendiente)
             throw new DomainException("Solo se anulan cargos pendientes.");
+        if (string.IsNullOrWhiteSpace(motivo))
+            throw new DomainException("La anulación exige motivo.");
 
         Estado = EstadoCargoCredito.Anulado;
+        MotivoAnulacion = motivo.Trim();
     }
 
     protected override IEnumerable<object?> ObtenerPropiedades()
     {
+        yield return Id;
         yield return CargoId;
         yield return Nombre;
         yield return Tipo;
@@ -98,5 +109,6 @@ public sealed class CargoCredito : ValueObject
         yield return MontoPagado;
         yield return CuotaNumero;
         yield return Estado;
+        yield return MotivoAnulacion;
     }
 }

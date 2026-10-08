@@ -265,20 +265,41 @@ public sealed class Credito : AgregadoRaiz
         ModificadoEn = DateTime.UtcNow;
     }
 
-    public void ExonerarCargo(int indice)
+    /// <summary>
+    /// Condona un cargo pendiente (equiv. WAIVE_CHARGES): cambia estado y deja
+    /// transacción Exoneracion con el valor condonado (sin efectivo). No reversible.
+    /// </summary>
+    public void ExonerarCargo(int indice, string motivo, string usuarioId, DateOnly? fecha = null)
     {
         if (indice < 0 || indice >= Cargos.Count)
             throw new DomainException("El cargo no existe.");
-        Cargos[indice].Exonerar();
+        if (string.IsNullOrWhiteSpace(motivo))
+            throw new DomainException("La exoneración exige motivo.");
+        if (string.IsNullOrWhiteSpace(usuarioId))
+            throw new DomainException("El usuario es obligatorio.");
+
+        var cargo = Cargos[indice];
+        if (cargo.Saldo <= 0)
+            throw new DomainException("El cargo no tiene saldo por exonerar.");
+        cargo.Exonerar();
+
+        var fechaOp = fecha ?? DateOnly.FromDateTime(DateTime.Now);
+        var exoneracion = new TransaccionCredito(
+            TipoTransaccionCredito.Exoneracion, cargo.Saldo, fechaOp, usuarioId.Trim());
+        exoneracion.DefinirDesglose(0, 0, 0, cargo.Saldo);
+        RegistrarTransaccion(exoneracion);
+
         ModificadoEn = DateTime.UtcNow;
+        CerrarSiSaldado(fechaOp);
     }
 
-    public void AnularCargo(int indice)
+    public void AnularCargo(int indice, string motivo, DateOnly? fecha = null)
     {
         if (indice < 0 || indice >= Cargos.Count)
             throw new DomainException("El cargo no existe.");
-        Cargos[indice].Anular();
+        Cargos[indice].Anular(motivo);
         ModificadoEn = DateTime.UtcNow;
+        CerrarSiSaldado(fecha ?? DateOnly.FromDateTime(DateTime.Now));
     }
 
     /// <summary>

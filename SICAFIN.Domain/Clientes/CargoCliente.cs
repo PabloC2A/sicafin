@@ -21,6 +21,8 @@ public sealed class CargoCliente : AgregadoRaiz
     public decimal MontoPagado { get; private set; }
     public decimal MontoExonerado { get; private set; }
     public EstadoCargoCliente Estado { get; private set; }
+    /// <summary>Motivo de anulación (auditoría: anular exige motivo).</summary>
+    public string? MotivoAnulacion { get; private set; }
     private readonly List<AbonoCargo> _abonos = [];
 
     public IReadOnlyList<AbonoCargo> Abonos => _abonos.AsReadOnly();
@@ -116,6 +118,7 @@ public sealed class CargoCliente : AgregadoRaiz
             throw new DomainException("La anulación exige motivo.");
 
         Estado = EstadoCargoCliente.Anulado;
+        MotivoAnulacion = motivo.Trim();
         ModificadoEn = DateTime.UtcNow;
     }
 }

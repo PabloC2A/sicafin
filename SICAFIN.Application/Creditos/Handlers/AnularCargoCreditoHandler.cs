@@ -7,7 +7,8 @@ namespace SICAFIN.Application.Creditos.Handlers;
 
 internal sealed class AnularCargoCreditoHandler(
     ICreditoRepositorio creditos,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    IFechaOperativa fecha)
     : IManejadorComando<AnularCargoCredito, Guid>
 {
     public async Task<Resultado<Guid>> Handle(AnularCargoCredito comando, CancellationToken ct)
@@ -18,7 +19,7 @@ internal sealed class AnularCargoCreditoHandler(
 
         try
         {
-            credito.AnularCargo(comando.Indice);
+            credito.AnularCargo(comando.Indice, comando.Motivo ?? string.Empty, fecha.Hoy);
             credito.EstablecerModificadoPor(comando.UsuarioId.Trim());
             creditos.Actualizar(credito);
             await unitOfWork.GuardarCambiosAsync(ct);

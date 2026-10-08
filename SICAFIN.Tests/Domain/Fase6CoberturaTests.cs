@@ -261,11 +261,11 @@ public sealed class Fase6CoberturaTests
         var c = CreditoActivo();
         c.AplicarCargo(Guid.CreateVersion7(), "Seguro", TipoCargoCredito.SeguroDesgravamen,
             MomentoCargoCredito.Cuota, 10m, cuotaNumero: 1);
-        c.ExonerarCargo(0);
+        c.ExonerarCargo(0, "Condonación", "cajero");
         Assert.Equal(EstadoCargoCredito.Exonerado, c.Cargos[0].Estado);
         c.AplicarCargo(Guid.CreateVersion7(), "Otro", TipoCargoCredito.GastoCobranza,
             MomentoCargoCredito.Cuota, 5m, cuotaNumero: 2);
-        c.AnularCargo(1);
+        c.AnularCargo(1, "Duplicado");
         Assert.Equal(EstadoCargoCredito.Anulado, c.Cargos[1].Estado);
     }
 
@@ -273,8 +273,8 @@ public sealed class Fase6CoberturaTests
     public void Credito_ExonerarAnular_IndiceMalo_Lanza()
     {
         var c = CreditoActivo();
-        Assert.Throws<DomainException>(() => c.ExonerarCargo(5));
-        Assert.Throws<DomainException>(() => c.AnularCargo(-1));
+        Assert.Throws<DomainException>(() => c.ExonerarCargo(5, "X", "cajero"));
+        Assert.Throws<DomainException>(() => c.AnularCargo(-1, "X"));
     }
 
     [Fact]
