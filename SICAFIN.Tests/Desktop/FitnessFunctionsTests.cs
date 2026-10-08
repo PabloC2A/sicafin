@@ -1,12 +1,13 @@
-using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using System;
 using NetArchTest.Rules;
 using SICAFIN.Application.Seguridad.Comandos;
-using SICAFIN.Domain.Clientes;
+using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Desktop;
+using SICAFIN.Domain.Clientes;
 using Xunit;
 
 namespace SICAFIN.Tests.Desktop;
@@ -137,7 +138,7 @@ public sealed class FitnessFunctionsTests
             .Where(f =>
             {
                 string rel = Path.GetRelativePath(carpeta, f).Replace('\\', '/');
-                if (rel.Equals("ViewModels/ViewModelBase.cs", StringComparison.Ordinal))
+                if (rel.Equals("Presentation/Lifecycle/ViewModelBase.cs", StringComparison.Ordinal))
                 {
                     return false;
                 }

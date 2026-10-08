@@ -15,7 +15,7 @@ namespace SICAFIN.Tests.Desktop.ViewModels;
 
 public sealed class MainShellViewModelTests
 {
-    private sealed class PantallaDePrueba : SICAFIN.Desktop.ViewModels.ViewModelBase { }
+    private sealed class PantallaDePrueba : SICAFIN.Desktop.Presentation.Lifecycle.ViewModelBase { }
 
     private static SesionActual SesionCon(params string[] permisos)
     {

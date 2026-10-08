@@ -1,9 +1,9 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:cards="using:SICAFIN.Desktop.Controls.Cards"
-             xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:material="using:Material.Icons.Avalonia"
-             x:Class="SICAFIN.Desktop.Controls.Cards.KpiCard">
+             x:Class="SICAFIN.Desktop.Controls.Cards.KpiCard"
+             xmlns:converters="using:SICAFIN.Desktop.Presentation.Converters">
     <UserControl.Styles>
         <Style Selector="Border#AccentBar">
             <Setter Property="Background" Value="{DynamicResource SecondaryColor}" />
@@ -14,7 +14,7 @@
     <Border Classes="kpi-card">
         <Grid ColumnDefinitions="3,*" ColumnSpacing="14">
             <Border x:Name="AccentBar" Grid.Column="0"
-                    Background="{Binding Acento, RelativeSource={RelativeSource AncestorType=cards:KpiCard}, Converter={x:Static nav:NuloAPorDefectoConverter.Instancia}}"
+                    Background="{Binding Acento, RelativeSource={RelativeSource AncestorType=cards:KpiCard}, Converter={x:Static converters:NuloAPorDefectoConverter.Instancia}}"
                     CornerRadius="2"
                     Width="3" />
             <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">

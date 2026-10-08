@@ -1,0 +1,55 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:cred="using:SICAFIN.Application.Creditos.Dtos"
+             xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Creditos"
+             x:Class="SICAFIN.Desktop.Views.Creditos.Cartera.PausasCarteraView"
+             x:DataType="vm:GestionCarteraPresenter">
+    <StackPanel Spacing="12" Margin="0,8,0,0">
+        <StackPanel Spacing="12" IsVisible="{Binding PuedeReestructurar}">
+            <TextBlock TextWrapping="Wrap" Text="Pausa el conteo de días de atraso entre las fechas indicadas." Classes="caption-text" />
+            <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="12">
+                <StackPanel Grid.Column="0" Spacing="0">
+                    <forms:DateField x:Name="pausaDesdeInput" Label="Desde" IsRequired="True" SelectedDate="{Binding PausaDesdeFecha, Mode=TwoWay}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="0">
+                    <forms:DateField x:Name="pausaHastaInput" Label="Hasta" IsRequired="True" SelectedDate="{Binding PausaHastaFecha, Mode=TwoWay}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                    <TextBlock TextWrapping="Wrap" Text="Motivo *" Classes="form-label" />
+                    <TextBox x:Name="campoMotivoPausa" AutomationProperties.Name="Motivo" Text="{Binding MotivoPausa}" PlaceholderText="Demanda, calamidad, arreglo formal..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
+                </StackPanel>
+                <Button AutomationProperties.Name="Registrar pausa" Grid.Column="3"
+                        Classes="primary-button"
+                        Command="{Binding RegistrarPausaCommand}"
+                        VerticalAlignment="Bottom"
+                        Content="Registrar pausa" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding Gestion.PausasVigentes}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="cred:PausaMoraDto">
+                        <Border Background="{DynamicResource MutedSurfaceColor}"
+                                BorderBrush="{DynamicResource BorderColor}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="12,10"
+                                Margin="0,0,0,8">
+                            <StackPanel Spacing="2">
+                                <TextBlock Classes="entity-title">
+                                    <Run Text="{Binding Desde, StringFormat={}{0:dd/MM/yyyy}}" /><Run Text=" — " /><Run Text="{Binding Hasta, StringFormat={}{0:dd/MM/yyyy}}" />
+                                </TextBlock>
+                                <TextBlock TextWrapping="Wrap" Text="{Binding Motivo}" Classes="caption-text" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+        <primitives:EmptyState IsVisible="{Binding !PuedeReestructurar}"
+                IconKind="ClockOutline"
+                Title="Sin gestión disponible"
+                Message="Solo un crédito activo admite pausas."
+                ShowAction="False" />
+    </StackPanel>
+</UserControl>

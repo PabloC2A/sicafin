@@ -1,4 +1,4 @@
-using MediatR;
+﻿using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Contabilidad.Comandos;
 using SICAFIN.Desktop.Navigation.Services;
@@ -10,6 +10,33 @@ namespace SICAFIN.Tests.Desktop.ViewModels;
 
 public sealed class AsientoManualViewModelTests
 {
+    [Fact]
+    public async Task RecargarNombres_AlSalirDescartaErrorTardio()
+    {
+        var mediador = Substitute.For<IMediator>();
+        mediador.Send(Arg.Any<SICAFIN.Application.Contabilidad.Consultas.ListarPlanCuentas>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<SICAFIN.Application.Contabilidad.Dtos.CuentaDto>>.Exitoso([]));
+        using var navegacion = new NavigationStore();
+        var vm = CrearAsiento(mediador, navegacion);
+        await vm.CargaActual;
+        var pendiente = new TaskCompletionSource<Resultado<IReadOnlyList<SICAFIN.Application.Contabilidad.Dtos.CuentaDto>>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var tokenConsulta = CancellationToken.None;
+        mediador.Send(Arg.Any<SICAFIN.Application.Contabilidad.Consultas.ListarPlanCuentas>(), Arg.Any<CancellationToken>()).Returns(info =>
+        {
+            tokenConsulta = info.Arg<CancellationToken>();
+            return pendiente.Task;
+        });
+        var carga = vm.CargarNombresCuentasCommand.ExecuteAsync(null);
+        var ayuda = vm.AyudaCuentas;
+        vm.Desactivar();
+        Assert.True(tokenConsulta.IsCancellationRequested);
+        pendiente.SetException(new InvalidOperationException("Respuesta anterior"));
+        await carga;
+        Assert.False(vm.CargandoCuentas);
+        Assert.Equal(ayuda, vm.AyudaCuentas);
+        Assert.False(navegacion.IsNotificationOpen);
+    }
+
     private static AsientoManualViewModel CrearAsiento(IMediator mediador, NavigationStore navigationStore)
         => new(mediador, new SesionActual(), navigationStore, FechaFija.Defecto);
 

@@ -1,11 +1,12 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:material="using:Material.Icons.Avalonia"
-             xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:controls="using:SICAFIN.Desktop.Controls"
              xmlns:sys="using:System"
              x:Class="SICAFIN.Desktop.Controls.PaginationControl"
-             x:DataType="nav:IPaginable">
+             x:DataType="pagination:IPaginable"
+             xmlns:converters="using:SICAFIN.Desktop.Presentation.Converters"
+             xmlns:pagination="using:SICAFIN.Desktop.Presentation.Pagination">
     <UserControl.Styles>
         <Style Selector="controls|PaginationControl StackPanel#PageActions">
             <Setter Property="Grid.Column" Value="2" />
@@ -63,12 +64,12 @@
                                 FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold"
                                 Cursor="Hand"
                                 Content="{Binding}"
-                                Command="{Binding $parent[controls:PaginationControl].((nav:IPaginable)DataContext).GoToPageCommand}"
+                                Command="{Binding $parent[controls:PaginationControl].((pagination:IPaginable)DataContext).GoToPageCommand}"
                                 CommandParameter="{Binding}">
                             <controls:PaginationControl.IsCurrent>
-                                <MultiBinding Converter="{x:Static nav:PaginaActivaConverter.Instancia}">
+                                <MultiBinding Converter="{x:Static converters:PaginaActivaConverter.Instancia}">
                                     <Binding />
-                                    <Binding Path="$parent[controls:PaginationControl].((nav:IPaginable)DataContext).CurrentPage" />
+                                    <Binding Path="$parent[controls:PaginationControl].((pagination:IPaginable)DataContext).CurrentPage" />
                                 </MultiBinding>
                             </controls:PaginationControl.IsCurrent>
                             <Button.Styles>

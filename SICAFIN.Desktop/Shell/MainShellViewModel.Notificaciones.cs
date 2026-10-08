@@ -1,7 +1,7 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
+using System.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -56,14 +56,14 @@ public sealed partial class MainShellViewModel
             ModuloActual = modulo;
             NotificacionesAbiertas = false;
             var pantalla = CurrentViewModel;
-            if (pantalla is ViewModels.ViewModelBase vm) await vm.CargaActual.WaitAsync(linked.Token);
+            if (pantalla is SICAFIN.Desktop.Presentation.Lifecycle.ViewModelBase vm) await vm.CargaActual.WaitAsync(linked.Token);
             linked.Token.ThrowIfCancellationRequested();
             if (!ReferenceEquals(CurrentViewModel, pantalla)) return;
             var cargada = (pantalla, destino.Parameter) switch
             {
                 (ViewModels.Creditos.CreditoFichaViewModel ficha, ViewModels.Creditos.CreditoParams p) => ficha.Credito?.Id == p.CreditoId,
                 (ViewModels.Creditos.CreditoAprobacionViewModel aprobacion, ViewModels.Creditos.CreditoParams p) => aprobacion.Credito?.Id == p.CreditoId,
-                (ViewModels.Creditos.CreditoCarteraViewModel cartera, ViewModels.Creditos.CreditoParams p) => cartera.Credito?.Id == p.CreditoId && (!p.SolicitudId.HasValue || cartera.Solicitudes.Any(s => s.Id == p.SolicitudId)),
+                (ViewModels.Creditos.CreditoCarteraViewModel cartera, ViewModels.Creditos.CreditoParams p) => cartera.Credito?.Id == p.CreditoId && (!p.SolicitudId.HasValue || cartera.Reestructura.Solicitudes.Any(s => s.Id == p.SolicitudId)),
                 (ViewModels.Ventanilla.CajaHistorialViewModel historial, ViewModels.Ventanilla.TurnoCajaParams p) => historial.TurnoSeleccionado?.Id == p.TurnoId,
                 _ => false
             };

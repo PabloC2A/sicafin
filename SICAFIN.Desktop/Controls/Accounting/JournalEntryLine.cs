@@ -1,7 +1,7 @@
-using System;
 using System.Globalization;
+using System;
 using CommunityToolkit.Mvvm.ComponentModel;
-using SICAFIN.Desktop.Presentation;
+using SICAFIN.Desktop.Presentation.Validation;
 
 namespace SICAFIN.Desktop.Controls.Accounting;
 

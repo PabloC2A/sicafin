@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Caja.Consultas;
@@ -8,8 +8,8 @@ using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Application.Common;
 using SICAFIN.Application.Creditos.Consultas;
 using SICAFIN.Desktop.Controls.Charts;
-using SICAFIN.Desktop.Navigation;
 using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Presentation.Converters;
 using SICAFIN.Desktop.ViewModels.Home;
 using SICAFIN.Domain.Common;
 
@@ -20,6 +20,47 @@ namespace SICAFIN.Tests.Desktop.ViewModels;
 /// </summary>
 public sealed class HomeTableroTests
 {
+    [Fact]
+    public async Task Recarga_FlujoNoDisponible_OcultaSerieYConservaTotalesPrevios()
+    {
+        var mediador = Substitute.For<IMediator>();
+        var fecha = Substitute.For<IFechaOperativa>();
+        var hoy = new DateOnly(2026, 10, 4);
+        fecha.Hoy.Returns(hoy);
+        using var nav = new NavigationStore();
+        var vm = CrearTablero(mediador, fecha, nav, [], [], [Movimiento(hoy, 0m, 150m)]);
+        await vm.CargaActual;
+        var totalPrevio = vm.FlujoIngresos;
+        mediador.Send(Arg.Any<ListarMovimientosCaja>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<MovimientoCajaDto>>.Fallido(new DomainError("PERMISO", "Sin permiso")));
+        await vm.RecargarCommand.ExecuteAsync(null);
+        Assert.False(vm.TieneFlujo);
+        Assert.Empty(vm.PuntosFlujo);
+        Assert.Equal(totalPrevio, vm.FlujoIngresos);
+        Assert.NotNull(vm.ErrorConsulta);
+    }
+
+    [Fact]
+    public async Task Recarga_ExcepcionAlConsultarFlujo_ConservaComposicionActualizada()
+    {
+        var mediador = Substitute.For<IMediator>();
+        var fecha = Substitute.For<IFechaOperativa>();
+        fecha.Hoy.Returns(new DateOnly(2026, 10, 4));
+        using var nav = new NavigationStore();
+        var vm = CrearTablero(mediador, fecha, nav, [], []);
+        await vm.CargaActual;
+        ClienteDto[] socios = [Cliente("Ana", "Activo"), Cliente("Luis", "Pendiente")];
+        mediador.Send(Arg.Any<ListarClientes>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<ListaPaginada<ClienteDto>>.Exitoso(new(socios, 2, 1, 12, 1)));
+        mediador.Send(Arg.Any<ListarMovimientosCaja>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<Resultado<IReadOnlyList<MovimientoCajaDto>>>(new InvalidOperationException("Fallo de prueba")));
+        await vm.RecargarCommand.ExecuteAsync(null);
+        Assert.Equal("2", vm.TotalSociosTablero);
+        Assert.Equal(2, vm.SegmentosSocios.Length);
+        Assert.NotNull(vm.ErrorConsulta);
+        Assert.False(vm.IsBusy);
+    }
+
     private static ClienteDto Cliente(string nombreCompleto, string estado, DateOnly? fechaIngreso = null) => new(
         Id: Guid.NewGuid(),
         NumeroCliente: "CLI-01-000001",

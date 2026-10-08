@@ -1,10 +1,10 @@
-using System;
 using System.Collections.Generic;
-using SICAFIN.Desktop.Navigation;
+using System;
 using CommunityToolkit.Mvvm.ComponentModel;
-using ProductosViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Productos.ProductosViewModel;
 using ConfiguracionCajasViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Cajas.ConfiguracionCajasViewModel;
 using ConfiguracionCatalogosViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Catalogos.ConfiguracionCatalogosViewModel;
+using ProductosViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Productos.ProductosViewModel;
+using SICAFIN.Desktop.Navigation.Routes;
 
 namespace SICAFIN.Desktop.Shell;
 

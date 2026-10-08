@@ -1,4 +1,4 @@
-using MediatR;
+﻿using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Ahorros.Comandos;
 using SICAFIN.Application.Ahorros.Consultas;
@@ -13,6 +13,26 @@ namespace SICAFIN.Tests.Desktop.ViewModels;
 
 public sealed class AhorroMantenimientoViewModelTests
 {
+    [Fact]
+    public void InteresMensual_DiasInvalidosYCorreccion_RevalidaAmbasOperaciones()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navegacion = new NavigationStore();
+        var vm = CrearMantenimiento(mediador, navegacion);
+        vm.DiasInteres = 0;
+        vm.InteresMensualCommand.Execute(null);
+        Assert.Equal("El número de días debe ser mayor a cero.", Assert.Single(vm.GetErrors("DiasInteres")));
+        Assert.False(vm.InteresMensualCommand.CanExecute(null));
+        Assert.False(vm.CapitalizarCommand.CanExecute(null));
+        Assert.Null(navegacion.CurrentModalViewModel);
+        vm.DiasInteres = 30;
+        Assert.Empty(vm.GetErrors("DiasInteres"));
+        Assert.True(vm.InteresMensualCommand.CanExecute(null));
+        Assert.True(vm.CapitalizarCommand.CanExecute(null));
+        vm.InteresMensualCommand.Execute(null);
+        Assert.IsType<ConfirmationDialogViewModel>(navegacion.CurrentModalViewModel);
+    }
+
     private static CuentaAhorroDto Cuenta(decimal saldo = 1000m) => new(
         Id: Guid.NewGuid(), NumeroCuenta: "AHO-01-000001", ClienteId: Guid.NewGuid(),
         ProductoAhorroId: Guid.NewGuid(), SucursalId: Guid.NewGuid(), TasaPactada: 3.5m,

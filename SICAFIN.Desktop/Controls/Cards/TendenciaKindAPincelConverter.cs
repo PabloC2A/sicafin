@@ -1,5 +1,5 @@
-using System;
 using System.Globalization;
+using System;
 using Avalonia.Data.Converters;
 using Avalonia.Media;
 
@@ -20,7 +20,7 @@ public sealed class TendenciaKindAPincelConverter : IValueConverter
             "mala" => ("ErrorTextColor", "#C5221F"),
             _ => ("TextSecondaryColor", "#5E7480"),
         };
-        return SICAFIN.Desktop.Navigation.PincelTema.Resolver(recurso, hex);
+        return SICAFIN.Desktop.Presentation.Converters.PincelTema.Resolver(recurso, hex);
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>

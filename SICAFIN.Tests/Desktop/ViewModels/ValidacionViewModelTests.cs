@@ -1,5 +1,5 @@
 using System.ComponentModel;
-using SICAFIN.Desktop.Navigation;
+using SICAFIN.Desktop.Presentation.Validation;
 
 namespace SICAFIN.Tests.Desktop.ViewModels;
 

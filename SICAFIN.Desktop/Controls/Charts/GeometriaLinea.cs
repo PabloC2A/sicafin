@@ -1,12 +1,12 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using Avalonia;
-using Avalonia.Controls;
+using System;
 using Avalonia.Controls.Shapes;
+using Avalonia.Controls;
 using Avalonia.Media;
-using SICAFIN.Desktop.Navigation;
+using Avalonia;
+using SICAFIN.Desktop.Presentation.Converters;
 
 namespace SICAFIN.Desktop.Controls.Charts;
 

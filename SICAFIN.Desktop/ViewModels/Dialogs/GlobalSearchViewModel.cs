@@ -1,16 +1,16 @@
-using System;
+﻿using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Collections.Generic;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
+using System.Threading;
+using System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Material.Icons;
 using MediatR;
 using SICAFIN.Application.Clientes.Consultas;
-using SICAFIN.Desktop.Navigation;
 using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.Shell;
 
@@ -132,12 +132,12 @@ public sealed partial class GlobalSearchViewModel : ViewModelBase
 
         var cts = new CancellationTokenSource();
         _busquedaCts = cts;
-        _ = BuscarConEsperaAsync(value.Trim(), cts.Token);
+        _ = BuscarConEsperaAsync(value.Trim(), cts);
     }
 
-    private async Task BuscarConEsperaAsync(string texto, CancellationToken ct)
+    private async Task BuscarConEsperaAsync(string texto, CancellationTokenSource espera)
     {
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(espera.Token, TokenVida);
         try
         {
             await Task.Delay(350, linked.Token);
@@ -146,6 +146,11 @@ public sealed partial class GlobalSearchViewModel : ViewModelBase
             await BuscarAsync(texto, linked.Token);
         }
         catch (OperationCanceledException) when (linked.IsCancellationRequested) { }
+        finally
+        {
+            if (ReferenceEquals(_busquedaCts, espera)) _busquedaCts = null;
+            espera.Dispose();
+        }
     }
 
     [RelayCommand]
@@ -179,9 +184,10 @@ public sealed partial class GlobalSearchViewModel : ViewModelBase
                 }
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
-            catch (Exception)
+            catch (Exception ex)
             {
                 if (revision != _revisionBusqueda || token.IsCancellationRequested) return;
+                _navigationStore.RegistrarErrorInesperado(ex, "Búsqueda global");
                 ErrorBusqueda = "No se pudieron consultar los socios. Intenta buscar de nuevo. Los accesos a pantallas siguen disponibles.";
             }
             if (token.IsCancellationRequested || revision != _revisionBusqueda) return;

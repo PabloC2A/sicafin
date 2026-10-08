@@ -1,0 +1,125 @@
+﻿using MediatR;
+using SICAFIN.Desktop.Services;
+using SICAFIN.Desktop.Navigation.Services;
+using System;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Application.Creditos.Comandos;
+using SICAFIN.Application.Creditos.Consultas;
+
+namespace SICAFIN.Desktop.ViewModels.Creditos;
+
+/// <summary>
+/// Ejecución de garantes solidarios sobre el saldo del crédito.
+/// </summary>
+public sealed partial class GarantesCarteraPresenter : AccionCarteraPresenter
+{
+    public GarantesCarteraPresenter(IMediator mediador, SesionActual sesion,
+        NavigationStore navigationStore, IContextoAccionesCartera contexto)
+        : base(mediador, sesion, navigationStore, contexto)
+    {
+    }
+
+    [ObservableProperty]
+    private decimal? _montoEjecucionGarante;
+
+    [ObservableProperty]
+    private int _indiceGarante;
+
+    partial void OnMontoEjecucionGaranteChanged(decimal? value)
+    {
+        RevalidarSiTieneError(nameof(MontoEjecucionGarante), ValidarMontoEjecucion);
+        EjecutarGaranteCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnIndiceGaranteChanged(int value)
+    {
+        RevalidarSiTieneError(nameof(IndiceGarante), ValidarIndiceGarante);
+        EjecutarGaranteCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeEjecutarGarante() =>
+        ObtenerError(nameof(MontoEjecucionGarante)) is null
+        && ObtenerError(nameof(IndiceGarante)) is null;
+
+    private bool ValidarMontoEjecucion()
+    {
+        return ValidarMontoPositivo(MontoEjecucionGarante, nameof(MontoEjecucionGarante), "monto a ejecutar");
+    }
+
+    private bool ValidarIndiceGarante()
+    {
+        if (Credito is null || Credito.Garantes.Count == 0)
+        {
+            AsignarError(nameof(IndiceGarante), null);
+            return true;
+        }
+
+        bool valido = IndiceGarante >= 0 && IndiceGarante < Credito.Garantes.Count;
+        AsignarError(nameof(IndiceGarante), valido ? null : "Elija la persona que respalda.");
+        return valido;
+    }
+
+    [RelayCommand(CanExecute = nameof(PuedeEjecutarGarante))]
+    private async Task EjecutarGaranteAsync(CancellationToken ct)
+    {
+        if (Credito is null || Credito.Garantes.Count == 0)
+        {
+            Navigation.ShowError("El crédito no posee garantes solidarios para ejecutar.");
+            return;
+        }
+
+        bool valido = ValidarMontoEjecucion();
+        valido &= ValidarIndiceGarante();
+        if (!valido)
+        {
+            EjecutarGaranteCommand.NotifyCanExecuteChanged();
+            return;
+        }
+
+        var medio = Contexto.MediosPago.FirstOrDefault(m => m.EsEfectivo)
+            ?? (Contexto.MediosPago.Count > 0 ? Contexto.MediosPago[0] : null);
+        if (medio is null)
+        {
+            Navigation.ShowError("No hay formas de pago disponibles.");
+            return;
+        }
+
+        if (medio.EsEfectivo && Contexto.TurnoActivo is null)
+        {
+            Navigation.ShowError("El cobro en efectivo necesita un turno de caja abierto.");
+            return;
+        }
+
+        await EjecutarOperacionAsync(async () =>
+        {
+            var usuarioId = UsuarioActual();
+            var turnoId = TurnoCaja.TurnoIdParaEfectivo(Contexto.TurnoActivo, medio.EsEfectivo);
+            var monto = MontoEjecucionGarante;
+            if (monto is null)
+            {
+                return;
+            }
+
+            decimal montoValor = monto.Value;
+            var r = await Mediador.Send(new EjecutarGarante(
+                Credito.Id, IndiceGarante, montoValor, medio.Id, usuarioId, turnoId), ct);
+            if (!r.EsExitoso)
+            {
+                Navigation.MostrarErrores(r.Errores);
+                return;
+            }
+
+            Navigation.ShowSuccess($"Garante ejecutado por $ {montoValor:N2} y aplicado a la deuda del crédito.");
+            MontoEjecucionGarante = null;
+            var recarga = await Mediador.Send(new ObtenerCredito(Credito.Id), ct);
+            if (recarga.EsExitoso)
+            {
+                Contexto.ActualizarCredito(recarga.Valor);
+            }
+        }, Navigation.MostrarErrorInesperado, mensaje: "Ejecutando cobro al garante solidario...");
+    }
+}

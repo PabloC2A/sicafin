@@ -1,4 +1,4 @@
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
 
 namespace SICAFIN.Desktop.Controls.Forms;
@@ -115,14 +115,5 @@ public sealed partial class AmountInput : UserControl
     }
 
     private void UpdateLabelVisibility()
-    {
-        var help = this.FindControl<TextBlock>("HelpTextBlock");
-        if (help is not null) help.IsVisible = !string.IsNullOrWhiteSpace(HelpText);
-        var label = this.FindControl<TextBlock>("LabelText");
-        if (label is not null)
-        {
-            label.IsVisible = !string.IsNullOrWhiteSpace(Label);
-            label.Text = IsRequired && !Label.TrimEnd().EndsWith('*') ? Label + " *" : Label;
-        }
-    }
+        => PresentacionEtiquetaCampo.Actualizar(this, Label, HelpText, IsRequired);
 }

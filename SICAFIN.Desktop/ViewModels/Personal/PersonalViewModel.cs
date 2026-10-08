@@ -1,9 +1,9 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
+using System.Threading;
+using System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
@@ -11,8 +11,10 @@ using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Application.Personal.Comandos;
 using SICAFIN.Application.Personal.Consultas;
-using SICAFIN.Desktop.Navigation;
 using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Presentation.Lifecycle;
+using SICAFIN.Desktop.Presentation.Messages;
+using SICAFIN.Desktop.Presentation.Pagination;
 using SICAFIN.Desktop.Services;
 
 namespace SICAFIN.Desktop.ViewModels.Personal;
@@ -110,7 +112,7 @@ public sealed partial class PersonalViewModel : ViewModelBase
     {
         var revision = ++_revisionCarga;
         _cargaPersonal?.Cancel();
-        using var carga = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        using var carga = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
         _cargaPersonal = carga;
         var token = carga.Token;
         var soloActivos = !MostrarInactivos;

@@ -1,10 +1,37 @@
-using Avalonia.Input;
+﻿using Avalonia.Input;
+using Microsoft.Extensions.Logging;
+using NSubstitute;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.ViewModels.Dialogs;
 namespace SICAFIN.Tests.Desktop;
 public sealed class KeyboardShortcutTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Lectura_DistingueArchivoAusenteDeJsonCorrupto(bool corrupto)
+    {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
+        var logger = Substitute.For<ILogger<KeyboardShortcutService>>();
+        logger.IsEnabled(Arg.Any<LogLevel>()).Returns(true);
+        try
+        {
+            if (corrupto) File.WriteAllText(path, "{json corrupto");
+            var servicio = new KeyboardShortcutService(path, logger);
+            Assert.Equal(KeyboardShortcutService.Defaults["Search"], servicio.Bindings["Search"]);
+            var registros = logger.ReceivedCalls().Where(call => call.GetMethodInfo().Name == "Log").ToArray();
+            if (corrupto)
+            {
+                var registro = Assert.Single(registros);
+                Assert.Equal(LogLevel.Warning, registro.GetArguments()[0]);
+                Assert.IsType<System.Text.Json.JsonException>(registro.GetArguments()[3]);
+            }
+            else Assert.Empty(registros);
+        }
+        finally { File.Delete(path); }
+    }
+
     [Fact]
     public void DuplicadosYTeclasDeEdicion_NoSeGuardan()
     {

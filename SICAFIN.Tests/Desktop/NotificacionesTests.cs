@@ -1,7 +1,8 @@
 ﻿using System.Globalization;
 using Avalonia.Media;
-using SICAFIN.Desktop.Navigation;
+using SICAFIN.Desktop.Navigation.Models;
 using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Presentation.Converters;
 
 namespace SICAFIN.Tests.Desktop;
 

@@ -1,18 +1,20 @@
-using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Reflection;
 using System.Threading;
-using SICAFIN.Desktop.Bootstrap;
-using SICAFIN.Desktop.Navigation;
-using SICAFIN.Desktop.Navigation.Services;
-using SICAFIN.Desktop.Navigation.ViewModels;
-using SICAFIN.Desktop.Services;
+using System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Material.Icons;
 using MediatR;
 using SICAFIN.Application.Common;
+using SICAFIN.Desktop.Bootstrap;
+using SICAFIN.Desktop.Navigation.Models;
+using SICAFIN.Desktop.Navigation.Routes;
+using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Navigation.ViewModels;
+using SICAFIN.Desktop.Presentation.Validation;
+using SICAFIN.Desktop.Services;
 
 namespace SICAFIN.Desktop.Shell;
 

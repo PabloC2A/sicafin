@@ -1,6 +1,7 @@
-using Microsoft.Extensions.Logging;
-using SICAFIN.Desktop.Navigation;
+﻿using Microsoft.Extensions.Logging;
 using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Presentation.Lifecycle;
+using SICAFIN.Desktop.Presentation.Messages;
 using SICAFIN.Desktop.ViewModels;
 
 namespace SICAFIN.Tests.Desktop;
@@ -31,8 +32,46 @@ public sealed class CicloVidaYErroresTests
         public void Lanzar(Func<CancellationToken, Task> carga, Action<Exception> alFallar)
             => IniciarCarga(carga, alFallar);
 
-        public Task OperarAsync(Func<Task> operacion, Action<Exception> alFallar)
-            => EjecutarOperacionAsync(operacion, alFallar, tragarCancelacion: false);
+        public Task OperarAsync(Func<Task> operacion, Action<Exception> alFallar, Func<bool>? vigente = null)
+            => EjecutarOperacionAsync(operacion, alFallar, tragarCancelacion: false, sigueVigente: vigente);
+
+        public void CancelarReemplazable() => FinalizarOperacionCancelada();
+    }
+
+    [Fact]
+    public async Task OperacionesSimultaneas_MantienenOcupadoHastaFinalizarLaUltima()
+    {
+        var pantalla = new PantallaPrueba();
+        var primera = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var segunda = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var tareaPrimera = pantalla.OperarAsync(() => primera.Task, _ => Assert.Fail("Error inesperado"));
+        var tareaSegunda = pantalla.OperarAsync(() => segunda.Task, _ => Assert.Fail("Error inesperado"));
+        primera.SetResult();
+        await tareaPrimera;
+        Assert.True(pantalla.IsBusy);
+        segunda.SetResult();
+        await tareaSegunda;
+        Assert.False(pantalla.IsBusy);
+    }
+
+    [Fact]
+    public async Task CancelarBusqueda_NoLiberaOtraOperacionVigente()
+    {
+        var pantalla = new PantallaPrueba();
+        var busqueda = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var guardado = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var vigente = true;
+        var tareaBusqueda = pantalla.OperarAsync(() => busqueda.Task, _ => Assert.Fail("Error inesperado"), () => vigente);
+        var tareaGuardado = pantalla.OperarAsync(() => guardado.Task, _ => Assert.Fail("Error inesperado"));
+        vigente = false;
+        pantalla.CancelarReemplazable();
+        Assert.True(pantalla.IsBusy);
+        guardado.SetResult();
+        await tareaGuardado;
+        Assert.False(pantalla.IsBusy);
+        busqueda.SetResult();
+        await tareaBusqueda;
+        Assert.False(pantalla.IsBusy);
     }
 
     // ── Errores inesperados ──────────────────────────────────────────────

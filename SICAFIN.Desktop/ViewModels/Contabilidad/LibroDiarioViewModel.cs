@@ -1,11 +1,11 @@
-using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
+using System.Threading;
+using System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
@@ -14,8 +14,8 @@ using SICAFIN.Application.Contabilidad.Comandos;
 using SICAFIN.Application.Contabilidad.Consultas;
 using SICAFIN.Application.Contabilidad.Dtos;
 using SICAFIN.Application.Reporting;
-using SICAFIN.Desktop.Navigation;
 using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Presentation.Pagination;
 using SICAFIN.Desktop.Services;
 
 namespace SICAFIN.Desktop.ViewModels.Contabilidad;

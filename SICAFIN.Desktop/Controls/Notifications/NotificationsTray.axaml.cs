@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Specialized;
 using Avalonia.Threading;
 using System.Globalization;
@@ -383,15 +383,15 @@ public sealed partial class NotificationsTray : UserControl
         if (this.FindControl<Border>("TraySurface") is { } superficie)
         {
             var ventana = TopLevel.GetTopLevel(this);
-            superficie.Width = Math.Min(460, Math.Max(120, (ventana?.ClientSize.Width ?? 484) - 24));
-            superficie.MaxHeight = Math.Max(120, (ventana?.ClientSize.Height ?? 780) - 112);
+            (superficie.Width, superficie.MaxHeight) = GeometriaBandeja.Dimensionar(
+                ventana?.ClientSize.Width ?? 484, ventana?.ClientSize.Height ?? 780);
             if (ventana is not null && this.FindControl<Button>("BellButton") is { } campana
                 && campana.TranslatePoint(new Point(campana.Bounds.Width, campana.Bounds.Height), ventana) is { } borde
                 && this.FindControl<Popup>("TrayPopup") is { } popup)
             {
                 // Alinea el borde derecho al disparador y corrige desbordes dentro de la ventana.
-                var derecha = Math.Min(ventana.ClientSize.Width - 12, Math.Max(superficie.Width + 12, borde.X));
-                popup.HorizontalOffset = derecha - borde.X;
+                popup.HorizontalOffset = GeometriaBandeja.AlinearBordeDerecho(
+                    ventana.ClientSize.Width, superficie.Width, borde.X);
             }
         }
         var desde = this.FindControl<CalendarDatePicker>("FiltroDesde")?.SelectedDate;

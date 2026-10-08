@@ -1,5 +1,5 @@
 using CommunityToolkit.Mvvm.Input;
-using SICAFIN.Desktop.Navigation;
+using SICAFIN.Desktop.Navigation.Routes;
 namespace SICAFIN.Desktop.ViewModels.Socios;
 public sealed partial class SocioRegistroViewModel
 {

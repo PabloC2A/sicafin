@@ -1,5 +1,5 @@
 using CommunityToolkit.Mvvm.Input;
-using SICAFIN.Desktop.Navigation;
+using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Domain.Seguridad;
 

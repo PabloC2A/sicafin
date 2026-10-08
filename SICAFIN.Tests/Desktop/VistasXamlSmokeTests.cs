@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Desktop.ViewModels;
 
 namespace SICAFIN.Tests.Desktop;

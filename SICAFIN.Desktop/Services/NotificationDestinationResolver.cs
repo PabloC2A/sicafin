@@ -2,7 +2,7 @@
 using SICAFIN.Application.Caja.Consultas;
 using SICAFIN.Application.Creditos.Consultas;
 using SICAFIN.Application.Notificaciones;
-using SICAFIN.Desktop.Navigation;
+using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Shell;
 using SICAFIN.Desktop.ViewModels.Creditos;
 using SICAFIN.Desktop.ViewModels.Ventanilla;

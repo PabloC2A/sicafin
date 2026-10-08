@@ -1,15 +1,14 @@
-using System;
 using System.Linq;
-using Avalonia;
+using System;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Markup.Xaml.MarkupExtensions;
-using Avalonia.Automation;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using SICAFIN.Desktop.Navigation;
+using Avalonia;
 
 namespace SICAFIN.Desktop.Controls.Layout;
 

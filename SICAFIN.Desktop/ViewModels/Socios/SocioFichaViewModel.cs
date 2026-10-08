@@ -1,27 +1,29 @@
-using System;
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
+using System.Threading;
+using System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using SICAFIN.Application.Common;
-using SICAFIN.Application.Clientes.Comandos;
-using SICAFIN.Application.Clientes.Consultas;
-using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Application.Ahorros.Consultas;
 using SICAFIN.Application.Ahorros.Dtos;
 using SICAFIN.Application.Aportes.Consultas;
 using SICAFIN.Application.Aportes.Dtos;
+using SICAFIN.Application.Clientes.Comandos;
+using SICAFIN.Application.Clientes.Consultas;
+using SICAFIN.Application.Clientes.Dtos;
+using SICAFIN.Application.Common;
 using SICAFIN.Application.Creditos.Consultas;
 using SICAFIN.Application.Creditos.Dtos;
 using SICAFIN.Application.Personal.Consultas;
 using SICAFIN.Application.Personal.Dtos;
-using SICAFIN.Domain.Clientes;
-using SICAFIN.Desktop.Navigation;
+using SICAFIN.Desktop.Navigation.Models;
+using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Desktop.Services;
+using SICAFIN.Domain.Clientes;
 
 namespace SICAFIN.Desktop.ViewModels.Socios;
 
@@ -352,7 +354,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
             {
                 // Never mix secondary data or a revealed document from two members.
                 Cargos.Clear(); CuentasAhorro.Clear(); CuentasAporte.Clear(); CreditosSocio.Clear();
-                ActividadSocio.Clear(); _paginaHistorial = 1; _totalHistorial = 0; ErrorHistorial = null; NotificarHistorial();
+                Historial.ReiniciarParaSocio();
                 MostrarDatosSensibles = false;
                 Motivo = string.Empty;
                 SelectedTabIndex = 0;
@@ -360,7 +362,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
             Detalle = r.Valor;
             await CargarCargosAsync(socioId, ct);
             await CargarCuentasAsync(socioId, ct);
-            if (SelectedTabIndex == 6) await CargarHistorialAsync();
+            if (SelectedTabIndex == 6) await Historial.CargarHistorialAsync();
         }, ex => { ErrorConsulta = "No se pudo actualizar la ficha. Intente consultar de nuevo."; _navigationStore.MostrarErrorInesperado(ex); });
     }
 

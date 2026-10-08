@@ -2,7 +2,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Personal"
              xmlns:suc="using:SICAFIN.Application.Clientes.Dtos"
-             xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              x:Class="SICAFIN.Desktop.Views.Personal.PersonalDialogView"

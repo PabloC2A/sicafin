@@ -1,8 +1,11 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
-using SICAFIN.Desktop;
-using SICAFIN.Desktop.Navigation;
+using SICAFIN.Desktop.Navigation.Routes;
+using SICAFIN.Desktop.Presentation.Lifecycle;
+using SICAFIN.Desktop.Presentation.Messages;
+using SICAFIN.Desktop.Presentation.Validation;
 using SICAFIN.Desktop.ViewModels;
+using SICAFIN.Desktop;
 
 namespace SICAFIN.Tests.Desktop;
 

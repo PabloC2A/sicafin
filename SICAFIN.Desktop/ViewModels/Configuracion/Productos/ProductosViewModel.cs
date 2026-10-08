@@ -1,15 +1,17 @@
-using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
+using System.Threading;
+using System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
 using SICAFIN.Application.Productos.Dtos;
-using SICAFIN.Desktop.Navigation;
+using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Presentation.Lifecycle;
+using SICAFIN.Desktop.Presentation.Pagination;
 using SICAFIN.Desktop.Services;
 
 namespace SICAFIN.Desktop.ViewModels.Configuracion.Productos;
@@ -18,12 +20,30 @@ namespace SICAFIN.Desktop.ViewModels.Configuracion.Productos;
 /// Módulo de Configuración — Catálogo de Productos Financieros.
 /// Permite gestionar las líneas de crédito, productos de ahorro y certificados de aporte.
 /// </summary>
-public sealed partial class ProductosViewModel : ViewModelBase
+public sealed partial class ProductosViewModel : ViewModelBase, IBusyState
 {
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
     private readonly IDialogService _dialogos;
+
+    public EditorProductoCreditoViewModel EditorCredito { get; }
+    public EditorProductoAhorroViewModel EditorAhorro { get; }
+    public EditorProductoAporteViewModel EditorAporte { get; }
+
+    public new bool IsBusy => base.IsBusy || EditorCredito.IsBusy || EditorAhorro.IsBusy || EditorAporte.IsBusy;
+    public new string BusyMessage => base.IsBusy ? base.BusyMessage
+        : EditorCredito.IsBusy ? EditorCredito.BusyMessage
+        : EditorAhorro.IsBusy ? EditorAhorro.BusyMessage : EditorAporte.BusyMessage;
+
+    private void AlCambiarEstadoEditor(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(IsBusy) or nameof(BusyMessage))
+        {
+            OnPropertyChanged(nameof(IsBusy));
+            OnPropertyChanged(nameof(BusyMessage));
+        }
+    }
 
     // --- Control de Pestañas (0 = Crédito, 1 = Ahorro, 2 = Aporte) ---
     [ObservableProperty]
@@ -82,11 +102,17 @@ public sealed partial class ProductosViewModel : ViewModelBase
 
     public ProductosViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IDialogService dialogos)
     {
-        BusyMessage = "Cargando catálogo de productos...";
+        base.BusyMessage = "Cargando catálogo de productos...";
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
         _dialogos = dialogos;
+        EditorCredito = new(mediador, sesion, navigationStore, CargarProductosCreditoAsync);
+        EditorAhorro = new(mediador, sesion, navigationStore, CargarProductosAhorroAsync);
+        EditorAporte = new(mediador, sesion, navigationStore, CargarProductosAporteAsync);
+        EditorCredito.PropertyChanged += AlCambiarEstadoEditor;
+        EditorAhorro.PropertyChanged += AlCambiarEstadoEditor;
+        EditorAporte.PropertyChanged += AlCambiarEstadoEditor;
         ProductosCredito.CollectionChanged += (_, _) => NotificarFiltro();
         ProductosAhorro.CollectionChanged += (_, _) => NotificarFiltro();
         ProductosAporte.CollectionChanged += (_, _) => NotificarFiltro();

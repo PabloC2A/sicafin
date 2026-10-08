@@ -1,12 +1,12 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                xmlns:vm="using:SICAFIN.Desktop.ViewModels.Home"
-               xmlns:views="using:SICAFIN.Desktop.Views.Home"
               xmlns:cards="using:SICAFIN.Desktop.Controls.Cards"
               xmlns:charts="using:SICAFIN.Desktop.Controls.Charts"
               xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
               x:Class="SICAFIN.Desktop.Views.Home.HomeView"
-              x:DataType="vm:HomeViewModel">
+              x:DataType="vm:HomeViewModel"
+             xmlns:views="using:SICAFIN.Desktop.Views.Home">
     <UserControl.Styles>
         <!-- Angosto (<1000px): KPIs en 2 columnas en vez de 4. -->
         <Style Selector="views|HomeView UniformGrid#KpiGrid">

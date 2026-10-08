@@ -2,7 +2,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Catalogos"
              xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs"
-             xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              x:Class="SICAFIN.Desktop.Views.Configuracion.Catalogos.CatalogoDialogView"
              x:DataType="vm:CatalogoDialogViewModel">

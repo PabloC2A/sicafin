@@ -1,10 +1,10 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
-using Avalonia;
-using Avalonia.Controls;
+using System;
 using Avalonia.Controls.Shapes;
+using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia;
 
 namespace SICAFIN.Desktop.Controls.Charts;
 
@@ -70,7 +70,7 @@ public sealed partial class DonutChart : UserControl
     {
         foreach (var ellipse in Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(this).OfType<Ellipse>())
             if (ellipse.DataContext is DatoGrafico point)
-                ellipse.SetCurrentValue(Ellipse.FillProperty, SICAFIN.Desktop.Navigation.PincelTema.ParaGrafico(point.ColorHex));
+                ellipse.SetCurrentValue(Ellipse.FillProperty, SICAFIN.Desktop.Presentation.Converters.PincelTema.ParaGrafico(point.ColorHex));
     }
 
     private void Reconstruir()
@@ -102,7 +102,7 @@ public sealed partial class DonutChart : UserControl
             double inicio = -90 + (360 * acumulado / total);
             double barrido = 360 * segmento.Valor / total;
             acumulado += segmento.Valor;
-            var pincel = SICAFIN.Desktop.Navigation.PincelTema.ParaGrafico(segmento.ColorHex);
+            var pincel = SICAFIN.Desktop.Presentation.Converters.PincelTema.ParaGrafico(segmento.ColorHex);
             var ayuda = $"{segmento.Etiqueta}: {segmento.TextoValor}";
             if (barrido >= 359.99)
             {

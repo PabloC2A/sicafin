@@ -1,13 +1,13 @@
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Threading;
+using System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using MediatR;
 using SICAFIN.Application.Catalogos.Consultas;
 using SICAFIN.Application.Catalogos.Dtos;
-using SICAFIN.Desktop.Navigation;
-using System;
-using System.Collections.ObjectModel;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
+using SICAFIN.Desktop.Presentation.Validation;
 
 namespace SICAFIN.Desktop.ViewModels;
 

@@ -1,4 +1,4 @@
-using MediatR;
+﻿using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Caja.Consultas;
 using SICAFIN.Application.Caja.Dtos;
@@ -18,6 +18,38 @@ namespace SICAFIN.Tests.Desktop.ViewModels;
 
 public sealed class CreditoCarteraViewModelTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CargasDeAcciones_DescartanRespuestaTrasCambiarCreditoOVida(bool cancelar)
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navegacion = new NavigationStore();
+        var vm = CrearViewModel(mediador, navegacion);
+        await vm.CargaActual;
+        var credito = Credito();
+        vm.Credito = credito;
+        var gestion = new TaskCompletionSource<Resultado<GestionCarteraDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var solicitudes = new TaskCompletionSource<Resultado<IReadOnlyList<SolicitudReestructuraDto>>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        mediador.Send(Arg.Any<ObtenerGestionCartera>(), Arg.Any<CancellationToken>()).Returns(gestion.Task);
+        mediador.Send(Arg.Any<ListarSolicitudesReestructura>(), Arg.Any<CancellationToken>()).Returns(solicitudes.Task);
+        using var vida = new CancellationTokenSource();
+        var cargaGestion = vm.GestionCredito.CargarGestionAsync(vida.Token);
+        var cargaSolicitudes = vm.Reestructura.CargarSolicitudesAsync(vida.Token);
+        if (cancelar) vida.Cancel();
+        else
+        {
+            vm.Credito = Credito();
+            vm.Credito = credito;
+        }
+        gestion.SetResult(Resultado<GestionCarteraDto>.Exitoso(new(credito.Id, null, "Anterior", [], [], [], [])));
+        solicitudes.SetResult(Resultado<IReadOnlyList<SolicitudReestructuraDto>>.Exitoso(
+            [new(Guid.NewGuid(), credito.Id, "ExtensionPlazo", 3, 0, null, "Anterior", "Pendiente", "operador", new DateOnly(2026, 10, 7))]));
+        await Task.WhenAll(cargaGestion, cargaSolicitudes);
+        Assert.Null(vm.GestionCredito.Gestion);
+        Assert.Empty(vm.Reestructura.Solicitudes);
+    }
+
     private static CreditoDto Credito(
         Guid? id = null,
         string estado = "Activo",
@@ -42,6 +74,104 @@ public sealed class CreditoCarteraViewModelTests
 
     private static GaranteDto Garante() => new(
         ClienteId: Guid.NewGuid(), Nombres: "Juan Garante", Cedula: "0923456784", MontoGarantia: 5000m);
+
+    [Fact]
+    public async Task ErroresDeAccion_NoSeCompartenEntreReestructuraGarantesYGestion()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navigation = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigation);
+        vm.Credito = Credito(garantes: [Garante()]);
+
+        await vm.Reestructura.SolicitarReestructuraCommand.ExecuteAsync(null);
+
+        Assert.True(vm.Reestructura.HasErrors);
+        Assert.False(vm.Garantes.HasErrors);
+        Assert.False(vm.GestionCredito.HasErrors);
+        Assert.False(vm.HasErrors);
+        await vm.Garantes.EjecutarGaranteCommand.ExecuteAsync(null);
+        Assert.True(vm.Garantes.HasErrors);
+        vm.Reestructura.MotivoReestructura = "Reducción temporal de ingresos";
+        Assert.False(vm.Reestructura.HasErrors);
+        Assert.True(vm.Garantes.HasErrors);
+    }
+
+    [Fact]
+    public async Task AccionPendiente_ConservaBloqueoDePantalla_YLiberaAlFallar()
+    {
+        var mediador = Substitute.For<IMediator>();
+        var pendiente = new TaskCompletionSource<Resultado<Guid>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        mediador.Send(Arg.Any<SolicitarReestructura>(), Arg.Any<CancellationToken>()).Returns(pendiente.Task);
+        using var navigation = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigation);
+        await vm.CargaActual;
+        vm.Credito = Credito();
+        vm.Reestructura.MotivoReestructura = "Reducción temporal de ingresos";
+
+        var solicitud = vm.Reestructura.SolicitarReestructuraCommand.ExecuteAsync(null);
+
+        Assert.True(vm.IsBusy);
+        pendiente.SetResult(Resultado<Guid>.Fallido(new DomainError("REESTRUCTURA", "Solicitud rechazada.")));
+        await solicitud;
+        Assert.False(vm.IsBusy);
+        Assert.Equal("Reducción temporal de ingresos", vm.Reestructura.MotivoReestructura);
+    }
+
+    [Fact]
+    public void Pestañas_EnlazanCamposAlPresentadorCorrecto()
+    {
+        HeadlessAvalonia.Ejecutar(() =>
+        {
+            var mediador = Substitute.For<IMediator>();
+            using var navigation = new NavigationStore();
+            var vm = CrearViewModel(mediador, navigation);
+            vm.Credito = Credito(garantes: [Garante()]);
+            var solicitudId = Guid.NewGuid();
+            vm.Reestructura.Solicitudes.Add(new(solicitudId, vm.Credito.Id, "ExtensionPlazo", 3, 0, null,
+                "Revisión técnica", "Pendiente", "operador", new DateOnly(2026, 10, 7)));
+            vm.GestionCredito.Gestion = new(vm.Credito.Id, null, null,
+                [new(0, "Cobranza", "GastoCobranza", "Vencimiento", 10, 0, 10, null, "Pendiente")], [], [], []);
+            var vista = new SICAFIN.Desktop.Views.Creditos.CreditoCarteraView { DataContext = vm };
+            var ventana = new Avalonia.Controls.Window { Content = vista };
+            ventana.Show();
+            try
+            {
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                Assert.Same(vm.Reestructura, vista.SeccionReestructura.campoJustificacion.DataContext);
+                vista.SeccionReestructura.campoJustificacion.SetCurrentValue(Avalonia.Controls.TextBox.TextProperty, "Revisión técnica");
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                Assert.Equal("Revisión técnica", vm.Reestructura.MotivoReestructura);
+                Assert.Contains(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(vista).OfType<Avalonia.Controls.Button>(),
+                    b => ReferenceEquals(b.Command, vm.Reestructura.AprobarSolicitudCommand) && Equals(b.CommandParameter, solicitudId));
+                var tabs = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(vista)
+                    .OfType<Avalonia.Controls.TabControl>().Single();
+                (Avalonia.Controls.Control Campo, object Presentador)[] campos =
+                [
+                    (vista.SeccionGarantes.montoEjecucionInput, vm.Garantes),
+                    (vista.SeccionCargos.campoCargoCatalogo, vm.GestionCredito),
+                    (vista.SeccionPausas.campoMotivoPausa, vm.GestionCredito),
+                    (vista.SeccionBuro.campoFuente, vm.GestionCredito),
+                    (vista.SeccionOficiales.campoMotivoReasignacion, vm.GestionCredito),
+                    (vista.SeccionTraspasos.campoMotivoTraspaso, vm.GestionCredito),
+                ];
+                for (int i = 0; i < campos.Length; i++)
+                {
+                    tabs.SelectedIndex = i + 1;
+                    Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                    Assert.Same(campos[i].Presentador, campos[i].Campo.DataContext);
+                    if (i == 1)
+                    {
+                        Assert.Contains(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(vista).OfType<Avalonia.Controls.Button>(),
+                            b => ReferenceEquals(b.Command, vm.GestionCredito.AnularCargoCreditoCommand) && Equals(b.CommandParameter, 0));
+                    }
+                }
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
+    }
 
     private static MedioPagoDto Efectivo() => new(
         Id: Guid.NewGuid(), Nombre: "Efectivo", Descripcion: null, EsEfectivo: true, Orden: 1, Activo: true);
@@ -105,7 +235,7 @@ public sealed class CreditoCarteraViewModelTests
         using var navigationStore = new NavigationStore();
         var vm = CrearViewModel(mediador, navigationStore);
 
-        await vm.SolicitarReestructuraCommand.ExecuteAsync(null);
+        await vm.Reestructura.SolicitarReestructuraCommand.ExecuteAsync(null);
 
         Assert.Equal("Consulte un crédito activo primero.", navigationStore.NotificationMessage);
     }
@@ -118,7 +248,7 @@ public sealed class CreditoCarteraViewModelTests
         var vm = CrearViewModel(mediador, navigationStore);
         vm.Credito = Credito(estado: "Vencido");
 
-        await vm.SolicitarReestructuraCommand.ExecuteAsync(null);
+        await vm.Reestructura.SolicitarReestructuraCommand.ExecuteAsync(null);
 
         Assert.Equal("El crédito está en estado 'Vencido'. Solo se reestructuran créditos activos con saldo.",
             navigationStore.NotificationMessage);
@@ -131,13 +261,13 @@ public sealed class CreditoCarteraViewModelTests
         using var navigationStore = new NavigationStore();
         var vm = CrearViewModel(mediador, navigationStore);
         vm.Credito = Credito();
-        vm.MotivoReestructura = "  ";
+        vm.Reestructura.MotivoReestructura = "  ";
 
-        await vm.SolicitarReestructuraCommand.ExecuteAsync(null);
+        await vm.Reestructura.SolicitarReestructuraCommand.ExecuteAsync(null);
 
         Assert.Equal("Debe ingresar la justificación técnica de la reestructuración.",
-            Assert.Single(vm.GetErrors("MotivoReestructura")));
-        Assert.False(vm.SolicitarReestructuraCommand.CanExecute(null));
+            Assert.Single(vm.Reestructura.GetErrors("MotivoReestructura")));
+        Assert.False(vm.Reestructura.SolicitarReestructuraCommand.CanExecute(null));
     }
 
     [Fact]
@@ -152,14 +282,14 @@ public sealed class CreditoCarteraViewModelTests
         using var navigationStore = new NavigationStore();
         var vm = CrearViewModel(mediador, navigationStore);
         vm.Credito = credito;
-        vm.MotivoReestructura = "Pérdida de empleo del socio";
+        vm.Reestructura.MotivoReestructura = "Pérdida de empleo del socio";
 
-        await vm.SolicitarReestructuraCommand.ExecuteAsync(null);
+        await vm.Reestructura.SolicitarReestructuraCommand.ExecuteAsync(null);
 
         Assert.Equal("Solicitud de reestructuración registrada y enviada a revisión (principio de cuatro ojos).",
             navigationStore.NotificationMessage);
-        Assert.Equal(string.Empty, vm.MotivoReestructura);
-        Assert.Empty(vm.Solicitudes);
+        Assert.Equal(string.Empty, vm.Reestructura.MotivoReestructura);
+        Assert.Empty(vm.Reestructura.Solicitudes);
     }
 
     [Fact]
@@ -170,7 +300,7 @@ public sealed class CreditoCarteraViewModelTests
         var vm = CrearViewModel(mediador, navigationStore);
         vm.Credito = Credito(garantes: []);
 
-        await vm.EjecutarGaranteCommand.ExecuteAsync(null);
+        await vm.Garantes.EjecutarGaranteCommand.ExecuteAsync(null);
 
         Assert.Equal("El crédito no posee garantes solidarios para ejecutar.",
             navigationStore.NotificationMessage);
@@ -183,13 +313,13 @@ public sealed class CreditoCarteraViewModelTests
         using var navigationStore = new NavigationStore();
         var vm = CrearViewModel(mediador, navigationStore);
         vm.Credito = Credito(garantes: [Garante()]);
-        vm.MontoEjecucionGarante = 0m;
+        vm.Garantes.MontoEjecucionGarante = 0m;
 
-        await vm.EjecutarGaranteCommand.ExecuteAsync(null);
+        await vm.Garantes.EjecutarGaranteCommand.ExecuteAsync(null);
 
         Assert.Equal("El monto a ejecutar debe ser mayor a $ 0.00.",
-            Assert.Single(vm.GetErrors("MontoEjecucionGarante")));
-        Assert.False(vm.EjecutarGaranteCommand.CanExecute(null));
+            Assert.Single(vm.Garantes.GetErrors("MontoEjecucionGarante")));
+        Assert.False(vm.Garantes.EjecutarGaranteCommand.CanExecute(null));
     }
 
     [Fact]
@@ -200,11 +330,11 @@ public sealed class CreditoCarteraViewModelTests
         var vm = CrearViewModel(mediador, navigationStore, medios: [Efectivo()]);
         await EsperarCargaAsync(vm, 1);
         vm.Credito = Credito(garantes: [Garante()]);
-        vm.MontoEjecucionGarante = 500m;
-        vm.IndiceGarante = 0;
+        vm.Garantes.MontoEjecucionGarante = 500m;
+        vm.Garantes.IndiceGarante = 0;
         vm.TurnoActivo = null;
 
-        await vm.EjecutarGaranteCommand.ExecuteAsync(null);
+        await vm.Garantes.EjecutarGaranteCommand.ExecuteAsync(null);
 
         Assert.Equal("El cobro en efectivo necesita un turno de caja abierto.",
             navigationStore.NotificationMessage);
@@ -216,14 +346,14 @@ public sealed class CreditoCarteraViewModelTests
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
         var vm = CrearViewModel(mediador, navigationStore);
-        vm.MotivoRechazo = "  ";
+        vm.Reestructura.MotivoRechazo = "  ";
 
-        await vm.RechazarSolicitudCommand.ExecuteAsync(Guid.NewGuid());
+        await vm.Reestructura.RechazarSolicitudCommand.ExecuteAsync(Guid.NewGuid());
 
         Assert.Equal("Escriba el motivo del rechazo antes de rechazar la solicitud.",
-            Assert.Single(vm.GetErrors("MotivoRechazo")));
+            Assert.Single(vm.Reestructura.GetErrors("MotivoRechazo")));
         Assert.False(navigationStore.IsModalOpen);
-        Assert.False(vm.RechazarSolicitudCommand.CanExecute(Guid.NewGuid()));
+        Assert.False(vm.Reestructura.RechazarSolicitudCommand.CanExecute(Guid.NewGuid()));
     }
 
     [Fact]
@@ -232,9 +362,9 @@ public sealed class CreditoCarteraViewModelTests
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
         var vm = CrearViewModel(mediador, navigationStore);
-        vm.MotivoRechazo = "Sin sustento técnico";
+        vm.Reestructura.MotivoRechazo = "Sin sustento técnico";
 
-        await vm.RechazarSolicitudCommand.ExecuteAsync(Guid.NewGuid());
+        await vm.Reestructura.RechazarSolicitudCommand.ExecuteAsync(Guid.NewGuid());
 
         Assert.True(navigationStore.IsModalOpen);
         Assert.IsType<ConfirmationDialogViewModel>(navigationStore.CurrentModalViewModel);

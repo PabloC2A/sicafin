@@ -1,0 +1,64 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:cred="using:SICAFIN.Application.Creditos.Dtos"
+             xmlns:personal="using:SICAFIN.Application.Personal.Dtos"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Creditos"
+             x:Class="SICAFIN.Desktop.Views.Creditos.Cartera.OficialesCarteraView"
+             x:DataType="vm:GestionCarteraPresenter">
+    <StackPanel Spacing="12" Margin="0,8,0,0">
+        <StackPanel Spacing="12" IsVisible="{Binding PuedeReestructurar}">
+            <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock TextWrapping="Wrap" Text="Nuevo oficial *" Classes="form-label" />
+                    <ComboBox x:Name="campoNuevoOficial" AutomationProperties.Name="Nuevo oficial" ItemsSource="{Binding Oficiales}"
+                            SelectedValue="{Binding NuevoOficialId}"
+                            SelectedValueBinding="{Binding Id}"
+                            HorizontalAlignment="Stretch"
+                            PlaceholderText="Elija el oficial">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="personal:PersonalDto">
+                                <TextBlock Text="{Binding NombreCompleto}" FontSize="{DynamicResource DenseTextFontSize}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="6">
+                    <TextBlock TextWrapping="Wrap" Text="Motivo *" Classes="form-label" />
+                    <TextBox x:Name="campoMotivoReasignacion" AutomationProperties.Name="Motivo" Text="{Binding MotivoReasignacion}" PlaceholderText="Motivo del cambio..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
+                </StackPanel>
+                <Button AutomationProperties.Name="Reasignar" Grid.Column="2"
+                        Classes="primary-button"
+                        Command="{Binding ReasignarOficialCommand}"
+                        VerticalAlignment="Bottom"
+                        Content="Reasignar" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding Gestion.HistorialOficial}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="cred:HistorialOficialDto">
+                        <Border Background="{DynamicResource MutedSurfaceColor}"
+                                BorderBrush="{DynamicResource BorderColor}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="12,10"
+                                Margin="0,0,0,8">
+                            <StackPanel Spacing="2">
+                                <TextBlock Classes="entity-title">
+                                    <Run Text="{Binding NombreAnterior, FallbackValue='—'}" /><Run Text=" → " /><Run Text="{Binding NombreNuevo, FallbackValue='—'}" />
+                                </TextBlock>
+                                <TextBlock Classes="caption-text">
+                                    <Run Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy}}" /><Run Text=" · " /><Run Text="{Binding Motivo}" />
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+        <primitives:EmptyState IsVisible="{Binding !PuedeReestructurar}"
+                IconKind="AccountTieOutline"
+                Title="Sin gestión disponible"
+                Message="Solo un crédito activo admite reasignación."
+                ShowAction="False" />
+    </StackPanel>
+</UserControl>

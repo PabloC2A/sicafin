@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:tables="using:SICAFIN.Desktop.Controls.Tables"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Productos"
@@ -15,16 +15,16 @@
                            Breadcrumb="{Binding BreadcrumbListado}" BreadcrumbCommand="{Binding NavegarRutaCommand}"
                             Subtitle="Líneas de crédito, productos de ahorro y certificados de aporte" >
 <layout:PageHeader.ExtraActions><WrapPanel Orientation="Horizontal">
-<Button AutomationProperties.Name="Nueva línea de crédito" Classes="primary-button" IsVisible="{Binding EsCredito}" IsEnabled="{Binding !Ocupado}" Command="{Binding NuevoProductoCreditoCommand}"><primitives:IconLabel Icon="Plus" Text="Nueva línea de crédito" IconBrush="{DynamicResource PrimaryActionForegroundColor}" /></Button>
-<Button AutomationProperties.Name="Nuevo producto de ahorro" Classes="primary-button" IsVisible="{Binding EsAhorro}" IsEnabled="{Binding !Ocupado}" Command="{Binding NuevoProductoAhorroCommand}"><primitives:IconLabel Icon="Plus" Text="Nuevo producto de ahorro" IconBrush="{DynamicResource PrimaryActionForegroundColor}" /></Button>
-<Button AutomationProperties.Name="Nuevo certificado" Classes="primary-button" IsVisible="{Binding EsAporte}" IsEnabled="{Binding !Ocupado}" Command="{Binding NuevoProductoAporteCommand}"><primitives:IconLabel Icon="Plus" Text="Nuevo certificado" IconBrush="{DynamicResource PrimaryActionForegroundColor}" /></Button>
+<Button AutomationProperties.Name="Nueva línea de crédito" Classes="primary-button" IsVisible="{Binding EsCredito}" IsEnabled="{Binding !IsBusy}" Command="{Binding NuevoProductoCreditoCommand}"><primitives:IconLabel Icon="Plus" Text="Nueva línea de crédito" IconBrush="{DynamicResource PrimaryActionForegroundColor}" /></Button>
+<Button AutomationProperties.Name="Nuevo producto de ahorro" Classes="primary-button" IsVisible="{Binding EsAhorro}" IsEnabled="{Binding !IsBusy}" Command="{Binding NuevoProductoAhorroCommand}"><primitives:IconLabel Icon="Plus" Text="Nuevo producto de ahorro" IconBrush="{DynamicResource PrimaryActionForegroundColor}" /></Button>
+<Button AutomationProperties.Name="Nuevo certificado" Classes="primary-button" IsVisible="{Binding EsAporte}" IsEnabled="{Binding !IsBusy}" Command="{Binding NuevoProductoAporteCommand}"><primitives:IconLabel Icon="Plus" Text="Nuevo certificado" IconBrush="{DynamicResource PrimaryActionForegroundColor}" /></Button>
 </WrapPanel></layout:PageHeader.ExtraActions></layout:PageHeader>
         <StackPanel Spacing="8" IsVisible="{Binding HayErrorConsulta}">
             <TextBlock Text="{Binding ErrorConsulta}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding HayErrorConsulta}" />
-            <Button AutomationProperties.Name="Reintentar consulta" Classes="secondary-button" Content="Reintentar" Command="{Binding ActualizarVistaCommand}" IsEnabled="{Binding !Ocupado}" HorizontalAlignment="Left"  IsVisible="{Binding HayErrorConsulta}" />
+            <Button AutomationProperties.Name="Reintentar consulta" Classes="secondary-button" Content="Reintentar" Command="{Binding ActualizarVistaCommand}" IsEnabled="{Binding !IsBusy}" HorizontalAlignment="Left"  IsVisible="{Binding HayErrorConsulta}" />
         </StackPanel>
 
-        <TextBlock Text="{Binding BusyMessage}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Ocupado}" />
+        <TextBlock Text="{Binding BusyMessage}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding IsBusy}" />
 
         <TextBlock Classes="caption-text" Text="Las condiciones de cada producto se aplican al abrir cuentas o solicitar créditos." TextWrapping="Wrap" />
         <layout:FilterBar x:Name="GuideFilter" Mode="Automatic" SearchText="{Binding SearchText, Mode=TwoWay}"
@@ -32,7 +32,7 @@
                           SearchCommand="{Binding AplicarFiltroCommand}"
                           ClearCommand="{Binding LimpiarFiltrosCommand}" />
 
-<Border Classes="card" IsVisible="{Binding EsCredito}" IsEnabled="{Binding !Ocupado}">
+<Border Classes="card" IsVisible="{Binding EsCredito}" IsEnabled="{Binding !IsBusy}">
                     <StackPanel Spacing="12" Margin="0,8,0,0">
                     <tables:CrudTable x:Name="GuideCreditProducts">
                         <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,110,130,90,110,110" ColumnSpacing="12">
@@ -85,12 +85,12 @@
                                            Title="Sin líneas"
                                            Message="No hay registros con los filtros actuales."
                                            ShowAction="False">
-            <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PaginadorCredito.Vacio"/><Binding Path="!Ocupado"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
+            <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PaginadorCredito.Vacio"/><Binding Path="!IsBusy"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
         </primitives:EmptyState>
                     <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorCredito}" />
                     </StackPanel>
                 </Border>
-<Border Classes="card" IsVisible="{Binding EsAhorro}" IsEnabled="{Binding !Ocupado}">
+<Border Classes="card" IsVisible="{Binding EsAhorro}" IsEnabled="{Binding !IsBusy}">
                     <StackPanel Spacing="12" Margin="0,8,0,0">
                     <tables:CrudTable x:Name="GuideSavingsProducts">
                         <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,120,110,130,110,110" ColumnSpacing="12">
@@ -140,12 +140,12 @@
                                            Title="Sin productos"
                                            Message="No hay registros con los filtros actuales."
                                            ShowAction="False">
-            <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PaginadorAhorro.Vacio"/><Binding Path="!Ocupado"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
+            <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PaginadorAhorro.Vacio"/><Binding Path="!IsBusy"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
         </primitives:EmptyState>
                     <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorAhorro}" />
                     </StackPanel>
                 </Border>
-<Border Classes="card" IsVisible="{Binding EsAporte}" IsEnabled="{Binding !Ocupado}">
+<Border Classes="card" IsVisible="{Binding EsAporte}" IsEnabled="{Binding !IsBusy}">
                     <StackPanel Spacing="12" Margin="0,8,0,0">
                     <tables:CrudTable x:Name="GuideShareProducts">
                         <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,140,140,110,110" ColumnSpacing="12">
@@ -193,7 +193,7 @@
                                            Title="Sin certificados"
                                            Message="No hay registros con los filtros actuales."
                                            ShowAction="False">
-            <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PaginadorAporte.Vacio"/><Binding Path="!Ocupado"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
+            <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PaginadorAporte.Vacio"/><Binding Path="!IsBusy"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
         </primitives:EmptyState>
                     <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorAporte}" />
                     </StackPanel>

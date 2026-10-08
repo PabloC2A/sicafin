@@ -1,15 +1,15 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Contabilidad"
              xmlns:cont="using:SICAFIN.Application.Contabilidad.Dtos"
-             xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:catalog="using:SICAFIN.Application.Catalogos.Dtos"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:controls="using:SICAFIN.Desktop.Controls"
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Contabilidad.PlanCuentasView"
-             x:DataType="vm:PlanCuentasViewModel">
+             x:DataType="vm:PlanCuentasViewModel"
+             xmlns:converters="using:SICAFIN.Desktop.Presentation.Converters">
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader x:Name="GuidePageHeader" Title="Cuentas contables"
@@ -73,7 +73,7 @@
                                                 <Grid ColumnDefinitions="150,*,120,140,120,90" ColumnSpacing="12">
                                                     <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding Codigo}" FontWeight="Bold" VerticalAlignment="Center" />
                                                     <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center"
-                                                                Margin="{Binding Nivel, Converter={x:Static nav:NivelASangriaConverter.Instancia}}">
+                                                                Margin="{Binding Nivel, Converter={x:Static converters:NivelASangriaConverter.Instancia}}">
                                                         <TextBlock ToolTip.Tip="{Binding Nombre}" Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" TextTrimming="CharacterEllipsis" IsVisible="{Binding !Posteable}" />
                                                         <TextBlock ToolTip.Tip="{Binding Nombre}" Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Posteable}" />
                                                     </StackPanel>
@@ -191,7 +191,7 @@
                                                     <TextBlock Grid.Column="1" ToolTip.Tip="{Binding Descripcion}" Text="{Binding Descripcion, TargetNullValue='—', FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                                     <TextBlock Grid.Column="2" Classes="entity-mono" Text="{Binding CuentaDebeCodigo}" VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="3" Classes="entity-mono" Text="{Binding CuentaHaberCodigo}" VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Column="4" Text="{Binding ProductoId, Converter={x:Static nav:AlcanceMapeoConverter.Instancia}}" ToolTip.Tip="{Binding ProductoId, Converter={x:Static nav:AlcanceMapeoConverter.Instancia}, ConverterParameter=Detalle}" Classes="caption-text" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="4" Text="{Binding ProductoId, Converter={x:Static converters:AlcanceMapeoConverter.Instancia}}" ToolTip.Tip="{Binding ProductoId, Converter={x:Static converters:AlcanceMapeoConverter.Instancia}, ConverterParameter=Detalle}" Classes="caption-text" VerticalAlignment="Center" />
                                                 </Grid>
                                             </Border>
                                         </DataTemplate>

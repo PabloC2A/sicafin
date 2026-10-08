@@ -1,9 +1,9 @@
-using System;
 using System.Globalization;
 using System.Linq;
+using System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using SICAFIN.Desktop.Navigation;
+using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
 namespace SICAFIN.Desktop.ViewModels.Socios;
 public sealed partial class SocioFichaViewModel

@@ -1,8 +1,8 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:charts="using:SICAFIN.Desktop.Controls.Charts"
-             xmlns:nav="using:SICAFIN.Desktop.Navigation"
-             x:Class="SICAFIN.Desktop.Controls.Charts.BarChart">
+             x:Class="SICAFIN.Desktop.Controls.Charts.BarChart"
+             xmlns:converters="using:SICAFIN.Desktop.Presentation.Converters">
     <!-- Barras verticales del tablero (Mifos: chart half/wide).
          El llamador pasa Items + Maximo; el color viene en cada dato. -->
     <Grid>
@@ -21,7 +21,7 @@
                         <Border Height="180" VerticalAlignment="Bottom">
                             <Border CornerRadius="4,4,0,0"
                                     VerticalAlignment="Bottom"
-                                    Background="{Binding ColorHex, Converter={x:Static nav:HexAPincelConverter.Instancia}}">
+                                    Background="{Binding ColorHex, Converter={x:Static converters:HexAPincelConverter.Instancia}}">
                                 <ToolTip.Tip>
                                     <MultiBinding StringFormat="{}{0}: {1}">
                                         <Binding Path="Etiqueta" />
@@ -29,7 +29,7 @@
                                     </MultiBinding>
                                 </ToolTip.Tip>
                                 <Border.Height>
-                                    <MultiBinding Converter="{x:Static nav:ProporcionConverter.Instancia}" ConverterParameter="180">
+                                    <MultiBinding Converter="{x:Static converters:ProporcionConverter.Instancia}" ConverterParameter="180">
                                         <Binding Path="Valor" />
                                         <Binding Path="$parent[charts:BarChart].Maximo" />
                                     </MultiBinding>
@@ -49,6 +49,6 @@
                    Foreground="{DynamicResource TextSecondaryColor}"
                    HorizontalAlignment="Center"
                    VerticalAlignment="Center"
-                   IsVisible="{Binding Items, RelativeSource={RelativeSource AncestorType=charts:BarChart}, Converter={x:Static nav:ColeccionVaciaConverter.Instancia}}" />
+                   IsVisible="{Binding Items, RelativeSource={RelativeSource AncestorType=charts:BarChart}, Converter={x:Static converters:ColeccionVaciaConverter.Instancia}}" />
     </Grid>
 </UserControl>

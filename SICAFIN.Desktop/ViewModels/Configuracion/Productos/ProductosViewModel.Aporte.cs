@@ -1,9 +1,7 @@
-using System;
+﻿using System;
 using System.Collections.ObjectModel;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Application.Productos.Comandos;
 using SICAFIN.Application.Productos.Consultas;
@@ -15,24 +13,6 @@ public sealed partial class ProductosViewModel
 {
     // --- Colección de Aporte ---
     public ObservableCollection<ProductoAporteDto> ProductosAporte { get; } = [];
-
-    // --- Formulario de Aporte (vive en diálogo modal) ---
-    [ObservableProperty]
-    private bool _esEdicionAporte;
-
-    private Guid _aporteIdEdicion;
-
-    [ObservableProperty]
-    private string _nuevoAporteNombre = string.Empty;
-
-    [ObservableProperty]
-    private string? _nuevoAporteDescripcion;
-
-    [ObservableProperty]
-    private decimal? _nuevoAporteValorNominal = 10.00m;
-
-    [ObservableProperty]
-    private int? _nuevoAporteMinimoCertificados = 1;
 
     [RelayCommand]
     public async Task CargarProductosAporteAsync(CancellationToken ct)
@@ -49,127 +29,20 @@ public sealed partial class ProductosViewModel
     [RelayCommand]
     public void NuevoProductoAporte()
     {
-        EsEdicionAporte = false;
-        _aporteIdEdicion = Guid.Empty;
-        NuevoAporteNombre = string.Empty;
-        NuevoAporteDescripcion = string.Empty;
-        NuevoAporteValorNominal = 10.00m;
-        NuevoAporteMinimoCertificados = 1;
+        EditorAporte.PrepararNuevo();
         _dialogos.MostrarDialogoProducto(
             this, "Nuevo certificado de aporte", "Valor nominal y mínimo de certificados.",
-            ModoDialogoProducto.Aporte, GuardarProductoAporteCommand, CancelarDialogoCommand, "Crear");
+            ModoDialogoProducto.Aporte, EditorAporte.GuardarProductoAporteCommand, EditorAporte.CancelarDialogoCommand, "Crear");
     }
 
     [RelayCommand]
     public void EditarValorAporte(ProductoAporteDto item)
     {
         if (item is null) return;
-        EsEdicionAporte = true;
-        _aporteIdEdicion = item.Id;
-        NuevoAporteNombre = item.Nombre;
-        NuevoAporteDescripcion = item.Descripcion;
-        NuevoAporteValorNominal = item.ValorNominal;
-        NuevoAporteMinimoCertificados = item.MinimoCertificados;
+        EditorAporte.PrepararEdicion(item);
         _dialogos.MostrarDialogoProducto(
             this, "Editar certificado de aporte", "Solo el valor nominal es editable.",
-            ModoDialogoProducto.Aporte, GuardarProductoAporteCommand, CancelarDialogoCommand, "Guardar");
-    }
-
-    partial void OnNuevoAporteNombreChanged(string value)
-    {
-        RevalidarSiTieneError(nameof(NuevoAporteNombre), ValidarProductoAporte);
-        GuardarProductoAporteCommand.NotifyCanExecuteChanged();
-    }
-
-    partial void OnNuevoAporteValorNominalChanged(decimal? value)
-    {
-        RevalidarSiTieneError(nameof(NuevoAporteValorNominal), ValidarProductoAporte);
-        GuardarProductoAporteCommand.NotifyCanExecuteChanged();
-    }
-
-    partial void OnNuevoAporteMinimoCertificadosChanged(int? value)
-    {
-        RevalidarSiTieneError(nameof(NuevoAporteMinimoCertificados), ValidarProductoAporte);
-        GuardarProductoAporteCommand.NotifyCanExecuteChanged();
-    }
-
-    private bool PuedeGuardarProductoAporte() =>
-        ObtenerError(nameof(NuevoAporteNombre)) is null
-        && ObtenerError(nameof(NuevoAporteValorNominal)) is null
-        && ObtenerError(nameof(NuevoAporteMinimoCertificados)) is null;
-
-    private bool ValidarProductoAporte()
-    {
-        bool valido = ValidarRequerido(NuevoAporteNombre, nameof(NuevoAporteNombre), "nombre");
-        if (!ValidarMontoPositivo(NuevoAporteValorNominal, nameof(NuevoAporteValorNominal), "valor nominal unitario"))
-        {
-            valido = false;
-        }
-
-        if (!ValidarEnteroPositivo(NuevoAporteMinimoCertificados, nameof(NuevoAporteMinimoCertificados), "mínimo de certificados"))
-        {
-            valido = false;
-        }
-
-        return valido;
-    }
-
-    [RelayCommand(CanExecute = nameof(PuedeGuardarProductoAporte))]
-    public async Task GuardarProductoAporteAsync(CancellationToken ct)
-    {
-        if (!ValidarProductoAporte())
-        {
-            GuardarProductoAporteCommand.NotifyCanExecuteChanged();
-            return;
-        }
-
-        var nominal = NuevoAporteValorNominal;
-        var minimo = NuevoAporteMinimoCertificados;
-        if (nominal is null || minimo is null)
-        {
-            return;
-        }
-
-        decimal nominalValor = nominal.Value;
-        int minimoValor = minimo.Value;
-        await EjecutarOperacionAsync(async () =>
-        {
-            BusyMessage = EsEdicionAporte ? "Actualizando valor nominal de certificado..." : "Creando producto de aportación...";
-
-            if (EsEdicionAporte)
-            {
-                var comando = new ActualizarValorAporte(_aporteIdEdicion, nominalValor, _sesion.UsuarioId);
-                var r = await _mediador.Send(comando, ct);
-                if (!r.EsExitoso)
-                {
-                    _navigationStore.MostrarErrores(r.Errores);
-                    return;
-                }
-
-                _navigationStore.ShowSuccess("Valor nominal del certificado actualizado exitosamente.");
-            }
-            else
-            {
-                var comando = new CrearProductoAporte(
-                    NuevoAporteNombre.Trim(),
-                    nominalValor,
-                    _sesion.UsuarioId,
-                    minimoValor,
-                    NuevoAporteDescripcion?.Trim());
-
-                var r = await _mediador.Send(comando, ct);
-                if (!r.EsExitoso)
-                {
-                    _navigationStore.MostrarErrores(r.Errores);
-                    return;
-                }
-
-                _navigationStore.ShowSuccess("Producto de aportación creado exitosamente.");
-            }
-
-            _navigationStore.CloseModal();
-            await CargarProductosAporteAsync(ct);
-        }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al guardar producto de aporte"));
+            ModoDialogoProducto.Aporte, EditorAporte.GuardarProductoAporteCommand, EditorAporte.CancelarDialogoCommand, "Guardar");
     }
 
     [RelayCommand]

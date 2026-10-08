@@ -6,10 +6,10 @@
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
               xmlns:controls="using:SICAFIN.Desktop.Controls"
               xmlns:tables="using:SICAFIN.Desktop.Controls.Tables"
-              xmlns:nav="using:SICAFIN.Desktop.Navigation"
               xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Socios.SociosListView"
-             x:DataType="vm:SociosListViewModel">
+             x:DataType="vm:SociosListViewModel"
+             xmlns:converters="using:SICAFIN.Desktop.Presentation.Converters">
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Socios"
@@ -77,7 +77,7 @@
                             <TextBlock Classes="entity-list-header" Text="NOMBRES Y APELLIDOS" />
                             <material:MaterialIcon Kind="ChevronUp" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
                                 <material:MaterialIcon.IsVisible>
-                                    <MultiBinding Converter="{x:Static nav:OrdenColumnaConverter.Instancia}" ConverterParameter="NombreCompleto:Asc">
+                                    <MultiBinding Converter="{x:Static converters:OrdenColumnaConverter.Instancia}" ConverterParameter="NombreCompleto:Asc">
                                         <Binding Path="ColumnaOrden" />
                                         <Binding Path="OrdenAscendente" />
                                     </MultiBinding>
@@ -85,7 +85,7 @@
                             </material:MaterialIcon>
                             <material:MaterialIcon Kind="ChevronDown" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
                                 <material:MaterialIcon.IsVisible>
-                                    <MultiBinding Converter="{x:Static nav:OrdenColumnaConverter.Instancia}" ConverterParameter="NombreCompleto:Desc">
+                                    <MultiBinding Converter="{x:Static converters:OrdenColumnaConverter.Instancia}" ConverterParameter="NombreCompleto:Desc">
                                         <Binding Path="ColumnaOrden" />
                                         <Binding Path="OrdenAscendente" />
                                     </MultiBinding>
@@ -100,7 +100,7 @@
                             <TextBlock Classes="entity-list-header" Text="N° SOCIO" />
                             <material:MaterialIcon Kind="ChevronUp" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
                                 <material:MaterialIcon.IsVisible>
-                                    <MultiBinding Converter="{x:Static nav:OrdenColumnaConverter.Instancia}" ConverterParameter="NumeroCliente:Asc">
+                                    <MultiBinding Converter="{x:Static converters:OrdenColumnaConverter.Instancia}" ConverterParameter="NumeroCliente:Asc">
                                         <Binding Path="ColumnaOrden" />
                                         <Binding Path="OrdenAscendente" />
                                     </MultiBinding>
@@ -108,7 +108,7 @@
                             </material:MaterialIcon>
                             <material:MaterialIcon Kind="ChevronDown" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
                                 <material:MaterialIcon.IsVisible>
-                                    <MultiBinding Converter="{x:Static nav:OrdenColumnaConverter.Instancia}" ConverterParameter="NumeroCliente:Desc">
+                                    <MultiBinding Converter="{x:Static converters:OrdenColumnaConverter.Instancia}" ConverterParameter="NumeroCliente:Desc">
                                         <Binding Path="ColumnaOrden" />
                                         <Binding Path="OrdenAscendente" />
                                     </MultiBinding>
@@ -123,7 +123,7 @@
                             <TextBlock Classes="entity-list-header" Text="DOCUMENTO" />
                             <material:MaterialIcon Kind="ChevronUp" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
                                 <material:MaterialIcon.IsVisible>
-                                    <MultiBinding Converter="{x:Static nav:OrdenColumnaConverter.Instancia}" ConverterParameter="NumeroDocumento:Asc">
+                                    <MultiBinding Converter="{x:Static converters:OrdenColumnaConverter.Instancia}" ConverterParameter="NumeroDocumento:Asc">
                                         <Binding Path="ColumnaOrden" />
                                         <Binding Path="OrdenAscendente" />
                                     </MultiBinding>
@@ -131,7 +131,7 @@
                             </material:MaterialIcon>
                             <material:MaterialIcon Kind="ChevronDown" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
                                 <material:MaterialIcon.IsVisible>
-                                    <MultiBinding Converter="{x:Static nav:OrdenColumnaConverter.Instancia}" ConverterParameter="NumeroDocumento:Desc">
+                                    <MultiBinding Converter="{x:Static converters:OrdenColumnaConverter.Instancia}" ConverterParameter="NumeroDocumento:Desc">
                                         <Binding Path="ColumnaOrden" />
                                         <Binding Path="OrdenAscendente" />
                                     </MultiBinding>
@@ -153,7 +153,7 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="dto:ClienteDto">
                             <tables:EntityListRow
-                                Iniciales="{Binding NombreCompleto, Converter={x:Static nav:InicialesConverter.Instancia}}"
+                                Iniciales="{Binding NombreCompleto, Converter={x:Static converters:InicialesConverter.Instancia}}"
                                 Nombre="{Binding NombreCompleto}"
                                 IsSelected="{Binding $parent[ListBoxItem].IsSelected}"
                                 EstadoTexto="{Binding Estado}"
@@ -165,8 +165,8 @@
                                     <Grid ColumnDefinitions="130,140,120,130">
                                         <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding NumeroCliente}" ToolTip.Tip="{Binding NumeroCliente}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="1" Classes="entity-mono" Text="{Binding NumeroDocumento}" ToolTip.Tip="{Binding NumeroDocumento}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="2" Text="{Binding Celular, Converter={x:Static nav:TextoOpcionalConverter.Instancia}}" ToolTip.Tip="{Binding Celular}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="3" Text="{Binding Ciudad, Converter={x:Static nav:TextoOpcionalConverter.Instancia}}" ToolTip.Tip="{Binding Ciudad}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" Classes="caption-text" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" Text="{Binding Celular, Converter={x:Static converters:TextoOpcionalConverter.Instancia}}" ToolTip.Tip="{Binding Celular}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="3" Text="{Binding Ciudad, Converter={x:Static converters:TextoOpcionalConverter.Instancia}}" ToolTip.Tip="{Binding Ciudad}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" Classes="caption-text" VerticalAlignment="Center" />
                                     </Grid>
                                 </tables:EntityListRow.Columnas>
                             </tables:EntityListRow>

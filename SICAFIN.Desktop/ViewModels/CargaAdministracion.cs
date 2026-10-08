@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Threading;
@@ -17,6 +17,7 @@ internal static class CargaAdministracion
         try
         {
             var r = await consulta(ct);
+            ct.ThrowIfCancellationRequested();
             if (!r.EsExitoso)
             {
                 errorLocal("No se pudo actualizar esta consulta. Intente actualizar de nuevo.");
@@ -30,6 +31,7 @@ internal static class CargaAdministracion
         catch (OperationCanceledException) { throw; }
         catch (Exception ex)
         {
+            ct.ThrowIfCancellationRequested();
             errorLocal("No se pudo actualizar esta consulta. Intente actualizar de nuevo.");
             navegacion.MostrarErrorInesperado(ex);
             return false;

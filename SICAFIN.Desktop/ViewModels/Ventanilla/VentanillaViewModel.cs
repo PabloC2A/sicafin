@@ -1,17 +1,18 @@
-using System;
+﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Collections.ObjectModel;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
+using System.Threading;
+using System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
 using SICAFIN.Application.Caja.Comandos;
 using SICAFIN.Application.Caja.Consultas;
 using SICAFIN.Application.Caja.Dtos;
-using SICAFIN.Desktop.Navigation;
+using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Presentation.Pagination;
 using SICAFIN.Desktop.Services;
 
 namespace SICAFIN.Desktop.ViewModels.Ventanilla;
@@ -20,32 +21,20 @@ namespace SICAFIN.Desktop.ViewModels.Ventanilla;
 /// Tablero de ventanilla: estado del turno abierto, movimientos del día
 /// y registro de entradas/salidas/ajustes de efectivo.
 /// </summary>
-public sealed partial class VentanillaViewModel : ViewModelBase
+public sealed partial class VentanillaViewModel : ConsultaTurnoViewModelBase
 {
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
-
-    private bool _consultaCargada;
-    [ObservableProperty] private string _errorCarga = string.Empty;
-    public bool MostrarSinTurno => _consultaCargada && !IsBusy && !HayTurnoAbierto && string.IsNullOrWhiteSpace(ErrorCarga);
-    public bool HayErrorCarga => !string.IsNullOrWhiteSpace(ErrorCarga);
-    public bool PuedeEditar => !IsBusy && !HayErrorCarga;
 
     protected override void OnPropertyChanged(PropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
         if (e.PropertyName is nameof(IsBusy) or nameof(ErrorCarga) or nameof(TurnoAbierto))
         {
-            OnPropertyChanged(nameof(MostrarSinTurno));
-            OnPropertyChanged(nameof(HayErrorCarga));
-            OnPropertyChanged(nameof(PuedeEditar));
             RegistrarMovimientoCommand.NotifyCanExecuteChanged();
         }
     }
-
-    [ObservableProperty]
-    private TurnoCajaDto? _turnoAbierto;
 
     [ObservableProperty]
     private string _tipoMovimiento = "Entrada";
@@ -63,8 +52,6 @@ public sealed partial class VentanillaViewModel : ViewModelBase
 
     public PaginadorLista<MovimientoCajaDto> PaginadorMovimientos { get; } = new(8);
     public ObservableCollection<string> TiposMovimiento { get; } = ["Entrada", "Salida", "Ajuste"];
-
-    public bool HayTurnoAbierto => TurnoAbierto is not null;
 
     public string EstadoTexto => TurnoAbierto is null
         ? "Ventanilla cerrada — abra un turno para operar"
@@ -119,7 +106,7 @@ public sealed partial class VentanillaViewModel : ViewModelBase
         IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
     }
 
-    partial void OnTurnoAbiertoChanged(TurnoCajaDto? value)
+    protected override void AlCambiarTurno(TurnoCajaDto? value)
     {
         Movimientos.Clear();
         if (value != null)
@@ -265,25 +252,6 @@ public sealed partial class VentanillaViewModel : ViewModelBase
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Registrando movimiento...");
     }
 
-    private async Task CargarAsync(CancellationToken ct)
-    {
-        await EjecutarOperacionAsync(async () =>
-        {
-            ErrorCarga = string.Empty;
-            var r = await _mediador.Send(new ObtenerTurnoDelOperador(), ct);
-            if (!r.EsExitoso)
-            {
-                ErrorCarga = "No se pudo actualizar el turno. Vuelve a consultar antes de operar.";
-                _navigationStore.MostrarErrores(r.Errores);
-                return;
-            }
-            _consultaCargada = true;
-            TurnoAbierto = r.Valor;
-            OnPropertyChanged(nameof(MostrarSinTurno));
-        }, ex =>
-        {
-            ErrorCarga = "No se pudo actualizar el turno. Vuelve a consultar antes de operar.";
-            _navigationStore.MostrarErrorInesperado(ex);
-        }, mensaje: "Consultando el turno y su saldo...");
-    }
+    private Task CargarAsync(CancellationToken ct)
+        => CargarTurnoActualAsync(_mediador, _navigationStore, ct);
 }

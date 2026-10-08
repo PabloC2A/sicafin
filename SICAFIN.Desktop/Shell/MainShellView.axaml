@@ -1,13 +1,13 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
               xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
               xmlns:controls="using:SICAFIN.Desktop.Controls.Navigation"
               xmlns:shell="using:SICAFIN.Desktop.Shell"
-              xmlns:nav="using:SICAFIN.Desktop.Navigation"
               xmlns:material="using:Material.Icons.Avalonia"
              x:DataType="shell:MainShellViewModel"
              x:Class="SICAFIN.Desktop.Shell.MainShellView"
-             Background="{DynamicResource BackgroundColor}">
+             Background="{DynamicResource BackgroundColor}"
+             xmlns:converters="using:SICAFIN.Desktop.Presentation.Converters">
     <Grid>
         <!-- Layout Principal -->
         <Grid ColumnDefinitions="Auto,*">
@@ -82,8 +82,8 @@
                 Margin="16,96,16,0"
                 MaxWidth="480"
                 Padding="20"
-                Background="{Binding NotificationKind, Converter={x:Static nav:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Surface}"
-                BorderBrush="{Binding NotificationKind, Converter={x:Static nav:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Borde}"
+                Background="{Binding NotificationKind, Converter={x:Static converters:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Surface}"
+                BorderBrush="{Binding NotificationKind, Converter={x:Static converters:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Borde}"
                 BorderThickness="1"
                 CornerRadius="10"
                 BoxShadow="0 8 24 0 #33000000"
@@ -93,12 +93,12 @@
                                        Kind="{Binding NotificationIcon}"
                                        Width="24"
                                        Height="24"
-                                       Foreground="{Binding NotificationKind, Converter={x:Static nav:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Acento}"
+                                       Foreground="{Binding NotificationKind, Converter={x:Static converters:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Acento}"
                                        VerticalAlignment="Top" />
                 <StackPanel Grid.Column="1" Spacing="4">
                     <TextBlock Text="{Binding NotificationTitle}"
                                FontWeight="SemiBold"
-                               Foreground="{Binding NotificationKind, Converter={x:Static nav:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Acento}" />
+                               Foreground="{Binding NotificationKind, Converter={x:Static converters:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Acento}" />
                     <TextBlock Text="{Binding NotificationMessage}"
                                TextWrapping="Wrap"
                                Foreground="{DynamicResource TextPrimaryColor}" />

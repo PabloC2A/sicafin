@@ -1,9 +1,9 @@
-using System;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
+using System.Threading;
+using System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
@@ -14,11 +14,13 @@ using SICAFIN.Application.Creditos.Dtos;
 using SICAFIN.Application.Productos.Consultas;
 using SICAFIN.Application.Productos.Dtos;
 using SICAFIN.Application.Reporting;
-using SICAFIN.Domain.Creditos;
-using SICAFIN.Desktop.Navigation;
+using SICAFIN.Desktop.Navigation.Models;
+using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.ViewModels.Dialogs;
+using SICAFIN.Domain.Creditos;
 
 namespace SICAFIN.Desktop.ViewModels.Creditos;
 

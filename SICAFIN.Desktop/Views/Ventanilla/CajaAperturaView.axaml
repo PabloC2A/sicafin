@@ -1,13 +1,11 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Ventanilla"
              xmlns:caja="using:SICAFIN.Application.Caja.Dtos"
-             xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:per="using:SICAFIN.Application.Personal.Dtos"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
-             xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Ventanilla.CajaAperturaView"
              x:DataType="vm:CajaAperturaViewModel">
 

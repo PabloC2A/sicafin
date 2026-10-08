@@ -1,15 +1,16 @@
-using System;
-using System.Linq;
-using System.Threading;
+﻿using System.Linq;
 using System.Threading.Tasks;
+using System.Threading;
+using System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
 using SICAFIN.Application.Ahorros.Comandos;
 using SICAFIN.Application.Ahorros.Consultas;
 using SICAFIN.Application.Ahorros.Dtos;
-using SICAFIN.Desktop.Navigation;
 using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Presentation.Lifecycle;
+using SICAFIN.Desktop.Presentation.Messages;
 using SICAFIN.Desktop.Services;
 
 namespace SICAFIN.Desktop.ViewModels.Captaciones.Ahorros;
@@ -95,13 +96,6 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
     private bool ValidarMontoCargo()
     {
         return ValidarMontoPositivo(MontoCargo, nameof(MontoCargo), "monto del cargo");
-    }
-
-    private bool ValidarDiasMensual()
-    {
-        bool valido = ValidarEnteroPositivo(DiasInteres, nameof(DiasInteres), "número de días");
-        
-        return valido;
     }
 
     public void CargarPorNumero(string numeroCuenta)
@@ -261,7 +255,7 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(PuedeInteresMensual))]
     private void InteresMensual()
     {
-        if (!ValidarDiasMensual())
+        if (!ValidarDias())
         {
             InteresMensualCommand.NotifyCanExecuteChanged();
             return;

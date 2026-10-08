@@ -1,11 +1,12 @@
+using System.Threading.Tasks;
+using System.Threading;
+using System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using MediatR;
 using SICAFIN.Application.Caja.Consultas;
 using SICAFIN.Application.Caja.Dtos;
-using SICAFIN.Desktop.Navigation;
-using System;
-using System.Threading;
-using System.Threading.Tasks;
+using SICAFIN.Desktop.Presentation.Lifecycle;
+using SICAFIN.Desktop.Presentation.Messages;
 
 namespace SICAFIN.Desktop.ViewModels;
 

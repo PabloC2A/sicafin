@@ -1,14 +1,14 @@
+using MediatR;
+using NSubstitute;
 using SICAFIN.Application.Ahorros.Consultas;
 using SICAFIN.Application.Ahorros.Dtos;
 using SICAFIN.Application.Aportes.Consultas;
 using SICAFIN.Application.Aportes.Dtos;
-using SICAFIN.Application.Creditos.Consultas;
-using SICAFIN.Application.Creditos.Dtos;
-using MediatR;
-using NSubstitute;
 using SICAFIN.Application.Clientes.Comandos;
 using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Clientes.Dtos;
+using SICAFIN.Application.Creditos.Consultas;
+using SICAFIN.Application.Creditos.Dtos;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.ViewModels.Dialogs;
@@ -97,7 +97,7 @@ public sealed class SocioFichaViewModelTests
         string? destino = null;
         nav.NavegacionSolicitada += (ruta, _) => destino = ruta;
         vm.NavegarRutaCommand.Execute("Inicio");
-        Assert.Equal(SICAFIN.Desktop.Navigation.Rutas.Dashboard, destino);
+        Assert.Equal(SICAFIN.Desktop.Navigation.Routes.Rutas.Dashboard, destino);
     }
 
     [Fact]
@@ -285,10 +285,10 @@ public sealed class SocioFichaViewModelTests
         string? ruta = null; object? parametro = null;
         nav.NavegacionSolicitada += (r, p) => { ruta = r; parametro = p; };
         var id = Guid.NewGuid(); vm.VerCreditoSocioCommand.Execute(id);
-        Assert.Equal(SICAFIN.Desktop.Navigation.Rutas.Prestamos, ruta);
+        Assert.Equal(SICAFIN.Desktop.Navigation.Routes.Rutas.Prestamos, ruta);
         var destino = Assert.IsType<SICAFIN.Desktop.ViewModels.Creditos.CreditoParams>(parametro);
         Assert.Equal(id, destino.CreditoId);
-        Assert.Equal(new SICAFIN.Desktop.Navigation.SocioFichaContext(vm.Detalle.Id, 1), destino.OrigenSocio);
+        Assert.Equal(new SICAFIN.Desktop.Navigation.Models.SocioFichaContext(vm.Detalle.Id, 1), destino.OrigenSocio);
     }
 
     [Fact]
@@ -298,7 +298,7 @@ public sealed class SocioFichaViewModelTests
         var vm = CrearViewModel(mediator, nav); var socio = Cliente(estado: "Activo");
         ConfigurarCargaExitosa(mediator, socio);
         vm.MostrarDatosSensibles = true;
-        vm.CargarDesdeContexto(new SICAFIN.Desktop.Navigation.SocioFichaContext(socio.Id, 1));
+        vm.CargarDesdeContexto(new SICAFIN.Desktop.Navigation.Models.SocioFichaContext(socio.Id, 1));
         await vm.CargaActual;
         Assert.Equal(socio.Id, vm.Detalle?.Id);
         Assert.Equal(1, vm.SelectedTabIndex);
@@ -334,7 +334,7 @@ public sealed class SocioFichaViewModelTests
         mediator.Send(Arg.Any<ListarCreditos>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<CreditoDto>>.Exitoso([credito]));
         mediator.Send(Arg.Any<SICAFIN.Application.Productos.Consultas.ListarProductosCredito>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromException<Resultado<IReadOnlyList<SICAFIN.Application.Productos.Dtos.ProductoCreditoDto>>>(new InvalidOperationException("Fallo ficticio del catálogo")));
-        vm.CargarDesdeContexto(new SICAFIN.Desktop.Navigation.SocioFichaContext(socio.Id, 1));
+        vm.CargarDesdeContexto(new SICAFIN.Desktop.Navigation.Models.SocioFichaContext(socio.Id, 1));
         await vm.CargaActual;
         Assert.False(vm.HayErrorConsulta);
         Assert.Equal(1, vm.SelectedTabIndex);

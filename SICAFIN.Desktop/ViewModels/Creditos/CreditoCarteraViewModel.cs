@@ -1,8 +1,8 @@
-using System;
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
+using System.Threading;
+using System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
@@ -13,21 +13,20 @@ using SICAFIN.Application.Catalogos.Dtos;
 using SICAFIN.Application.Creditos.Consultas;
 using SICAFIN.Application.Creditos.Dtos;
 using SICAFIN.Application.Reporting;
-using SICAFIN.Desktop.Navigation;
+using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Presentation.Pagination;
 using SICAFIN.Desktop.Services;
 
 namespace SICAFIN.Desktop.ViewModels.Creditos;
 
 /// <summary>
 /// Cartera vencida, reestructuración con cuatro ojos y ejecución de garantes.
-/// Dividido en partials por sub-dominio: Reestructura, Gestion (pausas,
-/// cargos, buró, reasignación) y Garantes (ver archivos adjuntos).
+/// Las acciones delegan sus formularios y validaciones a presentadores independientes.
 /// </summary>
-public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCarteraDto>
+public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCarteraDto>, IContextoAccionesCartera
 {
     private readonly IMediator _mediador;
-    private readonly SesionActual _sesion;
     private readonly IServicioReportes _reportes;
     private readonly NavigationStore _navigationStore;
 
@@ -128,9 +127,11 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
     {
         BusyMessage = "Cargando cartera...";
         _mediador = mediador;
-        _sesion = sesion;
         _navigationStore = navigationStore;
         _reportes = reportes;
+        Reestructura = new(mediador, sesion, navigationStore, this);
+        Garantes = new(mediador, sesion, navigationStore, this);
+        GestionCredito = new(mediador, sesion, navigationStore, this);
         IniciarCarga(ct => CargarAsync(null, ct), _navigationStore.MostrarErrorInesperado);
         CarteraVencida.CollectionChanged += (_, _) => RefrescarTotales();
         PropertyChanged += (_, e) =>
@@ -144,6 +145,9 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
 
     partial void OnCreditoChanged(CreditoDto? value)
     {
+        Reestructura.NotificarCreditoActualizado();
+        Garantes.NotificarCreditoActualizado();
+        GestionCredito.NotificarCreditoActualizado();
         OnPropertyChanged(nameof(PuedeReestructurar));
         OnPropertyChanged(nameof(TieneGarantes));
     }
@@ -229,8 +233,6 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
         }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al generar reporte"), mensaje: "Generando reporte de créditos atrasados...", tragarCancelacion: false);
     }
 
-    private string UsuarioActual() => _sesion.UsuarioId;
-
     private async Task CargarAsync(Guid? creditoId, CancellationToken ct)
     {
         await EjecutarOperacionAsync(async () =>
@@ -254,8 +256,8 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
             }
 
             await CargarCarteraVencidaAsync(ct);
-            await CargarSolicitudesAsync(ct);
-            await CargarGestionAsync(ct);
+            await Reestructura.CargarSolicitudesAsync(ct);
+            await GestionCredito.CargarGestionAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
 

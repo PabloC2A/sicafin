@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using SICAFIN.Application.Clientes.Dtos;
-using SICAFIN.Desktop.Navigation;
+using SICAFIN.Desktop.Presentation.Lifecycle;
+using SICAFIN.Desktop.Presentation.Messages;
 
 namespace SICAFIN.Desktop.ViewModels.Captaciones;
 

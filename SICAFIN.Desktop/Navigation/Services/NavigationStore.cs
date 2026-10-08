@@ -1,18 +1,21 @@
-using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using CommunityToolkit.Mvvm.ComponentModel;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
-using Avalonia.Threading;
-using Material.Icons;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
-using SICAFIN.Desktop.Navigation;
-using SICAFIN.Domain.Common;
+using System.Threading;
 using System.Windows.Input;
+using System;
+using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using Material.Icons;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
+using SICAFIN.Desktop.Navigation.Models;
+using SICAFIN.Desktop.Presentation.Lifecycle;
+using SICAFIN.Desktop.Presentation.Messages;
+using SICAFIN.Desktop.Presentation.Validation;
 using SICAFIN.Desktop.ViewModels.Dialogs;
+using SICAFIN.Domain.Common;
 
 namespace SICAFIN.Desktop.Navigation.Services;
 

@@ -1,13 +1,14 @@
-﻿using System;
-using System.Threading;
-using SICAFIN.Desktop.Bootstrap;
-using SICAFIN.Desktop.Navigation;
-using SICAFIN.Desktop.ViewModels.Navigation;
-using SICAFIN.Desktop.ViewModels.Socios;
-using SICAFIN.Desktop.ViewModels.Personal;
-using ProductosViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Productos.ProductosViewModel;
+﻿using System.Threading;
+using System;
 using ConfiguracionCajasViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Cajas.ConfiguracionCajasViewModel;
 using ConfiguracionCatalogosViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Catalogos.ConfiguracionCatalogosViewModel;
+using ProductosViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Productos.ProductosViewModel;
+using SICAFIN.Desktop.Bootstrap;
+using SICAFIN.Desktop.Navigation.Models;
+using SICAFIN.Desktop.Presentation.Validation;
+using SICAFIN.Desktop.ViewModels.Navigation;
+using SICAFIN.Desktop.ViewModels.Personal;
+using SICAFIN.Desktop.ViewModels.Socios;
 
 namespace SICAFIN.Desktop.Shell;
 

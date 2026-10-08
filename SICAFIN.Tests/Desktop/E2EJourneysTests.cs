@@ -1,15 +1,15 @@
 ﻿using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using SICAFIN.Application.Clientes.Comandos;
 using SICAFIN.Application.Caja.Comandos;
+using SICAFIN.Application.Clientes.Comandos;
 using SICAFIN.Application.Common;
 using SICAFIN.Application.Creditos.Comandos;
 using SICAFIN.Application.Creditos.Consultas;
 using SICAFIN.Application.Seguridad.Comandos;
 using SICAFIN.Application.Seguridad.Dtos;
 using SICAFIN.Desktop.Bootstrap;
-using SICAFIN.Desktop.Navigation;
+using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.ViewModels.Seguridad;
@@ -17,8 +17,8 @@ using SICAFIN.Desktop.ViewModels.Socios;
 using SICAFIN.Domain.Caja;
 using SICAFIN.Domain.Common;
 using SICAFIN.Domain.Creditos;
-using SICAFIN.Domain.Productos;
 using SICAFIN.Domain.Personal;
+using SICAFIN.Domain.Productos;
 using SICAFIN.Infrastructure.Persistence;
 
 namespace SICAFIN.Tests.Desktop;

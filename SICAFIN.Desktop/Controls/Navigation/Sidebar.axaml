@@ -1,14 +1,14 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.Navigation.ViewModels"
-             xmlns:nav="using:SICAFIN.Desktop.Navigation"
              xmlns:models="using:SICAFIN.Desktop.Navigation.Models"
              xmlns:components="using:SICAFIN.Desktop.Controls.Navigation"
              xmlns:material="using:Material.Icons.Avalonia"
              x:DataType="vm:SidebarViewModel"
              x:Class="SICAFIN.Desktop.Controls.Navigation.Sidebar"
              x:Name="root"
-             Width="{Binding SidebarWidth}">
+             Width="{Binding SidebarWidth}"
+             xmlns:routes="using:SICAFIN.Desktop.Navigation.Routes">
 
     <Border Background="{DynamicResource SidebarBackgroundColor}">
         <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto">
@@ -18,7 +18,7 @@
                     AutomationProperties.Name="Ir al inicio"
                     ToolTip.Tip="Ir al inicio"
                     Command="{Binding NavigateCommand}"
-                    CommandParameter="{x:Static nav:Rutas.Dashboard}"
+                    CommandParameter="{x:Static routes:Rutas.Dashboard}"
                     Background="Transparent"
                     BorderThickness="0"
                     Padding="0"
@@ -88,7 +88,7 @@
                             Classes="icon-button"
                             ToolTip.Tip="Configuración"
                             Command="{Binding NavigateCommand}"
-                            CommandParameter="{x:Static nav:Rutas.Administracion}"
+                            CommandParameter="{x:Static routes:Rutas.Administracion}"
                             IsVisible="{Binding PuedeConfigurar}">
                         <material:MaterialIcon Kind="Cog" Width="18" Height="18" />
                     </Button>

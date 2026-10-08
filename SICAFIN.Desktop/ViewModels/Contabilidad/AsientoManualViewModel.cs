@@ -1,11 +1,11 @@
-using System;
+﻿using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
+using System.Threading;
+using System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
@@ -14,8 +14,9 @@ using SICAFIN.Application.Contabilidad.Comandos;
 using SICAFIN.Application.Contabilidad.Consultas;
 using SICAFIN.Application.Contabilidad.Dtos;
 using SICAFIN.Desktop.Controls.Accounting;
-using SICAFIN.Desktop.Navigation;
+using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Desktop.Services;
 
 namespace SICAFIN.Desktop.ViewModels.Contabilidad;
@@ -138,11 +139,14 @@ public sealed partial class AsientoManualViewModel : ViewModelBase
     private async Task CargarNombresCuentasAsync(CancellationToken ct)
     {
         if (CargandoCuentas) return;
+        using var vida = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
+        var token = vida.Token;
         CargandoCuentas = true;
         AyudaCuentas = "Consultando nombres de cuentas…";
         try
         {
-            var r = await _mediador.Send(new ListarPlanCuentas(SoloActivas: false), ct);
+            var r = await _mediador.Send(new ListarPlanCuentas(SoloActivas: false), token);
+            token.ThrowIfCancellationRequested();
             if (!r.EsExitoso)
             {
                 AyudaCuentas = "No se pudieron consultar los nombres. Puede reintentar con Actualizar nombres.";
@@ -157,6 +161,7 @@ public sealed partial class AsientoManualViewModel : ViewModelBase
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
+            if (token.IsCancellationRequested) return;
             AyudaCuentas = "No se pudieron consultar los nombres. Puede reintentar con Actualizar nombres.";
             _navigationStore.MostrarErrorInesperado(ex);
         }

@@ -1,0 +1,49 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:personal="using:SICAFIN.Application.Personal.Dtos"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Creditos"
+             x:Class="SICAFIN.Desktop.Views.Creditos.Cartera.TraspasosCarteraView"
+             x:DataType="vm:GestionCarteraPresenter">
+    <StackPanel Spacing="12" Margin="0,8,0,0">
+        <TextBlock TextWrapping="Wrap" Text="Mueve todos los créditos activos del oficial origen al destino." Classes="caption-text" />
+        <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="12">
+            <StackPanel Grid.Column="0" Spacing="6">
+                <TextBlock TextWrapping="Wrap" Text="Oficial origen *" Classes="form-label" />
+                <ComboBox x:Name="campoOrigen" AutomationProperties.Name="Oficial origen" ItemsSource="{Binding Oficiales}"
+                        SelectedValue="{Binding CarteraOrigenId}"
+                        SelectedValueBinding="{Binding Id}"
+                        HorizontalAlignment="Stretch"
+                        PlaceholderText="Origen">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="personal:PersonalDto">
+                            <TextBlock Text="{Binding NombreCompleto}" FontSize="{DynamicResource DenseTextFontSize}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="6">
+                <TextBlock TextWrapping="Wrap" Text="Oficial destino *" Classes="form-label" />
+                <ComboBox x:Name="campoDestino" AutomationProperties.Name="Oficial destino" ItemsSource="{Binding Oficiales}"
+                        SelectedValue="{Binding CarteraDestinoId}"
+                        SelectedValueBinding="{Binding Id}"
+                        HorizontalAlignment="Stretch"
+                        PlaceholderText="Destino">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="personal:PersonalDto">
+                            <TextBlock Text="{Binding NombreCompleto}" FontSize="{DynamicResource DenseTextFontSize}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="6">
+                <TextBlock TextWrapping="Wrap" Text="Motivo *" Classes="form-label" />
+                <TextBox x:Name="campoMotivoTraspaso" AutomationProperties.Name="Motivo" Text="{Binding MotivoReasignacionCartera}" PlaceholderText="Motivo del traspaso..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
+            </StackPanel>
+            <Button AutomationProperties.Name="Traspasar" Grid.Column="3"
+                    Classes="danger-button"
+                    Command="{Binding ReasignarCarteraCommand}"
+                    VerticalAlignment="Bottom"
+                    Content="Traspasar" />
+        </Grid>
+    </StackPanel>
+</UserControl>

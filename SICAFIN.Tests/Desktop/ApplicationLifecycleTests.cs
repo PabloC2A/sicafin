@@ -1,17 +1,17 @@
-using System;
 using System.IO;
+using System;
 using Avalonia.Controls;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using SICAFIN.Application.Seguridad.Dtos;
-using SICAFIN.Desktop;
 using SICAFIN.Desktop.Bootstrap;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.Shell;
 using SICAFIN.Desktop.ViewModels.Seguridad;
 using SICAFIN.Desktop.Views.Seguridad;
+using SICAFIN.Desktop;
 using Xunit;
 
 namespace SICAFIN.Tests.Desktop;
@@ -362,7 +362,7 @@ public sealed class ApplicationLifecycleTests
         Array.Empty<string>(),
         DateTime.UtcNow);
 
-    private sealed class SimpleModuleStub : SICAFIN.Desktop.Navigation.ObservableViewModel
+    private sealed class SimpleModuleStub : SICAFIN.Desktop.Presentation.Validation.ObservableViewModel
     {
     }
 }

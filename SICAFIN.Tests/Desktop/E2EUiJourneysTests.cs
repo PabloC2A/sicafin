@@ -1,12 +1,12 @@
-﻿using Avalonia;
-using Avalonia.Automation;
-using Avalonia.Automation.Peers;
+﻿using Avalonia.Automation.Peers;
 using Avalonia.Automation.Provider;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Avalonia;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -16,7 +16,7 @@ using SICAFIN.Application.Productos.Comandos;
 using SICAFIN.Desktop.Bootstrap;
 using SICAFIN.Desktop.Controls.Forms;
 using SICAFIN.Desktop.Controls.Wizard;
-using SICAFIN.Desktop.Navigation;
+using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.Shell;
@@ -144,7 +144,7 @@ public sealed class E2EUiJourneysTests : E2EJourneyTest
             Dispatcher.UIThread.RunJobs();
             var shell = await Login(window);
             shell.NavigateToCommand.Execute(dentroDeDialogo ? Rutas.CatalogosCalendario : Rutas.LibroDiario);
-            await Assert.IsAssignableFrom<SICAFIN.Desktop.ViewModels.ViewModelBase>(shell.CurrentViewModel)
+            await Assert.IsAssignableFrom<SICAFIN.Desktop.Presentation.Lifecycle.ViewModelBase>(shell.CurrentViewModel)
                 .CargaActual.WaitAsync(TimeSpan.FromSeconds(15));
             if (dentroDeDialogo)
             {

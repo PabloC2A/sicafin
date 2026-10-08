@@ -1,10 +1,10 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:views="using:SICAFIN.Desktop.Controls.Navigation"
              xmlns:nav="using:SICAFIN.Desktop.ViewModels.Navigation"
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Controls.Navigation.ModuleLanding"
-             x:DataType="nav:ModuleLandingViewModel">
+             x:DataType="nav:ModuleLandingViewModel"
+             xmlns:views="using:SICAFIN.Desktop.Controls.Navigation">
 
     <UserControl.Styles>
         <Style Selector="views|ModuleLanding UniformGrid"><Setter Property="Columns" Value="2" /></Style>

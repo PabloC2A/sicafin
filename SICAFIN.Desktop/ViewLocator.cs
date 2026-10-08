@@ -1,8 +1,8 @@
-using System;
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
-using Avalonia.Controls;
+using System;
 using Avalonia.Controls.Templates;
+using Avalonia.Controls;
 
 namespace SICAFIN.Desktop;
 
@@ -32,8 +32,8 @@ public sealed class ViewLocator : IDataTemplate
 
     public bool Match(object? data)
     {
-        return data is SICAFIN.Desktop.ViewModels.ViewModelBase
-            || data is SICAFIN.Desktop.Navigation.ObservableViewModel;
+        return data is SICAFIN.Desktop.Presentation.Lifecycle.ViewModelBase
+            || data is SICAFIN.Desktop.Presentation.Validation.ObservableViewModel;
     }
 
     /// <summary>Tipo de la vista que corresponde al ViewModel, o <c>null</c> si no existe.</summary>

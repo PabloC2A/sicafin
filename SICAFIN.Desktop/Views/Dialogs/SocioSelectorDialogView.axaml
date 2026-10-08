@@ -1,7 +1,6 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+﻿<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Dialogs" xmlns:dto="using:SICAFIN.Application.Clientes.Dtos"
-             xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs" xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
-             xmlns:controls="using:SICAFIN.Desktop.Controls" xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs" xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives" xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Dialogs.SocioSelectorDialogView" x:DataType="vm:SocioSelectorDialogViewModel"
              x:Name="root" MaxWidth="760" MaxHeight="620">
     <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto" Margin="24" RowSpacing="14">

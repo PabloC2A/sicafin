@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Threading;
@@ -26,6 +26,7 @@ public static class CargaColecciones
         ArgumentNullException.ThrowIfNull(navegacion);
 
         Resultado<IReadOnlyList<T>> r = await consulta(ct);
+        ct.ThrowIfCancellationRequested();
         if (!r.EsExitoso)
         {
             navegacion.MostrarErrores(r.Errores);
