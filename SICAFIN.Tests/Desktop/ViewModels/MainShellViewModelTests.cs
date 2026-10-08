@@ -4,6 +4,7 @@ using SICAFIN.Application.Seguridad.Dtos;
 using SICAFIN.Desktop.Bootstrap;
 using SICAFIN.Desktop.Navigation.Models;
 using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Navigation.ViewModels;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.Shell;
 using SICAFIN.Desktop.ViewModels.Dialogs;
@@ -187,6 +188,27 @@ public sealed class MainShellViewModelTests
         Assert.DoesNotContain("Personal", rutas);
         Assert.DoesNotContain("LibroDiario", rutas);
         Assert.DoesNotContain(shell.SidebarViewModel.AccesosRapidos, a => a.RouteKey == "SolicitudCredito");
+    }
+
+    [Fact]
+    public void Sidebar_BuscaSoloOperacionesDiariasYNavegaAlPrimerResultado()
+    {
+        var sidebar = new SidebarViewModel("cajero01", "Cajero", _ => true);
+        string? ruta = null;
+        sidebar.ItemSelected += seleccionada => ruta = seleccionada;
+
+        var rutas = sidebar.FlatItems.OfType<NavigationItem>().Select(i => i.RouteKey).ToArray();
+        Assert.DoesNotContain("Administracion", rutas);
+        Assert.DoesNotContain("UsuariosSistema", rutas);
+        Assert.DoesNotContain("Personal", rutas);
+
+        sidebar.SearchText = "cobro";
+        var resultado = Assert.Single(sidebar.ItemsVisibles.OfType<NavigationItem>());
+        Assert.Equal("Cobro de cuota", resultado.Title);
+
+        sidebar.AbrirPrimerResultadoCommand.Execute(null);
+        Assert.Equal("CobroCredito", ruta);
+        Assert.Empty(sidebar.SearchText);
     }
 
     [Fact]
