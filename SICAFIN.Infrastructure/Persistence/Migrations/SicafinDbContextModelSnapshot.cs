@@ -71,7 +71,7 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<decimal>("TasaPactada")
-                        .HasPrecision(7, 2)
+                        .HasPrecision(7, 3)
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
@@ -297,6 +297,11 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("ModificadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OperadorUsuario")
+                        .IsRequired()
+                        .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("PersonalId")
@@ -1052,6 +1057,9 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                         .HasPrecision(19, 2)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("MotivoAnulacion")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -1440,6 +1448,9 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("AsientoOrigenId")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("AsientoReversoId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Beneficiario")
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
@@ -1455,6 +1466,9 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("EsReversado")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("EsReverso")
                         .HasColumnType("INTEGER");
 
@@ -1467,6 +1481,9 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("FechaPublicacion")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("GrupoTransaccionId")
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("ModificadoEn")
@@ -1736,6 +1753,10 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ClienteId")
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal>("CoberturaMinimaPorcentaje")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("CreadoEn")
                         .HasColumnType("TEXT");
 
@@ -1788,6 +1809,10 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ProductoCreditoId")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("RechazadoPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("Reestructuras")
                         .HasColumnType("INTEGER");
 
@@ -1817,6 +1842,45 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Creditos");
+                });
+
+            modelBuilder.Entity("SICAFIN.Domain.Creditos.DevengoInteresMensual", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Anio")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CreadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CreditoId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Mes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("ModificadoEn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Monto")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreditoId", "Anio", "Mes")
+                        .IsUnique();
+
+                    b.ToTable("DevengosInteres");
                 });
 
             modelBuilder.Entity("SICAFIN.Domain.Creditos.EtiquetaMoraCredito", b =>
@@ -2013,6 +2077,9 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("CreditoId")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateOnly?>("Desde")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Estado")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -2047,6 +2114,9 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
 
                     b.Property<decimal?>("NuevaTasaAnual")
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("RecalcularInteres")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("SolicitadoPor")
                         .IsRequired()
@@ -2278,7 +2348,7 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<decimal>("TasaInteresAnual")
-                        .HasPrecision(7, 2)
+                        .HasPrecision(7, 3)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Tipo")
@@ -2366,6 +2436,9 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                     b.Property<string>("Descripcion")
                         .HasMaxLength(200)
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("DevengaInteres")
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime?>("ModificadoEn")
                         .HasColumnType("TEXT");
@@ -3169,6 +3242,9 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                             b1.Property<decimal>("MontoPagado")
                                 .HasColumnType("TEXT");
 
+                            b1.Property<string>("MotivoAnulacion")
+                                .HasColumnType("TEXT");
+
                             b1.Property<string>("Nombre")
                                 .IsRequired()
                                 .HasMaxLength(100)
@@ -3209,6 +3285,9 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                                 .HasMaxLength(20)
                                 .HasColumnType("TEXT");
 
+                            b1.Property<DateOnly?>("FechaUltimoAbono")
+                                .HasColumnType("TEXT");
+
                             b1.Property<decimal>("Interes")
                                 .HasColumnType("TEXT");
 
@@ -3216,6 +3295,9 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                                 .HasColumnType("TEXT");
 
                             b1.Property<decimal>("MoraPagada")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("MoraPendienteAnterior")
                                 .HasColumnType("TEXT");
 
                             b1.Property<int>("Numero")
@@ -3402,6 +3484,9 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                             b1.Property<int>("Secuencia")
                                 .HasColumnType("INTEGER");
 
+                            b1.Property<int?>("SecuenciaReversada")
+                                .HasColumnType("INTEGER");
+
                             b1.Property<string>("Tipo")
                                 .IsRequired()
                                 .HasMaxLength(20)
@@ -3445,6 +3530,42 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                         .HasForeignKey("SucursalId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("SICAFIN.Domain.Productos.ProductoAhorro", b =>
+                {
+                    b.OwnsMany("SICAFIN.Domain.Productos.TramoTasaAhorro", "TramosTasa", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("Desde")
+                                .HasPrecision(19, 2)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal?>("Hasta")
+                                .HasPrecision(19, 2)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("ProductoAhorroId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("Tasa")
+                                .HasPrecision(7, 3)
+                                .HasColumnType("TEXT");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("ProductoAhorroId");
+
+                            b1.ToTable("TramoTasaAhorro");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ProductoAhorroId");
+                        });
+
+                    b.Navigation("TramosTasa");
                 });
 
             modelBuilder.Entity("SICAFIN.Domain.Seguridad.Usuario", b =>
