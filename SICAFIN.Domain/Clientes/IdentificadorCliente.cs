@@ -58,7 +58,7 @@ public sealed class IdentificadorCliente : EntidadBase
         ModificadoEn = DateTime.UtcNow;
     }
 
-    public void Desactivar()
+    internal void Desactivar()
     {
         if (Estado == EstadoIdentificador.Inactivo)
             return;
@@ -67,7 +67,7 @@ public sealed class IdentificadorCliente : EntidadBase
         ModificadoEn = DateTime.UtcNow;
     }
 
-    public void Reactivar()
+    internal void Reactivar()
     {
         if (Estado == EstadoIdentificador.Activo)
             return;

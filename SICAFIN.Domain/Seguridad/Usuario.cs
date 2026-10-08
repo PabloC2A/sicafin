@@ -75,6 +75,11 @@ public sealed class Usuario : AgregadoRaiz
         }
     }
 
+    /// <summary>
+    /// Cambio voluntario de clave (exige la actual en el comando): NO desbloquea.
+    /// Un usuario bloqueado a mano solo lo reactiva un administrador
+    /// (DesbloquearUsuario); de lo contrario el bloqueo se evadiría.
+    /// </summary>
     public void CambiarClave(string nuevoHash, string nuevoSalt)
     {
         if (string.IsNullOrWhiteSpace(nuevoHash) || string.IsNullOrWhiteSpace(nuevoSalt))
@@ -82,7 +87,6 @@ public sealed class Usuario : AgregadoRaiz
 
         HashClave = nuevoHash;
         Salt = nuevoSalt;
-        Desbloquear();
         ModificadoEn = DateTime.UtcNow;
         AgregarEvento(new Eventos.ClaveCambiada(Id, Codigo));
     }

@@ -390,6 +390,7 @@ public sealed class Cliente : AgregadoRaiz
 
     public void DesactivarIdentificador(Guid identificadorId)
     {
+        ValidarEdicionRelacionada();
         var identificador = Identificadores.FirstOrDefault(i => i.Id == identificadorId)
             ?? throw new DomainException("El identificador no pertenece a este cliente.");
 
@@ -405,6 +406,7 @@ public sealed class Cliente : AgregadoRaiz
 
     public void ReactivarIdentificador(Guid identificadorId)
     {
+        ValidarEdicionRelacionada();
         var identificador = Identificadores.FirstOrDefault(i => i.Id == identificadorId)
             ?? throw new DomainException("El identificador no pertenece a este cliente.");
 
@@ -472,6 +474,7 @@ public sealed class Cliente : AgregadoRaiz
 
     public void DesactivarDireccion(Guid direccionId)
     {
+        ValidarEdicionRelacionada();
         var direccion = Direcciones.FirstOrDefault(d => d.Id == direccionId)
             ?? throw new DomainException("La dirección no pertenece a este cliente.");
         direccion.Desactivar();
@@ -515,6 +518,7 @@ public sealed class Cliente : AgregadoRaiz
 
     public void EliminarFamiliar(Guid familiarId)
     {
+        ValidarEdicionRelacionada();
         var familiar = Familiares.FirstOrDefault(f => f.Id == familiarId)
             ?? throw new DomainException("El familiar/referencia no pertenece a este cliente.");
         _familiares.Remove(familiar);

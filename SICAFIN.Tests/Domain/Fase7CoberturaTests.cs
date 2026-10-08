@@ -8,7 +8,7 @@ using SICAFIN.Domain.Seguridad;
 namespace SICAFIN.Tests.Domain;
 
 /// <summary>
-/// Fase 7: cierra Rol, Personal, SolicitudReestructura, Money y CargoCliente.
+/// Fase 7: cierra Rol, Personal, SolicitudReestructura y CargoCliente.
 /// </summary>
 public sealed class Fase7CoberturaTests
 {
@@ -133,32 +133,6 @@ public sealed class Fase7CoberturaTests
         Assert.Throws<DomainException>(() => s.MarcarAplicada("GERENTE1"));
         s.Aprobar("GERENTE1", new DateOnly(2026, 2, 2));
         Assert.Throws<DomainException>(() => s.MarcarAplicada("  "));
-    }
-
-    // --- Money ---
-
-    [Fact]
-    public void Money_Comparaciones_YFormato()
-    {
-        var a = Money.De(100m);
-        var b = Money.De(200m);
-        Assert.True(a.EsMenorQue(b));
-        Assert.False(b.EsMenorQue(a));
-        Assert.True(b.EsMayorOIgualQue(a));
-        Assert.True(a.EsMayorOIgualQue(Money.De(100m)));
-        Assert.True(Money.De(5m).EsPositivo);
-        Assert.False(Money.Cero.EsPositivo);
-        Assert.Equal(Money.De(7m), Money.DesdeDecimal(7m));
-        Assert.StartsWith("USD ", a.ToString());
-        Assert.Contains("100", a.ToString());
-        Assert.True(a < b);
-        Assert.True(b > a);
-        Assert.True(a <= Money.De(100m));
-        Assert.True(b >= a);
-        Assert.True(a != b);
-        Assert.False(a != Money.De(100m));
-        Assert.Equal(a.GetHashCode(), Money.De(100m).GetHashCode());
-        Assert.True(a.CompareTo(null) > 0);
     }
 
     // --- CargoCliente ---

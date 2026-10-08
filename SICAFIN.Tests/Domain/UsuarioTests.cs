@@ -95,14 +95,15 @@ public class UsuarioTests
     }
 
     [Fact]
-    public void CambiarClave_Desbloquea()
+    public void CambiarClave_NoDesbloquea_ElBloqueoManualSoloLoQuitaUnAdministrador()
     {
         var usuario = CrearUsuario();
         usuario.Bloquear("Prueba");
 
         usuario.CambiarClave("HASH2", "SALT2");
 
-        Assert.False(usuario.Bloqueado);
-        Assert.Equal(0, usuario.IntentosFallidos);
+        Assert.Equal("HASH2", usuario.HashClave);
+        Assert.True(usuario.Bloqueado);
+        Assert.Contains(usuario.Eventos, e => e is SICAFIN.Domain.Seguridad.Eventos.ClaveCambiada);
     }
 }

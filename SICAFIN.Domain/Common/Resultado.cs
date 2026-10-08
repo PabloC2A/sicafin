@@ -9,9 +9,6 @@ public sealed class Resultado<T>
 
     public bool EsExitoso { get; }
 
-    [MemberNotNullWhen(true, nameof(_valor))]
-    public bool TieneValor => EsExitoso;
-
     public IReadOnlyList<DomainError> Errores => _errores;
 
     public T Valor => EsExitoso
@@ -53,18 +50,4 @@ public sealed class Resultado<T>
     public static implicit operator Resultado<T>(T valor) => Exitoso(valor);
 
     public static implicit operator Resultado<T>(DomainError error) => Fallido(error);
-
-    public Resultado<TSalida> Map<TSalida>(Func<T, TSalida> transformacion)
-    {
-        return EsExitoso
-            ? Resultado<TSalida>.Exitoso(transformacion(_valor!))
-            : Resultado<TSalida>.Fallido(_errores);
-    }
-
-    public async Task<Resultado<TSalida>> MapAsync<TSalida>(Func<T, Task<TSalida>> transformacion)
-    {
-        return EsExitoso
-            ? Resultado<TSalida>.Exitoso(await transformacion(_valor!))
-            : Resultado<TSalida>.Fallido(_errores);
-    }
 }
