@@ -9,7 +9,8 @@ namespace SICAFIN.Application.Clientes.Handlers;
 internal sealed class ExonerarCargoHandler(
     ICargoClienteRepositorio cargos,
     IMedioPagoRepositorio medios,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    IFechaOperativa fecha)
     : IManejadorComando<ExonerarCargo, Guid>
 {
     public async Task<Resultado<Guid>> Handle(ExonerarCargo comando, CancellationToken ct)
@@ -24,7 +25,7 @@ internal sealed class ExonerarCargoHandler(
 
         try
         {
-            cargo.Exonerar(comando.Monto, comando.Motivo.Trim(), medio.Id, comando.UsuarioId.Trim());
+            cargo.Exonerar(comando.Monto, comando.Motivo.Trim(), medio.Id, comando.UsuarioId.Trim(), fechaValor: fecha.Hoy);
             cargo.EstablecerModificadoPor(comando.UsuarioId.Trim());
             cargos.Actualizar(cargo);
             await unitOfWork.GuardarCambiosAsync(ct);

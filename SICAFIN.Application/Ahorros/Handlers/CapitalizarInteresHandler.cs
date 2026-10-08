@@ -42,7 +42,7 @@ internal sealed class CapitalizarInteresHandler(
 
         try
         {
-            cuenta.AplicarInteres(interes, fecha.Hoy, comando.UsuarioId.Trim());
+            cuenta.AplicarInteres(interes, fecha.Hoy, comando.UsuarioId.Trim(), fechaValor: fecha.Hoy);
             cuenta.EstablecerModificadoPor(comando.UsuarioId.Trim());
             cuentas.Actualizar(cuenta);
 
