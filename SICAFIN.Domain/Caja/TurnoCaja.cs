@@ -15,6 +15,9 @@ public sealed class TurnoCaja : AgregadoRaiz
     public Guid PersonalId { get; private set; }
     public DateTime AperturaEn { get; private set; }
     public string AbiertoPor { get; private set; } = null!;
+    /// <summary>Usuario operador del turno (cajero asignado). Puede diferir de
+    /// quien lo abrió (p. ej. un supervisor): el efectivo lo mueve el operador.</summary>
+    public string OperadorUsuario { get; private set; } = null!;
     public decimal SaldoInicial { get; private set; }
     public decimal SaldoSistema { get; private set; }
     public EstadoTurno Estado { get; private set; }
@@ -32,7 +35,8 @@ public sealed class TurnoCaja : AgregadoRaiz
         Guid personalId,
         decimal saldoInicial,
         string abiertoPor,
-        DateTime? aperturaEn = null)
+        DateTime? aperturaEn = null,
+        string? operadorUsuario = null)
     {
         if (cajaId == Guid.Empty)
             throw new DomainException("La caja es obligatoria.");
@@ -40,6 +44,8 @@ public sealed class TurnoCaja : AgregadoRaiz
             throw new DomainException("El cajero es obligatorio.");
         if (string.IsNullOrWhiteSpace(abiertoPor))
             throw new DomainException("El usuario que abre es obligatorio.");
+        if (operadorUsuario is not null && string.IsNullOrWhiteSpace(operadorUsuario))
+            throw new DomainException("El usuario operador no es válido.");
         if (saldoInicial < 0)
             throw new DomainException("El fondo inicial no puede ser negativo.");
         if (Math.Round(saldoInicial, 2) != saldoInicial)
@@ -51,6 +57,7 @@ public sealed class TurnoCaja : AgregadoRaiz
             PersonalId = personalId,
             AperturaEn = aperturaEn ?? DateTime.UtcNow,
             AbiertoPor = abiertoPor.Trim(),
+            OperadorUsuario = (operadorUsuario ?? abiertoPor).Trim(),
             SaldoInicial = saldoInicial,
             SaldoSistema = saldoInicial,
             Estado = EstadoTurno.Abierto
@@ -69,10 +76,11 @@ public sealed class TurnoCaja : AgregadoRaiz
     public bool EstaAbierto => Estado == EstadoTurno.Abierto;
 
     /// <summary>
-    /// El turno es de quien lo abrió: solo ese usuario mueve su efectivo.
+    /// El turno es de su operador (cajero asignado): solo ese usuario mueve
+    /// su efectivo, aunque lo haya abierto un supervisor.
     /// </summary>
     public bool PerteneceA(string usuarioId)
-        => string.Equals(AbiertoPor, usuarioId?.Trim(), StringComparison.OrdinalIgnoreCase);
+        => string.Equals(OperadorUsuario, usuarioId?.Trim(), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Registra una entrada/salida/ajuste. Por aquí pasarán los depósitos,

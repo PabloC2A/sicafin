@@ -7,7 +7,7 @@ namespace SICAFIN.Application.Common;
 /// <summary>
 /// Regla de ventanilla compartida: el efectivo físico pasa por un turno
 /// abierto (y lo mueve); otros medios no tocan caja. El turno pertenece a
-/// quien lo abrió: nadie mueve el efectivo de la caja de otro cajero.
+/// su operador (cajero asignado): nadie mueve el efectivo de otro cajero.
 /// </summary>
 internal static class Ventanilla
 {

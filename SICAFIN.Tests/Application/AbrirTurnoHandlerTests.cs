@@ -4,6 +4,7 @@ using SICAFIN.Application.Caja.Handlers;
 using SICAFIN.Application.Common;
 using SICAFIN.Domain.Caja;
 using SICAFIN.Domain.Personal;
+using SICAFIN.Domain.Seguridad;
 
 namespace SICAFIN.Tests.Application;
 
@@ -13,7 +14,7 @@ public sealed class AbrirTurnoHandlerTests
     private const string UsuarioId = "GERENTE1";
 
     private static (ICajaRepositorio Cajas, IPersonalRepositorio Personal, ITurnoCajaRepositorio Turnos, IFechaOperativa
-        Fecha, IUnitOfWork Uow)
+        Fecha, IUnitOfWork Uow, IUsuarioRepositorio Usuarios)
         Mocks(Caja caja, Personal cajero, DateOnly hoy)
     {
         var cajas = Substitute.For<ICajaRepositorio>();
@@ -28,7 +29,19 @@ public sealed class AbrirTurnoHandlerTests
         fecha.Hoy.Returns(hoy);
 
         var uow = Substitute.For<IUnitOfWork>();
-        return (cajas, personal, turnos, fecha, uow);
+
+        var usuarios = Substitute.For<IUsuarioRepositorio>();
+        var rolId = Guid.CreateVersion7();
+        usuarios.ObtenerPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(Usuario.Crear("cajero1", "Cajero Uno", "hash", "salt", rolId));
+        return (cajas, personal, turnos, fecha, uow, usuarios);
+    }
+
+    private static Personal CajeroConUsuario()
+    {
+        var cajero = Personal.Crear("Luis", "Paz", "1101010104", "0999999999", SucursalId, esOficialCredito: false);
+        cajero.EnlazarUsuario(Guid.CreateVersion7());
+        return cajero;
     }
 
     [Fact]
@@ -36,9 +49,9 @@ public sealed class AbrirTurnoHandlerTests
     {
         var caja = Caja.Crear("Ventanilla 1", SucursalId, null,
             new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31));
-        var cajero = Personal.Crear("Luis", "Paz", "1101010104", "0999999999", SucursalId, esOficialCredito: false);
-        var (cajas, personal, turnos, fecha, uow) = Mocks(caja, cajero, new DateOnly(2027, 1, 5));
-        var handler = new AbrirTurnoHandler(cajas, personal, turnos, fecha, uow);
+        var cajero = CajeroConUsuario();
+        var (cajas, personal, turnos, fecha, uow, usuarios) = Mocks(caja, cajero, new DateOnly(2027, 1, 5));
+        var handler = new AbrirTurnoHandler(cajas, personal, turnos, fecha, uow, usuarios);
 
         var r = await handler.Handle(new AbrirTurno(caja.Id, cajero.Id, 50m, UsuarioId), CancellationToken.None);
 
@@ -48,16 +61,44 @@ public sealed class AbrirTurnoHandlerTests
     }
 
     [Fact]
-    public async Task AbrirTurno_CajaVigente_Ok()
+    public async Task AbrirTurno_CajaVigente_Ok_YOperadorEsElCajero()
+    {
+        var caja = Caja.Crear("Ventanilla 1", SucursalId, null,
+            new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31));
+        var cajero = CajeroConUsuario();
+        var (cajas, personal, turnos, fecha, uow, usuarios) = Mocks(caja, cajero, new DateOnly(2026, 6, 15));
+        TurnoCaja? creado = null;
+        turnos.AgregarAsync(Arg.Any<TurnoCaja>(), Arg.Any<CancellationToken>())
+            .Returns(call => { creado = call.Arg<TurnoCaja>(); return Task.CompletedTask; });
+        var handler = new AbrirTurnoHandler(cajas, personal, turnos, fecha, uow, usuarios);
+
+        // Abre el supervisor (GERENTE1), pero el operador debe ser el cajero.
+        var r = await handler.Handle(new AbrirTurno(caja.Id, cajero.Id, 50m, UsuarioId), CancellationToken.None);
+
+        Assert.True(r.EsExitoso);
+        Assert.NotNull(creado);
+        Assert.Equal(UsuarioId, creado.AbiertoPor);
+        Assert.Equal("cajero1", creado.OperadorUsuario);
+        Assert.True(creado.PerteneceA("cajero1"));
+        Assert.False(creado.PerteneceA(UsuarioId));
+    }
+
+    [Fact]
+    public async Task AbrirTurno_CajeroSinUsuarioEnlazado_OperaQuienAbre()
     {
         var caja = Caja.Crear("Ventanilla 1", SucursalId, null,
             new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31));
         var cajero = Personal.Crear("Luis", "Paz", "1101010104", "0999999999", SucursalId, esOficialCredito: false);
-        var (cajas, personal, turnos, fecha, uow) = Mocks(caja, cajero, new DateOnly(2026, 6, 15));
-        var handler = new AbrirTurnoHandler(cajas, personal, turnos, fecha, uow);
+        var (cajas, personal, turnos, fecha, uow, usuarios) = Mocks(caja, cajero, new DateOnly(2026, 6, 15));
+        TurnoCaja? creado = null;
+        turnos.AgregarAsync(Arg.Any<TurnoCaja>(), Arg.Any<CancellationToken>())
+            .Returns(call => { creado = call.Arg<TurnoCaja>(); return Task.CompletedTask; });
+        var handler = new AbrirTurnoHandler(cajas, personal, turnos, fecha, uow, usuarios);
 
         var r = await handler.Handle(new AbrirTurno(caja.Id, cajero.Id, 50m, UsuarioId), CancellationToken.None);
 
         Assert.True(r.EsExitoso);
+        Assert.NotNull(creado);
+        Assert.Equal(UsuarioId, creado.OperadorUsuario);
     }
 }

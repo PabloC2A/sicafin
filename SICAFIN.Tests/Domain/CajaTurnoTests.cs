@@ -26,6 +26,20 @@ public sealed class CajaTurnoTests
     }
 
     [Fact]
+    public void Abrir_OperadorPorDefecto_EsQuienAbre_YExplicito_PermiteSupervisor()
+    {
+        var propio = AbrirTurno();
+        Assert.Equal(Usuario, propio.OperadorUsuario);
+        Assert.True(propio.PerteneceA(Usuario));
+
+        var porSupervisor = TurnoCaja.Abrir(CajaId, PersonalId, 100m, "SUPERVISOR1", operadorUsuario: Usuario);
+        Assert.Equal("SUPERVISOR1", porSupervisor.AbiertoPor);
+        Assert.Equal(Usuario, porSupervisor.OperadorUsuario);
+        Assert.True(porSupervisor.PerteneceA(Usuario));
+        Assert.False(porSupervisor.PerteneceA("SUPERVISOR1"));
+    }
+
+    [Fact]
     public void Salida_SinFondos_Lanza()
     {
         var turno = AbrirTurno(fondo: 10m);

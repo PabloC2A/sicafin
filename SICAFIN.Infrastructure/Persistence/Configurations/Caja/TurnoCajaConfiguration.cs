@@ -10,6 +10,7 @@ internal sealed class TurnoCajaConfiguration : IEntityTypeConfiguration<TurnoCaj
     {
         builder.HasKey(t => t.Id);
         builder.Property(t => t.AbiertoPor).IsRequired().HasMaxLength(100);
+        builder.Property(t => t.OperadorUsuario).IsRequired().HasMaxLength(100);
         builder.Property(t => t.CerradoPor).HasMaxLength(100);
         builder.Property(t => t.Estado).HasConversion<string>().HasMaxLength(20);
         builder.Property(t => t.SaldoInicial).HasPrecision(19, 2);

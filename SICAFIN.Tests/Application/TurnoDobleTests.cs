@@ -4,6 +4,7 @@ using SICAFIN.Application.Caja.Handlers;
 using SICAFIN.Application.Common;
 using SICAFIN.Domain.Caja;
 using SICAFIN.Domain.Personal;
+using SICAFIN.Domain.Seguridad;
 
 namespace SICAFIN.Tests.Application;
 
@@ -34,7 +35,8 @@ public sealed class TurnoDobleTests
         var uow = Substitute.For<IUnitOfWork>();
         var fecha = Substitute.For<IFechaOperativa>();
         fecha.Hoy.Returns(DateOnly.FromDateTime(DateTime.UtcNow));
-        var handler = new AbrirTurnoHandler(cajas, personal, turnos, fecha, uow);
+        var usuarios = Substitute.For<IUsuarioRepositorio>();
+        var handler = new AbrirTurnoHandler(cajas, personal, turnos, fecha, uow, usuarios);
 
         var resultado = await handler.Handle(new AbrirTurno(caja.Id, cajero.Id, 50m, UsuarioId), CancellationToken.None);
 
