@@ -114,16 +114,46 @@ public sealed class Credito : AgregadoRaiz
         return credito;
     }
 
-    public void AgregarGarante(Guid clienteId, string nombres, string cedula, decimal montoGarantia)
+    /// <summary>Máximo de garantes activos simultáneos (como GARANTE1-3 del legacy).</summary>
+    public const int MaximoGarantesActivos = 3;
+
+    public void AgregarGarante(Guid clienteId, string nombres, string cedula, decimal montoGarantia, TipoGarante tipo = TipoGarante.Socio)
     {
         if (Estado != EstadoCredito.Solicitado)
             throw new DomainException("Solo se agregan garantes a créditos solicitados.");
-        if (clienteId == ClienteId)
-            throw new DomainException("El solicitante no puede ser su propio garante.");
-        if (Garantes.Any(g => g.ClienteId == clienteId))
-            throw new DomainException("Ese socio ya es garante de este crédito.");
+        if (_garantes.Count(g => g.Estado == EstadoGarante.Activo) >= MaximoGarantesActivos)
+            throw new DomainException($"El crédito admite máximo {MaximoGarantesActivos} garantes activos.");
 
-        _garantes.Add(new GaranteCredito(clienteId, nombres, cedula, montoGarantia));
+        if (tipo == TipoGarante.Socio)
+        {
+            if (clienteId == Guid.Empty)
+                throw new DomainException("El cliente garante es obligatorio.");
+            if (clienteId == ClienteId)
+                throw new DomainException("El solicitante no puede ser su propio garante.");
+            if (Garantes.Any(g => g.Tipo == TipoGarante.Socio && g.ClienteId == clienteId))
+                throw new DomainException("Ese socio ya es garante de este crédito.");
+        }
+        else
+        {
+            if (string.IsNullOrWhiteSpace(cedula))
+                throw new DomainException("La cédula del garante externo es obligatoria.");
+            if (Garantes.Any(g => g.Tipo == TipoGarante.Externo && g.Cedula == cedula.Trim()))
+                throw new DomainException("Ese garante externo ya avala este crédito.");
+        }
+
+        _garantes.Add(new GaranteCredito(clienteId, nombres, cedula, montoGarantia, tipo));
+        ModificadoEn = DateTime.UtcNow;
+    }
+
+    /// <summary>Retira un garante en solicitud (equiv. WITHDRAWN: se conserva el rastro).</summary>
+    public void RetirarGarante(int indice)
+    {
+        if (Estado != EstadoCredito.Solicitado)
+            throw new DomainException("Solo se retiran garantes de créditos solicitados.");
+        if (indice < 0 || indice >= _garantes.Count)
+            throw new DomainException("El garante no existe.");
+
+        _garantes[indice].Retirar();
         ModificadoEn = DateTime.UtcNow;
     }
 
@@ -625,6 +655,10 @@ public sealed class Credito : AgregadoRaiz
             throw new DomainException("El monto a ejecutar debe ser mayor a cero.");
         if (Math.Round(monto, 2) != monto)
             throw new DomainException("El monto admite máximo 2 decimales (USD).");
+
+        var totalAdeudado = TotalAdeudado(fecha);
+        if (monto > totalAdeudado)
+            throw new DomainException($"El monto a ejecutar ({monto:N2}) no puede exceder el total adeudado ({totalAdeudado:N2}).");
 
         var garante = _garantes[indice];
         garante.Ejecutar(monto);

@@ -9,11 +9,16 @@ namespace SICAFIN.Domain.Creditos;
 /// </summary>
 public sealed class GaranteCredito : ValueObject
 {
-    public Guid ClienteId { get; init; }
-    public string Nombres { get; init; } = null!;
-    public string Cedula { get; init; } = null!;
-    public decimal MontoGarantia { get; init; }
-    public TipoGarante Tipo { get; init; } = TipoGarante.Socio;
+    /// <summary>Identidad estable del renglón (mapea a la columna Id existente).
+    /// Sin valor inicial a propósito: EF genera el GUID al insertar. Un valor
+    /// no-default haría que DetectChanges marque el renglón nuevo como Modified.</summary>
+    public Guid Id { get; private set; }
+
+    public Guid ClienteId { get; private init; }
+    public string Nombres { get; private init; } = null!;
+    public string Cedula { get; private init; } = null!;
+    public decimal MontoGarantia { get; private init; }
+    public TipoGarante Tipo { get; private init; } = TipoGarante.Socio;
     public EstadoGarante Estado { get; private set; } = EstadoGarante.Activo;
     public decimal MontoEjecutado { get; private set; }
 
@@ -42,7 +47,7 @@ public sealed class GaranteCredito : ValueObject
 
     public decimal SaldoGarantia => MontoGarantia - MontoEjecutado;
 
-    public void Ejecutar(decimal monto)
+    internal void Ejecutar(decimal monto)
     {
         if (Estado != EstadoGarante.Activo)
             throw new DomainException("Solo se ejecuta a garantes activos.");
@@ -56,15 +61,23 @@ public sealed class GaranteCredito : ValueObject
             Estado = EstadoGarante.Ejecutado;
     }
 
-    public void Liberar()
+    internal void Liberar()
     {
         if (Estado != EstadoGarante.Activo)
             throw new DomainException("Solo se liberan garantes activos.");
         Estado = EstadoGarante.Liberado;
     }
 
+    internal void Retirar()
+    {
+        if (Estado != EstadoGarante.Activo)
+            throw new DomainException("Solo se retiran garantes activos.");
+        Estado = EstadoGarante.Retirado;
+    }
+
     protected override IEnumerable<object?> ObtenerPropiedades()
     {
+        yield return Id;
         yield return ClienteId;
         yield return Nombres;
         yield return Cedula;

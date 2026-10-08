@@ -18,15 +18,24 @@ internal sealed class AgregarGaranteHandler(
         if (credito is null)
             return DomainError.NotFound("Crédito", comando.CreditoId);
 
-        var garante = await clientes.ObtenerPorIdAsync(comando.ClienteGaranteId, ct);
-        if (garante is null)
-            return DomainError.NotFound("Cliente garante", comando.ClienteGaranteId);
-        if (!garante.EstaActivo)
-            return DomainError.BusinessRule("El garante debe ser un socio activo.");
-
         try
         {
-            credito.AgregarGarante(garante.Id, garante.NombreCompleto, garante.NumeroDocumento, comando.MontoGarantia);
+            if (comando.Tipo == TipoGarante.Socio)
+            {
+                var garante = await clientes.ObtenerPorIdAsync(comando.ClienteGaranteId, ct);
+                if (garante is null)
+                    return DomainError.NotFound("Cliente garante", comando.ClienteGaranteId);
+                if (!garante.EstaActivo)
+                    return DomainError.BusinessRule("El garante debe ser un socio activo.");
+
+                credito.AgregarGarante(garante.Id, garante.NombreCompleto, garante.NumeroDocumento,
+                    comando.MontoGarantia, TipoGarante.Socio);
+            }
+            else
+            {
+                credito.AgregarGarante(Guid.Empty, comando.Nombres ?? string.Empty, comando.Cedula ?? string.Empty,
+                    comando.MontoGarantia, TipoGarante.Externo);
+            }
             credito.EstablecerModificadoPor(comando.UsuarioId.Trim());
             creditos.Actualizar(credito);
             await unitOfWork.GuardarCambiosAsync(ct);
