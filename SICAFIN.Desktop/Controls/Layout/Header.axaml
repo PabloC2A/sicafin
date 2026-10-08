@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:shell="using:SICAFIN.Desktop.Shell"
@@ -216,7 +216,7 @@
                         Cursor="Hand"
                         ToolTip.Tip="Mi cuenta">
                     <Button.Flyout>
-                        <MenuFlyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedRight">
                             <MenuItem Header="Cambiar contraseña"
                                       Command="{Binding NavigateToCommand}" CommandParameter="{x:Static routes:Rutas.CambiarClave}">
                                 <MenuItem.Icon>

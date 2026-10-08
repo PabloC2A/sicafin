@@ -32,8 +32,9 @@ public sealed partial class SocioFichaView : UserControl
         if (portrait is null || fields is null || grid is null) return;
         var estrecho = Bounds.Width > 0 && Bounds.Width < 650;
         grid.ColumnDefinitions = new ColumnDefinitions(estrecho ? "56,*,Auto" : "112,*,Auto");
-        portrait.Width = estrecho ? 56 : 112; portrait.Height = estrecho ? 64 : 128;
-        if (this.FindControl<Material.Icons.Avalonia.MaterialIcon>("SocioPortraitIcon") is { } icon) { icon.Width = estrecho ? 40 : 76; icon.Height = estrecho ? 48 : 96; }
+        portrait.Width = estrecho ? 56 : 112; portrait.Height = estrecho ? 56 : 112;
+        portrait.CornerRadius = new CornerRadius(portrait.Width / 2);
+        if (this.FindControl<TextBlock>("SocioPortraitInitial") is { } initial) initial.FontSize = estrecho ? 24 : 40;
         Grid.SetRowSpan(portrait, estrecho ? 1 : 2);
         Grid.SetColumn(fields, estrecho ? 0 : 1); Grid.SetRow(fields, estrecho ? 2 : 1); Grid.SetColumnSpan(fields, estrecho ? 3 : 2);
     }

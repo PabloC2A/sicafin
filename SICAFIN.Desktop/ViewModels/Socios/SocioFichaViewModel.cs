@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Threading;
@@ -63,6 +63,8 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
     public ObservableCollection<CuentaAporteDto> CuentasAporte { get; } = [];
 
     public ObservableCollection<CreditoDto> CreditosSocio { get; } = [];
+
+    public string InicialAvatar => string.IsNullOrWhiteSpace(Detalle?.NombreCompleto) ? "?" : Detalle.NombreCompleto.Trim()[..1].ToUpperInvariant();
 
     public string Iniciales
     {
@@ -194,6 +196,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
         OnPropertyChanged(nameof(FechaIngresoIdentidad));
         OnPropertyChanged(nameof(PuedeAbrirProductos));
         OnPropertyChanged(nameof(Iniciales));
+        OnPropertyChanged(nameof(InicialAvatar));
         OnPropertyChanged(nameof(PuedeAprobar));
         OnPropertyChanged(nameof(PuedeSuspender));
         OnPropertyChanged(nameof(PuedeReactivar));

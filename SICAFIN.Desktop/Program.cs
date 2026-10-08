@@ -68,6 +68,7 @@ internal sealed class Program
     public static AppBuilder BuildAvaloniaApp()
         => AppBuilder.Configure<App>()
             .UsePlatformDetect()
+            .With(new Win32PlatformOptions { OverlayPopups = true })
 #if DEBUG
             .WithDeveloperTools()
 #endif

@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.Navigation.ViewModels"
              xmlns:models="using:SICAFIN.Desktop.Navigation.Models"
@@ -26,10 +26,10 @@
                     Cursor="Hand">
                 <StackPanel Orientation="Vertical"
                             Spacing="6"
-                            Margin="0,12,0,8"
+                            Margin="0,10,0,8"
                             HorizontalAlignment="Center">
                     <Image Source="/Assets/Logos/sicafinSidebar.png"
-                           Width="44" Height="44"
+                           Width="52" Height="52"
                            Stretch="Uniform"
                            HorizontalAlignment="Center" />
                     <TextBlock Text="SICAFIN"
@@ -49,54 +49,25 @@
 
             <!-- USUARIO estilo Mifos: avatar, nombre/rol y engranaje + salir -->
             <StackPanel Grid.Row="2"
-                        Margin="0,14,0,4"
+                        Margin="12,8,12,4"
                         Spacing="6"
-                        HorizontalAlignment="Center"
+                        HorizontalAlignment="Stretch"
                         IsVisible="{Binding IsExpanded}">
-                <Border Width="40" Height="40"
-                        CornerRadius="20"
-                        Background="{DynamicResource SidebarAccentColor}"
-                        HorizontalAlignment="Center">
-                    <TextBlock Text="{Binding UserInitial}"
-                               FontSize="{DynamicResource SectionTitleFontSize}"
-                               FontWeight="Bold"
-                               Foreground="{DynamicResource TextOnSecondaryColor}"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center" RenderTransform="translate(0px,-2px)" />
-                </Border>
-
-                <StackPanel Spacing="1" HorizontalAlignment="Center">
-                    <TextBlock Text="{Binding UserName}"
-                               ToolTip.Tip="{Binding UserName}"
-                               TextTrimming="CharacterEllipsis"
-                               TextWrapping="NoWrap"
-                               MaxWidth="200"
-                               FontSize="{DynamicResource BodyTextFontSize}"
-                               FontWeight="SemiBold"
-                               Foreground="{DynamicResource SidebarForegroundColor}"
-                               HorizontalAlignment="Center" />
-                    <TextBlock Text="{Binding UserRole}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding UserRole}" MaxWidth="200"
-                               FontSize="{DynamicResource CaptionTextFontSize}"
-                               Foreground="{DynamicResource SidebarSubtextColor}"
-                               HorizontalAlignment="Center" />
-                </StackPanel>
-
-                <StackPanel Orientation="Horizontal"
-                            Spacing="4"
-                            HorizontalAlignment="Center">
-                    <Button AutomationProperties.Name="Abrir configuración"
-                            Classes="icon-button"
-                            ToolTip.Tip="Configuración"
-                            Command="{Binding NavigateCommand}"
-                            CommandParameter="{x:Static routes:Rutas.Administracion}"
-                            IsVisible="{Binding PuedeConfigurar}">
-                        <material:MaterialIcon Kind="Cog" Width="18" Height="18" />
+                <Grid ColumnDefinitions="40,*" ColumnSpacing="10" Margin="4,0">
+                    <Border Width="40" Height="40" CornerRadius="20" Background="{DynamicResource SidebarAccentColor}">
+                        <TextBlock Text="{Binding UserInitial}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource TextOnSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding UserName}" ToolTip.Tip="{Binding UserName}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource SidebarForegroundColor}"/>
+                        <TextBlock Text="{Binding UserRole}" TextTrimming="CharacterEllipsis" Classes="caption-text" Foreground="{DynamicResource SidebarSubtextColor}"/>
+                    </StackPanel>
+                </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                    <Button AutomationProperties.Name="Abrir configuración" Classes="icon-button" ToolTip.Tip="Configuración" Command="{Binding NavigateCommand}" CommandParameter="{x:Static routes:Rutas.Administracion}" IsVisible="{Binding PuedeConfigurar}">
+                        <material:MaterialIcon Kind="CogOutline" Width="18" Height="18" />
                     </Button>
-                    <Button AutomationProperties.Name="Cerrar sesión"
-                            Classes="icon-button"
-                            ToolTip.Tip="Cerrar sesión"
-                            Command="{Binding LogoutCommand}">
-                        <material:MaterialIcon Kind="Logout" Width="18" Height="18" />
+                    <Button AutomationProperties.Name="Cerrar sesión" Command="{Binding LogoutCommand}" Padding="10,6" HorizontalContentAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><material:MaterialIcon Kind="Logout" Width="18" Height="18" VerticalAlignment="Center"/><TextBlock Text="Cerrar sesión" VerticalAlignment="Center"/></StackPanel>
                     </Button>
                 </StackPanel>
             </StackPanel>
@@ -106,7 +77,7 @@
             <StackPanel Grid.Row="3"
                         Margin="0,12,0,0"
                         Spacing="8">
-                <TextBlock Text="Accesos frecuentes"
+                <TextBlock Text="Operaciones frecuentes"
                            FontSize="{DynamicResource CaptionTextFontSize}"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource TextSecondaryColor}"
@@ -119,7 +90,7 @@
                     <ItemsControl ItemsSource="{Binding AccesosRapidos}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal" Spacing="4" />
+                                <StackPanel Orientation="Vertical" Spacing="4" />
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
@@ -130,11 +101,11 @@
                                         Background="Transparent"
                                         BorderThickness="0"
                                         CornerRadius="8"
-                                        Padding="10"
+                                        Padding="10,6"
+                                        HorizontalAlignment="Stretch"
+                                        HorizontalContentAlignment="Left"
                                         Cursor="Hand">
-                                    <material:MaterialIcon Kind="{Binding IconKey}"
-                                                           Width="22" Height="22"
-                                                           Foreground="{DynamicResource PrimaryColor}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="10"><material:MaterialIcon Kind="{Binding IconKey}" Width="20" Height="20" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center"/><TextBlock Text="{Binding Title}" FontSize="{DynamicResource CaptionTextFontSize}" VerticalAlignment="Center"/></StackPanel>
                                 </Button>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>

@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Socios"
              xmlns:dto="using:SICAFIN.Application.Clientes.Dtos"
@@ -40,8 +40,8 @@
         <Border Classes="card" Padding="0" IsVisible="{Binding Detalle, Converter={x:Static ObjectConverters.IsNotNull}}"><StackPanel Spacing="0" IsEnabled="{Binding PuedeUsarFicha}" IsVisible="{Binding Detalle, Converter={x:Static ObjectConverters.IsNotNull}}">
             <Border Background="{DynamicResource BrandSurfaceColor}" CornerRadius="12,12,0,0" Padding="24">
                 <Grid x:Name="SocioIdentityGrid" ColumnDefinitions="112,*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="24" RowSpacing="20">
-                    <Border x:Name="SocioPortrait" Grid.RowSpan="2" Background="{DynamicResource SecondaryColor}" Width="112" Height="128" CornerRadius="8" VerticalAlignment="Top">
-                        <material:MaterialIcon x:Name="SocioPortraitIcon" Kind="Account" Width="76" Height="96" Foreground="{DynamicResource OnPrimaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <Border x:Name="SocioPortrait" Grid.RowSpan="2" Background="{DynamicResource SecondaryColor}" Width="112" Height="112" CornerRadius="56" VerticalAlignment="Top">
+                        <TextBlock x:Name="SocioPortraitInitial" Text="{Binding InicialAvatar}" FontSize="40" FontWeight="SemiBold" Foreground="{DynamicResource TextOnSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <WrapPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock Text="{Binding Detalle.NombreCompleto, StringFormat={}Nombre del socio: {0}}" Foreground="{DynamicResource OnPrimaryColor}" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,12,6" />
