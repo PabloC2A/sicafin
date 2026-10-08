@@ -28,6 +28,7 @@ public sealed class Credito : AgregadoRaiz
     public string? AprobadoPor { get; private set; }
     public DateOnly? FechaDesembolso { get; private set; }
     public string? MotivoRechazo { get; private set; }
+    public string? RechazadoPor { get; private set; }
     private readonly List<CuotaCredito> _cuotas = [];
     private readonly List<GaranteCredito> _garantes = [];
     private readonly List<GarantiaCredito> _garantias = [];
@@ -46,6 +47,8 @@ public sealed class Credito : AgregadoRaiz
     public decimal SaldoAFavor { get; private set; }
     /// <summary>Número de reestructuras aplicadas (trazabilidad SEPS).</summary>
     public int Reestructuras { get; private set; }
+    /// <summary>Cobertura mínima exigible de garantías prendarias (% sobre el monto).</summary>
+    public decimal CoberturaMinimaPorcentaje { get; private set; }
 
     private Credito() { }
 
@@ -53,6 +56,18 @@ public sealed class Credito : AgregadoRaiz
     {
         movimiento.EstablecerSecuencia(_transacciones.Count == 0 ? 1 : _transacciones.Max(t => t.Secuencia) + 1);
         _transacciones.Add(movimiento);
+    }
+
+    /// <summary>
+    /// Rechaza tablas degeneradas (cuotas en cero por redondeo con montos
+    /// ínfimos): esas cuotas nunca se saldarían y bloquearían el cierre.
+    /// </summary>
+    private static void ValidarTablaSinCuotasEnCero(
+        IReadOnlyList<CalculadoraCredito.LineaConVencimiento> lineas)
+    {
+        if (lineas.Any(l => l.Capital + l.Interes == 0))
+            throw new DomainException(
+                "El monto es insuficiente para el plazo: la tabla generaría cuotas en cero. Aumente el monto o reduzca el plazo.");
     }
 
     public static Credito Solicitar(
@@ -70,7 +85,8 @@ public sealed class Credito : AgregadoRaiz
         decimal monto,
         int plazoMeses,
         DateOnly fechaSolicitud,
-        int baseMoraDias = 365)
+        int baseMoraDias = 365,
+        decimal coberturaMinimaPorcentaje = 0)
     {
         if (string.IsNullOrWhiteSpace(numeroCredito) || !Common.GeneradorNumeroCuenta.EsValido(numeroCredito.Trim(), "CRE"))
             throw new DomainException("El número de crédito no tiene un formato válido (CRE-01-000001).");
@@ -90,6 +106,8 @@ public sealed class Credito : AgregadoRaiz
             throw new DomainException("La base anual de mora es 360 o 365 días.");
         if (plazoMeses <= 0 || plazoMeses > plazoMaximoMeses)
             throw new DomainException($"El plazo debe estar entre 1 y {plazoMaximoMeses} meses.");
+        if (monto < plazoMeses * 0.01m)
+            throw new DomainException("El monto debe ser suficiente para cubrir al menos un centavo por cuota.");
 
         var credito = new Credito
         {
@@ -105,6 +123,7 @@ public sealed class Credito : AgregadoRaiz
             BaseMoraDias = baseMoraDias,
             PlazoMeses = plazoMeses,
             RequiereGarante = requiereGarante,
+            CoberturaMinimaPorcentaje = coberturaMinimaPorcentaje,
             Estado = EstadoCredito.Solicitado,
             FechaSolicitud = fechaSolicitud,
             SaldoAFavor = 0
@@ -166,11 +185,22 @@ public sealed class Credito : AgregadoRaiz
         ModificadoEn = DateTime.UtcNow;
     }
 
+    public void RegistrarAvaluoGarantia(int indice, decimal avaluo, DateOnly fecha)
+    {
+        if (Estado != EstadoCredito.Solicitado)
+            throw new DomainException("Solo se registran avalúos a créditos solicitados.");
+        if (indice < 0 || indice >= _garantias.Count)
+            throw new DomainException("Índice de garantía no válido.");
+
+        _garantias[indice].RegistrarAvaluo(avaluo, fecha, MontoSolicitado);
+        ModificadoEn = DateTime.UtcNow;
+    }
+
     /// <summary>
     /// Aprueba y genera la tabla francesa con primera cuota a 30 días.
     /// </summary>
     public void Aprobar(string aprobadoPor, DateOnly fechaAprobacion)
-        => AprobarConDiaHabil(aprobadoPor, fechaAprobacion, null, true);
+        => AprobarConDiaHabil(aprobadoPor, fechaAprobacion, null, true, null);
 
     /// <summary>
     /// Aprueba trasladando vencimientos que caigan en día inhábil (feriado o
@@ -180,22 +210,34 @@ public sealed class Credito : AgregadoRaiz
         string aprobadoPor,
         DateOnly fechaAprobacion,
         Func<DateOnly, bool>? esInhabil,
-        bool trasladar = true)
+        bool trasladar = true,
+        Func<DateOnly, DateOnly?>? trasladoEspecifico = null)
     {
         if (Estado != EstadoCredito.Solicitado)
             throw new DomainException("Solo se aprueban créditos solicitados.");
         if (string.IsNullOrWhiteSpace(aprobadoPor))
             throw new DomainException("El usuario que aprueba es obligatorio.");
-        if (RequiereGarante && Garantes.Count == 0)
-            throw new DomainException("El producto exige al menos un garante.");
+        if (RequiereGarante && !Garantes.Any(g => g.Estado == EstadoGarante.Activo))
+            throw new DomainException("El producto exige al menos un garante activo.");
+        if (CoberturaMinimaPorcentaje > 0)
+        {
+            var valorGarantias = Garantias.Sum(g => g.Avaluo > 0 ? g.Avaluo : g.ValorDeclarado);
+            var cobertura = MontoSolicitado > 0 ? Math.Round(valorGarantias / MontoSolicitado * 100m, 2, MidpointRounding.AwayFromZero) : 0m;
+            if (cobertura < CoberturaMinimaPorcentaje)
+                throw new DomainException($"La cobertura de garantías ({cobertura:N2}%) es inferior a la requerida ({CoberturaMinimaPorcentaje:N2}%).");
+        }
+
+        // La tabla se genera y valida ANTES de mutar estado: si es degenerada
+        // el crédito debe quedar intacto en Solicitado.
+        var lineas = CalculadoraCredito.TablaFrancesaConVencimientos(
+            MontoSolicitado, TasaAnual, PlazoMeses, fechaAprobacion, esInhabil, trasladar, trasladoEspecifico);
+        ValidarTablaSinCuotasEnCero(lineas);
 
         MontoAprobado = MontoSolicitado;
         FechaAprobacion = fechaAprobacion;
         AprobadoPor = aprobadoPor.Trim();
         Estado = EstadoCredito.Aprobado;
 
-        var lineas = CalculadoraCredito.TablaFrancesaConVencimientos(
-            MontoAprobado, TasaAnual, PlazoMeses, fechaAprobacion, esInhabil, trasladar);
         foreach (var linea in lineas)
             _cuotas.Add(new CuotaCredito(linea.Numero, linea.Vencimiento, linea.Capital, linea.Interes));
 
@@ -209,18 +251,43 @@ public sealed class Credito : AgregadoRaiz
             throw new DomainException("Solo se rechazan créditos solicitados.");
         if (string.IsNullOrWhiteSpace(motivo))
             throw new DomainException("El motivo del rechazo es obligatorio.");
+        if (string.IsNullOrWhiteSpace(usuarioId))
+            throw new DomainException("El usuario es obligatorio.");
 
         Estado = EstadoCredito.Rechazado;
         MotivoRechazo = motivo.Trim();
+        RechazadoPor = usuarioId.Trim();
         ModificadoEn = DateTime.UtcNow;
     }
 
-    public void Desembolsar(string usuarioId, DateOnly fechaDesembolso, Guid? medioPagoId = null, Guid? turnoId = null)
+    /// <summary>
+    /// Desembolsa y regenera la tabla con base en la fecha real de desembolso
+    /// (como Fineract y el legacy): si el desembolso es posterior a la
+    /// aprobación, los vencimientos corren; si es el mismo día, la tabla es idéntica.
+    /// </summary>
+    public void Desembolsar(
+        string usuarioId,
+        DateOnly fechaDesembolso,
+        Guid? medioPagoId = null,
+        Guid? turnoId = null,
+        Func<DateOnly, bool>? esInhabil = null,
+        bool trasladar = true)
     {
         if (Estado != EstadoCredito.Aprobado)
             throw new DomainException("Solo se desembolsan créditos aprobados.");
         if (string.IsNullOrWhiteSpace(usuarioId))
             throw new DomainException("El usuario que desembolsa es obligatorio.");
+        if (FechaAprobacion.HasValue && fechaDesembolso < FechaAprobacion.Value)
+            throw new DomainException("El desembolso no puede ser anterior a la aprobación.");
+
+        // Regenera la tabla sobre lo aprobado con la fecha real (aún sin abonos,
+        // así que es seguro reemplazarla).
+        var lineas = CalculadoraCredito.TablaFrancesaConVencimientos(
+            MontoAprobado, TasaAnual, PlazoMeses, fechaDesembolso, esInhabil, trasladar);
+        ValidarTablaSinCuotasEnCero(lineas);
+        _cuotas.Clear();
+        foreach (var linea in lineas)
+            _cuotas.Add(new CuotaCredito(linea.Numero, linea.Vencimiento, linea.Capital, linea.Interes));
 
         Estado = EstadoCredito.Activo;
         FechaDesembolso = fechaDesembolso;
@@ -697,8 +764,11 @@ public sealed class Credito : AgregadoRaiz
     }
 
     /// <summary>
-    /// Reestructura: regenera solo cuotas pendientes sobre el saldo de capital,
-    /// con nuevo plazo/tasa y gracia. Las pagadas quedan intactas (foto).
+    /// Reestructura: regenera las cuotas pendientes (o solo las vencidas desde
+    /// <see cref="SolicitudReestructura.Desde"/>) sobre el saldo de capital,
+    /// con nuevo plazo/tasa y gracia. Las pagadas y las anteriores al desde
+    /// quedan intactas (foto). Interés vencido y mora exigible de las cuotas
+    /// retiradas se preservan como cargos explícitos.
     /// Estrategia: tabla francesa sobre saldo + vencimientos día hábil.
     /// </summary>
     public void AplicarReestructura(
@@ -713,31 +783,63 @@ public sealed class Credito : AgregadoRaiz
         if (solicitud.CreditoId != Id)
             throw new DomainException("La solicitud es de otro crédito.");
 
-        var pagadas = Cuotas.Where(c => c.Estado == EstadoCuota.Pagada).OrderBy(c => c.Numero).ToList();
-        var saldo = Cuotas.Where(c => c.Estado == EstadoCuota.Pendiente).Sum(c => c.Capital - c.CapitalPagado);
+        var aRetirar = Cuotas
+            .Where(c => c.Estado == EstadoCuota.Pendiente
+                && (!solicitud.Desde.HasValue || c.Vencimiento >= solicitud.Desde.Value))
+            .OrderBy(c => c.Numero)
+            .ToList();
+        if (aRetirar.Count == 0)
+            throw new DomainException("No hay cuotas pendientes desde la fecha indicada.");
+
+        var saldo = aRetirar.Sum(c => c.Capital - c.CapitalPagado);
         if (saldo <= 0)
             throw new DomainException("El crédito no tiene saldo para reestructurar.");
 
-        var pendientes = Cuotas.Count(c => c.Estado == EstadoCuota.Pendiente);
-        var nuevoPlazo = pendientes + solicitud.MesesExtra;
+        var nuevoPlazo = aRetirar.Count + solicitud.MesesExtra;
         if (nuevoPlazo <= 0)
             throw new DomainException("El nuevo plazo debe ser mayor a cero.");
-        var nuevaTasa = solicitud.NuevaTasaAnual ?? TasaAnual;
+        var nuevaTasa = solicitud.RecalcularInteres ? (solicitud.NuevaTasaAnual ?? TasaAnual) : TasaAnual;
+        if (Math.Round(nuevaTasa, 2) != nuevaTasa)
+            throw new DomainException("La tasa admite máximo 2 decimales.");
+
+        // La tabla nueva se genera y valida ANTES de mutar: si es degenerada
+        // el crédito debe quedar intacto.
+        var baseFecha = fechaAplicacion.AddMonths(solicitud.MesesGracia);
+        var lineas = CalculadoraCredito.TablaFrancesaConVencimientos(
+            saldo, nuevaTasa, nuevoPlazo, baseFecha, esInhabil, trasladar: esInhabil is not null);
+        ValidarTablaSinCuotasEnCero(lineas);
 
         // Foto histórica antes de retirar: términos originales + abonos.
-        foreach (var vieja in _cuotas.Where(c => c.Estado == EstadoCuota.Pendiente).OrderBy(c => c.Numero))
+        foreach (var vieja in aRetirar)
             _cuotasRetiradas.Add(new CuotaRetirada(vieja.Numero, vieja.Vencimiento,
                 vieja.Capital, vieja.Interes, vieja.CapitalPagado, vieja.InteresPagado,
                 vieja.MoraPagada, fechaAplicacion));
 
-        // Retira pendientes (la foto queda en CuotasRetiradas + transacciones).
-        _cuotas.RemoveAll(c => c.Estado == EstadoCuota.Pendiente);
+        // Preservar interés vencido y mora exigible de las retiradas como cargos explícitos
+        var interesVencido = aRetirar.Where(c => c.Vencimiento < fechaAplicacion)
+                                     .Sum(c => c.Interes - c.InteresPagado);
+        var moraVencida = aRetirar.Where(c => c.Vencimiento < fechaAplicacion)
+                                  .Sum(c => MoraCuota(c, fechaAplicacion));
 
-        var baseFecha = fechaAplicacion.AddMonths(solicitud.MesesGracia);
-        var lineas = CalculadoraCredito.TablaFrancesaConVencimientos(
-            saldo, nuevaTasa, nuevoPlazo, baseFecha, esInhabil, trasladar: esInhabil is not null);
+        if (interesVencido > 0)
+        {
+            _cargos.Add(new CargoCredito(
+                Guid.CreateVersion7(), "Interés diferido reestructura", TipoCargoCredito.InteresDiferido,
+                MomentoCargoCredito.Desembolso, interesVencido));
+        }
 
-        var desde = pagadas.Count > 0 ? pagadas.Max(c => c.Numero) : 0;
+        if (moraVencida > 0)
+        {
+            _cargos.Add(new CargoCredito(
+                Guid.CreateVersion7(), "Mora liquidada reestructura", TipoCargoCredito.MoraCuota,
+                MomentoCargoCredito.Desembolso, moraVencida));
+        }
+
+        // Retira solo las reprogramadas (la foto queda en CuotasRetiradas + transacciones).
+        var numerosRetirados = aRetirar.Select(c => c.Numero).ToHashSet();
+        _cuotas.RemoveAll(c => c.Estado == EstadoCuota.Pendiente && numerosRetirados.Contains(c.Numero));
+
+        var desde = _cuotas.Count > 0 ? _cuotas.Max(c => c.Numero) : 0;
         foreach (var l in lineas)
             _cuotas.Add(new CuotaCredito(desde + l.Numero, l.Vencimiento, l.Capital, l.Interes));
 

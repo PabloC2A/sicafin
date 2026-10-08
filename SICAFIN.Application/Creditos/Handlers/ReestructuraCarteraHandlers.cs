@@ -26,7 +26,7 @@ internal sealed class SolicitarReestructuraHandler(
         try
         {
             var sol = SolicitudReestructura.Solicitar(c.CreditoId, c.Tipo, c.MesesExtra, c.MesesGracia,
-                c.NuevaTasaAnual, c.Motivo, c.UsuarioId, fecha.Hoy);
+                c.NuevaTasaAnual, c.Motivo, c.UsuarioId, fecha.Hoy, c.Desde, c.RecalcularInteres);
             sol.EstablecerCreadoPor(c.UsuarioId.Trim());
             await solicitudes.AgregarAsync(sol, ct);
             await buzon.AgregarAsync(Notificacion.CreditoPorAprobar(credito.SucursalId,
@@ -146,7 +146,7 @@ internal sealed class EjecutarGaranteHandler(
             credito.EstablecerModificadoPor(c.UsuarioId.Trim());
             creditos.Actualizar(credito);
             turno?.RegistrarMovimiento(TipoMovimientoCaja.Entrada, c.Monto, c.UsuarioId.Trim(),
-                $"Ejecución garante {credito.NumeroCredito}");
+                $"Ejecución garante {credito.NumeroCredito}", fechaValor: fecha.Hoy);
             if (turno is not null) turnos.Actualizar(turno);
 
             var ok = await Contabilidad.Contabilizador.ContabilizarConCierreAsync(

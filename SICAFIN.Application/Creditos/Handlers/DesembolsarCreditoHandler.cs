@@ -19,7 +19,9 @@ internal sealed class DesembolsarCreditoHandler(
     IMapeoContableRepositorio mapeos,
     IUnitOfWork unitOfWork,
     IFechaOperativa fecha,
-    ICierreContableRepositorio? cierres = null)
+    ICierreContableRepositorio? cierres = null,
+    ICalendarioRepositorio? calendario = null,
+    IFeriadoRepositorio? feriados = null)
     : IManejadorComando<DesembolsarCredito, Guid>
 {
 
@@ -36,7 +38,21 @@ internal sealed class DesembolsarCreditoHandler(
 
         try
         {
-            credito.Desembolsar(comando.UsuarioId.Trim(), fecha.Hoy, medio.Id, turno?.Id);
+            // Día hábil de la caja para la tabla regenerada (igual que al aprobar).
+            Func<DateOnly, bool>? esInhabil = null;
+            if (calendario is not null && feriados is not null)
+            {
+                var cal = await calendario.ObtenerUnicoAsync(ct);
+                var fers = await feriados.ListarAsync(true, ct);
+                if (cal is not null && cal.TrasladaVencimiento)
+                {
+                    esInhabil = f =>
+                        !cal.EsLaborable(f.DayOfWeek)
+                        || fers.Any(fer => fer.Contiene(f));
+                }
+            }
+
+            credito.Desembolsar(comando.UsuarioId.Trim(), fecha.Hoy, medio.Id, turno?.Id, esInhabil);
             credito.EstablecerModificadoPor(comando.UsuarioId.Trim());
             creditos.Actualizar(credito);
 

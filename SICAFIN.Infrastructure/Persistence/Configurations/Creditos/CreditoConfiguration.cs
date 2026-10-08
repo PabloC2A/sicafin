@@ -17,9 +17,11 @@ internal sealed class CreditoConfiguration : IEntityTypeConfiguration<Credito>
         b.Property(c => c.TasaAnual).HasPrecision(7, 2);
         b.Property(c => c.TasaMoraAnual).HasPrecision(7, 2);
         b.Property(c => c.AprobadoPor).HasMaxLength(100);
+        b.Property(c => c.RechazadoPor).HasMaxLength(100);
         b.Property(c => c.MotivoRechazo).HasMaxLength(500);
         b.Property(c => c.SaldoAFavor).HasPrecision(19, 2);
         b.Property(c => c.BaseMoraDias).HasDefaultValue(365);
+        b.Property(c => c.CoberturaMinimaPorcentaje).HasPrecision(5, 2);
         b.HasIndex(c => c.ClienteId);
         b.Ignore(c => c.SaldoCapital);
 

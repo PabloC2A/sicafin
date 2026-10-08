@@ -49,19 +49,27 @@ internal sealed class SolicitarCreditoHandler(
                 cliente.OficialId, producto.TasaInteresAnual, producto.TasaMoraAnual,
                 producto.MontoMinimo, producto.MontoMaximo, producto.PlazoMaximoMeses,
                 producto.RequiereGarante, comando.Monto, comando.PlazoMeses, fecha.Hoy,
-                producto.BaseMoraAnualDias);
+                producto.BaseMoraAnualDias, producto.CoberturaMinimaPorcentaje);
             credito.EstablecerCreadoPor(comando.UsuarioId.Trim());
 
             foreach (var solicitado in comando.Garantes ?? [])
             {
-                var garante = await clientes.ObtenerPorIdAsync(solicitado.ClienteGaranteId, ct);
-                if (garante is null)
-                    return DomainError.NotFound("Cliente garante", solicitado.ClienteGaranteId);
-                if (!garante.EstaActivo)
-                    return DomainError.BusinessRule($"El garante {garante.NombreCompleto} debe ser un socio activo.");
+                if (solicitado.Tipo == SICAFIN.Domain.Creditos.TipoGarante.Socio)
+                {
+                    var garante = await clientes.ObtenerPorIdAsync(solicitado.ClienteGaranteId, ct);
+                    if (garante is null)
+                        return DomainError.NotFound("Cliente garante", solicitado.ClienteGaranteId);
+                    if (!garante.EstaActivo)
+                        return DomainError.BusinessRule($"El garante {garante.NombreCompleto} debe ser un socio activo.");
 
-                credito.AgregarGarante(garante.Id, garante.NombreCompleto, garante.NumeroDocumento,
-                    solicitado.MontoGarantia);
+                    credito.AgregarGarante(garante.Id, garante.NombreCompleto, garante.NumeroDocumento,
+                        solicitado.MontoGarantia, SICAFIN.Domain.Creditos.TipoGarante.Socio);
+                }
+                else
+                {
+                    credito.AgregarGarante(Guid.Empty, solicitado.Nombres ?? string.Empty, solicitado.Cedula ?? string.Empty,
+                        solicitado.MontoGarantia, SICAFIN.Domain.Creditos.TipoGarante.Externo);
+                }
             }
 
             foreach (var garantia in comando.Garantias ?? [])

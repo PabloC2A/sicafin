@@ -56,11 +56,11 @@ public static class CalculadoraCredito
             decimal capital;
             if (n < cuotas)
             {
-                capital = fija - interes;
+                capital = Math.Min(saldo, Math.Max(0, fija - interes));
             }
             else
             {
-                capital = saldo;
+                capital = Math.Max(0, saldo);
             }
             lineas.Add(new LineaTabla(n, capital, interes));
             saldo -= capital;
@@ -86,7 +86,8 @@ public static class CalculadoraCredito
         int cuotas,
         DateOnly fechaBase,
         Func<DateOnly, bool>? esInhabil = null,
-        bool trasladar = true)
+        bool trasladar = true,
+        Func<DateOnly, DateOnly?>? trasladoEspecifico = null)
     {
         var lineas = TablaFrancesa(monto, tasaAnual, cuotas);
         var resultado = new List<LineaConVencimiento>(cuotas);
@@ -97,7 +98,13 @@ public static class CalculadoraCredito
             {
                 var guard = 0;
                 while (esInhabil(venc) && guard++ < 30)
-                    venc = venc.AddDays(1);
+                {
+                    var directo = trasladoEspecifico?.Invoke(venc);
+                    if (directo.HasValue && directo.Value > venc)
+                        venc = directo.Value;
+                    else
+                        venc = venc.AddDays(1);
+                }
             }
             resultado.Add(new LineaConVencimiento(l.Numero, venc, l.Capital, l.Interes));
         }

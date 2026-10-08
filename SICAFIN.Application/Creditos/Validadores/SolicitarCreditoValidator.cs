@@ -27,8 +27,18 @@ internal sealed class SolicitarCreditoValidator : AbstractValidator<SolicitarCre
 
         RuleForEach(x => x.Garantes).ChildRules(garante =>
         {
-            garante.RuleFor(g => g.ClienteGaranteId)
-                .NotEmpty().WithMessage("El cliente garante es obligatorio.");
+            garante.When(g => g.Tipo == SICAFIN.Domain.Creditos.TipoGarante.Socio, () =>
+            {
+                garante.RuleFor(g => g.ClienteGaranteId)
+                    .NotEmpty().WithMessage("El cliente garante es obligatorio.");
+            });
+            garante.When(g => g.Tipo == SICAFIN.Domain.Creditos.TipoGarante.Externo, () =>
+            {
+                garante.RuleFor(g => g.Nombres)
+                    .NotEmpty().WithMessage("Los nombres del garante externo son obligatorios.");
+                garante.RuleFor(g => g.Cedula)
+                    .NotEmpty().WithMessage("La cédula del garante externo es obligatoria.");
+            });
             garante.RuleFor(g => g.MontoGarantia)
                 .MontoPositivoMoneda("El monto de la garantía debe ser mayor a cero.");
         });

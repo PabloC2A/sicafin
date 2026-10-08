@@ -18,6 +18,11 @@ public sealed record SolicitarCredito(
     IReadOnlyList<GaranteSolicitado>? Garantes = null,
     IReadOnlyList<GarantiaSolicitada>? Garantias = null) : IComando<Guid>;
 
-public sealed record GaranteSolicitado(Guid ClienteGaranteId, decimal MontoGarantia);
+public sealed record GaranteSolicitado(
+    Guid ClienteGaranteId,
+    decimal MontoGarantia,
+    SICAFIN.Domain.Creditos.TipoGarante Tipo = SICAFIN.Domain.Creditos.TipoGarante.Socio,
+    string? Nombres = null,
+    string? Cedula = null);
 
 public sealed record GarantiaSolicitada(string Descripcion, decimal ValorDeclarado);

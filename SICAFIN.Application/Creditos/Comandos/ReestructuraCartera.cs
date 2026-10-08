@@ -13,7 +13,9 @@ public sealed record SolicitarReestructura(
     int MesesGracia,
     decimal? NuevaTasaAnual,
     string Motivo,
-    string UsuarioId) : IComando<Guid>;
+    string UsuarioId,
+    DateOnly? Desde = null,
+    bool RecalcularInteres = true) : IComando<Guid>;
 
 [RequierePermiso(Permisos.CreditosAprobar)]
 public sealed record AprobarReestructura(Guid SolicitudId, string UsuarioId) : IComando<Guid>;

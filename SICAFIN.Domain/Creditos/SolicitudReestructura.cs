@@ -14,6 +14,11 @@ public sealed class SolicitudReestructura : AgregadoRaiz
     public int MesesExtra { get; private set; }
     public int MesesGracia { get; private set; }
     public decimal? NuevaTasaAnual { get; private set; }
+    /// <summary>Solo se reprograman las cuotas con vencimiento desde esta fecha
+    /// (equiv. rescheduleFromDate); null = todas las pendientes.</summary>
+    public DateOnly? Desde { get; private set; }
+    /// <summary>Si es falso, se conserva la tasa vigente aunque se informe otra.</summary>
+    public bool RecalcularInteres { get; private set; } = true;
     public string Motivo { get; private set; } = null!;
     public string SolicitadoPor { get; private set; } = null!;
     public DateOnly FechaSolicitud { get; private set; }
@@ -32,7 +37,9 @@ public sealed class SolicitudReestructura : AgregadoRaiz
         decimal? nuevaTasaAnual,
         string motivo,
         string solicitadoPor,
-        DateOnly fechaSolicitud)
+        DateOnly fechaSolicitud,
+        DateOnly? desde = null,
+        bool recalcularInteres = true)
     {
         if (creditoId == Guid.Empty)
             throw new DomainException("El crédito es obligatorio.");
@@ -48,6 +55,8 @@ public sealed class SolicitudReestructura : AgregadoRaiz
             throw new DomainException("El motivo es obligatorio.");
         if (string.IsNullOrWhiteSpace(solicitadoPor))
             throw new DomainException("El solicitante es obligatorio.");
+        // Sin validación contra fechaSolicitud: el desde es fecha de cuota y
+        // puede ser anterior; si no califica ninguna cuota, AplicarReestructura lanza.
 
         var solicitud = new SolicitudReestructura
         {
@@ -59,6 +68,8 @@ public sealed class SolicitudReestructura : AgregadoRaiz
             Motivo = motivo.Trim(),
             SolicitadoPor = solicitadoPor.Trim(),
             FechaSolicitud = fechaSolicitud,
+            Desde = desde,
+            RecalcularInteres = recalcularInteres,
             Estado = EstadoSolicitudReestructura.Solicitada
         };
         solicitud.AgregarEvento(new Eventos.ReestructuraSolicitada(
