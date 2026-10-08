@@ -572,24 +572,7 @@ public sealed class Cliente : AgregadoRaiz
 
     private static void ValidarDocumento(string numeroDocumento, TipoDocumento tipoDocumento)
     {
-        if (string.IsNullOrWhiteSpace(numeroDocumento))
-            throw new DomainException("El número de documento es obligatorio.");
-
-        switch (tipoDocumento)
-        {
-            case TipoDocumento.Cedula:
-                if (!ValidadorCedula.EsValida(numeroDocumento))
-                    throw new DomainException("La cédula ecuatoriana no es válida.");
-                break;
-            case TipoDocumento.Ruc:
-                if (!ValidadorCedula.EsRucValido(numeroDocumento))
-                    throw new DomainException("El RUC no es válido.");
-                break;
-            case TipoDocumento.Pasaporte:
-                if (numeroDocumento.Length < 6 || numeroDocumento.Length > 20)
-                    throw new DomainException("El pasaporte debe tener entre 6 y 20 caracteres.");
-                break;
-        }
+        IdentificadorCliente.ValidarDocumento(numeroDocumento, tipoDocumento);
     }
 
     private static void ValidarNombre(string nombres, string apellidos)

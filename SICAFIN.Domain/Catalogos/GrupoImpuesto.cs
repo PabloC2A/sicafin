@@ -52,6 +52,15 @@ public sealed class GrupoImpuesto : AgregadoRaiz
         ModificadoEn = DateTime.UtcNow;
     }
 
+    public void CerrarTramo(string nombre, DateOnly vigenteHasta)
+    {
+        var tramo = _tramos.FirstOrDefault(t => string.Equals(t.Nombre, nombre, StringComparison.OrdinalIgnoreCase))
+            ?? throw new DomainException($"No se encontró el tramo '{nombre}'.");
+
+        tramo.Cerrar(vigenteHasta);
+        ModificadoEn = DateTime.UtcNow;
+    }
+
     public decimal? TasaEn(DateOnly fecha)
     {
         return TramoEn(fecha)?.Porcentaje;
@@ -134,6 +143,14 @@ public sealed class TramoImpuesto
             CuentaDebeCodigo = CuentaContable.Normalizar(cuentaDebeCodigo),
             CuentaHaberCodigo = CuentaContable.Normalizar(cuentaHaberCodigo)
         };
+    }
+
+    internal void Cerrar(DateOnly vigenteHasta)
+    {
+        if (vigenteHasta < VigenteDesde)
+            throw new DomainException("El fin de vigencia no puede ser anterior al inicio.");
+
+        VigenteHasta = vigenteHasta;
     }
 
     public bool VigenteEn(DateOnly fecha)

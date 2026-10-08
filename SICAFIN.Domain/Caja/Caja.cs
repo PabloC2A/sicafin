@@ -60,7 +60,7 @@ public sealed class Caja : AgregadoRaiz
         AgregarEvento(new Eventos.CajaReactivada(Id, Nombre));
     }
 
-    public void DefinirVigencia(DateOnly? desde, DateOnly? hasta)
+    private void DefinirVigencia(DateOnly? desde, DateOnly? hasta)
     {
         if (desde.HasValue && hasta.HasValue && hasta.Value < desde.Value)
             throw new DomainException("El fin de vigencia no puede ser anterior al inicio.");

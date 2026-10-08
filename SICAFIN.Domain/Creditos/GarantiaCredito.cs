@@ -9,12 +9,14 @@ namespace SICAFIN.Domain.Creditos;
 /// </summary>
 public sealed class GarantiaCredito : ValueObject
 {
-    public string Descripcion { get; init; } = null!;
-    public decimal ValorDeclarado { get; init; }
+    public string Descripcion { get; private init; } = null!;
+    public decimal ValorDeclarado { get; private init; }
     public decimal Avaluo { get; private set; }
     public DateOnly? FechaAvaluo { get; private set; }
     /// <summary>Cobertura efectiva: avalúo/monto del crédito al aprobar.</summary>
     public decimal CoberturaPorcentaje { get; private set; }
+
+    private GarantiaCredito() { }
 
     public GarantiaCredito(string descripcion, decimal valorDeclarado)
     {
@@ -37,7 +39,7 @@ public sealed class GarantiaCredito : ValueObject
 
         Avaluo = avaluo;
         FechaAvaluo = fecha;
-        CoberturaPorcentaje = Math.Round(avaluo / montoCredito * 100m, 2);
+        CoberturaPorcentaje = Math.Round(avaluo / montoCredito * 100m, 2, MidpointRounding.AwayFromZero);
     }
 
     protected override IEnumerable<object?> ObtenerPropiedades()

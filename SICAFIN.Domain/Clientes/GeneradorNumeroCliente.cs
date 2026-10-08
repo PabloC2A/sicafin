@@ -23,10 +23,11 @@ public static class GeneradorNumeroCliente
             throw new Common.DomainException("El secuencial debe estar entre 1 y 999999.");
 
         var codigo = codigoSucursal.Trim();
-        if (codigo.Length > 2 || !codigo.All(char.IsDigit) || codigo == "00")
+        var normalizado = codigo.PadLeft(2, '0');
+        if (codigo.Length > 2 || !codigo.All(char.IsAsciiDigit) || normalizado == "00")
             throw new Common.DomainException("El código de sucursal debe ser 01-99.");
 
-        return $"CLI-{codigo.PadLeft(2, '0')}-{secuencial:D6}";
+        return $"CLI-{normalizado}-{secuencial:D6}";
     }
 
     /// <summary>
@@ -39,12 +40,12 @@ public static class GeneradorNumeroCliente
 
         var partes = numeroCliente.Trim().Split('-');
         return partes.Length == 3 &&
-                partes[0] == "CLI" &&
+               partes[0] == "CLI" &&
                partes[1].Length == 2 &&
-               int.TryParse(partes[1], out var sucursal) &&
-               sucursal >= 1 && sucursal <= 99 &&
+               partes[1].All(char.IsAsciiDigit) &&
+               partes[1] != "00" &&
                partes[2].Length == 6 &&
-               int.TryParse(partes[2], out var secuencial) &&
-               secuencial > 0;
+               partes[2].All(char.IsAsciiDigit) &&
+               partes[2] != "000000";
     }
 }

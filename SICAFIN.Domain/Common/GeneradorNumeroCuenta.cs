@@ -7,7 +7,7 @@ namespace SICAFIN.Domain.Common;
 /// </summary>
 public static class GeneradorNumeroCuenta
 {
-    public static readonly string[] PrefijosValidos = ["AHO", "CRE", "APO"];
+    private static readonly string[] PrefijosValidos = ["AHO", "CRE", "APO"];
 
     public static string Generar(string prefijo, string codigoSucursal, int secuencial)
     {
@@ -16,12 +16,13 @@ public static class GeneradorNumeroCuenta
         if (string.IsNullOrWhiteSpace(codigoSucursal))
             throw new DomainException("El código de sucursal es obligatorio.");
         var codigo = codigoSucursal.Trim();
-        if (codigo.Length > 2 || !codigo.All(char.IsDigit) || codigo == "00")
+        var normalizado = codigo.PadLeft(2, '0');
+        if (codigo.Length > 2 || !codigo.All(char.IsAsciiDigit) || normalizado == "00")
             throw new DomainException("El código de sucursal debe ser 01-99.");
         if (secuencial <= 0 || secuencial > 999999)
             throw new DomainException("El secuencial debe estar entre 1 y 999999.");
 
-        return $"{prefijo.Trim().ToUpperInvariant()}-{codigo.PadLeft(2, '0')}-{secuencial:D6}";
+        return $"{prefijo.Trim().ToUpperInvariant()}-{normalizado}-{secuencial:D6}";
     }
 
     public static bool EsValido(string numero, string prefijo)
@@ -33,10 +34,10 @@ public static class GeneradorNumeroCuenta
         return partes.Length == 3 &&
                partes[0].Equals(prefijo.Trim(), StringComparison.OrdinalIgnoreCase) &&
                partes[1].Length == 2 &&
-               int.TryParse(partes[1], out var sucursal) &&
-               sucursal >= 1 && sucursal <= 99 &&
+               partes[1].All(char.IsAsciiDigit) &&
+               partes[1] != "00" &&
                partes[2].Length == 6 &&
-               int.TryParse(partes[2], out var secuencial) &&
-               secuencial > 0;
+               partes[2].All(char.IsAsciiDigit) &&
+               partes[2] != "000000";
     }
 }

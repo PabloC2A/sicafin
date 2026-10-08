@@ -18,7 +18,7 @@ public sealed class Rol : EntidadBase
         if (string.IsNullOrWhiteSpace(nombre))
             throw new DomainException("El nombre del rol es obligatorio.");
 
-        var lista = permisos.Select(p => p.Trim()).Where(p => p.Length > 0).Distinct().ToList();
+        var lista = permisos.Select(p => p.Trim()).Where(p => p.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (lista.Count == 0)
             throw new DomainException("El rol debe tener al menos un permiso.");
 

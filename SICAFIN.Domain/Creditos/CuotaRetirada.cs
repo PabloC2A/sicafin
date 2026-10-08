@@ -9,14 +9,14 @@ namespace SICAFIN.Domain.Creditos;
 /// </summary>
 public sealed class CuotaRetirada : ValueObject
 {
-    public int Numero { get; init; }
-    public DateOnly Vencimiento { get; init; }
-    public decimal Capital { get; init; }
-    public decimal Interes { get; init; }
-    public decimal CapitalPagado { get; init; }
-    public decimal InteresPagado { get; init; }
-    public decimal MoraPagada { get; init; }
-    public DateOnly FechaRetiro { get; init; }
+    public int Numero { get; private init; }
+    public DateOnly Vencimiento { get; private init; }
+    public decimal Capital { get; private init; }
+    public decimal Interes { get; private init; }
+    public decimal CapitalPagado { get; private init; }
+    public decimal InteresPagado { get; private init; }
+    public decimal MoraPagada { get; private init; }
+    public DateOnly FechaRetiro { get; private init; }
 
     public CuotaRetirada(
         int numero,

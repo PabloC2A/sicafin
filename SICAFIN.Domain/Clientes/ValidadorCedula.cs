@@ -9,7 +9,7 @@ public static class ValidadorCedula
         if (string.IsNullOrWhiteSpace(cedula) || cedula.Length != 10)
             return false;
 
-        if (!cedula.All(char.IsDigit))
+        if (!cedula.All(char.IsAsciiDigit))
             return false;
 
         var provincia = int.Parse(cedula[..2], CultureInfo.InvariantCulture);
@@ -42,7 +42,7 @@ public static class ValidadorCedula
         if (string.IsNullOrWhiteSpace(ruc) || ruc.Length != 13)
             return false;
 
-        if (!ruc.All(char.IsDigit))
+        if (!ruc.All(char.IsAsciiDigit))
             return false;
 
         if (!EsProvincia(int.Parse(ruc[..2], CultureInfo.InvariantCulture)))

@@ -5,9 +5,8 @@ namespace SICAFIN.Domain.Catalogos;
 /// <summary>
 /// Traducción mínima de m_charge (Charge): definición del cargo base
 /// (ej. Inscripción $5, Multa inasistencia $2). Monto fijo en USD.
-/// Sin impuestos, sin GLAccount FK (el puente contable es MapeoContable),
-/// sin frecuencias de Fineract (Fase 2 con Créditos si se necesitan).
-/// La aplicación del cargo a un cliente (m_client_charge) es Fase 2.
+/// Sin impuestos ni frecuencias: el puente contable es MapeoContable y la
+/// aplicación a clientes vive en CargoCliente.
 /// </summary>
 public sealed class Cargo : EntidadBase
 {

@@ -7,11 +7,11 @@ namespace SICAFIN.Domain.Clientes;
 /// </summary>
 public sealed class CambioEstadoCliente : ValueObject
 {
-    public EstadoCliente EstadoAnterior { get; init; }
-    public EstadoCliente EstadoNuevo { get; init; }
-    public DateTime FechaCambio { get; init; }
-    public string UsuarioId { get; init; } = null!;
-    public string? Motivo { get; init; }
+    public EstadoCliente EstadoAnterior { get; private init; }
+    public EstadoCliente EstadoNuevo { get; private init; }
+    public DateTime FechaCambio { get; private init; }
+    public string UsuarioId { get; private init; } = null!;
+    public string? Motivo { get; private init; }
 
     public CambioEstadoCliente(
         EstadoCliente estadoAnterior,
