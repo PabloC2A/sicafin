@@ -590,6 +590,14 @@ public sealed class Credito : AgregadoRaiz
     public decimal SaldoCapital =>
         Cuotas.Sum(c => c.Capital - c.CapitalPagado);
 
+    /// <summary>
+    /// Interés devengado en el mes (para productos con devengo): suma del
+    /// interés insoluto de las cuotas vencidas ese mes.
+    /// </summary>
+    public decimal CalcularDevengoMes(int anio, int mes) =>
+        Cuotas.Where(c => c.Vencimiento.Year == anio && c.Vencimiento.Month == mes)
+              .Sum(c => c.Interes - c.InteresPagado);
+
     /// <summary>Días de atraso del crédito: el mayor vencido impago a la fecha.</summary>
     public int DiasMora(DateOnly fecha) =>
         Cuotas.Where(c => c.Estado == EstadoCuota.Pendiente && fecha > c.Vencimiento)

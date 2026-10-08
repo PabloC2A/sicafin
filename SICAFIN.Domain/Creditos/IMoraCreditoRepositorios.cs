@@ -18,3 +18,10 @@ public interface IProvisionCarteraRepositorio
     Task AgregarAsync(ProvisionCartera provision, CancellationToken ct = default);
     Task<IReadOnlyList<ProvisionCartera>> ListarPeriodoAsync(int anio, int mes, CancellationToken ct = default);
 }
+
+public interface IDevengoInteresRepositorio
+{
+    Task<DevengoInteresMensual?> ObtenerAsync(Guid creditoId, int anio, int mes, CancellationToken ct = default);
+    Task<IReadOnlyList<DevengoInteresMensual>> ListarPeriodoAsync(int anio, int mes, CancellationToken ct = default);
+    Task AgregarAsync(DevengoInteresMensual devengo, CancellationToken ct = default);
+}

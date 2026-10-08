@@ -18,5 +18,6 @@ internal sealed class ProductoCreditoConfiguration : IEntityTypeConfiguration<Pr
         b.Property(p => p.MontoMaximo).HasPrecision(19, 2);
         b.Property(p => p.BaseMoraAnualDias).HasDefaultValue(365);
         b.Property(p => p.CoberturaMinimaPorcentaje).HasPrecision(5, 2);
+        b.Property(p => p.DevengaInteres);
     }
 }

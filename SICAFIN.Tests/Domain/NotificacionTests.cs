@@ -26,6 +26,17 @@ public sealed class NotificacionTests
     }
 
     [Fact]
+    public void ProvisionGenerada_Atajo_ArmaMensaje()
+    {
+        var n = Notificacion.ProvisionGenerada(
+            Guid.CreateVersion7(), "CRE-01-000001", "B1", new DateOnly(2026, 3, 31));
+
+        Assert.Equal(TipoNotificacion.ProvisionGenerada, n.Tipo);
+        Assert.Contains("CRE-01-000001", n.Mensaje);
+        Assert.Contains("B1", n.Mensaje);
+    }
+
+    [Fact]
     public void Notificacion_MarcarLeida()
     {
         var n = Notificacion.Crear(Guid.CreateVersion7(), TipoNotificacion.CuotaVencida,

@@ -25,7 +25,8 @@ internal sealed class GenerarProvisionMensualHandler(
     ICierreContableRepositorio cierres,
     IUnitOfWork unitOfWork,
     IProcesoProgramadoRepositorio? procesos = null,
-    IEjecucionProcesoRepositorio? ejecuciones = null)
+    IEjecucionProcesoRepositorio? ejecuciones = null,
+    SICAFIN.Domain.Notificaciones.INotificacionRepositorio? buzon = null)
     : IManejadorComando<GenerarProvisionMensual, int>
 {
 
@@ -117,6 +118,14 @@ internal sealed class GenerarProvisionMensualHandler(
                 return Resultado<int>.Fallido(contabilizado.Errores);
             if (contabilizado.Valor.HasValue)
                 provision.MarcarAsiento(contabilizado.Valor.Value);
+
+            if (buzon is not null && !await buzon.ExistePendienteAsync(
+                    credito.Id, SICAFIN.Domain.Notificaciones.TipoNotificacion.ProvisionGenerada, ct))
+            {
+                var finMes = new DateOnly(comando.Anio, comando.Mes, DateTime.DaysInMonth(comando.Anio, comando.Mes));
+                await buzon.AgregarAsync(SICAFIN.Domain.Notificaciones.Notificacion.ProvisionGenerada(
+                    credito.SucursalId, credito.NumeroCredito, rango.Codigo, finMes, referenciaId: credito.Id), ct);
+            }
 
             generadas++;
         }

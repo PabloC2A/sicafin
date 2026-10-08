@@ -38,6 +38,30 @@ public sealed class ProductosTests
     }
 
     [Fact]
+    public void Ahorro_TramosTasa_PorSaldoConBasePorDefecto()
+    {
+        var producto = ProductoAhorro.Crear("Vista", TipoProductoAhorro.Vista, 1.5m);
+        producto.AgregarTramoTasa(0m, 999.99m, 1.250m);
+        producto.AgregarTramoTasa(1000m, null, 2.750m);
+
+        Assert.Equal(1.250m, producto.TasaPara(500m));
+        Assert.Equal(2.750m, producto.TasaPara(5000m));
+        Assert.Equal(1.5m, ProductoAhorro.Crear("Simple", TipoProductoAhorro.Vista, 1.5m).TasaPara(999999m));
+    }
+
+    [Fact]
+    public void Ahorro_TramoTasa_TraslapadoOCuatroDecimales_Lanza()
+    {
+        var producto = ProductoAhorro.Crear("Vista", TipoProductoAhorro.Vista, 1.5m);
+        producto.AgregarTramoTasa(0m, 999.99m, 1.25m);
+
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() =>
+            producto.AgregarTramoTasa(500m, 2000m, 2m));
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() =>
+            producto.AgregarTramoTasa(1000m, null, 2.1234m));
+    }
+
+    [Fact]
     public void Credito_MaximoMenorMinimo_Lanza()
     {
         Assert.Throws<SICAFIN.Domain.Common.DomainException>(() =>

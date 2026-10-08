@@ -23,6 +23,9 @@ public sealed class ProductoCredito : AgregadoRaiz
     public int BaseMoraAnualDias { get; private set; } = 365;
     /// <summary>Cobertura mínima de prenda (% sobre el monto) exigible al aprobar.</summary>
     public decimal CoberturaMinimaPorcentaje { get; private set; }
+    /// <summary>Si es verdadero, el interés se devenga mensualmente
+    /// (equiv. DEVENGA del legacy + INTERESDEV).</summary>
+    public bool DevengaInteres { get; private set; }
     public bool Activo { get; private set; } = true;
 
     private ProductoCredito() { }
@@ -37,7 +40,8 @@ public sealed class ProductoCredito : AgregadoRaiz
         bool requiereGarante = false,
         string? descripcion = null,
         decimal coberturaMinimaPorcentaje = 0,
-        int baseMoraAnualDias = 365)
+        int baseMoraAnualDias = 365,
+        bool devengaInteres = false)
     {
         if (string.IsNullOrWhiteSpace(nombre))
             throw new DomainException("El nombre del producto es obligatorio.");
@@ -64,6 +68,7 @@ public sealed class ProductoCredito : AgregadoRaiz
             RequiereGarante = requiereGarante,
             CoberturaMinimaPorcentaje = coberturaMinimaPorcentaje,
             BaseMoraAnualDias = baseMoraAnualDias,
+            DevengaInteres = devengaInteres,
             Activo = true
         };
 

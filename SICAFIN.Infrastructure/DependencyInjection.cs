@@ -102,6 +102,7 @@ public static class DependencyInjection
         services.AddScoped<IEtiquetaMoraRepositorio, EtiquetaMoraRepositorio>();
         services.AddScoped<IPausaMoraRepositorio, PausaMoraRepositorio>();
         services.AddScoped<IProvisionCarteraRepositorio, ProvisionCarteraRepositorio>();
+        services.AddScoped<IDevengoInteresRepositorio, DevengoInteresRepositorio>();
         services.AddScoped<ISolicitudReestructuraRepositorio, SolicitudReestructuraRepositorio>();
         services.AddScoped<INotificacionRepositorio, NotificacionRepositorio>();
         services.AddScoped<IHistorialOficialRepositorio, HistorialOficialRepositorio>();

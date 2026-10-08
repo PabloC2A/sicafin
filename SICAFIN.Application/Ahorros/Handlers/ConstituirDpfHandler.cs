@@ -75,14 +75,14 @@ internal sealed class ConstituirDpfHandler(
                 return DomainError.Conflict($"Ya existe la cuenta '{numero}'.");
 
             var cuenta = CuentaAhorro.Abrir(numero, cliente.Id, producto.Id,
-                sucursal.Id, producto.TasaInteresAnual, fecha.Hoy, comando.PlazoDias);
+                sucursal.Id, producto.TasaPara(comando.Monto), fecha.Hoy, comando.PlazoDias);
             cuenta.EstablecerCreadoPor(comando.UsuarioId.Trim());
             cuenta.Depositar(comando.Monto, comando.UsuarioId.Trim(), turno?.Id, medio.Id,
-                comando.Referencia, comando.Banco);
+                comando.Referencia, comando.Banco, fechaValor: fecha.Hoy);
             await cuentas.AgregarAsync(cuenta, ct);
 
             turno?.RegistrarMovimiento(TipoMovimientoCaja.Entrada, comando.Monto,
-                comando.UsuarioId.Trim(), $"DPF {cuenta.NumeroCuenta}");
+                comando.UsuarioId.Trim(), $"DPF {cuenta.NumeroCuenta}", fechaValor: fecha.Hoy);
             if (turno is not null)
                 turnos.Actualizar(turno);
 

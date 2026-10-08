@@ -63,6 +63,7 @@ public sealed class SicafinDbContext : DbContext
     public DbSet<EtiquetaMoraCredito> EtiquetasMora => Set<EtiquetaMoraCredito>();
     public DbSet<PausaMora> PausasMora => Set<PausaMora>();
     public DbSet<ProvisionCartera> ProvisionesCartera => Set<ProvisionCartera>();
+    public DbSet<DevengoInteresMensual> DevengosInteres => Set<DevengoInteresMensual>();
     public DbSet<SolicitudReestructura> SolicitudesReestructura => Set<SolicitudReestructura>();
     public DbSet<Notificacion> Notificaciones => Set<Notificacion>();
     public DbSet<HistorialOficialCredito> HistorialOficiales => Set<HistorialOficialCredito>();
