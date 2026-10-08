@@ -96,7 +96,7 @@ public sealed class CuentaAhorro : AgregadoRaiz
         ExigirActiva();
         if (EsPlazoFijo)
         {
-            var hoy = fechaHoy ?? DateOnly.FromDateTime(DateTime.UtcNow.Date);
+            var hoy = fechaHoy ?? (fechaValor ?? DateOnly.FromDateTime(DateTime.Now));
             if (hoy < FechaVencimiento!.Value)
                 throw new DomainException($"El depósito a plazo vence el {FechaVencimiento:dd/MM/yyyy}; no admite retiros anticipados.");
         }

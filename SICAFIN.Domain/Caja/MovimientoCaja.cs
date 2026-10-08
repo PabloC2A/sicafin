@@ -8,13 +8,13 @@ namespace SICAFIN.Domain.Caja;
 /// </summary>
 public sealed class MovimientoCaja : ValueObject
 {
-    public TipoMovimientoCaja Tipo { get; init; }
-    public decimal Monto { get; init; }
-    public DateTime Fecha { get; init; }
+    public TipoMovimientoCaja Tipo { get; private init; }
+    public decimal Monto { get; private init; }
+    public DateTime Fecha { get; private init; }
     /// <summary>Día operativo al que se imputa (por defecto, el de sistema).</summary>
-    public DateOnly FechaValor { get; init; }
-    public string? Descripcion { get; init; }
-    public string UsuarioId { get; init; } = null!;
+    public DateOnly FechaValor { get; private init; }
+    public string? Descripcion { get; private init; }
+    public string UsuarioId { get; private init; } = null!;
 
     private MovimientoCaja() { }
 
@@ -39,7 +39,7 @@ public sealed class MovimientoCaja : ValueObject
         Tipo = tipo;
         Monto = monto;
         Fecha = DateTime.UtcNow;
-        FechaValor = fechaValor ?? DateOnly.FromDateTime(Fecha);
+        FechaValor = fechaValor ?? DateOnly.FromDateTime(DateTime.Now);
         UsuarioId = usuarioId.Trim();
         Descripcion = string.IsNullOrWhiteSpace(descripcion) ? null : descripcion.Trim();
     }
@@ -52,6 +52,7 @@ public sealed class MovimientoCaja : ValueObject
         yield return Tipo;
         yield return Monto;
         yield return Fecha;
+        yield return FechaValor;
         yield return Descripcion;
         yield return UsuarioId;
     }

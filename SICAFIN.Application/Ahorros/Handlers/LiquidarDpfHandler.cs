@@ -92,13 +92,13 @@ internal sealed class LiquidarDpfHandler(
                 return DomainError.BusinessRule("La cuenta no tiene saldo por liquidar.");
 
             cuenta.Retirar(total, usuarioId, turno?.Id, medio.Id,
-                comando.Referencia, comando.Banco, fechaHoy: hoy);
+                comando.Referencia, comando.Banco, fechaValor: hoy, fechaHoy: hoy);
             cuenta.Cerrar(usuarioId);
             cuenta.EstablecerModificadoPor(usuarioId);
             cuentas.Actualizar(cuenta);
 
             turno?.RegistrarMovimiento(TipoMovimientoCaja.Salida, total,
-                usuarioId, $"Liquidación DPF {cuenta.NumeroCuenta}");
+                usuarioId, $"Liquidación DPF {cuenta.NumeroCuenta}", fechaValor: hoy);
             if (turno is not null)
                 turnos.Actualizar(turno);
 

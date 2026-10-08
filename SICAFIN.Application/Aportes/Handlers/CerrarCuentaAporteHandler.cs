@@ -34,22 +34,25 @@ internal sealed class CerrarCuentaAporteHandler(
 
         try
         {
-            var total = cuenta.Cerrar(comando.UsuarioId.Trim());
+            var total = cuenta.Cerrar(comando.UsuarioId.Trim(), fechaValor: fecha.Hoy);
             cuenta.EstablecerModificadoPor(comando.UsuarioId.Trim());
             cuentas.Actualizar(cuenta);
 
-            turno?.RegistrarMovimiento(TipoMovimientoCaja.Salida, total,
-                comando.UsuarioId.Trim(), $"Devolución aportes {cuenta.NumeroCuenta}");
-            if (turno is not null)
-                turnos.Actualizar(turno);
+            if (total > 0)
+            {
+                turno?.RegistrarMovimiento(TipoMovimientoCaja.Salida, total,
+                    comando.UsuarioId.Trim(), $"Devolución aportes {cuenta.NumeroCuenta}", fechaValor: fecha.Hoy);
+                if (turno is not null)
+                    turnos.Actualizar(turno);
 
-            var contabilizado = await Contabilizador.ContabilizarAsync(
-                asientos, planCuentas, periodos, mapeos, cuenta.ProductoAporteId,
-                [new("DVAP", total)],
-                $"Devolución aportes {cuenta.NumeroCuenta}", null,
-                comando.UsuarioId.Trim(), cuenta.Id, "DVAP", fecha.Hoy, ct);
-            if (!contabilizado.EsExitoso)
-                return Resultado<Guid>.Fallido(contabilizado.Errores);
+                var contabilizado = await Contabilizador.ContabilizarAsync(
+                    asientos, planCuentas, periodos, mapeos, cuenta.ProductoAporteId,
+                    [new("DVAP", total)],
+                    $"Devolución aportes {cuenta.NumeroCuenta}", null,
+                    comando.UsuarioId.Trim(), cuenta.Id, "DVAP", fecha.Hoy, ct);
+                if (!contabilizado.EsExitoso)
+                    return Resultado<Guid>.Fallido(contabilizado.Errores);
+            }
 
             await unitOfWork.GuardarCambiosAsync(ct);
             return cuenta.Id;

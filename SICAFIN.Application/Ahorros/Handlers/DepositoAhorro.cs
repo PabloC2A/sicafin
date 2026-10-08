@@ -30,13 +30,13 @@ internal static class DepositoAhorro
         DateOnly fecha,
         CancellationToken ct)
     {
-        cuenta.Depositar(monto, usuarioId, turno?.Id, medio.Id, referencia, banco);
+        cuenta.Depositar(monto, usuarioId, turno?.Id, medio.Id, referencia, banco, fechaValor: fecha);
         cuenta.EstablecerModificadoPor(usuarioId);
 
         if (turno is not null)
         {
             turno.RegistrarMovimiento(TipoMovimientoCaja.Entrada, monto,
-                usuarioId, $"Depósito {cuenta.NumeroCuenta}");
+                usuarioId, $"Depósito {cuenta.NumeroCuenta}", fechaValor: fecha);
             turnos.Actualizar(turno);
         }
 

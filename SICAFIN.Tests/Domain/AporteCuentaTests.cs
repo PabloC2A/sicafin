@@ -22,12 +22,13 @@ public sealed class AporteCuentaTests
     }
 
     [Fact]
-    public void Cerrar_SinCertificados_Lanza()
+    public void Cerrar_SinCertificados_CierraConCeroDevolucion()
     {
         var cuenta = Abrir();
+        var total = cuenta.Cerrar("CAJERO1");
 
-        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() =>
-            cuenta.Cerrar("CAJERO1"));
+        Assert.Equal(0m, total);
+        Assert.Equal(EstadoCuentaAporte.Cerrada, cuenta.Estado);
     }
 
     [Fact]

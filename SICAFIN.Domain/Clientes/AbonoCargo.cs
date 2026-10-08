@@ -9,17 +9,17 @@ namespace SICAFIN.Domain.Clientes;
 /// </summary>
 public sealed class AbonoCargo : ValueObject
 {
-    public TipoAbonoCargo Tipo { get; init; }
-    public decimal Monto { get; init; }
-    public DateTime Fecha { get; init; }
+    public TipoAbonoCargo Tipo { get; private init; }
+    public decimal Monto { get; private init; }
+    public DateTime Fecha { get; private init; }
     /// <summary>Día operativo al que se imputa (por defecto, el de sistema).</summary>
-    public DateOnly FechaValor { get; init; }
-    public Guid MedioPagoId { get; init; }
-    public Guid? TurnoId { get; init; }
-    public string UsuarioId { get; init; } = null!;
-    public string? Motivo { get; init; }
-    public string? Referencia { get; init; }
-    public string? Banco { get; init; }
+    public DateOnly FechaValor { get; private init; }
+    public Guid MedioPagoId { get; private init; }
+    public Guid? TurnoId { get; private init; }
+    public string UsuarioId { get; private init; } = null!;
+    public string? Motivo { get; private init; }
+    public string? Referencia { get; private init; }
+    public string? Banco { get; private init; }
 
     private AbonoCargo() { }
 
@@ -48,7 +48,7 @@ public sealed class AbonoCargo : ValueObject
         Tipo = tipo;
         Monto = monto;
         Fecha = DateTime.UtcNow;
-        FechaValor = fechaValor ?? DateOnly.FromDateTime(Fecha);
+        FechaValor = fechaValor ?? DateOnly.FromDateTime(DateTime.Now);
         MedioPagoId = medioPagoId;
         TurnoId = turnoId == Guid.Empty ? null : turnoId;
         UsuarioId = usuarioId.Trim();
@@ -62,6 +62,7 @@ public sealed class AbonoCargo : ValueObject
         yield return Tipo;
         yield return Monto;
         yield return Fecha;
+        yield return FechaValor;
         yield return MedioPagoId;
         yield return TurnoId;
         yield return UsuarioId;

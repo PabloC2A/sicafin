@@ -80,7 +80,7 @@ public sealed class TurnoDelOperadorTests
         var turnos = Substitute.For<ITurnoCajaRepositorio>();
         turnos.ObtenerPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(turno);
         var uow = Substitute.For<IUnitOfWork>();
-        var handler = new RegistrarMovimientoTurnoHandler(turnos, uow);
+        var handler = new RegistrarMovimientoTurnoHandler(turnos, uow, Substitute.For<IFechaOperativa>());
 
         var resultado = await handler.Handle(
             new RegistrarMovimientoTurno(turno.Id, "Salida", 50m, Cajero), CancellationToken.None);
@@ -98,7 +98,7 @@ public sealed class TurnoDelOperadorTests
         var turnos = Substitute.For<ITurnoCajaRepositorio>();
         turnos.ObtenerPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(turno);
         var uow = Substitute.For<IUnitOfWork>();
-        var handler = new RegistrarMovimientoTurnoHandler(turnos, uow);
+        var handler = new RegistrarMovimientoTurnoHandler(turnos, uow, Substitute.For<IFechaOperativa>());
 
         var resultado = await handler.Handle(
             new RegistrarMovimientoTurno(turno.Id, "Entrada", 50m, Cajero), CancellationToken.None);

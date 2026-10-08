@@ -36,12 +36,12 @@ internal sealed class RetirarAhorroHandler(
         try
         {
             cuenta.Retirar(comando.Monto, comando.UsuarioId.Trim(), turno?.Id, medio.Id,
-                comando.Referencia, comando.Banco);
+                comando.Referencia, comando.Banco, fechaValor: fecha.Hoy, fechaHoy: fecha.Hoy);
             cuenta.EstablecerModificadoPor(comando.UsuarioId.Trim());
             cuentas.Actualizar(cuenta);
 
             turno?.RegistrarMovimiento(TipoMovimientoCaja.Salida, comando.Monto,
-                comando.UsuarioId.Trim(), $"Retiro {cuenta.NumeroCuenta}");
+                comando.UsuarioId.Trim(), $"Retiro {cuenta.NumeroCuenta}", fechaValor: fecha.Hoy);
             if (turno is not null)
                 turnos.Actualizar(turno);
 

@@ -41,7 +41,7 @@ internal sealed class DesembolsarCreditoHandler(
             creditos.Actualizar(credito);
 
             turno?.RegistrarMovimiento(TipoMovimientoCaja.Salida, credito.MontoAprobado,
-                comando.UsuarioId.Trim(), $"Desembolso {credito.NumeroCredito}");
+                comando.UsuarioId.Trim(), $"Desembolso {credito.NumeroCredito}", fechaValor: fecha.Hoy);
             if (turno is not null)
                 turnos.Actualizar(turno);
 

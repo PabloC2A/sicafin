@@ -36,13 +36,13 @@ internal sealed class ComprarCertificadosHandler(
         try
         {
             cuenta.Comprar(comando.Certificados, comando.UsuarioId.Trim(), turno?.Id, medio.Id,
-                comando.Referencia, comando.Banco);
+                comando.Referencia, comando.Banco, fechaValor: fecha.Hoy);
             cuenta.EstablecerModificadoPor(comando.UsuarioId.Trim());
             cuentas.Actualizar(cuenta);
 
             var total = comando.Certificados * cuenta.ValorNominal;
             turno?.RegistrarMovimiento(TipoMovimientoCaja.Entrada, total,
-                comando.UsuarioId.Trim(), $"Compra certificados {cuenta.NumeroCuenta}");
+                comando.UsuarioId.Trim(), $"Compra certificados {cuenta.NumeroCuenta}", fechaValor: fecha.Hoy);
             if (turno is not null)
                 turnos.Actualizar(turno);
 

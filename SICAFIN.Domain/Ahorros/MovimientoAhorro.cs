@@ -8,17 +8,17 @@ namespace SICAFIN.Domain.Ahorros;
 /// </summary>
 public sealed class MovimientoAhorro : ValueObject
 {
-    public TipoMovimientoAhorro Tipo { get; init; }
-    public decimal Monto { get; init; }
-    public DateTime Fecha { get; init; }
+    public TipoMovimientoAhorro Tipo { get; private init; }
+    public decimal Monto { get; private init; }
+    public DateTime Fecha { get; private init; }
     /// <summary>Día operativo al que se imputa (por defecto, el de sistema).</summary>
-    public DateOnly FechaValor { get; init; }
-    public string UsuarioId { get; init; } = null!;
-    public Guid? TurnoId { get; init; }
-    public Guid? MedioPagoId { get; init; }
-    public string? Referencia { get; init; }
-    public string? Banco { get; init; }
-    public string? Descripcion { get; init; }
+    public DateOnly FechaValor { get; private init; }
+    public string UsuarioId { get; private init; } = null!;
+    public Guid? TurnoId { get; private init; }
+    public Guid? MedioPagoId { get; private init; }
+    public string? Referencia { get; private init; }
+    public string? Banco { get; private init; }
+    public string? Descripcion { get; private init; }
 
     private MovimientoAhorro() { }
 
@@ -43,7 +43,7 @@ public sealed class MovimientoAhorro : ValueObject
         Tipo = tipo;
         Monto = monto;
         Fecha = DateTime.UtcNow;
-        FechaValor = fechaValor ?? DateOnly.FromDateTime(Fecha);
+        FechaValor = fechaValor ?? DateOnly.FromDateTime(DateTime.Now);
         UsuarioId = usuarioId.Trim();
         TurnoId = turnoId == Guid.Empty ? null : turnoId;
         MedioPagoId = medioPagoId == Guid.Empty ? null : medioPagoId;
@@ -57,6 +57,7 @@ public sealed class MovimientoAhorro : ValueObject
         yield return Tipo;
         yield return Monto;
         yield return Fecha;
+        yield return FechaValor;
         yield return UsuarioId;
         yield return TurnoId;
         yield return MedioPagoId;

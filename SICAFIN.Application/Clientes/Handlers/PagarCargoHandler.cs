@@ -37,12 +37,12 @@ internal sealed class PagarCargoHandler(
         try
         {
             cargo.Pagar(comando.Monto, medio.Id, comando.UsuarioId.Trim(), turno?.Id,
-                comando.Referencia, comando.Banco);
+                comando.Referencia, comando.Banco, fechaValor: fecha.Hoy);
             cargo.EstablecerModificadoPor(comando.UsuarioId.Trim());
             cargos.Actualizar(cargo);
 
             turno?.RegistrarMovimiento(
-                TipoMovimientoCaja.Entrada, comando.Monto, comando.UsuarioId.Trim(), $"Pago {cargo.Nombre}");
+                TipoMovimientoCaja.Entrada, comando.Monto, comando.UsuarioId.Trim(), $"Pago {cargo.Nombre}", fechaValor: fecha.Hoy);
             if (turno is not null)
                 turnos.Actualizar(turno);
 

@@ -7,18 +7,18 @@ namespace SICAFIN.Domain.Aportes;
 /// </summary>
 public sealed class MovimientoAporte : ValueObject
 {
-    public TipoMovimientoAporte Tipo { get; init; }
-    public int Certificados { get; init; }
-    public decimal ValorNominal { get; init; }
+    public TipoMovimientoAporte Tipo { get; private init; }
+    public int Certificados { get; private init; }
+    public decimal ValorNominal { get; private init; }
     public decimal Total => Certificados * ValorNominal;
-    public DateTime Fecha { get; init; }
+    public DateTime Fecha { get; private init; }
     /// <summary>Día operativo al que se imputa (por defecto, el de sistema).</summary>
-    public DateOnly FechaValor { get; init; }
-    public string UsuarioId { get; init; } = null!;
-    public Guid? TurnoId { get; init; }
-    public Guid? MedioPagoId { get; init; }
-    public string? Referencia { get; init; }
-    public string? Banco { get; init; }
+    public DateOnly FechaValor { get; private init; }
+    public string UsuarioId { get; private init; } = null!;
+    public Guid? TurnoId { get; private init; }
+    public Guid? MedioPagoId { get; private init; }
+    public string? Referencia { get; private init; }
+    public string? Banco { get; private init; }
 
     private MovimientoAporte() { }
 
@@ -46,7 +46,7 @@ public sealed class MovimientoAporte : ValueObject
         Certificados = certificados;
         ValorNominal = valorNominal;
         Fecha = DateTime.UtcNow;
-        FechaValor = fechaValor ?? DateOnly.FromDateTime(Fecha);
+        FechaValor = fechaValor ?? DateOnly.FromDateTime(DateTime.Now);
         UsuarioId = usuarioId.Trim();
         TurnoId = turnoId == Guid.Empty ? null : turnoId;
         MedioPagoId = medioPagoId == Guid.Empty ? null : medioPagoId;
@@ -60,6 +60,7 @@ public sealed class MovimientoAporte : ValueObject
         yield return Certificados;
         yield return ValorNominal;
         yield return Fecha;
+        yield return FechaValor;
         yield return UsuarioId;
         yield return TurnoId;
         yield return MedioPagoId;

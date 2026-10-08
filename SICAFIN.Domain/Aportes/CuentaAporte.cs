@@ -1,4 +1,4 @@
-using SICAFIN.Domain.Common;
+﻿using SICAFIN.Domain.Common;
 
 namespace SICAFIN.Domain.Aportes;
 
@@ -89,15 +89,16 @@ public sealed class CuentaAporte : AgregadoRaiz
         ExigirActiva();
         if (string.IsNullOrWhiteSpace(usuarioId))
             throw new DomainException("El usuario que cierra es obligatorio.");
-        if (Certificados == 0)
-            throw new DomainException("La cuenta no tiene certificados.");
         if (ExcedentePorPagar > 0)
             throw new DomainException("La cuenta tiene excedentes por pagar; páguelos antes de cerrarla.");
 
         var total = Total;
-        _movimientos.Add(new MovimientoAporte(
-            TipoMovimientoAporte.Devolucion, Certificados, ValorNominal, usuarioId.Trim(), fechaValor: fechaValor));
-        Certificados = 0;
+        if (Certificados > 0)
+        {
+            _movimientos.Add(new MovimientoAporte(
+                TipoMovimientoAporte.Devolucion, Certificados, ValorNominal, usuarioId.Trim(), fechaValor: fechaValor));
+            Certificados = 0;
+        }
         Estado = EstadoCuentaAporte.Cerrada;
         ModificadoEn = DateTime.UtcNow;
         AgregarEvento(new Eventos.CuentaAporteCerrada(Id, NumeroCuenta, total));

@@ -7,7 +7,8 @@ namespace SICAFIN.Application.Caja.Handlers;
 
 internal sealed class RegistrarMovimientoTurnoHandler(
     ITurnoCajaRepositorio turnos,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    IFechaOperativa fecha)
     : IManejadorComando<RegistrarMovimientoTurno, Guid>
 {
     public async Task<Resultado<Guid>> Handle(RegistrarMovimientoTurno comando, CancellationToken ct)
@@ -22,7 +23,7 @@ internal sealed class RegistrarMovimientoTurnoHandler(
 
         try
         {
-            turno.RegistrarMovimiento(tipo, comando.Monto, comando.UsuarioId.Trim(), comando.Descripcion);
+            turno.RegistrarMovimiento(tipo, comando.Monto, comando.UsuarioId.Trim(), comando.Descripcion, fechaValor: fecha.Hoy);
             turno.EstablecerModificadoPor(comando.UsuarioId.Trim());
             turnos.Actualizar(turno);
             await unitOfWork.GuardarCambiosAsync(ct);

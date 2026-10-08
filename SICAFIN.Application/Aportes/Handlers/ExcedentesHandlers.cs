@@ -49,7 +49,7 @@ internal sealed class DistribuirExcedentesHandler(
         for (var i = 0; i < activas.Count; i++)
         {
             if (montos[i] <= 0) continue;
-            activas[i].AcreditarDividendo(montos[i], c.UsuarioId, c.Ejercicio);
+            activas[i].AcreditarDividendo(montos[i], c.UsuarioId, c.Ejercicio, fechaValor: fecha.Hoy);
             activas[i].EstablecerModificadoPor(c.UsuarioId.Trim());
             cuentas.Actualizar(activas[i]);
         }
@@ -90,11 +90,11 @@ internal sealed class PagarDividendoHandler(
 
         try
         {
-            var monto = cuenta.PagarDividendo(c.UsuarioId);
+            var monto = cuenta.PagarDividendo(c.UsuarioId, fechaValor: fecha.Hoy);
             cuenta.EstablecerModificadoPor(c.UsuarioId.Trim());
             cuentas.Actualizar(cuenta);
             turno?.RegistrarMovimiento(TipoMovimientoCaja.Salida, monto, c.UsuarioId.Trim(),
-                $"Excedente {cuenta.NumeroCuenta}");
+                $"Excedente {cuenta.NumeroCuenta}", fechaValor: fecha.Hoy);
             if (turno is not null) turnos.Actualizar(turno);
 
             var ok = await Contabilizador.ContabilizarConCierreAsync(
