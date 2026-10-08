@@ -60,8 +60,18 @@ public sealed class InmutabilidadFinancieraInterceptor : SaveChangesInterceptor
 
                     if (estadoOriginal == EstadoAsiento.Publicado)
                     {
-                        throw new InvalidOperationException(
-                            $"Violación de Inmutabilidad Financiera: El asiento contable publicado {asiento.Numero} ('{asiento.Detalle}') es inmutable y no puede ser modificado; use un asiento de reverso.");
+                        var soloModificoReverso = entry.Properties
+                            .Where(p => p.IsModified)
+                            .All(p => p.Metadata.Name is nameof(AsientoContable.EsReversado)
+                                or nameof(AsientoContable.AsientoReversoId)
+                                or nameof(asiento.ModificadoEn)
+                                or nameof(asiento.ModificadoPor));
+
+                        if (!soloModificoReverso)
+                        {
+                            throw new InvalidOperationException(
+                                $"Violación de Inmutabilidad Financiera: El asiento contable publicado {asiento.Numero} ('{asiento.Detalle}') es inmutable y no puede ser modificado; use un asiento de reverso.");
+                        }
                     }
                 }
             }

@@ -34,9 +34,11 @@ internal static class Contabilizador
         string origen,
         DateOnly fecha,
         CancellationToken ct,
-        bool invertir = false)
+        bool invertir = false,
+        Guid? grupoTransaccionId = null)
         => ContabilizarConCierreAsync(asientos, cuentas, periodos, mapeos, null, null,
-            productoId, lineas, detalle, beneficiario, usuarioId, origenId, origen, fecha, ct, invertir);
+            productoId, lineas, detalle, beneficiario, usuarioId, origenId, origen, fecha, ct, invertir,
+            grupoTransaccionId);
 
     public static async Task<Resultado<int?>> ContabilizarConCierreAsync(
         IAsientoRepositorio asientos,
@@ -54,7 +56,8 @@ internal static class Contabilizador
         string origen,
         DateOnly fecha,
         CancellationToken ct,
-        bool invertir = false)
+        bool invertir = false,
+        Guid? grupoTransaccionId = null)
     {
         var utiles = lineas.Where(l => l.Monto > 0).ToList();
         if (utiles.Count == 0)
@@ -104,7 +107,7 @@ internal static class Contabilizador
 
         var numero = await asientos.SiguienteNumeroAsync(ct);
         var asiento = AsientoContable.Crear(numero, TipoAsiento.Diario, fecha,
-            detalle, beneficiario, origen, origenId);
+            detalle, beneficiario, origen, origenId, grupoTransaccionId);
 
         foreach (var (mapeo, monto) in pares)
         {

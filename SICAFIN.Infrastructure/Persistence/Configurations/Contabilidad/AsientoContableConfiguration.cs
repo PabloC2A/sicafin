@@ -15,6 +15,9 @@ internal sealed class AsientoContableConfiguration : IEntityTypeConfiguration<As
         builder.Property(a => a.Tipo).HasConversion<string>().HasMaxLength(20);
         builder.Property(a => a.Estado).HasConversion<string>().HasMaxLength(20);
         builder.Property(a => a.Origen).HasMaxLength(30);
+        builder.Property(a => a.EsReversado);
+        builder.Property(a => a.AsientoReversoId);
+        builder.Property(a => a.GrupoTransaccionId);
         builder.OwnsMany(a => a.Partidas, p =>
         {
             p.WithOwner().HasForeignKey("AsientoId");

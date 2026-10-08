@@ -15,6 +15,11 @@ public sealed class AsientoContable : AgregadoRaiz
     public Guid? OrigenId { get; private set; }
     public bool EsReverso { get; private set; }
     public Guid? AsientoOrigenId { get; private set; }
+    public bool EsReversado { get; private set; }
+    public Guid? AsientoReversoId { get; private set; }
+    /// <summary>Agrupa los asientos del mismo hecho económico
+    /// (equiv. transaction_id de Fineract): p. ej. interés + su retención.</summary>
+    public Guid? GrupoTransaccionId { get; private set; }
     private readonly List<Partida> _partidas = [];
 
     public IReadOnlyList<Partida> Partidas => _partidas.AsReadOnly();
@@ -28,7 +33,8 @@ public sealed class AsientoContable : AgregadoRaiz
         string detalle,
         string? beneficiario = null,
         string origen = "MANUAL",
-        Guid? origenId = null)
+        Guid? origenId = null,
+        Guid? grupoTransaccionId = null)
     {
         if (numero <= 0)
             throw new DomainException("El número de asiento debe ser mayor que cero.");
@@ -46,6 +52,7 @@ public sealed class AsientoContable : AgregadoRaiz
             Estado = EstadoAsiento.Borrador,
             Origen = string.IsNullOrWhiteSpace(origen) ? "MANUAL" : origen.Trim(),
             OrigenId = origenId,
+            GrupoTransaccionId = grupoTransaccionId,
             EsReverso = false
         };
     }
@@ -86,6 +93,12 @@ public sealed class AsientoContable : AgregadoRaiz
         if (Estado != EstadoAsiento.Publicado)
             throw new DomainException("Solo se pueden reversar asientos publicados.");
 
+        if (EsReversado)
+            throw new DomainException("El asiento ya ha sido reversado previamente.");
+
+        if (EsReverso)
+            throw new DomainException("No se puede reversar un asiento de reverso.");
+
         if (string.IsNullOrWhiteSpace(motivo))
             throw new DomainException("El motivo del reverso es obligatorio.");
 
@@ -104,6 +117,10 @@ public sealed class AsientoContable : AgregadoRaiz
         reverso.EsReverso = true;
         reverso.AsientoOrigenId = Id;
         reverso.Publicar();
+
+        EsReversado = true;
+        AsientoReversoId = reverso.Id;
+        ModificadoEn = DateTime.UtcNow;
 
         return reverso;
     }

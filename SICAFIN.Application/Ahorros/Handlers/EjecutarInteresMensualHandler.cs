@@ -95,11 +95,13 @@ internal sealed class EjecutarInteresMensualHandler(
             }
             cuentas.Actualizar(cuenta);
 
+            var grupoTx = Guid.CreateVersion7();
             var ok = await Contabilizador.ContabilizarConCierreAsync(
                 asientos, plan, periodos, mapeos, cierres, cuenta.SucursalId,
                 cuenta.ProductoAhorroId, [new("INAH", calculo.Bruto)],
                 $"Interés {cuenta.NumeroCuenta}", null,
-                c.UsuarioId.Trim(), cuenta.Id, "INAH", corte, ct);
+                c.UsuarioId.Trim(), cuenta.Id, "INAH", corte, ct,
+                grupoTransaccionId: grupoTx);
             if (!ok.EsExitoso) return Resultado<int>.Fallido(ok.Errores);
 
             if (calculo.Retencion > 0)
@@ -108,7 +110,8 @@ internal sealed class EjecutarInteresMensualHandler(
                     asientos, plan, periodos, mapeos, cierres, cuenta.SucursalId,
                     cuenta.ProductoAhorroId, [new("RTAH", calculo.Retencion)],
                     $"Retención {cuenta.NumeroCuenta}", null,
-                    c.UsuarioId.Trim(), cuenta.Id, "RTAH", corte, ct);
+                    c.UsuarioId.Trim(), cuenta.Id, "RTAH", corte, ct,
+                    grupoTransaccionId: grupoTx);
                 if (!ret.EsExitoso) return Resultado<int>.Fallido(ret.Errores);
             }
 

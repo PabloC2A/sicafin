@@ -62,11 +62,13 @@ internal sealed class LiquidarDpfHandler(
                     var calculo = CapitalizadorInteres.Aplicar(cuenta, dias, tramo, hoy, usuarioId);
                     cuentas.Actualizar(cuenta);
 
+                    var grupoInteres = Guid.CreateVersion7();
                     var ok = await Contabilizador.ContabilizarConCierreAsync(
                         asientos, planCuentas, periodos, mapeos, cierres, cuenta.SucursalId,
                         cuenta.ProductoAhorroId, [new("INAH", calculo.Bruto)],
                         $"Interés DPF {cuenta.NumeroCuenta}", null,
-                        usuarioId, cuenta.Id, "INAH", hoy, ct);
+                        usuarioId, cuenta.Id, "INAH", hoy, ct,
+                        grupoTransaccionId: grupoInteres);
                     if (!ok.EsExitoso)
                         return Resultado<decimal>.Fallido(ok.Errores);
 
@@ -76,7 +78,8 @@ internal sealed class LiquidarDpfHandler(
                             asientos, planCuentas, periodos, mapeos, cierres, cuenta.SucursalId,
                             cuenta.ProductoAhorroId, [new("RTAH", calculo.Retencion)],
                             $"Retención DPF {cuenta.NumeroCuenta}", null,
-                            usuarioId, cuenta.Id, "RTAH", hoy, ct);
+                            usuarioId, cuenta.Id, "RTAH", hoy, ct,
+                            grupoTransaccionId: grupoInteres);
                         if (!ret.EsExitoso)
                             return Resultado<decimal>.Fallido(ret.Errores);
                     }

@@ -95,8 +95,8 @@ public sealed class AsientoFlujoTests : IDisposable
         });
 
         await mediator.Received(2).Publish(
-            Arg.Is<NotificacionDominio<SICAFIN.Domain.Common.IDominioEvento>>(
-                n => n.Evento is SICAFIN.Domain.Contabilidad.Eventos.AsientoPublicado),
+            Arg.Is<NotificacionDominio<SICAFIN.Domain.Contabilidad.Eventos.AsientoPublicado>>(
+                n => n.Evento.Numero > 0),
             Arg.Any<CancellationToken>());
     }
 

@@ -25,7 +25,7 @@ internal sealed class AplicarCargoAhorroHandler(
         if (cuenta is null) return DomainError.NotFound("Cuenta de ahorros", c.CuentaId);
         try
         {
-            cuenta.AplicarCargo(c.Monto, c.UsuarioId, c.Concepto);
+            cuenta.AplicarCargo(c.Monto, c.UsuarioId, c.Concepto, fechaValor: fecha.Hoy);
             cuenta.EstablecerModificadoPor(c.UsuarioId.Trim());
             cuentas.Actualizar(cuenta);
 
@@ -67,14 +67,16 @@ internal sealed class CapitalizarInteresConRetencionHandler(
             var grupo = await impuestos.ObtenerPorNombreAsync("RETENCION_RENTA", ct);
             var tramo = grupo?.TramoEn(fecha.Hoy);
             var corte = fecha.Hoy;
-            var calculo = CapitalizadorInteres.Aplicar(cuenta, c.Dias, tramo, corte, c.UsuarioId);
+            var calculo = CapitalizadorInteres.Aplicar(cuenta, c.Dias, tramo, corte, c.UsuarioId, fechaValor: corte);
             cuentas.Actualizar(cuenta);
 
+            var grupoTx = Guid.CreateVersion7();
             var ok = await Contabilizador.ContabilizarConCierreAsync(
                 asientos, plan, periodos, mapeos, cierres, cuenta.SucursalId,
                 cuenta.ProductoAhorroId, [new("INAH", calculo.Bruto)],
                 $"Interés {cuenta.NumeroCuenta}", null,
-                c.UsuarioId.Trim(), cuenta.Id, "INAH", corte, ct);
+                c.UsuarioId.Trim(), cuenta.Id, "INAH", corte, ct,
+                grupoTransaccionId: grupoTx);
             if (!ok.EsExitoso) return Resultado<decimal>.Fallido(ok.Errores);
 
             if (calculo.Retencion > 0)
@@ -83,7 +85,8 @@ internal sealed class CapitalizarInteresConRetencionHandler(
                     asientos, plan, periodos, mapeos, cierres, cuenta.SucursalId,
                     cuenta.ProductoAhorroId, [new("RTAH", calculo.Retencion)],
                     $"Retención {cuenta.NumeroCuenta}", null,
-                    c.UsuarioId.Trim(), cuenta.Id, "RTAH", corte, ct);
+                    c.UsuarioId.Trim(), cuenta.Id, "RTAH", corte, ct,
+                    grupoTransaccionId: grupoTx);
                 if (!ret.EsExitoso) return Resultado<decimal>.Fallido(ret.Errores);
             }
 

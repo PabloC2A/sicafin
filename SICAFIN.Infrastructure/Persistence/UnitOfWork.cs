@@ -26,7 +26,7 @@ internal sealed class UnitOfWork(SicafinDbContext context, IMediator mediator) :
         foreach (var agregado in agregados)
         {
             foreach (var evento in agregado.Eventos)
-                await mediator.Publish(new NotificacionDominio<IDominioEvento>(evento), ct);
+                await mediator.Publish(NotificacionesDominio.ParaEvento(evento), ct);
 
             agregado.LimpiarEventos();
         }

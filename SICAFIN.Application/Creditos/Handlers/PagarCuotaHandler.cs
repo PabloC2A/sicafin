@@ -47,16 +47,18 @@ internal sealed class PagarCuotaHandler(
             creditos.Actualizar(credito);
 
             turno?.RegistrarMovimiento(TipoMovimientoCaja.Entrada, comando.Monto,
-                comando.UsuarioId.Trim(), $"Pago {credito.NumeroCredito}");
+                comando.UsuarioId.Trim(), $"Pago {credito.NumeroCredito}", fechaValor: fecha.Hoy);
             if (turno is not null)
                 turnos.Actualizar(turno);
 
+            var grupo = Guid.CreateVersion7();
             var contabilizado = await Contabilizador.ContabilizarConCierreAsync(
                 asientos, cuentas, periodos, mapeos, cierres, credito.SucursalId,
                 credito.ProductoCreditoId,
                 [new("PCCR", aCapital), new("INCR", aInteres), new("MOCR", aMora), new("CGCR", aCargo)],
                 $"Pago {credito.NumeroCredito}", null,
-                comando.UsuarioId.Trim(), credito.Id, "PCCR", fecha.Hoy, ct);
+                comando.UsuarioId.Trim(), credito.Id, "PCCR", fecha.Hoy, ct,
+                grupoTransaccionId: grupo);
             if (!contabilizado.EsExitoso)
                 return Resultado<Guid>.Fallido(contabilizado.Errores);
 
@@ -67,7 +69,8 @@ internal sealed class PagarCuotaHandler(
                     credito.ProductoCreditoId,
                     [new("SBCR", sobrepago)],
                     $"Valor a favor {credito.NumeroCredito}", null,
-                    comando.UsuarioId.Trim(), credito.Id, "SBCR", fecha.Hoy, ct);
+                    comando.UsuarioId.Trim(), credito.Id, "SBCR", fecha.Hoy, ct,
+                    grupoTransaccionId: grupo);
                 if (!sobre.EsExitoso)
                     return Resultado<Guid>.Fallido(sobre.Errores);
             }
