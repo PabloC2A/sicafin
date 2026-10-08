@@ -201,28 +201,46 @@ public sealed class Credito : AgregadoRaiz
     }
 
     /// <summary>
-    /// Mora generada por una cuota a la fecha de pago (días vencidos × tasa
-    /// de mora sobre el insoluto de la cuota con la base anual del producto),
-    /// menos lo ya pagado de mora.
+    /// Mora generada por una cuota a la fecha de pago: días vencidos × tasa
+    /// de mora sobre el CAPITAL insoluto de la cuota (el interés no genera
+    /// mora, sin anatocismo) con la base anual del producto, más la mora
+    /// pendiente de períodos anteriores. Respeta abonos previos.
     /// </summary>
     public decimal MoraCuota(CuotaCredito cuota, DateOnly fechaPago)
     {
         if (fechaPago <= cuota.Vencimiento)
             return 0;
 
-        var dias = fechaPago.DayNumber - cuota.Vencimiento.DayNumber;
-        var insoluto = cuota.Capital - cuota.CapitalPagado + (cuota.Interes - cuota.InteresPagado);
-        if (insoluto <= 0)
-            return 0;
+        var insolutoCapital = cuota.Capital - cuota.CapitalPagado;
+        if (insolutoCapital <= 0)
+            return cuota.MoraPendienteAnterior;
 
-        var generada = Math.Round(insoluto * TasaMoraAnual / 100m / BaseMoraDias * dias, 2,
+        var fechaInicio = cuota.FechaUltimoAbono.HasValue && cuota.FechaUltimoAbono.Value > cuota.Vencimiento
+            ? cuota.FechaUltimoAbono.Value
+            : cuota.Vencimiento;
+
+        var dias = Math.Max(0, fechaPago.DayNumber - fechaInicio.DayNumber);
+        var moraPeriodo = Math.Round(insolutoCapital * TasaMoraAnual / 100m / BaseMoraDias * dias, 2,
             MidpointRounding.AwayFromZero);
-        return Math.Max(0, generada - cuota.MoraPagada);
+
+        return cuota.MoraPendienteAnterior + moraPeriodo;
     }
 
     public decimal TotalAdeudado(DateOnly fecha) =>
         Cuotas.Where(c => c.Estado == EstadoCuota.Pendiente)
               .Sum(c => c.SaldoCuota + MoraCuota(c, fecha))
+        + Cargos.Where(c => c.Estado == EstadoCargoCredito.Pendiente).Sum(c => c.Saldo);
+
+    /// <summary>
+    /// Liquidación total para precancelar a la fecha (estilo foreclosure):
+    /// capital insoluto + interés VENCIDO no pagado (el interés futuro no se
+    /// cobra) + mora exigible + cargos pendientes.
+    /// </summary>
+    public decimal TotalPrecancelacion(DateOnly fecha) =>
+        SaldoCapital
+        + Cuotas.Where(c => c.Estado == EstadoCuota.Pendiente && fecha > c.Vencimiento)
+                .Sum(c => c.Interes - c.InteresPagado)
+        + Cuotas.Where(c => c.Estado == EstadoCuota.Pendiente).Sum(c => MoraCuota(c, fecha))
         + Cargos.Where(c => c.Estado == EstadoCargoCredito.Pendiente).Sum(c => c.Saldo);
 
     /// <summary>
@@ -319,11 +337,17 @@ public sealed class Credito : AgregadoRaiz
             resto = 0;
         }
 
-        var pago = new TransaccionCredito(
-            TipoTransaccionCredito.Pago, monto - sobrepago == 0 ? monto : monto - sobrepago,
-            fechaPago, usuarioId.Trim(), turnoId, medioPagoId, referencia, banco);
-        pago.DefinirDesglose(aCapital, aInteres, aMora, aCargo);
-        RegistrarTransaccion(pago);
+        // Si todo es excedente no hay pago que registrar: solo el Sobrepago
+        // (un Pago en cero rompería la inmutabilidad del libro).
+        var aplicado = monto - sobrepago;
+        if (aplicado > 0)
+        {
+            var pago = new TransaccionCredito(
+                TipoTransaccionCredito.Pago, aplicado,
+                fechaPago, usuarioId.Trim(), turnoId, medioPagoId, referencia, banco);
+            pago.DefinirDesglose(aCapital, aInteres, aMora, aCargo);
+            RegistrarTransaccion(pago);
+        }
 
         if (sobrepago > 0)
             RegistrarTransaccion(new TransaccionCredito(
@@ -334,6 +358,38 @@ public sealed class Credito : AgregadoRaiz
         CerrarSiSaldado(fechaPago);
 
         return (aCapital, aInteres, aMora, aCargo, sobrepago);
+    }
+
+    /// <summary>
+    /// Devuelve saldo a favor al socio en efectivo (equiv. CREDIT_BALANCE_REFUND):
+    /// descuenta el favor y deja rastro. El handler mueve el efectivo por turno
+    /// y contabiliza. No reversible (como la ejecución de garante).
+    /// </summary>
+    public TransaccionCredito ReembolsarFavor(
+        decimal monto,
+        DateOnly fecha,
+        string usuarioId,
+        Guid? turnoId = null,
+        Guid? medioPagoId = null)
+    {
+        if (Estado != EstadoCredito.Activo && Estado != EstadoCredito.Pagado)
+            throw new DomainException("Solo se devuelve saldo a favor de créditos activos o pagados.");
+        if (monto <= 0)
+            throw new DomainException("El monto debe ser mayor a cero.");
+        if (Math.Round(monto, 2) != monto)
+            throw new DomainException("El monto admite máximo 2 decimales (USD).");
+        if (string.IsNullOrWhiteSpace(usuarioId))
+            throw new DomainException("El usuario es obligatorio.");
+        if (monto > SaldoAFavor)
+            throw new DomainException(
+                $"El reembolso ({monto:N2}) excede el saldo a favor ({SaldoAFavor:N2}).");
+
+        SaldoAFavor -= monto;
+        var reembolso = new TransaccionCredito(
+            TipoTransaccionCredito.ReembolsoFavor, monto, fecha, usuarioId.Trim(), turnoId, medioPagoId);
+        RegistrarTransaccion(reembolso);
+        ModificadoEn = DateTime.UtcNow;
+        return reembolso;
     }
 
     /// <summary>
@@ -351,7 +407,8 @@ public sealed class Credito : AgregadoRaiz
         {
             if (resto <= 0) break;
 
-            var mora = Math.Min(MoraCuota(cuota, fecha), resto);
+            var moraExigible = MoraCuota(cuota, fecha);
+            var mora = Math.Min(moraExigible, resto);
             resto -= mora;
             aMora += mora;
 
@@ -377,7 +434,7 @@ public sealed class Credito : AgregadoRaiz
             resto -= capital;
             aCapital += capital;
 
-            cuota.AplicarAbono(capital, interes, mora);
+            cuota.AplicarAbono(capital, interes, mora, fecha, moraExigible);
         }
 
         // Cargos globales (desembolso/vencimiento) al final de la imputación.
@@ -397,14 +454,17 @@ public sealed class Credito : AgregadoRaiz
     }
 
     /// <summary>Cierra a Pagado solo con cuotas pagadas, sin cargos
-    /// pendientes y sin mora exigible a la fecha.</summary>
+    /// pendientes y sin mora exigible a la fecha; libera garantes activos.</summary>
     private void CerrarSiSaldado(DateOnly fecha)
     {
-        if (_cuotas.All(c => c.Estado == EstadoCuota.Pagada)
+        if (Estado == EstadoCredito.Activo
+            && _cuotas.All(c => c.Estado == EstadoCuota.Pagada)
             && _cargos.All(c => c.Estado != EstadoCargoCredito.Pendiente)
             && _cuotas.All(c => MoraCuota(c, fecha) <= 0))
         {
             Estado = EstadoCredito.Pagado;
+            foreach (var g in _garantes.Where(g => g.Estado == EstadoGarante.Activo))
+                g.Liberar();
             AgregarEvento(new Eventos.CreditoPagado(Id, NumeroCredito));
         }
     }
@@ -418,6 +478,27 @@ public sealed class Credito : AgregadoRaiz
               .Select(c => fecha.DayNumber - c.Vencimiento.DayNumber)
               .DefaultIfEmpty(0)
               .Max();
+
+    /// <summary>
+    /// Último movimiento reversible (Pago o Sobrepago no revertido): ignora
+    /// reversiones y movimientos ya neutralizados. La capa de aplicación lo
+    /// usa para decidir mapeo contable y medio antes de reversar.
+    /// </summary>
+    internal TransaccionCredito? UltimoMovimientoReversible()
+    {
+        var secuenciasReversadas = Transacciones
+            .Where(t => t.Tipo == TipoTransaccionCredito.Reversion && t.SecuenciaReversada.HasValue)
+            .Select(t => t.SecuenciaReversada!.Value)
+            .ToHashSet();
+
+        var ultimo = Transacciones
+            .Where(t => t.Tipo != TipoTransaccionCredito.Reversion && !secuenciasReversadas.Contains(t.Secuencia))
+            .LastOrDefault();
+
+        return ultimo is { Tipo: TipoTransaccionCredito.Pago or TipoTransaccionCredito.Sobrepago }
+            ? ultimo
+            : null;
+    }
 
     /// <summary>
     /// Anula el último pago (equiv. m_loan_transaction_relation): reabre las
@@ -436,26 +517,27 @@ public sealed class Credito : AgregadoRaiz
         if (Transacciones.Count == 0)
             throw new DomainException("Solo se puede reversar el último movimiento si es un pago.");
 
-        // El sobrepago (valor a favor) se devuelve primero.
-        if (Transacciones[^1].Tipo == TipoTransaccionCredito.Sobrepago)
+        var ultimo = UltimoMovimientoReversible()
+            ?? throw new DomainException("Solo se puede reversar el último movimiento si es un pago.");
+
+        // El sobrepago (valor a favor) se devuelve primero si es el último activo.
+        if (ultimo.Tipo == TipoTransaccionCredito.Sobrepago)
         {
-            var sobre = Transacciones[^1];
+            var sobre = ultimo;
             if (sobre.Monto > SaldoAFavor)
                 throw new DomainException("El valor a favor no cuadra con lo registrado.");
             SaldoAFavor -= sobre.Monto;
             var revSobre = new TransaccionCredito(
                 TipoTransaccionCredito.Reversion, sobre.Monto, fecha, usuarioId.Trim(), turnoId ?? sobre.TurnoId,
                 sobre.MedioPagoId, sobre.Referencia, sobre.Banco);
+            revSobre.EstablecerReversoDe(sobre.Secuencia);
             RegistrarTransaccion(revSobre);
             ModificadoEn = DateTime.UtcNow;
             AgregarEvento(new Eventos.PagoCreditoRevertido(Id, NumeroCredito, sobre.Monto, motivo.Trim()));
             return revSobre;
         }
 
-        if (Transacciones[^1].Tipo != TipoTransaccionCredito.Pago)
-            throw new DomainException("Solo se puede reversar el último movimiento si es un pago.");
-
-        var pago = Transacciones[^1];
+        var pago = ultimo;
         var rCap = pago.ACapital;
         var rInt = pago.AInteres;
         var rMor = pago.AMora;
@@ -493,6 +575,7 @@ public sealed class Credito : AgregadoRaiz
             TipoTransaccionCredito.Reversion, pago.Monto, fecha, usuarioId.Trim(), turnoId ?? pago.TurnoId,
             pago.MedioPagoId, pago.Referencia, pago.Banco);
         reversion.DefinirDesglose(pago.ACapital, pago.AInteres, pago.AMora, pago.ACargo);
+        reversion.EstablecerReversoDe(pago.Secuencia);
         RegistrarTransaccion(reversion);
 
         if (Estado == EstadoCredito.Pagado)

@@ -37,7 +37,7 @@ internal sealed class ReversarPagoCreditoHandler(
         if (!turno.PerteneceA(comando.UsuarioId))
             return DomainError.BusinessRule("El turno de caja pertenece a otro operador.");
 
-        var ultimo = credito.Transacciones.Count == 0 ? null : credito.Transacciones[^1];
+        var ultimo = credito.UltimoMovimientoReversible();
         var esSobrepago = ultimo?.Tipo == TipoTransaccionCredito.Sobrepago;
         var esEfectivo = ultimo?.TurnoId is not null;
         if (medios is not null && ultimo?.MedioPagoId is { } medioId)
@@ -60,7 +60,7 @@ internal sealed class ReversarPagoCreditoHandler(
             if (esEfectivo)
             {
                 turno.RegistrarMovimiento(TipoMovimientoCaja.Salida, reversion.Monto,
-                comando.UsuarioId.Trim(), $"Reverso pago {credito.NumeroCredito}");
+                    comando.UsuarioId.Trim(), $"Reverso pago {credito.NumeroCredito}", fechaValor: fecha.Hoy);
                 turnos.Actualizar(turno);
             }
 

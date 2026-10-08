@@ -5,18 +5,20 @@ namespace SICAFIN.Domain.Creditos;
 /// <summary>
 /// Renglón de la tabla de amortización (equiv.
 /// LoanRepaymentScheduleInstallment, m_loan_repayment_schedule).
-/// Los pagos (PagarCuota, Fase 2) llenarán CapitalPagado/InteresPagado.
+/// Los pagos (PagarCuota) llenan CapitalPagado/InteresPagado.
 /// </summary>
 public sealed class CuotaCredito : ValueObject
 {
-    public int Numero { get; init; }
-    public DateOnly Vencimiento { get; init; }
-    public decimal Capital { get; init; }
-    public decimal Interes { get; init; }
+    public int Numero { get; private init; }
+    public DateOnly Vencimiento { get; private init; }
+    public decimal Capital { get; private init; }
+    public decimal Interes { get; private init; }
     public decimal Total => Capital + Interes;
     public decimal CapitalPagado { get; private set; }
     public decimal InteresPagado { get; private set; }
     public decimal MoraPagada { get; private set; }
+    public DateOnly? FechaUltimoAbono { get; private set; }
+    public decimal MoraPendienteAnterior { get; private set; }
     public EstadoCuota Estado { get; private set; } = EstadoCuota.Pendiente;
 
     public CuotaCredito(int numero, DateOnly vencimiento, decimal capital, decimal interes)
@@ -34,7 +36,7 @@ public sealed class CuotaCredito : ValueObject
 
     public decimal SaldoCuota => Total - CapitalPagado - InteresPagado;
 
-    internal void AplicarAbono(decimal aCapital, decimal aInteres, decimal aMora = 0)
+    internal void AplicarAbono(decimal aCapital, decimal aInteres, decimal aMora = 0, DateOnly? fechaAbono = null, decimal moraExigibleAntesDelPago = 0)
     {
         if (aCapital < 0 || aInteres < 0 || aMora < 0)
             throw new DomainException("El abono no puede ser negativo.");
@@ -42,6 +44,11 @@ public sealed class CuotaCredito : ValueObject
         CapitalPagado += aCapital;
         InteresPagado += aInteres;
         MoraPagada += aMora;
+        if (fechaAbono.HasValue && fechaAbono.Value > Vencimiento)
+        {
+            FechaUltimoAbono = fechaAbono.Value;
+            MoraPendienteAnterior = Math.Max(0, moraExigibleAntesDelPago - aMora);
+        }
         if (SaldoCuota == 0)
             Estado = EstadoCuota.Pagada;
     }
@@ -51,12 +58,23 @@ public sealed class CuotaCredito : ValueObject
     /// </summary>
     internal void RevertirAbono(decimal aCapital, decimal aInteres, decimal aMora)
     {
+        if (aCapital < 0 || aInteres < 0 || aMora < 0)
+            throw new DomainException("La reversión no puede ser negativa.");
         if (aCapital > CapitalPagado || aInteres > InteresPagado || aMora > MoraPagada)
             throw new DomainException("La reversión excede lo abonado a la cuota.");
 
         CapitalPagado -= aCapital;
         InteresPagado -= aInteres;
         MoraPagada -= aMora;
+        // Restaura la mora pendiente al valor previo al abono revertido: lo que
+        // quedó pendiente tras el abono más lo que ese abono había cubierto.
+        if (FechaUltimoAbono.HasValue)
+            MoraPendienteAnterior += aMora;
+        if (CapitalPagado == 0 && InteresPagado == 0 && MoraPagada == 0)
+        {
+            FechaUltimoAbono = null;
+            MoraPendienteAnterior = 0;
+        }
         if (Estado == EstadoCuota.Pagada && SaldoCuota > 0)
             Estado = EstadoCuota.Pendiente;
     }
@@ -70,6 +88,8 @@ public sealed class CuotaCredito : ValueObject
         yield return CapitalPagado;
         yield return InteresPagado;
         yield return MoraPagada;
+        yield return FechaUltimoAbono;
+        yield return MoraPendienteAnterior;
         yield return Estado;
     }
 }

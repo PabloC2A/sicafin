@@ -11,5 +11,10 @@ public enum TipoTransaccionCredito
     /// <summary>Regeneración de tabla por reestructura aprobada.</summary>
     Reestructura = 5,
     /// <summary>Cobro ejecutado al garante solidario.</summary>
-    EjecucionGarante = 6
+    EjecucionGarante = 6,
+    /// <summary>Devolución en efectivo del saldo a favor (credit balance refund).</summary>
+    ReembolsoFavor = 7,
+    /// <summary>Condonación de un cargo (equiv. WAIVE_CHARGES): sin efectivo,
+    /// deja rastro auditable del valor exonerado.</summary>
+    Exoneracion = 8
 }

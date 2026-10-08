@@ -17,14 +17,24 @@ public sealed class TransaccionCredito : ValueObject
             throw new DomainException("La secuencia del movimiento debe asignarse una sola vez.");
         Secuencia = secuencia;
     }
-    public TipoTransaccionCredito Tipo { get; init; }
-    public decimal Monto { get; init; }
-    public DateOnly Fecha { get; init; }
-    public string UsuarioId { get; init; } = null!;
-    public Guid? TurnoId { get; init; }
-    public Guid? MedioPagoId { get; init; }
-    public string? Referencia { get; init; }
-    public string? Banco { get; init; }
+
+    /// <summary>En caso de reversión, apunta a la secuencia del movimiento original que neutraliza.</summary>
+    public int? SecuenciaReversada { get; private set; }
+    internal void EstablecerReversoDe(int secuencia)
+    {
+        if (SecuenciaReversada.HasValue || secuencia <= 0)
+            throw new DomainException("La secuencia revertida debe asignarse una sola vez.");
+        SecuenciaReversada = secuencia;
+    }
+
+    public TipoTransaccionCredito Tipo { get; private init; }
+    public decimal Monto { get; private init; }
+    public DateOnly Fecha { get; private init; }
+    public string UsuarioId { get; private init; } = null!;
+    public Guid? TurnoId { get; private init; }
+    public Guid? MedioPagoId { get; private init; }
+    public string? Referencia { get; private init; }
+    public string? Banco { get; private init; }
 
     /// <summary>
     /// Desglose del pago (equiv. m_loan_transaction_repayment_schedule_mapping
@@ -65,7 +75,7 @@ public sealed class TransaccionCredito : ValueObject
 
     /// <summary>Fija el desglose validado: partes no negativas con 2 decimales
     /// cuya suma no excede el monto (el remanente es sobrepago a favor).</summary>
-    public void DefinirDesglose(decimal aCapital, decimal aInteres, decimal aMora, decimal aCargo)
+    internal void DefinirDesglose(decimal aCapital, decimal aInteres, decimal aMora, decimal aCargo)
     {
         if (aCapital < 0 || aInteres < 0 || aMora < 0 || aCargo < 0)
             throw new DomainException("El desglose no admite valores negativos.");
@@ -83,6 +93,8 @@ public sealed class TransaccionCredito : ValueObject
 
     protected override IEnumerable<object?> ObtenerPropiedades()
     {
+        yield return Secuencia;
+        yield return SecuenciaReversada;
         yield return Tipo;
         yield return Monto;
         yield return Fecha;
