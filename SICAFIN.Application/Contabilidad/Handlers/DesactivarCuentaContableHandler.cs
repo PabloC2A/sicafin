@@ -20,6 +20,11 @@ internal sealed class DesactivarCuentaContableHandler(
 
         var tieneMovimientos = await asientos.TieneMovimientosAsync(cuenta.Codigo, ct);
 
+        // Una cuenta asignada a un mapeo dejaría de poder usarse y toda operación que dependa de él se rechazaría.
+        if (!tieneMovimientos && await cuentas.EstaAsignadaAMapeoAsync(cuenta.Codigo, ct))
+            return DomainError.BusinessRule(
+                $"La cuenta '{cuenta.Codigo}' está asignada a un mapeo contable (rol de producto, actividad financiera u operación). Reasigne el mapeo antes de desactivarla.");
+
         try
         {
             cuenta.Desactivar(tieneMovimientos);

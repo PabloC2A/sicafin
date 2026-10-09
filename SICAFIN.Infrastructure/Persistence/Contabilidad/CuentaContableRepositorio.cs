@@ -23,4 +23,14 @@ internal sealed class CuentaContableRepositorio(SicafinDbContext context)
 
         return await query.OrderBy(c => c.Codigo).ToListAsync(ct);
     }
+
+    public async Task<bool> EstaAsignadaAMapeoAsync(string codigo, CancellationToken ct = default)
+    {
+        codigo = CuentaContable.Normalizar(codigo);
+
+        return await Contexto.MapeosRolProducto.AnyAsync(m => m.CuentaCodigo == codigo, ct)
+            || await Contexto.MapeosActividadFinanciera.AnyAsync(m => m.CuentaCodigo == codigo, ct)
+            || await Contexto.MapeosContables.AnyAsync(
+                m => m.CuentaDebeCodigo == codigo || m.CuentaHaberCodigo == codigo, ct);
+    }
 }

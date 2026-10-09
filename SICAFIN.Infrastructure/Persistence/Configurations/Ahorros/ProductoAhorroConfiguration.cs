@@ -13,6 +13,8 @@ internal sealed class ProductoAhorroConfiguration : IEntityTypeConfiguration<Pro
         builder.HasIndex(p => p.Nombre).IsUnique();
         builder.Property(p => p.Descripcion).HasMaxLength(200);
         builder.Property(p => p.Tipo).HasConversion<string>().HasMaxLength(20);
+        builder.Property(p => p.TipoContabilidad).HasConversion<string>().HasMaxLength(20)
+            .HasDefaultValue(TipoContabilidadAhorro.Caja);
         builder.Property(p => p.TasaInteresAnual).HasPrecision(7, 3);
         builder.Property(p => p.SaldoMinimoApertura).HasPrecision(19, 2);
         builder.OwnsMany(p => p.TramosTasa, t =>

@@ -73,10 +73,10 @@ public sealed class DpfHandlersTests
     private static ConstituirDpfHandler ConstituirHandler(MundoDpf m, DateOnly hoy)
     {
         var turnos = Substitute.For<SICAFIN.Domain.Caja.ITurnoCajaRepositorio>();
-        var asientos = Substitute.For<IAsientoRepositorio>();
-        var plan = Substitute.For<ICuentaContableRepositorio>();
-        var periodos = Substitute.For<IPeriodoRepositorio>();
-        var mapeos = Substitute.For<IMapeoContableRepositorio>();
+        var asientos = ContabilidadPruebas.Asientos();
+        var plan = ContabilidadPruebas.Plan();
+        var periodos = ContabilidadPruebas.Periodos();
+        var mapeos = ContabilidadPruebas.Mapeos();
         return new ConstituirDpfHandler(m.Clientes, m.Productos, m.Sucursales, m.Secuencias,
             m.Cuentas, m.Medios, turnos, asientos, plan, periodos, mapeos, Uow(), Fecha(hoy));
     }
@@ -105,7 +105,7 @@ public sealed class DpfHandlersTests
             new ConstituirDpf(m.Cliente.Id, m.Producto.Id, 1000m, 360, m.Medio.Id, null, "T"),
             CancellationToken.None);
 
-        Assert.True(r.EsExitoso);
+        Assert.True(r.EsExitoso, string.Join(" | ", r.Errores.Select(e => e.Mensaje)));
         Assert.NotNull(creada);
         Assert.Equal(360, creada!.PlazoDias);
         Assert.Equal(hoy.AddDays(360), creada.FechaVencimiento);
@@ -127,10 +127,10 @@ public sealed class DpfHandlersTests
         var handler = new LiquidarDpfHandler(cuentas, medios,
             Substitute.For<SICAFIN.Domain.Caja.ITurnoCajaRepositorio>(),
             Substitute.For<IGrupoImpuestoRepositorio>(),
-            Substitute.For<IAsientoRepositorio>(),
-            Substitute.For<ICuentaContableRepositorio>(),
-            Substitute.For<IPeriodoRepositorio>(),
-            Substitute.For<IMapeoContableRepositorio>(),
+            ContabilidadPruebas.Asientos(),
+            ContabilidadPruebas.Plan(),
+            ContabilidadPruebas.Periodos(),
+            ContabilidadPruebas.Mapeos(),
             Substitute.For<ICierreContableRepositorio>(),
             Uow(), Fecha(new DateOnly(2026, 2, 1)));
 
@@ -158,17 +158,17 @@ public sealed class DpfHandlersTests
         var handler = new LiquidarDpfHandler(cuentas, medios,
             Substitute.For<SICAFIN.Domain.Caja.ITurnoCajaRepositorio>(),
             impuestos,
-            Substitute.For<IAsientoRepositorio>(),
-            Substitute.For<ICuentaContableRepositorio>(),
-            Substitute.For<IPeriodoRepositorio>(),
-            Substitute.For<IMapeoContableRepositorio>(),
+            ContabilidadPruebas.Asientos(),
+            ContabilidadPruebas.Plan(),
+            ContabilidadPruebas.Periodos(),
+            ContabilidadPruebas.Mapeos(),
             cierres,
             Uow(), Fecha(new DateOnly(2026, 2, 1)));
 
         var r = await handler.Handle(
             new LiquidarDpf(cuenta.Id, Guid.CreateVersion7(), null, "T"), CancellationToken.None);
 
-        Assert.True(r.EsExitoso);
+        Assert.True(r.EsExitoso, string.Join(" | ", r.Errores.Select(e => e.Mensaje)));
         Assert.True(r.Valor >= 1000m);
         Assert.Equal(EstadoCuentaAhorro.Cerrada, cuenta.Estado);
         Assert.Equal(0m, cuenta.Saldo);

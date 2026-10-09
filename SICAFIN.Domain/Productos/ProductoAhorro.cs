@@ -5,8 +5,8 @@ namespace SICAFIN.Domain.Productos;
 /// <summary>
 /// Traducción mínima de m_savings_product (SavingsProduct): catálogo de
 /// productos de ahorro. Tasa anual nominal en % (base 365, capitalización
-/// mensual: lo aplicará el módulo de Cuentas). Sin tax_group (diferido),
-/// sin cargos por defecto (se ligan al operar).
+/// mensual: lo aplicará el módulo de Cuentas). La retención de impuesto sobre el
+/// interés es withHoldTax + taxGroup, sin cargos por defecto (se ligan al operar).
 /// </summary>
 public sealed class ProductoAhorro : AgregadoRaiz
 {
@@ -16,6 +16,17 @@ public sealed class ProductoAhorro : AgregadoRaiz
     public decimal TasaInteresAnual { get; private set; }
     public decimal SaldoMinimoApertura { get; private set; }
     public int? PlazoMeses { get; private set; }
+    public TipoContabilidadAhorro TipoContabilidad { get; private set; } = TipoContabilidadAhorro.Caja;
+
+    /// <summary>
+    /// ¿Las cuentas del producto retienen impuesto sobre el interés? (equiv. withHoldTax de SavingsProduct).
+    /// Cada cuenta copia este valor y su grupo al abrirse; cambiarlo aquí no toca las cuentas existentes.
+    /// </summary>
+    public bool RetieneImpuesto { get; private set; }
+
+    /// <summary>Grupo de impuesto de la retención (equiv. taxGroup). Obligatorio si retiene; nulo si no.</summary>
+    public Guid? GrupoImpuestoId { get; private set; }
+
     public bool Activo { get; private set; } = true;
 
     /// <summary>Bandas de tasa por saldo (equiv. TASA_AHO del legacy).
@@ -31,7 +42,10 @@ public sealed class ProductoAhorro : AgregadoRaiz
         decimal tasaInteresAnual,
         decimal saldoMinimoApertura = 0,
         int? plazoMeses = null,
-        string? descripcion = null)
+        string? descripcion = null,
+        TipoContabilidadAhorro tipoContabilidad = TipoContabilidadAhorro.Caja,
+        bool retieneImpuesto = false,
+        Guid? grupoImpuestoId = null)
     {
         if (string.IsNullOrWhiteSpace(nombre))
             throw new DomainException("El nombre del producto es obligatorio.");
@@ -41,6 +55,8 @@ public sealed class ProductoAhorro : AgregadoRaiz
         if (Math.Round(saldoMinimoApertura, 2) != saldoMinimoApertura)
             throw new DomainException("El saldo mínimo admite máximo 2 decimales (USD).");
         ValidarPlazo(tipo, plazoMeses);
+        ValidarContabilidad(tipoContabilidad);
+        var grupo = NormalizarRetencion(retieneImpuesto, grupoImpuestoId);
 
         var producto = new ProductoAhorro
         {
@@ -50,6 +66,9 @@ public sealed class ProductoAhorro : AgregadoRaiz
             TasaInteresAnual = tasaInteresAnual,
             SaldoMinimoApertura = saldoMinimoApertura,
             PlazoMeses = plazoMeses,
+            TipoContabilidad = tipoContabilidad,
+            RetieneImpuesto = retieneImpuesto,
+            GrupoImpuestoId = grupo,
             Activo = true
         };
 
@@ -65,6 +84,18 @@ public sealed class ProductoAhorro : AgregadoRaiz
     {
         ValidarTasa(nuevaTasa);
         TasaInteresAnual = nuevaTasa;
+        ModificadoEn = DateTime.UtcNow;
+    }
+
+    /// <summary>
+    /// Cambia la retención de impuesto del producto. Aplica solo a las cuentas que se abran desde ahora: las vigentes
+    /// conservan la que copiaron al abrirse (igual que la tasa pactada). Sin retención no se guarda grupo.
+    /// </summary>
+    public void ConfigurarRetencion(bool retieneImpuesto, Guid? grupoImpuestoId)
+    {
+        var grupo = NormalizarRetencion(retieneImpuesto, grupoImpuestoId);
+        RetieneImpuesto = retieneImpuesto;
+        GrupoImpuestoId = grupo;
         ModificadoEn = DateTime.UtcNow;
     }
 
@@ -118,6 +149,36 @@ public sealed class ProductoAhorro : AgregadoRaiz
             throw new DomainException("La tasa anual debe estar entre 0 y 100%.");
         if (Math.Round(tasa, 3) != tasa)
             throw new DomainException("La tasa admite máximo 3 decimales.");
+    }
+
+    /// <summary>
+    /// Fineract: si retiene, el grupo es obligatorio; si no retiene, el producto no guarda grupo.
+    /// </summary>
+    private static Guid? NormalizarRetencion(bool retieneImpuesto, Guid? grupoImpuestoId)
+    {
+        if (!retieneImpuesto)
+            return null;
+
+        if (grupoImpuestoId is null || grupoImpuestoId == Guid.Empty)
+            throw new DomainException("Un producto que retiene impuesto exige su grupo de impuesto.");
+
+        return grupoImpuestoId;
+    }
+
+    /// <summary>Solo Caja: todo movimiento asienta al ocurrir. Ninguna dejaría dinero sin asiento.</summary>
+    private static void ValidarContabilidad(TipoContabilidadAhorro contabilidad)
+    {
+        if (contabilidad == TipoContabilidadAhorro.Caja)
+            return;
+
+        throw new DomainException(contabilidad switch
+        {
+            TipoContabilidadAhorro.Ninguna =>
+                "Un producto de ahorro no puede operar sin contabilidad: cada movimiento debe asentarse.",
+            TipoContabilidadAhorro.DevengoPeriodico =>
+                "El devengo de intereses aún no está habilitado; use contabilidad de caja.",
+            _ => "Tipo de contabilidad no válido."
+        });
     }
 
     private static void ValidarPlazo(TipoProductoAhorro tipo, int? plazoMeses)

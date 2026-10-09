@@ -20,6 +20,13 @@ internal sealed class CrearProductoAhorroValidator : AbstractValidator<CrearProd
             .IsEnumName(typeof(TipoProductoAhorro), caseSensitive: false)
             .WithMessage("Tipo de producto no válido.");
 
+        When(x => !string.IsNullOrWhiteSpace(x.TipoContabilidad), () =>
+        {
+            RuleFor(x => x.TipoContabilidad)
+                .IsEnumName(typeof(TipoContabilidadAhorro), caseSensitive: false)
+                .WithMessage("Tipo de contabilidad no válido.");
+        });
+
         RuleFor(x => x.TasaInteresAnual)
             .PorcentajeTasa(0, 100);
 

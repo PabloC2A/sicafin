@@ -64,10 +64,11 @@ internal sealed class CapitalizarInteresConRetencionHandler(
 
         try
         {
-            var grupo = await impuestos.ObtenerPorNombreAsync("RETENCION_RENTA", ct);
-            var tramo = grupo?.TramoEn(fecha.Hoy);
             var corte = fecha.Hoy;
-            var calculo = CapitalizadorInteres.Aplicar(cuenta, c.Dias, tramo, corte, c.UsuarioId, fechaValor: corte);
+            var tramo = await new RetencionPorCuenta(impuestos).TramoAsync(cuenta, corte, ct);
+            if (!tramo.EsExitoso) return Resultado<decimal>.Fallido(tramo.Errores);
+
+            var calculo = CapitalizadorInteres.Aplicar(cuenta, c.Dias, tramo.Valor, corte, c.UsuarioId, fechaValor: corte);
             cuentas.Actualizar(cuenta);
 
             var grupoTx = Guid.CreateVersion7();

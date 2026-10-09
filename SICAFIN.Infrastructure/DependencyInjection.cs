@@ -67,6 +67,8 @@ public static class DependencyInjection
         services.AddScoped<IAsientoRepositorio, AsientoRepositorio>();
         services.AddScoped<IPeriodoRepositorio, PeriodoRepositorio>();
         services.AddScoped<IMapeoContableRepositorio, MapeoContableRepositorio>();
+        services.AddScoped<IMapeoRolProductoRepositorio, MapeoRolProductoRepositorio>();
+        services.AddScoped<IMapeoActividadFinancieraRepositorio, MapeoActividadFinancieraRepositorio>();
         services.AddScoped<IConfiguracionRepositorio, ConfiguracionRepositorio>();
         services.AddScoped<IMonedaRepositorio, MonedaRepositorio>();
         services.AddScoped<IFondoRepositorio, FondoRepositorio>();

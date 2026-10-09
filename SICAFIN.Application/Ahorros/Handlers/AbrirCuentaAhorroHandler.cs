@@ -69,9 +69,11 @@ internal sealed class AbrirCuentaAhorroHandler(
                 return DomainError.Conflict($"Ya existe la cuenta '{numero}'.");
 
             var usuarioId = comando.UsuarioId.Trim();
-            // Tasa pactada según la banda del depósito inicial (o base sin tramos).
+            // Tasa pactada según la banda del depósito inicial (o base sin tramos); la retención de impuesto
+            // se copia del producto: cambiar el producto después no toca esta cuenta.
             var cuenta = CuentaAhorro.Abrir(numero, cliente.Id, producto.Id,
-                sucursal.Id, producto.TasaPara(comando.DepositoInicial ?? 0m), fecha.Hoy);
+                sucursal.Id, producto.TasaPara(comando.DepositoInicial ?? 0m), fecha.Hoy,
+                retieneImpuesto: producto.RetieneImpuesto, grupoImpuestoId: producto.GrupoImpuestoId);
             cuenta.EstablecerCreadoPor(usuarioId);
             await cuentas.AgregarAsync(cuenta, ct);
 

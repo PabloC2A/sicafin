@@ -26,7 +26,9 @@ public sealed record CuentaAhorroDto(
     DateOnly FechaUltimoInteres,
     int? PlazoDias,
     DateOnly? FechaVencimiento,
-    IReadOnlyList<MovimientoAhorroDto> Movimientos)
+    IReadOnlyList<MovimientoAhorroDto> Movimientos,
+    bool RetieneImpuesto = false,
+    Guid? GrupoImpuestoId = null)
 {
     /// <summary>La libreta admite depósitos, retiros y mantenimiento.</summary>
     public bool EstaActiva => Estado == nameof(EstadoCuentaAhorro.Activa);

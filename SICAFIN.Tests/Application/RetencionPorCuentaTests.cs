@@ -1,0 +1,280 @@
+using NSubstitute;
+using SICAFIN.Application.Ahorros;
+using SICAFIN.Application.Ahorros.Comandos;
+using SICAFIN.Application.Ahorros.Handlers;
+using SICAFIN.Application.Common;
+using SICAFIN.Domain.Ahorros;
+using SICAFIN.Domain.Catalogos;
+using SICAFIN.Domain.Contabilidad;
+
+namespace SICAFIN.Tests.Application;
+
+/// <summary>
+/// La cuenta decide si retiene y con qué grupo (withHoldTax + taxGroup de SavingsAccount). Antes la retención era un
+/// grupo global buscado por nombre y todas las cuentas retenían igual; ahora cada cuenta retiene lo suyo en la misma
+/// corrida. Invariante de Fineract (testSavingsAccount_WITH_WITHHOLD_TAX): saldo = depósitos + interés − retención.
+/// </summary>
+public sealed class RetencionPorCuentaTests
+{
+    private static readonly DateOnly Corte = new(2026, 10, 3);
+
+    private static GrupoImpuesto Grupo(string nombre, decimal porcentaje, bool activo = true)
+    {
+        var grupo = GrupoImpuesto.Crear(nombre);
+        grupo.AgregarTramo($"{nombre} {porcentaje}%", porcentaje, new DateOnly(2024, 1, 1), null, "4.1.01.15.05", "2.5.05.10");
+        if (!activo)
+            grupo.Desactivar();
+        return grupo;
+    }
+
+    private static CuentaAhorro Cuenta(int n, bool retiene, Guid? grupo, decimal deposito = 1200m)
+    {
+        var cuenta = CuentaAhorro.Abrir($"AHO-01-{n:D6}", Guid.CreateVersion7(), Guid.CreateVersion7(),
+            Guid.CreateVersion7(), 12m, new DateOnly(2026, 9, 3),
+            retieneImpuesto: retiene, grupoImpuestoId: grupo);
+        cuenta.Depositar(deposito, "CAJERO1");
+        return cuenta;
+    }
+
+    private static IGrupoImpuestoRepositorio Grupos(params GrupoImpuesto[] existentes)
+    {
+        var grupos = Substitute.For<IGrupoImpuestoRepositorio>();
+        grupos.ObtenerPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => existentes.FirstOrDefault(g => g.Id == (Guid)call[0]!));
+        return grupos;
+    }
+
+    // ---- Resolutor ------------------------------------------------------------------
+
+    [Fact]
+    public async Task CuentaQueNoRetiene_NoConsultaGrupos()
+    {
+        var grupos = Grupos();
+        var cuenta = Cuenta(1, retiene: false, grupo: null);
+
+        var r = await new RetencionPorCuenta(grupos).TramoAsync(cuenta, Corte, CancellationToken.None);
+
+        Assert.True(r.EsExitoso);
+        Assert.Null(r.Valor);
+        await grupos.DidNotReceive().ObtenerPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task CuentaQueRetiene_UsaElTramoVigenteALaFecha()
+    {
+        // La tarifa cambia el 2027-01-01: el 2026-12-31 rige la vieja, el 2027-01-01 la nueva.
+        var grupo = Grupo("RETENCION", 2m);
+        grupo.CambiarTarifa("RETENCION 3%", 3m, new DateOnly(2027, 1, 1), new DateOnly(2026, 10, 3));
+        var cuenta = Cuenta(1, retiene: true, grupo: grupo.Id);
+        var resolutor = new RetencionPorCuenta(Grupos(grupo));
+
+        var antes = await resolutor.TramoAsync(cuenta, new DateOnly(2026, 12, 31), CancellationToken.None);
+        var despues = await resolutor.TramoAsync(cuenta, new DateOnly(2027, 1, 1), CancellationToken.None);
+
+        Assert.Equal(2m, antes.Valor!.Porcentaje);
+        Assert.Equal(3m, despues.Valor!.Porcentaje);
+    }
+
+    [Fact]
+    public async Task SinTramoVigenteALaFecha_NoRetieneYNoFalla()
+    {
+        var grupo = Grupo("RETENCION", 2m); // rige desde 2024-01-01
+        var cuenta = Cuenta(1, retiene: true, grupo: grupo.Id);
+
+        var r = await new RetencionPorCuenta(Grupos(grupo)).TramoAsync(cuenta, new DateOnly(2023, 6, 1), CancellationToken.None);
+
+        Assert.True(r.EsExitoso);
+        Assert.Null(r.Valor);
+    }
+
+    [Fact]
+    public async Task GrupoInexistente_RechazaEnVezDeOmitirElImpuesto()
+    {
+        var cuenta = Cuenta(1, retiene: true, grupo: Guid.CreateVersion7());
+
+        var r = await new RetencionPorCuenta(Grupos()).TramoAsync(cuenta, Corte, CancellationToken.None);
+
+        Assert.False(r.EsExitoso);
+        Assert.Equal("BUSINESS_RULE", r.Errores[0].Codigo);
+        Assert.Contains("ya no existe", r.Errores[0].Mensaje);
+    }
+
+    [Fact]
+    public async Task GrupoInactivo_Rechaza()
+    {
+        var grupo = Grupo("RETENCION", 2m, activo: false);
+        var cuenta = Cuenta(1, retiene: true, grupo: grupo.Id);
+
+        var r = await new RetencionPorCuenta(Grupos(grupo)).TramoAsync(cuenta, Corte, CancellationToken.None);
+
+        Assert.False(r.EsExitoso);
+        Assert.Contains("inactivo", r.Errores[0].Mensaje);
+    }
+
+    [Fact]
+    public async Task ElGrupoSeConsultaUnaSolaVezPorCorrida()
+    {
+        var grupo = Grupo("RETENCION", 2m);
+        var grupos = Grupos(grupo);
+        var resolutor = new RetencionPorCuenta(grupos);
+
+        for (var i = 1; i <= 5; i++)
+            await resolutor.TramoAsync(Cuenta(i, true, grupo.Id), Corte, CancellationToken.None);
+
+        await grupos.Received(1).ObtenerPorIdAsync(grupo.Id, Arg.Any<CancellationToken>());
+    }
+
+    // ---- Lote mensual: cada cuenta retiene lo suyo ---------------------------------------
+
+    private static EjecutarInteresMensualHandler HandlerMensual(
+        List<CuentaAhorro> activas, IGrupoImpuestoRepositorio grupos, IAsientoRepositorio asientos, IUnitOfWork uow)
+    {
+        var cuentas = Substitute.For<ICuentaAhorroRepositorio>();
+        cuentas.ListarActivasAsync(Arg.Any<CancellationToken>()).Returns(activas);
+        var fecha = Substitute.For<IFechaOperativa>();
+        fecha.Hoy.Returns(Corte);
+
+        return new EjecutarInteresMensualHandler(cuentas, grupos, asientos,
+            ContabilidadPruebas.Plan(), ContabilidadPruebas.Periodos(), ContabilidadPruebas.Mapeos(),
+            Substitute.For<ICierreContableRepositorio>(), uow, fecha);
+    }
+
+    private static IUnitOfWork Uow()
+    {
+        var uow = Substitute.For<IUnitOfWork>();
+        uow.GuardarCambiosAsync(Arg.Any<CancellationToken>()).Returns(1);
+        return uow;
+    }
+
+    [Fact]
+    public async Task LoteMensual_CadaCuentaRetieneSegunSuPropiaConfiguracion()
+    {
+        var dosPorCiento = Grupo("RETENCION_2", 2m);
+        var diezPorCiento = Grupo("RETENCION_10", 10m);
+
+        var a = Cuenta(1, true, dosPorCiento.Id);
+        var b = Cuenta(2, true, diezPorCiento.Id);
+        var c = Cuenta(3, false, null);
+        var d = Cuenta(4, true, dosPorCiento.Id);
+        d.ConfigurarRetencion(false); // apagada a nivel de cuenta (DISABLE_AT_ACCOUNT_LEVEL)
+
+        var asientos = ContabilidadPruebas.Asientos();
+        var handler = HandlerMensual([a, b, c, d], Grupos(dosPorCiento, diezPorCiento), asientos, Uow());
+
+        var r = await handler.Handle(new EjecutarInteresMensual(30, "SISTEMA"), CancellationToken.None);
+
+        Assert.True(r.EsExitoso, string.Join(" | ", r.Errores.Select(e => e.Mensaje)));
+        Assert.Equal(4, r.Valor);
+
+        // 1200 al 12 % por 30 días = 11,84 de interés bruto.
+        Assert.Equal(1200m + 11.84m - 0.24m, a.Saldo);   // 2 %  de 11,84 = 0,2368 → 0,24
+        Assert.Equal(1200m + 11.84m - 1.18m, b.Saldo);   // 10 % de 11,84 = 1,184  → 1,18
+        Assert.Equal(1200m + 11.84m, c.Saldo);           // su producto no retiene
+        Assert.Equal(1200m + 11.84m, d.Saldo);           // la cuenta quedó exonerada
+
+        foreach (var cuenta in new[] { a, b, c, d })
+            AssertSaldoEsDepositosMasInteresMenosRetencion(cuenta);
+
+        int[] retenciones = [1, 1, 0, 0];
+        Assert.Equal(retenciones, new[] { a, b, c, d }.Select(x => x.Movimientos.Count(m => m.Tipo == TipoMovimientoAhorro.Retencion)));
+
+        // Solo las dos cuentas que retuvieron generan asiento de retención.
+        await asientos.Received(2).AgregarAsync(
+            Arg.Is<AsientoContable>(x => x.Origen == "RTAH"), Arg.Any<CancellationToken>());
+        await asientos.Received(4).AgregarAsync(
+            Arg.Is<AsientoContable>(x => x.Origen == "INAH"), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task LoteMensual_CuentaConGrupoQueNoExiste_RechazaElLoteSinGuardar()
+    {
+        var sana = Cuenta(1, false, null);
+        var rota = Cuenta(2, true, Guid.CreateVersion7()); // su grupo ya no existe
+        var uow = Uow();
+
+        var r = await HandlerMensual([sana, rota], Grupos(), ContabilidadPruebas.Asientos(), uow)
+            .Handle(new EjecutarInteresMensual(30, "SISTEMA"), CancellationToken.None);
+
+        Assert.False(r.EsExitoso);
+        Assert.Contains("ya no existe", r.Errores[0].Mensaje);
+        await uow.DidNotReceive().GuardarCambiosAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task LoteMensual_ProductoSinRetencion_NoGeneraMovimientoNiAsientoDeRetencion()
+    {
+        var cuenta = Cuenta(1, false, null);
+        var asientos = ContabilidadPruebas.Asientos();
+
+        var r = await HandlerMensual([cuenta], Grupos(), asientos, Uow())
+            .Handle(new EjecutarInteresMensual(30, "SISTEMA"), CancellationToken.None);
+
+        Assert.True(r.EsExitoso);
+        Assert.DoesNotContain(cuenta.Movimientos, m => m.Tipo == TipoMovimientoAhorro.Retencion);
+        await asientos.DidNotReceive().AgregarAsync(
+            Arg.Is<AsientoContable>(x => x.Origen == "RTAH"), Arg.Any<CancellationToken>());
+    }
+
+    // ---- Capitalización suelta y liquidación de plazo fijo ---------------------------------
+
+    [Fact]
+    public async Task CapitalizarInteres_UsaLaConfiguracionDeLaCuenta()
+    {
+        var grupo = Grupo("RETENCION_10", 10m);
+        var conRetencion = Cuenta(1, true, grupo.Id);
+        var sinRetencion = Cuenta(2, false, null);
+        var cuentas = Substitute.For<ICuentaAhorroRepositorio>();
+        cuentas.ObtenerPorIdAsync(conRetencion.Id, Arg.Any<CancellationToken>()).Returns(conRetencion);
+        cuentas.ObtenerPorIdAsync(sinRetencion.Id, Arg.Any<CancellationToken>()).Returns(sinRetencion);
+        var fecha = Substitute.For<IFechaOperativa>();
+        fecha.Hoy.Returns(Corte);
+        var handler = new CapitalizarInteresConRetencionHandler(cuentas, Grupos(grupo), ContabilidadPruebas.Asientos(),
+            ContabilidadPruebas.Plan(), ContabilidadPruebas.Periodos(), ContabilidadPruebas.Mapeos(),
+            Substitute.For<ICierreContableRepositorio>(), Uow(), fecha);
+
+        var neto1 = await handler.Handle(new CapitalizarInteresConRetencion(conRetencion.Id, 30, "T"), CancellationToken.None);
+        var neto2 = await handler.Handle(new CapitalizarInteresConRetencion(sinRetencion.Id, 30, "T"), CancellationToken.None);
+
+        Assert.Equal(11.84m - 1.18m, neto1.Valor);
+        Assert.Equal(11.84m, neto2.Valor);
+    }
+
+    [Fact]
+    public async Task LiquidarDpf_RetieneSegunLaCuentaYElSaldoFinalLoReflejaExacto()
+    {
+        var grupo = Grupo("RETENCION_10", 10m);
+        var cuenta = CuentaAhorro.Abrir("AHO-01-000072", Guid.CreateVersion7(), Guid.CreateVersion7(),
+            Guid.CreateVersion7(), 6m, new DateOnly(2025, 1, 1), 360,
+            retieneImpuesto: true, grupoImpuestoId: grupo.Id);
+        cuenta.Depositar(1000m, "T");
+
+        var cuentas = Substitute.For<ICuentaAhorroRepositorio>();
+        cuentas.ObtenerPorIdAsync(cuenta.Id, Arg.Any<CancellationToken>()).Returns(cuenta);
+        var medios = Substitute.For<IMedioPagoRepositorio>();
+        medios.ObtenerPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(MedioPago.Crear("Transferencia", esEfectivo: false));
+        var fecha = Substitute.For<IFechaOperativa>();
+        fecha.Hoy.Returns(new DateOnly(2026, 2, 1));
+
+        var handler = new LiquidarDpfHandler(cuentas, medios,
+            Substitute.For<SICAFIN.Domain.Caja.ITurnoCajaRepositorio>(), Grupos(grupo),
+            ContabilidadPruebas.Asientos(), ContabilidadPruebas.Plan(), ContabilidadPruebas.Periodos(),
+            ContabilidadPruebas.Mapeos(), Substitute.For<ICierreContableRepositorio>(), Uow(), fecha);
+
+        var r = await handler.Handle(new LiquidarDpf(cuenta.Id, Guid.CreateVersion7(), null, "T"), CancellationToken.None);
+
+        Assert.True(r.EsExitoso, string.Join(" | ", r.Errores.Select(e => e.Mensaje)));
+        // 396 días al 6 %: 1000 × 6 / 100 / 365 × 396 = 65,10; el 10 % retiene 6,51; se liquida 1058,59.
+        Assert.Equal(1058.59m, r.Valor);
+        Assert.Equal(6.51m, cuenta.Movimientos.Single(m => m.Tipo == TipoMovimientoAhorro.Retencion).Monto);
+    }
+
+    private static void AssertSaldoEsDepositosMasInteresMenosRetencion(CuentaAhorro cuenta)
+    {
+        decimal Suma(TipoMovimientoAhorro tipo) => cuenta.Movimientos.Where(m => m.Tipo == tipo).Sum(m => m.Monto);
+
+        var esperado = Suma(TipoMovimientoAhorro.Deposito) + Suma(TipoMovimientoAhorro.Interes)
+            - Suma(TipoMovimientoAhorro.Retencion);
+        Assert.Equal(esperado, cuenta.Saldo);
+    }
+}

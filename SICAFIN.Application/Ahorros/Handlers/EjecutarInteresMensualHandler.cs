@@ -46,6 +46,9 @@ internal sealed class EjecutarInteresMensualHandler(
             {
                 if (bitacora is not null)
                 {
+                    // El lote no se aplica a medias: se descartan las cuentas y asientos ya tocados
+                    // antes de guardar el fallo en bitácora.
+                    uow.DescartarCambios();
                     Catalogos.BitacoraProceso.CerrarFallo(bitacora, c.UsuarioId.Trim(),
                         string.Join(" ", resultado.Errores.Select(e => e.Mensaje)));
                     procesos!.Actualizar(bitacora.Proceso);
@@ -65,6 +68,7 @@ internal sealed class EjecutarInteresMensualHandler(
         }
         catch (Exception ex) when (bitacora is not null)
         {
+            uow.DescartarCambios();
             Catalogos.BitacoraProceso.CerrarFallo(bitacora, c.UsuarioId.Trim(), ex.Message);
             procesos!.Actualizar(bitacora.Proceso);
             ejecuciones!.Actualizar(bitacora.Ejecucion);
@@ -75,8 +79,7 @@ internal sealed class EjecutarInteresMensualHandler(
 
     private async Task<Resultado<int>> EjecutarAsync(EjecutarInteresMensual c, CancellationToken ct)
     {
-        var grupo = await impuestos.ObtenerPorNombreAsync("RETENCION_RENTA", ct);
-        var tramo = grupo?.TramoEn(fecha.Hoy);
+        var retencion = new RetencionPorCuenta(impuestos);
         var corte = fecha.Hoy;
         var cuentasActivas = await cuentas.ListarActivasAsync(ct);
         var procesadas = 0;
@@ -84,10 +87,15 @@ internal sealed class EjecutarInteresMensualHandler(
         foreach (var cuenta in cuentasActivas)
         {
             ct.ThrowIfCancellationRequested();
+
+            // Cada cuenta retiene según su propia configuración, no según un grupo global.
+            var tramo = await retencion.TramoAsync(cuenta, corte, ct);
+            if (!tramo.EsExitoso) return Resultado<int>.Fallido(tramo.Errores);
+
             CapitalizadorInteres.Calculo calculo;
             try
             {
-                calculo = CapitalizadorInteres.Aplicar(cuenta, c.Dias, tramo, corte, c.UsuarioId);
+                calculo = CapitalizadorInteres.Aplicar(cuenta, c.Dias, tramo.Valor, corte, c.UsuarioId);
             }
             catch (DomainException)
             {

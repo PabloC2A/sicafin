@@ -23,6 +23,19 @@ public sealed class CuentaAhorro : AgregadoRaiz
     /// </summary>
     public int? PlazoDias { get; private set; }
     public DateOnly? FechaVencimiento { get; private set; }
+
+    /// <summary>
+    /// ¿La cuenta retiene impuesto sobre su interés? (equiv. withHoldTax de SavingsAccount). Foto del producto al
+    /// abrirse, igual que la tasa pactada; se puede apagar o encender cuenta por cuenta.
+    /// </summary>
+    public bool RetieneImpuesto { get; private set; }
+
+    /// <summary>
+    /// Grupo de impuesto de la retención (equiv. taxGroup). Foto del producto al abrir: una cuenta de un producto sin
+    /// retención no tiene grupo y por eso no puede retener.
+    /// </summary>
+    public Guid? GrupoImpuestoId { get; private set; }
+
     private readonly List<MovimientoAhorro> _movimientos = [];
 
     public IReadOnlyList<MovimientoAhorro> Movimientos => _movimientos.AsReadOnly();
@@ -36,7 +49,9 @@ public sealed class CuentaAhorro : AgregadoRaiz
         Guid sucursalId,
         decimal tasaPactada,
         DateOnly fechaApertura,
-        int? plazoDias = null)
+        int? plazoDias = null,
+        bool retieneImpuesto = false,
+        Guid? grupoImpuestoId = null)
     {
         if (string.IsNullOrWhiteSpace(numeroCuenta) || !GeneradorNumeroCuenta.EsValido(numeroCuenta.Trim(), "AHO"))
             throw new DomainException("El número de cuenta no tiene un formato válido (AHO-01-000001).");
@@ -50,6 +65,8 @@ public sealed class CuentaAhorro : AgregadoRaiz
             throw new DomainException("La tasa pactada debe estar entre 0 y 100%.");
         if (plazoDias.HasValue && plazoDias.Value <= 0)
             throw new DomainException("El plazo del depósito debe ser mayor a cero días.");
+        if (retieneImpuesto && (grupoImpuestoId is null || grupoImpuestoId == Guid.Empty))
+            throw new DomainException("Una cuenta que retiene impuesto exige su grupo de impuesto.");
 
         var cuenta = new CuentaAhorro
         {
@@ -63,7 +80,9 @@ public sealed class CuentaAhorro : AgregadoRaiz
             FechaApertura = fechaApertura,
             FechaUltimoInteres = fechaApertura,
             PlazoDias = plazoDias,
-            FechaVencimiento = plazoDias.HasValue ? fechaApertura.AddDays(plazoDias.Value) : null
+            FechaVencimiento = plazoDias.HasValue ? fechaApertura.AddDays(plazoDias.Value) : null,
+            RetieneImpuesto = retieneImpuesto,
+            GrupoImpuestoId = grupoImpuestoId == Guid.Empty ? null : grupoImpuestoId
         };
 
         cuenta.AgregarEvento(new Eventos.CuentaAhorroAbierta(cuenta.Id, cuenta.NumeroCuenta, cuenta.ClienteId));
@@ -160,6 +179,22 @@ public sealed class CuentaAhorro : AgregadoRaiz
 
         _movimientos.Add(new MovimientoAhorro(TipoMovimientoAhorro.Retencion, monto, usuarioId, fechaValor: fechaValor));
         Saldo -= monto;
+        ModificadoEn = DateTime.UtcNow;
+    }
+
+    /// <summary>
+    /// Enciende o apaga la retención de esta cuenta (equiv. updateWithHoldTax de Fineract). Solo aplica al interés que
+    /// se abone desde ahora. Encenderla exige que la cuenta tenga grupo de impuesto: el producto con el que se abrió
+    /// tenía que retener.
+    /// </summary>
+    public void ConfigurarRetencion(bool retieneImpuesto)
+    {
+        ExigirActiva();
+        if (retieneImpuesto && GrupoImpuestoId is null)
+            throw new DomainException(
+                "La cuenta no tiene grupo de impuesto porque su producto no retiene; no puede retener.");
+
+        RetieneImpuesto = retieneImpuesto;
         ModificadoEn = DateTime.UtcNow;
     }
 

@@ -23,7 +23,7 @@ internal static class CapitalizadorInteres
         var bruto = CalculadoraInteres.InteresPeriodo(cuenta.Saldo, cuenta.TasaPactada, dias);
         if (bruto <= 0)
             throw new DomainException("No hay interés por capitalizar.");
-        var retencion = tramo is null ? 0m : Math.Round(bruto * tramo.Porcentaje / 100m, 2);
+        var retencion = tramo?.CalcularImpuesto(bruto) ?? 0m;
         return new Calculo(bruto, retencion);
     }
 

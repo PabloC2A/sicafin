@@ -30,6 +30,8 @@ public sealed class SicafinDbContext : DbContext
     public DbSet<AsientoContable> AsientosContables => Set<AsientoContable>();
     public DbSet<PeriodoContable> PeriodosContables => Set<PeriodoContable>();
     public DbSet<MapeoContable> MapeosContables => Set<MapeoContable>();
+    public DbSet<MapeoRolProducto> MapeosRolProducto => Set<MapeoRolProducto>();
+    public DbSet<MapeoActividadFinanciera> MapeosActividadFinanciera => Set<MapeoActividadFinanciera>();
     public DbSet<SecuenciaAsiento> SecuenciasAsiento => Set<SecuenciaAsiento>();
     public DbSet<ConfiguracionSistema> Configuraciones => Set<ConfiguracionSistema>();
     public DbSet<MedioPago> MediosPago => Set<MedioPago>();

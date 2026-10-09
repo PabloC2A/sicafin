@@ -55,11 +55,13 @@ internal sealed class LiquidarDpfHandler(
             var dias = hoy.DayNumber - cuenta.FechaUltimoInteres.DayNumber;
             if (dias > 0)
             {
-                var grupo = await impuestos.ObtenerPorNombreAsync("RETENCION_RENTA", ct);
-                var tramo = grupo?.TramoEn(hoy);
+                var tramo = await new RetencionPorCuenta(impuestos).TramoAsync(cuenta, hoy, ct);
+                if (!tramo.EsExitoso)
+                    return Resultado<decimal>.Fallido(tramo.Errores);
+
                 try
                 {
-                    var calculo = CapitalizadorInteres.Aplicar(cuenta, dias, tramo, hoy, usuarioId);
+                    var calculo = CapitalizadorInteres.Aplicar(cuenta, dias, tramo.Valor, hoy, usuarioId);
                     cuentas.Actualizar(cuenta);
 
                     var grupoInteres = Guid.CreateVersion7();

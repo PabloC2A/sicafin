@@ -103,6 +103,12 @@ internal static class SeedPlanContable
         ("DVAP", "3.1.03.05.05", "1.1.01.05.05", "Devolución de aportes"),
     ];
 
+    /// <summary>Actividades financieras globales (equiv. FinancialActivityAccount). Hoy: la caja de ventanilla.</summary>
+    private static readonly (ActividadFinanciera Actividad, string CuentaCodigo)[] ActividadesFinancieras =
+    [
+        (ActividadFinanciera.EfectivoVentanilla, "1.1.01.05.05"),
+    ];
+
     public static async Task AsegurarAsync(SicafinDbContext context, CancellationToken ct = default)
     {
         foreach (var (codigo, nombre, posteable) in Cuentas)
@@ -119,6 +125,14 @@ internal static class SeedPlanContable
             if (!existe)
                 await context.MapeosContables.AddAsync(
                     MapeoContable.Crear(MapeoContable.Global, operacion, debe, haber, descripcion), ct);
+        }
+
+        foreach (var (actividad, cuentaCodigo) in ActividadesFinancieras)
+        {
+            var existe = await context.MapeosActividadFinanciera.AnyAsync(m => m.Actividad == actividad, ct);
+            if (!existe)
+                await context.MapeosActividadFinanciera.AddAsync(
+                    MapeoActividadFinanciera.Crear(actividad, cuentaCodigo), ct);
         }
 
         await context.SaveChangesAsync(ct);

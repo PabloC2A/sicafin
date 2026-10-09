@@ -12,5 +12,6 @@ internal static class AhorrosMapper
         c.Id, c.NumeroCuenta, c.ClienteId, c.ProductoAhorroId, c.SucursalId,
         c.TasaPactada, c.Saldo, c.Estado.ToString(), c.FechaApertura, c.FechaUltimoInteres,
         c.PlazoDias, c.FechaVencimiento,
-        c.Movimientos.Select(ADto).ToList().AsReadOnly());
+        c.Movimientos.Select(ADto).ToList().AsReadOnly(),
+        c.RetieneImpuesto, c.GrupoImpuestoId);
 }

@@ -179,6 +179,96 @@ public sealed class E2EJourneys7Tests : E2EJourneyTest
     }
 
     [Fact]
+    public async Task Journey_Ahorro_InteresMensual_LibroCuadraConElSaldo()
+    {
+        // Invariante de dinero: el saldo de la cuenta es la suma firmada de sus movimientos persistidos.
+        var mundo = await MundoLogueadoAsync("interes-libro");
+        var usuario = mundo.Usuario;
+
+        var producto = await Send(mundo, new CrearProductoAhorro("E2E Vista Libro", "Vista", 12m, usuario));
+        Exitoso(producto, "CrearProductoAhorro");
+
+        var socioId = await SocioActivoAsync(mundo, "1101010104");
+        var turnoId = await TurnoAbiertoAsync(mundo);
+        Guid efectivoId = await Db(mundo, db => Task.FromResult(db.MediosPago.First(m => m.EsEfectivo).Id));
+
+        var cuenta = await Send(mundo, new AbrirCuentaAhorro(socioId, producto.Valor, usuario,
+            DepositoInicial: 1200m, MedioPagoId: efectivoId, TurnoId: turnoId));
+        Exitoso(cuenta, "AbrirCuentaAhorro");
+
+        await Db(mundo, async db =>
+        {
+            var c = await db.CuentasAhorro.SingleAsync(x => x.Id == cuenta.Valor);
+            db.Entry(c).Property(x => x.FechaApertura).CurrentValue = new DateOnly(2026, 9, 3);
+            db.Entry(c).Property(x => x.FechaUltimoInteres).CurrentValue = new DateOnly(2026, 9, 3);
+            await db.SaveChangesAsync();
+            return 0;
+        });
+
+        Exitoso(await Send(mundo, new EjecutarInteresMensual(30, usuario)), "EjecutarInteresMensual");
+
+        var (saldo, movimientos) = await Db(mundo, async db =>
+        {
+            var c = await db.CuentasAhorro.Include(x => x.Movimientos).SingleAsync(x => x.Id == cuenta.Valor);
+            return (c.Saldo, c.Movimientos.Select(m => (m.Tipo, m.Monto)).ToList());
+        });
+
+        Assert.Contains(movimientos, m => m.Tipo == SICAFIN.Domain.Ahorros.TipoMovimientoAhorro.Interes);
+        Assert.Contains(movimientos, m => m.Tipo == SICAFIN.Domain.Ahorros.TipoMovimientoAhorro.Retencion);
+        var suma = movimientos.Sum(m => m.Tipo is SICAFIN.Domain.Ahorros.TipoMovimientoAhorro.Retiro
+            or SICAFIN.Domain.Ahorros.TipoMovimientoAhorro.Cargo
+            or SICAFIN.Domain.Ahorros.TipoMovimientoAhorro.Retencion
+            ? -m.Monto : m.Monto);
+        Assert.Equal(saldo, suma);
+        Assert.Equal(1211.60m, saldo);
+    }
+
+    [Fact]
+    public async Task Journey_Ahorro_InteresMensual_LoteRechazadoNoDejaCambiosAMedias()
+    {
+        // Si el lote no puede contabilizarse, ninguna cuenta queda con interés aplicado ni movimientos a medias.
+        var mundo = await MundoLogueadoAsync("interes-rechazo");
+        var usuario = mundo.Usuario;
+
+        var producto = await Send(mundo, new CrearProductoAhorro("E2E Vista Rechazo", "Vista", 12m, usuario));
+        Exitoso(producto, "CrearProductoAhorro");
+
+        var socioId = await SocioActivoAsync(mundo, "1101010104");
+        var turnoId = await TurnoAbiertoAsync(mundo);
+        Guid efectivoId = await Db(mundo, db => Task.FromResult(db.MediosPago.First(m => m.EsEfectivo).Id));
+        Guid sucursalId = await Db(mundo, db => Task.FromResult(db.Sucursales.First().Id));
+
+        var cuenta = await Send(mundo, new AbrirCuentaAhorro(socioId, producto.Valor, usuario,
+            DepositoInicial: 1200m, MedioPagoId: efectivoId, TurnoId: turnoId));
+        Exitoso(cuenta, "AbrirCuentaAhorro");
+
+        await Db(mundo, async db =>
+        {
+            var c = await db.CuentasAhorro.SingleAsync(x => x.Id == cuenta.Valor);
+            db.Entry(c).Property(x => x.FechaApertura).CurrentValue = new DateOnly(2026, 9, 3);
+            db.Entry(c).Property(x => x.FechaUltimoInteres).CurrentValue = new DateOnly(2026, 9, 3);
+            await db.SaveChangesAsync();
+            return 0;
+        });
+
+        // El corte del 3 de octubre queda bloqueado por el cierre contable: el lote no puede contabilizarse.
+        Exitoso(await Send(mundo, new RegistrarCierreContable(sucursalId, new DateOnly(2026, 10, 3), usuario, "Cierre vigente")),
+            "Cierre vigente");
+        // Único cambio permitido: la bitácora del proceso registra el fallo. Todo lo demás queda igual.
+        await Rejected(mundo.Boot, () => Send(mundo, new EjecutarInteresMensual(30, usuario)),
+            "bloqueada por el cierre contable", "EjecucionesProceso", "ProcesosProgramados");
+
+        var (saldo, tipos, fechaInteres) = await Db(mundo, async db =>
+        {
+            var c = await db.CuentasAhorro.Include(x => x.Movimientos).SingleAsync(x => x.Id == cuenta.Valor);
+            return (c.Saldo, c.Movimientos.Select(m => m.Tipo).ToList(), c.FechaUltimoInteres);
+        });
+        Assert.Equal(1200m, saldo);
+        Assert.Equal(new[] { SICAFIN.Domain.Ahorros.TipoMovimientoAhorro.Deposito }, tipos);
+        Assert.Equal(new DateOnly(2026, 9, 3), fechaInteres);
+    }
+
+    [Fact]
     public async Task Journey_Contabilidad_CerrarPeriodo_PuntaAPunta()
     {
         var mundo = await MundoLogueadoAsync("periodo");

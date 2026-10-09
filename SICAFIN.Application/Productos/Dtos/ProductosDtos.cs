@@ -8,7 +8,10 @@ public sealed record ProductoAhorroDto(
     decimal TasaInteresAnual,
     decimal SaldoMinimoApertura,
     int? PlazoMeses,
-    bool Activo);
+    bool Activo,
+    string TipoContabilidad = "Caja",
+    bool RetieneImpuesto = false,
+    Guid? GrupoImpuestoId = null);
 
 public sealed record ProductoCreditoDto(
     Guid Id,

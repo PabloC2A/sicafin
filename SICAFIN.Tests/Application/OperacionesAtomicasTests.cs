@@ -81,8 +81,8 @@ public sealed class OperacionesAtomicasTests
 
         var handler = new AbrirCuentaAhorroHandler(
             clientes, productos, sucursales, secuencias, cuentas, medios, turnos,
-            Substitute.For<IAsientoRepositorio>(), Substitute.For<ICuentaContableRepositorio>(),
-            Substitute.For<IPeriodoRepositorio>(), Substitute.For<IMapeoContableRepositorio>(),
+            ContabilidadPruebas.Asientos(), ContabilidadPruebas.Plan(),
+            ContabilidadPruebas.Periodos(), ContabilidadPruebas.Mapeos(),
             uow, Fecha());
 
         return new MundoAhorro(cliente, producto, efectivo, turno, secuencias, cuentas, turnos, uow, handler);

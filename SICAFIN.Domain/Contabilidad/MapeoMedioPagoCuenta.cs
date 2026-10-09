@@ -7,6 +7,11 @@ namespace SICAFIN.Domain.Contabilidad;
 /// de Fineract, simplificado): el efectivo cuadra contra ventanilla, la
 /// transferencia/cheque contra bancos. Sin system_defined: todo gestionable.
 /// </summary>
+/// <remarks>
+/// Reemplazado en la fase 1 por <see cref="MapeoRolProducto"/> (canal de pago → cuenta de fondos por producto).
+/// Ningún flujo de contabilización lo consulta. Se retira cuando el Desktop deje de usar
+/// <c>CrearMapeoMedioPago</c>; ver <c>docs/desktop-pendientes-fase1.md</c>.
+/// </remarks>
 public sealed class MapeoMedioPagoCuenta : EntidadBase
 {
     public Guid MedioPagoId { get; private set; }

@@ -34,10 +34,10 @@ public sealed class PagarCargoTests
         fecha.Hoy.Returns(new DateOnly(2026, 1, 7));
         return new PagarCargoHandler(
             cargos, medios, turnos,
-            Substitute.For<IAsientoRepositorio>(),
-            Substitute.For<ICuentaContableRepositorio>(),
-            Substitute.For<IPeriodoRepositorio>(),
-            Substitute.For<IMapeoContableRepositorio>(),
+            ContabilidadPruebas.Asientos(),
+            ContabilidadPruebas.Plan(),
+            ContabilidadPruebas.Periodos(),
+            ContabilidadPruebas.Mapeos(),
             uow, fecha);
     }
 
@@ -79,7 +79,7 @@ public sealed class PagarCargoTests
         var resultado = await handler.Handle(
             new PagarCargo(cargo.Id, 5m, Guid.CreateVersion7(), UsuarioId, turno.Id), CancellationToken.None);
 
-        Assert.True(resultado.EsExitoso);
+        Assert.True(resultado.EsExitoso, string.Join(" | ", resultado.Errores.Select(e => e.Mensaje)));
         Assert.Equal(EstadoCargoCliente.Pagado, cargo.Estado);
         Assert.Equal(105m, turno.SaldoSistema);
         await uow.Received(1).GuardarCambiosAsync(Arg.Any<CancellationToken>());

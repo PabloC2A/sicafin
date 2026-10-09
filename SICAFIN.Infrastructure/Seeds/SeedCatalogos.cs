@@ -49,10 +49,11 @@ internal static class SeedCatalogos
             await context.GruposImpuestos.AddAsync(iva, ct);
         }
 
-        var retencion = await context.GruposImpuestos.FirstOrDefaultAsync(g => g.Nombre == "RETENCION_RENTA", ct);
+        var retencion = await context.GruposImpuestos
+            .FirstOrDefaultAsync(g => g.Nombre == GrupoImpuesto.NombreRetencionRenta, ct);
         if (retencion is null)
         {
-            retencion = GrupoImpuesto.Crear("RETENCION_RENTA", "Retención en la fuente de renta");
+            retencion = GrupoImpuesto.Crear(GrupoImpuesto.NombreRetencionRenta, "Retención en la fuente de renta");
             retencion.AgregarTramo("Retención 2%", 2m, new DateOnly(2024, 1, 1), null, "4.1.01.15.05", "2.5.05.10");
             await context.GruposImpuestos.AddAsync(retencion, ct);
         }

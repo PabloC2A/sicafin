@@ -43,16 +43,16 @@ public sealed class DesembolsarCreditoTests
         fecha.Hoy.Returns(new DateOnly(2026, 1, 7));
         var handler = new DesembolsarCreditoHandler(
             creditos, medios, turnos,
-            Substitute.For<IAsientoRepositorio>(),
-            Substitute.For<ICuentaContableRepositorio>(),
-            Substitute.For<IPeriodoRepositorio>(),
-            Substitute.For<IMapeoContableRepositorio>(),
+            ContabilidadPruebas.Asientos(),
+            ContabilidadPruebas.Plan(),
+            ContabilidadPruebas.Periodos(),
+            ContabilidadPruebas.Mapeos(),
             uow, fecha);
 
         var resultado = await handler.Handle(
             new DesembolsarCredito(credito.Id, Guid.CreateVersion7(), UsuarioId, turno.Id), CancellationToken.None);
 
-        Assert.True(resultado.EsExitoso);
+        Assert.True(resultado.EsExitoso, string.Join(" | ", resultado.Errores.Select(e => e.Mensaje)));
         Assert.Equal(EstadoCredito.Activo, credito.Estado);
         Assert.Equal(3800m, turno.SaldoSistema);
         await uow.Received(1).GuardarCambiosAsync(Arg.Any<CancellationToken>());
