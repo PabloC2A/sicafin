@@ -1,0 +1,123 @@
+# Desktop: cambios pendientes de la fase 1 (núcleo contable de ahorro)
+
+> Documento para el equipo del Desktop. El backend **no modificó** `SICAFIN.Desktop`.
+> Hoy el Desktop **compila sin cambios**: todos los cambios de firma son opcionales y van al final.
+> Lo que sigue describe lo que hay que adaptar en las vistas y, al final, lo que deja de existir.
+
+## 1. Qué cambió en el backend
+
+| Caso de uso | Comando / consulta | Permiso |
+|---|---|---|
+| Cuenta de cada rol contable de un producto de ahorro | `CrearMapeoRolProducto` / `ActualizarMapeoRolProducto` / `ListarMapeosRolProducto` | `ContabilidadRegistrar` / `ContabilidadRegistrar` / `ContabilidadConsultar` |
+| Cuenta de una actividad financiera (caja de ventanilla, etc.) | `CrearMapeoActividadFinanciera` / `ActualizarMapeoActividadFinanciera` / `EliminarMapeoActividadFinanciera` / `ListarMapeosActividadFinanciera` | `ContabilidadRegistrar` (escritura) / `ContabilidadConsultar` (lectura) |
+| Tipo de contabilidad del producto | campo `TipoContabilidad` en `CrearProductoAhorro` y `ProductoAhorroDto` | `CatalogosGestionar` |
+| Listar y deshacer cierres contables | `ListarCierresContables` / `EliminarCierreContable` | `ContabilidadConsultar` / `ContabilidadCerrar` |
+| Cierre contable con fecha futura | `RegistrarCierreContable` ahora **rechaza** una fecha posterior a hoy | `ContabilidadCerrar` |
+| Desactivar una cuenta asignada a un mapeo | `DesactivarCuentaContable` ahora **rechaza** una cuenta asignada | `ContabilidadRegistrar` |
+
+El mapeo roles/actividades reemplaza al mapeo de **medio de pago → cuenta** (`CrearMapeoMedioPago`), que ningún flujo de contabilización consultaba.
+
+## 2. Roles contables por producto
+
+`CrearMapeoRolProducto(ProductoId, Rol, CuentaCodigo, MedioPagoId, UsuarioId)`
+
+- `Rol` es el enum `RolContableAhorro`. La cuenta debe ser del tipo del plan que exige el rol (tabla): **un solo tipo por rol**, igual que Fineract.
+- `MedioPagoId` **null = cuenta por defecto** del rol. Con un medio de pago, la cuenta aplica solo a ese canal; si el canal no tiene cuenta, la operación usa la cuenta por defecto.
+- El canal de pago **solo** se admite en `ReferenciaFondos`; en otro rol el backend responde `INVALID`.
+- Si una cuenta no existe, es agrupadora, está inactiva o no es del tipo exigido, el backend responde `INVALID` o `BUSINESS_RULE` con el motivo.
+- Un mismo rol y canal no se puede configurar dos veces: responde `CONFLICT`. Para corregir la cuenta se usa `ActualizarMapeoRolProducto(MapeoId, CuentaCodigo, UsuarioId)`: **solo afecta a operaciones futuras**, los asientos ya publicados conservan sus cuentas.
+
+| Rol | Tipo de cuenta exigido | Qué representa |
+|---|---|---|
+| `ReferenciaFondos` | Activo | Caja o banco: debita depósitos, acredita retiros. Admite canal de pago. |
+| `Control` | Pasivo | Saldo que se debe a los socios. |
+| `InteresSobreAhorros` | Gastos | Interés pagado a los socios. |
+| `IngresosPorCargos` | Ingresos | Cargos aplicados a la cuenta. |
+| `IngresosPorPenalidades` | Ingresos | Penalidades. |
+| `TransferenciasEnSuspenso` | **Pasivo** | Transferencias entre cuentas en tránsito. |
+| `ControlSobregiro` | Activo | Sobregiro concedido. |
+| `IngresosPorInteres` | Ingresos | Interés cobrado. |
+| `PerdidasDadasDeBaja` | Gastos | Saldos dados de baja. |
+| `PasivoPorEscheat` | Pasivo | Cuentas inactivas que pasan al Estado. |
+
+`ListarMapeosRolProducto(ProductoId)` devuelve `MapeoRolProductoDto(Id, ProductoId, Rol, MedioPagoId?, CuentaCodigo)`.
+En `MedioPagoId`, `null` significa cuenta por defecto. El `Id` es el que recibe `ActualizarMapeoRolProducto`.
+
+> Hoy no se valida que un producto tenga **todos** los roles configurados. Si falta alguno, la operación que lo necesita se
+> rechaza con «El producto no tiene cuenta para el rol …». La verificación de completitud llega con el producto completo (fase 4).
+
+## 3. Actividades financieras
+
+- `CrearMapeoActividadFinanciera(Actividad, CuentaCodigo, UsuarioId)`: una sola cuenta por actividad (`CONFLICT` si ya existe).
+- `ActualizarMapeoActividadFinanciera(MapeoId, CuentaCodigo, UsuarioId)`: cambia la cuenta; solo afecta a operaciones futuras.
+- `EliminarMapeoActividadFinanciera(MapeoId, UsuarioId)`: quita la cuenta. Mientras no se vuelva a configurar, las operaciones que dependen de esa actividad se rechazan.
+- `ListarMapeosActividadFinanciera()` devuelve `MapeoActividadFinancieraDto(Id, Actividad, CuentaCodigo)`.
+
+Hoy la única actividad sembrada es `EfectivoVentanilla` → `1.1.01.05.05`. Las demás no tienen cuenta hasta que se configuren.
+
+| Actividad | Tipo de cuenta exigido |
+|---|---|
+| `EfectivoBovedaPrincipal`, `EfectivoVentanilla`, `ActivoTransferencia`, `FondoOrigen` | Activo |
+| `PasivoTransferencia`, `DividendosPorPagar` | Pasivo |
+| `BalanceInicialContra` | Patrimonio |
+
+## 4. Pasos para el Desktop
+
+### Paso 1. Reemplazar la sección de medio de pago por cuentas por producto
+
+Archivos:
+- `SICAFIN.Desktop/ViewModels/Contabilidad/PlanCuentasViewModel.cs`: línea 325 (`CrearMapeoMedioPago`) y línea 359 (`ListarMapeosMediosPago`).
+- `SICAFIN.Desktop/Views/Contabilidad/PlanCuentasView.axaml`: plantilla `cont:MapeoMedioPagoDto` (línea 253).
+
+Qué hacer:
+- Sustituir la sección por un selector de **producto de ahorro** y una lista de sus roles (`ListarMapeosRolProducto`).
+- Alta: rol (`RolContableAhorro`), cuenta del plan que cumpla el tipo de la tabla de la sección 2, y canal de pago opcional (solo si el rol es `ReferenciaFondos`).
+- Edición: `ActualizarMapeoRolProducto` con el `Id` de la fila; la lista de cuentas candidatas se filtra por el mismo tipo.
+- Mostrar `MedioPagoId` vacío como «Por defecto».
+
+### Paso 2. Opcional: actividades financieras
+
+Una pantalla de configuración de las actividades de la sección 3 (alta, edición, baja). No bloquea nada del resto.
+
+### Paso 3. Opcional: mostrar el tipo de contabilidad
+
+`ProductoAhorroDto` tiene `TipoContabilidad` (texto; por defecto `"Caja"`). El alta actual no lo envía y el backend usa `Caja`.
+
+Valores del enum `TipoContabilidadAhorro`: `Ninguna`, `Caja`, `DevengoPeriodico`. Hoy solo se admite **Caja**; los otros dos responden `INVALID` porque:
+- `Ninguna` dejaría dinero sin asiento, y el backend no lo permite.
+- El devengo llega con el motor de interés (fase 6).
+
+Si la vista ofrece otra opción, debe mostrarla como no disponible.
+
+### Paso 4. Cierre contable
+
+Archivo: `SICAFIN.Desktop/ViewModels/Contabilidad/PeriodoContableViewModel.cs`, línea 160 (`RegistrarCierreContable`).
+
+- **Fecha futura:** el backend responde `BUSINESS_RULE` («La fecha de cierre no puede ser futura»). La vista ya muestra los errores del resultado; conviene además limitar el selector de fecha a hoy como máximo.
+- **Listar cierres:** `ListarCierresContables(SucursalId)` devuelve `CierreContableDto(Id, SucursalId, FechaCierre, CerradoPor, Comentario)`, del más reciente al más antiguo.
+- **Deshacer el último cierre:** `EliminarCierreContable(CierreId, UsuarioId)`. Solo se admite sobre el **primero de la lista** (el más reciente de la agencia); sobre otro responde `BUSINESS_RULE`. Pedir confirmación al usuario: reabre la contabilidad desde esa fecha.
+
+### Paso 5. Desactivar cuentas
+
+Archivo: `PlanCuentasViewModel.cs`, línea 262 (`DesactivarCuentaContable`).
+
+El backend ahora responde `BUSINESS_RULE` si la cuenta está asignada a un mapeo (rol de producto, actividad financiera u operación): «Reasigne el mapeo antes de desactivarla». La vista ya muestra los errores; no requiere cambios, pero se puede avisar antes.
+
+### Paso 6. Retirar el mapeo de medio de pago (después del paso 1)
+
+Cuando el paso 1 esté en `master`, quitar:
+- `PlanCuentasViewModel.cs`: propiedad `MapeosMedios` (línea 38), llamada `CrearMapeoMedioPago` (línea 325) y carga `ListarMapeosMediosPago` (línea 359).
+- `PlanCuentasView.axaml`: plantilla de `MapeoMedioPagoDto` (línea 253).
+- Pruebas:
+  - `SICAFIN.Tests/Desktop/ViewModels/PlanCuentasViewModelTests.cs` líneas 24-25.
+  - `SICAFIN.Tests/Desktop/E2EJourneys23Tests.cs` líneas 211-212.
+  - `SICAFIN.Tests/Desktop/DatabaseInfrastructureTests.cs` línea 106 (`IMapeoMedioPagoCuentaRepositorio`).
+
+**Aviso al backend antes de quitarlo.** El backend entonces eliminará `MapeoMedioPagoCuenta`, su repositorio, su configuración EF, su tabla (con migración), `CrearMapeoMedioPago`, `ListarMapeosMediosPago`, `MapeoMedioPagoDto` y la siembra de `SeedCatalogos`. No debe quedar ninguna referencia en el Desktop.
+
+## 5. Compatibilidad hasta entonces
+
+- `CrearProductoAhorro` acepta `TipoContabilidad` como último parámetro opcional: las llamadas actuales compilan.
+- `ProductoAhorroDto` tiene `TipoContabilidad` como último parámetro con valor por defecto: las construcciones actuales compilan.
+- `CrearMapeoMedioPago` y `ListarMapeosMediosPago` siguen funcionando hasta el paso 6.
+- Las dos reglas nuevas (cierre con fecha futura y desactivación de cuentas asignadas) son rechazos con mensaje: no cambian ninguna firma.
