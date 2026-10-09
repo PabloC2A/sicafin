@@ -24,19 +24,25 @@
                     Padding="16,10"
                     HorizontalAlignment="Stretch"
                     Cursor="Hand">
-                <StackPanel Orientation="Horizontal"
-                            Spacing="10"
-                            HorizontalAlignment="Left">
+                <StackPanel Orientation="Vertical"
+                            Spacing="6"
+                            HorizontalAlignment="Center">
                     <Image Source="/Assets/Logos/sicafinSidebar.png"
-                           Width="38" Height="38"
+                           Width="72" Height="72"
                            Stretch="Uniform"
                            HorizontalAlignment="Center" />
-                    <TextBlock Text="SICAFIN"
-                               FontSize="{DynamicResource SectionTitleFontSize}"
-                               FontWeight="Bold"
-                               Foreground="{DynamicResource SidebarForegroundColor}"
-                               VerticalAlignment="Center"
-                               IsVisible="{Binding IsExpanded}" />
+                    <StackPanel Spacing="0" HorizontalAlignment="Center"
+                                IsVisible="{Binding IsExpanded}">
+                        <TextBlock Text="SICAFIN"
+                                   FontSize="{DynamicResource SectionTitleFontSize}"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource SidebarForegroundColor}"
+                                   HorizontalAlignment="Center" />
+                        <TextBlock Text="Sistema Financiero"
+                                   FontSize="{DynamicResource CaptionTextFontSize}"
+                                   Foreground="{DynamicResource SidebarSubtextColor}"
+                                   HorizontalAlignment="Center" />
+                    </StackPanel>
                 </StackPanel>
             </Button>
 
@@ -229,10 +235,9 @@
                 <Button AutomationProperties.Name="Cerrar sesión"
                         ToolTip.Tip="Cerrar sesión"
                         Command="{Binding LogoutCommand}"
-                        Background="Transparent"
+                        Background="{DynamicResource ErrorSurfaceColor}"
                         Foreground="{DynamicResource ErrorColor}"
-                        BorderBrush="{DynamicResource BorderColor}"
-                        BorderThickness="1"
+                        BorderThickness="0"
                         CornerRadius="9"
                         Padding="12,10"
                         HorizontalAlignment="Stretch"

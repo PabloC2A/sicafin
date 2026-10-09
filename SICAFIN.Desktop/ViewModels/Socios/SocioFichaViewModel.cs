@@ -344,6 +344,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
     private async Task CargarDetalleAsync(Guid socioId, CancellationToken ct)
     {
         ErrorConsulta = null;
+        var detalleCargado = false;
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new ConsultarCliente(socioId), ct);
@@ -363,10 +364,15 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
                 SelectedTabIndex = 0;
             }
             Detalle = r.Valor;
-            await CargarCargosAsync(socioId, ct);
-            await CargarCuentasAsync(socioId, ct);
-            if (SelectedTabIndex == 6) await Historial.CargarHistorialAsync();
+            detalleCargado = true;
         }, ex => { ErrorConsulta = "No se pudo actualizar la ficha. Intente consultar de nuevo."; _navigationStore.MostrarErrorInesperado(ex); });
+
+        // La identidad ya puede mostrarse y el bloqueo global desaparece. Los datos
+        // relacionados se completan después sin congelar toda la ficha.
+        if (!detalleCargado || ct.IsCancellationRequested) return;
+        await CargarCargosAsync(socioId, ct);
+        await CargarCuentasAsync(socioId, ct);
+        if (SelectedTabIndex == 6) await Historial.CargarHistorialAsync();
     }
 
     private async Task CargarCargosAsync(Guid socioId, CancellationToken ct)

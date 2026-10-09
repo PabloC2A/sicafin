@@ -114,4 +114,27 @@ public sealed class SociosEntityListTests
         Assert.Equal("Carlos Zambrano", vm.Socios[0].NombreCompleto);
         Assert.False(vm.OrdenAscendente);
     }
+
+    [Fact]
+    public async Task VerFicha_ClicsRepetidos_SolicitanUnaSolaNavegacion()
+    {
+        var socio = Cliente("Ana", "Aguilar", "CLI-01-000001");
+        var mediador = Substitute.For<IMediator>();
+        mediador.Send(Arg.Any<ListarClientes>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<ListaPaginada<ClienteDto>>.Exitoso(
+                new ListaPaginada<ClienteDto>([socio], 1, 1, 8, 1)));
+        using var navigationStore = new NavigationStore();
+        var navegaciones = 0;
+        navigationStore.NavegacionSolicitada += (_, _) => navegaciones++;
+        var vm = new SociosListViewModel(mediador, new SesionActual(), navigationStore);
+        await vm.CargaActual;
+        vm.Seleccionado = socio;
+
+        vm.VerFichaCommand.Execute(null);
+        vm.VerFichaCommand.Execute(null);
+        vm.VerFichaCommand.Execute(null);
+
+        Assert.Equal(1, navegaciones);
+        Assert.False(vm.VerFichaCommand.CanExecute(null));
+    }
 }

@@ -76,6 +76,7 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
     private bool _consultaFallida;
     private string? _busquedaAplicada;
     private string _estadoAplicado = "Todos";
+    private bool _abriendoFicha;
 
     public bool MostrarVacio => !IsBusy && _consultaCargada && !_consultaFallida && TotalRegistros == 0;
     public bool MostrarResultados => !IsBusy && _consultaCargada && Socios.Count > 0;
@@ -125,7 +126,7 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
         VerFichaCommand.NotifyCanExecuteChanged();
     }
 
-    private bool PuedeVerFicha() => Seleccionado is not null && !IsBusy;
+    private bool PuedeVerFicha() => Seleccionado is not null && !IsBusy && !_abriendoFicha;
 
     ICommand IPaginable.PreviousPageCommand => PreviousPageCommand;
     ICommand IPaginable.NextPageCommand => NextPageCommand;
@@ -211,12 +212,17 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
     [RelayCommand(CanExecute = nameof(PuedeVerFicha))]
     private void VerFicha()
     {
+        if (_abriendoFicha) return;
         if (Seleccionado is null)
         {
             _navigationStore.MostrarError("Elija un socio de la lista.");
             return;
         }
 
+        // El evento de doble clic puede quedar encolado más de una vez. La pantalla
+        // actual se abandona tras esta navegación, así que una sola apertura basta.
+        _abriendoFicha = true;
+        VerFichaCommand.NotifyCanExecuteChanged();
         _navigationStore.IrAFichaSocio(Seleccionado.Id);
     }
 

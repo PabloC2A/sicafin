@@ -24,7 +24,12 @@ internal sealed class AutenticarUsuarioHandler(
         if (usuario is null || !usuario.PuedeAcceder)
             return DomainError.Invalid("Credenciales inválidas.");
 
-        if (!cifrador.Verificar(comando.ClavePlana, usuario.HashClave, usuario.Salt))
+        // PBKDF2 es deliberadamente costoso. Ejecutarlo fuera del hilo de la interfaz
+        // mantiene animaciones y estado ocupado fluidos sin reducir su seguridad.
+        var claveValida = await Task.Run(
+            () => cifrador.Verificar(comando.ClavePlana, usuario.HashClave, usuario.Salt), ct);
+
+        if (!claveValida)
         {
             usuario.RegistrarFalloAcceso();
             usuario.EstablecerModificadoPor(usuario.Codigo);

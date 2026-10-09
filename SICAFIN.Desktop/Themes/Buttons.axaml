@@ -195,18 +195,18 @@
     </Style>
 
     <Style Selector="Button.sidebar-item.selected">
-        <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
-        <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}" />
+        <Setter Property="Background" Value="{DynamicResource InfoSurfaceColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource InfoColor}" />
     </Style>
 
     <Style Selector="Button.sidebar-item.selected /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
-        <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}" />
+        <Setter Property="Background" Value="{DynamicResource InfoSurfaceColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource InfoColor}" />
     </Style>
 
     <Style Selector="Button.sidebar-item.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource SidebarPressedColor}" />
-        <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}" />
+        <Setter Property="Background" Value="{DynamicResource InfoSurfaceColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource InfoColor}" />
     </Style>
 
     <!-- Colapsado (64px): padding simétrico para que el icono quede centrado.
