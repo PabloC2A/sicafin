@@ -91,7 +91,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
             }
 
             _navigationStore.CloseModal();
-            _navigationStore.ShowSuccess("Feriado registrado correctamente.");
+            _navigationStore.MostrarExito("Feriado registrado correctamente.");
             await CargarFeriadosAsync(ct);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Guardando feriado...");
     }
@@ -114,7 +114,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
             }
 
             _navigationStore.CloseModal();
-            _navigationStore.ShowSuccess("Feriado desactivado.");
+            _navigationStore.MostrarExito("Feriado desactivado.");
             await CargarFeriadosAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
@@ -141,7 +141,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
             }
 
             _navigationStore.CloseModal();
-            _navigationStore.ShowSuccess("Feriado reactivado.");
+            _navigationStore.MostrarExito("Feriado reactivado.");
             await CargarFeriadosAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
     }

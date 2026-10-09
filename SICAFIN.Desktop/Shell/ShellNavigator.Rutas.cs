@@ -15,8 +15,8 @@ public sealed partial class ShellNavigator
 {
     private void RegistrarRutas()
     {
-        // Dashboard inicial por defecto
-        _routeFactories[Rutas.Dashboard] = CrearHomeViewModel;
+        // Inicio inicial por defecto
+        _routeFactories[Rutas.Inicio] = CrearInicioViewModel;
 
         // Socios (migrado a componentes)
         _routeFactories[Rutas.Socios] = CrearSociosListViewModel;

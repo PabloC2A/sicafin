@@ -1,9 +1,9 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:controls="using:SICAFIN.Desktop.Controls.Notifications"
+             xmlns:controls="using:SICAFIN.Desktop.Controls.Notificaciones"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:material="using:Material.Icons.Avalonia"
-             x:Class="SICAFIN.Desktop.Controls.Notifications.NotificationsTray">
+             x:Class="SICAFIN.Desktop.Controls.Notificaciones.BandejaNotificaciones">
     <Grid>
         <Button AutomationProperties.Name="Notificaciones" x:Name="BellButton"
                 Background="Transparent"
@@ -13,12 +13,12 @@
                 MinWidth="0"
                 MinHeight="0"
                 Cursor="Hand"
-                Click="OnBellClick"
+                Click="AlPulsarCampana"
                 ToolTip.Tip="Notificaciones">
             <Grid Width="32" Height="32">
                 <material:MaterialIcon Kind="BellOutline"
                                        Width="22" Height="22"
-                                       Foreground="{Binding IconForeground, RelativeSource={RelativeSource AncestorType=controls:NotificationsTray}}"
+                                       Foreground="{Binding PrimerPlanoIcono, RelativeSource={RelativeSource AncestorType=controls:BandejaNotificaciones}}"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center" />
                 <Border x:Name="CountBadge"
@@ -40,7 +40,7 @@
         </Button>
 
         <Popup x:Name="TrayPopup"
-                IsOpen="{Binding IsOpen, RelativeSource={RelativeSource AncestorType=controls:NotificationsTray}, Mode=TwoWay}"
+                IsOpen="{Binding EstaAbierta, RelativeSource={RelativeSource AncestorType=controls:BandejaNotificaciones}, Mode=TwoWay}"
                 PlacementTarget="{Binding #BellButton}"
                 Placement="BottomEdgeAlignedRight"
                 HorizontalOffset="0"

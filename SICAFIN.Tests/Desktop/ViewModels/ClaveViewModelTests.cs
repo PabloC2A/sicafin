@@ -81,8 +81,8 @@ public sealed class ClaveViewModelTests
 
         await vm.CambiarClaveCommand.ExecuteAsync(null);
 
-        Assert.True(navigationStore.IsSuccessNotification);
-        Assert.Equal("Clave actualizada. Use la nueva en su próximo ingreso.", navigationStore.NotificationMessage);
+        Assert.True(navigationStore.EsNotificacionExitosa);
+        Assert.Equal("Clave actualizada. Use la nueva en su próximo ingreso.", navigationStore.MensajeNotificacion);
         Assert.Equal(string.Empty, vm.ClaveActual);
         Assert.Equal(string.Empty, vm.ClaveNueva);
         Assert.Equal(string.Empty, vm.Confirmacion);
@@ -100,8 +100,8 @@ public sealed class ClaveViewModelTests
 
         await vm.CambiarClaveCommand.ExecuteAsync(null);
 
-        Assert.False(navigationStore.IsSuccessNotification);
-        Assert.Equal("La clave actual no es correcta.", navigationStore.NotificationMessage);
+        Assert.False(navigationStore.EsNotificacionExitosa);
+        Assert.Equal("La clave actual no es correcta.", navigationStore.MensajeNotificacion);
         Assert.Equal("La clave actual no es correcta.", vm.ErrorCambio);
         Assert.Equal("actualIncorrecta", vm.ClaveActual);
         Assert.False(vm.IsBusy);
@@ -118,11 +118,11 @@ public sealed class ClaveViewModelTests
 
         await vm.CambiarClaveCommand.ExecuteAsync(null);
 
-        Assert.False(navigationStore.IsSuccessNotification);
+        Assert.False(navigationStore.EsNotificacionExitosa);
         // El texto técnico no llega al operador: mensaje amigable + referencia al log.
-        Assert.DoesNotContain("Fallo de conexión", navigationStore.NotificationMessage, StringComparison.Ordinal);
-        Assert.StartsWith(NavigationStore.UnexpectedErrorMessage, navigationStore.NotificationMessage, StringComparison.Ordinal);
-        Assert.Contains("referencia", navigationStore.NotificationMessage, StringComparison.Ordinal);
+        Assert.DoesNotContain("Fallo de conexión", navigationStore.MensajeNotificacion, StringComparison.Ordinal);
+        Assert.StartsWith(NavigationStore.MensajeErrorInesperado, navigationStore.MensajeNotificacion, StringComparison.Ordinal);
+        Assert.Contains("referencia", navigationStore.MensajeNotificacion, StringComparison.Ordinal);
         Assert.False(vm.IsBusy);
     }
     [Fact]

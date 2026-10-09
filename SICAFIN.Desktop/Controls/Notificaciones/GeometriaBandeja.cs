@@ -1,4 +1,4 @@
-﻿namespace SICAFIN.Desktop.Controls.Notifications;
+namespace SICAFIN.Desktop.Controls.Notificaciones;
 
 /// <summary>Dimensiones y alineación de la bandeja dentro de la ventana.</summary>
 internal static class GeometriaBandeja

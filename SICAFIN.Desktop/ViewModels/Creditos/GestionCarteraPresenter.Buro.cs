@@ -1,4 +1,4 @@
-﻿using System.Threading;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Application.Creditos.Comandos;
@@ -12,7 +12,7 @@ public sealed partial class GestionCarteraPresenter
     {
         if (Credito is null)
         {
-            Navigation.ShowError("Consulte un crédito primero.");
+            Navigation.MostrarError("Consulte un crédito primero.");
             return;
         }
 
@@ -32,7 +32,7 @@ public sealed partial class GestionCarteraPresenter
                 return;
             }
 
-            Navigation.ShowSuccess("Verificación de buró registrada.");
+            Navigation.MostrarExito("Verificación de buró registrada.");
             BuroRespuesta = null;
             await CargarGestionAsync(ct);
         }, Navigation.MostrarErrorInesperado, mensaje: "Registrando verificación de buró...");

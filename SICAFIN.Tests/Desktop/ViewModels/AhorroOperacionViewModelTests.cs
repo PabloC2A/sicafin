@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Ahorros.Consultas;
 using SICAFIN.Application.Ahorros.Dtos;
@@ -64,7 +64,7 @@ public sealed class AhorroOperacionViewModelTests
 
         await vm.ConfirmarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Sin libreta cargada para operar.", navigationStore.NotificationMessage);
+        Assert.Equal("Sin libreta cargada para operar.", navigationStore.MensajeNotificacion);
     }
 
     [Fact]
@@ -77,7 +77,7 @@ public sealed class AhorroOperacionViewModelTests
 
         await vm.ConfirmarCommand.ExecuteAsync(null);
 
-        Assert.Contains("No admite movimientos", navigationStore.NotificationMessage, StringComparison.Ordinal);
+        Assert.Contains("No admite movimientos", navigationStore.MensajeNotificacion, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public sealed class AhorroOperacionViewModelTests
 
         Assert.Equal(
             "Regla de Ventanilla: todo movimiento de efectivo exige turno de caja abierto.",
-            navigationStore.NotificationMessage);
+            navigationStore.MensajeNotificacion);
     }
 
     [Fact]
@@ -137,7 +137,7 @@ public sealed class AhorroOperacionViewModelTests
 
         await vm.ConfirmarCommand.ExecuteAsync(null);
 
-        Assert.Contains("Saldo insuficiente", navigationStore.NotificationMessage, StringComparison.Ordinal);
+        Assert.Contains("Saldo insuficiente", navigationStore.MensajeNotificacion, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -208,7 +208,7 @@ public sealed class AhorroOperacionViewModelTests
         await consulta;
         Assert.Null(vm.Cuenta);
         Assert.False(vm.IsBusy);
-        Assert.False(store.IsNotificationOpen);
+        Assert.False(store.HayNotificacionAbierta);
         await mediador.DidNotReceive().Send(Arg.Any<ListarMediosPago>(), Arg.Any<CancellationToken>());
     }
 

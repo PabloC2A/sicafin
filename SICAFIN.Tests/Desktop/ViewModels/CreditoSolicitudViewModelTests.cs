@@ -181,6 +181,6 @@ public sealed class CreditoSolicitudViewModelTests
 
         await vm.RegistrarCommand.ExecuteAsync(null);
 
-        Assert.Contains("Lista para revisión gerencial", navigationStore.NotificationMessage, StringComparison.Ordinal);
+        Assert.Contains("Lista para revisión gerencial", navigationStore.MensajeNotificacion, StringComparison.Ordinal);
     }
 }

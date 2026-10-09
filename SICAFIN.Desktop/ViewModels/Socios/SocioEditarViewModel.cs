@@ -126,7 +126,7 @@ public sealed partial class SocioEditarViewModel : ViewModelBase
     {
         if (SocioId is null || SocioId == Guid.Empty)
         {
-            _navigationStore.ShowError("Elija un socio primero.");
+            _navigationStore.MostrarError("Elija un socio primero.");
             return;
         }
 
@@ -160,7 +160,7 @@ public sealed partial class SocioEditarViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Socio {NumeroSocio} actualizado correctamente.");
+            _navigationStore.MostrarExito($"Socio {NumeroSocio} actualizado correctamente.");
             _navigationStore.IrAFichaSocio(SocioId.Value);
         }, _navigationStore.MostrarErrorInesperado);
     }

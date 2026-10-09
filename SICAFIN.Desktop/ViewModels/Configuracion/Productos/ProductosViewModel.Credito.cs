@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.ObjectModel;
 using System.Threading;
 using System.Threading.Tasks;
@@ -63,7 +63,7 @@ public sealed partial class ProductosViewModel
             }
 
             _navigationStore.CloseModal();
-            _navigationStore.ShowSuccess("Producto de crédito desactivado.");
+            _navigationStore.MostrarExito("Producto de crédito desactivado.");
             await CargarProductosCreditoAsync(ct);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Desactivando producto de crédito...");
     }

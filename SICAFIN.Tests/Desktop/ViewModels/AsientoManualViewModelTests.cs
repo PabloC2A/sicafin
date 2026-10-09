@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Contabilidad.Comandos;
 using SICAFIN.Desktop.Navigation.Services;
@@ -34,7 +34,7 @@ public sealed class AsientoManualViewModelTests
         await carga;
         Assert.False(vm.CargandoCuentas);
         Assert.Equal(ayuda, vm.AyudaCuentas);
-        Assert.False(navegacion.IsNotificationOpen);
+        Assert.False(navegacion.HayNotificacionAbierta);
     }
 
     private static AsientoManualViewModel CrearAsiento(IMediator mediador, NavigationStore navigationStore)
@@ -106,7 +106,7 @@ public sealed class AsientoManualViewModelTests
 
         await vm.RegistrarCommand.ExecuteAsync(null);
 
-        Assert.Contains("no cuadra", navigationStore.NotificationMessage, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("no cuadra", navigationStore.MensajeNotificacion, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -122,6 +122,6 @@ public sealed class AsientoManualViewModelTests
 
         await vm.RegistrarCommand.ExecuteAsync(null);
 
-        Assert.Contains("publicado", navigationStore.NotificationMessage, StringComparison.Ordinal);
+        Assert.Contains("publicado", navigationStore.MensajeNotificacion, StringComparison.Ordinal);
     }
 }

@@ -74,7 +74,7 @@ public sealed class CajaArqueoViewModelTests
 
         await vm.CerrarCommand.ExecuteAsync(null);
 
-        Assert.Equal("No hay turno abierto para cerrar.", navigationStore.NotificationMessage);
+        Assert.Equal("No hay turno abierto para cerrar.", navigationStore.MensajeNotificacion);
     }
 
     [Fact]

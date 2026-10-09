@@ -43,7 +43,7 @@ public sealed class AporteMantenimientoViewModelTests
 
         await vm.LiquidarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Elija una cuenta de aportes activa.", navigationStore.NotificationMessage);
+        Assert.Equal("Elija una cuenta de aportes activa.", navigationStore.MensajeNotificacion);
     }
 
     [Fact]
@@ -76,7 +76,7 @@ public sealed class AporteMantenimientoViewModelTests
 
         await vm.DistribuirExcedentesCommand.ExecuteAsync(null);
 
-        Assert.Contains("12 cuenta(s)", navigationStore.NotificationMessage, StringComparison.Ordinal);
+        Assert.Contains("12 cuenta(s)", navigationStore.MensajeNotificacion, StringComparison.Ordinal);
         Assert.Null(vm.MontoTotalExcedentes);
     }
 
@@ -93,7 +93,7 @@ public sealed class AporteMantenimientoViewModelTests
 
         Assert.Equal(
             "Elija la cuenta para pagar la ganancia.",
-            navigationStore.NotificationMessage);
+            navigationStore.MensajeNotificacion);
     }
 
     [Fact]

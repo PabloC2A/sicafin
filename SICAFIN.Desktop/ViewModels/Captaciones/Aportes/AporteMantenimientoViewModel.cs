@@ -134,7 +134,7 @@ public sealed partial class AporteMantenimientoViewModel : TurnoCajaBase
     {
         if (Cuenta is null)
         {
-            _navigationStore.ShowError("Elija una cuenta de aportes activa.");
+            _navigationStore.MostrarError("Elija una cuenta de aportes activa.");
             return;
         }
 
@@ -148,7 +148,7 @@ public sealed partial class AporteMantenimientoViewModel : TurnoCajaBase
 
         if (medio.EsEfectivo && TurnoActivo is null)
         {
-            _navigationStore.ShowError("Regla de Ventanilla: la devolución en efectivo exige turno de caja abierto.");
+            _navigationStore.MostrarError("Regla de Ventanilla: la devolución en efectivo exige turno de caja abierto.");
             return;
         }
 
@@ -197,7 +197,7 @@ public sealed partial class AporteMantenimientoViewModel : TurnoCajaBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"¡Distribución completada! Se asignaron excedentes a {r.Valor} cuenta(s) de aportaciones activas.");
+            _navigationStore.MostrarExito($"¡Distribución completada! Se asignaron excedentes a {r.Valor} cuenta(s) de aportaciones activas.");
             MontoTotalExcedentes = null;
             await CargarExcedentesAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
@@ -209,7 +209,7 @@ public sealed partial class AporteMantenimientoViewModel : TurnoCajaBase
         var seleccion = fila ?? CuentaExcedenteSeleccionada;
         if (seleccion is null)
         {
-            _navigationStore.ShowError("Elija la cuenta para pagar la ganancia.");
+            _navigationStore.MostrarError("Elija la cuenta para pagar la ganancia.");
             return;
         }
 
@@ -223,7 +223,7 @@ public sealed partial class AporteMantenimientoViewModel : TurnoCajaBase
 
         if (medio.EsEfectivo && TurnoActivo is null)
         {
-            _navigationStore.ShowError("Regla de Ventanilla: el pago en efectivo exige turno de caja abierto.");
+            _navigationStore.MostrarError("Regla de Ventanilla: el pago en efectivo exige turno de caja abierto.");
             return;
         }
 
@@ -239,7 +239,7 @@ public sealed partial class AporteMantenimientoViewModel : TurnoCajaBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"¡Dividendo pagado exitosamente! Monto: $ {r.Valor:N2}");
+            _navigationStore.MostrarExito($"¡Dividendo pagado exitosamente! Monto: $ {r.Valor:N2}");
             CuentaExcedenteSeleccionada = null;
             await CargarExcedentesAsync(ct);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Efectuando pago de dividendo en ventanilla...");
@@ -308,7 +308,7 @@ public sealed partial class AporteMantenimientoViewModel : TurnoCajaBase
                 return;
             }
 
-            _navigationStore.ShowSuccess("La cuenta de aportaciones ha sido cerrada y liquidada formalmente.");
+            _navigationStore.MostrarExito("La cuenta de aportaciones ha sido cerrada y liquidada formalmente.");
             _navigationStore.IrAAportes(socioId);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Liquidando y cerrando cuenta de aportes...");
     }

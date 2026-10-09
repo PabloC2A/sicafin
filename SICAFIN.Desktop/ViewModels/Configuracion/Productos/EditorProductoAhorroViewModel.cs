@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 using System.Threading;
 using System;
@@ -147,7 +147,7 @@ public sealed partial class EditorProductoAhorroViewModel : ViewModelBase
                     return;
                 }
 
-                _navigationStore.ShowSuccess("Tasa de interés de ahorro actualizada exitosamente.");
+                _navigationStore.MostrarExito("Tasa de interés de ahorro actualizada exitosamente.");
             }
             else
             {
@@ -167,7 +167,7 @@ public sealed partial class EditorProductoAhorroViewModel : ViewModelBase
                     return;
                 }
 
-                _navigationStore.ShowSuccess("Producto de ahorro creado exitosamente.");
+                _navigationStore.MostrarExito("Producto de ahorro creado exitosamente.");
             }
 
             _navigationStore.CloseModal();

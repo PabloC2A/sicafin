@@ -195,7 +195,7 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
             {
                 if (!socio.EstaActivo)
                 {
-                    _navigationStore.ShowError($"El socio '{socio.NombreCompleto}' se encuentra en estado '{socio.Estado}'. Solo se admiten socios activos o aprobados.");
+                    _navigationStore.MostrarError($"El socio '{socio.NombreCompleto}' se encuentra en estado '{socio.Estado}'. Solo se admiten socios activos o aprobados.");
                     return;
                 }
 
@@ -212,13 +212,13 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
             {
                 if (garante.Id == SocioSolicitante?.Id)
                 {
-                    _navigationStore.ShowError("El solicitante no puede ser su propio garante solidario.");
+                    _navigationStore.MostrarError("El solicitante no puede ser su propio garante solidario.");
                     return;
                 }
 
                 if (Garantes.Any(g => g.SocioId == garante.Id))
                 {
-                    _navigationStore.ShowError("Este socio ya está agregado como garante a la solicitud.");
+                    _navigationStore.MostrarError("Este socio ya está agregado como garante a la solicitud.");
                     return;
                 }
 
@@ -404,7 +404,7 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
 
             var nuevoCreditoId = r.Valor;
 
-            _navigationStore.ShowSuccess("¡Solicitud de crédito ingresada exitosamente! Lista para revisión gerencial.", "Solicitud Registrada");
+            _navigationStore.MostrarExito("¡Solicitud de crédito ingresada exitosamente! Lista para revisión gerencial.", "Solicitud Registrada");
             _navigationStore.IrACreditos(nuevoCreditoId);
         }, _navigationStore.MostrarErrorInesperado);
     }

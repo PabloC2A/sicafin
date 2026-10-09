@@ -29,16 +29,16 @@ namespace SICAFIN.Desktop.Navigation.Services;
 /// </summary>
 public sealed partial class NavigationStore : ObservableObject, IDisposable
 {
-    public const string UnexpectedErrorMessage = ErroresInesperados.MensajeBase;
+    public const string MensajeErrorInesperado = ErroresInesperados.MensajeBase;
 
     private const string TituloErrorPorDefecto = "No se pudo completar";
 
     private static readonly TimeSpan NotificationAutoCloseDelay = TimeSpan.FromSeconds(5);
 
     private ObservableViewModel? currentViewModel;
-    private string notificationTitle = string.Empty;
-    private string notificationMessage = string.Empty;
-    private CancellationTokenSource? notificationAutoCloseCts;
+    private string tituloNotificacion = string.Empty;
+    private string mensajeNotificacion = string.Empty;
+    private CancellationTokenSource? cierreAutomaticoNotificacionCts;
     private ObservableViewModel? currentModalViewModel;
     private TipoNotificacion tipoNotificacion = TipoNotificacion.Error;
     private bool disposed;
@@ -66,7 +66,7 @@ public sealed partial class NavigationStore : ObservableObject, IDisposable
             if (currentViewModel is INotifyPropertyChanged current)
                 current.PropertyChanged += OnCurrentViewModelPropertyChanged;
 
-            ShowErrorMessageFrom(currentViewModel);
+            MostrarMensajeErrorDesde(currentViewModel);
             NotifyBusyStateChanged();
         }
     }
@@ -103,19 +103,19 @@ public sealed partial class NavigationStore : ObservableObject, IDisposable
     }
 
     public bool IsModalOpen => CurrentModalViewModel != null;
-    public bool IsNotificationOpen => !string.IsNullOrWhiteSpace(NotificationMessage);
-    public string NotificationTitle => notificationTitle;
-    public string NotificationMessage => notificationMessage;
+    public bool HayNotificacionAbierta => !string.IsNullOrWhiteSpace(MensajeNotificacion);
+    public string TituloNotificacion => tituloNotificacion;
+    public string MensajeNotificacion => mensajeNotificacion;
     public bool IsBusy => CurrentViewModel is IBusyState { IsBusy: true };
     public string BusyMessage => CurrentViewModel is IBusyState state
         ? state.BusyMessage
         : "Procesando...";
 
-    public bool IsSuccessNotification => tipoNotificacion == TipoNotificacion.Exito;
+    public bool EsNotificacionExitosa => tipoNotificacion == TipoNotificacion.Exito;
 
-    public TipoNotificacion NotificationKind => tipoNotificacion;
+    public TipoNotificacion TipoNotificacionActual => tipoNotificacion;
 
-    public MaterialIconKind NotificationIcon => tipoNotificacion switch
+    public MaterialIconKind IconoNotificacion => tipoNotificacion switch
     {
         TipoNotificacion.Exito => MaterialIconKind.CheckCircleOutline,
         TipoNotificacion.Error => MaterialIconKind.AlertCircleOutline,
@@ -162,47 +162,47 @@ public sealed partial class NavigationStore : ObservableObject, IDisposable
         CurrentModalViewModel = null;
     }
 
-    public void ShowSuccess(string message, string title = "Operación exitosa") =>
-        MostrarNotificacion(TipoNotificacion.Exito, message, title);
+    public void MostrarExito(string mensaje, string titulo = "Operación exitosa") =>
+        MostrarNotificacion(TipoNotificacion.Exito, mensaje, titulo);
 
-    public void ShowError(string message = UnexpectedErrorMessage, string title = "No se pudo completar") =>
-        MostrarNotificacion(TipoNotificacion.Error, message, title);
+    public void MostrarError(string mensaje = MensajeErrorInesperado, string titulo = "No se pudo completar") =>
+        MostrarNotificacion(TipoNotificacion.Error, mensaje, titulo);
 
-    public void ShowInfo(string message, string title = "Para su información") =>
-        MostrarNotificacion(TipoNotificacion.Informacion, message, title);
+    public void MostrarInformacion(string mensaje, string titulo = "Para su información") =>
+        MostrarNotificacion(TipoNotificacion.Informacion, mensaje, titulo);
 
-    public void ShowWarning(string message, string title = "Atención") =>
-        MostrarNotificacion(TipoNotificacion.Advertencia, message, title);
+    public void MostrarAdvertencia(string mensaje, string titulo = "Atención") =>
+        MostrarNotificacion(TipoNotificacion.Advertencia, mensaje, titulo);
 
-    private void MostrarNotificacion(TipoNotificacion tipo, string message, string title)
+    private void MostrarNotificacion(TipoNotificacion tipo, string mensaje, string titulo)
     {
         ThrowIfDisposed();
-        notificationAutoCloseCts?.Cancel();
-        if (SetProperty(ref tipoNotificacion, tipo, nameof(NotificationKind)))
+        cierreAutomaticoNotificacionCts?.Cancel();
+        if (SetProperty(ref tipoNotificacion, tipo, nameof(TipoNotificacionActual)))
         {
-            OnPropertyChanged(nameof(IsSuccessNotification));
-            OnPropertyChanged(nameof(NotificationIcon));
+            OnPropertyChanged(nameof(EsNotificacionExitosa));
+            OnPropertyChanged(nameof(IconoNotificacion));
         }
 
-        if (SetProperty(ref notificationTitle, title, nameof(NotificationTitle)))
+        if (SetProperty(ref tituloNotificacion, titulo, nameof(TituloNotificacion)))
         {
-            OnPropertyChanged(nameof(IsNotificationOpen));
+            OnPropertyChanged(nameof(HayNotificacionAbierta));
         }
 
-        if (SetProperty(ref notificationMessage, message, nameof(NotificationMessage)))
+        if (SetProperty(ref mensajeNotificacion, mensaje, nameof(MensajeNotificacion)))
         {
-            OnPropertyChanged(nameof(IsNotificationOpen));
+            OnPropertyChanged(nameof(HayNotificacionAbierta));
         }
 
-        StartNotificationAutoClose();
+        IniciarCierreAutomaticoNotificacion();
     }
 
     /// <summary>
     /// Notifica los errores de negocio de un <c>Resultado</c> fallido (reglas,
     /// validaciones, no encontrados): son para el operador, no van al log.
     /// </summary>
-    public void MostrarErrores(IEnumerable<DomainError> errores, string title = TituloErrorPorDefecto)
-        => ShowError(MensajesError.Unir(errores), title);
+    public void MostrarErrores(IEnumerable<DomainError> errores, string titulo = TituloErrorPorDefecto)
+        => MostrarError(MensajesError.Unir(errores), titulo);
 
     /// <summary>
     /// Registra un error inesperado (bug o fallo técnico, no una regla de negocio:
@@ -221,28 +221,28 @@ public sealed partial class NavigationStore : ObservableObject, IDisposable
         var mensaje = RegistrarErrorInesperado(ex, contexto);
         if (!disposed)
         {
-            ShowError(mensaje, contexto ?? TituloErrorPorDefecto);
+            MostrarError(mensaje, contexto ?? TituloErrorPorDefecto);
         }
     }
 
-    public void ClearNotification()
+    public void LimpiarNotificacion()
     {
-        notificationAutoCloseCts?.Cancel();
-        notificationAutoCloseCts = null;
-        if (SetProperty(ref tipoNotificacion, TipoNotificacion.Error, nameof(NotificationKind)))
+        cierreAutomaticoNotificacionCts?.Cancel();
+        cierreAutomaticoNotificacionCts = null;
+        if (SetProperty(ref tipoNotificacion, TipoNotificacion.Error, nameof(TipoNotificacionActual)))
         {
-            OnPropertyChanged(nameof(IsSuccessNotification));
-            OnPropertyChanged(nameof(NotificationIcon));
+            OnPropertyChanged(nameof(EsNotificacionExitosa));
+            OnPropertyChanged(nameof(IconoNotificacion));
         }
 
-        if (SetProperty(ref notificationTitle, string.Empty, nameof(NotificationTitle)))
+        if (SetProperty(ref tituloNotificacion, string.Empty, nameof(TituloNotificacion)))
         {
-            OnPropertyChanged(nameof(IsNotificationOpen));
+            OnPropertyChanged(nameof(HayNotificacionAbierta));
         }
 
-        if (SetProperty(ref notificationMessage, string.Empty, nameof(NotificationMessage)))
+        if (SetProperty(ref mensajeNotificacion, string.Empty, nameof(MensajeNotificacion)))
         {
-            OnPropertyChanged(nameof(IsNotificationOpen));
+            OnPropertyChanged(nameof(HayNotificacionAbierta));
         }
     }
 
@@ -253,7 +253,7 @@ public sealed partial class NavigationStore : ObservableObject, IDisposable
     {
         SetCurrentViewModel(null);
         CloseModal();
-        ClearNotification();
+        LimpiarNotificacion();
     }
 
     private void OnCurrentViewModelPropertyChanged(object? sender, PropertyChangedEventArgs args)
@@ -262,7 +262,7 @@ public sealed partial class NavigationStore : ObservableObject, IDisposable
             NotifyBusyStateChanged();
 
         if (args.PropertyName == "ErrorMessage")
-            ShowErrorMessageFrom(sender);
+            MostrarMensajeErrorDesde(sender);
     }
 
     private void NotifyBusyStateChanged()
@@ -271,21 +271,21 @@ public sealed partial class NavigationStore : ObservableObject, IDisposable
         OnPropertyChanged(nameof(BusyMessage));
     }
 
-    private void ShowErrorMessageFrom(object? source)
+    private void MostrarMensajeErrorDesde(object? source)
     {
         if (source is null) return;
 
         var message = source.GetType().GetProperty("ErrorMessage")?.GetValue(source) as string;
         if (!string.IsNullOrWhiteSpace(message))
         {
-            ShowError(message);
+            MostrarError(message);
         }
     }
 
-    private void StartNotificationAutoClose()
+    private void IniciarCierreAutomaticoNotificacion()
     {
         var cts = new CancellationTokenSource();
-        notificationAutoCloseCts = cts;
+        cierreAutomaticoNotificacionCts = cts;
         _ = AutoCloseNotificationAsync(cts.Token);
     }
 
@@ -296,7 +296,7 @@ public sealed partial class NavigationStore : ObservableObject, IDisposable
             await Task.Delay(NotificationAutoCloseDelay, cancellationToken);
             if (!cancellationToken.IsCancellationRequested)
             {
-                await Dispatcher.UIThread.InvokeAsync(ClearNotification);
+                await Dispatcher.UIThread.InvokeAsync(LimpiarNotificacion);
             }
         }
         catch (TaskCanceledException)
@@ -316,9 +316,9 @@ public sealed partial class NavigationStore : ObservableObject, IDisposable
         if (disposed) return;
         disposed = true;
 
-        notificationAutoCloseCts?.Cancel();
-        notificationAutoCloseCts?.Dispose();
-        notificationAutoCloseCts = null;
+        cierreAutomaticoNotificacionCts?.Cancel();
+        cierreAutomaticoNotificacionCts?.Dispose();
+        cierreAutomaticoNotificacionCts = null;
 
         Clear();
         NavegacionSolicitada = null;

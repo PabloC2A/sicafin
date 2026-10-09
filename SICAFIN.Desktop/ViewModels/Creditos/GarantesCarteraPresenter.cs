@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.Navigation.Services;
 using System;
@@ -68,7 +68,7 @@ public sealed partial class GarantesCarteraPresenter : AccionCarteraPresenter
     {
         if (Credito is null || Credito.Garantes.Count == 0)
         {
-            Navigation.ShowError("El crédito no posee garantes solidarios para ejecutar.");
+            Navigation.MostrarError("El crédito no posee garantes solidarios para ejecutar.");
             return;
         }
 
@@ -84,13 +84,13 @@ public sealed partial class GarantesCarteraPresenter : AccionCarteraPresenter
             ?? (Contexto.MediosPago.Count > 0 ? Contexto.MediosPago[0] : null);
         if (medio is null)
         {
-            Navigation.ShowError("No hay formas de pago disponibles.");
+            Navigation.MostrarError("No hay formas de pago disponibles.");
             return;
         }
 
         if (medio.EsEfectivo && Contexto.TurnoActivo is null)
         {
-            Navigation.ShowError("El cobro en efectivo necesita un turno de caja abierto.");
+            Navigation.MostrarError("El cobro en efectivo necesita un turno de caja abierto.");
             return;
         }
 
@@ -113,7 +113,7 @@ public sealed partial class GarantesCarteraPresenter : AccionCarteraPresenter
                 return;
             }
 
-            Navigation.ShowSuccess($"Garante ejecutado por $ {montoValor:N2} y aplicado a la deuda del crédito.");
+            Navigation.MostrarExito($"Garante ejecutado por $ {montoValor:N2} y aplicado a la deuda del crédito.");
             MontoEjecucionGarante = null;
             var recarga = await Mediador.Send(new ObtenerCredito(Credito.Id), ct);
             if (recarga.EsExitoso)

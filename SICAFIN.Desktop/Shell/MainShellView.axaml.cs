@@ -83,8 +83,8 @@ public sealed partial class MainShellView : UserControl
         var surface = this.FindControl<Border>("ModalSurface")!;
         var preferred = overlay.GetVisualDescendants().OfType<SocioSelectorDialogView>().Any() ? 760
             : overlay.GetVisualDescendants().OfType<ConfirmationDialogView>().Any() ? 480
-            : overlay.GetVisualDescendants().OfType<GlobalSearchView>().Any() ? 680 : 640;
-        if (overlay.GetVisualDescendants().OfType<AppearanceDialogView>().Any()) preferred = 520;
+            : overlay.GetVisualDescendants().OfType<BusquedaGlobalView>().Any() ? 680 : 640;
+        if (overlay.GetVisualDescendants().OfType<AparienciaDialogView>().Any()) preferred = 520;
         surface.Width = System.Math.Max(0, System.Math.Min(preferred, overlay.Bounds.Width - 48));
         surface.MaxHeight = System.Math.Max(0, overlay.Bounds.Height - 48);
         var results = overlay.GetVisualDescendants().OfType<ListBox>().FirstOrDefault(c => c.Name == "SocioResults");
@@ -122,20 +122,20 @@ public sealed partial class MainShellView : UserControl
         if (e.Handled || DataContext is not MainShellViewModel vm || vm.IsModalOpen || vm.IsBusy) return;
         if (this.GetVisualDescendants().OfType<ComboBox>().Any(c => c.IsDropDownOpen)
             || this.GetVisualDescendants().OfType<CalendarDatePicker>().Any(c => c.IsDropDownOpen)) return;
-        var action = vm.KeyboardShortcuts?.Match(e);
+        var action = vm.AtajosTeclado?.Resolver(e);
         if (action is not null && vm.ExecuteShortcut(action)) e.Handled = true;
     }
 
     private bool AdvanceTextField(KeyEventArgs e)
     {
         if (e.Key != Key.Enter || e.KeyModifiers != KeyModifiers.None || e.Handled
-            || DataContext is not MainShellViewModel { KeyboardShortcuts.EnterAdvances: true } vm || vm.IsBusy) return false;
+            || DataContext is not MainShellViewModel { AtajosTeclado.EnterAvanza: true } vm || vm.IsBusy) return false;
         var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
         if (focused is not TextBox input || input.AcceptsReturn || (input.PasswordChar is { } password && password != '\0')
             || input.Name?.Contains("Search", System.StringComparison.OrdinalIgnoreCase) == true
             || input.PlaceholderText?.Contains("busca", System.StringComparison.OrdinalIgnoreCase) == true
             || input.KeyBindings.Any(b => b.Gesture?.Key == Key.Enter)
-            || input.GetVisualAncestors().Any(c => c is SocioSelectorDialogView or GlobalSearchView or KeyboardShortcutsDialogView or SICAFIN.Desktop.Controls.Forms.PasswordField or NumericUpDown or CalendarDatePicker)) return false;
+            || input.GetVisualAncestors().Any(c => c is SocioSelectorDialogView or BusquedaGlobalView or AtajosTecladoDialogView or SICAFIN.Desktop.Controls.Forms.PasswordField or NumericUpDown or CalendarDatePicker)) return false;
         // Reutiliza la navegación Tab del framework: respeta orden, controles deshabilitados y ciclo del modal.
         var tab = new KeyEventArgs { RoutedEvent = KeyDownEvent, Key = Key.Tab, KeyModifiers = KeyModifiers.None };
         input.RaiseEvent(tab);

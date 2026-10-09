@@ -80,7 +80,7 @@ public sealed partial class SocioFichaViewModel
 
         if (string.IsNullOrWhiteSpace(DlgIdNumero))
         {
-            _navigationStore.ShowError("Escriba el número del documento.");
+            _navigationStore.MostrarError("Escriba el número del documento.");
             return;
         }
 
@@ -102,7 +102,7 @@ public sealed partial class SocioFichaViewModel
             }
 
             _navigationStore.CloseModal();
-            _navigationStore.ShowSuccess(_identificadorEditado.HasValue ? "Identificador actualizado correctamente." : "Identificador agregado correctamente.");
+            _navigationStore.MostrarExito(_identificadorEditado.HasValue ? "Identificador actualizado correctamente." : "Identificador agregado correctamente.");
             await RecargarFichaAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
     }

@@ -70,7 +70,7 @@ public sealed class VentanillaViewModelTests
 
         await vm.RegistrarMovimientoCommand.ExecuteAsync(null);
 
-        Assert.Equal("No hay turno abierto. Abra la ventanilla primero.", navigationStore.NotificationMessage);
+        Assert.Equal("No hay turno abierto. Abra la ventanilla primero.", navigationStore.MensajeNotificacion);
     }
 
     [Fact]
@@ -122,7 +122,7 @@ public sealed class VentanillaViewModelTests
 
         await vm.RegistrarMovimientoCommand.ExecuteAsync(null);
 
-        Assert.Contains("registrado", navigationStore.NotificationMessage, StringComparison.Ordinal);
+        Assert.Contains("registrado", navigationStore.MensajeNotificacion, StringComparison.Ordinal);
         Assert.Null(vm.MontoMovimiento);
         Assert.Null(vm.DescripcionMovimiento);
     }
@@ -140,6 +140,6 @@ public sealed class VentanillaViewModelTests
 
         await vm.RegistrarMovimientoCommand.ExecuteAsync(null);
 
-        Assert.Equal("El turno ya fue cerrado.", navigationStore.NotificationMessage);
+        Assert.Equal("El turno ya fue cerrado.", navigationStore.MensajeNotificacion);
     }
 }

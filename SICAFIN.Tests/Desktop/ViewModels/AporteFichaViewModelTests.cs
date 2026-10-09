@@ -89,14 +89,14 @@ public sealed class AporteFichaViewModelTests
         using var navigationStore = new NavigationStore();
         var vm = CrearFicha(mediador, navigationStore);
         vm.CargarPorSocio(Guid.NewGuid());
-        for (int i = 0; i < 200 && !navigationStore.IsNotificationOpen; i++)
+        for (int i = 0; i < 200 && !navigationStore.HayNotificacionAbierta; i++)
         {
             await Task.Delay(25);
         }
 
         Assert.Equal(
             "El socio seleccionado no posee cuentas de aportación registradas.",
-            navigationStore.NotificationMessage);
+            navigationStore.MensajeNotificacion);
     }
 
     [Fact]

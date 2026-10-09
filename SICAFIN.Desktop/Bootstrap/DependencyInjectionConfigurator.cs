@@ -56,7 +56,7 @@ internal static class DependencyInjectionConfigurator
 
         // 5. Servicios Productivos de Presentación/Sesión Permitidos en F4
         services.AddSingleton<SesionActual>();
-        services.AddSingleton<IAppearanceService, AppearanceService>();
+        services.AddSingleton<IServicioApariencia, ServicioApariencia>();
         // La sesión es la identidad del pipeline MediatR (RBAC + auditoría); reemplaza
         // al UsuarioNoAutenticado por defecto de la infraestructura.
         services.AddSingleton<IUsuarioActual>(sp => sp.GetRequiredService<SesionActual>());
@@ -66,7 +66,7 @@ internal static class DependencyInjectionConfigurator
         services.AddScoped<Navigation.Services.NavigationStore>();
         services.AddScoped<IViewModelFactory, ScopeViewModelFactory>();
         services.AddScoped<Services.IDialogService, Services.DialogService>();
-        services.AddSingleton<Services.IKeyboardShortcutService, Services.KeyboardShortcutService>();
+        services.AddSingleton<Services.IServicioAtajosTeclado, Services.ServicioAtajosTeclado>();
         services.AddScoped<Shell.MainShellViewModel>();
         RegistrarPresentacion(services);
 
@@ -92,7 +92,7 @@ internal static class DependencyInjectionConfigurator
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddTransient<ViewModels.Seguridad.LoginViewModel>();
-        services.AddTransient<ViewModels.Home.HomeViewModel>();
+        services.AddTransient<ViewModels.Inicio.InicioViewModel>();
         services.AddTransient<ViewModels.Reportes.ReportesViewModel>();
         services.AddTransient<ViewModels.Navigation.SociosLandingViewModel>();
         services.AddTransient<ViewModels.Navigation.CreditosLandingViewModel>();

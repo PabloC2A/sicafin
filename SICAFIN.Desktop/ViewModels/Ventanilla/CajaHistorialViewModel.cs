@@ -214,7 +214,7 @@ public sealed partial class CajaHistorialViewModel : PagedViewModelBase<TurnoCaj
 
             if (Turnos.Count == 0)
             {
-                _navigationStore.ShowInfo("No hay turnos registrados en este equipo.");
+                _navigationStore.MostrarInformacion("No hay turnos registrados en este equipo.");
             }
         }, ex =>
         {

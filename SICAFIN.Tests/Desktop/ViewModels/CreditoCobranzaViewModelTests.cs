@@ -94,7 +94,7 @@ public sealed class CreditoCobranzaViewModelTests
 
         await vm.ConfirmarCobroCommand.ExecuteAsync(null);
 
-        Assert.Equal("Consulte un crédito activo primero.", navigationStore.NotificationMessage);
+        Assert.Equal("Consulte un crédito activo primero.", navigationStore.MensajeNotificacion);
     }
 
     [Fact]
@@ -107,7 +107,7 @@ public sealed class CreditoCobranzaViewModelTests
 
         await vm.ConfirmarCobroCommand.ExecuteAsync(null);
 
-        Assert.Contains("Solo se cobran cuotas a créditos activos", navigationStore.NotificationMessage,
+        Assert.Contains("Solo se cobran cuotas a créditos activos", navigationStore.MensajeNotificacion,
             StringComparison.Ordinal);
     }
 
@@ -123,7 +123,7 @@ public sealed class CreditoCobranzaViewModelTests
 
         Assert.Equal(
             "El pago en efectivo necesita un turno de caja abierto.",
-            navigationStore.NotificationMessage);
+            navigationStore.MensajeNotificacion);
     }
 
     [Fact]
@@ -162,7 +162,7 @@ public sealed class CreditoCobranzaViewModelTests
 
         Assert.Equal(
             "Para devolver el pago se necesita un turno de caja abierto.",
-            navigationStore.NotificationMessage);
+            navigationStore.MensajeNotificacion);
     }
 
     [Fact]

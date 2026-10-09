@@ -84,13 +84,13 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
     {
         if (Credito is null)
         {
-            _navigationStore.ShowError("Elija un crédito para aprobar.");
+            _navigationStore.MostrarError("Elija un crédito para aprobar.");
             return;
         }
 
         if (!Credito.PuedeAprobarse)
         {
-            _navigationStore.ShowError($"El crédito se encuentra en estado '{Credito.Estado}'. Solo se aprueban operaciones en estado 'Solicitado'.");
+            _navigationStore.MostrarError($"El crédito se encuentra en estado '{Credito.Estado}'. Solo se aprueban operaciones en estado 'Solicitado'.");
             return;
         }
 
@@ -104,7 +104,7 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Operación {Credito.NumeroCredito} aprobada con éxito. Tabla de amortización generada.", "Crédito Aprobado");
+            _navigationStore.MostrarExito($"Operación {Credito.NumeroCredito} aprobada con éxito. Tabla de amortización generada.", "Crédito Aprobado");
             _navigationStore.IrACreditos(Credito.Id);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Aprobando operación y generando tabla francesa...");
     }
@@ -114,13 +114,13 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
     {
         if (Credito is null)
         {
-            _navigationStore.ShowError("Elija un crédito para rechazar.");
+            _navigationStore.MostrarError("Elija un crédito para rechazar.");
             return;
         }
 
         if (!Credito.PuedeAprobarse)
         {
-            _navigationStore.ShowError($"El crédito se encuentra en estado '{Credito.Estado}'. Solo se rechazan operaciones en estado 'Solicitado'.");
+            _navigationStore.MostrarError($"El crédito se encuentra en estado '{Credito.Estado}'. Solo se rechazan operaciones en estado 'Solicitado'.");
             return;
         }
 
@@ -140,7 +140,7 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Solicitud {Credito.NumeroCredito} rechazada.");
+            _navigationStore.MostrarExito($"Solicitud {Credito.NumeroCredito} rechazada.");
             _navigationStore.IrACreditos(Credito.Id);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Registrando rechazo de la solicitud...");
     }
@@ -150,26 +150,26 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
     {
         if (Credito is null)
         {
-            _navigationStore.ShowError("Elija un crédito para entregar.");
+            _navigationStore.MostrarError("Elija un crédito para entregar.");
             return;
         }
 
         if (!Credito.PuedeDesembolsarse)
         {
-            _navigationStore.ShowError($"El crédito se encuentra en estado '{Credito.Estado}'. Solo se desembolsan créditos previamente aprobados.");
+            _navigationStore.MostrarError($"El crédito se encuentra en estado '{Credito.Estado}'. Solo se desembolsan créditos previamente aprobados.");
             return;
         }
 
         var medio = MediosPago.FirstOrDefault(m => m.Id == MedioPagoDesembolsoId);
         if (medio is null)
         {
-            _navigationStore.ShowError("No hay formas de pago disponibles para la entrega.");
+            _navigationStore.MostrarError("No hay formas de pago disponibles para la entrega.");
             return;
         }
 
         if (medio.EsEfectivo && TurnoActivo is null)
         {
-            _navigationStore.ShowError("Para entregar efectivo en ventanilla se necesita un turno de caja abierto.");
+            _navigationStore.MostrarError("Para entregar efectivo en ventanilla se necesita un turno de caja abierto.");
             return;
         }
 
@@ -252,7 +252,7 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"¡Crédito {numero} entregado! Ya puedes cobrar sus cuotas.", "Entrega lista");
+            _navigationStore.MostrarExito($"¡Crédito {numero} entregado! Ya puedes cobrar sus cuotas.", "Entrega lista");
             _navigationStore.IrACreditos(creditoId);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Entregando el dinero y activando el crédito...");
     }

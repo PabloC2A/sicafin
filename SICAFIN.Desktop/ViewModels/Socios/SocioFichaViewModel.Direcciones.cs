@@ -90,7 +90,7 @@ public sealed partial class SocioFichaViewModel
 
         if (string.IsNullOrWhiteSpace(DlgDirCiudad) || string.IsNullOrWhiteSpace(DlgDirProvincia))
         {
-            _navigationStore.ShowError("Ciudad y provincia son obligatorias.");
+            _navigationStore.MostrarError("Ciudad y provincia son obligatorias.");
             return;
         }
 
@@ -114,7 +114,7 @@ public sealed partial class SocioFichaViewModel
             }
 
             _navigationStore.CloseModal();
-            _navigationStore.ShowSuccess(_direccionEditada.HasValue ? "Dirección actualizada correctamente." : "Dirección agregada correctamente.");
+            _navigationStore.MostrarExito(_direccionEditada.HasValue ? "Dirección actualizada correctamente." : "Dirección agregada correctamente.");
             await RecargarFichaAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
     }

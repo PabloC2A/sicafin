@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Desktop.Presentation.Messages;
@@ -90,13 +90,13 @@ public sealed class CicloVidaYErroresTests
         Assert.Same(error, entrada.Error);
         Assert.Contains("Exportar balance", entrada.Mensaje, StringComparison.Ordinal);
 
-        Assert.True(store.IsNotificationOpen);
-        Assert.False(store.IsSuccessNotification);
-        Assert.Equal("Exportar balance", store.NotificationTitle);
-        Assert.DoesNotContain("SQLite", store.NotificationMessage, StringComparison.Ordinal);
+        Assert.True(store.HayNotificacionAbierta);
+        Assert.False(store.EsNotificacionExitosa);
+        Assert.Equal("Exportar balance", store.TituloNotificacion);
+        Assert.DoesNotContain("SQLite", store.MensajeNotificacion, StringComparison.Ordinal);
 
         // La referencia mostrada al operador es la misma que queda en el log.
-        var referencia = store.NotificationMessage.Split(' ')[^1].TrimEnd('.');
+        var referencia = store.MensajeNotificacion.Split(' ')[^1].TrimEnd('.');
         Assert.Equal(8, referencia.Length);
         Assert.Contains(referencia, entrada.Mensaje, StringComparison.Ordinal);
     }

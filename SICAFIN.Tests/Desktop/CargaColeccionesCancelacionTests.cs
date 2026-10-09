@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.ViewModels;
 using SICAFIN.Domain.Common;
@@ -24,7 +24,7 @@ public sealed class CargaColeccionesCancelacionTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => carga);
         Assert.Equal("Vigente", Assert.Single(destino));
         Assert.Null(error);
-        Assert.False(navegacion.IsNotificationOpen);
+        Assert.False(navegacion.HayNotificacionAbierta);
     }
 
     [Fact]
@@ -39,6 +39,6 @@ public sealed class CargaColeccionesCancelacionTests
         respuesta.SetResult(Resultado<IReadOnlyList<string>>.Exitoso(["Anterior"]));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => carga);
         Assert.Equal("Vigente", Assert.Single(destino));
-        Assert.False(navegacion.IsNotificationOpen);
+        Assert.False(navegacion.HayNotificacionAbierta);
     }
 }

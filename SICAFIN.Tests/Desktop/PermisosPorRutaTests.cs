@@ -23,7 +23,7 @@ public sealed class PermisosPorRutaTests
     }
 
     [Theory]
-    [InlineData("Dashboard")]
+    [InlineData("Inicio")]
     [InlineData("CambiarClave")]
     [InlineData("MenuSocios")]
     public void RutasSinPermiso_SoloExigenSesion(string ruta)

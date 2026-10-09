@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
@@ -257,7 +257,7 @@ public sealed partial class AsientoManualViewModel : ViewModelBase
 
         if (TieneImportesInvalidos || TienePartidasOmitidas)
         {
-            _navigationStore.ShowError(BalanceDetalle);
+            _navigationStore.MostrarError(BalanceDetalle);
             return;
         }
 
@@ -267,7 +267,7 @@ public sealed partial class AsientoManualViewModel : ViewModelBase
             .ToList();
         if (partidas.Count < 2)
         {
-            _navigationStore.ShowError("Mínimo dos partidas (una al debe y una al haber).");
+            _navigationStore.MostrarError("Mínimo dos partidas (una al debe y una al haber).");
             return;
         }
 
@@ -275,7 +275,7 @@ public sealed partial class AsientoManualViewModel : ViewModelBase
         var haber = partidas.Sum(p => p.Haber);
         if (debe <= 0 || debe != haber)
         {
-            _navigationStore.ShowError($"El registro no cuadra: débito {debe:N2} vs crédito {haber:N2}.");
+            _navigationStore.MostrarError($"El registro no cuadra: débito {debe:N2} vs crédito {haber:N2}.");
             return;
         }
 
@@ -298,7 +298,7 @@ public sealed partial class AsientoManualViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Asiento {r.Valor} publicado.");
+            _navigationStore.MostrarExito($"Asiento {r.Valor} publicado.");
             _navigationStore.SolicitarNavegacion(Rutas.LibroDiario);
         }, _navigationStore.MostrarErrorInesperado);
     }

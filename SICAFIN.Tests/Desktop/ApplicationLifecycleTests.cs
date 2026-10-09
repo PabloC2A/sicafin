@@ -159,18 +159,18 @@ public sealed class ApplicationLifecycleTests
 
             store.SetCurrentViewModel(new SimpleModuleStub());
             store.ShowModal(new SimpleModuleStub());
-            store.ShowError("fallo de prueba");
+            store.MostrarError("fallo de prueba");
 
             Assert.NotNull(store.CurrentViewModel);
             Assert.True(store.IsModalOpen);
-            Assert.True(store.IsNotificationOpen);
+            Assert.True(store.HayNotificacionAbierta);
 
             store.Clear();
 
             Assert.Null(store.CurrentViewModel);
             Assert.False(store.IsModalOpen);
-            Assert.False(store.IsNotificationOpen);
-            Assert.Equal(string.Empty, store.NotificationMessage);
+            Assert.False(store.HayNotificacionAbierta);
+            Assert.Equal(string.Empty, store.MensajeNotificacion);
         }
         finally
         {

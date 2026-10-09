@@ -63,14 +63,14 @@ public sealed partial class ReportesViewModel : ViewModelBase
         if (Desde is null || Hasta is null)
         {
             ErrorGeneracion = "Elija el período a consultar.";
-            _navigationStore.ShowError(ErrorGeneracion);
+            _navigationStore.MostrarError(ErrorGeneracion);
             return false;
         }
 
         if (Desde > Hasta)
         {
             ErrorGeneracion = "La fecha inicial no puede ser mayor a la final.";
-            _navigationStore.ShowError(ErrorGeneracion);
+            _navigationStore.MostrarError(ErrorGeneracion);
             return false;
         }
 
@@ -84,7 +84,7 @@ public sealed partial class ReportesViewModel : ViewModelBase
         if (Anio < 2000 || Anio > 2100 || Mes < 1 || Mes > 12)
         {
             ErrorGeneracion = "Elija un año y mes válidos.";
-            _navigationStore.ShowError(ErrorGeneracion);
+            _navigationStore.MostrarError(ErrorGeneracion);
             return false;
         }
 
@@ -204,7 +204,7 @@ public sealed partial class ReportesViewModel : ViewModelBase
             }
 
             var ruta = await GuardadorReportes.GuardarYAbrirAsync(contenido.Valor, nombreArchivo, ct);
-            _navigationStore.ShowSuccess($"{titulo} exportado en:\n{ruta}", "Reporte Generado");
+            _navigationStore.MostrarExito($"{titulo} exportado en:\n{ruta}", "Reporte Generado");
         }, ex =>
         {
             ErrorGeneracion = "No se pudo generar o abrir el reporte. Intente nuevamente.";

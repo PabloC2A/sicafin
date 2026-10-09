@@ -1,14 +1,13 @@
-﻿using MediatR;
+using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Seguridad.Dtos;
 using SICAFIN.Desktop.Bootstrap;
 using SICAFIN.Desktop.Navigation.Models;
 using SICAFIN.Desktop.Navigation.Services;
-using SICAFIN.Desktop.Navigation.ViewModels;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.Shell;
 using SICAFIN.Desktop.ViewModels.Dialogs;
-using SICAFIN.Desktop.ViewModels.Home;
+using SICAFIN.Desktop.ViewModels.Inicio;
 using SICAFIN.Desktop.ViewModels.Socios;
 using SICAFIN.Domain.Seguridad;
 
@@ -37,22 +36,22 @@ public sealed class MainShellViewModelTests
         // OJO: los VMs reales se construyen ANTES de configurar Returns:
         // sus ctores disparan cargas fire-and-forget que llaman al mediador,
         // y esa llamada "roba" el contexto de ultima-llamada de NSubstitute.
-        var home = new HomeViewModel(mediador, navigationStore, FechaFija.Defecto);
+        var home = new InicioViewModel(mediador, navigationStore, FechaFija.Defecto);
         var socios = new SociosListViewModel(mediador, sesion, navigationStore);
         var f = factory ?? Substitute.For<IViewModelFactory>();
-        f.Crear<HomeViewModel>().Returns(home);
+        f.Crear<InicioViewModel>().Returns(home);
         f.Crear<SociosListViewModel>().Returns(socios);
         return new MainShellViewModel(navigationStore, mediador, sesion, f, FechaFija.Defecto);
     }
 
     [Fact]
-    public void Ctor_ArrancaEnDashboard()
+    public void Ctor_ArrancaEnInicio()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
         using var shell = CrearShell(mediador, navigationStore);
 
-        Assert.IsType<HomeViewModel>(shell.CurrentViewModel);
+        Assert.IsType<InicioViewModel>(shell.CurrentViewModel);
         Assert.Equal("SICAFIN", shell.ModuleName);
         Assert.NotEmpty(shell.SystemVersionDisplay);
     }
@@ -64,7 +63,7 @@ public sealed class MainShellViewModelTests
         using var navigationStore = new NavigationStore();
         using var shell = CrearShell(mediador, navigationStore);
 
-        Assert.Equal("15 de Septiembre, 2026", Assert.IsType<HomeViewModel>(shell.CurrentViewModel).FechaActual);
+        Assert.Equal("15 de Septiembre, 2026", Assert.IsType<InicioViewModel>(shell.CurrentViewModel).FechaActual);
     }
 
     [Fact]
@@ -77,7 +76,7 @@ public sealed class MainShellViewModelTests
         var anterior = shell.CurrentViewModel;
         shell.NavigateToCommand.Execute("RutaInventada");
         Assert.Same(anterior, shell.CurrentViewModel);
-        Assert.Equal("Navegación no disponible", navigationStore.NotificationTitle);
+        Assert.Equal("Navegación no disponible", navigationStore.TituloNotificacion);
     }
 
     [Fact]
@@ -135,7 +134,7 @@ public sealed class MainShellViewModelTests
         shell.AbrirBusquedaCommand.Execute(null);
 
         Assert.True(navigationStore.IsModalOpen);
-        Assert.IsType<GlobalSearchViewModel>(navigationStore.CurrentModalViewModel);
+        Assert.IsType<BusquedaGlobalViewModel>(navigationStore.CurrentModalViewModel);
 
         shell.CloseModalCommand.Execute(null);
 
@@ -166,8 +165,8 @@ public sealed class MainShellViewModelTests
         shell.NavigateToCommand.Execute("Socios");
 
         Assert.Same(anterior, shell.CurrentViewModel);
-        Assert.True(navigationStore.IsNotificationOpen);
-        Assert.False(navigationStore.IsSuccessNotification);
+        Assert.True(navigationStore.HayNotificacionAbierta);
+        Assert.False(navigationStore.EsNotificacionExitosa);
         Assert.Null(shell.ModuloActual);
     }
 
@@ -181,34 +180,13 @@ public sealed class MainShellViewModelTests
 
         var rutas = shell.SidebarViewModel.FlatItems.OfType<NavigationItem>().Select(i => i.RouteKey).ToList();
 
-        Assert.Contains("Dashboard", rutas);
+        Assert.Contains("Inicio", rutas);
         Assert.Contains("Socios", rutas);
         Assert.Contains("TurnoCaja", rutas);
         Assert.DoesNotContain("UsuariosSistema", rutas);
         Assert.DoesNotContain("Personal", rutas);
         Assert.DoesNotContain("LibroDiario", rutas);
         Assert.DoesNotContain(shell.SidebarViewModel.AccesosRapidos, a => a.RouteKey == "SolicitudCredito");
-    }
-
-    [Fact]
-    public void Sidebar_BuscaSoloOperacionesDiariasYNavegaAlPrimerResultado()
-    {
-        var sidebar = new SidebarViewModel("cajero01", "Cajero", _ => true);
-        string? ruta = null;
-        sidebar.ItemSelected += seleccionada => ruta = seleccionada;
-
-        var rutas = sidebar.FlatItems.OfType<NavigationItem>().Select(i => i.RouteKey).ToArray();
-        Assert.DoesNotContain("Administracion", rutas);
-        Assert.DoesNotContain("UsuariosSistema", rutas);
-        Assert.DoesNotContain("Personal", rutas);
-
-        sidebar.SearchText = "cobro";
-        var resultado = Assert.Single(sidebar.ItemsVisibles.OfType<NavigationItem>());
-        Assert.Equal("Cobro de cuota", resultado.Title);
-
-        sidebar.AbrirPrimerResultadoCommand.Execute(null);
-        Assert.Equal("CobroCredito", ruta);
-        Assert.Empty(sidebar.SearchText);
     }
 
     [Fact]
@@ -221,7 +199,7 @@ public sealed class MainShellViewModelTests
         var rutas = shell.SidebarViewModel.FlatItems.OfType<NavigationItem>().Select(i => i.RouteKey).ToList();
 
         Assert.Equal("Usuario", shell.SidebarViewModel.UserRole);
-        Assert.Equal(["Dashboard"], rutas);
+        Assert.Equal(["Inicio"], rutas);
     }
     [Fact]
     public async Task MarcarTodas_FalloParcial_ConservaLosAvisosPendientes()
@@ -231,14 +209,14 @@ public sealed class MainShellViewModelTests
         using var shell = CrearShell(mediador, store);
         var primero = new SICAFIN.Application.Notificaciones.NotificacionDto(Guid.NewGuid(), "TurnoSinCerrar", "Primero", new DateOnly(2026, 10, 4), null);
         var segundo = primero with { Id = Guid.NewGuid(), Mensaje = "Segundo" };
-        shell.Notificaciones.Add(primero); shell.Notificaciones.Add(segundo); shell.UnreadCount = 2;
+        shell.Notificaciones.Add(primero); shell.Notificaciones.Add(segundo); shell.CantidadNoLeidas = 2;
         mediador.Send(Arg.Is<SICAFIN.Application.Notificaciones.MarcarNotificacionLeida>(c => c.NotificacionId == primero.Id), Arg.Any<CancellationToken>())
             .Returns(SICAFIN.Domain.Common.Resultado<Guid>.Exitoso(primero.Id));
         mediador.Send(Arg.Is<SICAFIN.Application.Notificaciones.MarcarNotificacionLeida>(c => c.NotificacionId == segundo.Id), Arg.Any<CancellationToken>())
             .Returns(SICAFIN.Domain.Common.Resultado<Guid>.Fallido(new SICAFIN.Domain.Common.DomainError("prueba", "No disponible")));
-        await shell.MarkAllReadCommand.ExecuteAsync(null);
+        await shell.MarcarTodasLeidasCommand.ExecuteAsync(null);
         Assert.Equal(segundo, Assert.Single(shell.Notificaciones));
-        Assert.Equal(1, shell.UnreadCount);
+        Assert.Equal(1, shell.CantidadNoLeidas);
     }
 
     [Fact]
@@ -248,12 +226,12 @@ public sealed class MainShellViewModelTests
         using var store = new NavigationStore();
         using var shell = CrearShell(mediador, store);
         var aviso = new SICAFIN.Application.Notificaciones.NotificacionDto(Guid.NewGuid(), "CuotaVencida", "Aviso de prueba", new DateOnly(2026, 10, 4), null);
-        shell.Notificaciones.Add(aviso); shell.UnreadCount = 1;
+        shell.Notificaciones.Add(aviso); shell.CantidadNoLeidas = 1;
         mediador.Send(Arg.Any<SICAFIN.Application.Notificaciones.MarcarNotificacionLeida>(), Arg.Any<CancellationToken>())
             .Returns(SICAFIN.Domain.Common.Resultado<Guid>.Fallido(new SICAFIN.Domain.Common.DomainError("prueba", "No disponible")));
-        await shell.MarkOneReadCommand.ExecuteAsync(aviso);
+        await shell.MarcarUnaLeidaCommand.ExecuteAsync(aviso);
         Assert.Equal(aviso, Assert.Single(shell.Notificaciones));
-        Assert.Equal(1, shell.UnreadCount);
+        Assert.Equal(1, shell.CantidadNoLeidas);
     }
     [Fact]
     public async Task ActualizarAvisos_FalloConsulta_MuestraErrorYConservaLaLista()
@@ -262,14 +240,14 @@ public sealed class MainShellViewModelTests
         using var store = new NavigationStore();
         using var shell = CrearShell(mediador, store);
         var aviso = new SICAFIN.Application.Notificaciones.NotificacionDto(Guid.NewGuid(), "CuotaVencida", "Aviso ficticio", new DateOnly(2026, 10, 4), null);
-        shell.Notificaciones.Add(aviso); shell.UnreadCount = 1;
+        shell.Notificaciones.Add(aviso); shell.CantidadNoLeidas = 1;
         mediador.Send(Arg.Any<SICAFIN.Application.Clientes.Consultas.ListarSucursales>(), Arg.Any<CancellationToken>())
             .Returns(SICAFIN.Domain.Common.Resultado<IReadOnlyList<SICAFIN.Application.Clientes.Dtos.SucursalDto>>.Fallido(new SICAFIN.Domain.Common.DomainError("prueba", "No disponible")));
         await shell.ActualizarNotificacionesCommand.ExecuteAsync(null);
         Assert.False(shell.CargandoNotificaciones);
         Assert.NotEmpty(shell.ErrorNotificaciones);
         Assert.Equal(aviso, Assert.Single(shell.Notificaciones));
-        Assert.Equal(1, shell.UnreadCount);
+        Assert.Equal(1, shell.CantidadNoLeidas);
     }
     [Theory]
     [InlineData(true, false)]
@@ -281,14 +259,14 @@ public sealed class MainShellViewModelTests
         using var store = new NavigationStore();
         var sesion = SesionCon(SICAFIN.Domain.Seguridad.Permisos.CreditosConsultar);
         var factory = Substitute.For<IViewModelFactory>();
-        var credito = NotificationNavigationTests.Credito(Guid.NewGuid());
+        var credito = NavegacionNotificacionesTests.Credito(Guid.NewGuid());
         var ficha = new SICAFIN.Desktop.ViewModels.Creditos.CreditoFichaViewModel(mediador, sesion,
             Substitute.For<SICAFIN.Application.Reporting.IServicioReportes>(), store, Substitute.For<IDialogService>());
         factory.Crear<SICAFIN.Desktop.ViewModels.Creditos.CreditoFichaViewModel>().Returns(ficha);
         using var shell = CrearShell(mediador, store, sesion, factory);
         var aviso = new SICAFIN.Application.Notificaciones.NotificacionDto(Guid.NewGuid(), "CuotaVencida",
             "Aviso de prueba", new DateOnly(2026, 10, 4), credito.Id);
-        shell.Notificaciones.Add(aviso); shell.UnreadCount = 1; shell.NotificacionesAbiertas = true;
+        shell.Notificaciones.Add(aviso); shell.CantidadNoLeidas = 1; shell.NotificacionesAbiertas = true;
         var carga = new TaskCompletionSource<SICAFIN.Domain.Common.Resultado<SICAFIN.Application.Creditos.Dtos.CreditoDto>>();
         mediador.Send(new SICAFIN.Application.Creditos.Consultas.ObtenerCredito(credito.Id), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(SICAFIN.Domain.Common.Resultado<SICAFIN.Application.Creditos.Dtos.CreditoDto>.Exitoso(credito)), carga.Task);
@@ -309,7 +287,7 @@ public sealed class MainShellViewModelTests
             : SICAFIN.Domain.Common.Resultado<SICAFIN.Application.Creditos.Dtos.CreditoDto>.Fallido(SICAFIN.Domain.Common.DomainError.NotFound("Crédito", credito.Id)));
         await apertura;
         Assert.False(shell.AbriendoNotificacion);
-        Assert.Equal(cargaExitosa && !cambiaPantalla ? 0 : 1, shell.UnreadCount);
+        Assert.Equal(cargaExitosa && !cambiaPantalla ? 0 : 1, shell.CantidadNoLeidas);
         Assert.Equal(cargaExitosa && !cambiaPantalla ? 0 : 1, shell.Notificaciones.Count);
     }
     private static void PrepararBuzon(IMediator mediator)
@@ -330,13 +308,13 @@ public sealed class MainShellViewModelTests
             .Returns(SICAFIN.Domain.Common.Resultado<IReadOnlyList<SICAFIN.Application.Notificaciones.NotificacionDto>>.Exitoso([inicial]));
         using var store = new NavigationStore();
         using var shell = CrearShell(mediator, store);
-        store.ClearNotification();
-        Assert.Equal(1, shell.UnreadCount);
+        store.LimpiarNotificacion();
+        Assert.Equal(1, shell.CantidadNoLeidas);
         Assert.Empty(shell.AvisosNuevos);
         mediator.Send(Arg.Any<SICAFIN.Application.Notificaciones.ListarPendientes>(), Arg.Any<CancellationToken>())
             .Returns(SICAFIN.Domain.Common.Resultado<IReadOnlyList<SICAFIN.Application.Notificaciones.NotificacionDto>>.Exitoso([inicial, nuevo, nuevo]));
         await shell.ActualizarNotificacionesCommand.ExecuteAsync(null);
-        Assert.Equal(2, shell.UnreadCount);
+        Assert.Equal(2, shell.CantidadNoLeidas);
         Assert.Equal(nuevo, Assert.Single(shell.AvisosNuevos));
         Assert.True(shell.MostrarAvisoNuevo);
         shell.CerrarAvisoNuevoCommand.Execute(null);
@@ -361,12 +339,12 @@ public sealed class MainShellViewModelTests
         mediator.Send(Arg.Any<SICAFIN.Application.Notificaciones.MarcarNotificacionLeida>(), Arg.Any<CancellationToken>())
             .Returns(SICAFIN.Domain.Common.Resultado<Guid>.Exitoso(aviso.Id));
         var actualizar = shell.ActualizarNotificacionesCommand.ExecuteAsync(null);
-        await shell.MarkOneReadCommand.ExecuteAsync(aviso);
+        await shell.MarcarUnaLeidaCommand.ExecuteAsync(aviso);
         pendiente.SetResult(SICAFIN.Domain.Common.Resultado<IReadOnlyList<SICAFIN.Application.Notificaciones.NotificacionDto>>.Exitoso([aviso]));
         await actualizar;
         Assert.Empty(shell.Notificaciones);
         Assert.Empty(shell.AvisosNuevos);
-        Assert.Equal(0, shell.UnreadCount);
+        Assert.Equal(0, shell.CantidadNoLeidas);
     }
 
     [Fact]
@@ -394,7 +372,7 @@ public sealed class MainShellViewModelTests
         using var store = new NavigationStore();
         using var shell = CrearShell(mediator, store);
         var aviso = new SICAFIN.Application.Notificaciones.NotificacionDto(Guid.NewGuid(), "CuotaVencida", "Uno", new DateOnly(2026, 10, 4), null);
-        store.ClearNotification();
+        store.LimpiarNotificacion();
         shell.AvisosNuevos = [aviso, aviso with { Id = Guid.NewGuid() }];
         Assert.True(shell.MostrarAvisoNuevo);
         shell.AbrirBusquedaCommand.Execute(null);

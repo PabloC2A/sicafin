@@ -68,7 +68,7 @@ public sealed class SocioEditarViewModelTests
 
         await vm.GuardarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Elija un socio primero.", navigationStore.NotificationMessage);
+        Assert.Equal("Elija un socio primero.", navigationStore.MensajeNotificacion);
     }
 
     [Fact]
@@ -124,7 +124,7 @@ public sealed class SocioEditarViewModelTests
 
         await vm.GuardarCommand.ExecuteAsync(null);
 
-        Assert.Contains("actualizado correctamente", navigationStore.NotificationMessage, StringComparison.Ordinal);
+        Assert.Contains("actualizado correctamente", navigationStore.MensajeNotificacion, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -141,6 +141,6 @@ public sealed class SocioEditarViewModelTests
 
         await vm.GuardarCommand.ExecuteAsync(null);
 
-        Assert.Equal("El correo ya está en uso.", navigationStore.NotificationMessage);
+        Assert.Equal("El correo ya está en uso.", navigationStore.MensajeNotificacion);
     }
 }

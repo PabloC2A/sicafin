@@ -52,7 +52,7 @@ public sealed class ModuleLandingViewModelTests
         string? destination = null;
         store.NavegacionSolicitada += (route, _) => destination = route;
         menu.NavegarRutaCommand.Execute("Inicio");
-        Assert.Equal("Dashboard", destination);
+        Assert.Equal("Inicio", destination);
         menu.NavegarRutaCommand.Execute("Administración");
         Assert.Equal("Administracion", destination);
     }

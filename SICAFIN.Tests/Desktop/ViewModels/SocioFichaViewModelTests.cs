@@ -97,7 +97,7 @@ public sealed class SocioFichaViewModelTests
         string? destino = null;
         nav.NavegacionSolicitada += (ruta, _) => destino = ruta;
         vm.NavegarRutaCommand.Execute("Inicio");
-        Assert.Equal(SICAFIN.Desktop.Navigation.Routes.Rutas.Dashboard, destino);
+        Assert.Equal(SICAFIN.Desktop.Navigation.Routes.Rutas.Inicio, destino);
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public sealed class SocioFichaViewModelTests
         await vm.ConsultarCommand.ExecuteAsync(null);
 
         Assert.Equal("Ingrese número de socio, documento o apellidos para consultar.",
-            navigationStore.NotificationMessage);
+            navigationStore.MensajeNotificacion);
         Assert.Null(vm.Detalle);
     }
 
@@ -129,7 +129,7 @@ public sealed class SocioFichaViewModelTests
         await vm.ConsultarCommand.ExecuteAsync(null);
 
         Assert.Equal("No se encontró ningún socio con 'CLI-01-999999'.",
-            navigationStore.NotificationMessage);
+            navigationStore.MensajeNotificacion);
         Assert.Null(vm.Detalle);
     }
 
@@ -148,7 +148,7 @@ public sealed class SocioFichaViewModelTests
         Assert.Equal(cliente.Id, vm.Detalle?.Id);
         Assert.Equal(cliente.NumeroCliente, vm.BusquedaSocio);
         Assert.Empty(vm.Cargos);
-        Assert.False(navigationStore.IsNotificationOpen);
+        Assert.False(navigationStore.HayNotificacionAbierta);
         Assert.False(vm.Ocupado);
     }
 
@@ -161,7 +161,7 @@ public sealed class SocioFichaViewModelTests
 
         await vm.AprobarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Consulte primero la ficha de un socio.", navigationStore.NotificationMessage);
+        Assert.Equal("Consulte primero la ficha de un socio.", navigationStore.MensajeNotificacion);
     }
 
     [Fact]
@@ -182,7 +182,7 @@ public sealed class SocioFichaViewModelTests
         await vm.AprobarCommand.ExecuteAsync(null);
 
         Assert.Equal($"Socio {cliente.NumeroCliente} aprobado correctamente.",
-            navigationStore.NotificationMessage);
+            navigationStore.MensajeNotificacion);
         Assert.Equal("Activo", vm.Detalle?.Estado);
         await mediador.Received().Send(
             Arg.Is<AprobarCliente>(c => c.ClienteId == cliente.Id),
@@ -200,7 +200,7 @@ public sealed class SocioFichaViewModelTests
 
         await vm.RechazarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Indique por qué se rechaza.", navigationStore.NotificationMessage);
+        Assert.Equal("Indique por qué se rechaza.", navigationStore.MensajeNotificacion);
     }
 
     [Fact]
@@ -213,7 +213,7 @@ public sealed class SocioFichaViewModelTests
         vm.SuspenderCommand.Execute(null);
 
         Assert.False(navigationStore.IsModalOpen);
-        Assert.False(navigationStore.IsNotificationOpen);
+        Assert.False(navigationStore.HayNotificacionAbierta);
     }
 
     [Fact]
@@ -318,7 +318,7 @@ public sealed class SocioFichaViewModelTests
     [Fact]
     public void ResumenSolicitado_NoConfundeMontoAprobadoNiInventaCuotas()
     {
-        var dto = NotificationNavigationTests.Credito(Guid.NewGuid(), "Solicitado") with { MontoAprobado = 0m };
+        var dto = NavegacionNotificacionesTests.Credito(Guid.NewGuid(), "Solicitado") with { MontoAprobado = 0m };
         var resumen = new CreditoVinculado(dto, "Microcrédito");
         Assert.Equal("Monto solicitado", resumen.MontoTitulo);
         Assert.Equal("Sin cuota pendiente en el cronograma", resumen.ProximaCuota);
@@ -330,7 +330,7 @@ public sealed class SocioFichaViewModelTests
         var mediator = Substitute.For<IMediator>(); using var nav = new NavigationStore();
         var vm = CrearViewModel(mediator, nav); var socio = Cliente(estado: "Activo");
         ConfigurarCargaExitosa(mediator, socio);
-        var credito = NotificationNavigationTests.Credito(Guid.NewGuid()) with { ClienteId = socio.Id };
+        var credito = NavegacionNotificacionesTests.Credito(Guid.NewGuid()) with { ClienteId = socio.Id };
         mediator.Send(Arg.Any<ListarCreditos>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<CreditoDto>>.Exitoso([credito]));
         mediator.Send(Arg.Any<SICAFIN.Application.Productos.Consultas.ListarProductosCredito>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromException<Resultado<IReadOnlyList<SICAFIN.Application.Productos.Dtos.ProductoCreditoDto>>>(new InvalidOperationException("Fallo ficticio del catálogo")));

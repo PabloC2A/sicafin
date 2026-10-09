@@ -160,7 +160,7 @@ public sealed partial class SucursalesViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Sucursal {NuevaNombre.Trim()} creada.");
+            _navigationStore.MostrarExito($"Sucursal {NuevaNombre.Trim()} creada.");
             NuevaNombre = string.Empty;
             NuevaCodigo = string.Empty;
             NuevaCalle = null;
@@ -177,7 +177,7 @@ public sealed partial class SucursalesViewModel : ViewModelBase
     {
         if (SubordinarSucursalId == Guid.Empty)
         {
-            _navigationStore.ShowError("Elija la sucursal secundaria.");
+            _navigationStore.MostrarError("Elija la sucursal secundaria.");
             return;
         }
 
@@ -193,7 +193,7 @@ public sealed partial class SucursalesViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess("Jerarquía de la sucursal actualizada.");
+            _navigationStore.MostrarExito("Jerarquía de la sucursal actualizada.");
             SubordinarSucursalId = Guid.Empty;
             SubordinarPadreId = null;
             _navigationStore.CloseModal();

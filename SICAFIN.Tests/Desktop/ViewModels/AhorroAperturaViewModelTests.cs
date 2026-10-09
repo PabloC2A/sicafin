@@ -141,7 +141,7 @@ public sealed class AhorroAperturaViewModelTests
 
         await vm.RegistrarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Libreta de ahorro creada exitosamente.", navigationStore.NotificationMessage);
+        Assert.Equal("Libreta de ahorro creada exitosamente.", navigationStore.MensajeNotificacion);
     }
 
     [Fact]
@@ -159,6 +159,6 @@ public sealed class AhorroAperturaViewModelTests
 
         await vm.RegistrarCommand.ExecuteAsync(null);
 
-        Assert.Equal("El depósito no cubre el saldo mínimo.", navigationStore.NotificationMessage);
+        Assert.Equal("El depósito no cubre el saldo mínimo.", navigationStore.MensajeNotificacion);
     }
 }

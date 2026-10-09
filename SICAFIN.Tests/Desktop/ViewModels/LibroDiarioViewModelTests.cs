@@ -80,7 +80,7 @@ public sealed class LibroDiarioViewModelTests
         Assert.Equal(2, vm.Diario.Count);
         Assert.Equal(100m, vm.TotalDebe);
         Assert.Equal(100m, vm.TotalHaber);
-        Assert.False(navigationStore.IsNotificationOpen);
+        Assert.False(navigationStore.HayNotificacionAbierta);
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public sealed class LibroDiarioViewModelTests
 
         await vm.ConsultarCommand.ExecuteAsync(null);
 
-        Assert.Equal("El período consultado está cerrado.", navigationStore.NotificationMessage);
+        Assert.Equal("El período consultado está cerrado.", navigationStore.MensajeNotificacion);
         Assert.Empty(vm.Diario);
     }
 
@@ -112,7 +112,7 @@ public sealed class LibroDiarioViewModelTests
 
         await vm.ReversarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Elija un registro para anular.", navigationStore.NotificationMessage);
+        Assert.Equal("Elija un registro para anular.", navigationStore.MensajeNotificacion);
         Assert.False(navigationStore.IsModalOpen);
     }
 

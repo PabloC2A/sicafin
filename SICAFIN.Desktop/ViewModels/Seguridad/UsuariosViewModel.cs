@@ -185,7 +185,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Usuario {Codigo.Trim()} registrado correctamente.");
+            _navigationStore.MostrarExito($"Usuario {Codigo.Trim()} registrado correctamente.");
             MostrarFormulario = false;
             Codigo = string.Empty;
             Nombres = string.Empty;
@@ -199,7 +199,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
     {
         if (UsuarioSeleccionado is null)
         {
-            _navigationStore.ShowError("Elija un usuario.");
+            _navigationStore.MostrarError("Elija un usuario.");
             return;
         }
 
@@ -213,7 +213,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Usuario {UsuarioSeleccionado.Codigo} bloqueado.");
+            _navigationStore.MostrarExito($"Usuario {UsuarioSeleccionado.Codigo} bloqueado.");
             await CargarAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
@@ -223,7 +223,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
     {
         if (UsuarioSeleccionado is null)
         {
-            _navigationStore.ShowError("Elija un usuario.");
+            _navigationStore.MostrarError("Elija un usuario.");
             return;
         }
 
@@ -237,7 +237,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Usuario {UsuarioSeleccionado.Codigo} desbloqueado.");
+            _navigationStore.MostrarExito($"Usuario {UsuarioSeleccionado.Codigo} desbloqueado.");
             await CargarAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
@@ -247,7 +247,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
     {
         if (UsuarioSeleccionado is null)
         {
-            _navigationStore.ShowError("Elija un usuario.");
+            _navigationStore.MostrarError("Elija un usuario.");
             return;
         }
 
@@ -262,13 +262,13 @@ public sealed partial class UsuariosViewModel : ViewModelBase
     {
         if (UsuarioSeleccionado is null)
         {
-            _navigationStore.ShowError("Elija un usuario.");
+            _navigationStore.MostrarError("Elija un usuario.");
             return;
         }
 
         if (RolId == Guid.Empty)
         {
-            _navigationStore.ShowError("Elija el rol a asignar.");
+            _navigationStore.MostrarError("Elija el rol a asignar.");
             return;
         }
 
@@ -283,7 +283,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Rol {rol?.Nombre ?? "?"} asignado a {UsuarioSeleccionado.Codigo}.");
+            _navigationStore.MostrarExito($"Rol {rol?.Nombre ?? "?"} asignado a {UsuarioSeleccionado.Codigo}.");
             await CargarAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
@@ -318,7 +318,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Usuario {codigo} desactivado.");
+            _navigationStore.MostrarExito($"Usuario {codigo} desactivado.");
             await CargarAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
     }

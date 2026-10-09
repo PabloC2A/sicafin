@@ -61,7 +61,7 @@ public sealed class PlanCuentasViewModelTests
 
         await vm.CrearCuentaCommand.ExecuteAsync(null);
 
-        Assert.Contains("creada", navigationStore.NotificationMessage, StringComparison.Ordinal);
+        Assert.Contains("creada", navigationStore.MensajeNotificacion, StringComparison.Ordinal);
         Assert.Equal(string.Empty, vm.NuevaCuentaCodigo);
         Assert.Equal(string.Empty, vm.NuevaCuentaNombre);
     }

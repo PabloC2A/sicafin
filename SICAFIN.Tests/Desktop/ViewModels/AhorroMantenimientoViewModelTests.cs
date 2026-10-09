@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Ahorros.Comandos;
 using SICAFIN.Application.Ahorros.Consultas;
@@ -69,7 +69,7 @@ public sealed class AhorroMantenimientoViewModelTests
 
         await vm.CapitalizarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Consulte una libreta primero.", navigationStore.NotificationMessage);
+        Assert.Equal("Consulte una libreta primero.", navigationStore.MensajeNotificacion);
     }
 
     [Fact]
@@ -104,7 +104,7 @@ public sealed class AhorroMantenimientoViewModelTests
 
         await vm.CapitalizarCommand.ExecuteAsync(null);
 
-        Assert.Contains("Interés neto capitalizado", navigationStore.NotificationMessage, StringComparison.Ordinal);
+        Assert.Contains("Interés neto capitalizado", navigationStore.MensajeNotificacion, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -139,7 +139,7 @@ public sealed class AhorroMantenimientoViewModelTests
 
         await vm.AplicarCargoCommand.ExecuteAsync(null);
 
-        Assert.Contains("aplicado", navigationStore.NotificationMessage, StringComparison.Ordinal);
+        Assert.Contains("aplicado", navigationStore.MensajeNotificacion, StringComparison.Ordinal);
         Assert.Null(vm.MontoCargo);
     }
 
@@ -153,7 +153,7 @@ public sealed class AhorroMantenimientoViewModelTests
 
         vm.CerrarCommand.Execute(null);
 
-        Assert.Contains("el saldo debe ser $ 0.00", navigationStore.NotificationMessage, StringComparison.Ordinal);
+        Assert.Contains("el saldo debe ser $ 0.00", navigationStore.MensajeNotificacion, StringComparison.Ordinal);
         Assert.Null(navigationStore.CurrentModalViewModel);
     }
 

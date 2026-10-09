@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
@@ -275,7 +275,7 @@ public sealed partial class PersonalViewModel : ViewModelBase
             }
 
             _navigationStore.CloseModal();
-            _navigationStore.ShowSuccess("Personal registrado correctamente.");
+            _navigationStore.MostrarExito("Personal registrado correctamente.");
             await CargarAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
@@ -298,7 +298,7 @@ public sealed partial class PersonalViewModel : ViewModelBase
             }
 
             _navigationStore.CloseModal();
-            _navigationStore.ShowSuccess("Personal desactivado.");
+            _navigationStore.MostrarExito("Personal desactivado.");
             await CargarAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
     }

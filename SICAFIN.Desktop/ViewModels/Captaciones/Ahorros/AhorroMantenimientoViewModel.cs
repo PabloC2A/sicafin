@@ -1,4 +1,4 @@
-﻿using System.Linq;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Threading;
 using System;
@@ -131,7 +131,7 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
     {
         if (Cuenta is null)
         {
-            _navigationStore.ShowError("Consulte una libreta primero.");
+            _navigationStore.MostrarError("Consulte una libreta primero.");
             return;
         }
 
@@ -151,7 +151,7 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Interés neto capitalizado: $ {r.Valor:N2} ({DiasInteres} días).");
+            _navigationStore.MostrarExito($"Interés neto capitalizado: $ {r.Valor:N2} ({DiasInteres} días).");
             await RecargarCuentaAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
@@ -161,7 +161,7 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
     {
         if (Cuenta is null)
         {
-            _navigationStore.ShowError("Consulte una libreta primero.");
+            _navigationStore.MostrarError("Consulte una libreta primero.");
             return;
         }
 
@@ -190,7 +190,7 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess("Interés al corte capitalizado (si el cálculo dio cero, no hubo cambios).");
+            _navigationStore.MostrarExito("Interés al corte capitalizado (si el cálculo dio cero, no hubo cambios).");
             await RecargarCuentaAsync(ct);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Capitalizando interés al corte...");
     }
@@ -200,7 +200,7 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
     {
         if (Cuenta is null)
         {
-            _navigationStore.ShowError("Consulte una libreta primero.");
+            _navigationStore.MostrarError("Consulte una libreta primero.");
             return;
         }
 
@@ -221,7 +221,7 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Cargo de $ {MontoCargo:N2} aplicado.");
+            _navigationStore.MostrarExito($"Cargo de $ {MontoCargo:N2} aplicado.");
             MontoCargo = null;
             await RecargarCuentaAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
@@ -232,13 +232,13 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
     {
         if (Cuenta is null)
         {
-            _navigationStore.ShowError("Consulte la libreta a liquidar.");
+            _navigationStore.MostrarError("Consulte la libreta a liquidar.");
             return;
         }
 
         if (Cuenta.Saldo > 0)
         {
-            _navigationStore.ShowError($"Para cerrar, el saldo debe ser $ 0.00. Actual: $ {Cuenta.Saldo:N2}.");
+            _navigationStore.MostrarError($"Para cerrar, el saldo debe ser $ 0.00. Actual: $ {Cuenta.Saldo:N2}.");
             return;
         }
 
@@ -288,7 +288,7 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Libreta {numero} cerrada.");
+            _navigationStore.MostrarExito($"Libreta {numero} cerrada.");
             await RecargarCuentaAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
@@ -306,7 +306,7 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Interés mensual aplicado a {r.Valor} libretas.");
+            _navigationStore.MostrarExito($"Interés mensual aplicado a {r.Valor} libretas.");
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Liquidando interés mensual...");
     }
 

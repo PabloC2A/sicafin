@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
@@ -13,7 +13,7 @@ public sealed partial class GestionCarteraPresenter
     {
         if (Credito is null)
         {
-            Navigation.ShowError("Consulte un crédito primero.");
+            Navigation.MostrarError("Consulte un crédito primero.");
             return;
         }
 
@@ -33,7 +33,7 @@ public sealed partial class GestionCarteraPresenter
                 return;
             }
 
-            Navigation.ShowSuccess("Oficial del crédito reasignado.");
+            Navigation.MostrarExito("Oficial del crédito reasignado.");
             MotivoReasignacion = string.Empty;
             await CargarGestionAsync(ct);
         }, Navigation.MostrarErrorInesperado, mensaje: "Reasignando oficial...");
@@ -80,7 +80,7 @@ public sealed partial class GestionCarteraPresenter
                 return;
             }
 
-            Navigation.ShowSuccess($"Cartera traspasada: {r.Valor} crédito(s) movidos.");
+            Navigation.MostrarExito($"Cartera traspasada: {r.Valor} crédito(s) movidos.");
             MotivoReasignacionCartera = string.Empty;
             await Contexto.RecargarCarteraAsync(ct);
         }, Navigation.MostrarErrorInesperado, mensaje: "Traspasando cartera...");

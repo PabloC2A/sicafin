@@ -208,7 +208,7 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
             {
                 if (!socio.EstaActivo)
                 {
-                    _navigationStore.ShowError($"El socio está en estado '{socio.Estado}'. Solo se admiten socios activos.");
+                    _navigationStore.MostrarError($"El socio está en estado '{socio.Estado}'. Solo se admiten socios activos.");
                     return;
                 }
 
@@ -268,7 +268,7 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
             var nuevaCuentaId = r.Valor;
             if (_navigationStore.ObtenerAhorroRegistro(_sesion.UsuarioId, Socio!.Id) == ProductoId)
                 _navigationStore.CompletarAhorroRegistro(_sesion.UsuarioId, Socio.Id);
-            _navigationStore.ShowSuccess(
+            _navigationStore.MostrarExito(
                 DepositoInicial is > 0
                     ? $"Libreta de ahorro creada con depósito inicial de $ {DepositoInicial.Value:N2}."
                     : "Libreta de ahorro creada exitosamente.",
@@ -328,7 +328,7 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
 
         if (_navigationStore.ObtenerAhorroRegistro(_sesion.UsuarioId, Socio!.Id) == ProductoId)
                 _navigationStore.CompletarAhorroRegistro(_sesion.UsuarioId, Socio.Id);
-            _navigationStore.ShowSuccess(
+            _navigationStore.MostrarExito(
             $"Plazo fijo listo: {PlazoDias} días. {VencimientoTexto}", "Plazo fijo listo");
 
         var cuentas = await _mediador.Send(new ListarCuentasAhorro(Socio!.Id), ct);
@@ -361,7 +361,7 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
         var efectivo = medios.Valor.FirstOrDefault(m => m.EsEfectivo);
         if (efectivo is null)
         {
-            _navigationStore.ShowError("No hay forma de recibir efectivo activa.");
+            _navigationStore.MostrarError("No hay forma de recibir efectivo activa.");
             return null;
         }
 

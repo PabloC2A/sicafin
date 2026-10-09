@@ -34,7 +34,7 @@ public sealed record ResultadoBusqueda(
 /// socios por texto (única búsqueda por texto del backend) + accesos
 /// a pantallas por nombre. Enter o lupa busca, clic navega y cierra.
 /// </summary>
-public sealed partial class GlobalSearchViewModel : ViewModelBase
+public sealed partial class BusquedaGlobalViewModel : ViewModelBase
 {
     private readonly IMediator _mediador;
     private readonly NavigationStore _navigationStore;
@@ -90,7 +90,7 @@ public sealed partial class GlobalSearchViewModel : ViewModelBase
 
     public bool SinResultados => !BusquedaEnCurso && !HayErrorBusqueda && Resultados.Count == 0 && Busqueda.Trim().Length >= 2;
 
-    public GlobalSearchViewModel(IMediator mediador, NavigationStore navigationStore, SesionActual? sesion = null)
+    public BusquedaGlobalViewModel(IMediator mediador, NavigationStore navigationStore, SesionActual? sesion = null)
     {
         BusyMessage = "Buscando...";
         _mediador = mediador;

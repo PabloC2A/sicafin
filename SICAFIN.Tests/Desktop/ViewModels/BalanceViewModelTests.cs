@@ -87,6 +87,6 @@ public sealed class BalanceViewModelTests
 
         Assert.Equal(
             "Nada por exportar. Consulte primero un período con saldos.",
-            navigationStore.NotificationMessage);
+            navigationStore.MensajeNotificacion);
     }
 }

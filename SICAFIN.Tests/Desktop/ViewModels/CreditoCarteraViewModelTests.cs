@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Caja.Consultas;
 using SICAFIN.Application.Caja.Dtos;
@@ -237,7 +237,7 @@ public sealed class CreditoCarteraViewModelTests
 
         await vm.Reestructura.SolicitarReestructuraCommand.ExecuteAsync(null);
 
-        Assert.Equal("Consulte un crédito activo primero.", navigationStore.NotificationMessage);
+        Assert.Equal("Consulte un crédito activo primero.", navigationStore.MensajeNotificacion);
     }
 
     [Fact]
@@ -251,7 +251,7 @@ public sealed class CreditoCarteraViewModelTests
         await vm.Reestructura.SolicitarReestructuraCommand.ExecuteAsync(null);
 
         Assert.Equal("El crédito está en estado 'Vencido'. Solo se reestructuran créditos activos con saldo.",
-            navigationStore.NotificationMessage);
+            navigationStore.MensajeNotificacion);
     }
 
     [Fact]
@@ -287,7 +287,7 @@ public sealed class CreditoCarteraViewModelTests
         await vm.Reestructura.SolicitarReestructuraCommand.ExecuteAsync(null);
 
         Assert.Equal("Solicitud de reestructuración registrada y enviada a revisión (principio de cuatro ojos).",
-            navigationStore.NotificationMessage);
+            navigationStore.MensajeNotificacion);
         Assert.Equal(string.Empty, vm.Reestructura.MotivoReestructura);
         Assert.Empty(vm.Reestructura.Solicitudes);
     }
@@ -303,7 +303,7 @@ public sealed class CreditoCarteraViewModelTests
         await vm.Garantes.EjecutarGaranteCommand.ExecuteAsync(null);
 
         Assert.Equal("El crédito no posee garantes solidarios para ejecutar.",
-            navigationStore.NotificationMessage);
+            navigationStore.MensajeNotificacion);
     }
 
     [Fact]
@@ -337,7 +337,7 @@ public sealed class CreditoCarteraViewModelTests
         await vm.Garantes.EjecutarGaranteCommand.ExecuteAsync(null);
 
         Assert.Equal("El cobro en efectivo necesita un turno de caja abierto.",
-            navigationStore.NotificationMessage);
+            navigationStore.MensajeNotificacion);
     }
 
     [Fact]

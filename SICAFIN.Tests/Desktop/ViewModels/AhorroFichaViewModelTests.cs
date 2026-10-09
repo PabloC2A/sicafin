@@ -101,7 +101,7 @@ public sealed class AhorroFichaViewModelTests
 
         vm.LiquidarDpfCommand.Execute(null);
 
-        Assert.Contains("aún no vence", navigationStore.NotificationMessage, StringComparison.Ordinal);
+        Assert.Contains("aún no vence", navigationStore.MensajeNotificacion, StringComparison.Ordinal);
         Assert.Null(navigationStore.CurrentModalViewModel);
     }
 

@@ -35,7 +35,7 @@ public sealed class ReportesViewModelTests
 
         await vm.GenerarLibroPdfCommand.ExecuteAsync(null);
 
-        Assert.Equal("Elija el período a consultar.", navigationStore.NotificationMessage);
+        Assert.Equal("Elija el período a consultar.", navigationStore.MensajeNotificacion);
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public sealed class ReportesViewModelTests
 
         await vm.GenerarLibroExcelCommand.ExecuteAsync(null);
 
-        Assert.Equal("La fecha inicial no puede ser mayor a la final.", navigationStore.NotificationMessage);
+        Assert.Equal("La fecha inicial no puede ser mayor a la final.", navigationStore.MensajeNotificacion);
     }
 
     [Fact]
@@ -62,6 +62,6 @@ public sealed class ReportesViewModelTests
 
         await vm.GenerarBalancePdfCommand.ExecuteAsync(null);
 
-        Assert.Equal("Elija un año y mes válidos.", navigationStore.NotificationMessage);
+        Assert.Equal("Elija un año y mes válidos.", navigationStore.MensajeNotificacion);
     }
 }

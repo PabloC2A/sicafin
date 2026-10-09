@@ -17,7 +17,7 @@ using SICAFIN.Domain.Seguridad;
 
 namespace SICAFIN.Tests.Desktop;
 
-public sealed class NotificationNavigationTests
+public sealed class NavegacionNotificacionesTests
 {
     private static NotificacionDto Aviso(string tipo, Guid? referencia) => new(Guid.NewGuid(), tipo,
         "Texto sin número de crédito: el destino debe depender de la referencia.", new DateOnly(2026, 10, 4), referencia);
@@ -30,8 +30,8 @@ public sealed class NotificationNavigationTests
     public async Task SinReferencia_NoConsultaNiNavega(string? id)
     {
         var mediator = Substitute.For<IMediator>();
-        var resolver = new NotificationDestinationResolver(mediator, _ => true);
-        var result = await resolver.ResolveAsync(Aviso("CuotaVencida", id is null ? null : Guid.Parse(id)), default);
+        var resolver = new ResolvedorDestinoNotificacion(mediator, _ => true);
+        var result = await resolver.ResolverAsync(Aviso("CuotaVencida", id is null ? null : Guid.Parse(id)), default);
         Assert.False(result.EsExitoso);
         Assert.Empty(mediator.ReceivedCalls());
     }
@@ -40,8 +40,8 @@ public sealed class NotificationNavigationTests
     public async Task SinPermiso_NoConsultaElCredito()
     {
         var mediator = Substitute.For<IMediator>();
-        var result = await new NotificationDestinationResolver(mediator, _ => false)
-            .ResolveAsync(Aviso("CreditoPorAprobar", Guid.NewGuid()), default);
+        var result = await new ResolvedorDestinoNotificacion(mediator, _ => false)
+            .ResolverAsync(Aviso("CreditoPorAprobar", Guid.NewGuid()), default);
         Assert.Equal("FORBIDDEN", result.Errores[0].Codigo);
         Assert.Empty(mediator.ReceivedCalls());
     }
@@ -56,11 +56,11 @@ public sealed class NotificationNavigationTests
         var mediator = Substitute.For<IMediator>();
         var id = Guid.NewGuid();
         mediator.Send(new ObtenerCredito(id), Arg.Any<CancellationToken>()).Returns(Resultado<CreditoDto>.Exitoso(Credito(id, estado)));
-        var resolver = new NotificationDestinationResolver(mediator, permiso => permiso != Permisos.CreditosAprobar || aprobar);
-        var result = await resolver.ResolveAsync(Aviso(tipo, id), default);
+        var resolver = new ResolvedorDestinoNotificacion(mediator, permiso => permiso != Permisos.CreditosAprobar || aprobar);
+        var result = await resolver.ResolverAsync(Aviso(tipo, id), default);
         Assert.True(result.EsExitoso);
-        Assert.Equal(ruta, result.Valor.Route);
-        Assert.Equal(id, Assert.IsType<CreditoParams>(result.Valor.Parameter).CreditoId);
+        Assert.Equal(ruta, result.Valor.Ruta);
+        Assert.Equal(id, Assert.IsType<CreditoParams>(result.Valor.Parametro).CreditoId);
     }
 
     [Fact]
@@ -71,9 +71,9 @@ public sealed class NotificationNavigationTests
         mediator.Send(new ObtenerCredito(sol), Arg.Any<CancellationToken>()).Returns(Resultado<CreditoDto>.Fallido(DomainError.NotFound("Crédito", sol)));
         mediator.Send(new ObtenerCreditoDeSolicitud(sol), Arg.Any<CancellationToken>()).Returns(Resultado<Guid>.Exitoso(credito));
         mediator.Send(new ObtenerCredito(credito), Arg.Any<CancellationToken>()).Returns(Resultado<CreditoDto>.Exitoso(Credito(credito)));
-        var result = await new NotificationDestinationResolver(mediator, _ => true).ResolveAsync(Aviso("CreditoPorAprobar", sol), default);
-        Assert.Equal(Rutas.Restructuracion, result.Valor.Route);
-        Assert.Equal(new CreditoParams(credito, sol), result.Valor.Parameter);
+        var result = await new ResolvedorDestinoNotificacion(mediator, _ => true).ResolverAsync(Aviso("CreditoPorAprobar", sol), default);
+        Assert.Equal(Rutas.Restructuracion, result.Valor.Ruta);
+        Assert.Equal(new CreditoParams(credito, sol), result.Valor.Parametro);
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public sealed class NotificationNavigationTests
     {
         var mediator = Substitute.For<IMediator>(); var id = Guid.NewGuid();
         mediator.Send(new ObtenerCredito(id), Arg.Any<CancellationToken>()).Returns(Resultado<CreditoDto>.Fallido(DomainError.NotFound("Crédito", id)));
-        var result = await new NotificationDestinationResolver(mediator, _ => true).ResolveAsync(Aviso("CuotaVencida", id), default);
+        var result = await new ResolvedorDestinoNotificacion(mediator, _ => true).ResolverAsync(Aviso("CuotaVencida", id), default);
         Assert.False(result.EsExitoso);
     }
 
@@ -93,11 +93,11 @@ public sealed class NotificationNavigationTests
             new DateTime(2026, 10, 4).AddDays(-i), "Operador", 0, 0, "Abierto", null, null, null, null, [])).ToArray();
         mediator.Send(Arg.Any<ListarTurnos>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<TurnoCajaDto>>.Exitoso(turnos));
         mediator.Send(Arg.Any<ListarCajas>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<CajaDto>>.Exitoso([]));
-        var result = await new NotificationDestinationResolver(mediator, _ => true).ResolveAsync(Aviso("TurnoSinCerrar", turnos[10].Id), default);
-        Assert.Equal(Rutas.HistorialTurnos, result.Valor.Route);
+        var result = await new ResolvedorDestinoNotificacion(mediator, _ => true).ResolverAsync(Aviso("TurnoSinCerrar", turnos[10].Id), default);
+        Assert.Equal(Rutas.HistorialTurnos, result.Valor.Ruta);
         using var nav = new NavigationStore();
         var vm = new CajaHistorialViewModel(mediator, new SesionActual(), nav);
-        vm.SeleccionarDesdeAviso(Assert.IsType<TurnoCajaParams>(result.Valor.Parameter).TurnoId);
+        vm.SeleccionarDesdeAviso(Assert.IsType<TurnoCajaParams>(result.Valor.Parametro).TurnoId);
         await vm.CargaActual;
         Assert.Equal(turnos[10].Id, vm.TurnoSeleccionado?.Id);
         Assert.Equal(2, vm.CurrentPage);

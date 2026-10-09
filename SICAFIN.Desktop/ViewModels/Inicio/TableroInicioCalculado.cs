@@ -1,18 +1,18 @@
-﻿using System.Globalization;
+using System.Globalization;
 using SICAFIN.Application.Caja.Dtos;
 using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Application.Creditos.Consultas;
 using SICAFIN.Desktop.Controls.Charts;
 using SICAFIN.Domain.Clientes;
 
-namespace SICAFIN.Desktop.ViewModels.Home;
+namespace SICAFIN.Desktop.ViewModels.Inicio;
 
 /// <summary>
 /// Cálculo de presentación del tablero sobre una consulta ya cargada.
 /// No navega, consulta servicios ni publica notificaciones de propiedades.
 /// Cada llamada produce un resultado independiente de solo lectura.
 /// </summary>
-internal sealed class TableroHomeCalculado
+internal sealed class TableroInicioCalculado
 {
     private readonly IReadOnlyList<ClienteDto> _todosSocios;
     private readonly IReadOnlyList<FilaCarteraDto> _filasMora;
@@ -23,7 +23,7 @@ internal sealed class TableroHomeCalculado
     private readonly DateTime? Hasta;
     private readonly string PresetSeleccionado;
 
-    private TableroHomeCalculado(IReadOnlyList<ClienteDto> socios, IReadOnlyList<FilaCarteraDto> mora,
+    private TableroInicioCalculado(IReadOnlyList<ClienteDto> socios, IReadOnlyList<FilaCarteraDto> mora,
         IReadOnlyList<MovimientoCajaDto> movimientos, DateOnly hoy, bool tieneFlujo,
         string preset, DateTime? desde, DateTime? hasta)
     {
@@ -31,11 +31,11 @@ internal sealed class TableroHomeCalculado
         _hoy = hoy; TieneFlujo = tieneFlujo; PresetSeleccionado = preset; Desde = desde; Hasta = hasta;
     }
 
-    public static TableroHomeCalculado Calcular(IReadOnlyList<ClienteDto> socios, IReadOnlyList<FilaCarteraDto> mora,
+    public static TableroInicioCalculado Calcular(IReadOnlyList<ClienteDto> socios, IReadOnlyList<FilaCarteraDto> mora,
         IReadOnlyList<MovimientoCajaDto> movimientos, DateOnly hoy, bool tieneFlujo,
         string preset, DateTime? desde, DateTime? hasta)
     {
-        var resultado = new TableroHomeCalculado(socios, mora, movimientos, hoy, tieneFlujo, preset, desde, hasta);
+        var resultado = new TableroInicioCalculado(socios, mora, movimientos, hoy, tieneFlujo, preset, desde, hasta);
         resultado.AplicarPeriodo();
         return resultado;
     }

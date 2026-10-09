@@ -3,15 +3,15 @@
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Dialogs"
              xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs"
              xmlns:material="using:Material.Icons.Avalonia"
-             x:Class="SICAFIN.Desktop.Views.Dialogs.AppearanceDialogView"
-             x:DataType="vm:AppearanceDialogViewModel">
+             x:Class="SICAFIN.Desktop.Views.Dialogs.AparienciaDialogView"
+             x:DataType="vm:AparienciaDialogViewModel">
     <dialogs:FormDialogShell Title="Apariencia"
                              Subtitle="Elige cómo quieres ver SICAFIN en este equipo."
-                             AcceptText="Listo" AcceptCommand="{Binding CloseCommand}"
-                             CancelCommand="{Binding CloseCommand}" MaxWidth="520" ShowCancelButton="False">
+                             AcceptText="Listo" AcceptCommand="{Binding CerrarCommand}"
+                             CancelCommand="{Binding CerrarCommand}" MaxWidth="520" ShowCancelButton="False">
         <dialogs:FormDialogShell.FormContent>
             <StackPanel Spacing="14">
-                <RadioButton AutomationProperties.Name="Tema claro" GroupName="Appearance" IsChecked="{Binding IsLight, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                <RadioButton AutomationProperties.Name="Tema claro" GroupName="Apariencia" IsChecked="{Binding EsClaro, Mode=TwoWay}" HorizontalAlignment="Stretch">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Margin="4,8">
                         <material:MaterialIcon Kind="WhiteBalanceSunny" Width="26" Height="26" Foreground="{DynamicResource PrimaryColor}"/>
                         <StackPanel Grid.Column="1" Spacing="4">
@@ -20,7 +20,7 @@
                         </StackPanel>
                     </Grid>
                 </RadioButton>
-                <RadioButton AutomationProperties.Name="Tema oscuro" GroupName="Appearance" IsChecked="{Binding IsDark, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                <RadioButton AutomationProperties.Name="Tema oscuro" GroupName="Apariencia" IsChecked="{Binding EsOscuro, Mode=TwoWay}" HorizontalAlignment="Stretch">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Margin="4,8">
                         <material:MaterialIcon Kind="WeatherNight" Width="26" Height="26" Foreground="{DynamicResource PrimaryColor}"/>
                         <StackPanel Grid.Column="1" Spacing="4">
@@ -29,7 +29,7 @@
                         </StackPanel>
                     </Grid>
                 </RadioButton>
-                <RadioButton AutomationProperties.Name="Tema del sistema" GroupName="Appearance" IsChecked="{Binding IsSystem, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                <RadioButton AutomationProperties.Name="Tema del sistema" GroupName="Apariencia" IsChecked="{Binding EsSistema, Mode=TwoWay}" HorizontalAlignment="Stretch">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Margin="4,8">
                         <material:MaterialIcon Kind="Monitor" Width="26" Height="26" Foreground="{DynamicResource PrimaryColor}"/>
                         <StackPanel Grid.Column="1" Spacing="4">
@@ -39,7 +39,7 @@
                     </Grid>
                 </RadioButton>
                 <TextBlock Text="Los cambios se aplican al elegir y se guardan automáticamente." Classes="caption-text" TextWrapping="Wrap"/>
-                <TextBlock Text="{Binding SaveWarning}" IsVisible="{Binding HasSaveWarning}" Classes="form-error" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding AdvertenciaGuardado}" IsVisible="{Binding TieneAdvertenciaGuardado}" Classes="form-error" TextWrapping="Wrap"/>
             </StackPanel>
         </dialogs:FormDialogShell.FormContent>
     </dialogs:FormDialogShell>

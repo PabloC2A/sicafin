@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:shell="using:SICAFIN.Desktop.Shell"
              xmlns:material="using:Material.Icons.Avalonia"
-             xmlns:notifications="using:SICAFIN.Desktop.Controls.Notifications"
+             xmlns:notificaciones="using:SICAFIN.Desktop.Controls.Notificaciones"
              x:DataType="shell:MainShellViewModel"
              x:Class="SICAFIN.Desktop.Controls.Layout.Header"
              xmlns:routes="using:SICAFIN.Desktop.Navigation.Routes">
@@ -198,16 +198,16 @@
                     <material:MaterialIcon Kind="Magnify" Width="22" Height="22" />
                 </Button>
 
-                <notifications:NotificationsTray Notifications="{Binding Notificaciones}"
-                                                UnreadCount="{Binding UnreadCount}"
-                                                IsLoading="{Binding NotificacionesOcupadas}"
-                                                IsOpen="{Binding NotificacionesAbiertas, Mode=TwoWay}"
-                                                OpenNotificationCommand="{Binding AbrirNotificacionCommand}"
-                                                ErrorMessage="{Binding ErrorNotificaciones}"
-                                                RefreshCommand="{Binding ActualizarNotificacionesCommand}"
-                                                 MarkAllReadCommand="{Binding MarkAllReadCommand}"
-                                                 MarkOneReadCommand="{Binding MarkOneReadCommand}"
-                                                 IconForeground="{DynamicResource OnPrimaryColor}"
+                <notificaciones:BandejaNotificaciones Notificaciones="{Binding Notificaciones}"
+                                                CantidadNoLeidas="{Binding CantidadNoLeidas}"
+                                                EstaCargando="{Binding NotificacionesOcupadas}"
+                                                EstaAbierta="{Binding NotificacionesAbiertas, Mode=TwoWay}"
+                                                AbrirNotificacionCommand="{Binding AbrirNotificacionCommand}"
+                                                MensajeError="{Binding ErrorNotificaciones}"
+                                                ActualizarCommand="{Binding ActualizarNotificacionesCommand}"
+                                                 MarcarTodasLeidasCommand="{Binding MarcarTodasLeidasCommand}"
+                                                 MarcarUnaLeidaCommand="{Binding MarcarUnaLeidaCommand}"
+                                                 PrimerPlanoIcono="{DynamicResource OnPrimaryColor}"
                                                  VerticalAlignment="Center" />
 
                 <Button AutomationProperties.Name="Mi cuenta" Background="Transparent"

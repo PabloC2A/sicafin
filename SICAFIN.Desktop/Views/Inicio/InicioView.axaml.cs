@@ -2,11 +2,11 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
 
-namespace SICAFIN.Desktop.Views.Home;
+namespace SICAFIN.Desktop.Views.Inicio;
 
-public sealed partial class HomeView : UserControl
+public sealed partial class InicioView : UserControl
 {
-    public HomeView()
+    public InicioView()
     {
         InitializeComponent();
     }

@@ -217,7 +217,7 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
     {
         if (Seleccionada?.AsientoId is not { } id)
         {
-            _navigationStore.ShowError("Elija un registro para anular.");
+            _navigationStore.MostrarError("Elija un registro para anular.");
             return;
         }
 
@@ -248,7 +248,7 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
     {
         if (Diario.Count == 0)
         {
-            _navigationStore.ShowError("Nada por exportar. Consulte primero un rango con movimientos.");
+            _navigationStore.MostrarError("Nada por exportar. Consulte primero un rango con movimientos.");
             return;
         }
 
@@ -258,7 +258,7 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
                 [.. Diario], $"Libro diario {_desdeConsultado:yyyy-MM-dd} a {_hastaConsultado:yyyy-MM-dd}");
             var ruta = await GuardadorReportes.GuardarYAbrirAsync(
                 pdf, GuardadorReportes.NombreUnico("libro", "pdf"), ct);
-            _navigationStore.ShowSuccess($"Movimientos exportados en:\n{ruta}", "Reporte generado");
+            _navigationStore.MostrarExito($"Movimientos exportados en:\n{ruta}", "Reporte generado");
         }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al exportar PDF"), mensaje: "Generando movimientos en PDF...", tragarCancelacion: false);
     }
 
@@ -276,7 +276,7 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Registro {r.Valor} anulado.");
+            _navigationStore.MostrarExito($"Registro {r.Valor} anulado.");
             MotivoReverso = string.Empty;
             await ConsultarAsync(ct);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Anulando registro...");

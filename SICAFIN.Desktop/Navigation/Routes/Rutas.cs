@@ -6,7 +6,7 @@ namespace SICAFIN.Desktop.Navigation.Routes;
 /// </summary>
 public static class Rutas
 {
-    public const string Dashboard = nameof(Dashboard);
+    public const string Inicio = nameof(Inicio);
     public const string Socios = nameof(Socios);
     public const string RegistrarSocio = nameof(RegistrarSocio);
     public const string FichaSocio = nameof(FichaSocio);

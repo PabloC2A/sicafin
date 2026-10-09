@@ -58,7 +58,7 @@ public sealed class SucursalesViewModelTests
 
         await vm.CrearCommand.ExecuteAsync(null);
 
-        Assert.Contains("creada", navigationStore.NotificationMessage, StringComparison.Ordinal);
+        Assert.Contains("creada", navigationStore.MensajeNotificacion, StringComparison.Ordinal);
         Assert.Equal(string.Empty, vm.NuevaNombre);
         Assert.Equal(string.Empty, vm.NuevaCodigo);
     }
@@ -73,7 +73,7 @@ public sealed class SucursalesViewModelTests
 
         await vm.SubordinarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Elija la sucursal secundaria.", navigationStore.NotificationMessage);
+        Assert.Equal("Elija la sucursal secundaria.", navigationStore.MensajeNotificacion);
     }
 
     [Fact]
@@ -88,6 +88,6 @@ public sealed class SucursalesViewModelTests
 
         await vm.SubordinarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Jerarquía de la sucursal actualizada.", navigationStore.NotificationMessage);
+        Assert.Equal("Jerarquía de la sucursal actualizada.", navigationStore.MensajeNotificacion);
     }
 }

@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.Navigation.Services;
 using System;
@@ -82,13 +82,13 @@ public sealed partial class ReestructuraCarteraPresenter : AccionCarteraPresente
     {
         if (Credito is null)
         {
-            Navigation.ShowError("Consulte un crédito activo primero.");
+            Navigation.MostrarError("Consulte un crédito activo primero.");
             return;
         }
 
         if (!Credito.PuedeReestructurarse)
         {
-            Navigation.ShowError($"El crédito está en estado '{Credito.Estado}'. Solo se reestructuran créditos activos con saldo.");
+            Navigation.MostrarError($"El crédito está en estado '{Credito.Estado}'. Solo se reestructuran créditos activos con saldo.");
             return;
         }
 
@@ -110,7 +110,7 @@ public sealed partial class ReestructuraCarteraPresenter : AccionCarteraPresente
                 return;
             }
 
-            Navigation.ShowSuccess("Solicitud de reestructuración registrada y enviada a revisión (principio de cuatro ojos).");
+            Navigation.MostrarExito("Solicitud de reestructuración registrada y enviada a revisión (principio de cuatro ojos).");
             MotivoReestructura = string.Empty;
             await CargarSolicitudesAsync(ct);
         }, Navigation.MostrarErrorInesperado, mensaje: "Enviando solicitud de reestructura a gerencia...");
@@ -129,7 +129,7 @@ public sealed partial class ReestructuraCarteraPresenter : AccionCarteraPresente
                 return;
             }
 
-            Navigation.ShowSuccess("Solicitud aprobada. Ahora puede presionar 'Aplicar' para recalcular las cuotas sobre el saldo.");
+            Navigation.MostrarExito("Solicitud aprobada. Ahora puede presionar 'Aplicar' para recalcular las cuotas sobre el saldo.");
             await CargarSolicitudesAsync(ct);
         }, Navigation.MostrarErrorInesperado, mensaje: "Aprobando solicitud de reestructura...", tragarCancelacion: false);
     }
@@ -171,7 +171,7 @@ public sealed partial class ReestructuraCarteraPresenter : AccionCarteraPresente
                 return;
             }
 
-            Navigation.ShowSuccess("Solicitud de reestructuración rechazada.");
+            Navigation.MostrarExito("Solicitud de reestructuración rechazada.");
             MotivoRechazo = string.Empty;
             await CargarSolicitudesAsync(ct);
         }, Navigation.MostrarErrorInesperado, mensaje: "Rechazando solicitud de reestructura...");
@@ -190,7 +190,7 @@ public sealed partial class ReestructuraCarteraPresenter : AccionCarteraPresente
                 return;
             }
 
-            Navigation.ShowSuccess("¡Reestructuración aplicada exitosamente! Se generaron las nuevas cuotas y se preservó el histórico.");
+            Navigation.MostrarExito("¡Reestructuración aplicada exitosamente! Se generaron las nuevas cuotas y se preservó el histórico.");
             if (Credito != null)
             {
                 var recarga = await Mediador.Send(new ObtenerCredito(Credito.Id), ct);

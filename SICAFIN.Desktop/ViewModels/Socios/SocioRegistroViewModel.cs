@@ -252,7 +252,7 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase
             if (PrepararCuentaAhorro && ProductoAhorro is not null)
                 _navigationStore.PrepararAhorroRegistro(_sesion.UsuarioId, r.Valor, ProductoAhorro.Id);
 
-            _navigationStore.ShowSuccess("Socio registrado exitosamente con estado Pendiente.");
+            _navigationStore.MostrarExito("Socio registrado exitosamente con estado Pendiente.");
             _navigationStore.IrAFichaSocio(r.Valor);
         }, _navigationStore.MostrarErrorInesperado);
     }

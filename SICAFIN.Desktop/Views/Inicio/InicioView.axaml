@@ -1,33 +1,33 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-               xmlns:vm="using:SICAFIN.Desktop.ViewModels.Home"
+               xmlns:vm="using:SICAFIN.Desktop.ViewModels.Inicio"
               xmlns:cards="using:SICAFIN.Desktop.Controls.Cards"
               xmlns:charts="using:SICAFIN.Desktop.Controls.Charts"
               xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
-              x:Class="SICAFIN.Desktop.Views.Home.HomeView"
-              x:DataType="vm:HomeViewModel"
-             xmlns:views="using:SICAFIN.Desktop.Views.Home">
+              x:Class="SICAFIN.Desktop.Views.Inicio.InicioView"
+              x:DataType="vm:InicioViewModel"
+             xmlns:views="using:SICAFIN.Desktop.Views.Inicio">
     <UserControl.Styles>
         <!-- Angosto (<1000px): KPIs en 2 columnas en vez de 4. -->
-        <Style Selector="views|HomeView UniformGrid#KpiGrid">
+        <Style Selector="views|InicioView UniformGrid#KpiGrid">
             <Setter Property="Columns" Value="4" />
         </Style>
-        <Style Selector="views|HomeView:narrow UniformGrid#KpiGrid">
+        <Style Selector="views|InicioView:narrow UniformGrid#KpiGrid">
             <Setter Property="Columns" Value="2" />
         </Style>
-        <Style Selector="views|HomeView Border#SociosChart"><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.Row" Value="0"/><Setter Property="Grid.ColumnSpan" Value="1"/></Style>
-        <Style Selector="views|HomeView:narrow Border#SociosChart"><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.Row" Value="0"/><Setter Property="Grid.ColumnSpan" Value="1"/></Style>
-        <Style Selector="views|HomeView Border#MoraChart"><Setter Property="Grid.Column" Value="1"/><Setter Property="Grid.Row" Value="0"/><Setter Property="Grid.ColumnSpan" Value="1"/></Style>
-        <Style Selector="views|HomeView:narrow Border#MoraChart"><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.Row" Value="1"/><Setter Property="Grid.ColumnSpan" Value="1"/></Style>
-        <Style Selector="views|HomeView Border#AltasChart"><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.Row" Value="1"/><Setter Property="Grid.ColumnSpan" Value="2"/></Style>
-        <Style Selector="views|HomeView:narrow Border#AltasChart"><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.Row" Value="2"/><Setter Property="Grid.ColumnSpan" Value="1"/></Style>
-        <Style Selector="views|HomeView Border#FlujoChart"><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.Row" Value="2"/><Setter Property="Grid.ColumnSpan" Value="2"/></Style>
-        <Style Selector="views|HomeView:narrow Border#FlujoChart"><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.Row" Value="3"/><Setter Property="Grid.ColumnSpan" Value="1"/></Style>
-        <Style Selector="views|HomeView:compact UniformGrid#KpiGrid"><Setter Property="Columns" Value="1" /></Style>
-        <Style Selector="views|HomeView cards|KpiCard Border.kpi-card"><Setter Property="CornerRadius" Value="12"/><Setter Property="Padding" Value="18"/><Setter Property="MinWidth" Value="0"/></Style>
-        <Style Selector="views|HomeView cards|KpiCard TextBlock.kpi-label"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="LetterSpacing" Value="0"/></Style>
-        <Style Selector="views|HomeView Button#RefreshHome"><Setter Property="Grid.Column" Value="1"/></Style>
-        <Style Selector="views|HomeView:compact Button#RefreshHome"><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.Row" Value="1"/><Setter Property="HorizontalAlignment" Value="Left"/><Setter Property="Margin" Value="0,12,0,0"/></Style>
+        <Style Selector="views|InicioView Border#SociosChart"><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.Row" Value="0"/><Setter Property="Grid.ColumnSpan" Value="1"/></Style>
+        <Style Selector="views|InicioView:narrow Border#SociosChart"><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.Row" Value="0"/><Setter Property="Grid.ColumnSpan" Value="1"/></Style>
+        <Style Selector="views|InicioView Border#MoraChart"><Setter Property="Grid.Column" Value="1"/><Setter Property="Grid.Row" Value="0"/><Setter Property="Grid.ColumnSpan" Value="1"/></Style>
+        <Style Selector="views|InicioView:narrow Border#MoraChart"><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.Row" Value="1"/><Setter Property="Grid.ColumnSpan" Value="1"/></Style>
+        <Style Selector="views|InicioView Border#AltasChart"><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.Row" Value="1"/><Setter Property="Grid.ColumnSpan" Value="2"/></Style>
+        <Style Selector="views|InicioView:narrow Border#AltasChart"><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.Row" Value="2"/><Setter Property="Grid.ColumnSpan" Value="1"/></Style>
+        <Style Selector="views|InicioView Border#FlujoChart"><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.Row" Value="2"/><Setter Property="Grid.ColumnSpan" Value="2"/></Style>
+        <Style Selector="views|InicioView:narrow Border#FlujoChart"><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.Row" Value="3"/><Setter Property="Grid.ColumnSpan" Value="1"/></Style>
+        <Style Selector="views|InicioView:compact UniformGrid#KpiGrid"><Setter Property="Columns" Value="1" /></Style>
+        <Style Selector="views|InicioView cards|KpiCard Border.kpi-card"><Setter Property="CornerRadius" Value="12"/><Setter Property="Padding" Value="18"/><Setter Property="MinWidth" Value="0"/></Style>
+        <Style Selector="views|InicioView cards|KpiCard TextBlock.kpi-label"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="LetterSpacing" Value="0"/></Style>
+        <Style Selector="views|InicioView Button#RefrescarInicio"><Setter Property="Grid.Column" Value="1"/></Style>
+        <Style Selector="views|InicioView:compact Button#RefrescarInicio"><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.Row" Value="1"/><Setter Property="HorizontalAlignment" Value="Left"/><Setter Property="Margin" Value="0,12,0,0"/></Style>
     </UserControl.Styles>
 
     <StackPanel Spacing="24" Margin="0,0,0,24">
@@ -42,7 +42,7 @@
                         <primitives:StatusBadge Margin="0,0,8,4" Text="{Binding MoraTexto}" Kind="{Binding MoraBadgeKind}"/>
                     </WrapPanel>
                 </StackPanel>
-                <Button x:Name="RefreshHome" AutomationProperties.Name="Actualizar inicio" Classes="secondary-button" Command="{Binding RecargarCommand}" VerticalAlignment="Center"><primitives:IconLabel Icon="Refresh" Text="Actualizar"/></Button>
+                <Button x:Name="RefrescarInicio" AutomationProperties.Name="Actualizar inicio" Classes="secondary-button" Command="{Binding RecargarCommand}" VerticalAlignment="Center"><primitives:IconLabel Icon="Refresh" Text="Actualizar"/></Button>
             </Grid>
         </Border>
         <Border Classes="toolbar-card">

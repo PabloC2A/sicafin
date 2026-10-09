@@ -10,7 +10,7 @@ namespace SICAFIN.Desktop.Shell;
 /// Es la cara de presentación del RBAC: oculta del sidebar y bloquea la navegación a
 /// pantallas no autorizadas. La barrera real está en el pipeline
 /// (AutorizacionBehavior), que rechaza el comando aunque la UI fallara.
-/// Rutas ausentes (Dashboard, portadas, CambiarClave) solo exigen sesión.
+/// Rutas ausentes (Inicio, portadas, CambiarClave) solo exigen sesión.
 /// </summary>
 public static class PermisosPorRuta
 {

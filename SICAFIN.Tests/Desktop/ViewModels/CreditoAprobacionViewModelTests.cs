@@ -65,7 +65,7 @@ public sealed class CreditoAprobacionViewModelTests
 
         await vm.AprobarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Elija un crédito para aprobar.", navigationStore.NotificationMessage);
+        Assert.Equal("Elija un crédito para aprobar.", navigationStore.MensajeNotificacion);
     }
 
     [Fact]
@@ -77,7 +77,7 @@ public sealed class CreditoAprobacionViewModelTests
 
         await vm.AprobarCommand.ExecuteAsync(null);
 
-        Assert.Contains("Solo se aprueban operaciones en estado 'Solicitado'", navigationStore.NotificationMessage,
+        Assert.Contains("Solo se aprueban operaciones en estado 'Solicitado'", navigationStore.MensajeNotificacion,
             StringComparison.Ordinal);
     }
 
@@ -92,7 +92,7 @@ public sealed class CreditoAprobacionViewModelTests
 
         await vm.AprobarCommand.ExecuteAsync(null);
 
-        Assert.Contains("aprobada con éxito", navigationStore.NotificationMessage, StringComparison.Ordinal);
+        Assert.Contains("aprobada con éxito", navigationStore.MensajeNotificacion, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -138,7 +138,7 @@ public sealed class CreditoAprobacionViewModelTests
 
         await vm.RechazarCommand.ExecuteAsync(null);
 
-        Assert.Contains("rechazada", navigationStore.NotificationMessage, StringComparison.Ordinal);
+        Assert.Contains("rechazada", navigationStore.MensajeNotificacion, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -152,7 +152,7 @@ public sealed class CreditoAprobacionViewModelTests
 
         Assert.Equal(
             "Para entregar efectivo en ventanilla se necesita un turno de caja abierto.",
-            navigationStore.NotificationMessage);
+            navigationStore.MensajeNotificacion);
     }
 
     [Fact]

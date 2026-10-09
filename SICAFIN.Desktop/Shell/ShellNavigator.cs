@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System;
 using SICAFIN.Desktop.Bootstrap;
 using SICAFIN.Desktop.Navigation.Routes;
@@ -76,14 +76,14 @@ public sealed partial class ShellNavigator
             if (!_routeFactories.TryGetValue(routeKey, out var factory))
             {
                 modulo = null;
-                _navigationStore.ShowError("La sección solicitada no existe. Seleccione una opción del menú.", "Navegación no disponible");
+                _navigationStore.MostrarError("La sección solicitada no existe. Seleccione una opción del menú.", "Navegación no disponible");
                 return false;
             }
 
             if (!PermisosPorRuta.PuedeNavegar(routeKey, _tienePermiso))
             {
                 modulo = null;
-                _navigationStore.ShowError(
+                _navigationStore.MostrarError(
                     "Su usuario no tiene permiso para acceder a esta sección.", "Acceso restringido");
                 return false;
             }

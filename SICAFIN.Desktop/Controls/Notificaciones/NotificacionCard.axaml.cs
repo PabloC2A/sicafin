@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
@@ -6,7 +6,7 @@ using Avalonia.Media;
 using Material.Icons;
 using Material.Icons.Avalonia;
 
-namespace SICAFIN.Desktop.Controls.Notifications;
+namespace SICAFIN.Desktop.Controls.Notificaciones;
 
 /// <summary>
 /// Fila estilo Mifos: icono por tipo en círculo tenue (paleta SICAFIN),

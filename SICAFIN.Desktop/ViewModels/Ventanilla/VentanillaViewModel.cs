@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
@@ -218,7 +218,7 @@ public sealed partial class VentanillaViewModel : ConsultaTurnoViewModelBase
     {
         if (TurnoAbierto is null)
         {
-            _navigationStore.ShowError("No hay turno abierto. Abra la ventanilla primero.");
+            _navigationStore.MostrarError("No hay turno abierto. Abra la ventanilla primero.");
             return;
         }
 
@@ -242,7 +242,7 @@ public sealed partial class VentanillaViewModel : ConsultaTurnoViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Movimiento de {TipoMovimiento} por $ {MontoMovimiento:N2} registrado.");
+            _navigationStore.MostrarExito($"Movimiento de {TipoMovimiento} por $ {MontoMovimiento:N2} registrado.");
             TipoMovimiento = "Entrada";
             MontoMovimiento = null;
             DescripcionMovimiento = null;

@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Threading;
@@ -16,7 +16,7 @@ public sealed partial class MainShellViewModel
     public ObservableCollection<SICAFIN.Application.Notificaciones.NotificacionDto> Notificaciones { get; } = new();
 
     [ObservableProperty]
-    private int _unreadCount;
+    private int _cantidadNoLeidas;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(NotificacionesOcupadas))]
@@ -43,8 +43,8 @@ public sealed partial class MainShellViewModel
         ErrorNotificaciones = string.Empty;
         try
         {
-            var resolver = new Services.NotificationDestinationResolver(_mediator, _sesion.Tiene);
-            var resultado = await resolver.ResolveAsync(aviso, linked.Token);
+            var resolver = new Services.ResolvedorDestinoNotificacion(_mediator, _sesion.Tiene);
+            var resultado = await resolver.ResolverAsync(aviso, linked.Token);
             if (!resultado.EsExitoso)
             {
                 ErrorNotificaciones = resultado.Errores[0].Mensaje;
@@ -52,14 +52,14 @@ public sealed partial class MainShellViewModel
             }
             linked.Token.ThrowIfCancellationRequested();
             var destino = resultado.Valor;
-            if (!_navigator.NavegarA(destino.Route, destino.Parameter, out var modulo)) return;
+            if (!_navigator.NavegarA(destino.Ruta, destino.Parametro, out var modulo)) return;
             ModuloActual = modulo;
             NotificacionesAbiertas = false;
             var pantalla = CurrentViewModel;
             if (pantalla is SICAFIN.Desktop.Presentation.Lifecycle.ViewModelBase vm) await vm.CargaActual.WaitAsync(linked.Token);
             linked.Token.ThrowIfCancellationRequested();
             if (!ReferenceEquals(CurrentViewModel, pantalla)) return;
-            var cargada = (pantalla, destino.Parameter) switch
+            var cargada = (pantalla, destino.Parametro) switch
             {
                 (ViewModels.Creditos.CreditoFichaViewModel ficha, ViewModels.Creditos.CreditoParams p) => ficha.Credito?.Id == p.CreditoId,
                 (ViewModels.Creditos.CreditoAprobacionViewModel aprobacion, ViewModels.Creditos.CreditoParams p) => aprobacion.Credito?.Id == p.CreditoId,
@@ -67,8 +67,8 @@ public sealed partial class MainShellViewModel
                 (ViewModels.Ventanilla.CajaHistorialViewModel historial, ViewModels.Ventanilla.TurnoCajaParams p) => historial.TurnoSeleccionado?.Id == p.TurnoId,
                 _ => false
             };
-            if (cargada) await MarkOneReadAsync(aviso, linked.Token);
-            else navigationStore.ShowWarning("No se pudo abrir la operación vinculada. El aviso sigue pendiente.");
+            if (cargada) await MarcarUnaLeidaAsync(aviso, linked.Token);
+            else navigationStore.MostrarAdvertencia("No se pudo abrir la operación vinculada. El aviso sigue pendiente.");
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
@@ -88,13 +88,13 @@ public sealed partial class MainShellViewModel
     }
 
     [RelayCommand]
-    private void CloseNotification()
+    private void CerrarNotificacion()
     {
-        navigationStore.ClearNotification();
+        navigationStore.LimpiarNotificacion();
     }
 
     [RelayCommand]
-    private async Task MarkOneReadAsync(SICAFIN.Application.Notificaciones.NotificacionDto aviso, CancellationToken ct)
+    private async Task MarcarUnaLeidaAsync(SICAFIN.Application.Notificaciones.NotificacionDto aviso, CancellationToken ct)
     {
         if (aviso is null || _disposed)
         {
@@ -110,7 +110,7 @@ public sealed partial class MainShellViewModel
             ct.ThrowIfCancellationRequested();
             if (!resultado.EsExitoso)
             {
-                if (!_disposed) navigationStore.ShowWarning("No se pudo marcar el aviso como leído. Intente de nuevo.");
+                if (!_disposed) navigationStore.MostrarAdvertencia("No se pudo marcar el aviso como leído. Intente de nuevo.");
                 return;
             }
         }
@@ -119,18 +119,18 @@ public sealed partial class MainShellViewModel
         {
             // Avisos best-effort: se registra el fallo sin interrumpir al operador.
             navigationStore.RegistrarErrorInesperado(ex, "Buzón de notificaciones (marcar leída)");
-            if (!_disposed) navigationStore.ShowWarning("No se pudo marcar el aviso como leído. Intente de nuevo.");
+            if (!_disposed) navigationStore.MostrarAdvertencia("No se pudo marcar el aviso como leído. Intente de nuevo.");
             return;
         }
 
         _avisosLeidosSesion.Add(aviso.Id);
         AvisosNuevos = AvisosNuevos.Where(n => n.Id != aviso.Id).ToArray();
         Notificaciones.Remove(aviso);
-        UnreadCount = Notificaciones.Count;
+        CantidadNoLeidas = Notificaciones.Count;
     }
 
     [RelayCommand]
-    private async Task MarkAllReadAsync(CancellationToken ct)
+    private async Task MarcarTodasLeidasAsync(CancellationToken ct)
     {
         if (_disposed) return;
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _vidaSesion.Token);
@@ -145,20 +145,20 @@ public sealed partial class MainShellViewModel
                 ct.ThrowIfCancellationRequested();
                 if (!resultado.EsExitoso)
                 {
-                    if (!_disposed) navigationStore.ShowWarning("Algunos avisos siguen pendientes. Intente marcarlos de nuevo.");
+                    if (!_disposed) navigationStore.MostrarAdvertencia("Algunos avisos siguen pendientes. Intente marcarlos de nuevo.");
                     return;
                 }
                 _avisosLeidosSesion.Add(aviso.Id);
                 AvisosNuevos = AvisosNuevos.Where(n => n.Id != aviso.Id).ToArray();
                 Notificaciones.Remove(aviso);
-                UnreadCount = Notificaciones.Count;
+                CantidadNoLeidas = Notificaciones.Count;
             }
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
             navigationStore.RegistrarErrorInesperado(ex, "Buzón de notificaciones (marcar leídas)");
-            if (!_disposed) navigationStore.ShowWarning("Algunos avisos siguen pendientes. Intente marcarlos de nuevo.");
+            if (!_disposed) navigationStore.MostrarAdvertencia("Algunos avisos siguen pendientes. Intente marcarlos de nuevo.");
         }
     }
 
@@ -207,7 +207,7 @@ public sealed partial class MainShellViewModel
                 Notificaciones.Clear();
                 foreach (var n in lista) Notificaciones.Add(n);
             }
-            UnreadCount = Notificaciones.Count;
+            CantidadNoLeidas = Notificaciones.Count;
             AvisosNuevos = AvisosNuevos.Where(n => lista.Any(p => p.Id == n.Id)).ToArray();
             MostrarNuevosAvisos(nuevos);
         }

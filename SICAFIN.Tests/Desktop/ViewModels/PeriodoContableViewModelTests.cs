@@ -92,7 +92,7 @@ public sealed class PeriodoContableViewModelTests
 
         await vm.CerrarAgenciaCommand.ExecuteAsync(null);
 
-        Assert.Equal("Cierre al 2026-09-30 registrado.", navigationStore.NotificationMessage);
+        Assert.Equal("Cierre al 2026-09-30 registrado.", navigationStore.MensajeNotificacion);
     }
 
     [Fact]

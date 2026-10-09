@@ -5,13 +5,13 @@
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:material="using:Material.Icons.Avalonia"
-             x:Class="SICAFIN.Desktop.Views.Dialogs.GlobalSearchView"
-             x:DataType="vm:GlobalSearchViewModel"
+             x:Class="SICAFIN.Desktop.Views.Dialogs.BusquedaGlobalView"
+             x:DataType="vm:BusquedaGlobalViewModel"
              MaxWidth="680" MinWidth="0">
 
     <UserControl.Resources>
         <DataTemplate x:Key="ResultadoTemplate" x:DataType="vm:ResultadoBusqueda">
-            <Button AutomationProperties.Name="{Binding Titulo}" Command="{Binding $parent[UserControl].((vm:GlobalSearchViewModel)DataContext).ElegirCommand}"
+            <Button AutomationProperties.Name="{Binding Titulo}" Command="{Binding $parent[UserControl].((vm:BusquedaGlobalViewModel)DataContext).ElegirCommand}"
                     CommandParameter="{Binding}"
                     Background="Transparent"
                     BorderThickness="0"

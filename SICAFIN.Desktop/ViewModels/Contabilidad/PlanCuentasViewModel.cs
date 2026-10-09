@@ -231,7 +231,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Cuenta {NuevaCuentaCodigo.Trim()} creada.");
+            _navigationStore.MostrarExito($"Cuenta {NuevaCuentaCodigo.Trim()} creada.");
             NuevaCuentaCodigo = string.Empty;
             NuevaCuentaNombre = string.Empty;
             await CargarCuentasAsync(ct);
@@ -266,7 +266,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Cuenta {codigo} desactivada.");
+            _navigationStore.MostrarExito($"Cuenta {codigo} desactivada.");
             await CargarCuentasAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
@@ -301,7 +301,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Equivalencia {NuevoMapeoOperacion.Trim().ToUpperInvariant()} creada.");
+            _navigationStore.MostrarExito($"Equivalencia {NuevoMapeoOperacion.Trim().ToUpperInvariant()} creada.");
             NuevoMapeoOperacion = string.Empty;
             NuevoMapeoProductoId = null;
             NuevoMapeoDebe = string.Empty;
@@ -330,7 +330,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess("Cuenta asignada a la forma de pago.");
+            _navigationStore.MostrarExito("Cuenta asignada a la forma de pago.");
             NuevoMapeoCuenta = string.Empty;
             await CargarMapeosMediosAsync(ct);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Asignando cuenta a la forma de pago...");

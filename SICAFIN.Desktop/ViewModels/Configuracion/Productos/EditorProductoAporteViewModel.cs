@@ -1,4 +1,4 @@
-﻿using System.Threading.Tasks;
+using System.Threading.Tasks;
 using System.Threading;
 using System;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -143,7 +143,7 @@ public sealed partial class EditorProductoAporteViewModel : ViewModelBase
                     return;
                 }
 
-                _navigationStore.ShowSuccess("Valor nominal del certificado actualizado exitosamente.");
+                _navigationStore.MostrarExito("Valor nominal del certificado actualizado exitosamente.");
             }
             else
             {
@@ -161,7 +161,7 @@ public sealed partial class EditorProductoAporteViewModel : ViewModelBase
                     return;
                 }
 
-                _navigationStore.ShowSuccess("Producto de aportación creado exitosamente.");
+                _navigationStore.MostrarExito("Producto de aportación creado exitosamente.");
             }
 
             _navigationStore.CloseModal();

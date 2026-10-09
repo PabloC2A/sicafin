@@ -126,7 +126,7 @@ public sealed partial class BalanceViewModel : ViewModelBase
     {
         if (Balance.Count == 0)
         {
-            _navigationStore.ShowError("Nada por exportar. Consulte primero un período con saldos.");
+            _navigationStore.MostrarError("Nada por exportar. Consulte primero un período con saldos.");
             return;
         }
 
@@ -135,7 +135,7 @@ public sealed partial class BalanceViewModel : ViewModelBase
             var xls = _reportes.BalanceExcel([.. Balance]);
             var ruta = await GuardadorReportes.GuardarYAbrirAsync(
                 xls, GuardadorReportes.NombreUnico($"balance-{AnioConsultado}{MesConsultado:D2}", "xlsx"), ct);
-            _navigationStore.ShowSuccess($"Balance exportado en:\n{ruta}", "Reporte Generado");
+            _navigationStore.MostrarExito($"Balance exportado en:\n{ruta}", "Reporte Generado");
         }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al exportar Excel"), mensaje: "Generando balance en Excel...", tragarCancelacion: false);
     }
 }

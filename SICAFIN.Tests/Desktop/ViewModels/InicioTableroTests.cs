@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Caja.Consultas;
@@ -10,7 +10,7 @@ using SICAFIN.Application.Creditos.Consultas;
 using SICAFIN.Desktop.Controls.Charts;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Presentation.Converters;
-using SICAFIN.Desktop.ViewModels.Home;
+using SICAFIN.Desktop.ViewModels.Inicio;
 using SICAFIN.Domain.Common;
 
 namespace SICAFIN.Tests.Desktop.ViewModels;
@@ -18,7 +18,7 @@ namespace SICAFIN.Tests.Desktop.ViewModels;
 /// <summary>
 /// P4 tablero: dona de socios por estado y barras de mora por tramo.
 /// </summary>
-public sealed class HomeTableroTests
+public sealed class InicioTableroTests
 {
     [Fact]
     public async Task Recarga_FlujoNoDisponible_OcultaSerieYConservaTotalesPrevios()
@@ -97,7 +97,7 @@ public sealed class HomeTableroTests
         Familiares: [],
         CreadoEn: DateTime.UtcNow);
 
-    private static HomeViewModel CrearTablero(
+    private static InicioViewModel CrearTablero(
         IMediator mediador, IFechaOperativa fecha, NavigationStore store, ClienteDto[] socios, FilaCarteraDto[] mora, MovimientoCajaDto[]? movimientos = null, bool movimientosFalla = false)
     {
         mediador.Send(Arg.Any<ObtenerTurnoDelOperador>(), Arg.Any<CancellationToken>())
@@ -111,7 +111,7 @@ public sealed class HomeTableroTests
             .Returns(movimientosFalla
                 ? Resultado<IReadOnlyList<MovimientoCajaDto>>.Fallido(new DomainError("PERMISO", "Sin permiso."))
                 : Resultado<IReadOnlyList<MovimientoCajaDto>>.Exitoso(movimientos ?? []));
-        return new HomeViewModel(mediador, store, fecha);
+        return new InicioViewModel(mediador, store, fecha);
     }
 
     private static MovimientoCajaDto Movimiento(DateOnly fecha, decimal egresos, decimal ingresos) => new(
@@ -165,7 +165,7 @@ public sealed class HomeTableroTests
         mediador.Send(Arg.Any<ListarMovimientosCaja>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<MovimientoCajaDto>>.Exitoso([]));
         using var navigationStore = new NavigationStore();
-        var vm = new HomeViewModel(mediador, navigationStore, fecha);
+        var vm = new InicioViewModel(mediador, navigationStore, fecha);
         await vm.RecargarCommand.ExecuteAsync(null);
 
         Assert.Equal(2, vm.SegmentosSocios.Length);

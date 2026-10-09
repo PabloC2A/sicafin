@@ -31,6 +31,7 @@ public sealed partial class SidebarViewModel : ObservableViewModel
         UserName = userName;
         UserRole = string.IsNullOrEmpty(userRole) ? "Usuario" : userRole;
         UserInitial = string.IsNullOrEmpty(userName) ? "?" : userName[..1].ToUpperInvariant();
+        PuedeConfigurar = puedeNavegar(Rutas.Administracion);
         VersionTexto = $"v{Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0"}";
 
         NavigationItem[] accesos =
@@ -46,14 +47,13 @@ public sealed partial class SidebarViewModel : ObservableViewModel
 
         AddSection(puedeNavegar, new NavigationSection("Menú principal", new[]
         {
-            new NavigationItem("Inicio", Rutas.Dashboard, isSelected: true, iconKey: MaterialIconKind.HomeOutline),
+            new NavigationItem("Inicio", Rutas.Inicio, isSelected: true, iconKey: MaterialIconKind.HomeOutline),
             new NavigationItem("Socios", Rutas.Socios, iconKey: MaterialIconKind.AccountMultipleOutline),
             new NavigationItem("Créditos", Rutas.Creditos, iconKey: MaterialIconKind.CreditCardOutline),
             new NavigationItem("Ahorros", Rutas.Ahorros, iconKey: MaterialIconKind.PiggyBankOutline),
             new NavigationItem("Aportes", Rutas.Aportes, iconKey: MaterialIconKind.HandshakeOutline),
             new NavigationItem("Ventanilla", Rutas.TurnoCaja, iconKey: MaterialIconKind.CashRegister),
             new NavigationItem("Cobro de cuota", Rutas.CobroCredito, iconKey: MaterialIconKind.CashCheck),
-            new NavigationItem("Movimientos contables", Rutas.LibroDiario, iconKey: MaterialIconKind.BookOpenPageVariantOutline),
         }));
     }
 
@@ -62,42 +62,17 @@ public sealed partial class SidebarViewModel : ObservableViewModel
     public string UserInitial { get; }
 
     /// <summary>
+    /// El engranaje del bloque usuario solo se muestra si la sesión puede abrir
+    /// el módulo de configuración (<c>Rutas.Administracion</c>, solo-sesión).
+    /// </summary>
+    public bool PuedeConfigurar { get; }
+
+    /// <summary>
     /// Versión corta para el pie delgado del sidebar (estilo Mifos: sin tarjeta).
     /// </summary>
     public string VersionTexto { get; }
     public ObservableCollection<object> FlatItems { get; } = new();
     public ObservableCollection<NavigationItem> AccesosRapidos { get; } = new();
-
-    [ObservableProperty]
-    private string _searchText = string.Empty;
-
-    public IEnumerable<object> ItemsVisibles
-    {
-        get
-        {
-            var operaciones = FlatItems.OfType<NavigationItem>();
-            if (string.IsNullOrWhiteSpace(SearchText)) return operaciones;
-            var filtro = SearchText.Trim();
-            return operaciones.Where(item => item.Title.Contains(filtro, StringComparison.OrdinalIgnoreCase));
-        }
-    }
-
-    public bool SinResultados => !ItemsVisibles.OfType<NavigationItem>().Any();
-
-    partial void OnSearchTextChanged(string value)
-    {
-        OnPropertyChanged(nameof(ItemsVisibles));
-        OnPropertyChanged(nameof(SinResultados));
-    }
-
-    [RelayCommand]
-    private void AbrirPrimerResultado()
-    {
-        var primero = ItemsVisibles.OfType<NavigationItem>().FirstOrDefault();
-        if (primero is null) return;
-        Navigate(primero.RouteKey);
-        SearchText = string.Empty;
-    }
 
     [ObservableProperty]
     private bool _isCollapsed;
@@ -129,9 +104,6 @@ public sealed partial class SidebarViewModel : ObservableViewModel
         }
     }
 
-    [RelayCommand]
-    private void ToggleCollapse() => IsCollapsed = !IsCollapsed;
-
     private static void CollapseAll(NavigationItem item)
     {
         item.IsExpanded = false;
@@ -148,8 +120,6 @@ public sealed partial class SidebarViewModel : ObservableViewModel
         {
             FlatItems.Add(item);
         }
-        OnPropertyChanged(nameof(ItemsVisibles));
-        OnPropertyChanged(nameof(SinResultados));
     }
 
     private static void DeselectAllAndSelect(IEnumerable<NavigationItem> items, string routeKey)

@@ -35,7 +35,7 @@ public sealed class CajaHistorialViewModelTests
     private static async Task EsperarTurnosAsync(CajaHistorialViewModel vm, NavigationStore navigationStore)
     {
         for (int i = 0;
-             i < 200 && vm.Turnos.Count == 0 && string.IsNullOrEmpty(navigationStore.NotificationMessage);
+             i < 200 && vm.Turnos.Count == 0 && string.IsNullOrEmpty(navigationStore.MensajeNotificacion);
              i++)
         {
             await Task.Delay(25);
@@ -51,7 +51,7 @@ public sealed class CajaHistorialViewModelTests
         await EsperarTurnosAsync(vm, navigationStore);
 
         Assert.Empty(vm.Turnos);
-        Assert.Equal("No hay turnos registrados en este equipo.", navigationStore.NotificationMessage);
+        Assert.Equal("No hay turnos registrados en este equipo.", navigationStore.MensajeNotificacion);
     }
 
     [Fact]

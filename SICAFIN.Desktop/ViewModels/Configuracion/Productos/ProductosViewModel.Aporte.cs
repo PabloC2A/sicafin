@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.ObjectModel;
 using System.Threading;
 using System.Threading.Tasks;
@@ -63,7 +63,7 @@ public sealed partial class ProductosViewModel
             }
 
             _navigationStore.CloseModal();
-            _navigationStore.ShowSuccess("Producto de aportaciones desactivado.");
+            _navigationStore.MostrarExito("Producto de aportaciones desactivado.");
             await CargarProductosAporteAsync(ct);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Desactivando producto de aportaciones...");
     }

@@ -35,7 +35,7 @@ public abstract partial class ModuleLandingViewModel : ViewModelBase
     public string Breadcrumb => Titulo == "Administración" ? "Inicio › Administración" : "Inicio › Administración › " + Titulo;
 
     [RelayCommand]
-    private void NavegarRuta(string text) => Store.SolicitarNavegacion(text == "Inicio" ? Rutas.Dashboard : Rutas.Administracion);
+    private void NavegarRuta(string text) => Store.SolicitarNavegacion(text == "Inicio" ? Rutas.Inicio : Rutas.Administracion);
 
     protected ModuleLandingViewModel(NavigationStore navigationStore)
     {

@@ -213,7 +213,7 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
     {
         if (Seleccionado is null)
         {
-            _navigationStore.ShowError("Elija un socio de la lista.");
+            _navigationStore.MostrarError("Elija un socio de la lista.");
             return;
         }
 

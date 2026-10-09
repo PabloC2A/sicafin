@@ -235,7 +235,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
     {
         if (string.IsNullOrWhiteSpace(BusquedaSocio))
         {
-            _navigationStore.ShowError("Ingrese número de socio, documento o apellidos para consultar.");
+            _navigationStore.MostrarError("Ingrese número de socio, documento o apellidos para consultar.");
             return;
         }
 
@@ -253,7 +253,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
             if (r.Valor.Items.Count == 0)
             {
                 ErrorConsulta = $"No se encontró ningún socio con '{termino}'.";
-                _navigationStore.ShowError($"No se encontró ningún socio con '{termino}'.");
+                _navigationStore.MostrarError($"No se encontró ningún socio con '{termino}'.");
                 return;
             }
 
@@ -272,7 +272,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
     {
         if (Detalle is null)
         {
-            _navigationStore.ShowError("Consulte primero la ficha de un socio.");
+            _navigationStore.MostrarError("Consulte primero la ficha de un socio.");
             return;
         }
 
@@ -286,7 +286,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Socio {Detalle.NumeroCliente} aprobado correctamente.");
+            _navigationStore.MostrarExito($"Socio {Detalle.NumeroCliente} aprobado correctamente.");
             await CargarDetalleAsync(Detalle.Id, ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
@@ -296,13 +296,13 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
     {
         if (Detalle is null)
         {
-            _navigationStore.ShowError("Consulte primero la ficha de un socio.");
+            _navigationStore.MostrarError("Consulte primero la ficha de un socio.");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(Motivo))
         {
-            _navigationStore.ShowError("Indique por qué se rechaza.");
+            _navigationStore.MostrarError("Indique por qué se rechaza.");
             return;
         }
 
@@ -317,7 +317,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Socio {numero} rechazado.");
+            _navigationStore.MostrarExito($"Socio {numero} rechazado.");
             Motivo = string.Empty;
             await CargarDetalleAsync(Detalle.Id, ct);
         }, _navigationStore.MostrarErrorInesperado);
@@ -328,7 +328,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
     {
         if (Detalle is null)
         {
-            _navigationStore.ShowError("Consulte primero la ficha de un socio.");
+            _navigationStore.MostrarError("Consulte primero la ficha de un socio.");
             return;
         }
 
@@ -529,7 +529,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
             }
 
             _navigationStore.CloseModal();
-            _navigationStore.ShowSuccess(mensajeExito);
+            _navigationStore.MostrarExito(mensajeExito);
             await RecargarFichaAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
@@ -576,7 +576,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
             }
 
             _navigationStore.CloseModal();
-            _navigationStore.ShowSuccess("Oficial asignado correctamente.");
+            _navigationStore.MostrarExito("Oficial asignado correctamente.");
             await RecargarFichaAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
     }

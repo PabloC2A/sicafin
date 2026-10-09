@@ -1,4 +1,4 @@
-﻿using System.Threading;
+using System.Threading;
 using System;
 using ConfiguracionCajasViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Cajas.ConfiguracionCajasViewModel;
 using ConfiguracionCatalogosViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Catalogos.ConfiguracionCatalogosViewModel;
@@ -32,9 +32,9 @@ public sealed partial class ShellNavigator
         return vm;
     }
 
-    private ViewModels.Home.HomeViewModel CrearHomeViewModel()
+    private ViewModels.Inicio.InicioViewModel CrearInicioViewModel()
     {
-        var vm = _viewModelFactory.Crear<ViewModels.Home.HomeViewModel>();
+        var vm = _viewModelFactory.Crear<ViewModels.Inicio.InicioViewModel>();
         vm.Inicializar(_userName, _userRole);
         return vm;
     }

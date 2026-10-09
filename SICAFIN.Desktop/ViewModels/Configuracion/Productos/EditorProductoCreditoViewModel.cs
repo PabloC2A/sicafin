@@ -1,4 +1,4 @@
-﻿using System.Threading.Tasks;
+using System.Threading.Tasks;
 using System.Threading;
 using System;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -228,7 +228,7 @@ public sealed partial class EditorProductoCreditoViewModel : ViewModelBase
                     return;
                 }
 
-                _navigationStore.ShowSuccess("Línea de crédito actualizada exitosamente.");
+                _navigationStore.MostrarExito("Línea de crédito actualizada exitosamente.");
             }
             else
             {
@@ -251,7 +251,7 @@ public sealed partial class EditorProductoCreditoViewModel : ViewModelBase
                     return;
                 }
 
-                _navigationStore.ShowSuccess("Línea de crédito creada exitosamente.");
+                _navigationStore.MostrarExito("Línea de crédito creada exitosamente.");
             }
 
             _navigationStore.CloseModal();

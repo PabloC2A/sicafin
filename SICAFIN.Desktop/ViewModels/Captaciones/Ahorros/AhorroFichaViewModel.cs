@@ -144,7 +144,7 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
     {
         if (cuenta.NumeroCuenta.Equals(Cuenta?.NumeroCuenta, StringComparison.OrdinalIgnoreCase))
         {
-            _navigationStore.ShowInfo($"Ya está viendo la libreta {cuenta.NumeroCuenta}.", "Sin cambios");
+            _navigationStore.MostrarInformacion($"Ya está viendo la libreta {cuenta.NumeroCuenta}.", "Sin cambios");
             return;
         }
 
@@ -194,7 +194,7 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
         var vencimiento = Cuenta.FechaVencimiento.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
         if (Cuenta.FechaVencimiento.Value > _fecha.Hoy)
         {
-            _navigationStore.ShowError($"El plazo fijo aún no vence. Se puede cerrar el {vencimiento}.");
+            _navigationStore.MostrarError($"El plazo fijo aún no vence. Se puede cerrar el {vencimiento}.");
             return;
         }
 
@@ -225,7 +225,7 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
                 : Guid.Empty;
             if (medioId == Guid.Empty)
             {
-                _navigationStore.ShowError("No hay formas de pago activas.");
+                _navigationStore.MostrarError("No hay formas de pago activas.");
                 return;
             }
 
@@ -238,7 +238,7 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
             }
 
             _navigationStore.CloseModal();
-            _navigationStore.ShowSuccess($"Plazo fijo cerrado: se entregaron $ {r.Valor:N2}.", "Cierre listo");
+            _navigationStore.MostrarExito($"Plazo fijo cerrado: se entregaron $ {r.Valor:N2}.", "Cierre listo");
             await BuscarAsync(ct);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Cerrando el plazo fijo...");
     }
@@ -258,7 +258,7 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
             if (r.Valor.Count == 0)
             {
                 ErrorConsulta = "El socio seleccionado no posee libretas de ahorro registradas. La ficha previa se conserva si existe.";
-                _navigationStore.ShowError("El socio seleccionado no posee libretas de ahorro registradas.");
+                _navigationStore.MostrarError("El socio seleccionado no posee libretas de ahorro registradas.");
                 return;
             }
 

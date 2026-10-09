@@ -1,56 +1,252 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- xmlns:vm="using:SICAFIN.Desktop.Navigation.ViewModels" xmlns:models="using:SICAFIN.Desktop.Navigation.Models"
- xmlns:components="using:SICAFIN.Desktop.Controls.Navigation" xmlns:material="using:Material.Icons.Avalonia"
- xmlns:routes="using:SICAFIN.Desktop.Navigation.Routes" x:Class="SICAFIN.Desktop.Controls.Navigation.Sidebar"
- x:DataType="vm:SidebarViewModel" x:Name="root" Width="{Binding SidebarWidth}">
- <UserControl.Styles>
-  <Style Selector="Border.sidebar-panel"><Setter Property="Background" Value="{DynamicResource MutedSurfaceColor}"/><Setter Property="BorderBrush" Value="{DynamicResource BorderColor}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="10"/></Style>
-  <Style Selector="Button.logout-button"><Setter Property="Background" Value="{DynamicResource ErrorSurfaceColor}"/><Setter Property="Foreground" Value="{DynamicResource ErrorColor}"/><Setter Property="BorderThickness" Value="0"/><Setter Property="CornerRadius" Value="9"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style>
- </UserControl.Styles>
- <Border Background="{DynamicResource SidebarBackgroundColor}" Padding="12,10">
-  <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="10">
-   <Grid Grid.Row="0" ColumnDefinitions="*,Auto" MinHeight="48">
-    <Button AutomationProperties.Name="Ir al inicio" Command="{Binding NavigateCommand}" CommandParameter="{x:Static routes:Rutas.Dashboard}" Background="Transparent" BorderThickness="0" Padding="4" HorizontalContentAlignment="Left">
-     <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center"><Image Source="/Assets/Logos/sicafinSidebar.png" Width="36" Height="36" Stretch="Uniform"/><TextBlock Text="SICAFIN" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource SidebarForegroundColor}" VerticalAlignment="Center" IsVisible="{Binding IsExpanded}"/></StackPanel>
-    </Button>
-    <Button Grid.Column="1" Classes="icon-button" ToolTip.Tip="Contraer menú" Command="{Binding ToggleCollapseCommand}" IsVisible="{Binding IsExpanded}"><material:MaterialIcon Kind="ChevronDoubleLeft" Width="18" Height="18"/></Button>
-   </Grid>
-   <Border Grid.Row="1" Classes="sidebar-panel" Padding="10" IsVisible="{Binding IsExpanded}">
-    <Grid ColumnDefinitions="40,*,Auto" ColumnSpacing="10">
-     <Border Width="40" Height="40" CornerRadius="20" Background="{DynamicResource SidebarAccentColor}"><TextBlock Text="{Binding UserInitial}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextOnSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-     <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center"><TextBlock Text="{Binding UserName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding UserName}"/><TextBlock Text="{Binding UserRole}" Classes="caption-text" TextTrimming="CharacterEllipsis"/></StackPanel>
-     <material:MaterialIcon Grid.Column="2" Kind="ChevronDown" Width="16" Height="16" Opacity="0.55" VerticalAlignment="Center"/>
-    </Grid>
-   </Border>
-   <Border Grid.Row="2" Classes="sidebar-panel" Padding="10,0" IsVisible="{Binding IsExpanded}">
-    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-     <material:MaterialIcon Kind="Magnify" Width="18" Height="18" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryColor}"/>
-     <TextBox x:Name="ModuleSearch" Grid.Column="1" Text="{Binding SearchText, Mode=TwoWay}" PlaceholderText="Buscar operación..." Background="Transparent" BorderThickness="0" Padding="0,9" KeyDown="OnSearchKeyDown"/>
-     <Border Grid.Column="2" Padding="5,2" CornerRadius="4" BorderThickness="1" BorderBrush="{DynamicResource BorderColor}" VerticalAlignment="Center"><TextBlock Text="Ctrl K" Classes="caption-text"/></Border>
-    </Grid>
-   </Border>
-   <ScrollViewer Grid.Row="3" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-    <StackPanel Spacing="4">
-     <TextBlock Text="OPERACIONES" Classes="caption-text" FontWeight="SemiBold" Margin="8,6,8,4" IsVisible="{Binding IsExpanded}"/>
-     <ItemsControl ItemsSource="{Binding ItemsVisibles}"><ItemsControl.DataTemplates>
-      <DataTemplate DataType="models:NavigationSection"><Border Height="1" Margin="6,4" Background="{DynamicResource SidebarSeparatorColor}"/></DataTemplate>
-      <DataTemplate DataType="models:NavigationItem">
-       <Button AutomationProperties.Name="{Binding Title}" Classes="sidebar-item" Classes.selected="{Binding IsSelected}" Classes.collapsed="{Binding $parent[components:Sidebar].((vm:SidebarViewModel)DataContext).IsCollapsed}" Command="{Binding $parent[components:Sidebar].((vm:SidebarViewModel)DataContext).NavigateCommand}" CommandParameter="{Binding RouteKey}" ToolTip.Tip="{Binding Title}">
-        <Grid ColumnDefinitions="Auto,*,Auto">
-         <material:MaterialIcon Kind="{Binding IconKey}" Width="20" Height="20" Margin="{Binding $parent[components:Sidebar].((vm:SidebarViewModel)DataContext).MargenIconoNav}" Foreground="{Binding $parent[Button].Foreground}"/>
-         <TextBlock Grid.Column="1" Text="{Binding Title}" FontWeight="Medium" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsVisible="{Binding $parent[components:Sidebar].((vm:SidebarViewModel)DataContext).IsExpanded}"/>
-         <material:MaterialIcon Grid.Column="2" Kind="ChevronRight" Width="16" Height="16" Opacity="0.5" VerticalAlignment="Center" IsVisible="{Binding $parent[components:Sidebar].((vm:SidebarViewModel)DataContext).IsExpanded}"/>
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.Navigation.ViewModels"
+             xmlns:models="using:SICAFIN.Desktop.Navigation.Models"
+             xmlns:components="using:SICAFIN.Desktop.Controls.Navigation"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:DataType="vm:SidebarViewModel"
+             x:Class="SICAFIN.Desktop.Controls.Navigation.Sidebar"
+             x:Name="root"
+             Width="{Binding SidebarWidth}"
+             xmlns:routes="using:SICAFIN.Desktop.Navigation.Routes">
+
+    <Border Background="{DynamicResource SidebarBackgroundColor}">
+        <Grid RowDefinitions="Auto,Auto,*,Auto,Auto">
+
+            <!-- Marca compacta: deja protagonismo a las operaciones. -->
+            <Button Grid.Row="0"
+                    AutomationProperties.Name="Ir al inicio"
+                    ToolTip.Tip="Ir al inicio"
+                    Command="{Binding NavigateCommand}"
+                    CommandParameter="{x:Static routes:Rutas.Inicio}"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Padding="16,10"
+                    HorizontalAlignment="Stretch"
+                    Cursor="Hand">
+                <StackPanel Orientation="Horizontal"
+                            Spacing="10"
+                            HorizontalAlignment="Left">
+                    <Image Source="/Assets/Logos/sicafinSidebar.png"
+                           Width="38" Height="38"
+                           Stretch="Uniform"
+                           HorizontalAlignment="Center" />
+                    <TextBlock Text="SICAFIN"
+                               FontSize="{DynamicResource SectionTitleFontSize}"
+                               FontWeight="Bold"
+                               Foreground="{DynamicResource SidebarForegroundColor}"
+                               VerticalAlignment="Center"
+                               IsVisible="{Binding IsExpanded}" />
+                </StackPanel>
+            </Button>
+
+            <!-- Separador -->
+            <Border Grid.Row="1"
+                    Height="1"
+                    Margin="16,0"
+                    Background="{DynamicResource SidebarSeparatorColor}" />
+
+            <!-- NAVEGACION -->
+            <ScrollViewer Grid.Row="2"
+                          Margin="0,4,0,0"
+                          HorizontalScrollBarVisibility="Disabled"
+                          VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding FlatItems}">
+                    <ItemsControl.DataTemplates>
+                        <!-- Plantilla para las Secciones -->
+                        <DataTemplate DataType="models:NavigationSection">
+                            <StackPanel Margin="0,10,0,6">
+                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}"
+                                           FontSize="{DynamicResource CaptionTextFontSize}"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextSecondaryColor}"
+                                           Margin="20,0,20,4"
+                                           IsVisible="{Binding $parent[components:Sidebar].((vm:SidebarViewModel)DataContext).IsExpanded}" />
+                            </StackPanel>
+                        </DataTemplate>
+
+                        <!-- Plantilla para los Items -->
+                        <DataTemplate DataType="models:NavigationItem">
+                            <StackPanel>
+                                <Button AutomationProperties.Name="{Binding Title}" Classes="sidebar-item"
+                                         Classes.selected="{Binding IsSelected}"
+                                         Classes.collapsed="{Binding $parent[components:Sidebar].((vm:SidebarViewModel)DataContext).IsCollapsed}"
+                                         Command="{Binding $parent[components:Sidebar].((vm:SidebarViewModel)DataContext).NavigateCommand}"
+                                         CommandParameter="{Binding RouteKey}"
+                                         Tag="{Binding RouteKey}"
+                                         ToolTip.Tip="{Binding Title}">
+                                     <Grid ColumnDefinitions="Auto,*,Auto">
+                                          <material:MaterialIcon Grid.Column="0"
+                                                                 Kind="{Binding IconKey}"
+                                                                 Width="20" Height="20"
+                                                                 Margin="{Binding $parent[components:Sidebar].((vm:SidebarViewModel)DataContext).MargenIconoNav}"
+                                                                 Foreground="{Binding $parent[Button].Foreground}" />
+                                         <TextBlock Grid.Column="1"
+                                                    Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}"
+                                                    VerticalAlignment="Center"
+                                                    FontSize="{DynamicResource BodyTextFontSize}"
+                                                    FontWeight="Medium"
+                                                    IsVisible="{Binding $parent[components:Sidebar].((vm:SidebarViewModel)DataContext).IsExpanded}" />
+                                         <material:MaterialIcon Grid.Column="2"
+                                                                Kind="{Binding ChevronIcon}"
+                                                                Width="16" Height="16"
+                                                                VerticalAlignment="Center"
+                                                                Opacity="0.5"
+                                                                Foreground="{Binding $parent[Button].Foreground}">
+                                             <material:MaterialIcon.IsVisible>
+                                                 <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                     <Binding Path="HasChildren" />
+                                                     <Binding Path="$parent[components:Sidebar].((vm:SidebarViewModel)DataContext).IsExpanded" />
+                                                 </MultiBinding>
+                                             </material:MaterialIcon.IsVisible>
+                                         </material:MaterialIcon>
+                                     </Grid>
+                                 </Button>
+
+                                 <!-- Sub-items (Acordeon) -->
+                                 <ItemsControl ItemsSource="{Binding Children}"
+                                               Margin="34,0,0,0">
+                                     <ItemsControl.IsVisible>
+                                         <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                             <Binding Path="IsExpanded" />
+                                             <Binding Path="$parent[components:Sidebar].((vm:SidebarViewModel)DataContext).IsExpanded" />
+                                         </MultiBinding>
+                                     </ItemsControl.IsVisible>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="models:NavigationItem">
+                                            <Grid>
+                                                <Button AutomationProperties.Name="{Binding Title}" x:Name="Level2ItemBtn"
+                                                        Classes="sidebar-item"
+                                                        Classes.selected="{Binding IsSelected}"
+                                                        Command="{Binding $parent[components:Sidebar].((vm:SidebarViewModel)DataContext).NavigateCommand}"
+                                                        CommandParameter="{Binding RouteKey}"
+                                                        Tag="{Binding RouteKey}">
+                                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                                        <material:MaterialIcon Grid.Column="0"
+                                                                               Kind="{Binding IconKey}"
+                                                                               Width="16" Height="16"
+                                                                               Margin="0,0,10,0"
+                                                                               Foreground="{Binding $parent[Button].Foreground}" />
+                                                        <TextBlock Grid.Column="1"
+                                                                   Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}"
+                                                                   VerticalAlignment="Center"
+                                                                   FontSize="{DynamicResource BodyTextFontSize}"
+                                                                   FontWeight="Medium" />
+                    <material:MaterialIcon Grid.Column="1"
+                                                                               Kind="ChevronRight"
+                                                                               IsVisible="{Binding HasChildren}"
+                                                                               Width="16" Height="16"
+                                                                               VerticalAlignment="Center"
+                                                                               Opacity="0.5"
+                                                                               Foreground="{Binding $parent[Button].Foreground}" />
+                                                    </Grid>
+                                                </Button>
+
+                                                <!-- 3er Nivel (Flyout) -->
+                                                <Popup IsOpen="{Binding IsExpanded, Mode=TwoWay}"
+                                                       PlacementTarget="{Binding #Level2ItemBtn}"
+                                                       Placement="Right"
+                                                       IsLightDismissEnabled="True"
+                                                       HorizontalOffset="8">
+                                                    <Border Background="{DynamicResource SidebarBackgroundColor}"
+                                                            CornerRadius="8"
+                                                            Padding="8"
+                                                            BorderBrush="{DynamicResource SidebarSeparatorColor}"
+                                                            BorderThickness="1"
+                                                            BoxShadow="0 4 12 0 #40000000"
+                                                            MinWidth="180">
+                                                        <ItemsControl ItemsSource="{Binding Children}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate DataType="models:NavigationItem">
+                                                                    <Button AutomationProperties.Name="{Binding Title}" Classes="sidebar-item"
+                                                                            Classes.selected="{Binding IsSelected}"
+                                                                            Command="{Binding $parent[components:Sidebar].((vm:SidebarViewModel)DataContext).NavigateCommand}"
+                                                                            CommandParameter="{Binding RouteKey}"
+                                                                            Tag="{Binding RouteKey}"
+                                                                            Margin="0,2">
+                                                                        <Grid ColumnDefinitions="Auto,*,Auto">
+                                                                            <material:MaterialIcon Grid.Column="0"
+                                                                                                   Kind="{Binding IconKey}"
+                                                                                                   Width="16" Height="16"
+                                                                                                   Margin="0,0,10,0"
+                                                                                                   Foreground="{Binding $parent[Button].Foreground}" />
+                                                                            <TextBlock Grid.Column="1"
+                                                                                       Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}"
+                                                                                       VerticalAlignment="Center"
+                                                                                       FontSize="{DynamicResource BodyTextFontSize}"
+                                                                                       FontWeight="Medium" />
+                                                                        </Grid>
+                                                                    </Button>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </Border>
+                                                </Popup>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.DataTemplates>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <!-- Separador footer -->
+            <Border Grid.Row="3"
+                    Height="1"
+                    Margin="20,0"
+                    Background="{DynamicResource SidebarSeparatorColor}" />
+
+            <!-- Pie: identidad del usuario y cierre de sesión con borde. -->
+            <StackPanel Grid.Row="4" Margin="12,8,12,10" Spacing="8">
+                <Grid ColumnDefinitions="40,*" ColumnSpacing="10"
+                      Margin="4,0"
+                      IsVisible="{Binding IsExpanded}">
+                    <Border Width="40" Height="40" CornerRadius="20"
+                            Background="{DynamicResource SidebarAccentColor}">
+                        <TextBlock Text="{Binding UserInitial}"
+                                   FontSize="{DynamicResource AvatarInitialFontSize}" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextOnSecondaryColor}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding UserName}"
+                                   ToolTip.Tip="{Binding UserName}"
+                                   TextTrimming="CharacterEllipsis"
+                                   TextWrapping="NoWrap"
+                                   MaxWidth="200"
+                                   FontSize="{DynamicResource BodyTextFontSize}"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource SidebarForegroundColor}"
+                                   HorizontalAlignment="Left" />
+                        <TextBlock Text="{Binding UserRole}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding UserRole}" MaxWidth="200"
+                                   FontSize="{DynamicResource CaptionTextFontSize}"
+                                   Foreground="{DynamicResource SidebarSubtextColor}"
+                                   HorizontalAlignment="Left" />
+                    </StackPanel>
+                </Grid>
+                <Button AutomationProperties.Name="Cerrar sesión"
+                        ToolTip.Tip="Cerrar sesión"
+                        Command="{Binding LogoutCommand}"
+                        Background="Transparent"
+                        Foreground="{DynamicResource ErrorColor}"
+                        BorderBrush="{DynamicResource BorderColor}"
+                        BorderThickness="1"
+                        CornerRadius="9"
+                        Padding="12,10"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="9">
+                        <material:MaterialIcon Kind="Logout" Width="18" Height="18" />
+                        <TextBlock Text="Cerrar sesión"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center"
+                                   IsVisible="{Binding IsExpanded}" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+
         </Grid>
-       </Button>
-      </DataTemplate>
-     </ItemsControl.DataTemplates></ItemsControl>
-     <StackPanel Margin="8,22" Spacing="6" HorizontalAlignment="Center" IsVisible="{Binding SinResultados}"><material:MaterialIcon Kind="MagnifyClose" Width="28" Height="28" Opacity="0.5"/><TextBlock Text="No encontramos esa operación" Classes="caption-text" TextAlignment="Center"/></StackPanel>
-    </StackPanel>
-   </ScrollViewer>
-   <StackPanel Grid.Row="4" Spacing="8">
-    <Button AutomationProperties.Name="Cerrar sesión" Classes="logout-button" Command="{Binding LogoutCommand}" Padding="12,9"><Grid ColumnDefinitions="Auto,*,Auto"><material:MaterialIcon Kind="Logout" Width="19" Height="19"/><TextBlock Grid.Column="1" Text="Cerrar sesión" HorizontalAlignment="Center" FontWeight="SemiBold" IsVisible="{Binding IsExpanded}"/><material:MaterialIcon Grid.Column="2" Kind="ChevronRight" Width="16" Height="16" IsVisible="{Binding IsExpanded}"/></Grid></Button>
-    <TextBlock Text="{Binding VersionTexto}" Classes="caption-text" HorizontalAlignment="Center" IsVisible="{Binding IsExpanded}"/>
-   </StackPanel>
-  </Grid>
- </Border>
+    </Border>
 </UserControl>

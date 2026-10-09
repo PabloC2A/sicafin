@@ -55,7 +55,7 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
     [RelayCommand]
     private void NavegarRuta(string text) => _navigationStore.SolicitarNavegacion(text switch
     {
-        "Inicio" => Rutas.Dashboard, "Administración" => Rutas.Administracion,
+        "Inicio" => Rutas.Inicio, "Administración" => Rutas.Administracion,
         "Productos" => Rutas.Productos, _ => Rutas.Sistema
     });
 

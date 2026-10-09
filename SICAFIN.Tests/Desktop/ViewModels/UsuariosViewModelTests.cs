@@ -121,7 +121,7 @@ public sealed class UsuariosViewModelTests
 
         await vm.RegistrarCommand.ExecuteAsync(null);
 
-        Assert.Contains("registrado correctamente", navigationStore.NotificationMessage, StringComparison.Ordinal);
+        Assert.Contains("registrado correctamente", navigationStore.MensajeNotificacion, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -133,7 +133,7 @@ public sealed class UsuariosViewModelTests
 
         await vm.BloquearCommand.ExecuteAsync(null);
 
-        Assert.Equal("Elija un usuario.", navigationStore.NotificationMessage);
+        Assert.Equal("Elija un usuario.", navigationStore.MensajeNotificacion);
     }
 
     [Fact]

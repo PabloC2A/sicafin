@@ -72,7 +72,7 @@ public sealed class RolesViewModelTests
 
         await vm.CrearRolCommand.ExecuteAsync(null);
 
-        Assert.Contains("creado correctamente", navigationStore.NotificationMessage, StringComparison.Ordinal);
+        Assert.Contains("creado correctamente", navigationStore.MensajeNotificacion, StringComparison.Ordinal);
         Assert.False(vm.MostrarFormulario);
         Assert.Equal(string.Empty, vm.NombreRol);
     }
@@ -97,7 +97,7 @@ public sealed class RolesViewModelTests
 
         await vm.DesactivarRolCommand.ExecuteAsync(null);
 
-        Assert.Equal("Elija un rol.", navigationStore.NotificationMessage);
+        Assert.Equal("Elija un rol.", navigationStore.MensajeNotificacion);
     }
 
     [Fact]

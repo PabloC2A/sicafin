@@ -97,7 +97,7 @@ public sealed partial class SocioFichaViewModel
 
         if (string.IsNullOrWhiteSpace(DlgFamNombres))
         {
-            _navigationStore.ShowError("Escriba los nombres del familiar.");
+            _navigationStore.MostrarError("Escriba los nombres del familiar.");
             return;
         }
 
@@ -116,7 +116,7 @@ public sealed partial class SocioFichaViewModel
             }
 
             _navigationStore.CloseModal();
-            _navigationStore.ShowSuccess(_familiarEditado.HasValue ? "Familiar actualizado correctamente." : "Familiar agregado correctamente.");
+            _navigationStore.MostrarExito(_familiarEditado.HasValue ? "Familiar actualizado correctamente." : "Familiar agregado correctamente.");
             await RecargarFichaAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
     }

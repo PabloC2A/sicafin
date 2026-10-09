@@ -48,7 +48,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
             var interes = resumen.InteresEjecutado
                 ? $"Interés mensual: {resumen.CuentasConInteres} libretas."
                 : "Interés mensual: no es día de cierre.";
-            _navigationStore.ShowSuccess(
+            _navigationStore.MostrarExito(
                 $"Mora calificada en {resumen.CalificadosMora} créditos. {interes}", "Cierre completado");
             await CargarProcesosAsync(ct);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Ejecutando cierre diario...");

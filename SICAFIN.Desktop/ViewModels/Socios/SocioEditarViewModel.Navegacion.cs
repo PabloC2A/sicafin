@@ -6,7 +6,7 @@ public sealed partial class SocioEditarViewModel
     [RelayCommand]
     private void NavegarRuta(string? nivel)
     {
-        if (nivel == "Inicio") _navigationStore.SolicitarNavegacion(Rutas.Dashboard);
+        if (nivel == "Inicio") _navigationStore.SolicitarNavegacion(Rutas.Inicio);
         else if (nivel == "Socios") _navigationStore.IrASocios();
         else if (nivel == "Ficha" && SocioId.HasValue) _navigationStore.IrAFichaSocio(SocioId.Value);
     }

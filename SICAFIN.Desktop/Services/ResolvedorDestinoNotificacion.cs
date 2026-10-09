@@ -10,12 +10,12 @@ using SICAFIN.Domain.Common;
 
 namespace SICAFIN.Desktop.Services;
 
-public sealed record NotificationDestination(string Route, object Parameter);
+public sealed record DestinoNotificacion(string Ruta, object Parametro);
 
 /// <summary>Valida permisos y referencias estructuradas antes de cambiar de pantalla.</summary>
-public sealed class NotificationDestinationResolver(IMediator mediator, Func<string, bool> tienePermiso)
+public sealed class ResolvedorDestinoNotificacion(IMediator mediador, Func<string, bool> tienePermiso)
 {
-    public async Task<Resultado<NotificationDestination>> ResolveAsync(NotificacionDto aviso, CancellationToken ct)
+    public async Task<Resultado<DestinoNotificacion>> ResolverAsync(NotificacionDto aviso, CancellationToken ct)
     {
         if (aviso.ReferenciaId is not { } referencia || referencia == Guid.Empty)
             return DomainError.Invalid("Este aviso no tiene una operación vinculada. Puede marcarlo como leído manualmente.");
@@ -23,15 +23,15 @@ public sealed class NotificationDestinationResolver(IMediator mediator, Func<str
         {
             if (!PermisosPorRuta.PuedeNavegar(Rutas.Prestamos, tienePermiso))
                 return DomainError.Forbidden("Su usuario no tiene permiso para consultar este crédito.");
-            var credito = await mediator.Send(new ObtenerCredito(referencia), ct);
+            var credito = await mediador.Send(new ObtenerCredito(referencia), ct);
             var reestructura = false;
             if (!credito.EsExitoso && aviso.Tipo == "CreditoPorAprobar"
                 && credito.Errores.All(e => e.Codigo == "NOT_FOUND"))
             {
-                var solicitud = await mediator.Send(new ObtenerCreditoDeSolicitud(referencia), ct);
+                var solicitud = await mediador.Send(new ObtenerCreditoDeSolicitud(referencia), ct);
                 if (!solicitud.EsExitoso)
                     return DomainError.Invalid("La solicitud vinculada ya no está disponible o no se pudo consultar. El aviso sigue pendiente.");
-                credito = await mediator.Send(new ObtenerCredito(solicitud.Valor), ct);
+                credito = await mediador.Send(new ObtenerCredito(solicitud.Valor), ct);
                 reestructura = true;
             }
             if (!credito.EsExitoso)
@@ -40,16 +40,16 @@ public sealed class NotificationDestinationResolver(IMediator mediator, Func<str
                 : aviso.Tipo == "CreditoPorAprobar" && credito.Valor.PuedeAprobarse
                     && PermisosPorRuta.PuedeNavegar(Rutas.AprobacionCredito, tienePermiso) ? Rutas.AprobacionCredito
                 : Rutas.Prestamos;
-            return new NotificationDestination(ruta, new CreditoParams(credito.Valor.Id, reestructura ? referencia : null));
+            return new DestinoNotificacion(ruta, new CreditoParams(credito.Valor.Id, reestructura ? referencia : null));
         }
         if (aviso.Tipo == "TurnoSinCerrar")
         {
             if (!PermisosPorRuta.PuedeNavegar(Rutas.HistorialTurnos, tienePermiso))
                 return DomainError.Forbidden("Su usuario no tiene permiso para consultar este turno.");
-            var turnos = await mediator.Send(new ListarTurnos(), ct);
+            var turnos = await mediador.Send(new ListarTurnos(), ct);
             if (!turnos.EsExitoso || !turnos.Valor.Any(t => t.Id == referencia))
                 return DomainError.Invalid("El turno vinculado ya no está disponible o no se pudo consultar. El aviso sigue pendiente.");
-            return new NotificationDestination(Rutas.HistorialTurnos, new TurnoCajaParams(referencia));
+            return new DestinoNotificacion(Rutas.HistorialTurnos, new TurnoCajaParams(referencia));
         }
         return DomainError.Invalid("Este tipo de aviso todavía no tiene una pantalla vinculada.");
     }

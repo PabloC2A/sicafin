@@ -5,7 +5,7 @@ using SICAFIN.Desktop.ViewModels.Dialogs;
 
 namespace SICAFIN.Tests.Desktop;
 
-public sealed class AppearanceTests
+public sealed class AparienciaTests
 {
     [Theory]
     [InlineData(false, Avalonia.Platform.PlatformThemeVariant.Light, false)]
@@ -15,13 +15,13 @@ public sealed class AppearanceTests
     public void Sistema_UsaTemaDeAplicacionesYRecurrenciaDePlataforma(bool? appsLight, Avalonia.Platform.PlatformThemeVariant platform, bool expectedLight)
     {
         Assert.Equal(expectedLight ? Avalonia.Styling.ThemeVariant.Light : Avalonia.Styling.ThemeVariant.Dark,
-            AppearanceService.ResolveSystemTheme(appsLight, platform));
+            ServicioApariencia.ResolverTemaSistema(appsLight, platform));
     }
     [Theory]
-    [InlineData(AppearanceMode.Light)]
-    [InlineData(AppearanceMode.Dark)]
-    [InlineData(AppearanceMode.System)]
-    public void Preferencia_SeConservaAlCrearOtraInstancia(AppearanceMode mode)
+    [InlineData(ModoApariencia.Light)]
+    [InlineData(ModoApariencia.Dark)]
+    [InlineData(ModoApariencia.System)]
+    public void Preferencia_SeConservaAlCrearOtraInstancia(ModoApariencia modo)
     {
         HeadlessAvalonia.Ejecutar(() =>
         {
@@ -29,9 +29,9 @@ public sealed class AppearanceTests
             var path = Path.Combine(directory, "appearance.json");
             try
             {
-                using var service = new AppearanceService(path);
-                Assert.Null(service.SetMode(mode));
-                Assert.Equal(mode, new AppearanceService(path).Mode);
+                using var service = new ServicioApariencia(path);
+                Assert.Null(service.EstablecerModo(modo));
+                Assert.Equal(modo, new ServicioApariencia(path).Modo);
             }
             finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
 
@@ -45,9 +45,9 @@ public sealed class AppearanceTests
         try
         {
             File.WriteAllText(path, "{invalid json");
-            Assert.Equal(AppearanceMode.Light, new AppearanceService(path).Mode);
+            Assert.Equal(ModoApariencia.Light, new ServicioApariencia(path).Modo);
             File.WriteAllText(path, "{\"Mode\":\"99\"}");
-            Assert.Equal(AppearanceMode.Light, new AppearanceService(path).Mode);
+            Assert.Equal(ModoApariencia.Light, new ServicioApariencia(path).Modo);
         }
         finally { File.Delete(path); }
     }
@@ -61,9 +61,9 @@ public sealed class AppearanceTests
             Directory.CreateDirectory(path); // Un directorio no puede sustituirse por el archivo de preferencias.
             try
             {
-                using var service = new AppearanceService(path);
-                Assert.NotNull(service.SetMode(AppearanceMode.Dark));
-                Assert.Equal(AppearanceMode.Dark, service.Mode);
+                using var service = new ServicioApariencia(path);
+                Assert.NotNull(service.EstablecerModo(ModoApariencia.Dark));
+                Assert.Equal(ModoApariencia.Dark, service.Modo);
             }
             finally { Directory.Delete(path); File.Delete(path + ".tmp"); }
 
@@ -74,15 +74,15 @@ public sealed class AppearanceTests
     public void Dialogo_NoAplicaOpcionesDesmarcadasYCierraModal()
     {
         using var navigation = new NavigationStore();
-        var service = Substitute.For<IAppearanceService>();
-        service.Mode.Returns(AppearanceMode.Light);
-        var dialog = new AppearanceDialogViewModel(navigation, service);
+        var service = Substitute.For<IServicioApariencia>();
+        service.Modo.Returns(ModoApariencia.Light);
+        var dialog = new AparienciaDialogViewModel(navigation, service);
         navigation.ShowModal(dialog);
-        dialog.IsDark = false;
-        service.DidNotReceive().SetMode(Arg.Any<AppearanceMode>());
-        dialog.IsDark = true;
-        service.Received(1).SetMode(AppearanceMode.Dark);
-        dialog.CloseCommand.Execute(null);
+        dialog.EsOscuro = false;
+        service.DidNotReceive().EstablecerModo(Arg.Any<ModoApariencia>());
+        dialog.EsOscuro = true;
+        service.Received(1).EstablecerModo(ModoApariencia.Dark);
+        dialog.CerrarCommand.Execute(null);
         Assert.False(navigation.IsModalOpen);
     }
 }

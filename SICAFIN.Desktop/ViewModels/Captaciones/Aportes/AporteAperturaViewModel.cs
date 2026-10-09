@@ -117,7 +117,7 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess("¡Cuenta de aportaciones aperturada exitosamente!");
+            _navigationStore.MostrarExito("¡Cuenta de aportaciones aperturada exitosamente!");
             _navigationStore.IrAAportes(socio.Id);
         }, _navigationStore.MostrarErrorInesperado);
     }

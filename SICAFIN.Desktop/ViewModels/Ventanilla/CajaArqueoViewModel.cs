@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
@@ -144,7 +144,7 @@ public sealed partial class CajaArqueoViewModel : ConsultaTurnoViewModelBase
     {
         if (TurnoAbierto is null)
         {
-            _navigationStore.ShowError("No hay turno abierto para cerrar.");
+            _navigationStore.MostrarError("No hay turno abierto para cerrar.");
             return;
         }
 
@@ -210,7 +210,7 @@ public sealed partial class CajaArqueoViewModel : ConsultaTurnoViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess("Turno cerrado. Arqueo registrado y auditado.");
+            _navigationStore.MostrarExito("Turno cerrado. Arqueo registrado y auditado.");
             _navigationStore.SolicitarNavegacion(Rutas.HistorialTurnos);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Cerrando turno y registrando conteo...");
     }

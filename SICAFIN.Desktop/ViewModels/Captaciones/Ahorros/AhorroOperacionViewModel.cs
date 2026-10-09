@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Threading;
@@ -171,7 +171,7 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
     {
         if (string.IsNullOrWhiteSpace(NumeroCuentaBusqueda))
         {
-            _navigationStore.ShowError("Ingrese el número de libreta para consultar.");
+            _navigationStore.MostrarError("Ingrese el número de libreta para consultar.");
             return;
         }
         Cuenta = null;
@@ -185,13 +185,13 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
     {
         if (Cuenta is null)
         {
-            _navigationStore.ShowError("Sin libreta cargada para operar.");
+            _navigationStore.MostrarError("Sin libreta cargada para operar.");
             return;
         }
 
         if (!Cuenta.EstaActiva)
         {
-            _navigationStore.ShowError($"La libreta {Cuenta.NumeroCuenta} se encuentra '{Cuenta.Estado}'. No admite movimientos.");
+            _navigationStore.MostrarError($"La libreta {Cuenta.NumeroCuenta} se encuentra '{Cuenta.Estado}'. No admite movimientos.");
             return;
         }
 
@@ -207,13 +207,13 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
         var medio = MediosPago.First(m => m.Id == MedioPagoId);
         if (medio.EsEfectivo && TurnoActivo is null)
         {
-            _navigationStore.ShowError("Regla de Ventanilla: todo movimiento de efectivo exige turno de caja abierto.");
+            _navigationStore.MostrarError("Regla de Ventanilla: todo movimiento de efectivo exige turno de caja abierto.");
             return;
         }
 
         if (!EsDeposito && Cuenta.Saldo < MontoOperacion)
         {
-            _navigationStore.ShowError($"Saldo insuficiente. Disponible: $ {Cuenta.Saldo:N2}.");
+            _navigationStore.MostrarError($"Saldo insuficiente. Disponible: $ {Cuenta.Saldo:N2}.");
             return;
         }
 

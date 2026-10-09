@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -15,7 +15,7 @@ public sealed partial class GestionCarteraPresenter
     {
         if (Credito is null)
         {
-            Navigation.ShowError("Consulte un crédito primero.");
+            Navigation.MostrarError("Consulte un crédito primero.");
             return;
         }
 
@@ -29,19 +29,19 @@ public sealed partial class GestionCarteraPresenter
 
         if (!Enum.TryParse<TipoCargoCredito>(CargoCreditoTipo, out var tipo))
         {
-            Navigation.ShowError("Elija un cargo válido.");
+            Navigation.MostrarError("Elija un cargo válido.");
             return;
         }
 
         if (!Enum.TryParse<MomentoCargoCredito>(CargoCreditoMomento, out var momento))
         {
-            Navigation.ShowError("Elija cuándo se cobra el cargo.");
+            Navigation.MostrarError("Elija cuándo se cobra el cargo.");
             return;
         }
 
         if (momento == MomentoCargoCredito.Cuota && CargoCreditoCuota <= 0)
         {
-            Navigation.ShowError("El cargo por cuota exige número de cuota.");
+            Navigation.MostrarError("El cargo por cuota exige número de cuota.");
             return;
         }
 
@@ -64,7 +64,7 @@ public sealed partial class GestionCarteraPresenter
                 return;
             }
 
-            Navigation.ShowSuccess($"Cargo '{catalogo.Nombre}' aplicado al crédito.");
+            Navigation.MostrarExito($"Cargo '{catalogo.Nombre}' aplicado al crédito.");
             CargoCreditoMonto = null;
             await CargarGestionAsync(ct);
         }, Navigation.MostrarErrorInesperado, mensaje: "Aplicando cargo al crédito...");
@@ -101,7 +101,7 @@ public sealed partial class GestionCarteraPresenter
                 return;
             }
 
-            Navigation.ShowSuccess("Cargo del crédito anulado.");
+            Navigation.MostrarExito("Cargo del crédito anulado.");
             await CargarGestionAsync(ct);
         }, Navigation.MostrarErrorInesperado);
     }
@@ -137,7 +137,7 @@ public sealed partial class GestionCarteraPresenter
                 return;
             }
 
-            Navigation.ShowSuccess("Cargo del crédito exonerado.");
+            Navigation.MostrarExito("Cargo del crédito exonerado.");
             await CargarGestionAsync(ct);
         }, Navigation.MostrarErrorInesperado);
     }

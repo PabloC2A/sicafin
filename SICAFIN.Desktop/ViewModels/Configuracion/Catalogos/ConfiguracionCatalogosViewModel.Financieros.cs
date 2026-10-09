@@ -86,7 +86,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
             }
 
             _navigationStore.CloseModal();
-            _navigationStore.ShowSuccess("Medio de pago registrado correctamente.");
+            _navigationStore.MostrarExito("Medio de pago registrado correctamente.");
             await CargarMediosCargosAsync(ct);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Guardando forma de pago...");
     }
@@ -109,7 +109,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
             }
 
             _navigationStore.CloseModal();
-            _navigationStore.ShowSuccess("Medio de pago desactivado.");
+            _navigationStore.MostrarExito("Medio de pago desactivado.");
             await CargarMediosCargosAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
@@ -183,7 +183,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
                     return;
                 }
 
-                _navigationStore.ShowSuccess("Cargo actualizado correctamente.");
+                _navigationStore.MostrarExito("Cargo actualizado correctamente.");
             }
             else
             {
@@ -197,7 +197,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
                     return;
                 }
 
-                _navigationStore.ShowSuccess("Cargo creado correctamente.");
+                _navigationStore.MostrarExito("Cargo creado correctamente.");
             }
 
             _navigationStore.CloseModal();
@@ -223,7 +223,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
             }
 
             _navigationStore.CloseModal();
-            _navigationStore.ShowSuccess("Cargo desactivado.");
+            _navigationStore.MostrarExito("Cargo desactivado.");
             await CargarMediosCargosAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
     }

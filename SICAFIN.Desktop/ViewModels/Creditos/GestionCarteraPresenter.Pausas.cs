@@ -1,4 +1,4 @@
-﻿using System.Threading;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Application.Creditos.Comandos;
@@ -12,7 +12,7 @@ public sealed partial class GestionCarteraPresenter
     {
         if (Credito is null)
         {
-            Navigation.ShowError("Consulte un crédito primero.");
+            Navigation.MostrarError("Consulte un crédito primero.");
             return;
         }
 
@@ -40,7 +40,7 @@ public sealed partial class GestionCarteraPresenter
                 return;
             }
 
-            Navigation.ShowSuccess("Atraso pausado. El proceso diario no sumará días en ese rango.");
+            Navigation.MostrarExito("Atraso pausado. El proceso diario no sumará días en ese rango.");
             MotivoPausa = string.Empty;
             await CargarGestionAsync(ct);
         }, Navigation.MostrarErrorInesperado, mensaje: "Pausando el atraso...");

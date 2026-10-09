@@ -139,7 +139,7 @@ public sealed class SocioRegistroViewModelTests
 
         await vm.RegistrarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Socio registrado exitosamente con estado Pendiente.", navigationStore.NotificationMessage);
+        Assert.Equal("Socio registrado exitosamente con estado Pendiente.", navigationStore.MensajeNotificacion);
     }
 
     [Fact]
@@ -156,6 +156,6 @@ public sealed class SocioRegistroViewModelTests
 
         await vm.RegistrarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Ya existe un socio con ese documento.", navigationStore.NotificationMessage);
+        Assert.Equal("Ya existe un socio con ese documento.", navigationStore.MensajeNotificacion);
     }
 }

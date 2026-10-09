@@ -1,6 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-namespace SICAFIN.Desktop.ViewModels.Home;
-public sealed partial class HomeViewModel
+namespace SICAFIN.Desktop.ViewModels.Inicio;
+public sealed partial class InicioViewModel
 {
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HayErrorConsulta))]

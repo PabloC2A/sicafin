@@ -21,7 +21,7 @@ public sealed partial class MainShellViewModel
     [NotifyPropertyChangedFor(nameof(AccionAvisoNuevo))]
     private IReadOnlyList<NotificacionDto> _avisosNuevos = [];
 
-    public bool MostrarAvisoNuevo => AvisosNuevos.Count > 0 && !IsModalOpen && !IsBusy && !IsNotificationOpen && !NotificacionesAbiertas;
+    public bool MostrarAvisoNuevo => AvisosNuevos.Count > 0 && !IsModalOpen && !IsBusy && !HayNotificacionAbierta && !NotificacionesAbiertas;
     public string TituloAvisoNuevo => AvisosNuevos.Count == 1 ? "Nuevo aviso" : $"{AvisosNuevos.Count} avisos nuevos";
     public string MensajeAvisoNuevo => AvisosNuevos.Count == 1 ? AvisosNuevos[0].Mensaje : "Hay nuevos pendientes en el buzón de notificaciones.";
     public string AccionAvisoNuevo => AvisosNuevos.Count == 1 && TieneDestino(AvisosNuevos[0]) ? "Ver operación →" : "Ver avisos →";
@@ -54,7 +54,7 @@ public sealed partial class MainShellViewModel
     private void MostrarNuevosAvisos(NotificacionDto[] nuevos)
     {
         // El contador conserva todos los avisos; la tarjeta nunca interrumpe una operación o diálogo.
-        if (nuevos.Length == 0 || IsBusy || IsModalOpen || IsNotificationOpen || NotificacionesAbiertas) return;
+        if (nuevos.Length == 0 || IsBusy || IsModalOpen || HayNotificacionAbierta || NotificacionesAbiertas) return;
         _duracionAvisoNuevo?.Cancel();
         _duracionAvisoNuevo?.Dispose();
         _duracionAvisoNuevo = CancellationTokenSource.CreateLinkedTokenSource(_vidaSesion.Token);

@@ -134,7 +134,7 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Turno abierto correctamente con fondo de $ {fondoValor:N2}.");
+            _navigationStore.MostrarExito($"Turno abierto correctamente con fondo de $ {fondoValor:N2}.");
             _navigationStore.IrATurno();
         }, _navigationStore.MostrarErrorInesperado);
     }

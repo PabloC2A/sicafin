@@ -102,7 +102,7 @@ public sealed class CajaAperturaViewModelTests
 
         await vm.AbrirCommand.ExecuteAsync(null);
 
-        Assert.Contains("Turno abierto correctamente", navigationStore.NotificationMessage, StringComparison.Ordinal);
+        Assert.Contains("Turno abierto correctamente", navigationStore.MensajeNotificacion, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -118,6 +118,6 @@ public sealed class CajaAperturaViewModelTests
 
         await vm.AbrirCommand.ExecuteAsync(null);
 
-        Assert.Equal("Ya tiene un turno abierto.", navigationStore.NotificationMessage);
+        Assert.Equal("Ya tiene un turno abierto.", navigationStore.MensajeNotificacion);
     }
 }

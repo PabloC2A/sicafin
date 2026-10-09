@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System;
@@ -32,7 +32,7 @@ public sealed class RutasSeguridadFitnessTests
     // Organizacion/Sistema son landings que filtran sus links por permiso interno.
     private static readonly HashSet<string> SoloSesion = new(StringComparer.OrdinalIgnoreCase)
     {
-        Rutas.Dashboard, Rutas.CambiarClave,
+        Rutas.Inicio, Rutas.CambiarClave,
         Rutas.MenuSocios, Rutas.MenuPrestamos, Rutas.MenuAhorros, Rutas.MenuAportes,
         Rutas.MenuDPF, Rutas.MenuVentanilla, Rutas.MenuProductos, Rutas.MenuPuntosCaja,
         Rutas.MenuCatalogos, Rutas.Caja, Rutas.Contabilidad, Rutas.Administracion,
@@ -73,9 +73,9 @@ public sealed class RutasSeguridadFitnessTests
     }
 
     [Fact]
-    public void TodaRuta_ResuelveModuloConocido_ExceptoDashboard()
+    public void TodaRuta_ResuelveModuloConocido_ExceptoInicio()
     {
-        var conModulo = TodasLasRutas().Where(r => r != Rutas.Dashboard).ToList();
+        var conModulo = TodasLasRutas().Where(r => r != Rutas.Inicio).ToList();
 
         Assert.All(conModulo, ruta =>
         {
@@ -96,8 +96,8 @@ public sealed class RutasSeguridadFitnessTests
         Assert.False(navego);
         Assert.Null(modulo);
         Assert.Null(store.CurrentViewModel);
-        Assert.True(store.IsNotificationOpen);
-        Assert.Equal("Acceso restringido", store.NotificationTitle);
+        Assert.True(store.HayNotificacionAbierta);
+        Assert.Equal("Acceso restringido", store.TituloNotificacion);
     }
     [Theory]
     [InlineData(Rutas.DepositoAhorro, true)]
@@ -125,8 +125,8 @@ public sealed class RutasSeguridadFitnessTests
         Assert.False(navigator.NavegarA("QA-ruta-inexistente", null, out var modulo));
         Assert.Null(modulo);
         Assert.Null(store.CurrentViewModel);
-        Assert.True(store.IsNotificationOpen);
-        Assert.Equal("Navegación no disponible", store.NotificationTitle);
+        Assert.True(store.HayNotificacionAbierta);
+        Assert.Equal("Navegación no disponible", store.TituloNotificacion);
     }
 
 }

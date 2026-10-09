@@ -41,7 +41,7 @@
             <Border Background="{DynamicResource BrandSurfaceColor}" CornerRadius="12,12,0,0" Padding="24">
                 <Grid x:Name="SocioIdentityGrid" ColumnDefinitions="112,*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="24" RowSpacing="20">
                     <Border x:Name="SocioPortrait" Grid.RowSpan="2" Background="{DynamicResource SecondaryColor}" Width="112" Height="112" CornerRadius="56" VerticalAlignment="Top">
-                        <TextBlock x:Name="SocioPortraitInitial" Text="{Binding InicialAvatar}" FontSize="40" FontWeight="SemiBold" Foreground="{DynamicResource TextOnSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <TextBlock x:Name="SocioPortraitInitial" Text="{Binding InicialAvatar}" FontSize="{DynamicResource AvatarGrandeInitialFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextOnSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <WrapPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock Text="{Binding Detalle.NombreCompleto, StringFormat={}Nombre del socio: {0}}" Foreground="{DynamicResource OnPrimaryColor}" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,12,6" />

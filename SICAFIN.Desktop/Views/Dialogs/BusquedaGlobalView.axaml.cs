@@ -8,9 +8,9 @@ using SICAFIN.Desktop.ViewModels.Dialogs;
 
 namespace SICAFIN.Desktop.Views.Dialogs;
 
-public sealed partial class GlobalSearchView : UserControl
+public sealed partial class BusquedaGlobalView : UserControl
 {
-    public GlobalSearchView()
+    public BusquedaGlobalView()
     {
         InitializeComponent();
         AddHandler(KeyDownEvent, AlPresionarTecla, RoutingStrategies.Tunnel);
@@ -24,7 +24,7 @@ public sealed partial class GlobalSearchView : UserControl
 
     private void AlPresionarTecla(object? sender, KeyEventArgs e)
     {
-        if (DataContext is not GlobalSearchViewModel vm) return;
+        if (DataContext is not BusquedaGlobalViewModel vm) return;
         if (e.Key == Key.Escape)
         {
             vm.CerrarCommand.Execute(null);

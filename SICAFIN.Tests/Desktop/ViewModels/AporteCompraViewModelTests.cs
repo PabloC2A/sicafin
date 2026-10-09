@@ -62,7 +62,7 @@ public sealed class AporteCompraViewModelTests
 
         await vm.ConfirmarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Sin cuenta de aportes cargada para operar.", navigationStore.NotificationMessage);
+        Assert.Equal("Sin cuenta de aportes cargada para operar.", navigationStore.MensajeNotificacion);
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public sealed class AporteCompraViewModelTests
 
         Assert.Equal(
             "Regla de Ventanilla: todo movimiento de efectivo exige turno de caja abierto.",
-            navigationStore.NotificationMessage);
+            navigationStore.MensajeNotificacion);
     }
 
     [Fact]

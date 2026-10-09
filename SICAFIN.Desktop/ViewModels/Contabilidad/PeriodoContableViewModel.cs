@@ -166,7 +166,7 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Cierre al {FechaCierre:yyyy-MM-dd} registrado.");
+            _navigationStore.MostrarExito($"Cierre al {FechaCierre:yyyy-MM-dd} registrado.");
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Cerrando sucursal...");
     }
 
@@ -243,7 +243,7 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Período {anio}-{mes:D2} reabierto.");
+            _navigationStore.MostrarExito($"Período {anio}-{mes:D2} reabierto.");
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Reabriendo período...");
     }
 
@@ -261,7 +261,7 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Período {anio}-{mes:D2} cerrado.");
+            _navigationStore.MostrarExito($"Período {anio}-{mes:D2} cerrado.");
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Cerrando período...");
     }
 }

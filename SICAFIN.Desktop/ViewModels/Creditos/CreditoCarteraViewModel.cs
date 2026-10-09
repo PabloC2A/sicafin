@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Threading;
@@ -229,7 +229,7 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
             var pdf = _reportes.CarteraVencidaPdf([.. CarteraVencida], "Reporte de Cartera Vencida al Corte");
             var ruta = await GuardadorReportes.GuardarYAbrirAsync(
                 pdf, GuardadorReportes.NombreUnico("cartera-vencida", "pdf"), ct);
-            _navigationStore.ShowSuccess($"Reporte de cartera vencida exportado en:\n{ruta}", "Reporte Generado");
+            _navigationStore.MostrarExito($"Reporte de cartera vencida exportado en:\n{ruta}", "Reporte Generado");
         }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al generar reporte"), mensaje: "Generando reporte de créditos atrasados...", tragarCancelacion: false);
     }
 

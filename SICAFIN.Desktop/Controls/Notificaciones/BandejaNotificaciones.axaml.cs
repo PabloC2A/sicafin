@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Specialized;
 using Avalonia.Threading;
 using System.Globalization;
@@ -11,166 +11,166 @@ using Avalonia.Controls.Templates;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 
-namespace SICAFIN.Desktop.Controls.Notifications;
+namespace SICAFIN.Desktop.Controls.Notificaciones;
 
 /// <summary>
 /// Bandeja de notificaciones (equivale a shared/notifications-tray de Mifos).
 /// Campana con contador + popup. Pensada para reemplazar el icono estático
 /// de campana en <c>Controls/Layout/Header.axaml</c> durante la migración.
-/// Si <see cref="MarkReadOnClose"/> es true, ejecuta
-/// <see cref="MarkAllReadCommand"/> al cerrar el popup (como menuClosed de Mifos).
+/// Si <see cref="MarcarLeidasAlCerrar"/> es true, ejecuta
+/// <see cref="MarcarTodasLeidasCommand"/> al cerrar el popup (como menuClosed de Mifos).
 /// </summary>
-public sealed partial class NotificationsTray : UserControl
+public sealed partial class BandejaNotificaciones : UserControl
 {
-    public static readonly StyledProperty<string> TitleProperty =
-        AvaloniaProperty.Register<NotificationsTray, string>(nameof(Title), "Notificaciones");
+    public static readonly StyledProperty<string> TituloProperty =
+        AvaloniaProperty.Register<BandejaNotificaciones, string>(nameof(Titulo), "Notificaciones");
 
-    public static readonly StyledProperty<IEnumerable?> NotificationsProperty =
-        AvaloniaProperty.Register<NotificationsTray, IEnumerable?>(nameof(Notifications));
+    public static readonly StyledProperty<IEnumerable?> NotificacionesProperty =
+        AvaloniaProperty.Register<BandejaNotificaciones, IEnumerable?>(nameof(Notificaciones));
 
-    public static readonly StyledProperty<IDataTemplate?> NotificationTemplateProperty =
-        AvaloniaProperty.Register<NotificationsTray, IDataTemplate?>(nameof(NotificationTemplate));
+    public static readonly StyledProperty<IDataTemplate?> PlantillaNotificacionProperty =
+        AvaloniaProperty.Register<BandejaNotificaciones, IDataTemplate?>(nameof(PlantillaNotificacion));
 
-    public static readonly StyledProperty<int> UnreadCountProperty =
-        AvaloniaProperty.Register<NotificationsTray, int>(nameof(UnreadCount), 0);
+    public static readonly StyledProperty<int> CantidadNoLeidasProperty =
+        AvaloniaProperty.Register<BandejaNotificaciones, int>(nameof(CantidadNoLeidas), 0);
 
-    public static readonly StyledProperty<ICommand?> MarkAllReadCommandProperty =
-        AvaloniaProperty.Register<NotificationsTray, ICommand?>(nameof(MarkAllReadCommand));
+    public static readonly StyledProperty<ICommand?> MarcarTodasLeidasCommandProperty =
+        AvaloniaProperty.Register<BandejaNotificaciones, ICommand?>(nameof(MarcarTodasLeidasCommand));
 
     /// <summary>
     /// Comando por aviso (estilo Mifos "Mark as Read"): recibe el item.
     /// Null = la tarjeta oculta su check individual.
     /// </summary>
-    public static readonly StyledProperty<ICommand?> MarkOneReadCommandProperty =
-        AvaloniaProperty.Register<NotificationsTray, ICommand?>(nameof(MarkOneReadCommand));
+    public static readonly StyledProperty<ICommand?> MarcarUnaLeidaCommandProperty =
+        AvaloniaProperty.Register<BandejaNotificaciones, ICommand?>(nameof(MarcarUnaLeidaCommand));
 
-    public static readonly StyledProperty<ICommand?> OpenNotificationCommandProperty =
-        AvaloniaProperty.Register<NotificationsTray, ICommand?>(nameof(OpenNotificationCommand));
-    public ICommand? OpenNotificationCommand { get => GetValue(OpenNotificationCommandProperty); set => SetValue(OpenNotificationCommandProperty, value); }
+    public static readonly StyledProperty<ICommand?> AbrirNotificacionCommandProperty =
+        AvaloniaProperty.Register<BandejaNotificaciones, ICommand?>(nameof(AbrirNotificacionCommand));
+    public ICommand? AbrirNotificacionCommand { get => GetValue(AbrirNotificacionCommandProperty); set => SetValue(AbrirNotificacionCommandProperty, value); }
 
-    public static readonly StyledProperty<string> MarkAllReadTextProperty =
-        AvaloniaProperty.Register<NotificationsTray, string>(nameof(MarkAllReadText), "Marcar leídas");
+    public static readonly StyledProperty<string> TextoMarcarTodasLeidasProperty =
+        AvaloniaProperty.Register<BandejaNotificaciones, string>(nameof(TextoMarcarTodasLeidas), "Marcar leídas");
 
-    public static readonly StyledProperty<bool> ShowMarkAllReadProperty =
-        AvaloniaProperty.Register<NotificationsTray, bool>(nameof(ShowMarkAllRead), true);
+    public static readonly StyledProperty<bool> MostrarMarcarTodasLeidasProperty =
+        AvaloniaProperty.Register<BandejaNotificaciones, bool>(nameof(MostrarMarcarTodasLeidas), true);
 
-    public static readonly StyledProperty<string> EmptyTitleProperty =
-        AvaloniaProperty.Register<NotificationsTray, string>(nameof(EmptyTitle), "Sin notificaciones");
+    public static readonly StyledProperty<string> TituloVacioProperty =
+        AvaloniaProperty.Register<BandejaNotificaciones, string>(nameof(TituloVacio), "Sin notificaciones");
 
-    public static readonly StyledProperty<string> EmptyMessageProperty =
-        AvaloniaProperty.Register<NotificationsTray, string>(nameof(EmptyMessage), "No tiene notificaciones pendientes.");
+    public static readonly StyledProperty<string> MensajeVacioProperty =
+        AvaloniaProperty.Register<BandejaNotificaciones, string>(nameof(MensajeVacio), "No tiene notificaciones pendientes.");
 
-    public static readonly StyledProperty<bool> IsOpenProperty =
-        AvaloniaProperty.Register<NotificationsTray, bool>(nameof(IsOpen), false);
+    public static readonly StyledProperty<bool> EstaAbiertaProperty =
+        AvaloniaProperty.Register<BandejaNotificaciones, bool>(nameof(EstaAbierta), false);
 
-    public static readonly StyledProperty<bool> MarkReadOnCloseProperty =
-        AvaloniaProperty.Register<NotificationsTray, bool>(nameof(MarkReadOnClose), false);
+    public static readonly StyledProperty<bool> MarcarLeidasAlCerrarProperty =
+        AvaloniaProperty.Register<BandejaNotificaciones, bool>(nameof(MarcarLeidasAlCerrar), false);
 
     /// <summary>
     /// Color del icono de campana. Null = hereda del contenedor
     /// (útil sobre barras oscuras pasando un brush claro).
     /// </summary>
-    public static readonly StyledProperty<IBrush?> IconForegroundProperty =
-        AvaloniaProperty.Register<NotificationsTray, IBrush?>(nameof(IconForeground));
+    public static readonly StyledProperty<IBrush?> PrimerPlanoIconoProperty =
+        AvaloniaProperty.Register<BandejaNotificaciones, IBrush?>(nameof(PrimerPlanoIcono));
 
-    public static readonly StyledProperty<bool> IsLoadingProperty = AvaloniaProperty.Register<NotificationsTray, bool>(nameof(IsLoading));
-    public static readonly StyledProperty<string> ErrorMessageProperty = AvaloniaProperty.Register<NotificationsTray, string>(nameof(ErrorMessage), string.Empty);
-    public static readonly StyledProperty<ICommand?> RefreshCommandProperty = AvaloniaProperty.Register<NotificationsTray, ICommand?>(nameof(RefreshCommand));
-    public bool IsLoading { get => GetValue(IsLoadingProperty); set => SetValue(IsLoadingProperty, value); }
-    public string ErrorMessage { get => GetValue(ErrorMessageProperty); set => SetValue(ErrorMessageProperty, value); }
-    public ICommand? RefreshCommand { get => GetValue(RefreshCommandProperty); set => SetValue(RefreshCommandProperty, value); }
+    public static readonly StyledProperty<bool> EstaCargandoProperty = AvaloniaProperty.Register<BandejaNotificaciones, bool>(nameof(EstaCargando));
+    public static readonly StyledProperty<string> MensajeErrorProperty = AvaloniaProperty.Register<BandejaNotificaciones, string>(nameof(MensajeError), string.Empty);
+    public static readonly StyledProperty<ICommand?> ActualizarCommandProperty = AvaloniaProperty.Register<BandejaNotificaciones, ICommand?>(nameof(ActualizarCommand));
+    public bool EstaCargando { get => GetValue(EstaCargandoProperty); set => SetValue(EstaCargandoProperty, value); }
+    public string MensajeError { get => GetValue(MensajeErrorProperty); set => SetValue(MensajeErrorProperty, value); }
+    public ICommand? ActualizarCommand { get => GetValue(ActualizarCommandProperty); set => SetValue(ActualizarCommandProperty, value); }
 
-    public string Title
+    public string Titulo
     {
-        get => GetValue(TitleProperty);
-        set => SetValue(TitleProperty, value);
+        get => GetValue(TituloProperty);
+        set => SetValue(TituloProperty, value);
     }
 
-    public IEnumerable? Notifications
+    public IEnumerable? Notificaciones
     {
-        get => GetValue(NotificationsProperty);
-        set => SetValue(NotificationsProperty, value);
+        get => GetValue(NotificacionesProperty);
+        set => SetValue(NotificacionesProperty, value);
     }
 
-    public IDataTemplate? NotificationTemplate
+    public IDataTemplate? PlantillaNotificacion
     {
-        get => GetValue(NotificationTemplateProperty);
-        set => SetValue(NotificationTemplateProperty, value);
+        get => GetValue(PlantillaNotificacionProperty);
+        set => SetValue(PlantillaNotificacionProperty, value);
     }
 
-    public int UnreadCount
+    public int CantidadNoLeidas
     {
-        get => GetValue(UnreadCountProperty);
-        set => SetValue(UnreadCountProperty, value);
+        get => GetValue(CantidadNoLeidasProperty);
+        set => SetValue(CantidadNoLeidasProperty, value);
     }
 
-    public ICommand? MarkAllReadCommand
+    public ICommand? MarcarTodasLeidasCommand
     {
-        get => GetValue(MarkAllReadCommandProperty);
-        set => SetValue(MarkAllReadCommandProperty, value);
+        get => GetValue(MarcarTodasLeidasCommandProperty);
+        set => SetValue(MarcarTodasLeidasCommandProperty, value);
     }
 
-    public ICommand? MarkOneReadCommand
+    public ICommand? MarcarUnaLeidaCommand
     {
-        get => GetValue(MarkOneReadCommandProperty);
-        set => SetValue(MarkOneReadCommandProperty, value);
+        get => GetValue(MarcarUnaLeidaCommandProperty);
+        set => SetValue(MarcarUnaLeidaCommandProperty, value);
     }
 
-    public string MarkAllReadText
+    public string TextoMarcarTodasLeidas
     {
-        get => GetValue(MarkAllReadTextProperty);
-        set => SetValue(MarkAllReadTextProperty, value);
+        get => GetValue(TextoMarcarTodasLeidasProperty);
+        set => SetValue(TextoMarcarTodasLeidasProperty, value);
     }
 
-    public bool ShowMarkAllRead
+    public bool MostrarMarcarTodasLeidas
     {
-        get => GetValue(ShowMarkAllReadProperty);
-        set => SetValue(ShowMarkAllReadProperty, value);
+        get => GetValue(MostrarMarcarTodasLeidasProperty);
+        set => SetValue(MostrarMarcarTodasLeidasProperty, value);
     }
 
-    public string EmptyTitle
+    public string TituloVacio
     {
-        get => GetValue(EmptyTitleProperty);
-        set => SetValue(EmptyTitleProperty, value);
+        get => GetValue(TituloVacioProperty);
+        set => SetValue(TituloVacioProperty, value);
     }
 
-    public string EmptyMessage
+    public string MensajeVacio
     {
-        get => GetValue(EmptyMessageProperty);
-        set => SetValue(EmptyMessageProperty, value);
+        get => GetValue(MensajeVacioProperty);
+        set => SetValue(MensajeVacioProperty, value);
     }
 
-    public bool IsOpen
+    public bool EstaAbierta
     {
-        get => GetValue(IsOpenProperty);
-        set => SetValue(IsOpenProperty, value);
+        get => GetValue(EstaAbiertaProperty);
+        set => SetValue(EstaAbiertaProperty, value);
     }
 
-    public bool MarkReadOnClose
+    public bool MarcarLeidasAlCerrar
     {
-        get => GetValue(MarkReadOnCloseProperty);
-        set => SetValue(MarkReadOnCloseProperty, value);
+        get => GetValue(MarcarLeidasAlCerrarProperty);
+        set => SetValue(MarcarLeidasAlCerrarProperty, value);
     }
 
-    public IBrush? IconForeground
+    public IBrush? PrimerPlanoIcono
     {
-        get => GetValue(IconForegroundProperty);
-        set => SetValue(IconForegroundProperty, value);
+        get => GetValue(PrimerPlanoIconoProperty);
+        set => SetValue(PrimerPlanoIconoProperty, value);
     }
 
     private INotifyCollectionChanged? _coleccionObservada;
     private TopLevel? _ventanaObservada;
 
-    public NotificationsTray()
+    public BandejaNotificaciones()
     {
         InitializeComponent();
-        UpdateBadge();
-        UpdateEmptyVisibility();
+        ActualizarContador();
+        ActualizarVisibilidadVacio();
         this.FindControl<Border>("TraySurface")!.KeyDown += (_, e) =>
         {
-            if (e.Key == Avalonia.Input.Key.Escape) { IsOpen = false; e.Handled = true; }
+            if (e.Key == Avalonia.Input.Key.Escape) { EstaAbierta = false; e.Handled = true; }
         };
-        this.FindControl<Button>("CloseTrayButton")!.Click += (_, _) => IsOpen = false;
+        this.FindControl<Button>("CloseTrayButton")!.Click += (_, _) => EstaAbierta = false;
         this.FindControl<ComboBox>("FiltroTipo")!.SelectionChanged += (_, _) =>
         {
             _verTodas = false;
@@ -187,29 +187,29 @@ public sealed partial class NotificationsTray : UserControl
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == UnreadCountProperty)
+        if (change.Property == CantidadNoLeidasProperty)
         {
-            UpdateBadge();
+            ActualizarContador();
             ActualizarContenido();
         }
-        else if (change.Property == NotificationsProperty
-            || change.Property == NotificationTemplateProperty
-            || change.Property == IsLoadingProperty
-            || change.Property == ErrorMessageProperty
-            || change.Property == RefreshCommandProperty
-            || change.Property == TitleProperty
-            || change.Property == MarkAllReadCommandProperty
-            || change.Property == MarkOneReadCommandProperty
-            || change.Property == OpenNotificationCommandProperty
-            || change.Property == MarkAllReadTextProperty
-            || change.Property == ShowMarkAllReadProperty
-            || change.Property == EmptyTitleProperty
-            || change.Property == EmptyMessageProperty)
+        else if (change.Property == NotificacionesProperty
+            || change.Property == PlantillaNotificacionProperty
+            || change.Property == EstaCargandoProperty
+            || change.Property == MensajeErrorProperty
+            || change.Property == ActualizarCommandProperty
+            || change.Property == TituloProperty
+            || change.Property == MarcarTodasLeidasCommandProperty
+            || change.Property == MarcarUnaLeidaCommandProperty
+            || change.Property == AbrirNotificacionCommandProperty
+            || change.Property == TextoMarcarTodasLeidasProperty
+            || change.Property == MostrarMarcarTodasLeidasProperty
+            || change.Property == TituloVacioProperty
+            || change.Property == MensajeVacioProperty)
         {
-            if (change.Property == NotificationsProperty) ObservarColeccion();
+            if (change.Property == NotificacionesProperty) ObservarColeccion();
             ActualizarContenido();
         }
-        else if (change.Property == IsOpenProperty && IsOpen)
+        else if (change.Property == EstaAbiertaProperty && EstaAbierta)
         {
             ActualizarContenido();
         }
@@ -221,8 +221,8 @@ public sealed partial class NotificationsTray : UserControl
         var popup = this.FindControl<Popup>("TrayPopup");
         if (popup is not null)
         {
-            popup.Closed -= OnPopupClosed;
-            popup.Closed += OnPopupClosed;
+            popup.Closed -= AlCerrarPopup;
+            popup.Closed += AlCerrarPopup;
         }
 
         var verTodas = this.FindControl<Button>("VerTodasButton");
@@ -259,7 +259,7 @@ public sealed partial class NotificationsTray : UserControl
 
     private void AlCambiarVentana(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if (e.Property == TopLevel.ClientSizeProperty && IsOpen) ActualizarContenido();
+        if (e.Property == TopLevel.ClientSizeProperty && EstaAbierta) ActualizarContenido();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -274,7 +274,7 @@ public sealed partial class NotificationsTray : UserControl
     private void ObservarColeccion()
     {
         if (_coleccionObservada is not null) _coleccionObservada.CollectionChanged -= AlCambiarColeccion;
-        _coleccionObservada = Notifications as INotifyCollectionChanged;
+        _coleccionObservada = Notificaciones as INotifyCollectionChanged;
         if (_coleccionObservada is not null) _coleccionObservada.CollectionChanged += AlCambiarColeccion;
     }
 
@@ -338,20 +338,20 @@ public sealed partial class NotificationsTray : UserControl
         return desde.HasValue || hasta.HasValue;
     }
 
-    private void OnBellClick(object? sender, RoutedEventArgs e)
+    private void AlPulsarCampana(object? sender, RoutedEventArgs e)
     {
-        IsOpen = !IsOpen;
+        EstaAbierta = !EstaAbierta;
     }
 
-    private void OnPopupClosed(object? sender, System.EventArgs e)
+    private void AlCerrarPopup(object? sender, System.EventArgs e)
     {
-        if (MarkReadOnClose && MarkAllReadCommand?.CanExecute(null) == true)
+        if (MarcarLeidasAlCerrar && MarcarTodasLeidasCommand?.CanExecute(null) == true)
         {
-            MarkAllReadCommand.Execute(null);
+            MarcarTodasLeidasCommand.Execute(null);
         }
     }
 
-    private void UpdateBadge()
+    private void ActualizarContador()
     {
         var badge = this.FindControl<Border>("CountBadge");
         var text = this.FindControl<TextBlock>("CountText");
@@ -360,16 +360,16 @@ public sealed partial class NotificationsTray : UserControl
             return;
         }
 
-        badge.IsVisible = UnreadCount > 0;
-        text.Text = UnreadCount > 9 ? "9+" : UnreadCount.ToString(CultureInfo.InvariantCulture);
+        badge.IsVisible = CantidadNoLeidas > 0;
+        text.Text = CantidadNoLeidas > 9 ? "9+" : CantidadNoLeidas.ToString(CultureInfo.InvariantCulture);
     }
 
-    private void UpdateEmptyVisibility()
+    private void ActualizarVisibilidadVacio()
     {
         var empty = this.FindControl<Controls.Primitives.EmptyState>("EmptyPanel");
         if (empty is not null)
         {
-            empty.IsVisible = !Colecciones.TieneElementos(Notifications);
+            empty.IsVisible = !Colecciones.TieneElementos(Notificaciones);
         }
     }
 
@@ -400,35 +400,35 @@ public sealed partial class NotificationsTray : UserControl
         if (this.FindControl<Button>("LimpiarFiltrosButton") is { } limpiar) limpiar.IsEnabled = HayFiltros();
         if (this.FindControl<Expander>("FechasExpander") is { } fechas) fechas.Header = HayFiltroFechas() ? "Fechas · filtro activo" : "Fechas";
         if (this.FindControl<TextBlock>("FilterErrorText") is { } error) error.IsVisible = rangoInvalido;
-        if (this.FindControl<StackPanel>("LoadingPanel") is { } cargando) cargando.IsVisible = IsLoading;
-        if (this.FindControl<Border>("ErrorPanel") is { } errorPanel) errorPanel.IsVisible = !string.IsNullOrWhiteSpace(ErrorMessage);
-        if (this.FindControl<TextBlock>("ErrorText") is { } errorTexto) errorTexto.Text = ErrorMessage;
+        if (this.FindControl<StackPanel>("LoadingPanel") is { } cargando) cargando.IsVisible = EstaCargando;
+        if (this.FindControl<Border>("ErrorPanel") is { } errorPanel) errorPanel.IsVisible = !string.IsNullOrWhiteSpace(MensajeError);
+        if (this.FindControl<TextBlock>("ErrorText") is { } errorTexto) errorTexto.Text = MensajeError;
         if (this.FindControl<Button>("RefreshButton") is { } actualizar)
         {
-            actualizar.Command = RefreshCommand;
-            actualizar.IsVisible = RefreshCommand is not null;
-            actualizar.IsEnabled = !IsLoading;
+            actualizar.Command = ActualizarCommand;
+            actualizar.IsVisible = ActualizarCommand is not null;
+            actualizar.IsEnabled = !EstaCargando;
         }
         var titulo = this.FindControl<TextBlock>("TitleText");
         if (titulo is not null)
         {
-            titulo.Text = Title;
+            titulo.Text = Titulo;
         }
 
         var marcar = this.FindControl<Button>("MarkAllButton");
         if (marcar is not null)
         {
-            ToolTip.SetTip(marcar, MarkAllReadText);
-            marcar.IsEnabled = UnreadCount > 0 && !IsLoading;
-            marcar.Command = MarkAllReadCommand;
-            marcar.IsVisible = ShowMarkAllRead && MarkAllReadCommand is not null;
+            ToolTip.SetTip(marcar, TextoMarcarTodasLeidas);
+            marcar.IsEnabled = CantidadNoLeidas > 0 && !EstaCargando;
+            marcar.Command = MarcarTodasLeidasCommand;
+            marcar.IsVisible = MostrarMarcarTodasLeidas && MarcarTodasLeidasCommand is not null;
         }
 
         var total = ContarNotificaciones();
         if (this.FindControl<TextBlock>("SummaryText") is { } resumen)
-            resumen.Text = IsLoading ? "Consultando avisos de la sucursal…"
-                : !string.IsNullOrWhiteSpace(ErrorMessage) ? "La lista no se pudo actualizar"
-                : HayFiltros() ? $"{total} de {UnreadCount} avisos pendientes" : total == 1 ? "1 aviso pendiente" : $"{total} avisos pendientes";
+            resumen.Text = EstaCargando ? "Consultando avisos de la sucursal…"
+                : !string.IsNullOrWhiteSpace(MensajeError) ? "La lista no se pudo actualizar"
+                : HayFiltros() ? $"{total} de {CantidadNoLeidas} avisos pendientes" : total == 1 ? "1 aviso pendiente" : $"{total} avisos pendientes";
         var verTodas = this.FindControl<Button>("VerTodasButton");
         if (verTodas is not null)
         {
@@ -462,12 +462,12 @@ public sealed partial class NotificationsTray : UserControl
                             ultimaFecha = dto.Fecha;
                         }
                         var tarjeta = new NotificacionCard();
-                        tarjeta.Configurar(dto.Tipo, dto.Mensaje, string.Empty, MarkOneReadCommand is not null && !IsLoading);
+                        tarjeta.Configurar(dto.Tipo, dto.Mensaje, string.Empty, MarcarUnaLeidaCommand is not null && !EstaCargando);
                         tarjeta.AlMarcarLeida = () =>
                         {
-                            if (MarkOneReadCommand?.CanExecute(dto) != false)
+                            if (MarcarUnaLeidaCommand?.CanExecute(dto) != false)
                             {
-                                MarkOneReadCommand?.Execute(dto);
+                                MarcarUnaLeidaCommand?.Execute(dto);
                             }
                         };
                         var accion = dto.Tipo switch
@@ -478,16 +478,16 @@ public sealed partial class NotificationsTray : UserControl
                             _ => null
                         };
                         if (accion is not null && dto.ReferenciaId is { } referencia && referencia != Guid.Empty
-                            && OpenNotificationCommand is not null && !IsLoading)
+                            && AbrirNotificacionCommand is not null && !EstaCargando)
                             tarjeta.ConfigurarDestino(accion, () =>
                             {
-                                if (OpenNotificationCommand?.CanExecute(dto) == true) OpenNotificationCommand.Execute(dto);
+                                if (AbrirNotificacionCommand?.CanExecute(dto) == true) AbrirNotificacionCommand.Execute(dto);
                             });
                         visual = tarjeta;
                     }
                     else
                     {
-                        visual = NotificationTemplate?.Build(item) as Control
+                        visual = PlantillaNotificacion?.Build(item) as Control
                             ?? new TextBlock { Text = item.ToString() };
                         visual.DataContext ??= item;
                     }
@@ -504,23 +504,23 @@ public sealed partial class NotificationsTray : UserControl
         var empty = this.FindControl<Controls.Primitives.EmptyState>("EmptyPanel");
         if (empty is not null)
         {
-            empty.Title = HayFiltros() ? "Sin coincidencias" : EmptyTitle;
+            empty.Title = HayFiltros() ? "Sin coincidencias" : TituloVacio;
             empty.Message = total == 0 && HayFiltros()
                 ? "No hay avisos con los filtros elegidos. Puede limpiarlos para ver los pendientes."
-                : EmptyMessage;
-            empty.IsVisible = total == 0 && !IsLoading && string.IsNullOrWhiteSpace(ErrorMessage);
+                : MensajeVacio;
+            empty.IsVisible = total == 0 && !EstaCargando && string.IsNullOrWhiteSpace(MensajeError);
         }
     }
 
     private System.Collections.Generic.List<object?> ListarVisibles()
     {
         var lista = new System.Collections.Generic.List<object?>();
-        if (Notifications is null)
+        if (Notificaciones is null)
         {
             return lista;
         }
 
-        foreach (var item in Notifications)
+        foreach (var item in Notificaciones)
         {
             if (item is SICAFIN.Application.Notificaciones.NotificacionDto dto
                 && (!PasaFiltroFechas(dto.Fecha) || !PasaFiltroTipo(dto.Tipo)))

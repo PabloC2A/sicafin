@@ -81,7 +81,7 @@ public sealed partial class SocioFichaViewModel
 
         if (DlgCargoId == Guid.Empty)
         {
-            _navigationStore.ShowError("Elija un cargo del catálogo.");
+            _navigationStore.MostrarError("Elija un cargo del catálogo.");
             return;
         }
 
@@ -96,7 +96,7 @@ public sealed partial class SocioFichaViewModel
             }
 
             _navigationStore.CloseModal();
-            _navigationStore.ShowSuccess("Cargo aplicado correctamente.");
+            _navigationStore.MostrarExito("Cargo aplicado correctamente.");
             await CargarCargosAsync(Detalle.Id, ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
@@ -108,7 +108,7 @@ public sealed partial class SocioFichaViewModel
         var cargo = Cargos.FirstOrDefault(c => c.Id == cargoId);
         if (cargo is null || !cargo.AdmiteAbonos)
         {
-            _navigationStore.ShowError("El cargo no admite cobros.");
+            _navigationStore.MostrarError("El cargo no admite cobros.");
             return;
         }
 
@@ -135,32 +135,32 @@ public sealed partial class SocioFichaViewModel
 
         if (DlgCobroMonto is null or <= 0)
         {
-            _navigationStore.ShowError(TextosValidacion.MontoMayorACero("monto a cobrar"));
+            _navigationStore.MostrarError(TextosValidacion.MontoMayorACero("monto a cobrar"));
             return;
         }
 
         if (DlgCobroMonto > DlgCobroSaldo)
         {
-            _navigationStore.ShowError($"El cobro no puede superar el saldo pendiente ($ {DlgCobroSaldo:N2}).");
+            _navigationStore.MostrarError($"El cobro no puede superar el saldo pendiente ($ {DlgCobroSaldo:N2}).");
             return;
         }
 
         var medio = MediosPagoCobro.FirstOrDefault(m => m.Id == DlgCobroMedioId);
         if (medio is null)
         {
-            _navigationStore.ShowError(TextosValidacion.ElijaFormaPago);
+            _navigationStore.MostrarError(TextosValidacion.ElijaFormaPago);
             return;
         }
 
         if (medio.EsEfectivo && TurnoCobro is null)
         {
-            _navigationStore.ShowError("El cobro en efectivo necesita un turno de caja abierto.");
+            _navigationStore.MostrarError("El cobro en efectivo necesita un turno de caja abierto.");
             return;
         }
 
         if (!medio.EsEfectivo && string.IsNullOrWhiteSpace(DlgCobroReferencia))
         {
-            _navigationStore.ShowError("Para cobros sin efectivo escriba el número de referencia o comprobante.");
+            _navigationStore.MostrarError("Para cobros sin efectivo escriba el número de referencia o comprobante.");
             return;
         }
 
@@ -178,7 +178,7 @@ public sealed partial class SocioFichaViewModel
             }
 
             _navigationStore.CloseModal();
-            _navigationStore.ShowSuccess($"Cargo cobrado por $ {DlgCobroMonto:N2}.");
+            _navigationStore.MostrarExito($"Cargo cobrado por $ {DlgCobroMonto:N2}.");
             await CargarCargosAsync(Detalle.Id, ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
@@ -189,7 +189,7 @@ public sealed partial class SocioFichaViewModel
         var cargo = Cargos.FirstOrDefault(c => c.Id == cargoId);
         if (cargo is null || !cargo.AdmiteAbonos)
         {
-            _navigationStore.ShowError("El cargo no admite exoneración.");
+            _navigationStore.MostrarError("El cargo no admite exoneración.");
             return;
         }
 
@@ -214,26 +214,26 @@ public sealed partial class SocioFichaViewModel
 
         if (DlgCobroMonto is null or <= 0)
         {
-            _navigationStore.ShowError("El monto a exonerar debe ser mayor a $ 0.00.");
+            _navigationStore.MostrarError("El monto a exonerar debe ser mayor a $ 0.00.");
             return;
         }
 
         if (DlgCobroMonto > DlgCobroSaldo)
         {
-            _navigationStore.ShowError($"La exoneración no puede superar el saldo pendiente ($ {DlgCobroSaldo:N2}).");
+            _navigationStore.MostrarError($"La exoneración no puede superar el saldo pendiente ($ {DlgCobroSaldo:N2}).");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(DlgCobroMotivo))
         {
-            _navigationStore.ShowError("La exoneración exige motivo (auditoría).");
+            _navigationStore.MostrarError("La exoneración exige motivo (auditoría).");
             return;
         }
 
         var medio = MediosPagoCobro.FirstOrDefault(m => m.Id == DlgCobroMedioId);
         if (medio is null)
         {
-            _navigationStore.ShowError("Elija la forma de pago asociada.");
+            _navigationStore.MostrarError("Elija la forma de pago asociada.");
             return;
         }
 
@@ -248,7 +248,7 @@ public sealed partial class SocioFichaViewModel
             }
 
             _navigationStore.CloseModal();
-            _navigationStore.ShowSuccess($"Cargo exonerado por $ {DlgCobroMonto:N2}.");
+            _navigationStore.MostrarExito($"Cargo exonerado por $ {DlgCobroMonto:N2}.");
             await CargarCargosAsync(Detalle.Id, ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
@@ -259,13 +259,13 @@ public sealed partial class SocioFichaViewModel
         var cargo = Cargos.FirstOrDefault(c => c.Id == cargoId);
         if (cargo is null || !cargo.EstaPendiente)
         {
-            _navigationStore.ShowError("El cargo no se puede anular.");
+            _navigationStore.MostrarError("El cargo no se puede anular.");
             return;
         }
 
         if (cargo.MontoPagado > 0 || cargo.MontoExonerado > 0)
         {
-            _navigationStore.ShowError("El cargo tiene abonos; no se puede anular.");
+            _navigationStore.MostrarError("El cargo tiene abonos; no se puede anular.");
             return;
         }
 
@@ -288,7 +288,7 @@ public sealed partial class SocioFichaViewModel
 
         if (string.IsNullOrWhiteSpace(DlgCobroMotivo))
         {
-            _navigationStore.ShowError("La anulación exige motivo.");
+            _navigationStore.MostrarError("La anulación exige motivo.");
             return;
         }
 
@@ -303,7 +303,7 @@ public sealed partial class SocioFichaViewModel
             }
 
             _navigationStore.CloseModal();
-            _navigationStore.ShowSuccess("Cargo anulado.");
+            _navigationStore.MostrarExito("Cargo anulado.");
             await CargarCargosAsync(Detalle.Id, ct);
         }, _navigationStore.MostrarErrorInesperado);
     }

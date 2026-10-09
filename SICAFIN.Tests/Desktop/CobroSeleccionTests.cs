@@ -17,7 +17,7 @@ public sealed class CobroSeleccionTests
         var dialogos = Substitute.For<IDialogService>();
         using var nav = new NavigationStore();
         var socio = Cliente();
-        var primero = NotificationNavigationTests.Credito(Guid.NewGuid()) with { ClienteId = socio.Id, NumeroCredito = "CRE-01-000001" };
+        var primero = NavegacionNotificacionesTests.Credito(Guid.NewGuid()) with { ClienteId = socio.Id, NumeroCredito = "CRE-01-000001" };
         var segundo = primero with { Id = Guid.NewGuid(), NumeroCredito = "CRE-01-000002" };
         mediator.Send(new ListarCreditos(socio.Id), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<CreditoDto>>.Exitoso([primero, segundo]));
         Action<ClienteDto>? seleccionar = null;
@@ -49,7 +49,7 @@ public sealed class CobroSeleccionTests
     {
         var mediator = Substitute.For<IMediator>();
         using var nav = new NavigationStore();
-        var vm = new CreditoCobranzaViewModel(mediator, new SesionActual(), nav) { Credito = NotificationNavigationTests.Credito(Guid.NewGuid()), MostrarRecibo = true };
+        var vm = new CreditoCobranzaViewModel(mediator, new SesionActual(), nav) { Credito = NavegacionNotificacionesTests.Credito(Guid.NewGuid()), MostrarRecibo = true };
         mediator.Send(Arg.Any<ListarCreditos>(), Arg.Any<CancellationToken>()).Returns(exito ? Resultado<IReadOnlyList<CreditoDto>>.Exitoso([]) : Resultado<IReadOnlyList<CreditoDto>>.Fallido(DomainError.Invalid("Prueba")));
         vm.CargarPorSocio(Cliente());
         await vm.CargaActual;
@@ -66,7 +66,7 @@ public sealed class CobroSeleccionTests
         var mediator = Substitute.For<IMediator>();
         using var nav = new NavigationStore();
         var vm = new CreditoCobranzaViewModel(mediator, new SesionActual(), nav);
-        vm.ElegirCreditoCommand.Execute(NotificationNavigationTests.Credito(Guid.NewGuid(), "Pagado"));
+        vm.ElegirCreditoCommand.Execute(NavegacionNotificacionesTests.Credito(Guid.NewGuid(), "Pagado"));
         Assert.Null(vm.Credito);
         Assert.Empty(mediator.ReceivedCalls());
     }
@@ -76,7 +76,7 @@ public sealed class CobroSeleccionTests
         var mediator = Substitute.For<IMediator>();
         using var nav = new NavigationStore();
         var socio = Cliente();
-        var primero = NotificationNavigationTests.Credito(Guid.NewGuid()) with { ClienteId = socio.Id, NumeroCredito = "CRE-01-000001" };
+        var primero = NavegacionNotificacionesTests.Credito(Guid.NewGuid()) with { ClienteId = socio.Id, NumeroCredito = "CRE-01-000001" };
         var segundo = primero with { Id = Guid.NewGuid(), NumeroCredito = "CRE-01-000002" };
         mediator.Send(new ListarCreditos(socio.Id), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<CreditoDto>>.Exitoso([primero, segundo]));
         mediator.Send(new ObtenerCredito(segundo.Id), Arg.Any<CancellationToken>()).Returns(Resultado<CreditoDto>.Exitoso(segundo));
@@ -99,7 +99,7 @@ public sealed class CobroSeleccionTests
     public void UnSoloCredito_NoOfreceCambiarPorOtro()
     {
         using var nav=new NavigationStore();var vm=new CreditoCobranzaViewModel(Substitute.For<IMediator>(),new SesionActual(),nav);
-        var credito=NotificationNavigationTests.Credito(Guid.NewGuid());
+        var credito=NavegacionNotificacionesTests.Credito(Guid.NewGuid());
         vm.CreditosParaCobro.Add(credito);vm.Credito=credito;
         Assert.False(vm.PuedeElegirOtroCredito);Assert.False(vm.MostrarSelectorCredito);
         vm.ElegirOtroCreditoCommand.Execute(null);Assert.Equal(credito,vm.Credito);
@@ -109,7 +109,7 @@ public sealed class CobroSeleccionTests
     {
         var mediator = Substitute.For<IMediator>();
         using var nav = new NavigationStore();
-        var credito = NotificationNavigationTests.Credito(Guid.NewGuid());
+        var credito = NavegacionNotificacionesTests.Credito(Guid.NewGuid());
         var otro = credito with { Id = Guid.NewGuid(), NumeroCredito = "CRE-01-000999" };
         mediator.Send(new ObtenerCredito(credito.Id), Arg.Any<CancellationToken>()).Returns(Resultado<CreditoDto>.Exitoso(credito));
         mediator.Send(new ListarCreditos(credito.ClienteId), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<CreditoDto>>.Exitoso([credito, otro]));

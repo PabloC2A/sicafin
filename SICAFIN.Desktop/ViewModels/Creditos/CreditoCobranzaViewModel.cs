@@ -227,13 +227,13 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
     {
         if (Credito is null)
         {
-            _navigationStore.ShowError("Consulte un crédito activo primero.");
+            _navigationStore.MostrarError("Consulte un crédito activo primero.");
             return;
         }
 
         if (!Credito.PuedeCobrarse)
         {
-            _navigationStore.ShowError($"La operación se encuentra en estado '{Credito.Estado}'. Solo se cobran cuotas a créditos activos.");
+            _navigationStore.MostrarError($"La operación se encuentra en estado '{Credito.Estado}'. Solo se cobran cuotas a créditos activos.");
             return;
         }
 
@@ -249,7 +249,7 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
         var medio = MediosPago.First(m => m.Id == MedioPagoId);
         if (medio.EsEfectivo && TurnoActivo is null)
         {
-            _navigationStore.ShowError("El pago en efectivo necesita un turno de caja abierto.");
+            _navigationStore.MostrarError("El pago en efectivo necesita un turno de caja abierto.");
             return;
         }
 
@@ -283,13 +283,13 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
     {
         if (Credito is null)
         {
-            _navigationStore.ShowError("Consulte un crédito primero.");
+            _navigationStore.MostrarError("Consulte un crédito primero.");
             return;
         }
 
         if (TurnoActivo is null)
         {
-            _navigationStore.ShowError("Para devolver el pago se necesita un turno de caja abierto.");
+            _navigationStore.MostrarError("Para devolver el pago se necesita un turno de caja abierto.");
             return;
         }
 
@@ -416,7 +416,7 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
             {
                 UltimoCobro = null;
                 ErrorCarga = "El cobro se registró, pero no se pudo cargar su comprobante. Consulte la ficha antes de realizar otro pago.";
-                _navigationStore.ShowError(ErrorCarga);
+                _navigationStore.MostrarError(ErrorCarga);
             }
 
             IdUltimoCobro = r.Valor;
@@ -439,7 +439,7 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
                 return;
             }
 
-            _navigationStore.ShowSuccess(UltimoEsSobrepago
+            _navigationStore.MostrarExito(UltimoEsSobrepago
                 ? "Valor a favor devuelto. Las cuotas permanecen pagadas."
                 : "Último pago reversado. Sus abonos a las cuotas fueron restaurados.");
             _navigationStore.IrACreditos(creditoId);

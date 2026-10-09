@@ -281,7 +281,7 @@ public sealed partial class RolesViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Rol {NombreRol.Trim()} creado correctamente.");
+            _navigationStore.MostrarExito($"Rol {NombreRol.Trim()} creado correctamente.");
             MostrarFormulario = false;
             NombreRol = string.Empty;
             DescripcionRol = null;
@@ -299,7 +299,7 @@ public sealed partial class RolesViewModel : ViewModelBase
     {
         if (RolSeleccionado is null)
         {
-            _navigationStore.ShowError("Elija un rol.");
+            _navigationStore.MostrarError("Elija un rol.");
             return;
         }
 
@@ -335,7 +335,7 @@ public sealed partial class RolesViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowSuccess($"Rol {nombre} desactivado.");
+            _navigationStore.MostrarExito($"Rol {nombre} desactivado.");
             await CargarAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
     }

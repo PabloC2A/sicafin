@@ -77,7 +77,7 @@ public sealed class CreditoFichaViewModelTests
 
         Assert.Equal(
             "Ingrese un número de operación de crédito (ej: CRE-01-000001).",
-            navigationStore.NotificationMessage);
+            navigationStore.MensajeNotificacion);
     }
 
     [Fact]
@@ -138,7 +138,7 @@ public sealed class CreditoFichaViewModelTests
 
         Assert.Equal(
             "Consulte un crédito primero para generar su tabla de amortización.",
-            navigationStore.NotificationMessage);
+            navigationStore.MensajeNotificacion);
     }
     [Fact]
     public void VolverAFicha_DevuelveElContextoDelSocio()

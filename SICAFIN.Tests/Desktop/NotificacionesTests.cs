@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Avalonia.Media;
 using SICAFIN.Desktop.Navigation.Models;
 using SICAFIN.Desktop.Navigation.Services;
@@ -12,49 +12,49 @@ namespace SICAFIN.Tests.Desktop;
 public sealed class NotificacionesTests
 {
     [Fact]
-    public void ShowInfo_PublicaAvisoInformativo()
+    public void MostrarInformacion_PublicaAvisoInformativo()
     {
         using var store = new NavigationStore();
 
-        store.ShowInfo("Turno por cerrar.");
+        store.MostrarInformacion("Turno por cerrar.");
 
-        Assert.True(store.IsNotificationOpen);
-        Assert.Equal(TipoNotificacion.Informacion, store.NotificationKind);
-        Assert.False(store.IsSuccessNotification);
-        Assert.Equal("Turno por cerrar.", store.NotificationMessage);
+        Assert.True(store.HayNotificacionAbierta);
+        Assert.Equal(TipoNotificacion.Informacion, store.TipoNotificacionActual);
+        Assert.False(store.EsNotificacionExitosa);
+        Assert.Equal("Turno por cerrar.", store.MensajeNotificacion);
     }
 
     [Fact]
-    public void ShowWarning_PublicaAdvertencia()
+    public void MostrarAdvertencia_PublicaAdvertencia()
     {
         using var store = new NavigationStore();
 
-        store.ShowWarning("Quedan 5 minutos.");
+        store.MostrarAdvertencia("Quedan 5 minutos.");
 
-        Assert.Equal(TipoNotificacion.Advertencia, store.NotificationKind);
-        Assert.Equal("Atención", store.NotificationTitle);
+        Assert.Equal(TipoNotificacion.Advertencia, store.TipoNotificacionActual);
+        Assert.Equal("Atención", store.TituloNotificacion);
     }
 
     [Fact]
-    public void ShowSuccess_MarcaExitoCompatible()
+    public void MostrarExito_MarcaExitoCompatible()
     {
         using var store = new NavigationStore();
 
-        store.ShowSuccess("Listo.");
+        store.MostrarExito("Listo.");
 
-        Assert.Equal(TipoNotificacion.Exito, store.NotificationKind);
-        Assert.True(store.IsSuccessNotification);
+        Assert.Equal(TipoNotificacion.Exito, store.TipoNotificacionActual);
+        Assert.True(store.EsNotificacionExitosa);
     }
 
     [Fact]
-    public void ClearNotification_CierraElAviso()
+    public void LimpiarNotificacion_CierraElAviso()
     {
         using var store = new NavigationStore();
-        store.ShowInfo("Hola.");
+        store.MostrarInformacion("Hola.");
 
-        store.ClearNotification();
+        store.LimpiarNotificacion();
 
-        Assert.False(store.IsNotificationOpen);
+        Assert.False(store.HayNotificacionAbierta);
     }
 
     [Fact]

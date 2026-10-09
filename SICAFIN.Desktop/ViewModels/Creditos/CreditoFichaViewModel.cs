@@ -193,7 +193,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
     {
         if (string.IsNullOrWhiteSpace(BusquedaNumeroCredito))
         {
-            _navigationStore.ShowError("Ingrese un número de operación de crédito (ej: CRE-01-000001).");
+            _navigationStore.MostrarError("Ingrese un número de operación de crédito (ej: CRE-01-000001).");
             return;
         }
 
@@ -213,7 +213,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.ShowError($"No se encontró la operación '{numero}'. Utilice el botón 'Buscar por Socio' para consultar sus créditos.");
+            _navigationStore.MostrarError($"No se encontró la operación '{numero}'. Utilice el botón 'Buscar por Socio' para consultar sus créditos.");
         }, _navigationStore.MostrarErrorInesperado);
     }
 
@@ -277,7 +277,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
     {
         if (Credito is null)
         {
-            _navigationStore.ShowError("Consulte un crédito primero para generar su tabla de amortización.");
+            _navigationStore.MostrarError("Consulte un crédito primero para generar su tabla de amortización.");
             return;
         }
 
@@ -286,7 +286,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
             var pdf = _reportes.TablaAmortizacionPdf(Credito);
             var ruta = await GuardadorReportes.GuardarYAbrirAsync(
                 pdf, GuardadorReportes.NombreUnico($"tabla-{Credito.NumeroCredito}", "pdf"), ct);
-            _navigationStore.ShowSuccess($"Tabla de amortización exportada en:\n{ruta}", "Reporte Generado");
+            _navigationStore.MostrarExito($"Tabla de amortización exportada en:\n{ruta}", "Reporte Generado");
         }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al exportar PDF"), mensaje: "Generando tabla de amortización en PDF...", tragarCancelacion: false);
     }
 
@@ -304,7 +304,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
             if (r.Valor.Count == 0)
             {
                 ErrorCarga = "El socio consultado aún no tiene créditos. Los datos previos se conservan si existen.";
-                _navigationStore.ShowError("El socio aún no tiene créditos.");
+                _navigationStore.MostrarError("El socio aún no tiene créditos.");
                 return;
             }
 

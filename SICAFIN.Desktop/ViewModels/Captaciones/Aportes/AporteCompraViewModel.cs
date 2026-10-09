@@ -96,13 +96,13 @@ public sealed partial class AporteCompraViewModel : MediosPagoBase
     {
         if (Cuenta is null)
         {
-            _navigationStore.ShowError("Sin cuenta de aportes cargada para operar.");
+            _navigationStore.MostrarError("Sin cuenta de aportes cargada para operar.");
             return;
         }
 
         if (!Cuenta.EstaActiva)
         {
-            _navigationStore.ShowError($"La cuenta {Cuenta.NumeroCuenta} se encuentra '{Cuenta.Estado}'. No admite movimientos.");
+            _navigationStore.MostrarError($"La cuenta {Cuenta.NumeroCuenta} se encuentra '{Cuenta.Estado}'. No admite movimientos.");
             return;
         }
 
@@ -118,7 +118,7 @@ public sealed partial class AporteCompraViewModel : MediosPagoBase
         var medio = MediosPago.First(m => m.Id == MedioPagoId);
         if (medio.EsEfectivo && TurnoActivo is null)
         {
-            _navigationStore.ShowError("Regla de Ventanilla: todo movimiento de efectivo exige turno de caja abierto.");
+            _navigationStore.MostrarError("Regla de Ventanilla: todo movimiento de efectivo exige turno de caja abierto.");
             return;
         }
 
@@ -193,7 +193,7 @@ public sealed partial class AporteCompraViewModel : MediosPagoBase
                 ?? (r.Valor.Count > 0 ? r.Valor[0] : null);
             if (Cuenta is null)
             {
-                _navigationStore.ShowError("El socio no posee cuentas de aportación registradas.");
+                _navigationStore.MostrarError("El socio no posee cuentas de aportación registradas.");
                 return;
             }
 

@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
               xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
               xmlns:controls="using:SICAFIN.Desktop.Controls.Navigation"
@@ -82,30 +82,30 @@
                 Margin="16,96,16,0"
                 MaxWidth="480"
                 Padding="20"
-                Background="{Binding NotificationKind, Converter={x:Static converters:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Surface}"
-                BorderBrush="{Binding NotificationKind, Converter={x:Static converters:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Borde}"
+                Background="{Binding TipoNotificacionActual, Converter={x:Static converters:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Surface}"
+                BorderBrush="{Binding TipoNotificacionActual, Converter={x:Static converters:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Borde}"
                 BorderThickness="1"
                 CornerRadius="10"
                 BoxShadow="0 8 24 0 #33000000"
-                IsVisible="{Binding IsNotificationOpen}">
+                IsVisible="{Binding HayNotificacionAbierta}">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                 <material:MaterialIcon Grid.Column="0"
-                                       Kind="{Binding NotificationIcon}"
+                                       Kind="{Binding IconoNotificacion}"
                                        Width="24"
                                        Height="24"
-                                       Foreground="{Binding NotificationKind, Converter={x:Static converters:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Acento}"
+                                       Foreground="{Binding TipoNotificacionActual, Converter={x:Static converters:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Acento}"
                                        VerticalAlignment="Top" />
                 <StackPanel Grid.Column="1" Spacing="4">
-                    <TextBlock Text="{Binding NotificationTitle}"
+                    <TextBlock Text="{Binding TituloNotificacion}"
                                FontWeight="SemiBold"
-                               Foreground="{Binding NotificationKind, Converter={x:Static converters:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Acento}" />
-                    <TextBlock Text="{Binding NotificationMessage}"
+                               Foreground="{Binding TipoNotificacionActual, Converter={x:Static converters:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Acento}" />
+                    <TextBlock Text="{Binding MensajeNotificacion}"
                                TextWrapping="Wrap"
                                Foreground="{DynamicResource TextPrimaryColor}" />
                 </StackPanel>
                 <Button AutomationProperties.Name="Cerrar notificación" Grid.Column="2"
                         Classes="icon"
-                        Command="{Binding CloseNotificationCommand}"
+                        Command="{Binding CerrarNotificacionCommand}"
                         Background="Transparent"
                         BorderThickness="0"
                         Padding="0"

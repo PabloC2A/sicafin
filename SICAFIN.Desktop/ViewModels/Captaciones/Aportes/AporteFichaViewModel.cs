@@ -138,7 +138,7 @@ public sealed partial class AporteFichaViewModel : FichaCuentaBase
             }
 
             ErrorConsulta = "La cuenta no está en la lista consultada. Seleccione un socio para cargar sus cuentas.";
-            _navigationStore.ShowError($"No se encontró la cuenta '{numero}'. Usa el botón 'Socio' para buscar en la lista.");
+            _navigationStore.MostrarError($"No se encontró la cuenta '{numero}'. Usa el botón 'Socio' para buscar en la lista.");
         }, _navigationStore.MostrarErrorInesperado);
     }
 
@@ -155,7 +155,7 @@ public sealed partial class AporteFichaViewModel : FichaCuentaBase
     {
         if (cuenta.NumeroCuenta.Equals(Cuenta?.NumeroCuenta, StringComparison.OrdinalIgnoreCase))
         {
-            _navigationStore.ShowInfo($"Ya está viendo la cuenta {cuenta.NumeroCuenta}.", "Sin cambios");
+            _navigationStore.MostrarInformacion($"Ya está viendo la cuenta {cuenta.NumeroCuenta}.", "Sin cambios");
             return;
         }
 
@@ -206,7 +206,7 @@ public sealed partial class AporteFichaViewModel : FichaCuentaBase
             if (r.Valor.Count == 0)
             {
                 ErrorConsulta = "El socio seleccionado no posee cuentas de aportación registradas. La ficha previa se conserva si existe.";
-                _navigationStore.ShowError("El socio seleccionado no posee cuentas de aportación registradas.");
+                _navigationStore.MostrarError("El socio seleccionado no posee cuentas de aportación registradas.");
                 return;
             }
 

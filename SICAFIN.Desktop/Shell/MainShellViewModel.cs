@@ -28,12 +28,12 @@ namespace SICAFIN.Desktop.Shell;
 /// </summary>
 public sealed partial class MainShellViewModel : ObservableViewModel, IDisposable
 {
-    public IKeyboardShortcutService? KeyboardShortcuts { get; }
+    public IServicioAtajosTeclado? AtajosTeclado { get; }
     private readonly NavigationStore navigationStore;
     private readonly IMediator _mediator;
     private readonly SesionActual _sesion;
     private readonly ShellNavigator _navigator;
-    private readonly IAppearanceService? _appearance;
+    private readonly IServicioApariencia? _apariencia;
     private object? _parametroNavegacion;
     private readonly string _userName;
     private readonly string _userRole;
@@ -46,15 +46,15 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
         SesionActual sesion,
         IViewModelFactory viewModelFactory,
         IFechaOperativa fecha,
-        IAppearanceService? appearance = null,
-        IKeyboardShortcutService? keyboardShortcuts = null,
+        IServicioApariencia? apariencia = null,
+        IServicioAtajosTeclado? atajosTeclado = null,
         GuideProgressService? guideProgress = null)
     {
         this.navigationStore = navigationStore ?? throw new ArgumentNullException(nameof(navigationStore));
         _mediator = mediator ?? throw new ArgumentNullException(nameof(mediator));
         _sesion = sesion ?? throw new ArgumentNullException(nameof(sesion));
-        _appearance = appearance;
-        KeyboardShortcuts = keyboardShortcuts;
+        _apariencia = apariencia;
+        AtajosTeclado = atajosTeclado;
         GuideProgress = guideProgress ?? new GuideProgressService(sesion.Id);
         ArgumentNullException.ThrowIfNull(viewModelFactory);
         ArgumentNullException.ThrowIfNull(fecha);
@@ -73,7 +73,7 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
         _navigator = new ShellNavigator(
             navigationStore, SidebarViewModel, viewModelFactory, _userName, _userRole, sesion.Tiene);
 
-        _navigator.NavegarA(Rutas.Dashboard, null, out _);
+        _navigator.NavegarA(Rutas.Inicio, null, out _);
 
         SystemVersionDisplay = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0";
 
@@ -94,7 +94,7 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
 
     private void OnNavigationStorePropertyChanged(object? sender, PropertyChangedEventArgs args)
     {
-        if (args.PropertyName is nameof(NavigationStore.IsModalOpen) or nameof(NavigationStore.IsBusy) or nameof(NavigationStore.IsNotificationOpen))
+        if (args.PropertyName is nameof(NavigationStore.IsModalOpen) or nameof(NavigationStore.IsBusy) or nameof(NavigationStore.HayNotificacionAbierta))
             OnPropertyChanged(nameof(MostrarAvisoNuevo));
         if (args.PropertyName == nameof(NavigationStore.CurrentViewModel))
         {
@@ -116,25 +116,25 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
         {
             OnPropertyChanged(nameof(BusyMessage));
         }
-        else if (args.PropertyName == nameof(NavigationStore.IsNotificationOpen))
+        else if (args.PropertyName == nameof(NavigationStore.HayNotificacionAbierta))
         {
-            OnPropertyChanged(nameof(IsNotificationOpen));
-            OnPropertyChanged(nameof(IsSuccessNotification));
+            OnPropertyChanged(nameof(HayNotificacionAbierta));
+            OnPropertyChanged(nameof(EsNotificacionExitosa));
         }
-        else if (args.PropertyName == nameof(NavigationStore.IsSuccessNotification)
-                 || args.PropertyName == nameof(NavigationStore.NotificationKind))
+        else if (args.PropertyName == nameof(NavigationStore.EsNotificacionExitosa)
+                 || args.PropertyName == nameof(NavigationStore.TipoNotificacionActual))
         {
-            OnPropertyChanged(nameof(IsSuccessNotification));
-            OnPropertyChanged(nameof(NotificationKind));
-            OnPropertyChanged(nameof(NotificationIcon));
+            OnPropertyChanged(nameof(EsNotificacionExitosa));
+            OnPropertyChanged(nameof(TipoNotificacionActual));
+            OnPropertyChanged(nameof(IconoNotificacion));
         }
-        else if (args.PropertyName == nameof(NavigationStore.NotificationTitle))
+        else if (args.PropertyName == nameof(NavigationStore.TituloNotificacion))
         {
-            OnPropertyChanged(nameof(NotificationTitle));
+            OnPropertyChanged(nameof(TituloNotificacion));
         }
-        else if (args.PropertyName == nameof(NavigationStore.NotificationMessage))
+        else if (args.PropertyName == nameof(NavigationStore.MensajeNotificacion))
         {
-            OnPropertyChanged(nameof(NotificationMessage));
+            OnPropertyChanged(nameof(MensajeNotificacion));
         }
     }
 
@@ -163,15 +163,15 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
     public ObservableViewModel? CurrentModalViewModel => navigationStore.CurrentModalViewModel;
     public bool IsModalOpen => navigationStore.IsModalOpen;
     public bool IsBusy => navigationStore.IsBusy;
-    public bool IsNotificationOpen => navigationStore.IsNotificationOpen;
-    public bool IsSuccessNotification => navigationStore.IsSuccessNotification;
-    public TipoNotificacion NotificationKind => navigationStore.NotificationKind;
-    public MaterialIconKind NotificationIcon => navigationStore.NotificationIcon;
+    public bool HayNotificacionAbierta => navigationStore.HayNotificacionAbierta;
+    public bool EsNotificacionExitosa => navigationStore.EsNotificacionExitosa;
+    public TipoNotificacion TipoNotificacionActual => navigationStore.TipoNotificacionActual;
+    public MaterialIconKind IconoNotificacion => navigationStore.IconoNotificacion;
     public string BusyMessage => navigationStore.BusyMessage;
-    public string NotificationTitle => navigationStore.NotificationTitle;
-    public string NotificationMessage => navigationStore.NotificationMessage;
+    public string TituloNotificacion => navigationStore.TituloNotificacion;
+    public string MensajeNotificacion => navigationStore.MensajeNotificacion;
 
-    public void RefreshThemeColors() => OnPropertyChanged(nameof(NotificationKind));
+    public void RefreshThemeColors() => OnPropertyChanged(nameof(TipoNotificacionActual));
 
     public SidebarViewModel SidebarViewModel { get; }
     public string ModuleName { get; }
@@ -219,7 +219,7 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
 
     [RelayCommand]
     private void AbrirTeclado() => navigationStore.ShowModal(
-        new ViewModels.Dialogs.KeyboardShortcutsDialogViewModel(navigationStore, KeyboardShortcuts ?? new KeyboardShortcutService()));
+        new ViewModels.Dialogs.AtajosTecladoDialogViewModel(navigationStore, AtajosTeclado ?? new ServicioAtajosTeclado()));
 
     public bool ExecuteShortcut(string action)
     {
@@ -236,7 +236,7 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
     }
     [RelayCommand]
     private void AbrirApariencia() => navigationStore.ShowModal(
-        new ViewModels.Dialogs.AppearanceDialogViewModel(navigationStore, _appearance ?? new AppearanceService()));
+        new ViewModels.Dialogs.AparienciaDialogViewModel(navigationStore, _apariencia ?? new ServicioApariencia()));
 
     [RelayCommand]
     private void Logout()
@@ -259,7 +259,7 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
     [RelayCommand]
     private void AbrirBusqueda()
     {
-        navigationStore.ShowModal(new ViewModels.Dialogs.GlobalSearchViewModel(_mediator, navigationStore, _sesion));
+        navigationStore.ShowModal(new ViewModels.Dialogs.BusquedaGlobalViewModel(_mediator, navigationStore, _sesion));
     }
 
     [RelayCommand]

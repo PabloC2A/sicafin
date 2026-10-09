@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Threading;
@@ -20,7 +20,7 @@ using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Domain.Clientes;
 
-namespace SICAFIN.Desktop.ViewModels.Home;
+namespace SICAFIN.Desktop.ViewModels.Inicio;
 
 /// <summary>
 /// Alerta operativa del Home: título, detalle, icono y acción de navegación.
@@ -37,7 +37,7 @@ public sealed record AlertaOperativa(
 /// saludo al usuario, estado del turno de caja, mora resumida y accesos rápidos.
 /// Solo lectura de consultas existentes; la navegación usa rutas registradas.
 /// </summary>
-public sealed partial class HomeViewModel : ViewModelBase
+public sealed partial class InicioViewModel : ViewModelBase
 {
     private readonly IMediator _mediador;
     private readonly NavigationStore _navigationStore;
@@ -201,7 +201,7 @@ public sealed partial class HomeViewModel : ViewModelBase
 
     public string MoraBadgeKind => CreditosEnMora == 0 ? "success" : "error";
 
-    public HomeViewModel(IMediator mediador, NavigationStore navigationStore, IFechaOperativa fecha)
+    public InicioViewModel(IMediator mediador, NavigationStore navigationStore, IFechaOperativa fecha)
     {
         BusyMessage = "Cargando inicio...";
         _navigationStore = navigationStore;
@@ -330,7 +330,7 @@ public sealed partial class HomeViewModel : ViewModelBase
             else ErrorConsulta = "No se pudo actualizar el padrón de socios. Intente actualizar de nuevo.";
 
             (SegmentosSocios, TotalSociosTablero, BarrasMora, MaxMora, TotalMoraTablero) =
-                TableroHomeCalculado.CalcularComposicion(_todosSocios, _filasMora);
+                TableroInicioCalculado.CalcularComposicion(_todosSocios, _filasMora);
             var movimientos = await _mediador.Send(new ListarMovimientosCaja(_hoy.AddDays(-364), _hoy), ct);
             if (movimientos.EsExitoso) _movimientosCaja = movimientos.Valor;
             else ErrorConsulta = "No se pudo actualizar el flujo de caja. Intente actualizar de nuevo.";
@@ -384,7 +384,7 @@ public sealed partial class HomeViewModel : ViewModelBase
 
     private void AplicarPeriodo()
     {
-        var tablero = TableroHomeCalculado.Calcular(_todosSocios, _filasMora, _movimientosCaja,
+        var tablero = TableroInicioCalculado.Calcular(_todosSocios, _filasMora, _movimientosCaja,
             _hoy, TieneFlujo, PresetSeleccionado, Desde, Hasta);
         SociosActivos = tablero.SociosActivos;
         SociosActivosTendencia = tablero.SociosActivosTendencia;

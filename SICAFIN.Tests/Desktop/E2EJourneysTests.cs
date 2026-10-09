@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Caja.Comandos;
@@ -125,7 +125,7 @@ public sealed class E2EJourneysTests : E2EJourneyTest
         Assert.NotNull(navegacion);
         Assert.Equal(Rutas.FichaSocio, navegacion!.Value.Ruta);
         var socioId = Assert.IsType<Guid>(navegacion.Value.Parametro);
-        Assert.Equal("Operación exitosa", store.NotificationTitle);
+        Assert.Equal("Operación exitosa", store.TituloNotificacion);
 
         // 2. El socio quedó Pendiente en la DB real.
         using (var check = boot.Services.CreateScope())

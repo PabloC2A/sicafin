@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
@@ -59,7 +59,7 @@ public sealed partial class ProductosViewModel : ViewModelBase, IBusyState
         OnPropertyChanged(nameof(TituloListado)); OnPropertyChanged(nameof(BreadcrumbListado));
     }
     [RelayCommand]
-    private void NavegarRuta(string text) => _navigationStore.SolicitarNavegacion(text == "Inicio" ? Rutas.Dashboard : text == "Administración" ? Rutas.Administracion : Rutas.Productos);
+    private void NavegarRuta(string text) => _navigationStore.SolicitarNavegacion(text == "Inicio" ? Rutas.Inicio : text == "Administración" ? Rutas.Administracion : Rutas.Productos);
 
     // --- Estado de Alertas ---
     [ObservableProperty]
