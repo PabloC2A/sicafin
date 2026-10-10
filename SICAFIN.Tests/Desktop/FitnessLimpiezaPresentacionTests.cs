@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
+using SICAFIN.Desktop.Controls.Layout;
 using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Desktop.Presentation.Messages;
@@ -256,6 +257,25 @@ public sealed partial class FitnessLimpiezaPresentacionTests
         Assert.Contains("AutomationProperties.HeadingLevel=\"1\"", header, StringComparison.Ordinal);
         Assert.Contains("AutomationProperties.Name=\"Acciones de la página\"", header, StringComparison.Ordinal);
         Assert.Contains("ToolTip.SetTip(boton, \"Ir a \" + partes[i])", breadcrumb, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Inicio", "Inicio")]
+    [InlineData("Socios", "MenuSocios")]
+    [InlineData("Créditos", "MenuPrestamos")]
+    [InlineData("Captaciones", "MenuAhorros")]
+    [InlineData("Caja", "Caja")]
+    [InlineData("Contabilidad", "Contabilidad")]
+    [InlineData("Administración", "Administracion")]
+    public void Breadcrumb_ResuelveNivelesAnterioresEnTodoElSistema(string nivel, string ruta)
+    {
+        Assert.Equal(ruta, PageHeader.ResolverRutaPredeterminada(nivel));
+    }
+
+    [Fact]
+    public void Breadcrumb_NoConvierteUnNivelDesconocidoEnEnlace()
+    {
+        Assert.Null(PageHeader.ResolverRutaPredeterminada("Pantalla actual"));
     }
 
     [Fact]

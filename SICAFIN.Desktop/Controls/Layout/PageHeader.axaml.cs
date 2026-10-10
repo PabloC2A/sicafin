@@ -181,6 +181,12 @@ public sealed partial class PageHeader : UserControl
         }
     }
 
+    protected override void OnLoaded(Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        base.OnLoaded(e);
+        ActualizarEnlaces();
+    }
+
     private void UpdateVisibility()
     {
         var primary = this.FindControl<Button>("PrimaryButton");
@@ -202,10 +208,5 @@ public sealed partial class PageHeader : UserControl
         }
 
         ActualizarEnlaces();
-        var breadcrumb = this.FindControl<TextBlock>("BreadcrumbText");
-        if (breadcrumb is not null)
-        {
-            breadcrumb.IsVisible = BreadcrumbCommand is null && !string.IsNullOrWhiteSpace(Breadcrumb);
-        }
     }
 }

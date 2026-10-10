@@ -3,6 +3,19 @@
              xmlns:controls="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Controls.Layout.PageHeader">
+    <UserControl.Styles>
+        <Style Selector="Button.breadcrumb-link">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Opacity" Value="0.9" />
+        </Style>
+        <Style Selector="Button.breadcrumb-link:pointerover">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="TextBlock.TextDecorations" Value="Underline" />
+        </Style>
+        <Style Selector="Button.breadcrumb-link:focus-visible">
+            <Setter Property="TextBlock.TextDecorations" Value="Underline" />
+        </Style>
+    </UserControl.Styles>
     <Grid x:Name="HeaderLayout" ColumnDefinitions="*,Auto" ColumnSpacing="16">
         <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
             <TextBlock x:Name="BreadcrumbText"
