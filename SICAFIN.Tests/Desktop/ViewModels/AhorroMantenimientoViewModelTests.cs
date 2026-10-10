@@ -104,6 +104,12 @@ public sealed class AhorroMantenimientoViewModelTests
 
         await vm.CapitalizarCommand.ExecuteAsync(null);
 
+        var confirmacion = Assert.IsType<ConfirmationDialogViewModel>(navigationStore.CurrentModalViewModel);
+        await mediador.DidNotReceive().Send(Arg.Any<CapitalizarInteresConRetencion>(), Arg.Any<CancellationToken>());
+        confirmacion.ConfirmCommand.Execute(null);
+        for (var i = 0; i < 100 && string.IsNullOrWhiteSpace(navigationStore.MensajeNotificacion); i++)
+            await Task.Delay(10);
+
         Assert.Contains("Interés neto capitalizado", navigationStore.MensajeNotificacion, StringComparison.Ordinal);
     }
 
@@ -138,6 +144,12 @@ public sealed class AhorroMantenimientoViewModelTests
         vm.MontoCargo = 5m;
 
         await vm.AplicarCargoCommand.ExecuteAsync(null);
+
+        var confirmacion = Assert.IsType<ConfirmationDialogViewModel>(navigationStore.CurrentModalViewModel);
+        await mediador.DidNotReceive().Send(Arg.Any<AplicarCargoAhorro>(), Arg.Any<CancellationToken>());
+        confirmacion.ConfirmCommand.Execute(null);
+        for (var i = 0; i < 100 && string.IsNullOrWhiteSpace(navigationStore.MensajeNotificacion); i++)
+            await Task.Delay(10);
 
         Assert.Contains("aplicado", navigationStore.MensajeNotificacion, StringComparison.Ordinal);
         Assert.Null(vm.MontoCargo);

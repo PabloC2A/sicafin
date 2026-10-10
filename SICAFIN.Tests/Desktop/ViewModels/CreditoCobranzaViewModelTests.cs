@@ -45,11 +45,14 @@ public sealed class CreditoCobranzaViewModelTests
         using var navigation = new NavigationStore();
         var vm = CrearCobro(Substitute.For<IMediator>(), navigation, Credito() with { TotalAdeudado = 1000m }, Turno());
         vm.MontoCobro = 500m;
+        Assert.False(vm.MostrarAutorizacionExcedente);
         Assert.Contains("cuotas siguientes", vm.TextoCobertura);
         Assert.Equal("success", vm.KindCobertura);
         vm.MontoCobro = 1010m;
+        Assert.True(vm.MostrarAutorizacionExcedente);
         Assert.Equal("error", vm.KindCobertura);
         vm.PermitirExcedente = true;
+        Assert.True(vm.MostrarAutorizacionExcedente);
         Assert.Contains("Valor a favor", vm.TextoCobertura);
         Assert.Equal("success", vm.KindCobertura);
     }

@@ -24,6 +24,7 @@ using SICAFIN.Desktop.ViewModels.Creditos;
 using SICAFIN.Desktop.ViewModels.Seguridad;
 using SICAFIN.Desktop.ViewModels.Socios;
 using SICAFIN.Desktop.Views.Creditos;
+using SICAFIN.Desktop.Views.Dialogs;
 using SICAFIN.Desktop.Views.Seguridad;
 using SICAFIN.Desktop.Views.Socios;
 using SICAFIN.Domain.Clientes;
@@ -94,7 +95,7 @@ public sealed class E2EUiJourneysTests : E2EJourneyTest
         var view = Assert.IsType<LoginView>(window.Content);
         view.FindControl<TextBox>("UsuarioInput")!.SetCurrentValue(TextBox.TextProperty, "admin");
         view.FindControl<PasswordField>("LoginPassword")!.SetCurrentValue(PasswordField.TextProperty, password);
-        await Click(Control<Button>(view, "Entrar"));
+        await Click(Control<Button>(view, "Entrar al sistema"));
         return Assert.IsType<MainShellViewModel>(Assert.IsType<MainShellView>(window.Content).DataContext);
     }
 
@@ -113,7 +114,7 @@ public sealed class E2EUiJourneysTests : E2EJourneyTest
             var vm = Assert.IsType<LoginViewModel>(view.DataContext);
             view.FindControl<TextBox>("UsuarioInput")!.SetCurrentValue(TextBox.TextProperty, "admin");
             view.FindControl<PasswordField>("LoginPassword")!.SetCurrentValue(PasswordField.TextProperty, "incorrecta");
-            await Click(Control<Button>(view, "Entrar"));
+            await Click(Control<Button>(view, "Entrar al sistema"));
             Assert.Same(view, window.Content);
             Assert.False(boot.Services.GetRequiredService<SesionActual>().Autenticado);
             Assert.False(string.IsNullOrWhiteSpace(vm.ErrorMessage));
@@ -231,6 +232,11 @@ public sealed class E2EUiJourneysTests : E2EJourneyTest
             Assert.True(aprobar.IsVisible);
             Assert.Same(ficha.AprobarCommand, aprobar.Command);
             await SelectMenu(window, flyout, aprobar);
+            await Wait(() => shell.IsModalOpen);
+            var confirmacion = shellView.GetVisualDescendants().OfType<ConfirmationDialogView>().Single();
+            var confirmarAprobacion = confirmacion.GetVisualDescendants().OfType<Button>()
+                .Single(b => AutomationProperties.GetName(b) == "Aprobar socio" && b.IsEffectivelyVisible);
+            await Click(confirmarAprobacion);
             await Wait(() => ficha.Detalle?.Estado == "Activo");
             flyout.Hide();
 

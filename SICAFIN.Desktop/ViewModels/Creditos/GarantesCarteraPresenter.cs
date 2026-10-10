@@ -94,28 +94,44 @@ public sealed partial class GarantesCarteraPresenter : AccionCarteraPresenter
             return;
         }
 
+        var monto = MontoEjecucionGarante;
+        if (monto is null)
+        {
+            return;
+        }
+
+        var creditoId = Credito.Id;
+        var numero = Credito.NumeroCredito;
+        var indice = IndiceGarante;
+        var montoValor = monto.Value;
+        Navigation.ShowConfirmation(
+            title: "Confirmar cobro al respaldo",
+            message: $"¿Confirma cobrar $ {montoValor:N2} al respaldo solidario y aplicarlo a la deuda del crédito {numero}?",
+            confirmText: "Confirmar cobro",
+            confirmCommand: new AsyncRelayCommand(async token => await EjecutarCobroGaranteAsync(creditoId, indice, montoValor, medio.Id, medio.EsEfectivo, token)),
+            isDanger: true,
+            details: [("Crédito:", numero), ("Monto:", $"$ {montoValor:N2}"), ("Respaldo:", $"N.º {indice + 1}")]);
+        await Task.CompletedTask;
+    }
+
+    private async Task EjecutarCobroGaranteAsync(Guid creditoId, int indice, decimal monto, Guid medioId, bool esEfectivo, CancellationToken ct)
+    {
+        Navigation.CloseModal();
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = UsuarioActual();
-            var turnoId = TurnoCaja.TurnoIdParaEfectivo(Contexto.TurnoActivo, medio.EsEfectivo);
-            var monto = MontoEjecucionGarante;
-            if (monto is null)
-            {
-                return;
-            }
-
-            decimal montoValor = monto.Value;
+            var turnoId = TurnoCaja.TurnoIdParaEfectivo(Contexto.TurnoActivo, esEfectivo);
             var r = await Mediador.Send(new EjecutarGarante(
-                Credito.Id, IndiceGarante, montoValor, medio.Id, usuarioId, turnoId), ct);
+                creditoId, indice, monto, medioId, usuarioId, turnoId), ct);
             if (!r.EsExitoso)
             {
                 Navigation.MostrarErrores(r.Errores);
                 return;
             }
 
-            Navigation.MostrarExito($"Garante ejecutado por $ {montoValor:N2} y aplicado a la deuda del crédito.");
+            Navigation.MostrarExito($"Respaldo cobrado por $ {monto:N2} y aplicado a la deuda del crédito.");
             MontoEjecucionGarante = null;
-            var recarga = await Mediador.Send(new ObtenerCredito(Credito.Id), ct);
+            var recarga = await Mediador.Send(new ObtenerCredito(creditoId), ct);
             if (recarga.EsExitoso)
             {
                 Contexto.ActualizarCredito(recarga.Valor);

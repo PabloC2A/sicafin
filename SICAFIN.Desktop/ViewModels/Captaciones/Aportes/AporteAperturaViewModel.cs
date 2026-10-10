@@ -35,6 +35,12 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase
     private Guid _productoId;
 
     public ObservableCollection<ProductoAporteDto> Productos { get; } = [];
+    public ProductoAporteDto? ProductoSeleccionado => Productos.FirstOrDefault(p => p.Id == ProductoId);
+    public string ProductoResumen => ProductoSeleccionado?.Nombre ?? "Sin seleccionar";
+    public string ValorNominalResumen => ProductoSeleccionado is null ? "—" : $"$ {ProductoSeleccionado.ValorNominal:N2}";
+    public string MinimoCertificadosResumen => ProductoSeleccionado is null
+        ? "—"
+        : ProductoSeleccionado.MinimoCertificados.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>Texto inline bajo el selector de socio (sin control bindeado).</summary>
     public string? ErrorSocio => ObtenerError(nameof(Socio));
@@ -62,6 +68,10 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase
 
     partial void OnProductoIdChanged(Guid value)
     {
+        OnPropertyChanged(nameof(ProductoSeleccionado));
+        OnPropertyChanged(nameof(ProductoResumen));
+        OnPropertyChanged(nameof(ValorNominalResumen));
+        OnPropertyChanged(nameof(MinimoCertificadosResumen));
         RevalidarSiTieneError(nameof(ProductoId), ValidarProducto);
         RegistrarCommand.NotifyCanExecuteChanged();
     }
@@ -107,18 +117,41 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase
             return;
         }
 
+        var socioId = socio.Id;
+        var socioNombre = socio.NombreCompleto;
+        var productoId = ProductoId;
+        var producto = ProductoResumen;
+        _navigationStore.ShowConfirmation(
+            title: "Confirmar apertura de aportes",
+            message: $"¿Abrir una cuenta de aportes para {socioNombre} con el producto {producto}?",
+            confirmText: "Abrir cuenta",
+            confirmCommand: new AsyncRelayCommand(async token => await EjecutarAperturaAsync(socioId, productoId, token)),
+            isDanger: false,
+            details:
+            [
+                ("Socio titular:", socioNombre),
+                ("Producto:", producto),
+                ("Valor nominal:", ValorNominalResumen),
+                ("Mínimo de certificados:", MinimoCertificadosResumen),
+            ]);
+        await Task.CompletedTask;
+    }
+
+    private async Task EjecutarAperturaAsync(Guid socioId, Guid productoId, CancellationToken ct)
+    {
+        _navigationStore.CloseModal();
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = _sesion.UsuarioId;
-            var r = await _mediador.Send(new AbrirCuentaAporte(socio.Id, ProductoId, usuarioId), ct);
+            var r = await _mediador.Send(new AbrirCuentaAporte(socioId, productoId, usuarioId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
-            _navigationStore.MostrarExito("¡Cuenta de aportaciones aperturada exitosamente!");
-            _navigationStore.IrAAportes(socio.Id);
+            _navigationStore.MostrarExito("Cuenta de aportes abierta exitosamente.");
+            _navigationStore.IrAAportes(socioId);
         }, _navigationStore.MostrarErrorInesperado);
     }
 
@@ -145,6 +178,10 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase
                 {
                     ProductoId = Productos[0].Id;
                 }
+                OnPropertyChanged(nameof(ProductoSeleccionado));
+                OnPropertyChanged(nameof(ProductoResumen));
+                OnPropertyChanged(nameof(ValorNominalResumen));
+                OnPropertyChanged(nameof(MinimoCertificadosResumen));
             }
         }, _navigationStore.MostrarErrorInesperado);
     }

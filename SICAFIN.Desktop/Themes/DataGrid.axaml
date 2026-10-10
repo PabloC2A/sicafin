@@ -25,7 +25,7 @@
     <Style Selector="TextBlock.table-header-text">
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="{DynamicResource TableHeaderFontSize}" />
     </Style>
 
     <Style Selector="Border.table-row">
@@ -45,7 +45,7 @@
 
     <Style Selector="TextBlock.table-cell-text">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="{DynamicResource DenseTextFontSize}" />
     </Style>
 
     <Style Selector="DataGrid">
@@ -70,7 +70,7 @@
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="FontFamily" Value="{DynamicResource AppFontFamily}" />
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="{DynamicResource TableHeaderFontSize}" />
         <Setter Property="Padding" Value="12,10" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="SeparatorBrush" Value="Transparent" />
@@ -87,7 +87,7 @@
 
     <Style Selector="DataGridCell">
         <Setter Property="FontFamily" Value="{DynamicResource AppFontFamily}" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="{DynamicResource DenseTextFontSize}" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 

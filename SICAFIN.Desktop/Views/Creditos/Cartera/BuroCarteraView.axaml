@@ -11,7 +11,7 @@
             <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="12">
                 <StackPanel Grid.Column="0" Spacing="6">
                     <TextBlock TextWrapping="Wrap" Text="Fuente *" Classes="form-label" />
-                    <TextBox x:Name="campoFuente" AutomationProperties.Name="Fuente" Text="{Binding BuroFuente}" PlaceholderText="Central de riesgos..." />
+                    <TextBox x:Name="campoFuente" AutomationProperties.Name="Fuente" Text="{Binding BuroFuente}" PlaceholderText="Central de riesgos…" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Spacing="6">
                     <TextBlock TextWrapping="Wrap" Text="Score (0-1000)" Classes="form-label" />
@@ -29,7 +29,7 @@
             </Grid>
             <StackPanel Spacing="6">
                 <TextBlock TextWrapping="Wrap" Text="Respuesta / observaciones" Classes="form-label" />
-                <TextBox AutomationProperties.Name="Respuesta / observaciones" Text="{Binding BuroRespuesta}" PlaceholderText="Opcional..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
+                <TextBox AutomationProperties.Name="Respuesta / observaciones" Text="{Binding BuroRespuesta}" PlaceholderText="Opcional…" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
             </StackPanel>
             <ItemsControl ItemsSource="{Binding Gestion.VerificacionesBuro}">
                 <ItemsControl.ItemTemplate>

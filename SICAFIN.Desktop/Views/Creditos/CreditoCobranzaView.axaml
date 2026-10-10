@@ -146,14 +146,34 @@
                         <TextBox x:Name="campoReferencia" AutomationProperties.Name="Referencia / comprobante" Text="{Binding Referencia}" PlaceholderText="Número de referencia"/>
                     </StackPanel>
                 </layout:AdaptiveFieldsGrid>
-                <CheckBox AutomationProperties.Name="Permitir valor a favor" Content="Permitir valor a favor al superar la deuda total" IsChecked="{Binding PermitirExcedente}"/>
-                <TextBlock Classes="caption-text" TextWrapping="Wrap" Text="Un abono mayor a esta cuota se aplica a las siguientes. Esta opción autoriza únicamente el importe que supera la deuda total y queda a favor del socio."/>
-                <Border Classes="info-banner">
-                    <StackPanel Spacing="4">
-                        <TextBlock Text="MONTO DEL COBRO A REGISTRAR" Classes="micro-header"/>
-                        <TextBlock Text="{Binding MontoCobro, StringFormat={}$ {0:N2}, TargetNullValue='—', FallbackValue='—'}" FontSize="{DynamicResource HeroFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}"/>
-                        <primitives:StatusBadge Text="{Binding TextoCobertura}" Kind="{Binding KindCobertura}"/>
-                        <TextBlock Classes="info-banner-text" Text="El desglose definitivo de capital, interés y mora aparecerá en el comprobante después del registro."/>
+                <Border Classes="warning-banner" IsVisible="{Binding MostrarAutorizacionExcedente}">
+                    <StackPanel Spacing="8">
+                        <CheckBox AutomationProperties.Name="Permitir valor a favor" Content="Autorizar que el excedente quede a favor del socio" IsChecked="{Binding PermitirExcedente}"/>
+                        <TextBlock Classes="warning-banner-text" TextWrapping="Wrap" Text="El monto supera la deuda total. Revise el importe y marque esta autorización solamente si corresponde conservar el excedente como valor a favor."/>
+                    </StackPanel>
+                </Border>
+                <Border Classes="operation-summary">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="Resumen del cobro" Classes="card-heading"/>
+                        <layout:AdaptiveFieldsGrid>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Monto a registrar" Classes="operation-label"/>
+                                <TextBlock Text="{Binding MontoCobro, StringFormat={}$ {0:N2}, TargetNullValue='—', FallbackValue='—'}" Classes="operation-value" Foreground="{DynamicResource PrimaryColor}"/>
+                            </StackPanel>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Aplicación del pago" Classes="operation-label"/>
+                                <primitives:StatusBadge Text="{Binding TextoCobertura}" Kind="{Binding KindCobertura}" HorizontalAlignment="Left"/>
+                            </StackPanel>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Forma de pago" Classes="operation-label"/>
+                                <TextBlock Text="{Binding MedioPagoResumen}" Classes="operation-value" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Caja" Classes="operation-label"/>
+                                <TextBlock Text="{Binding TurnoTexto}" Classes="caption-text" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </layout:AdaptiveFieldsGrid>
+                        <TextBlock Classes="caption-text" TextWrapping="Wrap" Text="El desglose definitivo de capital, interés, mora y cargos aparecerá en el comprobante después del registro."/>
                     </StackPanel>
                 </Border>
                 <WrapPanel Classes="form-actions form-actions-right" Margin="0,6,0,0" HorizontalAlignment="Right">
@@ -169,7 +189,7 @@
                     <TextBlock TextWrapping="Wrap" Text="{Binding DetalleDevolucion}" Classes="caption-text"/>
                     <StackPanel Spacing="6">
                         <TextBlock TextWrapping="Wrap" Text="Motivo formal *" Classes="form-label"/>
-                        <TextBox x:Name="campoMotivo" AutomationProperties.Name="Motivo" Text="{Binding MotivoReversion}" PlaceholderText="Por qué se devuelve el pago..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80"/>
+                        <TextBox x:Name="campoMotivo" AutomationProperties.Name="Motivo" Text="{Binding MotivoReversion}" PlaceholderText="Por qué se devuelve el pago…" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80"/>
                     </StackPanel>
                     <WrapPanel Classes="form-actions form-actions-right" HorizontalAlignment="Right">
                         <Button Margin="0,0,10,8" AutomationProperties.Name="{Binding TituloDevolucion}" Classes="danger-button" Command="{Binding ReversarCommand}" Content="{Binding TituloDevolucion}"/>

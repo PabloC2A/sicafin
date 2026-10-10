@@ -4,6 +4,9 @@
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Controls.Primitives.EmptyState">
     <Border Classes="card"
+            AutomationProperties.Name="{Binding Title, RelativeSource={RelativeSource AncestorType=controls:EmptyState}}"
+            AutomationProperties.HelpText="{Binding Message, RelativeSource={RelativeSource AncestorType=controls:EmptyState}}"
+            AutomationProperties.LiveSetting="Polite"
             HorizontalAlignment="Stretch"
             VerticalAlignment="Center">
         <StackPanel Spacing="12"

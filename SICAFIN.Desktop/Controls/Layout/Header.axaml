@@ -57,9 +57,9 @@
             <!-- Izquierda: colapsar + accesos a secciones (estilo toolbar Mifos).
                  En angosto las pestañas ruedan horizontal sin empujar el lado derecho. -->
             <Grid Grid.Column="0" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="4" VerticalAlignment="Center">
-                <Button Grid.Column="0" AutomationProperties.Name="Contraer / expandir menú" Classes="toolbar-icon"
+                <Button Grid.Column="0" AutomationProperties.Name="{Binding SidebarViewModel.ToggleText}" Classes="toolbar-icon"
                         Command="{Binding ToggleSidebarCommand}"
-                        ToolTip.Tip="Contraer / expandir menú">
+                        ToolTip.Tip="{Binding SidebarViewModel.ToggleText}">
                     <material:MaterialIcon Kind="{Binding SidebarToggleKind}" Width="24" Height="24" />
                 </Button>
 
@@ -101,7 +101,7 @@
                                       Command="{Binding NavigateToCommand}" CommandParameter="{x:Static routes:Rutas.Ahorros}"><MenuItem.Header><primitives:IconLabel Icon="PiggyBankOutline" Text="Libretas de ahorro" Gap="10"/></MenuItem.Header>
                             </MenuItem>
                             <MenuItem
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static routes:Rutas.AperturaAhorro}"><MenuItem.Header><primitives:IconLabel Icon="BookPlusOutline" Text="Apertura de libreta" Gap="10"/></MenuItem.Header>
+                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static routes:Rutas.AperturaAhorro}"><MenuItem.Header><primitives:IconLabel Icon="BookPlusOutline" Text="Abrir cuenta de ahorro" Gap="10"/></MenuItem.Header>
                             </MenuItem>
                             <MenuItem
                                       Command="{Binding NavigateToCommand}" CommandParameter="{x:Static routes:Rutas.DepositoAhorro}"><MenuItem.Header><primitives:IconLabel Icon="CashPlus" Text="Depositar" Gap="10"/></MenuItem.Header>

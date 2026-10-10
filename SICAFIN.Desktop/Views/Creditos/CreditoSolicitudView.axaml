@@ -84,6 +84,9 @@
                         <TextBlock Text="El producto requiere un garante registrado." Classes="info-banner-text" IsVisible="{Binding ProductoSeleccionado.RequiereGarante}"/>
                     </StackPanel>
                 </Border>
+                <Border Classes="warning-banner" IsVisible="{Binding CondicionesFueraDeRango}">
+                    <TextBlock Classes="warning-banner-text" Text="{Binding LimitesProductoTexto}"/>
+                </Border>
                 <TextBlock TextWrapping="Wrap" Text="{Binding ProductoSeleccionado.Descripcion, FallbackValue=''}" Classes="caption-text"/>
                 <TextBlock IsVisible="{Binding CuotaEstimada, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" Text="{Binding CuotaEstimada, StringFormat={}Cuota estimada $ {0:N2} al mes (referencial), FallbackValue=''}" Classes="caption-text"/>
             </StackPanel>
@@ -92,10 +95,13 @@
             <StackPanel Spacing="20">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="20">
                     <TextBlock TextWrapping="Wrap" Grid.Column="0" Text="3. Garantes de la solicitud" Classes="card-heading" VerticalAlignment="Center"/>
-                    <Button AutomationProperties.Name="Agregar respaldo" Grid.Column="1" Classes="secondary-button" Command="{Binding AbrirSelectorGaranteCommand}">
-                        <primitives:IconLabel Icon="AccountPlusOutline" Text="Agregar respaldo" IconSize="16" IconBrush="{DynamicResource PrimaryColor}"/>
+                    <Button AutomationProperties.Name="Agregar garante" Grid.Column="1" Classes="secondary-button" Command="{Binding AbrirSelectorGaranteCommand}">
+                        <primitives:IconLabel Icon="AccountPlusOutline" Text="Agregar garante" IconSize="16" IconBrush="{DynamicResource PrimaryColor}"/>
                     </Button>
                 </Grid>
+                <Border Classes="warning-banner" IsVisible="{Binding FaltaGaranteRequerido}">
+                    <TextBlock Classes="warning-banner-text" Text="La línea seleccionada requiere al menos un garante antes de registrar la solicitud."/>
+                </Border>
                 <TextBlock Classes="form-error" Text="{Binding ErrorGarantes}" IsVisible="{Binding ErrorGarantes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                 <TextBlock Text="Añada las personas que respaldan al solicitante. La exigencia de garante depende del producto seleccionado." Classes="caption-text" TextWrapping="Wrap"/>
                 <ItemsControl ItemsSource="{Binding Garantes}">
@@ -107,7 +113,7 @@
                                         <TextBlock TextWrapping="Wrap" Text="{Binding Nombres}" Classes="entity-title"/>
                                         <TextBlock TextWrapping="Wrap" Text="{Binding Cedula}" Classes="caption-text"/>
                                     </StackPanel>
-                                    <Button AutomationProperties.Name="Quitar respaldo" Grid.Column="1" Classes="table-action" Command="{Binding $parent[UserControl].((vm:CreditoSolicitudViewModel)DataContext).QuitarGaranteCommand}" CommandParameter="{Binding}" VerticalAlignment="Center" ToolTip.Tip="Quitar garante">
+                                    <Button AutomationProperties.Name="Quitar garante" Grid.Column="1" Classes="table-action" Command="{Binding $parent[UserControl].((vm:CreditoSolicitudViewModel)DataContext).QuitarGaranteCommand}" CommandParameter="{Binding}" VerticalAlignment="Center" ToolTip.Tip="Quitar garante">
                                         <material:MaterialIcon Kind="Close" Width="16" Height="16"/>
                                     </Button>
                                 </Grid>
@@ -123,7 +129,7 @@
                 <layout:AdaptiveFieldsGrid>
                     <StackPanel Spacing="6">
                         <TextBlock TextWrapping="Wrap" Text="Descripción" Classes="form-label"/>
-                        <TextBox x:Name="campoDescripcionGarantia" AutomationProperties.Name="Descripción" Text="{Binding DescripcionGarantia}" PlaceholderText="Pagaré, hipoteca, vehículo..."/>
+                        <TextBox x:Name="campoDescripcionGarantia" AutomationProperties.Name="Descripción" Text="{Binding DescripcionGarantia}" PlaceholderText="Pagaré, hipoteca, vehículo…"/>
                     </StackPanel>
                     <StackPanel Spacing="0">
                         <forms:AmountInput x:Name="valorGarantiaInput" Label="Valor declarado" Symbol="$" Amount="{Binding ValorDeclaradoGarantia, Mode=TwoWay}"/>
@@ -151,10 +157,14 @@
                 </ItemsControl>
             </StackPanel>
         </Border>
-        <Border Classes="card" IsEnabled="{Binding !IsBusy}">
+        <Border Classes="operation-summary" IsEnabled="{Binding !IsBusy}">
             <StackPanel Spacing="20">
                 <TextBlock TextWrapping="Wrap" Text="5. Revisar solicitud antes de registrar" Classes="card-heading"/>
-                <TextBlock Text="{Binding MontoSolicitado, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource HeroFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}"/>
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Monto solicitado" Classes="operation-label"/>
+                    <TextBlock Text="{Binding MontoSolicitado, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource HeroFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}"/>
+                    <primitives:StatusBadge Text="Pendiente de revisión" Kind="pending" HorizontalAlignment="Left"/>
+                </StackPanel>
                 <layout:AdaptiveFieldsGrid>
                     <StackPanel Spacing="6">
                         <TextBlock Classes="field-caption" Text="Solicitante"/>
@@ -189,7 +199,7 @@
                         <TextBlock Text="{Binding TotalGarantias, StringFormat={}$ {0:N2}}" TextWrapping="Wrap" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="SemiBold"/>
                     </StackPanel>
                 </layout:AdaptiveFieldsGrid>
-                <TextBlock Classes="caption-text" TextWrapping="Wrap" Text="La cuota es una estimación referencial. El plan de pagos se genera al aprobar el crédito. Revise también las garantías agregadas antes de registrar."/>
+                <TextBlock Classes="caption-text" TextWrapping="Wrap" Text="Registrar no aprueba ni desembolsa el crédito. La cuota es referencial y el plan de pagos se genera únicamente después de la aprobación."/>
                 <WrapPanel Classes="form-actions form-actions-right" Margin="0,2,0,0" HorizontalAlignment="Right">
                     <Button Margin="0,0,10,8" AutomationProperties.Name="Cancelar" Classes="secondary-button" Content="Cancelar" Command="{Binding CancelarCommand}"/>
                     <Button Margin="0,0,10,8" AutomationProperties.Name="Registrar solicitud" Classes="primary-button" Command="{Binding RegistrarCommand}">

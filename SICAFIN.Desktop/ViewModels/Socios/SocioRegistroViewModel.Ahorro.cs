@@ -19,13 +19,16 @@ public sealed partial class SocioRegistroViewModel
     partial void OnPrepararCuentaAhorroChanged(bool value)
     {
         OnPropertyChanged(nameof(ResumenAhorro));
+        OnPropertyChanged(nameof(EstadoPasoContacto));
         if (value && ProductosAhorro.Count == 0) IniciarCarga(CargarProductosAhorroAsync, _navigationStore.MostrarErrorInesperado);
     }
     partial void OnProductoAhorroChanged(ProductoAhorroDto? value)
     {
         ErrorProductosAhorro = null;
         OnPropertyChanged(nameof(ResumenAhorro));
+        OnPropertyChanged(nameof(EstadoPasoContacto));
     }
+    partial void OnErrorProductosAhorroChanged(string? value) => OnPropertyChanged(nameof(EstadoPasoContacto));
     private bool ValidarAhorro()
     {
         var valido = !PrepararCuentaAhorro || ProductoAhorro is { Activo: true };

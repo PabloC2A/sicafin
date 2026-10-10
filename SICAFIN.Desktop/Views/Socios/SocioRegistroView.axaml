@@ -8,7 +8,7 @@
         </Border>
         <wizard:StepperWizard IsVertical="True" IsEnabled="{Binding !Ocupado}" FinishText="Registrar socio" FinishCommand="{Binding RegistrarCommand}" CancelCommand="{Binding CancelarCommand}" StepValidator="{Binding ValidadorPaso}" StepValidatorAsync="{Binding ValidadorPasoAsync}">
             <wizard:StepperWizard.Steps>
-                <wizard:WizardStep Title="Datos generales" ValidationState="{Binding EstadoPasoIdentidad}" Summary="{Binding ResumenIdentidad}">
+                <wizard:WizardStep Title="Identificación" ValidationState="{Binding EstadoPasoIdentidad}" Summary="{Binding ResumenIdentidad}">
                     <StackPanel Spacing="20">
                         <Border Padding="12">
                             <StackPanel Spacing="20">
@@ -18,12 +18,12 @@
                                 </StackPanel>
                                 <layout:AdaptiveFieldsGrid>
                                     <StackPanel Spacing="6">
-                                        <TextBlock Text="Tipo de Documento *" Classes="form-label"/>
-                                        <ComboBox AutomationProperties.Name="Tipo de Documento" ItemsSource="{Binding TiposDocumento}" SelectedItem="{Binding TipoDocumento}" HorizontalAlignment="Stretch"/>
+                                        <TextBlock Text="Tipo de documento *" Classes="form-label"/>
+                                        <ComboBox AutomationProperties.Name="Tipo de documento" ItemsSource="{Binding TiposDocumento}" SelectedItem="{Binding TipoDocumento}" HorizontalAlignment="Stretch"/>
                                     </StackPanel>
                                     <StackPanel Spacing="6">
-                                        <TextBlock Text="Número de Documento *" Classes="form-label"/>
-                                        <TextBox x:Name="campoDocumento" AutomationProperties.Name="Número de Documento" Text="{Binding NumeroDocumento}" PlaceholderText="Número de documento" forms:EntradaTexto.SoloDigitos="{Binding DocumentoNumerico}" forms:EntradaTexto.MaximoDigitos="{Binding LongitudDocumento}"/>
+                                        <TextBlock Text="Número de documento *" Classes="form-label"/>
+                                        <TextBox x:Name="campoDocumento" AutomationProperties.Name="Número de documento" Text="{Binding NumeroDocumento}" PlaceholderText="Número de documento" forms:EntradaTexto.SoloDigitos="{Binding DocumentoNumerico}" forms:EntradaTexto.MaximoDigitos="{Binding LongitudDocumento}"/>
                                         <TextBlock Text="{Binding EstadoDocumento}" Classes="caption-text" TextWrapping="Wrap"/>
                                     </StackPanel>
                                     <StackPanel Spacing="6">
@@ -56,7 +56,7 @@
                         </Border>
                     </StackPanel>
                 </wizard:WizardStep>
-                <wizard:WizardStep Title="Contacto, dirección y sucursal" Summary="{Binding ResumenContacto}">
+                <wizard:WizardStep Title="Contacto y sucursal" ValidationState="{Binding EstadoPasoContacto}" Summary="{Binding ResumenContacto}">
                     <StackPanel Spacing="20">
                         <Border Padding="12">
                             <StackPanel Spacing="20">
@@ -107,11 +107,11 @@
                                     </StackPanel>
                                     <StackPanel Spacing="6">
                                         <TextBlock Text="Dirección / Calle" Classes="form-label"/>
-                                        <TextBox AutomationProperties.Name="Dirección / Calle" Text="{Binding Calle}" PlaceholderText="Calle y número..."/>
+                                        <TextBox AutomationProperties.Name="Dirección / Calle" Text="{Binding Calle}" PlaceholderText="Calle y número…"/>
                                     </StackPanel>
                                     <StackPanel Spacing="6">
                                         <TextBlock Text="Observaciones" Classes="form-label"/>
-                                        <TextBox AutomationProperties.Name="Observaciones" Text="{Binding Observaciones}" PlaceholderText="Notas adicionales..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48"/>
+                                        <TextBox AutomationProperties.Name="Observaciones" Text="{Binding Observaciones}" PlaceholderText="Notas adicionales…" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48"/>
                                     </StackPanel>
                                 </layout:AdaptiveFieldsGrid>
                             </StackPanel>
@@ -133,12 +133,13 @@
                 </wizard:WizardStep>
                 <wizard:WizardStep Title="Revisar y registrar">
                     <StackPanel Spacing="20">
-                        <Border Padding="12">
-                            <StackPanel Spacing="20">
-                                <StackPanel Spacing="4">
-                                    <TextBlock Text="Revise antes de registrar" Classes="card-heading"/>
-                                    <TextBlock Text="Puede volver a los pasos anteriores para corregir los datos. La información ingresada se conservará." Classes="caption-text" TextWrapping="Wrap"/>
-                                </StackPanel>
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Revise antes de registrar" Classes="card-heading"/>
+                            <TextBlock Text="Puede volver a los pasos anteriores para corregir los datos. La información ingresada se conservará." Classes="caption-text" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Border Classes="operation-summary">
+                            <StackPanel Spacing="16">
+                                <TextBlock Text="Identificación y datos personales" Classes="card-heading"/>
                                 <layout:AdaptiveFieldsGrid>
                                     <StackPanel Spacing="6">
                                         <TextBlock Text="Tipo de documento" Classes="field-caption"/>
@@ -164,6 +165,13 @@
                                         <TextBlock Text="Género" Classes="field-caption"/>
                                         <TextBlock Text="{Binding GeneroResumen}" TextWrapping="Wrap" FontSize="{DynamicResource BodyTextFontSize}"/>
                                     </StackPanel>
+                                </layout:AdaptiveFieldsGrid>
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="operation-summary">
+                            <StackPanel Spacing="16">
+                                <TextBlock Text="Sucursal, contacto y domicilio" Classes="card-heading"/>
+                                <layout:AdaptiveFieldsGrid>
                                     <StackPanel Spacing="6">
                                         <TextBlock Text="Sucursal" Classes="field-caption"/>
                                         <TextBlock Text="{Binding SucursalResumen}" TextWrapping="Wrap" FontSize="{DynamicResource BodyTextFontSize}"/>
@@ -201,7 +209,11 @@
                         </Border>
                         <Border Classes="info-banner">
                             <StackPanel Spacing="8">
-                                <primitives:StatusBadge Text="Pendiente" Kind="pending"/>
+                                <TextBlock Text="Resultado del registro" Classes="card-heading"/>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Text="Estado inicial" Classes="field-caption" VerticalAlignment="Center"/>
+                                    <primitives:StatusBadge Text="Pendiente" Kind="pending"/>
+                                </StackPanel>
                                 <TextBlock Text="{Binding ResumenAhorro}" TextWrapping="Wrap" />
                                 <TextBlock Classes="info-banner-text" Text="Al registrar se abrirá la ficha del socio. La aprobación se realiza desde esa ficha."/>
                             </StackPanel>

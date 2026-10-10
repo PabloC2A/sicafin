@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
+using SICAFIN.Desktop.Controls.Layout;
 using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Desktop.Presentation.Messages;
@@ -148,5 +149,139 @@ public sealed partial class FitnessLimpiezaPresentacionTests
         }
 
         Assert.Empty(sinNombre);
+    }
+
+    [Fact]
+    public void FormulariosCriticos_UsanLayoutAdaptableYSinAnchosRigidos()
+    {
+        var vistas = new[]
+        {
+            Path.Combine(Desktop, "Views", "Inicio", "InicioView.axaml"),
+            Path.Combine(Desktop, "Views", "Contabilidad", "BalanceView.axaml"),
+            Path.Combine(Desktop, "Views", "Contabilidad", "AsientoManualView.axaml"),
+            Path.Combine(Desktop, "Views", "Contabilidad", "PeriodoContableView.axaml"),
+            Path.Combine(Desktop, "Views", "Contabilidad", "LibroDiarioView.axaml"),
+            Path.Combine(Desktop, "Views", "Reportes", "ReportesView.axaml"),
+            Path.Combine(Desktop, "Views", "Ventanilla", "CajaHistorialView.axaml"),
+            Path.Combine(Desktop, "Views", "Socios", "SocioFichaView.axaml"),
+            Path.Combine(Desktop, "Views", "Seguridad", "UsuariosView.axaml"),
+            Path.Combine(Desktop, "Views", "Creditos", "CreditoFichaView.axaml")
+        };
+
+        foreach (var vista in vistas)
+        {
+            var xaml = ComentarioXaml().Replace(File.ReadAllText(vista), string.Empty);
+            if (!vista.EndsWith("UsuariosView.axaml", StringComparison.Ordinal))
+                Assert.Contains("<layout:AdaptiveFieldsGrid", xaml, StringComparison.Ordinal);
+            Assert.DoesNotMatch(@"<(TextBox|ComboBox|CalendarDatePicker|DatePicker|NumericUpDown|MaskedTextBox|AutoCompleteBox|forms:DateField)[^>]*\sWidth=""\d+""", xaml);
+        }
+    }
+
+    [Fact]
+    public void EstadosDinamicos_ExponenRegionesVivasAccesibles()
+    {
+        var dialogs = File.ReadAllText(Path.Combine(Desktop, "Themes", "Dialogs.axaml"));
+        var typography = File.ReadAllText(Path.Combine(Desktop, "Themes", "Typography.axaml"));
+        var emptyState = File.ReadAllText(Path.Combine(Desktop, "Controls", "Primitives", "EmptyState.axaml"));
+        var dialogShell = File.ReadAllText(Path.Combine(Desktop, "Controls", "Dialogs", "FormDialogShell.axaml"));
+        var mainShell = File.ReadAllText(Path.Combine(Desktop, "Shell", "MainShellView.axaml"));
+
+        Assert.Contains("AutomationProperties.LiveSetting\" Value=\"Assertive", dialogs, StringComparison.Ordinal);
+        Assert.Contains("AutomationProperties.LiveSetting\" Value=\"Assertive", typography, StringComparison.Ordinal);
+        Assert.Contains("AutomationProperties.LiveSetting=\"Polite\"", emptyState, StringComparison.Ordinal);
+        Assert.Contains("AutomationProperties.LiveSetting=\"Polite\"", dialogShell, StringComparison.Ordinal);
+        Assert.Contains("AutomationProperties.LiveSetting=\"Assertive\"", mainShell, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Paleta_EsencialCumpleContrasteWcagAa()
+    {
+        var colors = File.ReadAllText(Path.Combine(Desktop, "Themes", "Colors.axaml"));
+        var light = ThemeBlock(colors, "Light");
+        var dark = ThemeBlock(colors, "Dark");
+
+        AssertContrast(light, "TextPrimaryColor", "BackgroundColor");
+        AssertContrast(light, "TextSecondaryColor", "BackgroundColor");
+        AssertContrast(light, "ErrorColor", "ErrorSurfaceColor");
+        AssertContrast(light, "PrimaryActionForegroundColor", "PrimaryActionColor");
+        AssertContrast(light, "TextOnSecondaryColor", "SecondarySurfaceColor");
+        AssertContrast(dark, "TextPrimaryColor", "BackgroundColor");
+        AssertContrast(dark, "TextSecondaryColor", "BackgroundColor");
+        AssertContrast(dark, "ErrorColor", "ErrorSurfaceColor");
+        AssertContrast(dark, "PrimaryActionForegroundColor", "PrimaryActionColor");
+        AssertContrast(dark, "TextOnSecondaryColor", "SecondaryColor");
+    }
+
+    private static string ThemeBlock(string xaml, string theme)
+    {
+        var match = Regex.Match(xaml, $@"<ResourceDictionary x:Key=""{theme}"">(?<body>.*?)</ResourceDictionary>", RegexOptions.Singleline);
+        Assert.True(match.Success, $"No se encontró el tema {theme}.");
+        return match.Groups["body"].Value;
+    }
+
+    private static void AssertContrast(string theme, string foregroundKey, string backgroundKey)
+    {
+        static string Color(string block, string key)
+        {
+            var match = Regex.Match(block, $@"<SolidColorBrush x:Key=""{key}"" Color=""(?<color>#[0-9A-Fa-f]{{6}})""");
+            Assert.True(match.Success, $"No se encontró el color {key}.");
+            return match.Groups["color"].Value;
+        }
+
+        static double Luminance(string hex)
+        {
+            static double Channel(int value)
+            {
+                var normalized = value / 255d;
+                return normalized <= 0.04045 ? normalized / 12.92 : Math.Pow((normalized + 0.055) / 1.055, 2.4);
+            }
+
+            var red = Channel(Convert.ToInt32(hex.Substring(1, 2), 16));
+            var green = Channel(Convert.ToInt32(hex.Substring(3, 2), 16));
+            var blue = Channel(Convert.ToInt32(hex.Substring(5, 2), 16));
+            return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+        }
+
+        var foreground = Luminance(Color(theme, foregroundKey));
+        var background = Luminance(Color(theme, backgroundKey));
+        var ratio = (Math.Max(foreground, background) + 0.05) / (Math.Min(foreground, background) + 0.05);
+        Assert.True(ratio >= 4.5, $"Contraste insuficiente entre {foregroundKey} y {backgroundKey}: {ratio:N2}:1.");
+    }
+
+    [Fact]
+    public void EncabezadoDePagina_ExponeTituloYAccionesConSemanticaAccesible()
+    {
+        var header = File.ReadAllText(Path.Combine(Desktop, "Controls", "Layout", "PageHeader.axaml"));
+        var breadcrumb = File.ReadAllText(Path.Combine(Desktop, "Controls", "Layout", "PageHeader.Breadcrumb.cs"));
+
+        Assert.Contains("AutomationProperties.HeadingLevel=\"1\"", header, StringComparison.Ordinal);
+        Assert.Contains("AutomationProperties.Name=\"Acciones de la página\"", header, StringComparison.Ordinal);
+        Assert.Contains("ToolTip.SetTip(boton, \"Ir a \" + partes[i])", breadcrumb, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Inicio", "Inicio")]
+    [InlineData("Socios", "MenuSocios")]
+    [InlineData("Créditos", "MenuPrestamos")]
+    [InlineData("Captaciones", "MenuAhorros")]
+    [InlineData("Caja", "Caja")]
+    [InlineData("Contabilidad", "Contabilidad")]
+    [InlineData("Administración", "Administracion")]
+    public void Breadcrumb_ResuelveNivelesAnterioresEnTodoElSistema(string nivel, string ruta)
+    {
+        Assert.Equal(ruta, PageHeader.ResolverRutaPredeterminada(nivel));
+    }
+
+    [Fact]
+    public void Breadcrumb_NoConvierteUnNivelDesconocidoEnEnlace()
+    {
+        Assert.Null(PageHeader.ResolverRutaPredeterminada("Pantalla actual"));
+    }
+
+    [Fact]
+    public void Xaml_UsaPuntosSuspensivosTipograficos()
+    {
+        var inconsistencias = Buscar("*.axaml", new Regex(@"\.\.\.", RegexOptions.CultureInvariant));
+        Assert.Empty(inconsistencias);
     }
 }

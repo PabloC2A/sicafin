@@ -186,11 +186,25 @@ public sealed partial class AporteMantenimientoViewModel : TurnoCajaBase
         }
 
         decimal montoValor = monto.Value;
+        var ejercicio = Ejercicio;
+        _navigationStore.ShowConfirmation(
+            title: "Confirmar reparto de ganancias",
+            message: $"¿Distribuir $ {montoValor:N2} entre todas las cuentas de aportes activas del ejercicio {ejercicio}?",
+            confirmText: "Distribuir ganancias",
+            confirmCommand: new AsyncRelayCommand(async token => await EjecutarDistribucionAsync(ejercicio, montoValor, token)),
+            isDanger: true,
+            details: [("Ejercicio:", ejercicio.ToString(System.Globalization.CultureInfo.InvariantCulture)), ("Monto total:", $"$ {montoValor:N2}"), ("Alcance:", "Todas las cuentas activas")]);
+        await Task.CompletedTask;
+    }
+
+    private async Task EjecutarDistribucionAsync(int ejercicio, decimal montoValor, CancellationToken ct)
+    {
+        _navigationStore.CloseModal();
         await EjecutarOperacionAsync(async () =>
         {
-            BusyMessage = $"Distribuyendo excedentes del ejercicio {Ejercicio}...";
+            BusyMessage = $"Distribuyendo excedentes del ejercicio {ejercicio}...";
             var usuarioId = _sesion.UsuarioId;
-            var r = await _mediador.Send(new DistribuirExcedentes(Ejercicio, montoValor, usuarioId), ct);
+            var r = await _mediador.Send(new DistribuirExcedentes(ejercicio, montoValor, usuarioId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
@@ -227,19 +241,35 @@ public sealed partial class AporteMantenimientoViewModel : TurnoCajaBase
             return;
         }
 
+        var cuentaId = seleccion.CuentaId;
+        var numero = seleccion.NumeroCuenta;
+        var monto = seleccion.ExcedentePorPagar;
+        _navigationStore.ShowConfirmation(
+            title: "Confirmar pago de ganancia",
+            message: $"¿Pagar $ {monto:N2} a la cuenta {numero}?",
+            confirmText: "Pagar ganancia",
+            confirmCommand: new AsyncRelayCommand(async token => await EjecutarPagoDividendoAsync(cuentaId, numero, monto, medio, token)),
+            isDanger: false,
+            details: [("Cuenta:", numero), ("Monto:", $"$ {monto:N2}"), ("Forma de pago:", medio.Nombre)]);
+        await Task.CompletedTask;
+    }
+
+    private async Task EjecutarPagoDividendoAsync(Guid cuentaId, string numero, decimal monto, MedioPagoDto medio, CancellationToken ct)
+    {
+        _navigationStore.CloseModal();
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = _sesion.UsuarioId;
             var turnoId = TurnoCaja.TurnoIdParaEfectivo(TurnoActivo, medio.EsEfectivo);
             var r = await _mediador.Send(new PagarDividendo(
-                seleccion.CuentaId, medio.Id, usuarioId, turnoId), ct);
+                cuentaId, medio.Id, usuarioId, turnoId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
-            _navigationStore.MostrarExito($"¡Dividendo pagado exitosamente! Monto: $ {r.Valor:N2}");
+            _navigationStore.MostrarExito($"Ganancia pagada a la cuenta {numero}. Monto: $ {r.Valor:N2}");
             CuentaExcedenteSeleccionada = null;
             await CargarExcedentesAsync(ct);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Efectuando pago de dividendo en ventanilla...");

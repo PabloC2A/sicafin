@@ -28,7 +28,7 @@
 
         <TextBlock Classes="caption-text" Text="Las condiciones de cada producto se aplican al abrir cuentas o solicitar créditos." TextWrapping="Wrap" />
         <layout:FilterBar x:Name="GuideFilter" Mode="Automatic" SearchText="{Binding SearchText, Mode=TwoWay}"
-                          SearchWatermark="Buscar por nombre o descripción..."
+                          SearchWatermark="Buscar por nombre o descripción…"
                           SearchCommand="{Binding AplicarFiltroCommand}"
                           ClearCommand="{Binding LimpiarFiltrosCommand}" />
 

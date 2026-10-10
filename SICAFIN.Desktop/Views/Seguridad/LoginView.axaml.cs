@@ -31,7 +31,16 @@ public sealed partial class LoginView : UserControl
     private void AlPresionarTecla(object? sender, KeyEventArgs e)
     {
         if (e.Handled || e.Key != Key.Enter || DataContext is not LoginViewModel vm) return;
-        if (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is not TextBox) return;
+        var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
+        var usuario = this.FindControl<TextBox>("UsuarioInput");
+        if (ReferenceEquals(focused, usuario))
+        {
+            this.FindControl<Controls.Forms.PasswordField>("LoginPassword")?.FocusInput();
+            e.Handled = true;
+            return;
+        }
+
+        if (focused is not TextBox) return;
         if (vm.LoginCommand.CanExecute(null)) vm.LoginCommand.Execute(null);
         e.Handled = true;
     }

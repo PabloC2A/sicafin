@@ -52,12 +52,12 @@
     </UserControl.Resources>
     <StackPanel Spacing="16" Margin="24">
         <dialogs:DialogHeader Title="¿Qué necesitas encontrar?" CloseCommand="{Binding CerrarCommand}" />
-        <TextBlock Text="Encuentra socios o abre una pantalla desde un solo lugar." Classes="caption-text" TextWrapping="Wrap"/>
+        <TextBlock Text="Encuentra socios o abre una pantalla sin recorrer los menús." Classes="caption-text" TextWrapping="Wrap"/>
         <forms:SearchBox Mode="Automatic" SearchText="{Binding Busqueda, Mode=TwoWay}"
                          Watermark="Nombre, documento o pantalla…"
                          SearchCommand="{Binding BuscarCommand}" />
         <TextBlock Classes="field-help" IsVisible="{Binding MostrarAyudaBusqueda}"
-                   Text="Escribe al menos dos caracteres. La búsqueda es automática." TextWrapping="Wrap"/>
+                   Text="Escribe al menos dos caracteres. Puedes usar nombres comunes como cliente, préstamo, depósito o caja." TextWrapping="Wrap"/>
         <StackPanel Spacing="8" IsVisible="{Binding MostrarAyudaBusqueda}">
             <TextBlock Text="Accesos rápidos" Classes="micro-header"/>
             <ItemsControl ItemsSource="{Binding AccesosRapidos}" ItemTemplate="{StaticResource ResultadoTemplate}"/>
@@ -81,6 +81,9 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </ScrollViewer>
+        <TextBlock Text="Usa ↑ y ↓ para recorrer resultados; pulsa Enter para abrir y Esc para cerrar."
+                   Classes="field-help"
+                   IsVisible="{Binding !MostrarAyudaBusqueda}" />
         <primitives:EmptyState IsVisible="{Binding SinResultados}" IconKind="FileSearchOutline"
                                Title="No encontramos coincidencias" Message="Prueba con un nombre, documento o el nombre de una pantalla." ShowAction="False" />
     </StackPanel>

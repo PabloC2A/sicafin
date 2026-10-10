@@ -17,7 +17,11 @@ public sealed partial class SocioRegistroViewModel
             return valido ? "valid" : "error";
         }
     }
-    protected override void AlCambiarError(string propiedad) => OnPropertyChanged(nameof(EstadoPasoIdentidad));
+    protected override void AlCambiarError(string propiedad)
+    {
+        OnPropertyChanged(nameof(EstadoPasoIdentidad));
+        if (propiedad == nameof(SucursalId)) OnPropertyChanged(nameof(EstadoPasoContacto));
+    }
     public bool DocumentoNumerico => TipoDocumento != "Pasaporte";
     public int LongitudDocumento => TipoDocumento == "Cedula" ? 10 : TipoDocumento == "RUC" ? 13 : 20;
     public Func<int, Task<bool>> ValidadorPasoAsync => ValidarPasoAsync;

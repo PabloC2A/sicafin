@@ -64,7 +64,7 @@ public sealed class AhorroOperacionViewModelTests
 
         await vm.ConfirmarCommand.ExecuteAsync(null);
 
-        Assert.Equal("Sin libreta cargada para operar.", navigationStore.MensajeNotificacion);
+        Assert.Equal("Sin cuenta cargada para operar.", navigationStore.MensajeNotificacion);
     }
 
     [Fact]
@@ -134,6 +134,8 @@ public sealed class AhorroOperacionViewModelTests
         var vm = CrearOperacion(mediador, navigationStore, Cuenta(saldo: 50m), Efectivo(), Turno());
         vm.EsDeposito = false;
         vm.MontoOperacion = 100m;
+
+        Assert.True(vm.SaldoInsuficiente);
 
         await vm.ConfirmarCommand.ExecuteAsync(null);
 

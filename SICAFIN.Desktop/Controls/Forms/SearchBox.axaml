@@ -7,20 +7,23 @@
         <TextBox x:Name="SearchInput"
                  Grid.Column="0"
                  AutomationProperties.Name="{Binding Watermark, RelativeSource={RelativeSource AncestorType=controls:SearchBox}}"
+                 AutomationProperties.HelpText="Escriba el texto de búsqueda. En búsqueda manual, presione Enter para consultar."
                  Text="{Binding SearchText, RelativeSource={RelativeSource AncestorType=controls:SearchBox}, Mode=TwoWay}"
                  PlaceholderText="{Binding Watermark, RelativeSource={RelativeSource AncestorType=controls:SearchBox}}">
             <TextBox.InnerLeftContent>
                 <material:MaterialIcon Kind="Magnify" Width="18" Height="18" Foreground="{DynamicResource TextSecondaryColor}" Margin="10,0,0,0" />
             </TextBox.InnerLeftContent>
         </TextBox>
-        <Button x:Name="SearchButton" AutomationProperties.Name="Buscar" Grid.Column="1"
+        <Button x:Name="SearchButton" AutomationProperties.Name="Buscar"
+                AutomationProperties.HelpText="Ejecuta la búsqueda con el texto escrito" Grid.Column="1"
                 Classes="icon-button"
                 ToolTip.Tip="Buscar"
                 Command="{Binding SearchCommand, RelativeSource={RelativeSource AncestorType=controls:SearchBox}}"
                 CommandParameter="{Binding SearchText, RelativeSource={RelativeSource AncestorType=controls:SearchBox}}">
             <material:MaterialIcon Kind="Magnify" Width="20" Height="20" />
         </Button>
-        <Button AutomationProperties.Name="Limpiar" x:Name="ClearButton"
+        <Button AutomationProperties.Name="Limpiar búsqueda"
+                AutomationProperties.HelpText="Borra el texto y vuelve a mostrar todos los resultados" x:Name="ClearButton"
                 Grid.Column="2"
                 Classes="icon-button"
                 ToolTip.Tip="Limpiar"

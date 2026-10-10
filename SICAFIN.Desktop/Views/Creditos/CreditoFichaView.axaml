@@ -21,13 +21,13 @@
             <StackPanel Spacing="12">
                 <TextBlock Text="Consultar créditos" Classes="card-heading" />
                 <TextBlock Text="Seleccione un socio para cargar sus créditos. El número busca en los créditos ya consultados." Classes="caption-text" TextWrapping="Wrap" />
-                <WrapPanel>
-                    <TextBox Width="280" Margin="0,0,10,8" AutomationProperties.Name="Número de crédito" Text="{Binding BusquedaNumeroCredito}" PlaceholderText="CRE-01-000001">
+                <layout:AdaptiveFieldsGrid MaxColumns="3" CollapseWidth="760" ColumnSpacing="12" RowSpacing="12">
+                    <TextBox AutomationProperties.Name="Número de crédito" Text="{Binding BusquedaNumeroCredito}" PlaceholderText="CRE-01-000001">
                         <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding BuscarCommand}" /></TextBox.KeyBindings>
                     </TextBox>
-                    <Button AutomationProperties.Name="Buscar por socio" Margin="0,0,10,8" Classes="secondary-button" Content="Buscar por socio" Command="{Binding AbrirSelectorSocioCommand}" />
-                    <Button AutomationProperties.Name="Consultar" Margin="0,0,10,8" Classes="primary-button" Content="Consultar" Command="{Binding BuscarCommand}" />
-                </WrapPanel>
+                    <Button AutomationProperties.Name="Buscar por socio" Classes="secondary-button" Content="Buscar por socio" Command="{Binding AbrirSelectorSocioCommand}" />
+                    <Button AutomationProperties.Name="Consultar" Classes="primary-button" Content="Consultar" Command="{Binding BuscarCommand}" />
+                </layout:AdaptiveFieldsGrid>
             </StackPanel>
         </Border>
 
@@ -75,20 +75,20 @@
             </layout:AccountHeaderCard>
 
             <Border Classes="card">
-                <WrapPanel>
-                    <StackPanel Width="210" Margin="0,0,16,12" Spacing="4">
+                <layout:AdaptiveFieldsGrid MaxColumns="3" CollapseWidth="720" ColumnSpacing="16" RowSpacing="12">
+                    <StackPanel Spacing="4">
                         <TextBlock Text="SALDO DE CAPITAL" Classes="micro-header" />
                         <TextBlock Text="{Binding Credito.SaldoCapital, StringFormat={}$ {0:N2}}" Classes="card-heading" />
                     </StackPanel>
-                    <StackPanel Width="210" Margin="0,0,16,12" Spacing="4">
+                    <StackPanel Spacing="4">
                         <TextBlock Text="PRÓXIMA CUOTA PENDIENTE" Classes="micro-header" />
                         <TextBlock Text="{Binding ProximaCuota, StringFormat={}$ {0:N2}, TargetNullValue='—'}" Classes="card-heading" />
                     </StackPanel>
-                    <StackPanel Width="210" Margin="0,0,16,12" Spacing="4">
+                    <StackPanel Spacing="4">
                         <TextBlock Text="VENCIMIENTO DE LA CUOTA" Classes="micro-header" />
                         <TextBlock Text="{Binding Credito.ProximaCuota.Vencimiento, StringFormat={}{0:dd/MM/yyyy}, TargetNullValue='—', FallbackValue='—'}" Classes="card-heading" />
                     </StackPanel>
-                </WrapPanel>
+                </layout:AdaptiveFieldsGrid>
             </Border>
             <layout:DetailTabs SelectedTabIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
                 <layout:DetailTabs.Tabs>
@@ -126,40 +126,40 @@
                     </TabItem>
 
                     <TabItem Header="Datos">
-                        <WrapPanel Margin="0,8,0,0">
-                                <StackPanel Width="210" Margin="0,0,16,16" Spacing="4">
+                        <layout:AdaptiveFieldsGrid Margin="0,8,0,0" MaxColumns="4" CollapseWidth="760" ColumnSpacing="16" RowSpacing="16">
+                                <StackPanel Spacing="4">
                                     <TextBlock TextWrapping="Wrap" Text="TITULAR" Classes="micro-header" />
                                     <TextBlock TextWrapping="Wrap" Text="{Binding SocioTitular.NombreCompleto, TargetNullValue='—', FallbackValue='—'}" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="SemiBold" />
                                 </StackPanel>
-                                <StackPanel Width="210" Margin="0,0,16,16" Spacing="4">
+                                <StackPanel Spacing="4">
                                     <TextBlock TextWrapping="Wrap" Text="PRODUCTO" Classes="micro-header" />
                                     <TextBlock TextWrapping="Wrap" Text="{Binding ProductoCredito.Nombre, TargetNullValue='—', FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" />
                                 </StackPanel>
-                                <StackPanel Width="210" Margin="0,0,16,16" Spacing="4">
+                                <StackPanel Spacing="4">
                                     <TextBlock TextWrapping="Wrap" Text="TASA ANUAL" Classes="micro-header" />
                                     <TextBlock TextWrapping="Wrap" Text="{Binding Credito.TasaAnual, StringFormat={}{0:N2} %}" FontSize="{DynamicResource DenseTextFontSize}" />
                                 </StackPanel>
-                                <StackPanel Width="210" Margin="0,0,16,16" Spacing="4">
+                                <StackPanel Spacing="4">
                                     <TextBlock TextWrapping="Wrap" Text="SALDO CAPITAL" Classes="micro-header" />
                                     <TextBlock TextWrapping="Wrap" Text="{Binding Credito.SaldoCapital, StringFormat={}$ {0:N2}}" Classes="card-heading" />
                                 </StackPanel>
-                                <StackPanel Width="210" Margin="0,0,16,16" Spacing="4">
+                                <StackPanel Spacing="4">
                                     <TextBlock TextWrapping="Wrap" Text="MONTO APROBADO" Classes="micro-header" />
                                     <TextBlock TextWrapping="Wrap" Text="{Binding Credito.MontoAprobado, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" />
                                 </StackPanel>
-                                <StackPanel Width="210" Margin="0,0,16,16" Spacing="4">
+                                <StackPanel Spacing="4">
                                     <TextBlock TextWrapping="Wrap" Text="PLAZO" Classes="micro-header" />
                                     <TextBlock TextWrapping="Wrap" Text="{Binding Credito.PlazoMeses, StringFormat={}{0} meses}" FontSize="{DynamicResource DenseTextFontSize}" />
                                 </StackPanel>
-                                <StackPanel Width="210" Margin="0,0,16,16" Spacing="4">
+                                <StackPanel Spacing="4">
                                     <TextBlock TextWrapping="Wrap" Text="PRÓXIMA CUOTA" Classes="micro-header" />
                                     <TextBlock TextWrapping="Wrap" Text="{Binding ProximaCuota, StringFormat={}$ {0:N2}, TargetNullValue='—', FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" />
                                 </StackPanel>
-                                <StackPanel Width="210" Margin="0,0,16,16" Spacing="4">
+                                <StackPanel Spacing="4">
                                     <TextBlock TextWrapping="Wrap" Text="ESTADO" Classes="micro-header" />
                                     <TextBlock TextWrapping="Wrap" Text="{Binding Credito.Estado}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" />
                                 </StackPanel>
-                            </WrapPanel>
+                            </layout:AdaptiveFieldsGrid>
                     </TabItem>
 
                     <TabItem Header="{Binding Transacciones.Count, StringFormat={}Transacciones ({0})}">

@@ -27,6 +27,9 @@ public sealed partial class LineChart : UserControl
     public static readonly StyledProperty<string> TextoVacioProperty =
         AvaloniaProperty.Register<LineChart, string>(nameof(TextoVacio), "Sin datos en el período");
 
+    public static readonly StyledProperty<bool> EsFlujoFinancieroProperty =
+        AvaloniaProperty.Register<LineChart, bool>(nameof(EsFlujoFinanciero));
+
     public IList<DatoGrafico>? Puntos
     {
         get => GetValue(PuntosProperty);
@@ -69,6 +72,12 @@ public sealed partial class LineChart : UserControl
         set => SetValue(TextoVacioProperty, value);
     }
 
+    public bool EsFlujoFinanciero
+    {
+        get => GetValue(EsFlujoFinancieroProperty);
+        set => SetValue(EsFlujoFinancieroProperty, value);
+    }
+
     public LineChart()
     {
         InitializeComponent();
@@ -80,7 +89,8 @@ public sealed partial class LineChart : UserControl
         base.OnPropertyChanged(change);
         if (change.Property == PuntosProperty
             || change.Property == MaximoProperty
-            || change.Property == MinimoProperty)
+            || change.Property == MinimoProperty
+            || change.Property == EsFlujoFinancieroProperty)
         {
             Dibujar();
         }
@@ -100,5 +110,6 @@ public sealed partial class LineChart : UserControl
         Ancho,
         Alto,
         PrefijoY,
-        TextoVacio);
+        TextoVacio,
+        EsFlujoFinanciero);
 }

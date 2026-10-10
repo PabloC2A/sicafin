@@ -66,6 +66,18 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
 
     public ProductoCreditoDto? ProductoSeleccionado => Productos.FirstOrDefault(p => p.Id == ProductoId);
 
+    public bool CondicionesFueraDeRango => ProductoSeleccionado is { } producto
+        && (MontoSolicitado < producto.MontoMinimo
+            || MontoSolicitado > producto.MontoMaximo
+            || PlazoMeses < 1
+            || PlazoMeses > producto.PlazoMaximoMeses);
+
+    public string LimitesProductoTexto => ProductoSeleccionado is { } producto
+        ? $"Use un monto entre $ {producto.MontoMinimo:N2} y $ {producto.MontoMaximo:N2}, con un plazo de 1 a {producto.PlazoMaximoMeses} meses."
+        : string.Empty;
+
+    public bool FaltaGaranteRequerido => ProductoSeleccionado?.RequiereGarante == true && Garantes.Count == 0;
+
     /// <summary>
     /// Cuota mensual estimada (plan francés, misma fórmula del dominio,
     /// solo referencial para el resumen previo al registro).
@@ -144,6 +156,9 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(ProductoSeleccionado));
         OnPropertyChanged(nameof(CuotaEstimada));
+        OnPropertyChanged(nameof(CondicionesFueraDeRango));
+        OnPropertyChanged(nameof(LimitesProductoTexto));
+        OnPropertyChanged(nameof(FaltaGaranteRequerido));
         RevalidarSiTieneError(nameof(ProductoId), ValidarProducto);
         RevalidarSiTieneError(nameof(MontoSolicitado), ValidarMonto);
         RevalidarSiTieneError(nameof(PlazoMeses), ValidarPlazo);
@@ -159,13 +174,17 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
 
     partial void OnMontoSolicitadoChanged(decimal value)
     {
-        OnPropertyChanged(nameof(CuotaEstimada));        RevalidarSiTieneError(nameof(MontoSolicitado), ValidarMonto);
+        OnPropertyChanged(nameof(CuotaEstimada));
+        OnPropertyChanged(nameof(CondicionesFueraDeRango));
+        RevalidarSiTieneError(nameof(MontoSolicitado), ValidarMonto);
         RegistrarCommand.NotifyCanExecuteChanged();
     }
 
     partial void OnPlazoMesesChanged(int value)
     {
-        OnPropertyChanged(nameof(CuotaEstimada));        RevalidarSiTieneError(nameof(PlazoMeses), ValidarPlazo);
+        OnPropertyChanged(nameof(CuotaEstimada));
+        OnPropertyChanged(nameof(CondicionesFueraDeRango));
+        RevalidarSiTieneError(nameof(PlazoMeses), ValidarPlazo);
         RegistrarCommand.NotifyCanExecuteChanged();
     }
 
@@ -183,6 +202,7 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
 
     private void AlCambiarGarantes(object? sender, NotifyCollectionChangedEventArgs e)
     {
+        OnPropertyChanged(nameof(FaltaGaranteRequerido));
         RevalidarSiTieneError("Garantes", ValidarGarantes);
         RegistrarCommand.NotifyCanExecuteChanged();
     }

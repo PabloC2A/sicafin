@@ -20,12 +20,13 @@
         <Border x:Name="GuidePeriod" Classes="card" Padding="14,12">
             <StackPanel Spacing="12">
                 <TextBlock Text="Período de consulta" Classes="card-heading" />
-                <WrapPanel Orientation="Horizontal">
-                    <forms:DateField x:Name="desdeInput" Label="Desde" Width="220" Margin="0,0,12,8" SelectedDate="{Binding Desde, Mode=TwoWay}" />
-                    <forms:DateField x:Name="hastaInput" Label="Hasta" Width="220" Margin="0,0,12,8" SelectedDate="{Binding Hasta, Mode=TwoWay}" />
-                    <Button AutomationProperties.Name="Consultar" Classes="primary-button"
-                            Command="{Binding ConsultarCommand}" VerticalAlignment="Bottom" Margin="0,0,0,8" Content="Consultar" />
-                </WrapPanel>
+                <layout:AdaptiveFieldsGrid MaxColumns="3" CollapseWidth="720" ColumnSpacing="12" RowSpacing="12">
+                    <forms:DateField x:Name="desdeInput" Label="Desde" SelectedDate="{Binding Desde, Mode=TwoWay}" />
+                    <forms:DateField x:Name="hastaInput" Label="Hasta" SelectedDate="{Binding Hasta, Mode=TwoWay}" />
+                    <Button AutomationProperties.Name="Consultar"
+                            AutomationProperties.HelpText="Actualiza los movimientos con el rango de fechas seleccionado"
+                            Classes="primary-button" Command="{Binding ConsultarCommand}" VerticalAlignment="Bottom" Content="Consultar" />
+                </layout:AdaptiveFieldsGrid>
                 <TextBlock Text="{Binding PeriodoConsultado}" Classes="caption-text" TextWrapping="Wrap" />
             </StackPanel>
         </Border>
@@ -45,7 +46,7 @@
                     </StackPanel>
                 </Border>
                 <TextBlock Text="Buscar en los resultados" Classes="form-label" />
-                <forms:SearchBox Mode="Automatic" SearchText="{Binding SearchText, Mode=TwoWay}" Watermark="Detalle, código de cuenta o tipo..."
+                <forms:SearchBox Mode="Automatic" SearchText="{Binding SearchText, Mode=TwoWay}" Watermark="Detalle, código de cuenta o tipo…"
                                  SearchCommand="{Binding AplicarFiltroCommand}" ClearCommand="{Binding LimpiarFiltrosCommand}"
                                  HorizontalAlignment="Stretch" />
                 <TextBlock Text="Búsqueda activa · use × para mostrar todos los movimientos." Classes="caption-text"
@@ -98,17 +99,18 @@
                 <TextBlock Text="Anulación de registro" Classes="card-heading" />
                 <TextBlock Text="La anulación crea un asiento contrario al registro completo, no solo a la fila seleccionada." Classes="caption-text" />
                 <TextBlock Text="{Binding ContextoSeleccion}" Classes="form-label" TextWrapping="Wrap" />
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                    <StackPanel Grid.Column="0" Spacing="6">
+                <layout:AdaptiveFieldsGrid CollapseWidth="680" ColumnSpacing="12" RowSpacing="12">
+                    <StackPanel Spacing="6">
                         <TextBlock Text="Motivo de la anulación *" Classes="form-label" />
-                        <TextBox x:Name="campoMotivo" AutomationProperties.Name="Motivo" Text="{Binding MotivoReverso}" PlaceholderText="Por qué se anula..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
+                        <TextBox x:Name="campoMotivo" AutomationProperties.Name="Motivo" Text="{Binding MotivoReverso}" PlaceholderText="Por qué se anula…" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
                     </StackPanel>
-                    <Button AutomationProperties.Name="Anular registro" Grid.Column="1"
+                    <Button AutomationProperties.Name="Anular registro"
+                            AutomationProperties.HelpText="Abre la revisión antes de crear el asiento contrario del registro seleccionado"
                             Classes="danger-button"
                             Command="{Binding ReversarCommand}"
                             VerticalAlignment="Bottom"
                             Content="Revisar anulación" />
-                </Grid>
+                </layout:AdaptiveFieldsGrid>
             </StackPanel>
         </Border>
     </StackPanel>

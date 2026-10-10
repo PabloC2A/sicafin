@@ -75,4 +75,24 @@ public sealed class BusquedaGlobalViewModelTests
         Assert.Empty(vm.Resultados);
         Assert.Empty(mediador.ReceivedCalls());
     }
+
+    [Theory]
+    [InlineData("credito", "SolicitudCredito")]
+    [InlineData("prestamo", "SolicitudCredito")]
+    [InlineData("deposito", "DepositoAhorro")]
+    [InlineData("arqueo", "ArqueoCaja")]
+    [InlineData("cliente", "Socios")]
+    public async Task BuscarPantalla_AceptaTextoSinTildesYSinonimos(string texto, string rutaEsperada)
+    {
+        using var store = new NavigationStore();
+        var mediador = Substitute.For<IMediator>();
+        mediador.Send(Arg.Any<SICAFIN.Application.Clientes.Consultas.ListarClientes>(), Arg.Any<CancellationToken>())
+            .Returns(SICAFIN.Domain.Common.Resultado<SICAFIN.Application.Clientes.Dtos.ListaPaginada<SICAFIN.Application.Clientes.Dtos.ClienteDto>>.Exitoso(new([], 0, 1, 8, 0)));
+        var vm = new BusquedaGlobalViewModel(mediador, store);
+
+        await vm.BuscarCommand.ExecuteAsync(texto);
+
+        Assert.Contains(vm.Resultados, resultado => resultado.RouteKey == rutaEsperada);
+        vm.Desactivar();
+    }
 }

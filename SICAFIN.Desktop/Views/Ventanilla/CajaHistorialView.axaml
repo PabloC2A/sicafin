@@ -14,20 +14,20 @@
         <layout:PageHeader Title="Historial de turnos" Breadcrumb="Inicio › Caja › Historial" Subtitle="Consulta los turnos y revisa sus saldos y movimientos" PrimaryIconKind="ArrowLeft" PrimaryActionText="Volver a ventanilla" PrimaryActionCommand="{Binding VolverCommand}" SecondaryActionText="Recargar" ShowSecondaryAction="True" SecondaryActionCommand="{Binding RecargarCommand}" />
         <Border Classes="toolbar-card">
             <StackPanel Spacing="12">
-                <WrapPanel IsEnabled="{Binding !IsBusy}">
-                    <StackPanel Width="320" Spacing="6" Margin="0,0,16,12">
+                <layout:AdaptiveFieldsGrid IsEnabled="{Binding !IsBusy}" MaxColumns="4" CollapseWidth="760" ColumnSpacing="12" RowSpacing="12">
+                    <StackPanel Spacing="6">
                         <TextBlock Text="Filtrar cajero o estado en la lista" Classes="form-label" />
                         <forms:SearchBox Mode="Automatic" SearchText="{Binding SearchText, Mode=TwoWay}" Watermark="Nombre del cajero o estado" SearchCommand="{Binding FiltrarCommand}" />
                     </StackPanel>
-                    <StackPanel Width="220" Spacing="6" Margin="0,0,16,12">
+                    <StackPanel Spacing="6">
                         <TextBlock Text="Equipo de caja" Classes="form-label" />
                         <ComboBox AutomationProperties.Name="Equipo de caja" ItemsSource="{Binding Cajas}" SelectedValue="{Binding CajaFiltroId}" SelectedValueBinding="{Binding Id}" PlaceholderText="Todos los equipos" HorizontalAlignment="Stretch">
                             <ComboBox.ItemTemplate><DataTemplate x:DataType="caja:CajaDto"><TextBlock Text="{Binding Nombre}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
                         </ComboBox>
                     </StackPanel>
-                    <Button Content="Consultar" AutomationProperties.Name="Consultar historial" Classes="primary-button" Command="{Binding FiltrarCommand}" Margin="0,24,12,12" />
-                    <Button Content="Restablecer" AutomationProperties.Name="Restablecer filtros" Classes="secondary-button" Command="{Binding LimpiarFiltroCommand}" Margin="0,24,0,12" />
-                </WrapPanel>
+                    <Button Content="Consultar" AutomationProperties.Name="Consultar historial" AutomationProperties.HelpText="Aplica el texto y el equipo de caja seleccionados" Classes="primary-button" Command="{Binding FiltrarCommand}" VerticalAlignment="Bottom" />
+                    <Button Content="Restablecer" AutomationProperties.Name="Restablecer filtros" AutomationProperties.HelpText="Quita los filtros y vuelve a consultar todos los turnos" Classes="secondary-button" Command="{Binding LimpiarFiltroCommand}" VerticalAlignment="Bottom" />
+                </layout:AdaptiveFieldsGrid>
                 <TextBlock Text="{Binding ContextoConsulta}" Classes="field-help" />
                 <TextBlock Text="El equipo seleccionado está pendiente de consultar." Classes="field-help" IsVisible="{Binding FiltroPendiente}" />
             </StackPanel>
@@ -76,12 +76,12 @@
                 <TextBlock Text="Detalle del turno" Classes="card-heading" />
                 <TextBlock Text="{Binding ContextoSeleccion}" Classes="field-help" />
                 <StackPanel Spacing="16" IsVisible="{Binding HaySeleccion}">
-                    <WrapPanel>
-                        <StackPanel Spacing="6" MinWidth="160" Margin="0,0,24,12"><TextBlock Text="FONDO INICIAL" Classes="micro-header" /><TextBlock Text="{Binding TurnoSeleccionado.SaldoInicial, StringFormat={}$ {0:N2}, TargetNullValue='—'}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" /></StackPanel>
-                        <StackPanel Spacing="6" MinWidth="160" Margin="0,0,24,12"><TextBlock Text="SALDO SISTEMA" Classes="micro-header" /><TextBlock Text="{Binding TurnoSeleccionado.SaldoSistema, StringFormat={}$ {0:N2}, TargetNullValue='—'}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" /></StackPanel>
-                        <StackPanel Spacing="6" MinWidth="160" Margin="0,0,24,12"><TextBlock Text="EFECTIVO CONTADO" Classes="micro-header" /><TextBlock Text="{Binding TurnoSeleccionado.SaldoConteo, StringFormat={}$ {0:N2}, TargetNullValue='—'}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" /></StackPanel>
-                        <StackPanel Spacing="6" MinWidth="160" Margin="0,0,24,12"><TextBlock Text="DIFERENCIA" Classes="micro-header" /><TextBlock Text="{Binding TurnoSeleccionado.Diferencia, StringFormat={}$ {0:N2}, TargetNullValue='—'}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" /></StackPanel>
-                    </WrapPanel>
+                    <layout:AdaptiveFieldsGrid MaxColumns="4" CollapseWidth="760" ColumnSpacing="16" RowSpacing="12">
+                        <StackPanel Spacing="6"><TextBlock Text="FONDO INICIAL" Classes="micro-header" /><TextBlock Text="{Binding TurnoSeleccionado.SaldoInicial, StringFormat={}$ {0:N2}, TargetNullValue='—'}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" /></StackPanel>
+                        <StackPanel Spacing="6"><TextBlock Text="SALDO SISTEMA" Classes="micro-header" /><TextBlock Text="{Binding TurnoSeleccionado.SaldoSistema, StringFormat={}$ {0:N2}, TargetNullValue='—'}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" /></StackPanel>
+                        <StackPanel Spacing="6"><TextBlock Text="EFECTIVO CONTADO" Classes="micro-header" /><TextBlock Text="{Binding TurnoSeleccionado.SaldoConteo, StringFormat={}$ {0:N2}, TargetNullValue='—'}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" /></StackPanel>
+                        <StackPanel Spacing="6"><TextBlock Text="DIFERENCIA" Classes="micro-header" /><TextBlock Text="{Binding TurnoSeleccionado.Diferencia, StringFormat={}$ {0:N2}, TargetNullValue='—'}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" /></StackPanel>
+                    </layout:AdaptiveFieldsGrid>
                     <TextBlock Text="{Binding TurnoSeleccionado.CierreEn, StringFormat={}Cierre: {0:dd/MM/yyyy HH:mm}, TargetNullValue='Turno aún sin cierre'}" Classes="field-help" />
                     <TextBlock Text="Movimientos del turno seleccionado" Classes="section-subtitle" />
                     <cajaControls:MovimientosCajaTable Movimientos="{Binding Movimientos}" MaxHeight="440" IsVisible="{Binding HayMovimientos}" />

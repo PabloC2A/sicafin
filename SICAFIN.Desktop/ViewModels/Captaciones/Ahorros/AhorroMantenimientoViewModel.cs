@@ -141,17 +141,33 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
             return;
         }
 
+        var cuentaId = Cuenta.Id;
+        var numero = Cuenta.NumeroCuenta;
+        var dias = DiasInteres ?? 0;
+        _navigationStore.ShowConfirmation(
+            title: "Confirmar capitalización",
+            message: $"¿Capitalizar el interés de {dias} días en la cuenta {numero}?",
+            confirmText: "Capitalizar interés",
+            confirmCommand: new AsyncRelayCommand(async token => await EjecutarCapitalizacionManualAsync(cuentaId, dias, token)),
+            isDanger: false,
+            details: [("Cuenta:", numero), ("Días a liquidar:", dias.ToString(System.Globalization.CultureInfo.InvariantCulture))]);
+        await Task.CompletedTask;
+    }
+
+    private async Task EjecutarCapitalizacionManualAsync(Guid cuentaId, int dias, CancellationToken ct)
+    {
+        _navigationStore.CloseModal();
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new CapitalizarInteresConRetencion(
-                Cuenta.Id, DiasInteres ?? 0, _sesion.UsuarioId), ct);
+                cuentaId, dias, _sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
-            _navigationStore.MostrarExito($"Interés neto capitalizado: $ {r.Valor:N2} ({DiasInteres} días).");
+            _navigationStore.MostrarExito($"Interés neto capitalizado: $ {r.Valor:N2} ({dias} días).");
             await RecargarCuentaAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
@@ -210,18 +226,34 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
             return;
         }
 
+        var cuentaId = Cuenta.Id;
+        var numero = Cuenta.NumeroCuenta;
+        var monto = MontoCargo ?? 0m;
+        var concepto = string.IsNullOrWhiteSpace(ConceptoCargo) ? "Sin concepto" : ConceptoCargo.Trim();
+        _navigationStore.ShowConfirmation(
+            title: "Confirmar cargo administrativo",
+            message: $"¿Aplicar un cargo de $ {monto:N2} a la cuenta {numero}?",
+            confirmText: "Aplicar cargo",
+            confirmCommand: new AsyncRelayCommand(async token => await EjecutarCargoAsync(cuentaId, monto, concepto, token)),
+            isDanger: false,
+            details: [("Cuenta:", numero), ("Monto:", $"$ {monto:N2}"), ("Concepto:", concepto)]);
+        await Task.CompletedTask;
+    }
+
+    private async Task EjecutarCargoAsync(Guid cuentaId, decimal monto, string concepto, CancellationToken ct)
+    {
+        _navigationStore.CloseModal();
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new AplicarCargoAhorro(
-                Cuenta.Id, MontoCargo ?? 0m, _sesion.UsuarioId,
-                string.IsNullOrWhiteSpace(ConceptoCargo) ? null : ConceptoCargo.Trim()), ct);
+                cuentaId, monto, _sesion.UsuarioId, concepto == "Sin concepto" ? null : concepto), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
-            _navigationStore.MostrarExito($"Cargo de $ {MontoCargo:N2} aplicado.");
+            _navigationStore.MostrarExito($"Cargo de $ {monto:N2} aplicado.");
             MontoCargo = null;
             await RecargarCuentaAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);

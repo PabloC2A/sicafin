@@ -13,9 +13,11 @@
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Turno de caja"
                            Breadcrumb="Inicio › Caja › Turno"
-                           Subtitle="Ventanilla: estado, movimientos y efectivo del día"
-                           PrimaryIconKind="History" PrimaryActionText="Historial"
-                           PrimaryActionCommand="{Binding IrHistorialCommand}" />
+                           Subtitle="Controla el efectivo del turno y registra movimientos con una vista previa del saldo."
+                           ShowPrimaryAction="False"
+                           ShowSecondaryAction="True"
+                           SecondaryIconKind="History" SecondaryActionText="Ver historial"
+                           SecondaryActionCommand="{Binding IrHistorialCommand}" />
 
         <StackPanel Spacing="6" IsVisible="{Binding IsBusy}">
             <ProgressBar IsIndeterminate="True" Height="4" />
@@ -44,26 +46,34 @@
                         <TextBlock Text="{Binding TurnoAbierto.AbiertoPor, StringFormat={}Responsable: {0}}" Classes="field-help" Margin="0,4,16,8" />
                         <TextBlock Text="{Binding TurnoAbierto.SaldoInicial, StringFormat={}Fondo inicial: $ {0:N2}}" Classes="field-help" Margin="0,4,0,8" />
                     </WrapPanel>
-                    <WrapPanel>
-                        <StackPanel MinWidth="160" Spacing="6" Margin="0,0,28,12">
-                            <TextBlock Text="SALDO DEL SISTEMA" Classes="micro-header" />
-                            <TextBlock Text="{Binding TurnoAbierto.SaldoSistema, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" />
-                        </StackPanel>
-                        <StackPanel MinWidth="160" Spacing="6" Margin="0,0,28,12">
-                            <TextBlock Text="ENTRADAS DEL TURNO" Classes="micro-header" />
-                            <TextBlock Text="{Binding EntradasTurno, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" />
-                        </StackPanel>
-                        <StackPanel MinWidth="160" Spacing="6" Margin="0,0,28,12">
-                            <TextBlock Text="SALIDAS DEL TURNO" Classes="micro-header" />
-                            <TextBlock Text="{Binding SalidasTurno, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" />
-                        </StackPanel>
-                        <StackPanel MinWidth="160" Spacing="6" Margin="0,0,28,12">
-                            <TextBlock Text="AJUSTES NETOS" Classes="micro-header" />
-                            <TextBlock Text="{Binding AjustesTurno, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" />
-                        </StackPanel>
-                    </WrapPanel>
+                    <layout:AdaptiveFieldsGrid MaxColumns="4" CollapseWidth="760" ColumnSpacing="12" RowSpacing="12">
+                        <Border Classes="summary-metric">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="Saldo disponible" Classes="operation-label" />
+                                <TextBlock Text="{Binding TurnoAbierto.SaldoSistema, StringFormat={}$ {0:N2}}" Classes="operation-value" Foreground="{DynamicResource PrimaryColor}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="summary-metric">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="Entradas" Classes="operation-label" />
+                                <TextBlock Text="{Binding EntradasTurno, StringFormat={}$ {0:N2}}" Classes="operation-value" Foreground="{DynamicResource SuccessDarkColor}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="summary-metric">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="Salidas" Classes="operation-label" />
+                                <TextBlock Text="{Binding SalidasTurno, StringFormat={}$ {0:N2}}" Classes="operation-value" Foreground="{DynamicResource ErrorTextColor}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="summary-metric">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="Ajustes netos" Classes="operation-label" />
+                                <TextBlock Text="{Binding AjustesTurno, StringFormat={}$ {0:N2}}" Classes="operation-value" />
+                            </StackPanel>
+                        </Border>
+                    </layout:AdaptiveFieldsGrid>
                     <TextBlock Text="El saldo incluye el fondo inicial y los movimientos de todo el turno; los totales no cambian al pasar de página." Classes="field-help" />
-                    <Button Content="Conteo y cierre" AutomationProperties.Name="Conteo y cierre" Classes="secondary-button" Command="{Binding IrArqueoCommand}" HorizontalAlignment="Left" IsEnabled="{Binding PuedeEditar}" />
+                    <Button Content="Preparar conteo y cierre" AutomationProperties.Name="Preparar conteo y cierre del turno" Classes="caution-button" Command="{Binding IrArqueoCommand}" HorizontalAlignment="Left" IsEnabled="{Binding PuedeEditar}" ToolTip.Tip="Abre el conteo de efectivo antes de cerrar el turno" />
                 </StackPanel>
             </Border>
 
@@ -71,7 +81,7 @@
                 <StackPanel Spacing="12" IsEnabled="{Binding PuedeEditar}">
                     <TextBlock Text="Registrar movimiento" Classes="card-heading" />
                     <TextBlock Text="Los campos con * son obligatorios. Revisa el tipo, el importe y el saldo previsto antes de registrar." Classes="field-help" />
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                    <layout:AdaptiveFieldsGrid CollapseWidth="620" ColumnSpacing="14" RowSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="6">
                             <TextBlock Text="Tipo *" Classes="form-label" />
                             <ComboBox x:Name="TipoMovimientoInput" AutomationProperties.Name="Tipo" ItemsSource="{Binding TiposMovimiento}"
@@ -83,21 +93,29 @@
                             <TextBlock Text="En ajustes, el signo suma o resta: use negativo para restar." Classes="caption-text"
                                        IsVisible="{Binding EsAjuste}" />
                         </StackPanel>
-                    </Grid>
+                    </layout:AdaptiveFieldsGrid>
                     <StackPanel Spacing="6">
                         <TextBlock Text="{Binding DescripcionEtiqueta}" Classes="form-label" />
                         <TextBox x:Name="campoDescripcion" AutomationProperties.Name="Descripción" Text="{Binding DescripcionMovimiento}" PlaceholderText="Motivo del movimiento" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" />
                     </StackPanel>
-                    <Border Background="{DynamicResource MutedSurfaceColor}"
-                            BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
-                            CornerRadius="8" Padding="12,8">
-                        <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding TipoMovimiento, StringFormat={}Tipo: {0}}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                            <TextBlock Text="   ·   Monto: " FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding MontoMovimiento, StringFormat={}$ {0:N2}, TargetNullValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                            <TextBlock Text="   ·   Saldo previsto: " FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding SaldoResultante, StringFormat={}$ {0:N2}, TargetNullValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                        </WrapPanel>
+                    <Border Classes="operation-summary">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="Resumen antes de registrar" Classes="card-title" />
+                            <layout:AdaptiveFieldsGrid MaxColumns="3" CollapseWidth="600" ColumnSpacing="16" RowSpacing="10">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Movimiento" Classes="operation-label" />
+                                    <TextBlock Text="{Binding TipoMovimiento}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
+                                </StackPanel>
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Monto" Classes="operation-label" />
+                                    <TextBlock Text="{Binding MontoMovimiento, StringFormat={}$ {0:N2}, TargetNullValue='—'}" FontWeight="Bold" FontFamily="{DynamicResource CodeFontFamily}" Foreground="{DynamicResource PrimaryColor}" />
+                                </StackPanel>
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Saldo después del movimiento" Classes="operation-label" />
+                                    <TextBlock Text="{Binding SaldoResultante, StringFormat={}$ {0:N2}, TargetNullValue='—'}" FontWeight="Bold" FontFamily="{DynamicResource CodeFontFamily}" Foreground="{DynamicResource PrimaryColor}" />
+                                </StackPanel>
+                            </layout:AdaptiveFieldsGrid>
+                        </StackPanel>
                     </Border>
                     <TextBlock Text="Ingresa un importe para calcular el saldo previsto." Classes="field-help" IsVisible="{Binding !SaldoPrevistoDisponible}" />
                     <TextBlock Text="El saldo previsto es orientativo. El sistema valida el saldo y el estado del turno al registrar." Classes="field-help" />

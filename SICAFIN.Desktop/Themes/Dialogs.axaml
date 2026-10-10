@@ -18,9 +18,44 @@
     <Style Selector="TextBlock.dialog-message">
         <Setter Property="FontSize" Value="{DynamicResource BodyTextFontSize}" />
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style Selector="Border.confirmation-banner">
+        <Setter Property="Background" Value="{DynamicResource InfoSurfaceColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InfoColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}" />
+        <Setter Property="Padding" Value="{DynamicResource Space16}" />
+    </Style>
+
+    <Style Selector="Border.confirmation-banner-danger">
+        <Setter Property="Background" Value="{DynamicResource ErrorSurfaceColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ErrorBorderColor}" />
+    </Style>
+
+    <Style Selector="Border.confirmation-detail">
+        <Setter Property="Background" Value="{DynamicResource MutedSurfaceColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="{DynamicResource Space12}" />
+    </Style>
+
+    <Style Selector="TextBlock.confirmation-detail-label">
+        <Setter Property="FontSize" Value="{DynamicResource CaptionTextFontSize}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
+    </Style>
+
+    <Style Selector="TextBlock.confirmation-detail-value">
+        <Setter Property="FontSize" Value="{DynamicResource BodyTextFontSize}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
     <Style Selector="Border.form-error-alert">
+        <Setter Property="AutomationProperties.LiveSetting" Value="Assertive" />
         <Setter Property="Background" Value="{DynamicResource ErrorAlertSurfaceColor}" />
         <Setter Property="BorderBrush" Value="{DynamicResource ErrorBorderColor}" />
         <Setter Property="BorderThickness" Value="1" />
@@ -29,6 +64,7 @@
     </Style>
 
     <Style Selector="Border.form-success-alert">
+        <Setter Property="AutomationProperties.LiveSetting" Value="Polite" />
         <Setter Property="Background" Value="{DynamicResource SuccessSurfaceColor}" />
         <Setter Property="BorderBrush" Value="{DynamicResource SuccessColor}" />
         <Setter Property="BorderThickness" Value="1" />

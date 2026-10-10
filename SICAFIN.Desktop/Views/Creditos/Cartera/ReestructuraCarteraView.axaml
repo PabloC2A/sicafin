@@ -21,7 +21,7 @@
                 </StackPanel>
                 <StackPanel Grid.Column="2" Spacing="6">
                     <TextBlock TextWrapping="Wrap" Text="Justificación *" Classes="form-label" />
-                    <TextBox x:Name="campoJustificacion" AutomationProperties.Name="Justificación" Text="{Binding MotivoReestructura}" PlaceholderText="Motivo técnico..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
+                    <TextBox x:Name="campoJustificacion" AutomationProperties.Name="Justificación" Text="{Binding MotivoReestructura}" PlaceholderText="Motivo técnico…" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
                 </StackPanel>
             </Grid>
             <WrapPanel Classes="form-actions form-actions-right" HorizontalAlignment="Right">
@@ -31,7 +31,7 @@
             </WrapPanel>
             
             <TextBlock TextWrapping="Wrap" Text="Solicitudes del crédito (cuatro ojos)" Classes="entity-title" Margin="0,6,0,0" />
-            <TextBox x:Name="campoMotivoRechazo" AutomationProperties.Name="Solicitudes del crédito (cuatro ojos)" Text="{Binding MotivoRechazo}" PlaceholderText="Por qué se rechaza..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
+            <TextBox x:Name="campoMotivoRechazo" AutomationProperties.Name="Solicitudes del crédito (cuatro ojos)" Text="{Binding MotivoRechazo}" PlaceholderText="Por qué se rechaza…" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
             <Border Classes="data-card">
                 <ItemsControl ItemsSource="{Binding Solicitudes}">
                     <ItemsControl.ItemTemplate>

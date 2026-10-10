@@ -73,7 +73,7 @@
         <TextBlock Text="{Binding BusyMessage}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Ocupado}" />
 
         <layout:FilterBar x:Name="GuideFilter" Mode="Automatic" SearchText="{Binding SearchText, Mode=TwoWay}"
-                          SearchWatermark="Buscar por código, nombres o rol..."
+                          SearchWatermark="Buscar por código, nombres o rol…"
                           SearchCommand="{Binding AplicarFiltroCommand}"
                           ClearCommand="{Binding LimpiarFiltrosCommand}" />
 
@@ -88,8 +88,8 @@
                         <Button AutomationProperties.Name="Desbloquear" Classes="secondary-button" Margin="0,0,8,8" Command="{Binding DesbloquearCommand}" ToolTip.Tip="Desbloquear acceso">
                             <primitives:IconLabel Icon="LockOpenOutline" Text="Desbloquear" IconSize="16" IsBold="False" />
                         </Button>
-                        <Button AutomationProperties.Name="Desactivar" Classes="danger-button" Margin="0,0,8,8" Command="{Binding DesactivarCommand}" ToolTip.Tip="Dar de baja">
-                            <TextBlock Text="Desactivar" VerticalAlignment="Center" />
+                        <Button AutomationProperties.Name="Revisar desactivación del usuario" Classes="danger-button" Margin="0,0,8,8" Command="{Binding DesactivarCommand}" ToolTip.Tip="Revisar antes de dar de baja">
+                            <TextBlock Text="Revisar desactivación" VerticalAlignment="Center" />
                         </Button>
                     </WrapPanel>
                 </StackPanel>
@@ -144,7 +144,7 @@
                 <StackPanel Spacing="8" IsVisible="{Binding PuedeGestionar}" IsEnabled="{Binding !Ocupado}">
                     <TextBlock Text="{Binding UsuarioSeleccionado.Nombres, StringFormat={}Cuenta seleccionada: {0}}" Classes="form-label" TextWrapping="Wrap" />
                     <TextBlock Text="Rol a asignar" Classes="form-label" />
-                    <ComboBox AutomationProperties.Name="Rol a asignar" ItemsSource="{Binding Roles}" SelectedValue="{Binding RolId}" SelectedValueBinding="{Binding Id}" HorizontalAlignment="Left" Width="440" MaxWidth="440" HorizontalContentAlignment="Stretch">
+                    <ComboBox AutomationProperties.Name="Rol a asignar" ItemsSource="{Binding Roles}" SelectedValue="{Binding RolId}" SelectedValueBinding="{Binding Id}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
                         <ComboBox.ItemTemplate><DataTemplate x:DataType="seg:RolDto"><TextBlock Text="{Binding Nombre}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" /></DataTemplate></ComboBox.ItemTemplate>
                     </ComboBox>
                     <Button AutomationProperties.Name="Asignar rol" Classes="secondary-button" Command="{Binding AsignarRolCommand}" Content="Asignar rol" HorizontalAlignment="Left" />

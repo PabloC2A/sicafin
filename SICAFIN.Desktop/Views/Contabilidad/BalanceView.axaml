@@ -16,22 +16,23 @@
                            PrimaryActionCommand="{Binding ExportarExcelCommand}" />
 
         <Border x:Name="GuidePeriod" Classes="card" Padding="14,12" IsEnabled="{Binding !IsBusy}">
-            <Grid ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="12">
-                <StackPanel Grid.Column="0" Spacing="6" Width="140">
+            <layout:AdaptiveFieldsGrid MaxColumns="3" CollapseWidth="720" ColumnSpacing="12" RowSpacing="12">
+                <StackPanel Spacing="6">
                     <TextBlock Text="Año" Classes="form-label" />
                     <NumericUpDown x:Name="campoAnio" AutomationProperties.Name="Año" Value="{Binding Anio, Mode=TwoWay}" Minimum="2000" Maximum="2100" Increment="1" FormatString="0" />
                 </StackPanel>
-                <StackPanel Grid.Column="1" Spacing="6" Width="120">
+                <StackPanel Spacing="6">
                     <TextBlock Text="Mes" Classes="form-label" />
                     <NumericUpDown x:Name="campoMes" AutomationProperties.Name="Mes" Value="{Binding Mes, Mode=TwoWay}" Minimum="1" Maximum="12" Increment="1" FormatString="N0" />
                 </StackPanel>
-                <Button AutomationProperties.Name="Consultar" Grid.Column="2"
+                <Button AutomationProperties.Name="Consultar"
+                        AutomationProperties.HelpText="Actualiza el balance con el año y mes seleccionados"
                         Classes="primary-button"
                         Command="{Binding ConsultarCommand}"
                         VerticalAlignment="Bottom"
                         MinHeight="40"
                         Content="Consultar" />
-            </Grid>
+            </layout:AdaptiveFieldsGrid>
         </Border>
 
         <Border Classes="card">
@@ -40,21 +41,21 @@
                 <TextBlock Text="Cambió el período seleccionado. Pulse Consultar para actualizar la tabla y habilitar la exportación." IsVisible="{Binding ConsultaPendiente}" Classes="caption-text" TextWrapping="Wrap" />
                 <TextBlock Text="{Binding ErrorConsulta}" IsVisible="{Binding HayErrorConsulta}" Classes="caption-text" TextWrapping="Wrap" />
                 <Border Background="{DynamicResource MutedSurfaceColor}" Padding="16" CornerRadius="8" IsVisible="{Binding MostrarResumen}">
-                    <WrapPanel>
-                        <StackPanel Width="200" Margin="0,0,16,8" Spacing="4">
+                    <layout:AdaptiveFieldsGrid MaxColumns="3" CollapseWidth="720" ColumnSpacing="16" RowSpacing="12">
+                        <StackPanel Spacing="4">
                             <TextBlock Text="SALDO DEUDOR TOTAL" Classes="micro-header" />
                             <TextBlock Text="{Binding TotalDeudor, StringFormat={}$ {0:N2}}" Classes="card-heading" />
                         </StackPanel>
-                        <StackPanel Width="200" Margin="0,0,16,8" Spacing="4">
+                        <StackPanel Spacing="4">
                             <TextBlock Text="SALDO ACREEDOR TOTAL" Classes="micro-header" />
                             <TextBlock Text="{Binding TotalAcreedor, StringFormat={}$ {0:N2}}" Classes="card-heading" />
                         </StackPanel>
-                        <StackPanel Width="220" Margin="0,0,0,8" Spacing="4">
+                        <StackPanel Spacing="4">
                             <TextBlock Text="COMPROBACIÓN" Classes="micro-header" />
                             <primitives:StatusBadge Text="{Binding EstadoBalanceTexto}" Kind="success" IsVisible="{Binding BalanceCuadrado}" />
                             <primitives:StatusBadge Text="{Binding EstadoBalanceTexto}" Kind="error" IsVisible="{Binding !BalanceCuadrado}" />
                         </StackPanel>
-                    </WrapPanel>
+                    </layout:AdaptiveFieldsGrid>
                 </Border>
                 <controls:StandardTable IsVisible="{Binding HayDatos}" ContentMinWidth="1120">
                     <controls:StandardTable.Header>

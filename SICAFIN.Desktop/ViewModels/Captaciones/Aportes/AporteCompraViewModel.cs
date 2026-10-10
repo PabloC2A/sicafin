@@ -45,6 +45,7 @@ public sealed partial class AporteCompraViewModel : MediosPagoBase
     private bool _mostrarRecibo;
 
     public decimal TotalCalculado => Cuenta != null ? Certificados * Cuenta.ValorNominal : 0m;
+    public string MedioPagoResumen => MedioPagoNombre ?? "Sin seleccionar";
 
     /// <summary>Efectivo elegido sin turno abierto: se avisa antes de operar.</summary>
     public bool NecesitaTurno =>
@@ -76,6 +77,7 @@ public sealed partial class AporteCompraViewModel : MediosPagoBase
     protected override void AlCambiarMedioPago()
     {
         OnPropertyChanged(nameof(NecesitaTurno));
+        OnPropertyChanged(nameof(MedioPagoResumen));
         ConfirmarCommand.NotifyCanExecuteChanged();
     }
 
@@ -138,7 +140,7 @@ public sealed partial class AporteCompraViewModel : MediosPagoBase
                 ("Certificados:", cantidad.ToString(CultureInfo.InvariantCulture)),
                 ("Total:", $"$ {total:N2}"),
                 ("Medio de pago:", medio.Nombre),
-                ("Turno de caja:", TurnoActivo != null ? "Abierto" : "N/A"),
+                ("Turno de caja:", TurnoActivo != null ? "Abierto" : "No aplica"),
             ]);
         await Task.CompletedTask;
     }

@@ -52,6 +52,12 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
     public ProductoAhorroDto? ProductoSeleccionado =>
         Productos.FirstOrDefault(p => p.Id == ProductoId);
 
+    public string ProductoResumen => ProductoSeleccionado?.Nombre ?? "Sin seleccionar";
+    public string TipoProductoResumen => ProductoSeleccionado is null
+        ? "Tipo sin definir"
+        : ProductoSeleccionado.Tipo == "PlazoFijo" ? "Depósito a plazo fijo" : "Ahorro a la vista";
+    public string DepositoResumen => DepositoInicial is > 0 ? $"$ {DepositoInicial.Value:N2}" : "Sin depósito inicial";
+
     public bool EsPlazoFijo => ProductoSeleccionado?.Tipo == "PlazoFijo";
 
     public int PlazoSugerido => (ProductoSeleccionado?.PlazoMeses ?? 0) * 30;
@@ -86,6 +92,8 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
     partial void OnProductoIdChanged(Guid value)
     {
         OnPropertyChanged(nameof(ProductoSeleccionado));
+        OnPropertyChanged(nameof(ProductoResumen));
+        OnPropertyChanged(nameof(TipoProductoResumen));
         OnPropertyChanged(nameof(MinimoApertura));
         OnPropertyChanged(nameof(EtiquetaDeposito));
         OnPropertyChanged(nameof(EsPlazoFijo));
@@ -121,6 +129,7 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
 
     partial void OnDepositoInicialChanged(decimal? value)
     {
+        OnPropertyChanged(nameof(DepositoResumen));
         RevalidarSiTieneError(nameof(DepositoInicial), ValidarDeposito);
         if (EsPlazoFijo)
         {

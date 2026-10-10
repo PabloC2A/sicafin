@@ -16,8 +16,8 @@ namespace SICAFIN.Desktop.Controls.Charts;
 /// </summary>
 public static class GeometriaLinea
 {
-    private const double MargenIzquierdo = 44;
-    private const double MargenDerecho = 12;
+    private const double MargenIzquierdo = 54;
+    private const double MargenDerecho = 24;
     private const double MargenSuperior = 12;
     private const double MargenInferior = 26;
 
@@ -53,7 +53,8 @@ public static class GeometriaLinea
         double ancho,
         double alto,
         string prefijoY = "",
-        string textoVacio = "Sin datos en el período")
+        string textoVacio = "Sin datos en el período",
+        bool esFlujoFinanciero = false)
     {
         if (lienzo is null)
         {
@@ -89,12 +90,13 @@ public static class GeometriaLinea
         foreach (var fraccion in new[] { 0.0, 0.5, 1.0 })
         {
             var y = MargenSuperior + ((alto - MargenSuperior - MargenInferior) * (1 - fraccion));
+            var esCero = Math.Abs((bajo + ((techo - bajo) * fraccion))) < 1e-9;
             lienzo.Children.Add(new Line
             {
                 StartPoint = new Point(MargenIzquierdo, y),
                 EndPoint = new Point(ancho - MargenDerecho, y),
-                Stroke = pincelRejilla,
-                StrokeThickness = 1,
+                Stroke = esCero ? PincelTema.Resolver("TextSecondaryColor", "#5E7480") : pincelRejilla,
+                StrokeThickness = esCero ? 1.5 : 1,
             });
             var etiqueta = new TextBlock
             {
@@ -107,7 +109,32 @@ public static class GeometriaLinea
             lienzo.Children.Add(etiqueta);
         }
 
-        if (coordenadas.Count > 1)
+        if (esFlujoFinanciero)
+        {
+            var grosor = Math.Clamp((ancho - MargenIzquierdo - MargenDerecho) / Math.Max(puntos.Count, 1) * 0.58, 3, 10);
+            foreach (var (punto, coordenada) in puntos.Zip(coordenadas))
+            {
+                if (Math.Abs(punto.Valor) < 1e-9)
+                {
+                    continue;
+                }
+
+                var color = punto.Valor > 0
+                    ? PincelTema.Resolver("SuccessColor", "#2E8B57")
+                    : PincelTema.Resolver("ErrorColor", "#B42318");
+                var barra = new Line
+                {
+                    StartPoint = new Point(coordenada.X, lineaBase),
+                    EndPoint = coordenada,
+                    Stroke = color,
+                    StrokeThickness = grosor,
+                    StrokeLineCap = PenLineCap.Round,
+                };
+                barra.SetValue(ToolTip.TipProperty, $"{punto.Etiqueta}: {punto.TextoValor}");
+                lienzo.Children.Add(barra);
+            }
+        }
+        else if (coordenadas.Count > 1)
         {
             var figura = new PathFigure
             {
@@ -134,20 +161,33 @@ public static class GeometriaLinea
             });
         }
 
-        foreach (var (punto, coordenada) in puntos.Zip(coordenadas))
+        var ultimaEtiquetaX = double.NegativeInfinity;
+        for (var i = 0; i < puntos.Count; i++)
         {
-            var marca = new Ellipse
+            var punto = puntos[i];
+            var coordenada = coordenadas[i];
+            if (!esFlujoFinanciero)
             {
-                Width = 8,
-                Height = 8,
-                Fill = PincelTema.Resolver("SurfaceColor", "#FFFFFF"),
-                Stroke = pincelLinea,
-                StrokeThickness = 2,
-            };
-            marca.SetValue(ToolTip.TipProperty, $"{punto.Etiqueta}: {punto.TextoValor}");
-            Canvas.SetLeft(marca, coordenada.X - 4);
-            Canvas.SetTop(marca, coordenada.Y - 4);
-            lienzo.Children.Add(marca);
+                var marca = new Ellipse
+                {
+                    Width = 8,
+                    Height = 8,
+                    Fill = PincelTema.Resolver("SurfaceColor", "#FFFFFF"),
+                    Stroke = pincelLinea,
+                    StrokeThickness = 2,
+                };
+                marca.SetValue(ToolTip.TipProperty, $"{punto.Etiqueta}: {punto.TextoValor}");
+                Canvas.SetLeft(marca, coordenada.X - 4);
+                Canvas.SetTop(marca, coordenada.Y - 4);
+                lienzo.Children.Add(marca);
+            }
+
+            var esUltima = i == puntos.Count - 1;
+            if (string.IsNullOrWhiteSpace(punto.Etiqueta)
+                || (!esUltima && coordenada.X - ultimaEtiquetaX < 90))
+            {
+                continue;
+            }
 
             var texto = new TextBlock
             {
@@ -155,9 +195,12 @@ public static class GeometriaLinea
                 FontSize = 11,
                 Foreground = PincelTema.Resolver("TextSecondaryColor", "#5E7480"),
             };
-            Canvas.SetLeft(texto, coordenada.X - 14);
+            texto.Width = 48;
+            texto.TextAlignment = TextAlignment.Center;
+            Canvas.SetLeft(texto, Math.Clamp(coordenada.X - 24, MargenIzquierdo - 24, ancho - MargenDerecho - 24));
             Canvas.SetTop(texto, alto - 20);
             lienzo.Children.Add(texto);
+            ultimaEtiquetaX = coordenada.X;
         }
     }
 }
