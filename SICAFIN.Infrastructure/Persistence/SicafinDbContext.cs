@@ -44,6 +44,7 @@ public sealed class SicafinDbContext : DbContext
     public DbSet<Domain.Caja.Caja> Cajas => Set<Domain.Caja.Caja>();
     public DbSet<TurnoCaja> TurnosCaja => Set<TurnoCaja>();
     public DbSet<CargoCliente> CargosCliente => Set<CargoCliente>();
+    public DbSet<CargoCuentaAhorro> CargosCuentaAhorro => Set<CargoCuentaAhorro>();
     public DbSet<SecuenciaCuentaFila> SecuenciasCuenta => Set<SecuenciaCuentaFila>();
     public DbSet<CuentaAhorro> CuentasAhorro => Set<CuentaAhorro>();
     public DbSet<CuentaAporte> CuentasAporte => Set<CuentaAporte>();

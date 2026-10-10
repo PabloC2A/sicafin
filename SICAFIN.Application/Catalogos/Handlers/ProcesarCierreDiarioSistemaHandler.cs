@@ -38,6 +38,13 @@ internal sealed class ProcesarCierreDiarioSistemaHandler(
 
             await AvisarTurnosAbiertosAsync(usuarioId, ct);
 
+            // Cargos de ahorros que vencieron (anual, mensual, semanal y de fecha específica): antes del interés, para
+            // que el corte del mes parta del saldo ya con los cargos cobrados. Los que no tienen saldo no frenan nada.
+            var cargos = await mediador.Send(new PagarCargosVencidosAhorro(usuarioId), ct);
+            if (!cargos.EsExitoso)
+                return await FalloAsync(bitacora, usuarioId,
+                    $"CARGOS-AHORRO-VENCIDOS falló: {string.Join(" ", cargos.Errores.Select(e => e.Mensaje))}", ct);
+
             var interesEjecutado = false;
             var cuentasConInteres = 0;
             if (await EsDiaDeCierreAsync(ct))            {
@@ -51,7 +58,8 @@ internal sealed class ProcesarCierreDiarioSistemaHandler(
                 cuentasConInteres = interes.Valor;
             }
 
-            var resumen = new ResumenCierreDiario(fecha.Hoy, mora.Valor, interesEjecutado, cuentasConInteres);
+            var resumen = new ResumenCierreDiario(
+                fecha.Hoy, mora.Valor, interesEjecutado, cuentasConInteres, cargos.Valor.Cobros, cargos.Valor.SinSaldo);
             if (bitacora is not null)
             {
                 BitacoraProceso.CerrarOk(bitacora, usuarioId);

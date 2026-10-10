@@ -14,4 +14,11 @@ internal static class AhorrosMapper
         c.PlazoDias, c.FechaVencimiento,
         c.Movimientos.Select(ADto).ToList().AsReadOnly(),
         c.RetieneImpuesto, c.GrupoImpuestoId);
+
+    public static Dtos.CargoCuentaAhorroDto ADto(CargoCuentaAhorro c) => new(
+        c.Id, c.CuentaId, c.CargoId, c.Nombre, c.Momento.ToString(), c.TipoCalculo.ToString(), c.EsMulta,
+        c.Valor, c.FechaVencimiento, c.MesCobro, c.DiaCobro, c.Intervalo,
+        c.MontoPendiente, c.MontoPagado, c.MontoExonerado, c.Estado.ToString(), c.FechaInactivacion,
+        c.Abonos.Select(a => new Dtos.AbonoCargoCuentaDto(
+            a.Tipo.ToString(), a.Monto, a.Fecha, a.FechaValor, a.UsuarioId, a.Motivo)).ToList().AsReadOnly());
 }

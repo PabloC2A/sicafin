@@ -94,6 +94,7 @@ public static class DependencyInjection
         services.AddScoped<ICuentaAporteRepositorio, CuentaAporteRepositorio>();
         services.AddScoped<ICreditoRepositorio, CreditoRepositorio>();
         services.AddScoped<ICargoClienteRepositorio, CargoClienteRepositorio>();
+        services.AddScoped<ICargoCuentaAhorroRepositorio, CargoCuentaAhorroRepositorio>();
         services.AddSingleton<ICifradorClaves, CifradorClavesPbkdf2>();
         services.AddScoped<ISecuenciaNumeroCliente, SecuenciaNumeroCliente>();
         services.AddScoped<ISucursalRepositorio, SucursalRepositorio>();

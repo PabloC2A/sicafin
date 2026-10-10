@@ -23,6 +23,9 @@ internal sealed class ConstituirDpfHandler(
     ICuentaContableRepositorio planCuentas,
     IPeriodoRepositorio periodos,
     IMapeoContableRepositorio mapeos,
+    ICargoRepositorio catalogoCargos,
+    ICargoCuentaAhorroRepositorio cargosCuenta,
+    ICierreContableRepositorio cierres,
     IUnitOfWork unitOfWork,
     IFechaOperativa fecha)
     : IManejadorComando<ConstituirDpf, Guid>
@@ -94,6 +97,14 @@ internal sealed class ConstituirDpfHandler(
                 comando.UsuarioId.Trim(), cuenta.Id, "DEAH", fecha.Hoy, ct);
             if (!contabilizado.EsExitoso)
                 return Resultado<Guid>.Fallido(contabilizado.Errores);
+
+            // Los cargos del producto: la cuenta toma su foto y cobra los de activación contra el depósito.
+            var contexto = new ContextoCobroCargo(
+                cuentas, cargosCuenta, catalogoCargos, asientos, planCuentas, periodos, mapeos, cierres);
+            var cargosApertura = await CargosDeApertura.AplicarAsync(
+                contexto, producto, cuenta, comando.UsuarioId.Trim(), fecha.Hoy, ct);
+            if (!cargosApertura.EsExitoso)
+                return Resultado<Guid>.Fallido(cargosApertura.Errores);
 
             await unitOfWork.GuardarCambiosAsync(ct);
             return cuenta.Id;

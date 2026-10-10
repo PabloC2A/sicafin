@@ -11,7 +11,8 @@ public sealed record ProductoAhorroDto(
     bool Activo,
     string TipoContabilidad = "Caja",
     bool RetieneImpuesto = false,
-    Guid? GrupoImpuestoId = null);
+    Guid? GrupoImpuestoId = null,
+    IReadOnlyList<Guid>? CargoIds = null);
 
 public sealed record ProductoCreditoDto(
     Guid Id,

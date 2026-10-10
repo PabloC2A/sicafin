@@ -36,3 +36,31 @@ public sealed record CuentaAhorroDto(
     /// <summary>El DPF está activo y vencido a la fecha operativa indicada.</summary>
     public bool PuedeLiquidarseEl(DateOnly fecha) => EstaActiva && FechaVencimiento <= fecha;
 }
+
+public sealed record AbonoCargoCuentaDto(
+    string Tipo,
+    decimal Monto,
+    DateTime Fecha,
+    DateOnly FechaValor,
+    string UsuarioId,
+    string? Motivo);
+
+public sealed record CargoCuentaAhorroDto(
+    Guid Id,
+    Guid CuentaId,
+    Guid CargoId,
+    string Nombre,
+    string Momento,
+    string TipoCalculo,
+    bool EsMulta,
+    decimal Valor,
+    DateOnly? FechaVencimiento,
+    int? MesCobro,
+    int? DiaCobro,
+    int? Intervalo,
+    decimal MontoPendiente,
+    decimal MontoPagado,
+    decimal MontoExonerado,
+    string Estado,
+    DateOnly? FechaInactivacion,
+    IReadOnlyList<AbonoCargoCuentaDto> Abonos);

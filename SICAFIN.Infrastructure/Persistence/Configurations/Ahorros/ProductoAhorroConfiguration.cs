@@ -26,5 +26,12 @@ internal sealed class ProductoAhorroConfiguration : IEntityTypeConfiguration<Pro
             t.Property(x => x.Hasta).HasPrecision(19, 2);
             t.Property(x => x.Tasa).HasPrecision(7, 3);
         });
+        builder.OwnsMany(p => p.Cargos, c =>
+        {
+            c.WithOwner().HasForeignKey("ProductoAhorroId");
+            c.Property<Guid>("Id");
+            c.HasKey("Id");
+            c.HasIndex("ProductoAhorroId", nameof(CargoDeProducto.CargoId)).IsUnique();
+        });
     }
 }

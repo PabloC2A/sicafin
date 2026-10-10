@@ -1,0 +1,66 @@
+using SICAFIN.Application.Contabilidad;
+using SICAFIN.Domain.Ahorros;
+using SICAFIN.Domain.Catalogos;
+using SICAFIN.Domain.Common;
+using SICAFIN.Domain.Contabilidad;
+
+namespace SICAFIN.Application.Ahorros;
+
+/// <summary>Repositorios que necesita un cobro de cargo (para pasarlos juntos entre los manejadores).</summary>
+internal sealed record ContextoCobroCargo(
+    ICuentaAhorroRepositorio Cuentas,
+    ICargoCuentaAhorroRepositorio CargosCuenta,
+    ICargoRepositorio Catalogo,
+    IAsientoRepositorio Asientos,
+    ICuentaContableRepositorio Plan,
+    IPeriodoRepositorio Periodos,
+    IMapeoContableRepositorio Mapeos,
+    ICierreContableRepositorio? Cierres);
+
+/// <summary>
+/// Cobra un cargo de la cuenta (equiv. SavingsAccount.payCharge): descuenta la libreta, deja constancia en el cargo y
+/// asienta Dr control del socio / Cr cuenta de ingreso. La cuenta de ingreso del cargo (si la tiene) prevalece sobre la
+/// de la operación; se lee del catálogo al cobrar, como Fineract. Todo o nada: el llamador guarda en su unidad de trabajo.
+/// </summary>
+internal static class CobroCargoAhorro
+{
+    /// <summary>Operación contable del cargo de ahorros (nota de débito de ahorros).</summary>
+    public const string Operacion = "NDAH";
+
+    /// <summary>
+    /// Cobra <paramref name="monto"/> por el cargo. Si el cargo es por evento (retiro) registra el cobro sin pendiente;
+    /// si no, abona su pendiente. Lanza <see cref="DomainException"/> si la cuenta no tiene saldo o el cargo no admite
+    /// el cobro, antes de modificar nada.
+    /// </summary>
+    public static async Task<Resultado<int?>> CobrarAsync(
+        ContextoCobroCargo c,
+        CuentaAhorro cuenta,
+        CargoCuentaAhorro cargo,
+        decimal monto,
+        string usuarioId,
+        DateOnly fecha,
+        CancellationToken ct)
+    {
+        var definicion = await c.Catalogo.ObtenerPorIdAsync(cargo.CargoId, ct);
+
+        // Primero lo que no depende del saldo (cargo vigente, pendiente, vencimiento) para que un cobro imposible falle
+        // por su verdadero motivo; después la libreta (que valida el saldo) y por último el cargo: nada queda a medias.
+        cargo.ExigirCobrable(monto, fecha);
+        cuenta.AplicarCargo(monto, usuarioId, cargo.Nombre, fechaValor: fecha);
+        if (cargo.Momento.EsPorEvento())
+            cargo.RegistrarCobroPorEvento(monto, fecha, usuarioId);
+        else
+            cargo.Pagar(monto, fecha, usuarioId);
+
+        cuenta.EstablecerModificadoPor(usuarioId);
+        cargo.EstablecerModificadoPor(usuarioId);
+        c.Cuentas.Actualizar(cuenta);
+        c.CargosCuenta.Actualizar(cargo);
+
+        return await Contabilizador.ContabilizarConCierreAsync(
+            c.Asientos, c.Plan, c.Periodos, c.Mapeos, c.Cierres, cuenta.SucursalId,
+            cuenta.ProductoAhorroId, [new(Operacion, monto, definicion?.CuentaIngresoCodigo)],
+            $"Cargo {cargo.Nombre} {cuenta.NumeroCuenta}", null,
+            usuarioId, cuenta.Id, Operacion, fecha, ct);
+    }
+}

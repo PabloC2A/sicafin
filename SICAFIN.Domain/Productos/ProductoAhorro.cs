@@ -1,3 +1,4 @@
+using SICAFIN.Domain.Catalogos;
 using SICAFIN.Domain.Common;
 
 namespace SICAFIN.Domain.Productos;
@@ -33,6 +34,13 @@ public sealed class ProductoAhorro : AgregadoRaiz
     /// Vacío = tasa única.</summary>
     private readonly List<TramoTasaAhorro> _tramosTasa = [];
     public IReadOnlyList<TramoTasaAhorro> TramosTasa => _tramosTasa.AsReadOnly();
+
+    /// <summary>
+    /// Cargos que el producto cobra a sus cuentas (equiv. m_savings_product_charge). Cada cuenta toma una foto de ellos
+    /// al abrirse; asociar o quitar un cargo aquí no toca las cuentas que ya existen.
+    /// </summary>
+    private readonly List<CargoDeProducto> _cargos = [];
+    public IReadOnlyList<CargoDeProducto> Cargos => _cargos.AsReadOnly();
 
     private ProductoAhorro() { }
 
@@ -96,6 +104,39 @@ public sealed class ProductoAhorro : AgregadoRaiz
         var grupo = NormalizarRetencion(retieneImpuesto, grupoImpuestoId);
         RetieneImpuesto = retieneImpuesto;
         GrupoImpuestoId = grupo;
+        ModificadoEn = DateTime.UtcNow;
+    }
+
+    /// <summary>
+    /// Asocia un cargo de ahorros al producto. El cargo debe estar activo y ser de ahorros; un producto no admite el
+    /// mismo cargo dos veces ni más de un cargo anual (Fineract lo rechaza al abrir la cuenta; aquí se rechaza antes,
+    /// para no dejar un producto con el que ninguna cuenta se pueda abrir).
+    /// </summary>
+    /// <param name="cargo">El cargo a asociar.</param>
+    /// <param name="yaAsociados">Las definiciones de los cargos que el producto ya tiene.</param>
+    public void AsociarCargo(Cargo cargo, IReadOnlyCollection<Cargo> yaAsociados)
+    {
+        ArgumentNullException.ThrowIfNull(cargo);
+        ArgumentNullException.ThrowIfNull(yaAsociados);
+        cargo.ExigirAplicableAAhorro();
+
+        if (_cargos.Any(c => c.CargoId == cargo.Id))
+            throw new DomainException($"El cargo '{cargo.Nombre}' ya está asociado al producto.");
+
+        if (cargo.Momento == MomentoCargo.Anual && yaAsociados.Any(c => c.Momento == MomentoCargo.Anual))
+            throw new DomainException("Un producto admite un solo cargo anual.");
+
+        _cargos.Add(CargoDeProducto.Crear(cargo.Id));
+        ModificadoEn = DateTime.UtcNow;
+    }
+
+    /// <summary>Quita el cargo del producto: las cuentas ya abiertas lo conservan.</summary>
+    public void QuitarCargo(Guid cargoId)
+    {
+        var asociado = _cargos.FirstOrDefault(c => c.CargoId == cargoId)
+            ?? throw new DomainException("El cargo no está asociado al producto.");
+
+        _cargos.Remove(asociado);
         ModificadoEn = DateTime.UtcNow;
     }
 
@@ -225,4 +266,20 @@ public sealed class TramoTasaAhorro
 
     public bool Cubre(decimal saldo) =>
         saldo >= Desde && (!Hasta.HasValue || saldo <= Hasta.Value);
+}
+
+/// <summary>Referencia a un cargo del catálogo asociado a un producto (hijo del producto, OwnsMany).</summary>
+public sealed class CargoDeProducto
+{
+    public Guid CargoId { get; private set; }
+
+    private CargoDeProducto() { }
+
+    internal static CargoDeProducto Crear(Guid cargoId)
+    {
+        if (cargoId == Guid.Empty)
+            throw new DomainException("El cargo es obligatorio.");
+
+        return new CargoDeProducto { CargoId = cargoId };
+    }
 }

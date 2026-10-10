@@ -17,6 +17,9 @@ internal sealed class RetirarAhorroHandler(
     ICuentaContableRepositorio planCuentas,
     IPeriodoRepositorio periodos,
     IMapeoContableRepositorio mapeos,
+    ICargoRepositorio catalogoCargos,
+    ICargoCuentaAhorroRepositorio cargosCuenta,
+    ICierreContableRepositorio cierres,
     IUnitOfWork unitOfWork,
     IFechaOperativa fecha)
     : IManejadorComando<RetirarAhorro, Guid>
@@ -35,6 +38,22 @@ internal sealed class RetirarAhorroHandler(
 
         try
         {
+            // Comisiones de retiro (WITHDRAWAL_FEE): se calculan antes de mover nada, porque el saldo debe cubrir el
+            // retiro y su comisión. Una comisión porcentual que redondea a cero no se cobra.
+            var comisiones = new List<(CargoCuentaAhorro Cargo, decimal Monto)>();
+            foreach (var cargo in await cargosCuenta.ListarActivosAsync(cuenta.Id, MomentoCargo.Retiro, ct))
+            {
+                var comision = cargo.CalcularComisionPorEvento(comando.Monto);
+                if (comision > 0)
+                    comisiones.Add((cargo, comision));
+            }
+
+            var totalComisiones = comisiones.Sum(x => x.Monto);
+            if (totalComisiones > 0 && cuenta.Saldo < comando.Monto + totalComisiones)
+                return DomainError.BusinessRule(
+                    $"El saldo (${cuenta.Saldo:N2}) no cubre el retiro de ${comando.Monto:N2} más " +
+                    $"las comisiones de retiro (${totalComisiones:N2}).");
+
             cuenta.Retirar(comando.Monto, comando.UsuarioId.Trim(), turno?.Id, medio.Id,
                 comando.Referencia, comando.Banco, fechaValor: fecha.Hoy, fechaHoy: fecha.Hoy);
             cuenta.EstablecerModificadoPor(comando.UsuarioId.Trim());
@@ -52,6 +71,16 @@ internal sealed class RetirarAhorroHandler(
                 comando.UsuarioId.Trim(), cuenta.Id, "REAH", fecha.Hoy, ct);
             if (!contabilizado.EsExitoso)
                 return Resultado<Guid>.Fallido(contabilizado.Errores);
+
+            var contexto = new ContextoCobroCargo(
+                cuentas, cargosCuenta, catalogoCargos, asientos, planCuentas, periodos, mapeos, cierres);
+            foreach (var (cargo, monto) in comisiones)
+            {
+                var cobro = await CobroCargoAhorro.CobrarAsync(
+                    contexto, cuenta, cargo, monto, comando.UsuarioId.Trim(), fecha.Hoy, ct);
+                if (!cobro.EsExitoso)
+                    return Resultado<Guid>.Fallido(cobro.Errores);
+            }
 
             await unitOfWork.GuardarCambiosAsync(ct);
             return cuenta.Id;

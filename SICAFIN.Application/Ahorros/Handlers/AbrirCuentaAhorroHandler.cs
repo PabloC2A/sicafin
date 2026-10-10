@@ -22,6 +22,9 @@ internal sealed class AbrirCuentaAhorroHandler(
     ICuentaContableRepositorio planCuentas,
     IPeriodoRepositorio periodos,
     IMapeoContableRepositorio mapeos,
+    ICargoRepositorio catalogoCargos,
+    ICargoCuentaAhorroRepositorio cargosCuenta,
+    ICierreContableRepositorio cierres,
     IUnitOfWork unitOfWork,
     IFechaOperativa fecha)
     : IManejadorComando<AbrirCuentaAhorro, Guid>
@@ -85,6 +88,13 @@ internal sealed class AbrirCuentaAhorroHandler(
                 if (!contabilizado.EsExitoso)
                     return Resultado<Guid>.Fallido(contabilizado.Errores);
             }
+
+            // Los cargos del producto: la cuenta toma su foto y cobra los de activación contra el depósito inicial.
+            var contexto = new ContextoCobroCargo(
+                cuentas, cargosCuenta, catalogoCargos, asientos, planCuentas, periodos, mapeos, cierres);
+            var cargosApertura = await CargosDeApertura.AplicarAsync(contexto, producto, cuenta, usuarioId, fecha.Hoy, ct);
+            if (!cargosApertura.EsExitoso)
+                return Resultado<Guid>.Fallido(cargosApertura.Errores);
 
             await unitOfWork.GuardarCambiosAsync(ct);
             return cuenta.Id;

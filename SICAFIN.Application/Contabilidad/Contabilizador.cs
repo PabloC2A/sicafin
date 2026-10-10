@@ -21,7 +21,12 @@ namespace SICAFIN.Application.Contabilidad;
 /// </summary>
 internal static class Contabilizador
 {
-    public sealed record Linea(string Operacion, decimal Monto);
+    /// <summary>
+    /// Una línea del asiento: la operación fija las cuentas por mapeo. <paramref name="CuentaHaberCodigo"/> permite que
+    /// la línea acredite una cuenta propia en lugar de la del mapeo (la cuenta de ingreso de un cargo prevalece sobre
+    /// la del producto, como en Fineract).
+    /// </summary>
+    public sealed record Linea(string Operacion, decimal Monto, string? CuentaHaberCodigo = null);
 
     public static Task<Resultado<int?>> ContabilizarAsync(
         IAsientoRepositorio asientos,
@@ -77,7 +82,7 @@ internal static class Contabilizador
             if (mapeo is null)
                 return Resultado<int?>.Fallido(DomainError.BusinessRule(
                     $"No hay mapeo contable para la operación '{linea.Operacion}'. Configúrelo antes de operar."));
-            partidas.Add((mapeo.CuentaDebeCodigo, mapeo.CuentaHaberCodigo, linea.Monto));
+            partidas.Add((mapeo.CuentaDebeCodigo, linea.CuentaHaberCodigo ?? mapeo.CuentaHaberCodigo, linea.Monto));
         }
 
         return await AsentarAsync(asientos, cuentas, periodos, partidas,

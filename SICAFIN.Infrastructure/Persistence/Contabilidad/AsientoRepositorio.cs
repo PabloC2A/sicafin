@@ -14,7 +14,10 @@ internal sealed class AsientoRepositorio(SicafinDbContext context)
 
     public async Task<int> SiguienteNumeroAsync(CancellationToken ct = default)
     {
-        var fila = await Contexto.SecuenciasAsiento.FirstOrDefaultAsync(ct);
+        // Lo rastreado primero: en una base sin secuencia, la fila que acaba de crear el primer asiento de esta misma
+        // unidad de trabajo aún no está en la base, y sin esto el segundo asiento crearía otra fila con la misma clave.
+        var fila = Contexto.SecuenciasAsiento.Local.FirstOrDefault()
+            ?? await Contexto.SecuenciasAsiento.FirstOrDefaultAsync(ct);
         if (fila is null)
         {
             fila = new SecuenciaAsiento(1);

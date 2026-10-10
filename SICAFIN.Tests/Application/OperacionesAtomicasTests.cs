@@ -83,7 +83,8 @@ public sealed class OperacionesAtomicasTests
             clientes, productos, sucursales, secuencias, cuentas, medios, turnos,
             ContabilidadPruebas.Asientos(), ContabilidadPruebas.Plan(),
             ContabilidadPruebas.Periodos(), ContabilidadPruebas.Mapeos(),
-            uow, Fecha());
+            Substitute.For<ICargoRepositorio>(), Substitute.For<ICargoCuentaAhorroRepositorio>(),
+            Substitute.For<ICierreContableRepositorio>(), uow, Fecha());
 
         return new MundoAhorro(cliente, producto, efectivo, turno, secuencias, cuentas, turnos, uow, handler);
     }

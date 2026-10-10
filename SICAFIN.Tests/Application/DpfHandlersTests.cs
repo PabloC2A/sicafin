@@ -78,7 +78,9 @@ public sealed class DpfHandlersTests
         var periodos = ContabilidadPruebas.Periodos();
         var mapeos = ContabilidadPruebas.Mapeos();
         return new ConstituirDpfHandler(m.Clientes, m.Productos, m.Sucursales, m.Secuencias,
-            m.Cuentas, m.Medios, turnos, asientos, plan, periodos, mapeos, Uow(), Fecha(hoy));
+            m.Cuentas, m.Medios, turnos, asientos, plan, periodos, mapeos,
+            Substitute.For<ICargoRepositorio>(), Substitute.For<ICargoCuentaAhorroRepositorio>(),
+            Substitute.For<ICierreContableRepositorio>(), Uow(), Fecha(hoy));
     }
 
     [Fact]

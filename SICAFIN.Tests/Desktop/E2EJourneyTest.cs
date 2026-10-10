@@ -1,8 +1,10 @@
 ﻿using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using SICAFIN.Application.Common;
 using SICAFIN.Desktop.Bootstrap;
 using SICAFIN.Domain.Common;
+using SICAFIN.Domain.Contabilidad;
 using SICAFIN.Infrastructure.Persistence;
 using System.Text.Json;
 
@@ -18,7 +20,24 @@ public abstract class E2EJourneyTest : IDisposable
         using var scope = boot.Services.CreateScope();
         var connection = scope.ServiceProvider.GetRequiredService<SicafinDbContext>().Database.GetConnectionString()!;
         resources.Add((boot, directory, connection));
+        AsegurarPeriodoDeLaFechaOperativa(scope.ServiceProvider);
         return boot;
+    }
+
+    /// <summary>
+    /// El arranque asegura el período del mes REAL del reloj, pero cada jornada fija su propia fecha operativa. Con la
+    /// contabilización estricta (sin período no hay asiento), una jornada con fecha de otro mes fallaría apenas el
+    /// reloj cambiara de mes: se asegura el período de la fecha operativa de la jornada.
+    /// </summary>
+    private static void AsegurarPeriodoDeLaFechaOperativa(IServiceProvider servicios)
+    {
+        var hoy = servicios.GetRequiredService<IFechaOperativa>().Hoy;
+        var db = servicios.GetRequiredService<SicafinDbContext>();
+        if (db.PeriodosContables.Any(p => p.Anio == hoy.Year && p.Mes == hoy.Month))
+            return;
+
+        db.PeriodosContables.Add(PeriodoContable.Crear(hoy.Year, hoy.Month));
+        db.SaveChanges();
     }
 
     protected static async Task<Resultado<T>> Rejected<T>(BootstrapResult boot,
