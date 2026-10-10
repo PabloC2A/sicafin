@@ -31,12 +31,19 @@ buscado por su nombre. Ahora la configuran el **producto** y la **cuenta**, como
   tenga grupo, es decir, que su producto retuviera al abrirla, y que ese grupo siga activo y con tarifa (`BUSINESS_RULE` si no). Pide
   permiso contable, no el de caja.
 - El interés mensual, la capitalización suelta y la liquidación de plazo fijo usan la configuración **de la cuenta**. Si una cuenta dice
-  que retiene y su grupo ya no existe o está inactivo, la operación se rechaza con ese motivo en lugar de omitir el impuesto.
+  que retiene y su grupo ya no existe, está inactivo o **no tiene tarifa vigente a la fecha**, la operación se rechaza con ese motivo en
+  lugar de pagar el interés sin retención. Para seguir operando hay que agregar la tarifa o exonerar la cuenta.
+- El corte mensual valida antes de tocar nada y, si hay cuentas con la retención sin resolver, rechaza el lote completo pero
+  **lista todas** (hasta 20, con un resumen del resto). Las cuentas que no generan interés (sin saldo o sin tasa) no se validan.
 
 **Tarifa**
 - `CambiarTarifaImpuesto(GrupoId, Nombre, Porcentaje, VigenteDesde, UsuarioId, CuentaDebeCodigo?, CuentaHaberCodigo?)` cierra la tarifa
   abierta el día anterior a `VigenteDesde` y abre la nueva desde esa fecha. Las cuentas contables se heredan salvo que se indiquen otras.
-- `VigenteDesde` debe ser **posterior a hoy** (las tarifas no se retroactivan) y posterior al inicio de la vigente.
+- `VigenteDesde` debe ser **posterior a hoy** (las tarifas no se retroactivan).
+- Un cambio **ya programado que todavía no rige** se corrige con otro `CambiarTarifaImpuesto`: lo reemplaza (con la misma fecha u otra
+  posterior a hoy) y la tarifa errónea no queda en el historial. Una tarifa que ya rige no se reemplaza: se cierra y queda como historia.
+- Las cuentas contables del tramo (`CuentaDebeCodigo` / `CuentaHaberCodigo`) se validan y se guardan, pero **hoy no gobiernan el asiento**
+  de la retención, que sigue saliendo del mapeo de la operación `RTAH`. Pasan a usarse cuando los manejadores asienten por roles.
 - Antes no había forma de cambiar una tarifa desde la aplicación: `AgregarTramoImpuesto` choca con la tarifa abierta. Para el primer
   tramo de un grupo se sigue usando `AgregarTramoImpuesto`.
 
@@ -66,7 +73,14 @@ El Desktop no tiene ninguna pantalla de grupos de impuesto. Los comandos y consu
 `ListarGruposImpuestos`, `CrearGrupoImpuesto`, `AgregarTramoImpuesto` y ahora `CambiarTarifaImpuesto`. Una pantalla con el historial de
 tarifas de cada grupo y un botón «Cambiar tarifa» (fecha futura obligatoria) cubre el caso real de que el SRI cambie un porcentaje.
 
-## 4. Compatibilidad
+## 4. Períodos contables
+
+La contabilización es estricta (sin asiento no hay movimiento). El mes que sigue al último período existente se **abre solo** con la
+primera operación del mes y queda a nombre de quien la hizo; cualquier otro mes sin período (anterior o salteado) sigue exigiendo
+`AbrirPeriodo`. Si una pantalla permite fecha valor atrasada, el mensaje «No existe el período contable AAAA-MM. Ábralo antes de operar»
+es el que verá el usuario.
+
+## 5. Compatibilidad
 
 - `CrearProductoAhorro`: dos parámetros nuevos opcionales al final (`RetieneImpuesto = true`, `GrupoImpuestoId = null`).
 - `ProductoAhorroDto` y `CuentaAhorroDto`: dos campos nuevos al final con valor por defecto; las construcciones existentes compilan.
