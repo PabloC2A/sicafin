@@ -37,13 +37,13 @@
             </StackPanel>
             <StackPanel Grid.Column="2" Spacing="6">
                 <TextBlock TextWrapping="Wrap" Text="Motivo *" Classes="form-label" />
-                <TextBox x:Name="campoMotivoTraspaso" AutomationProperties.Name="Motivo" Text="{Binding MotivoReasignacionCartera}" PlaceholderText="Motivo del traspaso..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
+                <TextBox x:Name="campoMotivoTraspaso" AutomationProperties.Name="Motivo" Text="{Binding MotivoReasignacionCartera}" PlaceholderText="Motivo del traspaso…" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
             </StackPanel>
-            <Button AutomationProperties.Name="Traspasar" Grid.Column="3"
+            <Button AutomationProperties.Name="Revisar traspaso de cartera" Grid.Column="3"
                     Classes="danger-button"
                     Command="{Binding ReasignarCarteraCommand}"
                     VerticalAlignment="Bottom"
-                    Content="Traspasar" />
+                    Content="Revisar traspaso" />
         </Grid>
     </StackPanel>
 </UserControl>

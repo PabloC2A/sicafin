@@ -16,6 +16,25 @@
         <Setter Property="Padding" Value="{DynamicResource CardPadding}" />
     </Style>
 
+    <!-- Resumen previo de una operación: debe leerse antes de confirmar. -->
+    <Style Selector="Border.operation-summary">
+        <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SecondaryColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}" />
+        <Setter Property="Padding" Value="{DynamicResource Space16}" />
+    </Style>
+
+    <!-- Métrica compacta dentro de resúmenes financieros. -->
+    <Style Selector="Border.summary-metric">
+        <Setter Property="Background" Value="{DynamicResource MutedSurfaceColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}" />
+        <Setter Property="Padding" Value="{DynamicResource Space12}" />
+        <Setter Property="MinHeight" Value="76" />
+    </Style>
+
     <Style Selector="Border.toolbar-card">
         <Setter Property="Background" Value="{DynamicResource MutedSurfaceColor}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
@@ -97,6 +116,20 @@
 
     <Style Selector="TextBlock.info-banner-text">
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
+        <Setter Property="FontSize" Value="{DynamicResource DenseTextFontSize}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style Selector="Border.warning-banner">
+        <Setter Property="Background" Value="{DynamicResource WarningSurfaceColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource WarningColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="18,14" />
+    </Style>
+
+    <Style Selector="TextBlock.warning-banner-text">
+        <Setter Property="Foreground" Value="{DynamicResource WarningTextColor}" />
         <Setter Property="FontSize" Value="{DynamicResource DenseTextFontSize}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>

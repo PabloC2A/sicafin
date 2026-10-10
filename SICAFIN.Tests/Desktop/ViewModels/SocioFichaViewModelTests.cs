@@ -181,6 +181,12 @@ public sealed class SocioFichaViewModelTests
 
         await vm.AprobarCommand.ExecuteAsync(null);
 
+        var confirmacion = Assert.IsType<ConfirmationDialogViewModel>(navigationStore.CurrentModalViewModel);
+        await mediador.DidNotReceive().Send(Arg.Any<AprobarCliente>(), Arg.Any<CancellationToken>());
+        confirmacion.ConfirmCommand.Execute(null);
+        for (var i = 0; i < 100 && string.IsNullOrWhiteSpace(navigationStore.MensajeNotificacion); i++)
+            await Task.Delay(10);
+
         Assert.Equal($"Socio {cliente.NumeroCliente} aprobado correctamente.",
             navigationStore.MensajeNotificacion);
         Assert.Equal("Activo", vm.Detalle?.Estado);

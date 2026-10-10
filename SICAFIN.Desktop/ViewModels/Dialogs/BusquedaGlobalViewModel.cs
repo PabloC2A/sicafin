@@ -4,6 +4,8 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Threading;
 using System;
+using System.Globalization;
+using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Material.Icons;
@@ -13,6 +15,7 @@ using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.Shell;
+using SICAFIN.Desktop.Navigation.Routes;
 
 namespace SICAFIN.Desktop.ViewModels.Dialogs;
 
@@ -27,7 +30,8 @@ public sealed record ResultadoBusqueda(
     string Detalle,
     MaterialIconKind Icono,
     string RouteKey,
-    object? Parametro);
+    object? Parametro,
+    string PalabrasClave = "");
 
 /// <summary>
 /// Buscador global estilo spotlight (equivale al search-tool de Mifos):
@@ -52,24 +56,24 @@ public sealed partial class BusquedaGlobalViewModel : ViewModelBase
 
     private static readonly ResultadoBusqueda[] Pantallas =
     [
-        new("Pantalla", "Lista de socios", "Socios · consulta", MaterialIconKind.AccountGroupOutline, "Socios", null),
-        new("Pantalla", "Registrar socio", "Socios · registro", MaterialIconKind.AccountPlusOutline, "RegistrarSocio", null),
-        new("Pantalla", "Solicitud de crédito", "Créditos · solicitud", MaterialIconKind.CreditCardPlusOutline, "SolicitudCredito", null),
-        new("Pantalla", "Cobro de cuota", "Créditos · cobro", MaterialIconKind.CashCheck, "CobroCredito", null),
-        new("Pantalla", "Aprobación de crédito", "Créditos · aprobación", MaterialIconKind.CheckDecagramOutline, "AprobacionCredito", null),
-        new("Pantalla", "Créditos y cobros", "Créditos · atrasos", MaterialIconKind.Finance, "CarteraCredito", null),
-        new("Pantalla", "Apertura de libreta", "Ahorros · apertura", MaterialIconKind.BookPlusOutline, "AperturaAhorro", null),
-        new("Pantalla", "Depositar", "Ahorros · ventanilla", MaterialIconKind.CashPlus, "DepositoAhorro", null),
-        new("Pantalla", "Retirar", "Ahorros · ventanilla", MaterialIconKind.CashMinus, "RetiroAhorro", null),
-        new("Pantalla", "Turno de ventanilla", "Caja · operaciones", MaterialIconKind.CashRegister, "TurnoCaja", null),
-        new("Pantalla", "Conteo de caja", "Caja · cierre", MaterialIconKind.Calculator, "ArqueoCaja", null),
-        new("Pantalla", "Movimientos contables", "Contabilidad · consulta", MaterialIconKind.BookSearchOutline, "LibroDiario", null),
-        new("Pantalla", "Registro contable", "Contabilidad · registro", MaterialIconKind.BookPlusOutline, "AsientoManual", null),
-        new("Pantalla", "Balance de comprobación", "Contabilidad · reporte", MaterialIconKind.ScaleBalance, "Balance", null),
-        new("Pantalla", "Cuentas contables", "Contabilidad · lista oficial", MaterialIconKind.FileTreeOutline, "PlanCuentas", null),
-        new("Pantalla", "Productos", "Admin · tipos de crédito y ahorro", MaterialIconKind.PackageVariantClosed, "Productos", null),
-        new("Pantalla", "Usuarios del sistema", "Admin · seguridad", MaterialIconKind.AccountCogOutline, "UsuariosSistema", null),
-        new("Pantalla", "Procesos automáticos", "Admin · cierres y atrasos", MaterialIconKind.CogOutline, "CatalogosProcesos", null),
+        new("Pantalla", "Lista de socios", "Socios · consulta", MaterialIconKind.AccountGroupOutline, Rutas.Socios, null, "cliente padrón buscar"),
+        new("Pantalla", "Registrar socio", "Socios · registro", MaterialIconKind.AccountPlusOutline, Rutas.RegistrarSocio, null, "cliente nuevo crear"),
+        new("Pantalla", "Solicitud de crédito", "Créditos · solicitud", MaterialIconKind.CreditCardPlusOutline, Rutas.SolicitudCredito, null, "préstamo nuevo financiamiento"),
+        new("Pantalla", "Cobro de cuota", "Créditos · cobro", MaterialIconKind.CashCheck, Rutas.CobroCredito, null, "pago préstamo ventanilla"),
+        new("Pantalla", "Aprobación de crédito", "Créditos · aprobación", MaterialIconKind.CheckDecagramOutline, Rutas.AprobacionCredito, null, "aprobar préstamo desembolso"),
+        new("Pantalla", "Créditos y cobros", "Créditos · atrasos", MaterialIconKind.Finance, Rutas.CarteraCredito, null, "cartera mora préstamo cobranza"),
+        new("Pantalla", "Abrir cuenta de ahorro", "Ahorros · apertura", MaterialIconKind.BookPlusOutline, Rutas.AperturaAhorro, null, "cuenta ahorro nueva libreta"),
+        new("Pantalla", "Depositar", "Ahorros · ventanilla", MaterialIconKind.CashPlus, Rutas.DepositoAhorro, null, "depósito ingreso cuenta libreta"),
+        new("Pantalla", "Retirar", "Ahorros · ventanilla", MaterialIconKind.CashMinus, Rutas.RetiroAhorro, null, "retiro egreso cuenta libreta"),
+        new("Pantalla", "Turno de ventanilla", "Caja · operaciones", MaterialIconKind.CashRegister, Rutas.TurnoCaja, null, "cajero efectivo movimiento"),
+        new("Pantalla", "Conteo de caja", "Caja · cierre", MaterialIconKind.Calculator, Rutas.ArqueoCaja, null, "arqueo efectivo cerrar turno"),
+        new("Pantalla", "Movimientos contables", "Contabilidad · consulta", MaterialIconKind.BookSearchOutline, Rutas.LibroDiario, null, "libro diario asientos"),
+        new("Pantalla", "Registro contable", "Contabilidad · registro", MaterialIconKind.BookPlusOutline, Rutas.AsientoManual, null, "asiento manual debe haber"),
+        new("Pantalla", "Balance de comprobación", "Contabilidad · reporte", MaterialIconKind.ScaleBalance, Rutas.Balance, null, "saldos cuentas"),
+        new("Pantalla", "Cuentas contables", "Contabilidad · lista oficial", MaterialIconKind.FileTreeOutline, Rutas.PlanCuentas, null, "plan catálogo cuenta"),
+        new("Pantalla", "Productos", "Administración · crédito y ahorro", MaterialIconKind.PackageVariantClosed, Rutas.Productos, null, "configuración producto financiero"),
+        new("Pantalla", "Usuarios del sistema", "Administración · seguridad", MaterialIconKind.AccountCogOutline, Rutas.UsuariosSistema, null, "cuentas acceso personal"),
+        new("Pantalla", "Procesos automáticos", "Administración · cierres y atrasos", MaterialIconKind.CogOutline, Rutas.CatalogosProcesos, null, "mora cierre diario mensual"),
     ];
 
     [ObservableProperty]
@@ -97,7 +101,7 @@ public sealed partial class BusquedaGlobalViewModel : ViewModelBase
         _navigationStore = navigationStore;
         _sesion = sesion;
         AccesosRapidos = Pantallas.Where(p => PuedeAbrir(p.RouteKey) &&
-            p.RouteKey is "Socios" or "SolicitudCredito" or "CobroCredito" or "TurnoCaja").ToArray();
+            p.RouteKey is Rutas.Socios or Rutas.SolicitudCredito or Rutas.CobroCredito or Rutas.TurnoCaja).ToArray();
         Resultados.CollectionChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(GruposResultados));
@@ -161,15 +165,15 @@ public sealed partial class BusquedaGlobalViewModel : ViewModelBase
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
         var token = linked.Token;
         ErrorBusqueda = string.Empty;
+        var terminoNormalizado = Normalizar(texto);
         var resultados = Pantallas
-            .Where(p => PuedeAbrir(p.RouteKey) && (p.Titulo.Contains(texto, StringComparison.OrdinalIgnoreCase)
-                || p.Detalle.Contains(texto, StringComparison.OrdinalIgnoreCase)))
+            .Where(p => PuedeAbrir(p.RouteKey) && Coincide(p, terminoNormalizado))
             .ToList();
         await EjecutarOperacionAsync(async () =>
         {
             try
             {
-                if (PuedeAbrir("FichaSocio"))
+                if (PuedeAbrir(Rutas.FichaSocio))
                 {
                     var socios = await _mediador.Send(new ListarClientes(Busqueda: texto, TamanoPagina: 8), token);
                     if (token.IsCancellationRequested || revision != _revisionBusqueda) return;
@@ -178,7 +182,7 @@ public sealed partial class BusquedaGlobalViewModel : ViewModelBase
                         foreach (var socio in socios.Valor.Items)
                             resultados.Add(new ResultadoBusqueda("Socio", socio.NombreCompleto,
                                 $"{socio.NumeroCliente} · {socio.NumeroDocumento} · {socio.Estado}",
-                                MaterialIconKind.AccountOutline, "FichaSocio", socio.Id));
+                                MaterialIconKind.AccountOutline, Rutas.FichaSocio, socio.Id));
                     }
                     else ErrorBusqueda = "No se pudieron consultar los socios. Intenta buscar de nuevo. Los accesos a pantallas siguen disponibles.";
                 }
@@ -202,6 +206,23 @@ public sealed partial class BusquedaGlobalViewModel : ViewModelBase
     }
 
     private bool PuedeAbrir(string ruta) => _sesion is null || PermisosPorRuta.PuedeNavegar(ruta, _sesion.Tiene);
+
+    private static bool Coincide(ResultadoBusqueda pantalla, string terminoNormalizado)
+        => Normalizar($"{pantalla.Titulo} {pantalla.Detalle} {pantalla.PalabrasClave}")
+            .Contains(terminoNormalizado, StringComparison.OrdinalIgnoreCase);
+
+    private static string Normalizar(string texto)
+    {
+        var descompuesto = texto.Trim().Normalize(NormalizationForm.FormD);
+        var resultado = new StringBuilder(descompuesto.Length);
+        foreach (var caracter in descompuesto)
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(caracter) != UnicodeCategory.NonSpacingMark)
+                resultado.Append(char.ToLowerInvariant(caracter));
+        }
+
+        return resultado.ToString().Normalize(NormalizationForm.FormC);
+    }
 
     [RelayCommand]
     private void Cerrar() => _navigationStore.CloseModal();

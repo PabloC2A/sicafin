@@ -38,15 +38,15 @@
                     <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="6">
                             <TextBlock Text="Calle" Classes="form-label" />
-                            <TextBox AutomationProperties.Name="Calle" Text="{Binding Padre.NuevaCalle}" PlaceholderText="Opcional..." />
+                            <TextBox AutomationProperties.Name="Calle" Text="{Binding Padre.NuevaCalle}" PlaceholderText="Opcional…" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="6">
                             <TextBlock Text="Ciudad" Classes="form-label" />
-                            <TextBox AutomationProperties.Name="Ciudad" Text="{Binding Padre.NuevaCiudad}" PlaceholderText="Opcional..." />
+                            <TextBox AutomationProperties.Name="Ciudad" Text="{Binding Padre.NuevaCiudad}" PlaceholderText="Opcional…" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Spacing="6">
                             <TextBlock Text="Provincia" Classes="form-label" />
-                            <TextBox AutomationProperties.Name="Provincia" Text="{Binding Padre.NuevaProvincia}" PlaceholderText="Opcional..." />
+                            <TextBox AutomationProperties.Name="Provincia" Text="{Binding Padre.NuevaProvincia}" PlaceholderText="Opcional…" />
                         </StackPanel>
                     </Grid>
                 </StackPanel>

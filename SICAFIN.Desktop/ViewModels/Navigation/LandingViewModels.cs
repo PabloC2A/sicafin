@@ -39,7 +39,7 @@ public sealed class CaptacionesLandingViewModel : ModuleLandingViewModel
         Subtitulo = "Libretas de ahorro, aportaciones y plazo fijo";
         AgregarGrupo("Ahorros",
             new LandingLink("Consulta de libretas", "Ficha y movimientos", MaterialIconKind.FileDocumentOutline, "Ahorros"),
-            new LandingLink("Apertura de libreta", "Socio, tipo de cuenta y primer depósito", MaterialIconKind.AccountPlusOutline, "AperturaAhorro"),
+            new LandingLink("Abrir cuenta de ahorro", "Titular, producto y depósito inicial", MaterialIconKind.AccountPlusOutline, "AperturaAhorro"),
             new LandingLink("Depositar", "Ingreso de dinero por ventanilla", MaterialIconKind.CashPlus, "DepositoAhorro"),
             new LandingLink("Retirar", "Salida con control de saldo", MaterialIconKind.CashMinus, "RetiroAhorro"),
             new LandingLink("Ajustes", "Intereses, cargos y cierre", MaterialIconKind.PercentOutline, "MantenimientoAhorro"));

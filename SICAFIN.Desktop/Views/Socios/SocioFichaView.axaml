@@ -89,11 +89,14 @@
                 <StackPanel Spacing="12">
                     <TextBlock Classes="card-heading" Text="Revisión del registro" />
                     <TextBlock Classes="caption-text" Text="Este socio está pendiente de aprobación. Revise sus datos antes de aprobar o rechazar el registro." TextWrapping="Wrap" />
+                    <Button AutomationProperties.Name="Revisar aprobación del socio" Classes="primary-button" Command="{Binding AprobarCommand}" HorizontalAlignment="Left">
+                        <primitives:IconLabel Icon="CheckDecagramOutline" Text="Revisar aprobación" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
+                    </Button>
                     <Expander Header="Rechazar registro" HorizontalAlignment="Stretch">
                         <StackPanel Spacing="12">
                             <TextBlock Text="Motivo de rechazo" Classes="form-label" />
                             <TextBox AutomationProperties.Name="Motivo de rechazo" Text="{Binding Motivo, Mode=TwoWay}" PlaceholderText="Explique el motivo del rechazo" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80" />
-                            <Button AutomationProperties.Name="Rechazar solicitud" Classes="danger-button" Command="{Binding RechazarCommand}" Content="Rechazar solicitud" HorizontalAlignment="Right" />
+                            <Button AutomationProperties.Name="Revisar rechazo del socio" Classes="danger-button" Command="{Binding RechazarCommand}" Content="Revisar rechazo" HorizontalAlignment="Right" />
                         </StackPanel>
                     </Expander>
                 </StackPanel>
@@ -551,10 +554,10 @@
                         <TabItem.Header><primitives:IconLabel Icon="History" Text="Historial" Gap="8" /></TabItem.Header>
                         <StackPanel Spacing="14" Margin="0,12,0,0">
                             <TextBlock Text="Actividad del socio" Classes="section-subtitle"/>
-                            <WrapPanel Orientation="Horizontal">
-                                <StackPanel Width="230" Spacing="6" Margin="0,0,12,12"><TextBlock Text="Desde" Classes="form-label"/><CalendarDatePicker SelectedDate="{Binding HistorialDesde, Mode=TwoWay}" AutomationProperties.Name="Historial desde"/></StackPanel>
-                                <StackPanel Width="230" Spacing="6" Margin="0,0,12,12"><TextBlock Text="Hasta" Classes="form-label"/><CalendarDatePicker SelectedDate="{Binding HistorialHasta, Mode=TwoWay}" AutomationProperties.Name="Historial hasta"/></StackPanel>
-                            </WrapPanel>
+                            <layout:AdaptiveFieldsGrid CollapseWidth="620" ColumnSpacing="12" RowSpacing="12">
+                                <StackPanel Spacing="6"><TextBlock Text="Desde" Classes="form-label"/><CalendarDatePicker SelectedDate="{Binding HistorialDesde, Mode=TwoWay}" AutomationProperties.Name="Historial desde"/></StackPanel>
+                                <StackPanel Spacing="6"><TextBlock Text="Hasta" Classes="form-label"/><CalendarDatePicker SelectedDate="{Binding HistorialHasta, Mode=TwoWay}" AutomationProperties.Name="Historial hasta"/></StackPanel>
+                            </layout:AdaptiveFieldsGrid>
                             <WrapPanel IsEnabled="{Binding PuedeConsultarHistorial}">
                                 <Button Content="Filtrar fechas" Command="{Binding ConsultarHistorialCommand}" Classes="primary-button" Margin="0,0,10,8" AutomationProperties.Name="Filtrar fechas"/>
                                 <Button Content="Todo el historial" Command="{Binding TodoHistorialCommand}" Classes="secondary-button" Margin="0,0,10,8" AutomationProperties.Name="Ver todo el historial"/>

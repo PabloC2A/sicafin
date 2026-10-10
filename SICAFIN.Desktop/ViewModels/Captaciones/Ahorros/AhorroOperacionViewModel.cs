@@ -74,13 +74,18 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
         : $"N° {IdUltimoMovimiento.ToString()[..8].ToUpperInvariant()}";
 
     /// <summary>
-    /// Saldo que quedaría en la libreta tras la operación (vista previa).
+    /// Saldo que quedaría en la cuenta tras la operación (vista previa).
     /// </summary>
     public decimal? SaldoResultante => (Cuenta?.Saldo, MontoOperacion) switch
     {
         (decimal saldo, decimal monto) => EsDeposito ? saldo + monto : saldo - monto,
         _ => null,
     };
+
+    public bool SaldoInsuficiente =>
+        !EsDeposito && Cuenta is not null && MontoOperacion is > 0 && MontoOperacion > Cuenta.Saldo;
+
+    public string MedioPagoResumen => MedioPagoNombre ?? "Sin seleccionar";
 
     public AhorroOperacionViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
@@ -98,12 +103,14 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
         OnPropertyChanged(nameof(EtiquetaImporte));
         OnPropertyChanged(nameof(TituloRecibo));
         OnPropertyChanged(nameof(SaldoResultante));
+        OnPropertyChanged(nameof(SaldoInsuficiente));
         ConfirmarCommand.NotifyCanExecuteChanged();
     }
 
     partial void OnCuentaChanged(CuentaAhorroDto? value)
     {
         OnPropertyChanged(nameof(SaldoResultante));
+        OnPropertyChanged(nameof(SaldoInsuficiente));
         OnPropertyChanged(nameof(TieneCuenta));
         OnPropertyChanged(nameof(MostrarFormulario));
         ConfirmarCommand.NotifyCanExecuteChanged();
@@ -140,12 +147,14 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
     protected override void AlCambiarMedioPago()
     {
         OnPropertyChanged(nameof(NecesitaTurno));
+        OnPropertyChanged(nameof(MedioPagoResumen));
         ConfirmarCommand.NotifyCanExecuteChanged();
     }
 
     partial void OnMontoOperacionChanged(decimal? value)
     {
         OnPropertyChanged(nameof(SaldoResultante));
+        OnPropertyChanged(nameof(SaldoInsuficiente));
         RevalidarSiTieneError(nameof(MontoOperacion), ValidarMontoOperacion);
         ConfirmarCommand.NotifyCanExecuteChanged();
     }
@@ -171,7 +180,7 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
     {
         if (string.IsNullOrWhiteSpace(NumeroCuentaBusqueda))
         {
-            _navigationStore.MostrarError("Ingrese el número de libreta para consultar.");
+            _navigationStore.MostrarError("Ingrese el número de cuenta para consultar.");
             return;
         }
         Cuenta = null;
@@ -185,13 +194,13 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
     {
         if (Cuenta is null)
         {
-            _navigationStore.MostrarError("Sin libreta cargada para operar.");
+            _navigationStore.MostrarError("Sin cuenta cargada para operar.");
             return;
         }
 
         if (!Cuenta.EstaActiva)
         {
-            _navigationStore.MostrarError($"La libreta {Cuenta.NumeroCuenta} se encuentra '{Cuenta.Estado}'. No admite movimientos.");
+            _navigationStore.MostrarError($"La cuenta {Cuenta.NumeroCuenta} se encuentra '{Cuenta.Estado}'. No admite movimientos.");
             return;
         }
 
@@ -228,13 +237,13 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
         var resultante = EsDeposito ? Cuenta.Saldo + montoValor : Cuenta.Saldo - montoValor;
         _navigationStore.ShowConfirmation(
             title: Titulo,
-            message: $"¿{(EsDeposito ? "Depositar" : "Retirar")} $ {montoValor:N2} {(EsDeposito ? "en" : "de")} la libreta?",
+            message: $"¿{(EsDeposito ? "Depositar" : "Retirar")} $ {montoValor:N2} {(EsDeposito ? "en" : "de")} la cuenta?",
             confirmText: EsDeposito ? "Sí, depositar" : "Sí, retirar",
             confirmCommand: new AsyncRelayCommand(async token => await EjecutarAsync(numero, montoValor, medio, token)),
             isDanger: !EsDeposito,
             details:
             [
-                ("Libreta:", numero),
+                ("Cuenta:", numero),
                 ("Monto:", $"$ {montoValor:N2}"),
                 ("Saldo resultante:", $"$ {resultante:N2}"),
                 ("Medio de pago:", medio.Nombre),

@@ -56,6 +56,9 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
 
     public ObservableCollection<CajaDto> Cajas { get; } = [];
     public ObservableCollection<PersonalDto> Cajeros { get; } = [];
+    public string CajaResumen => Cajas.FirstOrDefault(c => c.Id == CajaId)?.Nombre ?? "Sin seleccionar";
+    public string CajeroResumen => Cajeros.FirstOrDefault(c => c.Id == CajeroId)?.NombreCompleto ?? "Sin seleccionar";
+    public string FondoResumen => FondoInicial is null ? "Sin ingresar" : $"$ {FondoInicial.Value:N2}";
 
     public CajaAperturaViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
@@ -68,18 +71,21 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
 
     partial void OnCajaIdChanged(Guid value)
     {
+        OnPropertyChanged(nameof(CajaResumen));
         RevalidarSiTieneError(nameof(CajaId), ValidarCaja);
         AbrirCommand.NotifyCanExecuteChanged();
     }
 
     partial void OnCajeroIdChanged(Guid value)
     {
+        OnPropertyChanged(nameof(CajeroResumen));
         RevalidarSiTieneError(nameof(CajeroId), ValidarCajero);
         AbrirCommand.NotifyCanExecuteChanged();
     }
 
     partial void OnFondoInicialChanged(decimal? value)
     {
+        OnPropertyChanged(nameof(FondoResumen));
         RevalidarSiTieneError(nameof(FondoInicial), ValidarFondo);
         AbrirCommand.NotifyCanExecuteChanged();
     }
@@ -124,6 +130,26 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
         }
 
         decimal fondoValor = fondo.Value;
+        var caja = CajaResumen;
+        var cajero = CajeroResumen;
+        _navigationStore.ShowConfirmation(
+            title: "Confirmar apertura de turno",
+            message: $"¿Abrir el turno de {cajero} con un fondo inicial de $ {fondoValor:N2}?",
+            confirmText: "Abrir turno",
+            confirmCommand: new AsyncRelayCommand(async token => await EjecutarAperturaAsync(fondoValor, token)),
+            isDanger: false,
+            details:
+            [
+                ("Equipo de caja:", caja),
+                ("Cajero responsable:", cajero),
+                ("Fondo inicial:", $"$ {fondoValor:N2}"),
+            ]);
+        await Task.CompletedTask;
+    }
+
+    private async Task EjecutarAperturaAsync(decimal fondoValor, CancellationToken ct)
+    {
+        _navigationStore.CloseModal();
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = _sesion.UsuarioId;
@@ -181,6 +207,7 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
                 {
                     CajaId = Cajas[0].Id;
                 }
+                OnPropertyChanged(nameof(CajaResumen));
             }
 
             else
@@ -202,6 +229,7 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
                 {
                     CajeroId = Cajeros[0].Id;
                 }
+                OnPropertyChanged(nameof(CajeroResumen));
             }
             else
             {

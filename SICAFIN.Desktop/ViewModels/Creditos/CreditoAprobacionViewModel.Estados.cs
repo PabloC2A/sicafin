@@ -19,5 +19,7 @@ public sealed partial class CreditoAprobacionViewModel
             OnPropertyChanged(nameof(PuedeEditar));
             OnPropertyChanged(nameof(MostrarSinAcciones));
         }
+        if (e.PropertyName is nameof(TurnoActivo))
+            OnPropertyChanged(nameof(NecesitaTurnoDesembolso));
     }
 }

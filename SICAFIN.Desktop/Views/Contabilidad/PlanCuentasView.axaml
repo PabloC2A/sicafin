@@ -26,7 +26,7 @@
                         <TextBlock Text="{Binding ErrorCuentas}" IsVisible="{Binding HayErrorCuentas}" Classes="caption-text" TextWrapping="Wrap" />
 
                         <layout:FilterBar x:Name="GuideFilter" Mode="Automatic" SearchText="{Binding SearchText, Mode=TwoWay}"
-                                          SearchWatermark="Buscar por código, nombre o tipo..."
+                                          SearchWatermark="Buscar por código, nombre o tipo…"
                                           SearchCommand="{Binding AplicarFiltroCommand}"
                                           ClearCommand="{Binding LimpiarFiltrosCommand}" />
                         <Expander Header="Agregar una cuenta contable" HorizontalAlignment="Stretch">
@@ -161,7 +161,7 @@
                                     </StackPanel>
                                     <StackPanel Spacing="6">
                                         <TextBlock TextWrapping="Wrap" Text="Descripción" Classes="form-label" />
-                                        <TextBox AutomationProperties.Name="Descripción" Text="{Binding NuevoMapeoDescripcion}" PlaceholderText="Opcional..." />
+                                        <TextBox AutomationProperties.Name="Descripción" Text="{Binding NuevoMapeoDescripcion}" PlaceholderText="Opcional…" />
                                     </StackPanel>
                                 </layout:AdaptiveFieldsGrid>
                                 <WrapPanel Classes="form-actions form-actions-right" HorizontalAlignment="Right">

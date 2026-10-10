@@ -25,7 +25,8 @@
     </Style>
 
     <Style Selector="Button:disabled">
-        <Setter Property="Opacity" Value="0.7" />
+        <Setter Property="Opacity" Value="0.55" />
+        <Setter Property="Cursor" Value="Arrow" />
     </Style>
 
     <Style Selector="Button.primary-button, Button.primary">
@@ -100,6 +101,28 @@
     <Style Selector="Button.success-button:pointerover">
         <Setter Property="Background" Value="{DynamicResource SuccessActionColor}" />
         <Setter Property="BorderBrush" Value="{DynamicResource SecondaryColor}" />
+    </Style>
+
+    <!-- Acción sensible que todavía no ejecuta la operación final. Se diferencia
+         de una acción primaria y de una destructiva irreversible. -->
+    <Style Selector="Button.caution-button">
+        <Setter Property="Background" Value="{DynamicResource WarningSurfaceColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource WarningTextColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource WarningColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}" />
+        <Setter Property="MinHeight" Value="{DynamicResource ControlMinHeight}" />
+        <Setter Property="Padding" Value="{DynamicResource ActionPadding}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="Button.caution-button:pointerover">
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+
+    <Style Selector="Button.caution-button:pressed">
+        <Setter Property="Background" Value="{DynamicResource WarningColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
     </Style>
 
     <Style Selector="Button.icon-button">
@@ -215,10 +238,34 @@
         <Setter Property="Padding" Value="10,12" />
     </Style>
 
+    <Style Selector="Button.sidebar-quick">
+        <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource SidebarForegroundColor}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="MinHeight" Value="42" />
+        <Setter Property="Padding" Value="12,10" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="Button.sidebar-quick:pointerover">
+        <Setter Property="Background" Value="{DynamicResource SidebarHoverColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SidebarAccentColor}" />
+    </Style>
+
+    <Style Selector="Button.sidebar-quick.selected">
+        <Setter Property="Background" Value="{DynamicResource SelectionSurfaceColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SidebarAccentColor}" />
+    </Style>
+
     <!-- Foco sin modificar geometría; el adorno Fluent permanece activo. -->
     <Style Selector="Button.primary-button:focus-visible, Button.primary:focus-visible,
                      Button.secondary-button:focus-visible, Button.secondary:focus-visible,
-                     Button.icon-button:focus-visible">
+                     Button.icon-button:focus-visible, Button.caution-button:focus-visible,
+                     Button.danger-button:focus-visible, Button.success-button:focus-visible,
+                     Button.sidebar-quick:focus-visible">
         <Setter Property="BorderBrush" Value="{DynamicResource FocusBorderColor}" />
     </Style>
     <Style Selector="Button:focus-visible"><Setter Property="BorderBrush" Value="{DynamicResource FocusBorderColor}"/><Setter Property="BorderThickness" Value="2"/></Style>

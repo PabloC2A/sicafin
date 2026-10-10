@@ -18,7 +18,7 @@
                 </StackPanel>
                 <StackPanel Grid.Column="2" Spacing="6">
                     <TextBlock TextWrapping="Wrap" Text="Motivo *" Classes="form-label" />
-                    <TextBox x:Name="campoMotivoPausa" AutomationProperties.Name="Motivo" Text="{Binding MotivoPausa}" PlaceholderText="Demanda, calamidad, arreglo formal..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
+                    <TextBox x:Name="campoMotivoPausa" AutomationProperties.Name="Motivo" Text="{Binding MotivoPausa}" PlaceholderText="Demanda, calamidad, arreglo formal…" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
                 </StackPanel>
                 <Button AutomationProperties.Name="Registrar pausa" Grid.Column="3"
                         Classes="primary-button"

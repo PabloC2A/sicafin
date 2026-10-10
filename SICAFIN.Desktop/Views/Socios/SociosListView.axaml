@@ -14,43 +14,46 @@
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Socios"
                            Breadcrumb="Inicio › Socios › Padrón"
-                           Subtitle="Consulte el padrón y abra la ficha del socio seleccionado"
+                           Subtitle="Busca por nombre o documento y abre la ficha completa del socio."
                            PrimaryActionText="Registrar socio"
                            PrimaryActionCommand="{Binding NuevoSocioCommand}"
                            SecondaryActionText="Actualizar"
                            ShowSecondaryAction="True"
                            SecondaryActionCommand="{Binding BuscarCommand}" />
 
-        <Border Classes="card">
-            <StackPanel Spacing="12">
-                <TextBlock Text="Buscar y filtrar socios" Classes="card-heading" />
-                <WrapPanel IsEnabled="{Binding !IsBusy}">
-                    <StackPanel Spacing="6" Width="380" Margin="0,0,12,8">
-                        <TextBlock Text="Buscar socio" Classes="form-label" />
-                        <TextBox x:Name="BusquedaInput" AutomationProperties.Name="Buscar socio"
-                                 Text="{Binding Busqueda, Mode=TwoWay}" PlaceholderText="Nombre, apellidos, documento o N° de socio…">
-                            <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding BuscarCommand}" /></TextBox.KeyBindings>
-                        </TextBox>
-                    </StackPanel>
-                    <StackPanel Spacing="6" Width="170" Margin="0,0,12,8">
-                        <TextBlock Text="Estado del socio" Classes="form-label" />
-                        <ComboBox AutomationProperties.Name="Estado del socio" ItemsSource="{Binding EstadosFiltro}"
-                                  SelectedItem="{Binding EstadoFiltro, Mode=TwoWay}" HorizontalAlignment="Stretch" />
-                    </StackPanel>
-                    <Button Classes="primary-button" AutomationProperties.Name="Consultar socios" Content="Consultar"
-                            Command="{Binding BuscarCommand}" VerticalAlignment="Bottom" Margin="0,0,12,8" />
-                    <Button Classes="secondary-button" AutomationProperties.Name="Restablecer filtros" Content="Restablecer"
-                            Command="{Binding LimpiarFiltrosCommand}" IsVisible="{Binding HayFiltros}" VerticalAlignment="Bottom" Margin="0,0,0,8" />
-                </WrapPanel>
-                <TextBlock Text="{Binding ContextoResultados}" Classes="caption-text" TextWrapping="Wrap" />
-                <TextBlock Text="Cambios sin aplicar · pulse Consultar para actualizar los resultados."
-                           IsVisible="{Binding HayCambiosSinAplicar}" Classes="form-label" TextWrapping="Wrap" />
-            </StackPanel>
+        <layout:FilterBar IsEnabled="{Binding !IsBusy}"
+                          SearchText="{Binding Busqueda, Mode=TwoWay}"
+                          SearchWatermark="Nombre, documento o número de socio"
+                          SearchCommand="{Binding BuscarCommand}"
+                          ClearCommand="{Binding LimpiarFiltrosCommand}"
+                          ShowClearButton="{Binding HayFiltros}"
+                          ApplyText="Consultar"
+                          FilterHint="Escribe los criterios y pulsa Consultar para actualizar el padrón.">
+            <layout:FilterBar.Filters>
+                <ComboBox AutomationProperties.Name="Filtrar por estado del socio"
+                          ItemsSource="{Binding EstadosFiltro}"
+                          SelectedItem="{Binding EstadoFiltro, Mode=TwoWay}"
+                          PlaceholderText="Todos los estados"
+                          MinWidth="190"
+                          HorizontalAlignment="Stretch" />
+            </layout:FilterBar.Filters>
+        </layout:FilterBar>
+
+        <Border Classes="info-banner" IsVisible="{Binding HayCambiosSinAplicar}">
+            <TextBlock Text="Hay filtros sin aplicar. Pulsa Consultar para actualizar los resultados."
+                       Classes="info-banner-text" />
         </Border>
 
-        <Border Classes="card" IsVisible="{Binding ConsultaFallida}">
-            <TextBlock Text="No se pudo actualizar el padrón. Revise el aviso de error y vuelva a consultar. Los últimos resultados cargados, si existen, se conservan."
-                       TextWrapping="Wrap" />
+        <TextBlock Text="{Binding ContextoResultados}" Classes="caption-text" TextWrapping="Wrap" />
+
+        <Border Classes="form-error-alert" IsVisible="{Binding ConsultaFallida}">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                <material:MaterialIcon Kind="AlertCircleOutline" Width="20" Height="20"
+                                       Foreground="{DynamicResource ErrorTextColor}" />
+                <TextBlock Grid.Column="1"
+                           Text="No se pudo actualizar el padrón. Los resultados anteriores se mantienen; vuelve a pulsar Consultar para reintentar."
+                           Classes="form-error-alert-text" />
+            </Grid>
         </Border>
 
         <Border Classes="table-surface" Padding="16" IsVisible="{Binding IsBusy}">
@@ -64,9 +67,9 @@
             </StackPanel>
         </Border>
 
-        <TextBlock Text="Seleccione una fila para abrir su ficha. Los encabezados ordenables cambian solo la página actual."
+        <TextBlock Text="Selecciona una fila y pulsa Enter, o haz doble clic, para abrir la ficha. El orden se aplica a la página actual."
                    Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding MostrarResultados}" />
-        <controls:StandardTable IsVisible="{Binding MostrarResultados}">
+        <controls:StandardTable IsVisible="{Binding MostrarResultados}" ContentMinWidth="920">
             <controls:StandardTable.Header>
                 <!-- Espeja las columnas de EntityListRow: 44 avatar, * nombre, columnas fijas, 138 pill -->
                 <Grid ColumnDefinitions="44,*,130,140,120,130,138">

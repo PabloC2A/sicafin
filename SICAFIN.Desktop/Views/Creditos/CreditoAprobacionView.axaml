@@ -32,7 +32,7 @@
             </layout:AccountHeaderCard.ExtraInfo>
         </layout:AccountHeaderCard>
         <Border Classes="info-banner" IsVisible="{Binding MostrarSinAcciones}"><TextBlock Classes="info-banner-text" Text="Este estado no permite aprobar ni entregar el crédito. Vuelva a su ficha para consultar el detalle y las acciones disponibles."/></Border>
-        <Border Classes="card" IsEnabled="{Binding PuedeEditar}" IsVisible="{Binding PuedeAprobar}">
+        <Border Classes="operation-summary" IsEnabled="{Binding PuedeEditar}" IsVisible="{Binding PuedeAprobar}">
             <StackPanel Spacing="20">
                 <TextBlock TextWrapping="Wrap" Text="Aprobar solicitud" Classes="card-heading"/>
                 <TextBlock Text="{Binding Credito.MontoSolicitado, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource HeroFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}"/>
@@ -43,10 +43,10 @@
                     <Run Text="{Binding Credito.TasaAnual}" FontWeight="SemiBold"/>
                     <Run Text=" %"/>
                 </TextBlock>
-                <TextBlock TextWrapping="Wrap" Text="Al aprobar se crea el plan de pagos en cuotas." Classes="caption-text"/>
+                <TextBlock TextWrapping="Wrap" Text="Al confirmar se generará el plan de pagos. La entrega del dinero seguirá siendo una acción posterior e independiente." Classes="caption-text"/>
                 <WrapPanel Classes="form-actions form-actions-right" HorizontalAlignment="Right">
-                    <Button Margin="0,0,10,8" AutomationProperties.Name="Aprobar crédito" Classes="primary-button" Command="{Binding AprobarCommand}">
-                        <primitives:IconLabel Icon="CheckDecagramOutline" Text="Aprobar crédito" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}"/>
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Revisar aprobación" Classes="primary-button" Command="{Binding AprobarCommand}">
+                        <primitives:IconLabel Icon="CheckDecagramOutline" Text="Revisar aprobación" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}"/>
                     </Button>
                 </WrapPanel>
             </StackPanel>
@@ -57,20 +57,23 @@
                     <TextBlock Text="Registre un motivo claro para justificar esta decisión." Classes="caption-text" TextWrapping="Wrap"/>
                     <StackPanel Spacing="6">
                         <TextBlock TextWrapping="Wrap" Text="Motivo del rechazo *" Classes="form-label"/>
-                        <TextBox x:Name="campoMotivo" AutomationProperties.Name="Motivo del rechazo" Text="{Binding MotivoRechazo}" PlaceholderText="Justificación del rechazo..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80"/>
+                        <TextBox x:Name="campoMotivo" AutomationProperties.Name="Motivo del rechazo" Text="{Binding MotivoRechazo}" PlaceholderText="Justificación del rechazo…" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80"/>
                     </StackPanel>
                     <WrapPanel Classes="form-actions form-actions-right" HorizontalAlignment="Right">
-                        <Button Margin="0,0,10,8" AutomationProperties.Name="Rechazar solicitud" Classes="danger-button" Command="{Binding RechazarCommand}" Content="Rechazar solicitud"/>
+                        <Button Margin="0,0,10,8" AutomationProperties.Name="Revisar rechazo de la solicitud" Classes="danger-button" Command="{Binding RechazarCommand}" Content="Revisar rechazo"/>
                     </WrapPanel>
                 </StackPanel>
             </Expander>
         </Border>
-        <Border Classes="card" IsEnabled="{Binding PuedeEditar}" IsVisible="{Binding PuedeDesembolsar}">
+        <Border Classes="operation-summary" IsEnabled="{Binding PuedeEditar}" IsVisible="{Binding PuedeDesembolsar}">
             <StackPanel Spacing="20">
                 <TextBlock TextWrapping="Wrap" Text="Entrega del crédito" Classes="card-heading"/>
                 <TextBlock Text="{Binding Credito.MontoAprobado, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource HeroFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}"/>
                 <TextBlock TextWrapping="Wrap" Text="{Binding TurnoTexto}" Classes="caption-text"/>
                 <TextBlock TextWrapping="Wrap" Text="Revise el medio de pago antes de entregar. El efectivo requiere un turno de caja abierto. La fecha valor la asigna el sistema al registrar." Classes="caption-text"/>
+                <Border Classes="warning-banner" IsVisible="{Binding NecesitaTurnoDesembolso}">
+                    <TextBlock Classes="warning-banner-text" Text="Seleccionó efectivo, pero no existe un turno de caja abierto. Abra un turno o elija otra forma de pago."/>
+                </Border>
                 <StackPanel Spacing="20">
                     <StackPanel Spacing="6">
                         <TextBlock TextWrapping="Wrap" Text="Medio de pago *" Classes="form-label"/>
@@ -82,8 +85,15 @@
                             </ComboBox.ItemTemplate>
                         </ComboBox>
                     </StackPanel>
-                    <Button AutomationProperties.Name="Desembolsar" HorizontalAlignment="Right" Classes="primary-button" Command="{Binding DesembolsarCommand}" VerticalAlignment="Bottom">
-                        <primitives:IconLabel Icon="BankTransferOut" Text="Desembolsar" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}"/>
+                    <Border Classes="summary-metric">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Entrega a registrar" Classes="operation-label"/>
+                            <TextBlock Text="{Binding Credito.MontoAprobado, StringFormat={}$ {0:N2}}" Classes="operation-value" Foreground="{DynamicResource PrimaryColor}"/>
+                            <TextBlock Text="{Binding MedioDesembolsoResumen}" Classes="caption-text" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+                    <Button AutomationProperties.Name="Revisar desembolso" HorizontalAlignment="Right" Classes="primary-button" Command="{Binding DesembolsarCommand}" VerticalAlignment="Bottom">
+                        <primitives:IconLabel Icon="BankTransferOut" Text="Revisar desembolso" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}"/>
                     </Button>
                 </StackPanel>
             </StackPanel>

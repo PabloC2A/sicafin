@@ -92,6 +92,8 @@ public sealed class CreditoSolicitudViewModelTests
         vm.ProductoId = vm.Productos[0].Id;
         vm.MontoSolicitado = 999999m;
 
+        Assert.True(vm.CondicionesFueraDeRango);
+
         await vm.RegistrarCommand.ExecuteAsync(null);
 
         Assert.Contains(
@@ -132,6 +134,8 @@ public sealed class CreditoSolicitudViewModelTests
         vm.MontoSolicitado = 5000m;
         vm.PlazoMeses = 12;
 
+        Assert.True(vm.FaltaGaranteRequerido);
+
         await vm.RegistrarCommand.ExecuteAsync(null);
 
         Assert.Contains(
@@ -142,6 +146,9 @@ public sealed class CreditoSolicitudViewModelTests
             "exige al menos un garante solidario",
             vm.ErrorGarantes,
             StringComparison.Ordinal);
+
+        vm.Garantes.Add(new GaranteSolicitudItem(Guid.NewGuid(), "Garante Uno", "0102030405", 5000m));
+        Assert.False(vm.FaltaGaranteRequerido);
     }
 
     [Fact]

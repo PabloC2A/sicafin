@@ -23,6 +23,8 @@
         </ScrollViewer>
 
         <StackPanel Grid.Row="3" x:Name="BusyRow"
+                    AutomationProperties.Name="Proceso en curso"
+                    AutomationProperties.LiveSetting="Polite"
                     Orientation="Horizontal"
                     Spacing="12"
                     VerticalAlignment="Center">

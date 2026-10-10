@@ -10,13 +10,17 @@
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Apertura de cuenta de aportes"
                            Breadcrumb="Inicio › Captaciones › Apertura aporte"
-                           Subtitle="Nueva cuenta de certificados vinculada a socio y producto" />
+                           Subtitle="Seleccione al titular y revise las condiciones del producto antes de abrir." />
+
+        <Border Classes="info-banner">
+            <TextBlock Classes="info-banner-text" Text="Abrir la cuenta no compra certificados. Las compras se registran después desde la ficha de aportes." TextWrapping="Wrap" />
+        </Border>
 
         <Border Classes="card" IsEnabled="{Binding !IsBusy}">
             <StackPanel Spacing="14">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="4">
-                        <TextBlock Text="SOCIO TITULAR *" Classes="micro-header" />
+                        <TextBlock Text="Socio titular *" Classes="form-label" />
                         <TextBlock Text="{Binding Socio.NombreCompleto, TargetNullValue='Sin seleccionar', FallbackValue='Sin seleccionar'}" Classes="card-heading" />
                         <TextBlock Text="{Binding Socio.NumeroDocumento, FallbackValue=''}" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                     </StackPanel>
@@ -48,13 +52,37 @@
                     </ComboBox>
                 </StackPanel>
 
+                <Border Classes="operation-summary">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="Resumen de apertura" Classes="card-heading" />
+                        <layout:AdaptiveFieldsGrid>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Titular" Classes="operation-label" />
+                                <TextBlock Text="{Binding Socio.NombreCompleto, TargetNullValue='Sin seleccionar', FallbackValue='Sin seleccionar'}" Classes="operation-value" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Producto" Classes="operation-label" />
+                                <TextBlock Text="{Binding ProductoResumen}" Classes="operation-value" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Valor nominal" Classes="operation-label" />
+                                <TextBlock Text="{Binding ValorNominalResumen}" Classes="operation-value" />
+                            </StackPanel>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Mínimo de certificados" Classes="operation-label" />
+                                <TextBlock Text="{Binding MinimoCertificadosResumen}" Classes="operation-value" />
+                            </StackPanel>
+                        </layout:AdaptiveFieldsGrid>
+                    </StackPanel>
+                </Border>
+
                 <WrapPanel Classes="form-actions form-actions-right" Margin="0,6,0,0" HorizontalAlignment="Right">
                     <Button Margin="0,0,10,8" AutomationProperties.Name="Cancelar" Classes="secondary-button"
                             Content="Cancelar"
                             Command="{Binding CancelarCommand}" />
-                    <Button Margin="0,0,10,8" AutomationProperties.Name="Abrir cuenta" Classes="primary-button"
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Revisar apertura de aportes" Classes="primary-button"
                             Command="{Binding RegistrarCommand}">
-                        <primitives:IconLabel Icon="CertificateOutline" Text="Abrir cuenta" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
+                        <primitives:IconLabel Icon="CertificateOutline" Text="Revisar y abrir cuenta" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
                     </Button>
                 </WrapPanel>
             </StackPanel>

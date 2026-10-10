@@ -54,6 +54,8 @@
         </Grid>
 
         <Grid IsVisible="{Binding IsBusy}"
+              AutomationProperties.Name="Proceso en curso"
+              AutomationProperties.LiveSetting="Polite"
               Background="{DynamicResource OverlayLightScrimColor}"
               ZIndex="1100">
             <Border Background="{DynamicResource SurfaceColor}"
@@ -77,6 +79,9 @@
         <!-- Notificación flotante: una sola tarjeta pintada por severidad
              (TipoNotificacion: éxito, error, información, advertencia) -->
         <Border ZIndex="1200"
+                AutomationProperties.Name="{Binding TituloNotificacion}"
+                AutomationProperties.HelpText="{Binding MensajeNotificacion}"
+                AutomationProperties.LiveSetting="Assertive"
                 HorizontalAlignment="Right"
                 VerticalAlignment="Top"
                 Margin="16,96,16,0"

@@ -18,21 +18,21 @@
 
         <Border x:Name="GuideTotals" Classes="toolbar-card" Padding="16">
             <StackPanel Spacing="12">
-                <WrapPanel>
-                    <StackPanel Spacing="4" Width="220" Margin="0,0,16,8">
+                <layout:AdaptiveFieldsGrid MaxColumns="3" CollapseWidth="720" ColumnSpacing="16" RowSpacing="12">
+                    <StackPanel Spacing="4">
                         <TextBlock Text="DEBE" Classes="micro-header" />
                         <TextBlock Text="{Binding TotalDebe, StringFormat={}$ {0:N2}}" Classes="entity-mono" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="SemiBold" />
                     </StackPanel>
-                    <StackPanel Spacing="4" Width="220" Margin="0,0,16,8">
+                    <StackPanel Spacing="4">
                         <TextBlock Text="HABER" Classes="micro-header" />
                         <TextBlock Text="{Binding TotalHaber, StringFormat={}$ {0:N2}}" Classes="entity-mono" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="SemiBold" />
                     </StackPanel>
-                    <StackPanel Spacing="4" Width="220" Margin="0,0,0,8">
+                    <StackPanel Spacing="4">
                         <TextBlock Text="DIFERENCIA" Classes="micro-header" />
                         <TextBlock Text="{Binding DiferenciaAsiento, StringFormat={}$ {0:N2}}" Classes="entity-mono" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="SemiBold" />
                         <TextBlock Text="Los importes difieren" Foreground="{DynamicResource ErrorColor}" FontSize="{DynamicResource CaptionTextFontSize}" IsVisible="{Binding HayDiferencia}" />
                     </StackPanel>
-                </WrapPanel>
+                </layout:AdaptiveFieldsGrid>
                 <primitives:StatusBadge Text="{Binding EstadoRegistro}" Kind="{Binding EstadoRegistroKind}" HorizontalAlignment="Left" />
                 <TextBlock Text="{Binding BalanceDetalle}" Classes="caption-text" TextWrapping="Wrap" />
             </StackPanel>
@@ -42,21 +42,21 @@
             <StackPanel Spacing="14" IsEnabled="{Binding !IsBusy}">
                 <TextBlock Text="Datos del registro" Classes="card-heading" />
                 <TextBlock Text="Los campos con * son obligatorios." Classes="caption-text" />
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="14" RowDefinitions="Auto,Auto" RowSpacing="4">
-                    <StackPanel Grid.Column="0" Grid.Row="0" Spacing="6">
+                <layout:AdaptiveFieldsGrid CollapseWidth="620" ColumnSpacing="14" RowSpacing="12">
+                    <StackPanel Spacing="6">
                         <TextBlock Text="Tipo *" Classes="form-label" />
                         <ComboBox AutomationProperties.Name="Tipo" ItemsSource="{Binding TiposAsiento}"
                                   SelectedItem="{Binding TipoAsiento}"
                                   HorizontalAlignment="Stretch" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Grid.Row="0" Spacing="0">
+                    <StackPanel Spacing="0">
                         <forms:DateField x:Name="fechaInput" Label="Fecha" IsRequired="True" SelectedDate="{Binding Fecha, Mode=TwoWay}" />
                     </StackPanel>
-                    <StackPanel Grid.Column="0" Grid.Row="1" Grid.ColumnSpan="2" Spacing="6">
+                    <StackPanel Spacing="6">
                         <TextBlock Text="Beneficiario" Classes="form-label" />
-                        <TextBox AutomationProperties.Name="Beneficiario" Text="{Binding Beneficiario}" PlaceholderText="Opcional..." />
+                        <TextBox AutomationProperties.Name="Beneficiario" Text="{Binding Beneficiario}" PlaceholderText="Opcional…" />
                     </StackPanel>
-                </Grid>
+                </layout:AdaptiveFieldsGrid>
 
                 <StackPanel Spacing="6">
                     <TextBlock Text="Detalle *" Classes="form-label" />

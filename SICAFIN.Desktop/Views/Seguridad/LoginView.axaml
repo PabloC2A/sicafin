@@ -60,16 +60,18 @@
                     </StackPanel>
                     <StackPanel Spacing="8">
                         <TextBlock Text="Iniciar sesión" FontSize="{DynamicResource SectionTitleFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryColor}"/>
-                        <TextBlock Text="Ingresa tus datos para acceder al sistema." Classes="caption-text" TextWrapping="Wrap"/>
+                        <TextBlock Text="Ingresa tus credenciales asignadas para acceder al sistema." Classes="caption-text" TextWrapping="Wrap"/>
                     </StackPanel>
                     <StackPanel Spacing="18" IsEnabled="{Binding !IsBusy}">
                         <StackPanel Spacing="6">
                             <TextBlock Text="Usuario" Classes="form-label"/>
                             <TextBox x:Name="UsuarioInput" AutomationProperties.Name="Usuario" Text="{Binding CodigoCajero, Mode=TwoWay}" PlaceholderText="Tu usuario" MinHeight="48"/>
+                            <TextBlock Text="Pulsa Enter para continuar a la contraseña." Classes="field-help" />
                         </StackPanel>
                         <StackPanel Spacing="6">
                             <TextBlock Text="Contraseña" Classes="form-label"/>
                             <forms:PasswordField x:Name="LoginPassword" Label="Contraseña" Text="{Binding Password, Mode=TwoWay}" IsRevealed="{Binding IsPasswordVisible, Mode=TwoWay}"/>
+                            <TextBlock Text="La contraseña distingue entre mayúsculas y minúsculas." Classes="field-help" />
                         </StackPanel>
                     </StackPanel>
                     <Border Classes="form-error-alert" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
@@ -82,7 +84,12 @@
                         <ProgressBar IsIndeterminate="True" Height="3"/>
                         <TextBlock Text="Comprobando acceso…" Classes="caption-text"/>
                     </StackPanel>
-                    <Button AutomationProperties.Name="Entrar" Classes="primary-button" Content="Entrar" Command="{Binding LoginCommand}" IsEnabled="{Binding !IsBusy}" MinHeight="48" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+                    <Button AutomationProperties.Name="Entrar al sistema" Classes="primary-button" Command="{Binding LoginCommand}" IsEnabled="{Binding !IsBusy}" MinHeight="48" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <material:MaterialIcon Kind="Login" Width="18" Height="18" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
+                            <TextBlock Text="Entrar al sistema" FontWeight="SemiBold" />
+                        </StackPanel>
+                    </Button>
                     <TextBlock Text="SICAFIN · Sistema de cajas de ahorro" Classes="micro-text" TextWrapping="Wrap"/>
                 </StackPanel>
             </Border>

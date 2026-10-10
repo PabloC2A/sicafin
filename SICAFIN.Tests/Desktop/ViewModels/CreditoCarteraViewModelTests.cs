@@ -341,6 +341,29 @@ public sealed class CreditoCarteraViewModelTests
     }
 
     [Fact]
+    public async Task EjecutarGarante_Valido_ExigeConfirmacionAntesDeEnviarComando()
+    {
+        var mediador = Substitute.For<IMediator>();
+        var transferencia = new MedioPagoDto(
+            Guid.NewGuid(), "Transferencia", null, false, 2, true);
+        using var navigationStore = new NavigationStore();
+        var vm = CrearViewModel(mediador, navigationStore, medios: [transferencia]);
+        await EsperarCargaAsync(vm, 1);
+        vm.Credito = Credito(garantes: [Garante()]);
+        vm.Garantes.MontoEjecucionGarante = 500m;
+        vm.Garantes.IndiceGarante = 0;
+
+        await vm.Garantes.EjecutarGaranteCommand.ExecuteAsync(null);
+
+        await mediador.DidNotReceive().Send(Arg.Any<EjecutarGarante>(), Arg.Any<CancellationToken>());
+        var confirmacion = Assert.IsType<ConfirmationDialogViewModel>(navigationStore.CurrentModalViewModel);
+        Assert.Equal("Confirmar cobro al respaldo", confirmacion.Title);
+        Assert.Equal("Confirmar cobro", confirmacion.ConfirmText);
+        Assert.True(confirmacion.IsDanger);
+        Assert.Contains(confirmacion.Details, detalle => detalle.Label == "Monto:" && detalle.Value.Contains("500", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task RechazarSolicitud_SinMotivo_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();

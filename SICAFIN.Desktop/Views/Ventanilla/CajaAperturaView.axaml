@@ -12,7 +12,7 @@
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Apertura de turno"
                            Breadcrumb="Inicio › Caja › Apertura"
-                           Subtitle="Fondo inicial y responsable de la ventanilla"
+                           Subtitle="Seleccione el equipo, asigne al responsable y confirme el fondo inicial."
                            PrimaryIconKind="ArrowLeft" PrimaryActionText="Volver a ventanilla"
                            PrimaryActionCommand="{Binding VolverCommand}"
                            SecondaryActionText="Recargar"
@@ -31,8 +31,8 @@
             <StackPanel Spacing="14" IsEnabled="{Binding PuedeEditar}">
                 <TextBlock Text="Datos de apertura" Classes="card-heading" />
                 <TextBlock Text="Los campos con * son obligatorios. Confirma el equipo y el responsable antes de abrir." Classes="field-help" />
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
-                    <StackPanel Grid.Column="0" Spacing="6">
+                <layout:AdaptiveFieldsGrid>
+                    <StackPanel Spacing="6">
                         <TextBlock Text="Equipo de caja *" Classes="form-label" />
                         <ComboBox x:Name="campoCaja" AutomationProperties.Name="Equipo de caja" ItemsSource="{Binding Cajas}"
                                   SelectedValue="{Binding CajaId}"
@@ -46,7 +46,7 @@
                             </ComboBox.ItemTemplate>
                         </ComboBox>
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Spacing="6">
+                    <StackPanel Spacing="6">
                         <TextBlock Text="Cajero responsable *" Classes="form-label" />
                         <ComboBox x:Name="campoCajero" AutomationProperties.Name="Cajero responsable" ItemsSource="{Binding Cajeros}"
                                   SelectedValue="{Binding CajeroId}"
@@ -60,7 +60,7 @@
                             </ComboBox.ItemTemplate>
                         </ComboBox>
                     </StackPanel>
-                </Grid>
+                </layout:AdaptiveFieldsGrid>
 
                 <StackPanel Spacing="0">
                     <forms:AmountInput x:Name="fondoInput" Label="Fondo inicial" IsRequired="True" HelpText="Efectivo con el que comienza el turno. Puede ser cero."
@@ -77,13 +77,34 @@
                     </WrapPanel>
                 </StackPanel>
 
+                <Border Classes="operation-summary">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="Resumen de apertura" Classes="card-heading" />
+                        <layout:AdaptiveFieldsGrid>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Equipo de caja" Classes="operation-label" />
+                                <TextBlock Text="{Binding CajaResumen}" Classes="operation-value" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Cajero responsable" Classes="operation-label" />
+                                <TextBlock Text="{Binding CajeroResumen}" Classes="operation-value" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Fondo inicial" Classes="operation-label" />
+                                <TextBlock Text="{Binding FondoResumen}" Classes="operation-value" Foreground="{DynamicResource PrimaryColor}" />
+                            </StackPanel>
+                        </layout:AdaptiveFieldsGrid>
+                        <TextBlock Text="Al confirmar se habilitarán las operaciones de efectivo para este turno." Classes="caption-text" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
                 <StackPanel Classes="form-actions form-actions-right" Margin="0,6,0,0">
                     <Button AutomationProperties.Name="Cancelar" Classes="secondary-button"
                             Content="Cancelar"
                             Command="{Binding VolverCommand}" />
-                    <Button AutomationProperties.Name="Abrir turno" Classes="primary-button"
+                    <Button AutomationProperties.Name="Revisar apertura de turno" Classes="primary-button"
                             Command="{Binding AbrirCommand}">
-                        <primitives:IconLabel Icon="CashRegister" Text="Abrir turno" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
+                        <primitives:IconLabel Icon="CashRegister" Text="Revisar y abrir turno" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
                     </Button>
                 </StackPanel>
             </StackPanel>

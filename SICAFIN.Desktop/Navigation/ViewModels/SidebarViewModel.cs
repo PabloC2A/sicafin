@@ -95,6 +95,7 @@ public sealed partial class SidebarViewModel : ObservableViewModel
         OnPropertyChanged(nameof(IsExpanded));
         OnPropertyChanged(nameof(SidebarWidth));
         OnPropertyChanged(nameof(MargenIconoNav));
+        OnPropertyChanged(nameof(ToggleText));
         if (value)
         {
             foreach (var item in FlatItems.OfType<NavigationItem>())
@@ -103,6 +104,8 @@ public sealed partial class SidebarViewModel : ObservableViewModel
             }
         }
     }
+
+    public string ToggleText => IsCollapsed ? "Expandir menú principal" : "Contraer menú principal";
 
     private static void CollapseAll(NavigationItem item)
     {
@@ -134,6 +137,7 @@ public sealed partial class SidebarViewModel : ObservableViewModel
     public void SelectItem(string routeKey)
     {
         DeselectAllAndSelect(FlatItems.OfType<NavigationItem>(), routeKey);
+        DeselectAllAndSelect(AccesosRapidos, routeKey);
     }
 
     private static NavigationItem? FindItem(IEnumerable<NavigationItem> items, string routeKey)

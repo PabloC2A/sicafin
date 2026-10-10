@@ -149,7 +149,7 @@ public sealed partial class PageHeader : UserControl
     private void UpdateHeaderLayout()
     {
         var layout = this.FindControl<Grid>("HeaderLayout");
-        var actions = this.FindControl<StackPanel>("HeaderActions");
+        var actions = this.FindControl<WrapPanel>("HeaderActions");
         if (layout is null || actions is null) return;
         var compact = Bounds.Width > 0 && Bounds.Width < 720;
         if (layout.ColumnDefinitions.Count != (compact ? 1 : 2))
@@ -160,7 +160,9 @@ public sealed partial class PageHeader : UserControl
         }
         Grid.SetColumn(actions, compact ? 0 : 1);
         Grid.SetRow(actions, compact ? 1 : 0);
-        actions.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right;
+        actions.HorizontalAlignment = compact
+            ? Avalonia.Layout.HorizontalAlignment.Left
+            : Avalonia.Layout.HorizontalAlignment.Right;
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

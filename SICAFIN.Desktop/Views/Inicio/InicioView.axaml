@@ -3,6 +3,7 @@
                xmlns:vm="using:SICAFIN.Desktop.ViewModels.Inicio"
               xmlns:cards="using:SICAFIN.Desktop.Controls.Cards"
               xmlns:charts="using:SICAFIN.Desktop.Controls.Charts"
+              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
               xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
               x:Class="SICAFIN.Desktop.Views.Inicio.InicioView"
               x:DataType="vm:InicioViewModel"
@@ -47,11 +48,11 @@
         </Border>
         <Border Classes="toolbar-card">
             <StackPanel Spacing="12">
-                <WrapPanel Orientation="Horizontal">
-                    <StackPanel Spacing="6" Margin="0,0,16,8"><TextBlock Text="Período" Classes="form-label" /><ComboBox AutomationProperties.Name="Período" ItemsSource="{Binding PresetsFiltro}" SelectedItem="{Binding PresetSeleccionado}" Width="180" /></StackPanel>
-                    <StackPanel Spacing="6" Margin="0,0,16,8"><TextBlock Text="Desde" Classes="form-label" /><CalendarDatePicker AutomationProperties.Name="Desde" SelectedDate="{Binding Desde, Mode=TwoWay}" DisplayDateEnd="{Binding Hasta}" PlaceholderText="dd/mm/aaaa" Width="180" /></StackPanel>
-                    <StackPanel Spacing="6" Margin="0,0,0,8"><TextBlock Text="Hasta" Classes="form-label" /><CalendarDatePicker AutomationProperties.Name="Hasta" SelectedDate="{Binding Hasta, Mode=TwoWay}" DisplayDateStart="{Binding Desde}" PlaceholderText="dd/mm/aaaa" Width="180" /></StackPanel>
-                </WrapPanel>
+                <layout:AdaptiveFieldsGrid MaxColumns="3" CollapseWidth="720" ColumnSpacing="16" RowSpacing="12">
+                    <StackPanel Spacing="6"><TextBlock Text="Período" Classes="form-label" /><ComboBox AutomationProperties.Name="Período" ItemsSource="{Binding PresetsFiltro}" SelectedItem="{Binding PresetSeleccionado}" HorizontalAlignment="Stretch" /></StackPanel>
+                    <StackPanel Spacing="6"><TextBlock Text="Desde" Classes="form-label" /><CalendarDatePicker AutomationProperties.Name="Desde" SelectedDate="{Binding Desde, Mode=TwoWay}" DisplayDateEnd="{Binding Hasta}" PlaceholderText="dd/mm/aaaa" HorizontalAlignment="Stretch" /></StackPanel>
+                    <StackPanel Spacing="6"><TextBlock Text="Hasta" Classes="form-label" /><CalendarDatePicker AutomationProperties.Name="Hasta" SelectedDate="{Binding Hasta, Mode=TwoWay}" DisplayDateStart="{Binding Desde}" PlaceholderText="dd/mm/aaaa" HorizontalAlignment="Stretch" /></StackPanel>
+                </layout:AdaptiveFieldsGrid>
                 <TextBlock Text="Altas y tendencias usan el período seleccionado. Estados y mora muestran la situación actual. El flujo usa los movimientos de caja consultados de los últimos 365 días." Classes="field-help" TextWrapping="Wrap" />
                 <TextBlock Text="{Binding ErrorConsulta}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding HayErrorConsulta}" />
             </StackPanel>
@@ -148,27 +149,40 @@
             </Border>
             <Border x:Name="FlujoChart" Classes="data-card" Padding="18,14"
                     IsVisible="{Binding TieneFlujo}">
-                <StackPanel Spacing="8">
-                    <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="Flujo neto diario" Classes="card-title" VerticalAlignment="Center" Margin="0,0,16,8" />
-                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="0,0,16,8">
-                            <TextBlock Text="Ingresos" Classes="caption-text" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding FlujoIngresos}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource SuccessDarkColor}" VerticalAlignment="Center" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="0,0,16,8">
-                            <TextBlock Text="Egresos" Classes="caption-text" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding FlujoEgresos}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource ErrorTextColor}" VerticalAlignment="Center" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="0,0,16,8">
-                            <TextBlock Text="Neto" Classes="caption-text" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding FlujoNeto}" Classes="entity-title" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </WrapPanel>
+                <StackPanel Spacing="14">
+                    <StackPanel Spacing="3">
+                        <TextBlock Text="Flujo diario" Classes="card-title" />
+                        <TextBlock Text="Entradas y salidas netas por día. Los días sin movimiento no muestran barra."
+                                   Classes="caption-text" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
+                        <Border Grid.Column="0" Classes="subtle-card" Padding="12,9">
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="INGRESOS" Classes="overline-text" />
+                                <TextBlock Text="{Binding FlujoIngresos}" Classes="entity-title" Foreground="{DynamicResource SuccessColor}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="1" Classes="subtle-card" Padding="12,9">
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="EGRESOS" Classes="overline-text" />
+                                <TextBlock Text="{Binding FlujoEgresos}" Classes="entity-title" Foreground="{DynamicResource ErrorColor}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="2" Classes="subtle-card" Padding="12,9">
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="RESULTADO NETO" Classes="overline-text" />
+                                <TextBlock Text="{Binding FlujoNeto}" Classes="entity-title" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
                     <charts:LineChart Puntos="{Binding PuntosFlujo}"
                                       Maximo="{Binding MaxFlujo}"
                                       Minimo="{Binding MinFlujo}"
                                       PrefijoY="$"
-                                      Ancho="900" />
+                                      Ancho="900"
+                                      Alto="200"
+                                      EsFlujoFinanciero="True"
+                                      AutomationProperties.Name="Flujo diario: barras verdes representan entradas netas y barras rojas salidas netas" />
                 </StackPanel>
             </Border>
         </Grid>

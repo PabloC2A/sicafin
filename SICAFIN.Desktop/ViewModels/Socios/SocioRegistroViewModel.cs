@@ -116,11 +116,22 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase
     partial void OnSucursalIdChanged(Guid value)
     {
         RevalidarSiTieneError(nameof(SucursalId), ValidarSucursal);
+        OnPropertyChanged(nameof(EstadoPasoContacto));
         RegistrarCommand.NotifyCanExecuteChanged();
     }
 
     public string ResumenIdentidad => $"{Resumir(Nombres)} {Resumir(Apellidos)} · {TipoDocumento}: {Resumir(NumeroDocumento)}";
     public string ResumenContacto => $"{SucursalResumen} · {CiudadResumen} · {CelularResumen}";
+    public string EstadoPasoContacto
+    {
+        get
+        {
+            if (ObtenerError(nameof(SucursalId)) is not null || !string.IsNullOrWhiteSpace(ErrorProductosAhorro)) return "error";
+            if (SucursalId == Guid.Empty) return string.Empty;
+            if (PrepararCuentaAhorro && ProductoAhorro is not { Activo: true }) return string.Empty;
+            return "valid";
+        }
+    }
     private static string Resumir(string? valor) => string.IsNullOrWhiteSpace(valor) ? "No indicado" : valor.Trim();
     public string SucursalResumen => Sucursales.FirstOrDefault(s => s.Id == SucursalId)?.Nombre ?? "Sin seleccionar";
     public string FechaNacimientoResumen => FechaNacimiento?.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture) ?? "No indicada";

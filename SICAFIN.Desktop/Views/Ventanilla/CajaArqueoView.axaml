@@ -113,8 +113,8 @@
                         </StackPanel>
                         <forms:AmountInput x:Name="conteoInput" Label="Efectivo contado para el cierre" IsRequired="True" HelpText="Use el desglose o ingrese el total físico, incluido cero si la caja está vacía." Symbol="$" Amount="{Binding ConteoFisico, Mode=TwoWay}"/>
                     </layout:AdaptiveFieldsGrid>
-                    <Border Classes="info-banner" IsVisible="{Binding DesgloseNoCoincide}">
-                        <TextBlock Classes="info-banner-text" Text="El desglose y el conteo no coinciden. Revise los valores o vuelva a usar el total del desglose. El cierre tomará el efectivo contado que aparece arriba." TextWrapping="Wrap"/>
+                    <Border Classes="warning-banner" IsVisible="{Binding DesgloseNoCoincide}">
+                        <TextBlock Classes="warning-banner-text" Text="El desglose y el conteo no coinciden. Revise los valores o vuelva a usar el total del desglose. El cierre tomará el efectivo contado que aparece arriba." TextWrapping="Wrap"/>
                     </Border>
                     <Border Background="{DynamicResource MutedSurfaceColor}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1" CornerRadius="8" Padding="16">
                         <StackPanel Spacing="8">
@@ -125,11 +125,32 @@
                     </Border>
                 </StackPanel>
             </Border>
-            <Border Classes="card">
-                <StackPanel Spacing="16">
+            <Border Classes="operation-summary">
+                <StackPanel Spacing="20">
                     <TextBlock Text="3. Revisar el cierre" Classes="card-heading"/>
-                    <TextBlock Text="Revise el conteo antes de continuar. Se abrirá una confirmación con los importes; el turno se cerrará únicamente al confirmar." Classes="field-help" TextWrapping="Wrap"/>
-                    <Button AutomationProperties.Name="Revisar cierre de turno" Classes="primary-button" Command="{Binding CerrarCommand}" Content="Revisar cierre de turno" HorizontalAlignment="Right"/>
+                    <layout:AdaptiveFieldsGrid>
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Efectivo esperado" Classes="operation-label"/>
+                            <TextBlock Text="{Binding TurnoAbierto.SaldoSistema, StringFormat={}$ {0:N2}}" Classes="operation-value"/>
+                        </StackPanel>
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Efectivo contado" Classes="operation-label"/>
+                            <TextBlock Text="{Binding ConteoFisico, StringFormat={}$ {0:N2}, TargetNullValue='Sin ingresar'}" Classes="operation-value"/>
+                        </StackPanel>
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Resultado" Classes="operation-label"/>
+                            <primitives:StatusBadge Text="{Binding EstadoConteo}" Kind="{Binding EstadoConteoKind}" HorizontalAlignment="Left"/>
+                            <TextBlock Text="{Binding DiferenciaTexto}" Classes="caption-text" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </layout:AdaptiveFieldsGrid>
+                    <Border Classes="warning-banner" IsVisible="{Binding HayDiferencia}">
+                        <TextBlock Classes="warning-banner-text" Text="El cierre registrará esta diferencia para auditoría. Verifique nuevamente el efectivo antes de continuar."/>
+                    </Border>
+                    <TextBlock Text="Se abrirá una confirmación con los importes; el turno se cerrará únicamente al confirmar." Classes="field-help" TextWrapping="Wrap"/>
+                    <WrapPanel Classes="form-actions form-actions-right" HorizontalAlignment="Right">
+                        <Button Margin="0,0,10,8" AutomationProperties.Name="Revisar cierre de turno" Classes="primary-button" Command="{Binding CerrarCommand}" Content="Revisar cierre de turno" IsVisible="{Binding !HayDiferencia}"/>
+                        <Button Margin="0,0,10,8" AutomationProperties.Name="Revisar cierre con diferencia" Classes="caution-button" Command="{Binding CerrarCommand}" Content="Revisar cierre con diferencia" IsVisible="{Binding HayDiferencia}"/>
+                    </WrapPanel>
                 </StackPanel>
             </Border>
         </StackPanel>

@@ -33,7 +33,7 @@
                 <TextBlock Text="{Binding ErrorCartera}" IsVisible="{Binding HayErrorCartera}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryColor}" />
 
                 <layout:FilterBar Mode="Automatic" SearchText="{Binding SearchText, Mode=TwoWay}"
-                                  SearchWatermark="Buscar número de crédito o días de atraso..."
+                                  SearchWatermark="Buscar número de crédito o días de atraso…"
                                   FilterHint="La búsqueda y los días de atraso se aplican automáticamente."
                                   SearchCommand="{Binding AplicarFiltroCommand}"
                                   ClearCommand="{Binding LimpiarFiltrosCommand}">

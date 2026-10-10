@@ -92,6 +92,12 @@ public sealed class CreditoAprobacionViewModelTests
 
         await vm.AprobarCommand.ExecuteAsync(null);
 
+        var confirmacion = Assert.IsType<ConfirmationDialogViewModel>(navigationStore.CurrentModalViewModel);
+        await mediador.DidNotReceive().Send(Arg.Any<AprobarCredito>(), Arg.Any<CancellationToken>());
+        confirmacion.ConfirmCommand.Execute(null);
+        for (var i = 0; i < 100 && string.IsNullOrWhiteSpace(navigationStore.MensajeNotificacion); i++)
+            await Task.Delay(10);
+
         Assert.Contains("aprobada con éxito", navigationStore.MensajeNotificacion, StringComparison.Ordinal);
     }
 
@@ -138,6 +144,12 @@ public sealed class CreditoAprobacionViewModelTests
 
         await vm.RechazarCommand.ExecuteAsync(null);
 
+        var confirmacion = Assert.IsType<ConfirmationDialogViewModel>(navigationStore.CurrentModalViewModel);
+        await mediador.DidNotReceive().Send(Arg.Any<RechazarCredito>(), Arg.Any<CancellationToken>());
+        confirmacion.ConfirmCommand.Execute(null);
+        for (var i = 0; i < 100 && string.IsNullOrWhiteSpace(navigationStore.MensajeNotificacion); i++)
+            await Task.Delay(10);
+
         Assert.Contains("rechazada", navigationStore.MensajeNotificacion, StringComparison.Ordinal);
     }
 
@@ -147,6 +159,8 @@ public sealed class CreditoAprobacionViewModelTests
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
         var vm = CrearAprobacion(mediador, navigationStore, Credito("Aprobado"), turno: null);
+
+        Assert.True(vm.NecesitaTurnoDesembolso);
 
         await vm.DesembolsarCommand.ExecuteAsync(null);
 

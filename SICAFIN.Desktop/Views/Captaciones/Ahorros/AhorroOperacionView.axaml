@@ -13,20 +13,20 @@
         <layout:PageHeader Title="{Binding Titulo}"
                            Breadcrumb="Inicio › Captaciones › Operación"
                            Subtitle="Indique el importe y el medio de pago. Revise los datos antes de confirmar."
-                           PrimaryIconKind="ArrowLeft" PrimaryActionText="Volver a la libreta"
+                           PrimaryIconKind="ArrowLeft" PrimaryActionText="Volver a la cuenta"
                            PrimaryActionCommand="{Binding VolverCommand}" />
 
         <Border Classes="card" IsEnabled="{Binding !IsBusy}">
             <StackPanel Spacing="8">
-                <TextBlock Text="Seleccione la libreta" Classes="card-heading" />
+                <TextBlock Text="Seleccione la cuenta" Classes="card-heading" />
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                    <TextBox AutomationProperties.Name="Número de libreta" PlaceholderText="Número de libreta"
+                    <TextBox AutomationProperties.Name="Número de cuenta" PlaceholderText="Número de cuenta"
                              Text="{Binding NumeroCuentaBusqueda}">
                         <TextBox.KeyBindings>
                             <KeyBinding Gesture="Enter" Command="{Binding BuscarCuentaCommand}" />
                         </TextBox.KeyBindings>
                     </TextBox>
-                    <Button Grid.Column="1" AutomationProperties.Name="Consultar libreta" Classes="secondary-button"
+                    <Button Grid.Column="1" AutomationProperties.Name="Consultar cuenta" Classes="secondary-button"
                             Content="Consultar" Command="{Binding BuscarCuentaCommand}" />
                 </Grid>
             </StackPanel>
@@ -34,14 +34,14 @@
 
         <layout:AccountHeaderCard IsVisible="{Binding TieneCuenta}" DisplayName="Cuenta de ahorros"
                                   AccountCode="{Binding Cuenta.NumeroCuenta}"
-                                  AccountCodeLabel="N° Libreta"
+                                  AccountCodeLabel="N° Cuenta"
                                   DocumentInfo="{Binding TurnoTexto}"
                                   Initials="AH"
                                   BadgeText="{Binding Cuenta.Estado}"
                                   BadgeKind="{Binding Cuenta.Estado}">
             <layout:AccountHeaderCard.ExtraInfo>
                 <StackPanel Spacing="4">
-                    <TextBlock Text="Saldo actual de la libreta" Classes="field-caption"/>
+                    <TextBlock Text="Saldo disponible" Classes="field-caption"/>
                     <TextBlock Text="{Binding Cuenta.Saldo, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}"/>
                 </StackPanel>
             </layout:AccountHeaderCard.ExtraInfo>
@@ -60,7 +60,7 @@
                                 FechaTexto="{Binding UltimoMovimiento.Fecha, StringFormat={}Fecha valor {0:dd/MM/yyyy HH:mm}, FallbackValue=''}">
             <layout:ReciboOperacion.Detalle>
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
-                    <TextBlock Grid.Column="0" Grid.Row="0" Text="Libreta:" Classes="dense-label" />
+                    <TextBlock Grid.Column="0" Grid.Row="0" Text="Cuenta:" Classes="dense-label" />
                     <TextBlock TextWrapping="Wrap" Grid.Column="1" Grid.Row="0" Text="{Binding Cuenta.NumeroCuenta, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" />
                     <TextBlock Grid.Column="0" Grid.Row="1" Text="Monto:" Classes="dense-label" />
                     <TextBlock TextWrapping="Wrap" Grid.Column="1" Grid.Row="1" Text="{Binding UltimoMovimiento.Monto, StringFormat={}$ {0:N2}, FallbackValue='—'}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource SuccessColor}" />
@@ -78,8 +78,8 @@
             </layout:ReciboOperacion.Detalle>
             <layout:ReciboOperacion.Acciones>
                 <WrapPanel Classes="form-actions form-actions-right" HorizontalAlignment="Right">
-                    <Button Margin="0,0,10,8" AutomationProperties.Name="Volver a la libreta" Classes="secondary-button"
-                            Content="Volver a la libreta"
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Volver a la cuenta" Classes="secondary-button"
+                            Content="Volver a la cuenta"
                             Command="{Binding VolverCommand}" />
                     <Button Margin="0,0,10,8" AutomationProperties.Name="Nueva operación" Classes="primary-button"
                             Command="{Binding NuevaOperacionCommand}">
@@ -163,24 +163,48 @@
                     </StackPanel>
                 </layout:AdaptiveFieldsGrid>
 
-                <Border Background="{DynamicResource MutedSurfaceColor}"
-                        BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
-                        CornerRadius="8" Padding="12,8">
-                    <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Cuenta.Saldo, StringFormat={}Saldo actual $ {0:N2}, FallbackValue='Saldo actual —'}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                        <TextBlock Text="  →  " FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding SaldoResultante, StringFormat={}Saldo después de la operación $ {0:N2}, TargetNullValue='Resultante —', FallbackValue='Resultante —'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding MedioPagoNombre, StringFormat={}   ·   {0}, FallbackValue=''}" Classes="caption-text" VerticalAlignment="Center" />
-                    </WrapPanel>
+                <Border Classes="warning-banner" IsVisible="{Binding SaldoInsuficiente}">
+                    <TextBlock Classes="warning-banner-text" Text="El importe supera el saldo disponible. Reduzca el retiro antes de continuar." />
+                </Border>
+
+                <Border Classes="operation-summary">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="Resumen de la operación" Classes="card-heading" />
+                        <layout:AdaptiveFieldsGrid>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Saldo actual" Classes="operation-label" />
+                                <TextBlock Text="{Binding Cuenta.Saldo, StringFormat={}$ {0:N2}, FallbackValue='—'}" Classes="operation-value" />
+                            </StackPanel>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Importe" Classes="operation-label" />
+                                <TextBlock Text="{Binding MontoOperacion, StringFormat={}$ {0:N2}, TargetNullValue='—', FallbackValue='—'}" Classes="operation-value" Foreground="{DynamicResource PrimaryColor}" />
+                            </StackPanel>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Saldo resultante" Classes="operation-label" />
+                                <TextBlock Text="{Binding SaldoResultante, StringFormat={}$ {0:N2}, TargetNullValue='—', FallbackValue='—'}" Classes="operation-value" />
+                            </StackPanel>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Forma de pago" Classes="operation-label" />
+                                <TextBlock Text="{Binding MedioPagoResumen}" Classes="operation-value" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding TurnoTexto}" Classes="caption-text" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </layout:AdaptiveFieldsGrid>
+                    </StackPanel>
                 </Border>
 
                 <WrapPanel Classes="form-actions form-actions-right" Margin="0,2,0,0" HorizontalAlignment="Right">
                     <Button Margin="0,0,10,8" AutomationProperties.Name="Cancelar" Classes="secondary-button"
                             Content="Cancelar"
                             Command="{Binding VolverCommand}" />
-                    <Button Margin="0,0,10,8" AutomationProperties.Name="{Binding AccionRevision}" Classes="primary-button"
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Revisar depósito" Classes="primary-button"
+                            IsVisible="{Binding EsDeposito}"
                             Command="{Binding ConfirmarCommand}">
-                        <primitives:IconLabel Icon="CashCheck" Text="{Binding AccionRevision}" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
+                        <primitives:IconLabel Icon="CashPlus" Text="Revisar depósito" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
+                    </Button>
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Revisar retiro" Classes="caution-button"
+                            IsVisible="{Binding !EsDeposito}"
+                            Command="{Binding ConfirmarCommand}">
+                        <primitives:IconLabel Icon="CashMinus" Text="Revisar retiro" IconSize="16" IconBrush="{DynamicResource WarningTextColor}" />
                     </Button>
                 </WrapPanel>
             </StackPanel>

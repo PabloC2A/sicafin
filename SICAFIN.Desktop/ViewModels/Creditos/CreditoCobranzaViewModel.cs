@@ -131,6 +131,11 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
         }
     }
 
+    public bool MostrarAutorizacionExcedente =>
+        PermitirExcedente || Credito?.TotalAdeudado is { } deuda && MontoCobro > deuda;
+
+    public string MedioPagoResumen => MedioPagoNombre ?? "Sin seleccionar";
+
     /// <summary>Efectivo elegido sin turno abierto: se avisa antes de cobrar.</summary>
     public bool NecesitaTurno =>
         MediosPago.FirstOrDefault(m => m.Id == MedioPagoId)?.EsEfectivo == true && TurnoActivo is null;
@@ -167,11 +172,13 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
         OnPropertyChanged(nameof(DiferenciaCobro));
         OnPropertyChanged(nameof(TextoCobertura));
         OnPropertyChanged(nameof(KindCobertura));
+        OnPropertyChanged(nameof(MostrarAutorizacionExcedente));
     }
 
     protected override void AlCambiarMedioPago()
     {
         OnPropertyChanged(nameof(NecesitaTurno));
+        OnPropertyChanged(nameof(MedioPagoResumen));
         ConfirmarCobroCommand.NotifyCanExecuteChanged();
     }
 
@@ -181,6 +188,7 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
         OnPropertyChanged(nameof(DiferenciaCobro));
         OnPropertyChanged(nameof(TextoCobertura));
         OnPropertyChanged(nameof(KindCobertura));
+        OnPropertyChanged(nameof(MostrarAutorizacionExcedente));
         ConfirmarCobroCommand.NotifyCanExecuteChanged();
     }
 
@@ -188,6 +196,7 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
     {
         OnPropertyChanged(nameof(TextoCobertura));
         OnPropertyChanged(nameof(KindCobertura));
+        OnPropertyChanged(nameof(MostrarAutorizacionExcedente));
     }
 
     partial void OnMotivoReversionChanged(string value)
@@ -263,17 +272,17 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
 
         decimal montoValor = monto.Value;
         _navigationStore.ShowConfirmation(
-            title: "Confirmar Cobro de Cuota",
+            title: "Confirmar cobro de cuota",
             message: $"¿Desea asentar el cobro de $ {montoValor:N2} para la operación {numero}?",
-            confirmText: "Cobrar Cuota",
+            confirmText: "Cobrar cuota",
             confirmCommand: new AsyncRelayCommand(async token => await EjecutarCobroAsync(creditoId, numero, montoValor, medio, token)),
             isDanger: false,
             details:
             [
                 ("Operación:", numero),
                 ("Monto:", $"$ {montoValor:N2}"),
-                ("Forma de Pago:", medio.Nombre),
-                ("Turno de Caja:", TurnoActivo != null ? "Abierto" : "N/A"),
+                ("Forma de pago:", medio.Nombre),
+                ("Turno de caja:", TurnoActivo != null ? "Abierto" : "No aplica"),
             ]);
         await Task.CompletedTask;
     }

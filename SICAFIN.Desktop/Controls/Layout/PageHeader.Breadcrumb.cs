@@ -36,6 +36,7 @@ public sealed partial class PageHeader
             boton.Bind(Button.FontSizeProperty, new DynamicResourceExtension("CaptionTextFontSize"));
             boton.Bind(Button.ForegroundProperty, new DynamicResourceExtension("TextSecondaryColor"));
             Avalonia.Automation.AutomationProperties.SetName(boton, "Ir a " + partes[i]);
+            ToolTip.SetTip(boton, "Ir a " + partes[i]);
             panel.Children.Add(boton);
         }
     }

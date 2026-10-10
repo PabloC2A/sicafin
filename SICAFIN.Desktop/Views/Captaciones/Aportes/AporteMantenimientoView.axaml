@@ -29,8 +29,8 @@
                         <TextBlock Text="{Binding Cuenta.Estado}" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
                     </StackPanel>
                 </Border>
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                    <StackPanel Grid.Column="0" Spacing="6">
+                <layout:AdaptiveFieldsGrid>
+                    <StackPanel Spacing="6">
                         <TextBlock Text="Medio de pago de la devolución *" Classes="form-label" />
                         <ComboBox x:Name="campoMedioLiquidacion" AutomationProperties.Name="Medio de pago de la devolución" ItemsSource="{Binding MediosPago}"
                                   SelectedValue="{Binding MedioPagoLiquidacionId}"
@@ -45,33 +45,36 @@
                         </ComboBox>
                         <TextBlock Text="{Binding TurnoTexto}" Classes="caption-text" />
                     </StackPanel>
-                    <Button AutomationProperties.Name="Liquidar y cerrar" Grid.Column="1"
+                    <Button AutomationProperties.Name="Revisar liquidación y cierre"
                             Classes="danger-button"
                             Command="{Binding LiquidarCommand}"
                             VerticalAlignment="Bottom"
-                            Content="Liquidar y cerrar" />
-                </Grid>
+                            Content="Revisar liquidación y cierre" />
+                </layout:AdaptiveFieldsGrid>
             </StackPanel>
         </Border>
 
         <Border Classes="card" IsEnabled="{Binding !IsBusy}">
             <StackPanel Spacing="12">
                 <TextBlock Text="Reparto de ganancias del año" Classes="card-heading" />
-                <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
-                    <StackPanel Grid.Column="0" Spacing="6">
+                <Border Classes="warning-banner">
+                    <TextBlock Classes="warning-banner-text" Text="Esta operación distribuye el monto entre todas las cuentas de aportes activas y requiere confirmación."/>
+                </Border>
+                <layout:AdaptiveFieldsGrid>
+                    <StackPanel Spacing="6">
                         <TextBlock Text="Ejercicio" Classes="form-label" />
                         <NumericUpDown AutomationProperties.Name="Ejercicio" Value="{Binding Ejercicio, Mode=TwoWay}" Minimum="2000" Maximum="2100" Increment="1" FormatString="N0" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Spacing="0">
+                    <StackPanel Spacing="0">
                         <forms:AmountInput x:Name="montoInput" Label="Monto total a distribuir" IsRequired="True" Symbol="$" Amount="{Binding MontoTotalExcedentes, Mode=TwoWay}" />
                     </StackPanel>
-                    <Button AutomationProperties.Name="Distribuir" Grid.Column="2"
-                            Classes="primary-button"
+                    <Button AutomationProperties.Name="Revisar distribución"
+                            Classes="caution-button"
                             Command="{Binding DistribuirExcedentesCommand}"
                             VerticalAlignment="Bottom">
-                        <primitives:IconLabel Icon="PercentOutline" Text="Distribuir" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
+                        <primitives:IconLabel Icon="PercentOutline" Text="Revisar distribución" IconSize="16" IconBrush="{DynamicResource WarningTextColor}" />
                     </Button>
-                </Grid>
+                </layout:AdaptiveFieldsGrid>
             </StackPanel>
         </Border>
 
@@ -114,13 +117,13 @@
                                             <TextBlock Grid.Column="0" Text="{Binding NumeroCuenta}" Classes="entity-title" VerticalAlignment="Center" />
                                             <TextBlock HorizontalAlignment="Right" TextAlignment="Right" Grid.Column="1" Text="{Binding Certificados}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                                             <TextBlock HorizontalAlignment="Right" TextAlignment="Right" Grid.Column="2" Text="{Binding ExcedentePorPagar, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                            <Button AutomationProperties.Name="Pagar" Grid.Column="3"
+                                            <Button AutomationProperties.Name="Revisar pago de ganancia" Grid.Column="3"
                                                     Classes="secondary-button"
                                                     Command="{Binding $parent[UserControl].((vm:AporteMantenimientoViewModel)DataContext).PagarDividendoCommand}"
                                                     CommandParameter="{Binding}"
                                                     Padding="10,6"
                                                     VerticalAlignment="Center">
-                                                <TextBlock Text="Pagar" FontWeight="SemiBold" />
+                                                <TextBlock Text="Revisar" FontWeight="SemiBold" />
                                             </Button>
                                         </Grid>
                                     </Border>

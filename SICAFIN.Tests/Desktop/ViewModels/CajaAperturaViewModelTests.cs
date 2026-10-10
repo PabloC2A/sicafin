@@ -8,6 +8,7 @@ using SICAFIN.Application.Personal.Dtos;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.ViewModels.Ventanilla;
+using SICAFIN.Desktop.ViewModels.Dialogs;
 using SICAFIN.Domain.Common;
 
 namespace SICAFIN.Tests.Desktop.ViewModels;
@@ -102,6 +103,12 @@ public sealed class CajaAperturaViewModelTests
 
         await vm.AbrirCommand.ExecuteAsync(null);
 
+        var confirmacion = Assert.IsType<ConfirmationDialogViewModel>(navigationStore.CurrentModalViewModel);
+        await mediador.DidNotReceive().Send(Arg.Any<AbrirTurno>(), Arg.Any<CancellationToken>());
+        confirmacion.ConfirmCommand.Execute(null);
+        for (var i = 0; i < 100 && string.IsNullOrWhiteSpace(navigationStore.MensajeNotificacion); i++)
+            await Task.Delay(10);
+
         Assert.Contains("Turno abierto correctamente", navigationStore.MensajeNotificacion, StringComparison.Ordinal);
     }
 
@@ -117,6 +124,11 @@ public sealed class CajaAperturaViewModelTests
         vm.FondoInicial = 500m;
 
         await vm.AbrirCommand.ExecuteAsync(null);
+
+        var confirmacion = Assert.IsType<ConfirmationDialogViewModel>(navigationStore.CurrentModalViewModel);
+        confirmacion.ConfirmCommand.Execute(null);
+        for (var i = 0; i < 100 && string.IsNullOrWhiteSpace(navigationStore.MensajeNotificacion); i++)
+            await Task.Delay(10);
 
         Assert.Equal("Ya tiene un turno abierto.", navigationStore.MensajeNotificacion);
     }

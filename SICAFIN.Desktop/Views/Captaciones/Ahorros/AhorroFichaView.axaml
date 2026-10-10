@@ -18,7 +18,7 @@
                 <TextBlock Grid.Column="0" Grid.Row="0" Text="Libreta:" Classes="dense-label" VerticalAlignment="Center" />
                 <TextBox x:Name="campoBusqueda" AutomationProperties.Name="Libreta:" Grid.Column="1" Grid.Row="0"
                          Text="{Binding BusquedaNumeroCuenta, Mode=TwoWay}"
-                         PlaceholderText="Ingrese número de libreta (ej: AHO-01-000001)..."
+                         PlaceholderText="Ingrese número de libreta (ej.: AHO-01-000001)…"
                          MinHeight="40"  HorizontalAlignment="Stretch"/>
                 <Button AutomationProperties.Name="Buscar por socio" Grid.Column="2"
                         Classes="secondary-button"

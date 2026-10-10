@@ -41,6 +41,9 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
 
     public bool PuedeAprobar => Credito?.PuedeAprobarse == true;
     public bool PuedeDesembolsar => Credito?.PuedeDesembolsarse == true;
+    public string MedioDesembolsoResumen => MediosPago.FirstOrDefault(m => m.Id == MedioPagoDesembolsoId)?.Nombre ?? "Sin seleccionar";
+    public bool NecesitaTurnoDesembolso =>
+        MediosPago.FirstOrDefault(m => m.Id == MedioPagoDesembolsoId)?.EsEfectivo == true && TurnoActivo is null;
 
     public CreditoAprobacionViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
@@ -60,6 +63,12 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
     {
         RevalidarSiTieneError(nameof(MotivoRechazo), ValidarMotivoRechazo);
         RechazarCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnMedioPagoDesembolsoIdChanged(Guid value)
+    {
+        OnPropertyChanged(nameof(MedioDesembolsoResumen));
+        OnPropertyChanged(nameof(NecesitaTurnoDesembolso));
     }
 
     private bool PuedeRechazar() => ObtenerError(nameof(MotivoRechazo)) is null;
@@ -94,18 +103,40 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
             return;
         }
 
+        var creditoId = Credito.Id;
+        var numero = Credito.NumeroCredito;
+        var monto = Credito.MontoSolicitado;
+        _navigationStore.ShowConfirmation(
+            title: "Confirmar aprobación",
+            message: $"¿Aprobar la operación {numero} por $ {monto:N2} y generar su plan de pagos?",
+            confirmText: "Aprobar crédito",
+            confirmCommand: new AsyncRelayCommand(async token => await EjecutarAprobacionAsync(creditoId, numero, token)),
+            isDanger: false,
+            details:
+            [
+                ("Operación:", numero),
+                ("Monto solicitado:", $"$ {monto:N2}"),
+                ("Plazo:", $"{Credito.PlazoMeses} meses"),
+                ("Tasa anual:", $"{Credito.TasaAnual:N2} %"),
+            ]);
+        await Task.CompletedTask;
+    }
+
+    private async Task EjecutarAprobacionAsync(Guid creditoId, string numero, CancellationToken ct)
+    {
+        _navigationStore.CloseModal();
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = _sesion.UsuarioId;
-            var r = await _mediador.Send(new AprobarCredito(Credito.Id, usuarioId), ct);
+            var r = await _mediador.Send(new AprobarCredito(creditoId, usuarioId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
-            _navigationStore.MostrarExito($"Operación {Credito.NumeroCredito} aprobada con éxito. Tabla de amortización generada.", "Crédito Aprobado");
-            _navigationStore.IrACreditos(Credito.Id);
+            _navigationStore.MostrarExito($"Operación {numero} aprobada con éxito. Tabla de amortización generada.", "Crédito aprobado");
+            _navigationStore.IrACreditos(creditoId);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Aprobando operación y generando tabla francesa...");
     }
 
@@ -130,18 +161,38 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
             return;
         }
 
+        var creditoId = Credito.Id;
+        var numero = Credito.NumeroCredito;
+        var motivo = MotivoRechazo.Trim();
+        _navigationStore.ShowConfirmation(
+            title: "Confirmar rechazo",
+            message: $"¿Rechazar la solicitud {numero}? Esta decisión quedará registrada con su motivo.",
+            confirmText: "Rechazar solicitud",
+            confirmCommand: new AsyncRelayCommand(async token => await EjecutarRechazoAsync(creditoId, numero, motivo, token)),
+            isDanger: true,
+            details:
+            [
+                ("Operación:", numero),
+                ("Motivo:", motivo),
+            ]);
+        await Task.CompletedTask;
+    }
+
+    private async Task EjecutarRechazoAsync(Guid creditoId, string numero, string motivo, CancellationToken ct)
+    {
+        _navigationStore.CloseModal();
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = _sesion.UsuarioId;
-            var r = await _mediador.Send(new RechazarCredito(Credito.Id, MotivoRechazo.Trim(), usuarioId), ct);
+            var r = await _mediador.Send(new RechazarCredito(creditoId, motivo, usuarioId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
-            _navigationStore.MostrarExito($"Solicitud {Credito.NumeroCredito} rechazada.");
-            _navigationStore.IrACreditos(Credito.Id);
+            _navigationStore.MostrarExito($"Solicitud {numero} rechazada.");
+            _navigationStore.IrACreditos(creditoId);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Registrando rechazo de la solicitud...");
     }
 
@@ -187,7 +238,7 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
                 ("Operación:", numero),
                 ("Monto:", $"$ {monto:N2}"),
                 ("Forma de pago:", medio.Nombre),
-                ("Turno de caja:", TurnoActivo != null ? "Abierto" : "N/A"),
+                ("Turno de caja:", TurnoActivo != null ? "Abierto" : "No aplica"),
             ]);
         await Task.CompletedTask;
     }

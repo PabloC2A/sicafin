@@ -24,11 +24,12 @@
                 <StackPanel Grid.Column="1" Spacing="0">
                     <forms:AmountInput x:Name="montoEjecucionInput" Label="Monto a cobrar" Symbol="$" Amount="{Binding MontoEjecucionGarante, Mode=TwoWay}" />
                 </StackPanel>
-                <Button AutomationProperties.Name="Cobrar al respaldo" Grid.Column="2"
+                <Button AutomationProperties.Name="Revisar cobro al respaldo" Grid.Column="2"
                         Classes="danger-button"
                         Command="{Binding EjecutarGaranteCommand}"
                         VerticalAlignment="Bottom"
-                        Content="Cobrar" />
+                        AutomationProperties.HelpText="Abre una confirmación con el monto antes de aplicarlo a la deuda"
+                        Content="Revisar cobro" />
             </Grid>
         </StackPanel>
         <primitives:EmptyState IsVisible="{Binding !TieneGarantes}"

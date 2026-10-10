@@ -7,16 +7,16 @@
              x:DataType="vm:AhorroMantenimientoViewModel">
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader Title="Ajustes de libreta"
+        <layout:PageHeader Title="Ajustes de cuenta de ahorro"
                            Breadcrumb="Inicio › Captaciones › Mantenimiento"
-                           Subtitle="Capitalización de intereses, cargos, cierre e interés mensual" />
+                           Subtitle="Administre intereses, cargos y cierre con confirmación previa." />
 
         <Border Classes="card" Padding="14,12">
             <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12">
-                <TextBlock Grid.Column="0" Grid.Row="0" Text="Libreta:" Classes="dense-label" VerticalAlignment="Center" />
-                <TextBox x:Name="campoBusqueda" AutomationProperties.Name="Libreta:" Grid.Column="1" Grid.Row="0"
+                <TextBlock Grid.Column="0" Grid.Row="0" Text="Cuenta:" Classes="dense-label" VerticalAlignment="Center" />
+                <TextBox x:Name="campoBusqueda" AutomationProperties.Name="Número de cuenta" Grid.Column="1" Grid.Row="0"
                          Text="{Binding BusquedaNumeroCuenta, Mode=TwoWay}"
-                         PlaceholderText="Ingrese número de libreta..."
+                         PlaceholderText="Ingrese número de cuenta…"
                          MinHeight="40"  HorizontalAlignment="Stretch"/>
                 <Button AutomationProperties.Name="Consultar" Grid.Column="2" Grid.Row="0"
                         Classes="primary-button"
@@ -40,52 +40,52 @@
             <Border Classes="card" IsEnabled="{Binding !IsBusy}">
                 <StackPanel Spacing="12">
                     <TextBlock Text="Sumar intereses al saldo" Classes="card-heading" />
-                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
-                        <StackPanel Grid.Column="0" Spacing="6">
+                    <layout:AdaptiveFieldsGrid>
+                        <StackPanel Spacing="6">
                             <TextBlock Text="Días a liquidar" Classes="form-label" />
                             <NumericUpDown x:Name="campoDias" AutomationProperties.Name="Días a liquidar" Value="{Binding DiasInteres, Mode=TwoWay}" Minimum="1" Maximum="3650" Increment="1" FormatString="N0" />
                         </StackPanel>
-                        <Button AutomationProperties.Name="Capitalizar" Grid.Column="1"
+                        <Button AutomationProperties.Name="Revisar capitalización"
                                 Classes="primary-button"
                                 Command="{Binding CapitalizarCommand}"
                                 VerticalAlignment="Bottom"
                                 ToolTip.Tip="Liquida los días indicados con retención"
-                                Content="Capitalizar" />
-                        <Button AutomationProperties.Name="Al corte" Grid.Column="2"
+                                Content="Revisar capitalización" />
+                        <Button AutomationProperties.Name="Capitalizar al corte"
                                 Classes="secondary-button"
                                 Command="{Binding CapitalizarAlCorteCommand}"
                                 VerticalAlignment="Bottom"
                                 ToolTip.Tip="Capitaliza el interés acumulado desde el último corte, sin días manuales"
                                 Content="Al corte" />
-                    </Grid>
+                    </layout:AdaptiveFieldsGrid>
                 </StackPanel>
             </Border>
 
             <Border Classes="card" IsEnabled="{Binding !IsBusy}">
                 <StackPanel Spacing="12">
                     <TextBlock Text="Aplicar cargo administrativo" Classes="card-heading" />
-                    <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
-                        <StackPanel Grid.Column="0" Spacing="0">
+                    <layout:AdaptiveFieldsGrid>
+                        <StackPanel Spacing="0">
                             <forms:AmountInput x:Name="montoInput" Label="Monto" IsRequired="True" Symbol="$" Amount="{Binding MontoCargo, Mode=TwoWay}" />
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="6">
+                        <StackPanel Spacing="6">
                             <TextBlock Text="Concepto" Classes="form-label" />
                             <TextBox AutomationProperties.Name="Concepto" Text="{Binding ConceptoCargo}" MinHeight="42" />
                         </StackPanel>
-                        <Button AutomationProperties.Name="Aplicar cargo" Grid.Column="2"
+                        <Button AutomationProperties.Name="Revisar cargo"
                                 Classes="secondary-button"
                                 Command="{Binding AplicarCargoCommand}"
                                 VerticalAlignment="Bottom"
-                                Content="Aplicar cargo" />
-                    </Grid>
+                                Content="Revisar cargo" />
+                    </layout:AdaptiveFieldsGrid>
                 </StackPanel>
             </Border>
 
             <Border Classes="card" IsEnabled="{Binding !IsBusy}">
                 <StackPanel Spacing="12">
-                    <TextBlock Text="Cerrar esta libreta" Classes="card-heading" />
-                    <TextBlock Text="El cierre corresponde únicamente a la libreta consultada." Classes="caption-text" TextWrapping="Wrap" />
-                    <Button AutomationProperties.Name="Cerrar libreta" Classes="danger-button" Command="{Binding CerrarCommand}" Content="Cerrar libreta" HorizontalAlignment="Left" />
+                    <TextBlock Text="Cerrar esta cuenta" Classes="card-heading" />
+                    <TextBlock Text="El cierre es definitivo, corresponde únicamente a la cuenta consultada y exige saldo cero." Classes="caption-text" TextWrapping="Wrap" />
+                    <Button AutomationProperties.Name="Revisar cierre definitivo de la cuenta" AutomationProperties.HelpText="Abre una confirmación antes del cierre irreversible" Classes="danger-button" Command="{Binding CerrarCommand}" Content="Revisar cierre" HorizontalAlignment="Left" />
                 </StackPanel>
             </Border>
             <Border Classes="card" IsEnabled="{Binding !IsBusy}">

@@ -276,18 +276,34 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
             return;
         }
 
+        var id = Detalle.Id;
+        var numero = Detalle.NumeroCliente;
+        var nombre = Detalle.NombreCompleto;
+        _navigationStore.ShowConfirmation(
+            title: "Confirmar aprobación del socio",
+            message: $"¿Aprobar a {nombre} y habilitar su estado activo?",
+            confirmText: "Aprobar socio",
+            confirmCommand: new AsyncRelayCommand(async token => await EjecutarAprobacionSocioAsync(id, numero, token)),
+            isDanger: false,
+            details: [("N.º de socio:", numero), ("Nombre:", nombre)]);
+        await Task.CompletedTask;
+    }
+
+    private async Task EjecutarAprobacionSocioAsync(Guid id, string numero, CancellationToken ct)
+    {
+        _navigationStore.CloseModal();
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = UsuarioActual();
-            var r = await _mediador.Send(new AprobarCliente(Detalle.Id, usuarioId), ct);
+            var r = await _mediador.Send(new AprobarCliente(id, usuarioId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
-            _navigationStore.MostrarExito($"Socio {Detalle.NumeroCliente} aprobado correctamente.");
-            await CargarDetalleAsync(Detalle.Id, ct);
+            _navigationStore.MostrarExito($"Socio {numero} aprobado correctamente.");
+            await CargarDetalleAsync(id, ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
 
@@ -306,11 +322,26 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
             return;
         }
 
+        var id = Detalle.Id;
+        var numero = Detalle.NumeroCliente;
+        var motivo = Motivo.Trim();
+        _navigationStore.ShowConfirmation(
+            title: "Confirmar rechazo del socio",
+            message: $"¿Rechazar el registro {numero}? El motivo quedará en su historial.",
+            confirmText: "Rechazar socio",
+            confirmCommand: new AsyncRelayCommand(async token => await EjecutarRechazoSocioAsync(id, numero, motivo, token)),
+            isDanger: true,
+            details: [("N.º de socio:", numero), ("Motivo:", motivo)]);
+        await Task.CompletedTask;
+    }
+
+    private async Task EjecutarRechazoSocioAsync(Guid id, string numero, string motivo, CancellationToken ct)
+    {
+        _navigationStore.CloseModal();
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = UsuarioActual();
-            var numero = Detalle.NumeroCliente;
-            var r = await _mediador.Send(new RechazarCliente(Detalle.Id, usuarioId, Motivo.Trim()), ct);
+            var r = await _mediador.Send(new RechazarCliente(id, usuarioId, motivo), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
@@ -319,7 +350,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
 
             _navigationStore.MostrarExito($"Socio {numero} rechazado.");
             Motivo = string.Empty;
-            await CargarDetalleAsync(Detalle.Id, ct);
+            await CargarDetalleAsync(id, ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
 
