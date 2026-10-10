@@ -72,6 +72,8 @@ public sealed class GrupoImpuesto : AgregadoRaiz
     /// historial y el nuevo rige desde la fecha indicada). Cierra el tramo abierto el día anterior y abre el nuevo con
     /// las mismas cuentas, salvo que se indiquen otras. Solo mira hacia adelante: no se retroactiva, igual que Fineract
     /// (la fecha de inicio debe ser posterior a hoy y al inicio del tramo vigente).
+    /// Un cambio ya programado que todavía no rige no ha aplicado nunca, así que otro cambio lo reemplaza: sin esto una
+    /// tarifa futura mal digitada no tendría corrección posible antes de empezar a aplicarse.
     /// </summary>
     public void CambiarTarifa(
         string nombre,
@@ -91,22 +93,34 @@ public sealed class GrupoImpuesto : AgregadoRaiz
             .FirstOrDefault()
             ?? throw new DomainException("El grupo no tiene un tramo abierto que cambiar; agregue primero su tarifa inicial.");
 
-        if (vigenteDesde <= abierto.VigenteDesde)
+        // Si el tramo abierto todavía no rige es un cambio programado que nunca aplicó: se reemplaza, y quien se cierra
+        // en la nueva fecha es el tramo anterior (el que lo cerró al programarlo), que vuelve a quedar abierto.
+        var pendiente = abierto.VigenteDesde > hoy ? abierto : null;
+        var vigente = pendiente is null
+            ? abierto
+            : _tramos.FirstOrDefault(t => t.VigenteHasta == pendiente.VigenteDesde.AddDays(-1));
+
+        if (vigente is not null && vigenteDesde <= vigente.VigenteDesde)
             throw new DomainException(
-                $"La nueva tarifa debe regir después del inicio de la vigente ({abierto.VigenteDesde:yyyy-MM-dd}).");
+                $"La nueva tarifa debe regir después del inicio de la vigente ({vigente.VigenteDesde:yyyy-MM-dd}).");
 
         var nuevo = TramoImpuesto.Crear(
             nombre, porcentaje, vigenteDesde, null,
             cuentaDebeCodigo ?? abierto.CuentaDebeCodigo,
             cuentaHaberCodigo ?? abierto.CuentaHaberCodigo);
 
-        foreach (var otro in _tramos.Where(t => !ReferenceEquals(t, abierto)))
+        foreach (var otro in _tramos.Where(t => !ReferenceEquals(t, abierto) && !ReferenceEquals(t, vigente)))
         {
             if (RangosSeTraslapan(otro.VigenteDesde, otro.VigenteHasta, nuevo.VigenteDesde, nuevo.VigenteHasta))
                 throw new DomainException($"El tramo se traslapa con '{otro.Nombre}' vigente.");
         }
 
-        abierto.Cerrar(vigenteDesde.AddDays(-1));
+        // Todo validado: recién ahora se modifica el grupo. El programado se descarta; la vigente (que él había
+        // cerrado al programarse) se cierra de nuevo, esta vez en la fecha corregida.
+        if (pendiente is not null)
+            _tramos.Remove(pendiente);
+
+        vigente?.Cerrar(vigenteDesde.AddDays(-1));
         _tramos.Add(nuevo);
         ModificadoEn = DateTime.UtcNow;
     }

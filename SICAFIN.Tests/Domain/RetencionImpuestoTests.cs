@@ -201,7 +201,9 @@ public sealed class RetencionImpuestoTests
     {
         var grupo = GrupoRetencion();
         grupo.CambiarTarifa("Retención 3%", 3m, new DateOnly(2026, 11, 1), Hoy);
-        grupo.CambiarTarifa("Retención 4%", 4m, new DateOnly(2027, 1, 1), Hoy, cuentaHaberCodigo: "2.5.05.05");
+        // El 3 % ya rige el 2026-11-15: el siguiente cambio lo cierra en lugar de reemplazarlo.
+        grupo.CambiarTarifa("Retención 4%", 4m, new DateOnly(2027, 1, 1), new DateOnly(2026, 11, 15),
+            cuentaHaberCodigo: "2.5.05.05");
 
         var tercero = grupo.Tramos.Single(t => t.Porcentaje == 4m);
         Assert.Equal("4.1.01.15.05", tercero.CuentaDebeCodigo);   // heredada
@@ -224,15 +226,87 @@ public sealed class RetencionImpuestoTests
         Assert.Null(grupo.Tramos[0].VigenteHasta);
     }
 
-    [Fact]
-    public void CambiarTarifa_DebeRegirDespuesDelInicioDeLaVigente()
+    [Theory]
+    [InlineData(2024, 1, 1)]   // el mismo día en que empezó la vigente
+    [InlineData(2023, 12, 1)]  // antes de que empezara
+    public void CambiarTarifa_ConUnCambioProgramado_NoAdmiteFechasAnterioresALaVigente(int anio, int mes, int dia)
     {
-        var futuro = new DateOnly(2027, 1, 1);
-        var grupo = GrupoRetencion(2m, futuro);
+        var grupo = GrupoRetencion(2m, new DateOnly(2024, 1, 1));
+        grupo.CambiarTarifa("Retención 3%", 3m, new DateOnly(2027, 1, 1), Hoy);
 
-        Assert.Throws<DomainException>(() => grupo.CambiarTarifa("Retención 3%", 3m, futuro, Hoy));
-        Assert.Throws<DomainException>(() => grupo.CambiarTarifa("Retención 3%", 3m, futuro.AddDays(-5), Hoy));
+        // La vigente (2 %) rige desde 2024: una fecha de inicio igual o anterior es pasado (y, aun así, el reemplazo
+        // del programado se valida entero antes de modificar nada).
+        Assert.Throws<DomainException>(() =>
+            grupo.CambiarTarifa("Retención 4%", 4m, new DateOnly(anio, mes, dia), Hoy));
+
+        Assert.Equal(2, grupo.Tramos.Count);
+        Assert.Equal(new DateOnly(2026, 12, 31), grupo.Tramos.Single(t => t.Porcentaje == 2m).VigenteHasta);
+        Assert.Null(grupo.Tramos.Single(t => t.Porcentaje == 3m).VigenteHasta);
+    }
+
+    [Theory]
+    [InlineData(2026, 11, 15)]  // después de la fecha que se corrige
+    [InlineData(2026, 10, 20)]  // antes de la fecha que se corrige, pero posterior a hoy
+    public void CambiarTarifa_UnCambioProgramadoSeReemplazaAntesDeRegir(int anio, int mes, int dia)
+    {
+        // Se programó 20 % en lugar de 2 %: mientras no rija se puede corregir, y la tarifa errónea no queda en el historial.
+        var grupo = GrupoRetencion(2m, new DateOnly(2024, 1, 1));
+        grupo.CambiarTarifa("Retención 20%", 20m, new DateOnly(2026, 11, 1), Hoy);
+        var inicio = new DateOnly(anio, mes, dia);
+
+        grupo.CambiarTarifa("Retención 2,5%", 2.5m, inicio, Hoy);
+
+        Assert.Equal(2, grupo.Tramos.Count);
+        Assert.DoesNotContain(grupo.Tramos, t => t.Porcentaje == 20m);
+        Assert.Equal(inicio.AddDays(-1), grupo.Tramos.Single(t => t.Porcentaje == 2m).VigenteHasta);
+        Assert.Null(grupo.Tramos.Single(t => t.Porcentaje == 2.5m).VigenteHasta);
+        Assert.Equal(2m, grupo.TasaEn(inicio.AddDays(-1)));
+        Assert.Equal(2.5m, grupo.TasaEn(inicio));
+        Assert.Equal(2.5m, grupo.TasaEn(new DateOnly(2026, 12, 31)));
+    }
+
+    [Fact]
+    public void CambiarTarifa_UnaTarifaYaVigenteNoSeReemplaza_SeCierraYQuedaEnElHistorial()
+    {
+        var grupo = GrupoRetencion(2m, new DateOnly(2024, 1, 1));
+        grupo.CambiarTarifa("Retención 3%", 3m, new DateOnly(2026, 10, 5), new DateOnly(2026, 10, 1));
+
+        // Con el 3 % ya rigiendo (hoy 2026-10-09) el siguiente cambio lo cierra: lo que ya aplicó es historia.
+        grupo.CambiarTarifa("Retención 4%", 4m, new DateOnly(2026, 10, 20), Hoy);
+
+        Assert.Equal(3, grupo.Tramos.Count);
+        Assert.Equal(new DateOnly(2026, 10, 19), grupo.Tramos.Single(t => t.Porcentaje == 3m).VigenteHasta);
+        Assert.Equal(3m, grupo.TasaEn(new DateOnly(2026, 10, 9)));
+        Assert.Equal(4m, grupo.TasaEn(new DateOnly(2026, 10, 20)));
+    }
+
+    [Fact]
+    public void CambiarTarifa_ElUnicoTramoProgramadoSeReemplazaPorElNuevo()
+    {
+        // Un grupo cuya primera tarifa aún no rige: no hay anterior que reabrir, el reemplazo es el único tramo.
+        var grupo = GrupoRetencion(2m, new DateOnly(2027, 1, 1));
+
+        grupo.CambiarTarifa("Retención 3%", 3m, new DateOnly(2026, 12, 1), Hoy);
+
         Assert.Single(grupo.Tramos);
+        Assert.Equal(3m, grupo.Tramos[0].Porcentaje);
+        Assert.Equal(new DateOnly(2026, 12, 1), grupo.Tramos[0].VigenteDesde);
+        Assert.Null(grupo.Tramos[0].VigenteHasta);
+    }
+
+    [Fact]
+    public void CambiarTarifa_ReemplazoInvalido_DejaIntactoElCambioProgramado()
+    {
+        var grupo = GrupoRetencion(2m, new DateOnly(2024, 1, 1));
+        grupo.CambiarTarifa("Retención 20%", 20m, new DateOnly(2026, 11, 1), Hoy);
+
+        Assert.Throws<DomainException>(() =>
+            grupo.CambiarTarifa("Retención 120%", 120m, new DateOnly(2026, 11, 15), Hoy));
+
+        // Ni se descartó el programado ni se reabrió/cerró el anterior: todo o nada.
+        Assert.Equal(2, grupo.Tramos.Count);
+        Assert.Equal(20m, grupo.Tramos.Single(t => t.VigenteHasta is null).Porcentaje);
+        Assert.Equal(new DateOnly(2026, 10, 31), grupo.Tramos.Single(t => t.Porcentaje == 2m).VigenteHasta);
     }
 
     [Fact]

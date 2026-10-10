@@ -32,7 +32,8 @@ public sealed class RetencionPorCuentaTests
         var cuenta = CuentaAhorro.Abrir($"AHO-01-{n:D6}", Guid.CreateVersion7(), Guid.CreateVersion7(),
             Guid.CreateVersion7(), 12m, new DateOnly(2026, 9, 3),
             retieneImpuesto: retiene, grupoImpuestoId: grupo);
-        cuenta.Depositar(deposito, "CAJERO1");
+        if (deposito > 0)
+            cuenta.Depositar(deposito, "CAJERO1");
         return cuenta;
     }
 
@@ -76,10 +77,26 @@ public sealed class RetencionPorCuentaTests
     }
 
     [Fact]
-    public async Task SinTramoVigenteALaFecha_NoRetieneYNoFalla()
+    public async Task SinTramoVigenteALaFecha_RechazaEnVezDePagarElInteresBruto()
     {
         var grupo = Grupo("RETENCION", 2m); // rige desde 2024-01-01
         var cuenta = Cuenta(1, retiene: true, grupo: grupo.Id);
+
+        var r = await new RetencionPorCuenta(Grupos(grupo)).TramoAsync(cuenta, new DateOnly(2023, 6, 1), CancellationToken.None);
+
+        // Una cuenta que retiene sin tarifa vigente no puede liquidar interés: pagarlo bruto sería omitir el impuesto.
+        Assert.False(r.EsExitoso);
+        Assert.Equal("BUSINESS_RULE", r.Errores[0].Codigo);
+        Assert.Contains("no tiene tarifa vigente", r.Errores[0].Mensaje);
+        Assert.Contains("AHO-01-000001", r.Errores[0].Mensaje);
+    }
+
+    [Fact]
+    public async Task CuentaExonerada_NoNecesitaTarifaVigente()
+    {
+        var grupo = Grupo("RETENCION", 2m); // rige desde 2024-01-01
+        var cuenta = Cuenta(1, retiene: true, grupo: grupo.Id);
+        cuenta.ConfigurarRetencion(false);
 
         var r = await new RetencionPorCuenta(Grupos(grupo)).TramoAsync(cuenta, new DateOnly(2023, 6, 1), CancellationToken.None);
 
@@ -198,6 +215,64 @@ public sealed class RetencionPorCuentaTests
         Assert.False(r.EsExitoso);
         Assert.Contains("ya no existe", r.Errores[0].Mensaje);
         await uow.DidNotReceive().GuardarCambiosAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task LoteMensual_InformaTodasLasCuentasConRetencionInvalida_YNoTocaNinguna()
+    {
+        var sana = Cuenta(1, false, null);
+        var sinGrupo = Cuenta(2, true, Guid.CreateVersion7());            // su grupo ya no existe
+        var inactivo = Grupo("INACTIVO", 2m, activo: false);
+        var conGrupoInactivo = Cuenta(3, true, inactivo.Id);
+        var futuro = GrupoImpuesto.Crear("FUTURO");
+        futuro.AgregarTramo("FUTURO 2%", 2m, new DateOnly(2027, 1, 1), null, "4.1.01.15.05", "2.5.05.10");
+        var sinTarifa = Cuenta(4, true, futuro.Id);                        // aún no tiene tarifa vigente
+        var uow = Uow();
+
+        var r = await HandlerMensual([sana, sinGrupo, conGrupoInactivo, sinTarifa],
+                Grupos(inactivo, futuro), ContabilidadPruebas.Asientos(), uow)
+            .Handle(new EjecutarInteresMensual(30, "SISTEMA"), CancellationToken.None);
+
+        // El lote se rechaza completo, pero dice cuáles son las tres cuentas a corregir (no solo la primera).
+        Assert.False(r.EsExitoso);
+        Assert.Equal(3, r.Errores.Count);
+        Assert.Contains(r.Errores, e => e.Mensaje.Contains("AHO-01-000002") && e.Mensaje.Contains("ya no existe"));
+        Assert.Contains(r.Errores, e => e.Mensaje.Contains("AHO-01-000003") && e.Mensaje.Contains("inactivo"));
+        Assert.Contains(r.Errores, e => e.Mensaje.Contains("AHO-01-000004") && e.Mensaje.Contains("no tiene tarifa vigente"));
+
+        // Se valida antes de aplicar: ni siquiera la cuenta sana recibió interés.
+        Assert.Equal(1200m, sana.Saldo);
+        Assert.DoesNotContain(sana.Movimientos, m => m.Tipo == TipoMovimientoAhorro.Interes);
+        await uow.DidNotReceive().GuardarCambiosAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task LoteMensual_ConMuchasCuentasInvalidas_ResumeElMensaje()
+    {
+        var rotas = Enumerable.Range(1, 25).Select(n => Cuenta(n, true, Guid.CreateVersion7())).ToList();
+
+        var r = await HandlerMensual(rotas, Grupos(), ContabilidadPruebas.Asientos(), Uow())
+            .Handle(new EjecutarInteresMensual(30, "SISTEMA"), CancellationToken.None);
+
+        Assert.False(r.EsExitoso);
+        Assert.Equal(21, r.Errores.Count); // 20 cuentas + el resumen del resto
+        Assert.Contains("5 cuentas más", r.Errores[^1].Mensaje);
+    }
+
+    [Fact]
+    public async Task LoteMensual_CuentaSinInteres_NoSeValidaYNoFrenaElLote()
+    {
+        // Sin saldo no hay interés ni retención: su grupo roto no es motivo para rechazar el corte de los demás.
+        var sinSaldo = Cuenta(1, true, Guid.CreateVersion7(), deposito: 0m);
+        var sana = Cuenta(2, false, null);
+
+        var r = await HandlerMensual([sinSaldo, sana], Grupos(), ContabilidadPruebas.Asientos(), Uow())
+            .Handle(new EjecutarInteresMensual(30, "SISTEMA"), CancellationToken.None);
+
+        Assert.True(r.EsExitoso, string.Join(" | ", r.Errores.Select(e => e.Mensaje)));
+        Assert.Equal(1, r.Valor);
+        Assert.Equal(1200m + 11.84m, sana.Saldo);
+        Assert.Equal(0m, sinSaldo.Saldo);
     }
 
     [Fact]

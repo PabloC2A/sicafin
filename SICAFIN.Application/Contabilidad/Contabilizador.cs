@@ -153,6 +153,39 @@ internal static class Contabilizador
     }
 
     /// <summary>
+    /// El mes que sigue al último período existente se abre solo: es el paso de un mes al siguiente con la aplicación
+    /// en marcha (el arranque ya asegura el del mes en curso) y, sin esto, la primera operación del mes rechazaría
+    /// toda la caja. Cualquier otro mes sin período (anterior, salteado o lejano) sigue exigiendo apertura explícita:
+    /// abrirlo solo permitiría contabilizar por error en meses que nadie ha abierto. Queda en la misma unidad de
+    /// trabajo que la operación, así que si la operación se rechaza el período no se crea.
+    /// </summary>
+    private static async Task<PeriodoContable?> AbrirMesSiguienteAsync(
+        IPeriodoRepositorio periodos, DateOnly fecha, string usuarioId, CancellationToken ct)
+    {
+        var ultimo = await periodos.ObtenerUltimoAsync(ct);
+        if (ultimo is null)
+            return null;
+
+        var siguiente = new DateOnly(ultimo.Anio, ultimo.Mes, 1).AddMonths(1);
+        if (siguiente.Year != fecha.Year || siguiente.Month != fecha.Month)
+            return null;
+
+        PeriodoContable nuevo;
+        try
+        {
+            nuevo = PeriodoContable.Crear(fecha.Year, fecha.Month);
+        }
+        catch (DomainException)
+        {
+            return null; // Fuera del rango de años que admite un período: se pide abrirlo expresamente.
+        }
+
+        nuevo.EstablecerCreadoPor(usuarioId);
+        await periodos.AgregarAsync(nuevo, ct);
+        return nuevo;
+    }
+
+    /// <summary>
     /// Punto único de asiento: período abierto, cuentas posteables y activas,
     /// y un asiento publicado con partidas en el par debe/haber de cada línea.
     /// </summary>
@@ -171,7 +204,8 @@ internal static class Contabilizador
         Guid? grupoTransaccionId,
         CancellationToken ct)
     {
-        var periodo = await periodos.ObtenerAsync(fecha.Year, fecha.Month, ct);
+        var periodo = await periodos.ObtenerAsync(fecha.Year, fecha.Month, ct)
+            ?? await AbrirMesSiguienteAsync(periodos, fecha, usuarioId, ct);
         if (periodo is null)
             return Resultado<int?>.Fallido(DomainError.BusinessRule(
                 $"No existe el período contable {fecha:yyyy-MM}. Ábralo antes de operar."));

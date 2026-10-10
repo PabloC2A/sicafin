@@ -16,6 +16,16 @@ internal static class CapitalizadorInteres
         public decimal Neto => Bruto - Retencion;
     }
 
+    /// <summary>
+    /// ¿La cuenta generaría interés en el período? Las que no (sin saldo, sin tasa o redondeo a cero) no retienen nada
+    /// y no hace falta validar su configuración de retención para capitalizar el resto.
+    /// </summary>
+    public static bool GeneraInteres(CuentaAhorro cuenta, int dias) =>
+        dias > 0
+        && cuenta.Saldo > 0
+        && cuenta.TasaPactada > 0
+        && CalculadoraInteres.InteresPeriodo(cuenta.Saldo, cuenta.TasaPactada, dias) > 0;
+
     public static Calculo Calcular(CuentaAhorro cuenta, int dias, TramoImpuesto? tramo)
     {
         if (dias <= 0)

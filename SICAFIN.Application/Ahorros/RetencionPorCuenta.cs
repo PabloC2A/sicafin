@@ -6,9 +6,10 @@ namespace SICAFIN.Application.Ahorros;
 
 /// <summary>
 /// Resuelve el tramo de retención de una cuenta a una fecha (equiv. TaxUtils.splitTax de Fineract): la cuenta decide si
-/// retiene y con qué grupo, y el tramo vigente a esa fecha fija el porcentaje. Sin tramo vigente no hay retención.
-/// Si la cuenta dice que retiene pero su grupo ya no existe o está inactivo, se rechaza la operación en lugar de
-/// omitir el impuesto en silencio. Guarda en caché los grupos de la corrida: un lote consulta cada grupo una vez.
+/// retiene y con qué grupo, y el tramo vigente a esa fecha fija el porcentaje. Si la cuenta dice que retiene pero su
+/// grupo ya no existe, está inactivo o no tiene tarifa vigente a la fecha, se rechaza la operación en lugar de omitir
+/// el impuesto en silencio (pagar el interés bruto sería un error fiscal que nadie vería). Guarda en caché los grupos
+/// de la corrida: un lote consulta cada grupo una vez.
 /// </summary>
 internal sealed class RetencionPorCuenta(IGrupoImpuestoRepositorio grupos)
 {
@@ -37,6 +38,12 @@ internal sealed class RetencionPorCuenta(IGrupoImpuestoRepositorio grupos)
             return DomainError.BusinessRule(
                 $"La cuenta {cuenta.NumeroCuenta} retiene impuesto pero su grupo '{grupo.Nombre}' está inactivo.");
 
-        return Resultado<TramoImpuesto?>.Exitoso(grupo.TramoEn(fecha));
+        var tramo = grupo.TramoEn(fecha);
+        if (tramo is null)
+            return DomainError.BusinessRule(
+                $"La cuenta {cuenta.NumeroCuenta} retiene impuesto pero el grupo '{grupo.Nombre}' no tiene tarifa vigente " +
+                $"el {fecha:yyyy-MM-dd}. Agregue la tarifa o exonere la cuenta.");
+
+        return Resultado<TramoImpuesto?>.Exitoso(tramo);
     }
 }

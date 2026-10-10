@@ -84,18 +84,37 @@ internal sealed class EjecutarInteresMensualHandler(
         var cuentasActivas = await cuentas.ListarActivasAsync(ct);
         var procesadas = 0;
 
+        // Validación previa: cada cuenta retiene según su propia configuración y se resuelve antes de tocar ninguna.
+        // Si alguna no se puede resolver el lote se rechaza completo (no se aplica a medias, no se paga interés bruto),
+        // pero informando TODAS las cuentas a corregir y no solo la primera. Las cuentas sin interés no se validan.
+        var tramos = new Dictionary<Guid, TramoImpuesto?>();
+        var errores = new List<DomainError>();
         foreach (var cuenta in cuentasActivas)
         {
             ct.ThrowIfCancellationRequested();
+            if (!CapitalizadorInteres.GeneraInteres(cuenta, c.Dias))
+                continue;
 
-            // Cada cuenta retiene según su propia configuración, no según un grupo global.
             var tramo = await retencion.TramoAsync(cuenta, corte, ct);
-            if (!tramo.EsExitoso) return Resultado<int>.Fallido(tramo.Errores);
+            if (tramo.EsExitoso)
+                tramos[cuenta.Id] = tramo.Valor;
+            else
+                errores.AddRange(tramo.Errores);
+        }
+
+        if (errores.Count > 0)
+            return Resultado<int>.Fallido(ResumirErrores(errores));
+
+        foreach (var cuenta in cuentasActivas)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (!tramos.TryGetValue(cuenta.Id, out var tramo))
+                continue; // Sin interés en el período: no frena el lote.
 
             CapitalizadorInteres.Calculo calculo;
             try
             {
-                calculo = CapitalizadorInteres.Aplicar(cuenta, c.Dias, tramo.Valor, corte, c.UsuarioId);
+                calculo = CapitalizadorInteres.Aplicar(cuenta, c.Dias, tramo, corte, c.UsuarioId);
             }
             catch (DomainException)
             {
@@ -127,5 +146,19 @@ internal sealed class EjecutarInteresMensualHandler(
         }
 
         return procesadas;
+    }
+
+    private const int MaximoErroresInformados = 20;
+
+    /// <summary>Un lote con miles de cuentas mal configuradas no debe producir un mensaje de miles de líneas.</summary>
+    private static List<DomainError> ResumirErrores(List<DomainError> errores)
+    {
+        if (errores.Count <= MaximoErroresInformados)
+            return errores;
+
+        var resumen = errores.Take(MaximoErroresInformados).ToList();
+        resumen.Add(DomainError.BusinessRule(
+            $"... y {errores.Count - MaximoErroresInformados} cuentas más con la retención sin resolver."));
+        return resumen;
     }
 }

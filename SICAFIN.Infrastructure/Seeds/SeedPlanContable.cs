@@ -140,7 +140,9 @@ internal static class SeedPlanContable
 
     public static async Task AsegurarPeriodoActualAsync(SicafinDbContext context, CancellationToken ct = default)
     {
-        var hoy = DateOnly.FromDateTime(DateTime.UtcNow);
+        // Hora local, como la fecha operativa del sistema: con UTC, pasadas las 19:00 del último día del mes se
+        // aseguraría el período del mes siguiente y las operaciones de esa tarde quedarían sin período.
+        var hoy = DateOnly.FromDateTime(DateTime.Now);
         var existe = await context.PeriodosContables
             .AnyAsync(p => p.Anio == hoy.Year && p.Mes == hoy.Month, ct);
 
