@@ -88,7 +88,7 @@ Fuente: `ClientWritePlatformServiceJpaRepositoryImpl.closeClient`. El cierre se 
 | :--- | :--- | :--- |
 | Crédito abierto, por aprobar o por desembolsar | `isOpen`, `isPendingApproval`, `isAwaitingDisbursal` | `Activo`, `Solicitado`, `Aprobado` |
 | Crédito con saldo a favor sin devolver | `isOverpaid` | `Credito.SaldoAFavor > 0` |
-| Cuenta de ahorro activa, pendiente o aprobada | `isActive`, `isSubmittedAndPendingApproval`, `isApproved` | cuenta vigente; los estados pendiente y aprobada llegan con el flujo de aprobación de la fase 5 |
+| Cuenta de ahorro activa, pendiente o aprobada | `isActive`, `isSubmittedAndPendingApproval`, `isApproved` | `CuentaAhorro.EstaVigente`: activa, pendiente de aprobación o aprobada |
 
 `ProductosAbiertosDelSocio` aplica la regla. Dos precisiones:
 
@@ -159,12 +159,10 @@ queda en la cuenta. `CuentaAhorro.Terminos` es esa foto: `AbrirCuentaAhorroHandl
 producto y cambiar el producto después no la toca. La tasa pactada y la retención ya se copiaban de esta forma. Lo que
 Fineract no copia —la inactividad y la contabilidad— se lee del producto, igual que aquí.
 
-Lo que aún no existe es el **ajuste por cuenta en la solicitud**: en Fineract cada término de la cuenta puede venir
-distinto del producto (tasa, capitalización, abono, bloqueo, sobregiro, saldo mínimo, gravamen) y
-`validateAccountValuesWithProduct` exige que el límite de sobregiro de la cuenta no supere el del producto. SICAFIN abre
-la cuenta en un solo paso con los términos del producto. Los ajustes llegan con el flujo solicitud → aprobación → activación
-de la fase 5, porque es la aprobación la que revisa lo pactado; un ajuste sin esa revisión dejaría a una ventanilla fijar
-tasa o sobregiro de una cuenta.
+El **ajuste por cuenta en la solicitud** (en Fineract cada término de la cuenta puede venir distinto del producto y
+`validateAccountValuesWithProduct` exige que el límite de sobregiro de la cuenta no supere el del producto) llegó con el
+flujo solicitud → aprobación → activación de la fase 5, porque es la aprobación la que revisa lo pactado. Está en
+`04-cuenta-de-ahorro.md`, sección 3. `AbrirCuentaAhorro` sigue abriendo con los términos del producto.
 
 ### 4.3 Rige desde
 
@@ -206,9 +204,7 @@ tabla de tasas por monto y plazo.
 ## 6. Pendiente
 
 - `undoTransaction` y ajuste de movimientos de ahorro (fase 5). Hasta entonces un asiento de operación no tiene vía de corrección.
-- Los estados de ahorro pendiente de aprobación y aprobada entran en la regla del socio cuando existan (fase 5).
 - Hacer cumplir los términos del producto en la cuenta: bloqueo, saldo mínimo requerido, sobregiro, gravamen e inactividad (fase 5) y los de interés (fase 6).
-- Ajuste de los términos por cuenta en la solicitud y su validación contra el producto (sección 4.2): con el flujo solicitud → aprobación (fase 5).
 - Tabla de tasas por monto y plazo, monto mínimo, por defecto y máximo, y penalidad por cierre anticipado del plazo fijo (fase 7): hasta entonces `SaldoMinimoApertura` y la tasa nominal del producto cumplen esos papeles.
 
 ---
