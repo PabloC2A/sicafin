@@ -17,6 +17,7 @@ internal sealed class CapitalizarInteresHandler(
     ICuentaContableRepositorio planCuentas,
     IPeriodoRepositorio periodos,
     IMapeoContableRepositorio mapeos,
+    ICierreContableRepositorio cierres,
     IUnitOfWork unitOfWork,
     IFechaOperativa fecha)
     : IManejadorComando<CapitalizarInteres, Guid>
@@ -46,8 +47,8 @@ internal sealed class CapitalizarInteresHandler(
             cuenta.EstablecerModificadoPor(comando.UsuarioId.Trim());
             cuentas.Actualizar(cuenta);
 
-            var contabilizado = await Contabilizador.ContabilizarAsync(
-                asientos, planCuentas, periodos, mapeos, cuenta.ProductoAhorroId,
+            var contabilizado = await Contabilizador.ContabilizarConCierreAsync(
+                asientos, planCuentas, periodos, mapeos, cierres, cuenta.SucursalId, cuenta.ProductoAhorroId,
                 [new("INAH", interes)],
                 $"Interés {cuenta.NumeroCuenta}", null,
                 comando.UsuarioId.Trim(), cuenta.Id, "INAH", fecha.Hoy, ct);

@@ -34,7 +34,7 @@ public sealed class TurnoDobleTests
 
         var uow = Substitute.For<IUnitOfWork>();
         var fecha = Substitute.For<IFechaOperativa>();
-        fecha.Hoy.Returns(DateOnly.FromDateTime(DateTime.UtcNow));
+        fecha.Hoy.Returns(DateOnly.FromDateTime(DateTime.Now));
         var usuarios = Substitute.For<IUsuarioRepositorio>();
         var handler = new AbrirTurnoHandler(cajas, personal, turnos, fecha, uow, usuarios);
 

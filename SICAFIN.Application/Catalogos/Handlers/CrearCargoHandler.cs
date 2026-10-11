@@ -41,7 +41,8 @@ internal sealed class CrearCargoHandler(
         }
         catch (DomainException ex)
         {
-            return DomainError.Invalid(ex.Message);
+            // Mismo código que ActualizarCargo y los cargos de cuenta y producto para la misma regla del dominio.
+            return DomainError.BusinessRule(ex.Message);
         }
     }
 }

@@ -19,6 +19,7 @@ internal sealed class LiquidarDpfHandler(
     IPeriodoRepositorio periodos,
     IMapeoContableRepositorio mapeos,
     ICierreContableRepositorio cierres,
+    ICargoCuentaAhorroRepositorio cargosCuenta,
     IUnitOfWork unitOfWork,
     IFechaOperativa fecha)
     : IManejadorComando<LiquidarDpf, decimal>
@@ -40,6 +41,11 @@ internal sealed class LiquidarDpfHandler(
         if (!cuenta.EstaVencida(hoy))
             return DomainError.BusinessRule(
                 $"El depósito vence el {cuenta.FechaVencimiento:dd/MM/yyyy}; aún no se puede liquidar.");
+
+        // Un cargo vencido sin cobrar se cobra o se exonera antes: la cuenta liquidada ya no entra al cobro de vencidos.
+        var (vigentes, rechazo) = await CargosAlCerrar.RevisarAsync(cargosCuenta, cuenta, hoy, ct);
+        if (rechazo is not null)
+            return Resultado<decimal>.Fallido(rechazo);
 
         var ventanilla = await Ventanilla.ResolverAsync(medios, turnos,
             comando.MedioPagoId, comando.TurnoId, comando.UsuarioId, ct, comando.Referencia, comando.Banco);
@@ -99,6 +105,7 @@ internal sealed class LiquidarDpfHandler(
             cuenta.Retirar(total, usuarioId, turno?.Id, medio.Id,
                 comando.Referencia, comando.Banco, fechaValor: hoy, fechaHoy: hoy);
             cuenta.Cerrar(usuarioId);
+            CargosAlCerrar.DarDeBaja(cargosCuenta, vigentes, hoy, usuarioId);
             cuenta.EstablecerModificadoPor(usuarioId);
             cuentas.Actualizar(cuenta);
 
@@ -107,8 +114,8 @@ internal sealed class LiquidarDpfHandler(
             if (turno is not null)
                 turnos.Actualizar(turno);
 
-            var contabilizado = await Contabilizador.ContabilizarAsync(
-                asientos, planCuentas, periodos, mapeos, cuenta.ProductoAhorroId,
+            var contabilizado = await Contabilizador.ContabilizarConCierreAsync(
+                asientos, planCuentas, periodos, mapeos, cierres, cuenta.SucursalId, cuenta.ProductoAhorroId,
                 [new("REAH", total)],
                 $"Liquidación DPF {cuenta.NumeroCuenta}", null,
                 usuarioId, cuenta.Id, "REAH", hoy, ct);

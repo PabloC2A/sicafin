@@ -99,4 +99,58 @@ public sealed class ProcesarCierreDiarioSistemaHandlerTests
         Assert.False(r.Valor.InteresEjecutado);
         await mediador.DidNotReceive().Send(Arg.Any<EjecutarInteresMensual>(), Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task CierreDiario_ElInteresMensualCorreUnaSolaVezAlMes()
+    {
+        // Con «día >= 30» el 30 y el 31 de octubre capitalizaban dos veces (reproducido: 1000 → 1009,86 → 1020,15).
+        var dias = new List<int>();
+        var mediador = Substitute.For<MediatR.ISender>();
+        mediador.Send(Arg.Any<CalificarMoraDiaria>(), Arg.Any<CancellationToken>())
+            .Returns(SICAFIN.Domain.Common.Resultado<int>.Exitoso(0));
+        CargosVencidos(mediador);
+        mediador.Send(Arg.Any<EjecutarInteresMensual>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                dias.Add(call.Arg<EjecutarInteresMensual>().Dias);
+                return SICAFIN.Domain.Common.Resultado<int>.Exitoso(0);
+            });
+
+        for (var dia = 1; dia <= 31; dia++)
+        {
+            var handler = new ProcesarCierreDiarioSistemaHandler(mediador, Fecha(new DateOnly(2026, 10, dia)));
+            var r = await handler.Handle(new ProcesarCierreDiarioSistema("SISTEMA"), CancellationToken.None);
+            Assert.True(r.EsExitoso);
+        }
+
+        Assert.Equal([30], dias);
+    }
+
+    [Theory]
+    [InlineData(2026, 2, 27, false)]
+    [InlineData(2026, 2, 28, true)]    // febrero no tiene día 30: cierra el último día del mes
+    [InlineData(2028, 2, 28, false)]
+    [InlineData(2028, 2, 29, true)]    // bisiesto
+    [InlineData(2026, 4, 30, true)]
+    [InlineData(2026, 12, 31, false)]
+    public async Task CierreDiario_ElDiaDeCierreSeAcotaAlUltimoDiaDelMes(int anio, int mes, int dia, bool corre)
+    {
+        var mediador = Substitute.For<MediatR.ISender>();
+        mediador.Send(Arg.Any<CalificarMoraDiaria>(), Arg.Any<CancellationToken>())
+            .Returns(SICAFIN.Domain.Common.Resultado<int>.Exitoso(0));
+        CargosVencidos(mediador);
+        mediador.Send(Arg.Any<EjecutarInteresMensual>(), Arg.Any<CancellationToken>())
+            .Returns(SICAFIN.Domain.Common.Resultado<int>.Exitoso(1));
+
+        var handler = new ProcesarCierreDiarioSistemaHandler(mediador, Fecha(new DateOnly(anio, mes, dia)));
+        var r = await handler.Handle(new ProcesarCierreDiarioSistema("SISTEMA"), CancellationToken.None);
+
+        Assert.True(r.EsExitoso);
+        Assert.Equal(corre, r.Valor.InteresEjecutado);
+        if (corre)
+            await mediador.Received(1).Send(
+                Arg.Is<EjecutarInteresMensual>(c => c.Dias == dia), Arg.Any<CancellationToken>());
+        else
+            await mediador.DidNotReceive().Send(Arg.Any<EjecutarInteresMensual>(), Arg.Any<CancellationToken>());
+    }
 }

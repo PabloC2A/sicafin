@@ -27,6 +27,7 @@ internal static class DepositoAhorro
         ICuentaContableRepositorio planCuentas,
         IPeriodoRepositorio periodos,
         IMapeoContableRepositorio mapeos,
+        ICierreContableRepositorio cierres,
         DateOnly fecha,
         CancellationToken ct)
     {
@@ -40,8 +41,9 @@ internal static class DepositoAhorro
             turnos.Actualizar(turno);
         }
 
-        return Contabilizador.ContabilizarAsync(
-            asientos, planCuentas, periodos, mapeos, cuenta.ProductoAhorroId,
+        // Con el candado de cierre contable de la agencia: una fecha cerrada no admite depósitos.
+        return Contabilizador.ContabilizarConCierreAsync(
+            asientos, planCuentas, periodos, mapeos, cierres, cuenta.SucursalId, cuenta.ProductoAhorroId,
             [new("DEAH", monto)],
             $"Depósito {cuenta.NumeroCuenta}", null,
             usuarioId, cuenta.Id, "DEAH", fecha, ct);

@@ -334,7 +334,8 @@ public sealed class RetencionPorCuentaTests
         var handler = new LiquidarDpfHandler(cuentas, medios,
             Substitute.For<SICAFIN.Domain.Caja.ITurnoCajaRepositorio>(), Grupos(grupo),
             ContabilidadPruebas.Asientos(), ContabilidadPruebas.Plan(), ContabilidadPruebas.Periodos(),
-            ContabilidadPruebas.Mapeos(), Substitute.For<ICierreContableRepositorio>(), Uow(), fecha);
+            ContabilidadPruebas.Mapeos(), Substitute.For<ICierreContableRepositorio>(),
+            Substitute.For<ICargoCuentaAhorroRepositorio>(), Uow(), fecha);
 
         var r = await handler.Handle(new LiquidarDpf(cuenta.Id, Guid.CreateVersion7(), null, "T"), CancellationToken.None);
 

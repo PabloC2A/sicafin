@@ -33,10 +33,11 @@ public sealed class RetencionImpuestoTests
     [Fact]
     public void Producto_QueRetieneSinGrupo_Lanza()
     {
-        Assert.Throws<DomainException>(() =>
-            ProductoAhorro.Crear("Vista", TipoProductoAhorro.Vista, 2m, retieneImpuesto: true));
-        Assert.Throws<DomainException>(() =>
-            ProductoAhorro.Crear("Vista", TipoProductoAhorro.Vista, 2m, retieneImpuesto: true, grupoImpuestoId: Guid.Empty));
+        Assert.Contains("exige su grupo de impuesto", Assert.Throws<DomainException>(() =>
+            ProductoAhorro.Crear("Vista", TipoProductoAhorro.Vista, 2m, retieneImpuesto: true)).Message);
+        Assert.Contains("exige su grupo de impuesto", Assert.Throws<DomainException>(() =>
+            ProductoAhorro.Crear("Vista", TipoProductoAhorro.Vista, 2m, retieneImpuesto: true,
+                grupoImpuestoId: Guid.Empty)).Message);
     }
 
     [Fact]
@@ -80,7 +81,8 @@ public sealed class RetencionImpuestoTests
         Assert.False(producto.RetieneImpuesto);
         Assert.Null(producto.GrupoImpuestoId);
 
-        Assert.Throws<DomainException>(() => producto.ConfigurarRetencion(true, null));
+        Assert.Contains("exige su grupo de impuesto",
+            Assert.Throws<DomainException>(() => producto.ConfigurarRetencion(true, null)).Message);
         Assert.False(producto.RetieneImpuesto);
 
         var otro = Guid.CreateVersion7();
@@ -103,8 +105,10 @@ public sealed class RetencionImpuestoTests
     [Fact]
     public void Cuenta_QueRetieneSinGrupo_Lanza()
     {
-        Assert.Throws<DomainException>(() => Cuenta(retiene: true, grupo: null));
-        Assert.Throws<DomainException>(() => Cuenta(retiene: true, grupo: Guid.Empty));
+        Assert.Contains("exige su grupo de impuesto",
+            Assert.Throws<DomainException>(() => Cuenta(retiene: true, grupo: null)).Message);
+        Assert.Contains("exige su grupo de impuesto",
+            Assert.Throws<DomainException>(() => Cuenta(retiene: true, grupo: Guid.Empty)).Message);
     }
 
     [Fact]
@@ -114,7 +118,8 @@ public sealed class RetencionImpuestoTests
         var cuenta = Cuenta(retiene: false, grupo: Guid.Empty);
 
         Assert.Null(cuenta.GrupoImpuestoId);
-        Assert.Throws<DomainException>(() => cuenta.ConfigurarRetencion(true));
+        Assert.Contains("no puede retener",
+            Assert.Throws<DomainException>(() => cuenta.ConfigurarRetencion(true)).Message);
     }
 
     [Fact]
@@ -149,7 +154,9 @@ public sealed class RetencionImpuestoTests
         var cuenta = Cuenta(retiene: true, grupo: Grupo);
         cuenta.Cerrar("T");
 
-        Assert.Throws<DomainException>(() => cuenta.ConfigurarRetencion(false));
+        var ex = Assert.Throws<DomainException>(() => cuenta.ConfigurarRetencion(false));
+
+        Assert.Contains("está cerrada", ex.Message);
         Assert.True(cuenta.RetieneImpuesto);
     }
 
@@ -234,11 +241,30 @@ public sealed class RetencionImpuestoTests
         var grupo = GrupoRetencion(2m, new DateOnly(2024, 1, 1));
         grupo.CambiarTarifa("Retención 3%", 3m, new DateOnly(2027, 1, 1), Hoy);
 
-        // La vigente (2 %) rige desde 2024: una fecha de inicio igual o anterior es pasado (y, aun así, el reemplazo
-        // del programado se valida entero antes de modificar nada).
-        Assert.Throws<DomainException>(() =>
+        // La vigente (2 %) rige desde 2024: una fecha de inicio igual o anterior es pasado y se rechaza por no ser
+        // posterior a hoy (y, aun así, el reemplazo del programado se valida entero antes de modificar nada).
+        var ex = Assert.Throws<DomainException>(() =>
             grupo.CambiarTarifa("Retención 4%", 4m, new DateOnly(anio, mes, dia), Hoy));
 
+        Assert.Contains("posterior a hoy", ex.Message);
+        Assert.Equal(2, grupo.Tramos.Count);
+        Assert.Equal(new DateOnly(2026, 12, 31), grupo.Tramos.Single(t => t.Porcentaje == 2m).VigenteHasta);
+        Assert.Null(grupo.Tramos.Single(t => t.Porcentaje == 3m).VigenteHasta);
+    }
+
+    [Fact]
+    public void CambiarTarifa_ConUnPredecesorQueAunNoRige_NoAdmiteIniciarAntesQueElPredecesor()
+    {
+        // La regla «después del inicio de la vigente» solo se alcanza cuando el tramo que se reabre todavía no rige:
+        // con un predecesor en el pasado la fecha ya habría fallado por no ser posterior a hoy.
+        var grupo = GrupoImpuesto.Crear("G");
+        grupo.AgregarTramo("T0", 2m, new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31), "4.1.01.15.05", "2.5.05.10");
+        grupo.AgregarTramo("T1", 3m, new DateOnly(2027, 1, 1), null, "4.1.01.15.05", "2.5.05.10");
+
+        var ex = Assert.Throws<DomainException>(() =>
+            grupo.CambiarTarifa("T2", 4m, new DateOnly(2026, 11, 20), Hoy));
+
+        Assert.Contains("después del inicio de la vigente", ex.Message);
         Assert.Equal(2, grupo.Tramos.Count);
         Assert.Equal(new DateOnly(2026, 12, 31), grupo.Tramos.Single(t => t.Porcentaje == 2m).VigenteHasta);
         Assert.Null(grupo.Tramos.Single(t => t.Porcentaje == 3m).VigenteHasta);
@@ -300,10 +326,11 @@ public sealed class RetencionImpuestoTests
         var grupo = GrupoRetencion(2m, new DateOnly(2024, 1, 1));
         grupo.CambiarTarifa("Retención 20%", 20m, new DateOnly(2026, 11, 1), Hoy);
 
-        Assert.Throws<DomainException>(() =>
+        var ex = Assert.Throws<DomainException>(() =>
             grupo.CambiarTarifa("Retención 120%", 120m, new DateOnly(2026, 11, 15), Hoy));
 
         // Ni se descartó el programado ni se reabrió/cerró el anterior: todo o nada.
+        Assert.Contains("entre 0 y 100", ex.Message);
         Assert.Equal(2, grupo.Tramos.Count);
         Assert.Equal(20m, grupo.Tramos.Single(t => t.VigenteHasta is null).Porcentaje);
         Assert.Equal(new DateOnly(2026, 10, 31), grupo.Tramos.Single(t => t.Porcentaje == 2m).VigenteHasta);
@@ -313,11 +340,13 @@ public sealed class RetencionImpuestoTests
     public void CambiarTarifa_SinTramoAbierto_Lanza()
     {
         var vacio = GrupoImpuesto.Crear("VACIO");
-        Assert.Throws<DomainException>(() => vacio.CambiarTarifa("Retención 3%", 3m, new DateOnly(2026, 11, 1), Hoy));
+        Assert.Contains("no tiene un tramo abierto", Assert.Throws<DomainException>(() =>
+            vacio.CambiarTarifa("Retención 3%", 3m, new DateOnly(2026, 11, 1), Hoy)).Message);
 
         var cerrado = GrupoRetencion();
         cerrado.CerrarTramo("Retención 2%", new DateOnly(2025, 12, 31));
-        Assert.Throws<DomainException>(() => cerrado.CambiarTarifa("Retención 3%", 3m, new DateOnly(2026, 11, 1), Hoy));
+        Assert.Contains("no tiene un tramo abierto", Assert.Throws<DomainException>(() =>
+            cerrado.CambiarTarifa("Retención 3%", 3m, new DateOnly(2026, 11, 1), Hoy)).Message);
     }
 
     [Fact]
@@ -325,8 +354,10 @@ public sealed class RetencionImpuestoTests
     {
         var grupo = GrupoRetencion();
 
-        Assert.Throws<DomainException>(() => grupo.CambiarTarifa("Retención 120%", 120m, new DateOnly(2026, 11, 1), Hoy));
+        var ex = Assert.Throws<DomainException>(() =>
+            grupo.CambiarTarifa("Retención 120%", 120m, new DateOnly(2026, 11, 1), Hoy));
 
+        Assert.Contains("entre 0 y 100", ex.Message);
         Assert.Single(grupo.Tramos);
         Assert.Null(grupo.Tramos[0].VigenteHasta);
     }
@@ -336,7 +367,7 @@ public sealed class RetencionImpuestoTests
     [Fact]
     public void ExigirUsable_AceptaUnGrupoActivoConTramos()
     {
-        GrupoRetencion().ExigirUsable();
+        Assert.Null(Record.Exception(() => GrupoRetencion().ExigirUsable()));
     }
 
     [Fact]
@@ -354,7 +385,9 @@ public sealed class RetencionImpuestoTests
         var grupo = GrupoRetencion();
         grupo.Desactivar();
 
-        Assert.Throws<DomainException>(grupo.ExigirUsable);
+        var ex = Assert.Throws<DomainException>(grupo.ExigirUsable);
+
+        Assert.Contains("está inactivo", ex.Message);
     }
 
     private static TramoImpuesto TramoDe(decimal porcentaje)

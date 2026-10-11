@@ -90,8 +90,8 @@ internal sealed class ConstituirDpfHandler(
             if (turno is not null)
                 turnos.Actualizar(turno);
 
-            var contabilizado = await Contabilizador.ContabilizarAsync(
-                asientos, planCuentas, periodos, mapeos, cuenta.ProductoAhorroId,
+            var contabilizado = await Contabilizador.ContabilizarConCierreAsync(
+                asientos, planCuentas, periodos, mapeos, cierres, cuenta.SucursalId, cuenta.ProductoAhorroId,
                 [new("DEAH", comando.Monto)],
                 $"DPF {cuenta.NumeroCuenta}", null,
                 comando.UsuarioId.Trim(), cuenta.Id, "DEAH", fecha.Hoy, ct);

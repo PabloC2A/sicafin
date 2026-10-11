@@ -62,10 +62,18 @@ public sealed class RetencionHandlersTests
         new("Vista retención", "Vista", 2m, "T", RetieneImpuesto: retiene, GrupoImpuestoId: grupo);
 
     [Fact]
-    public void ElComandoDeAlta_RetienePorOmision()
+    public async Task Alta_SinIndicarLaRetencion_RetieneConElGrupoDeRenta()
     {
         // Antes de configurarlo por producto toda cuenta retenía: un producto creado sin indicarlo sigue reteniendo.
-        Assert.True(new CrearProductoAhorro("X", "Vista", 1m, "T").RetieneImpuesto);
+        // Se prueba el comportamiento (producto creado con retención y grupo), no el valor por defecto del record.
+        var renta = GrupoUsable(GrupoImpuesto.NombreRetencionRenta, 2m);
+        var (handler, _, _, creado) = HandlerAlta(Grupos(renta));
+
+        var r = await handler.Handle(new CrearProductoAhorro("Vista", "Vista", 2m, "T"), CancellationToken.None);
+
+        Assert.True(r.EsExitoso, string.Join(" | ", r.Errores.Select(e => e.Mensaje)));
+        Assert.True(creado()!.RetieneImpuesto);
+        Assert.Equal(renta.Id, creado()!.GrupoImpuestoId);
     }
 
     [Fact]
@@ -317,18 +325,22 @@ public sealed class RetencionHandlersTests
         Assert.Equal("NOT_FOUND", r.Errores[0].Codigo);
     }
 
+    // La regla (una cuenta cerrada no cambia su retención) la prueba el dominio; aquí solo la orquestación: el manejador
+    // la traduce a una regla de negocio y no guarda nada.
     [Fact]
-    public async Task Cuenta_Cerrada_NoCambiaSuRetencion()
+    public async Task Cuenta_Cerrada_SeRechazaComoReglaDeNegocioSinGuardar()
     {
         var grupo = GrupoUsable();
         var cuenta = CuentaCon(true, grupo.Id);
         cuenta.Cerrar("T");
+        var uow = Uow();
 
-        var r = await HandlerCuenta(cuenta, Grupos(grupo), Uow()).Handle(
+        var r = await HandlerCuenta(cuenta, Grupos(grupo), uow).Handle(
             new ActualizarRetencionCuentaAhorro(cuenta.Id, false, "T"), CancellationToken.None);
 
         Assert.False(r.EsExitoso);
-        Assert.True(cuenta.RetieneImpuesto);
+        Assert.Equal("BUSINESS_RULE", r.Errores[0].Codigo);
+        await uow.DidNotReceive().GuardarCambiosAsync(Arg.Any<CancellationToken>());
     }
 
     // ---- Cambio de tarifa --------------------------------------------------------------------

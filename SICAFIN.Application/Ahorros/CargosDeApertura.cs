@@ -51,10 +51,11 @@ internal static class CargosDeApertura
         foreach (var (cargo, _) in asignados)
             await contexto.CargosCuenta.AgregarAsync(cargo, ct);
 
-        foreach (var (cargo, _) in activacion)
+        foreach (var (cargo, definicion) in activacion)
         {
+            // La definición ya está leída: no se consulta el catálogo otra vez por cada cargo de activación.
             var cobro = await CobroCargoAhorro.CobrarAsync(
-                contexto, cuenta, cargo, cargo.MontoPendiente, usuarioId, hoy, ct);
+                contexto, cuenta, cargo, cargo.MontoPendiente, usuarioId, hoy, ct, definicion);
             if (!cobro.EsExitoso)
                 return cobro;
         }

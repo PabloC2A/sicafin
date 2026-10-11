@@ -13,7 +13,8 @@ public sealed record ResumenCierreDiario(
     bool InteresEjecutado,
     int CuentasConInteres,
     int CargosCobrados = 0,
-    int CargosSinSaldo = 0);
+    int CargosSinSaldo = 0,
+    int CargosRechazados = 0);
 
 /// <summary>
 /// Cierre operativo de la noche (CIERRE-DIARIO): orquesta por pasos

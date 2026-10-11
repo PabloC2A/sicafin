@@ -7,7 +7,8 @@ namespace SICAFIN.Application.Ahorros.Comandos;
 /// <summary>
 /// Asigna un cargo del catálogo a una cuenta de ahorros (addCharge de Fineract). Los valores que no se indican salen
 /// de la definición del cargo: <paramref name="Valor"/> es el monto (o porcentaje) y <paramref name="FechaVencimiento"/>
-/// es obligatoria para un cargo de fecha específica y es el ancla de uno semanal.
+/// es obligatoria para un cargo de fecha específica y es el ancla de uno semanal. Un <paramref name="Valor"/> distinto
+/// del catálogo equivale a un descuento y exige además el permiso de ContabilidadRegistrar, como exonerar.
 /// </summary>
 [RequierePermiso(Permisos.AhorrosOperar)]
 public sealed record AsignarCargoACuentaAhorro(
@@ -34,10 +35,13 @@ public sealed record InactivarCargoCuentaAhorro(Guid CargoCuentaId, string Usuar
 
 /// <summary>
 /// Cobra los cargos de cuentas activas cuyo vencimiento llegó (job PayDueSavingsCharges de Fineract). Cada cargo es
-/// independiente: el que no tiene saldo se cuenta como omitido y no frena a los demás.
+/// independiente: el que no tiene saldo, o cuyo asiento se rechazaría, se cuenta como omitido y no frena a los demás.
 /// </summary>
 [RequierePermiso(Permisos.ContabilidadRegistrar)]
 public sealed record PagarCargosVencidosAhorro(string UsuarioId) : IComando<ResumenCargosVencidos>;
 
-/// <summary>Cuántos cobros se hicieron, cuántos cargos quedaron sin cobrar por falta de saldo y cuánto se cobró.</summary>
-public sealed record ResumenCargosVencidos(int Cobros, int SinSaldo, decimal MontoCobrado);
+/// <summary>
+/// Cuántos cobros se hicieron, cuántos cargos quedaron sin cobrar por falta de saldo, cuánto se cobró y cuántos se
+/// omitieron porque su asiento se rechazaría (agencia con el día cerrado, cuenta de ingreso inactiva, sin mapeo).
+/// </summary>
+public sealed record ResumenCargosVencidos(int Cobros, int SinSaldo, decimal MontoCobrado, int Rechazados = 0);

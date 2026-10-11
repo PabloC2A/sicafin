@@ -39,9 +39,11 @@ internal static class CobroCargoAhorro
         decimal monto,
         string usuarioId,
         DateOnly fecha,
-        CancellationToken ct)
+        CancellationToken ct,
+        Cargo? definicion = null)
     {
-        var definicion = await c.Catalogo.ObtenerPorIdAsync(cargo.CargoId, ct);
+        // La definición del catálogo se puede pasar ya cargada (apertura de cuenta) para no consultarla otra vez.
+        definicion ??= await c.Catalogo.ObtenerPorIdAsync(cargo.CargoId, ct);
 
         // Primero lo que no depende del saldo (cargo vigente, pendiente, vencimiento) para que un cobro imposible falle
         // por su verdadero motivo; después la libreta (que valida el saldo) y por último el cargo: nada queda a medias.
@@ -62,5 +64,28 @@ internal static class CobroCargoAhorro
             cuenta.ProductoAhorroId, [new(Operacion, monto, definicion?.CuentaIngresoCodigo)],
             $"Cargo {cargo.Nombre} {cuenta.NumeroCuenta}", null,
             usuarioId, cuenta.Id, Operacion, fecha, ct);
+    }
+
+    /// <summary>
+    /// Comprueba, sin mover nada, que el cobro se podría asentar: candado de cierre contable de la agencia, mapeo,
+    /// período y cuentas (la de ingreso del cargo, si la tiene). Un lote la usa para omitir un cargo cuyo asiento se
+    /// rechazaría en vez de abortar el cierre completo.
+    /// </summary>
+    public static async Task<Resultado<int?>> ValidarAsientoAsync(
+        ContextoCobroCargo c,
+        CuentaAhorro cuenta,
+        CargoCuentaAhorro cargo,
+        decimal monto,
+        string usuarioId,
+        DateOnly fecha,
+        CancellationToken ct)
+    {
+        var definicion = await c.Catalogo.ObtenerPorIdAsync(cargo.CargoId, ct);
+
+        return await Contabilizador.ContabilizarConCierreAsync(
+            c.Asientos, c.Plan, c.Periodos, c.Mapeos, c.Cierres, cuenta.SucursalId,
+            cuenta.ProductoAhorroId, [new(Operacion, monto, definicion?.CuentaIngresoCodigo)],
+            $"Cargo {cargo.Nombre} {cuenta.NumeroCuenta}", null,
+            usuarioId, cuenta.Id, Operacion, fecha, ct, soloValidar: true);
     }
 }

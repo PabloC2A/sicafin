@@ -39,7 +39,8 @@ internal sealed class ProcesarCierreDiarioSistemaHandler(
             await AvisarTurnosAbiertosAsync(usuarioId, ct);
 
             // Cargos de ahorros que vencieron (anual, mensual, semanal y de fecha específica): antes del interés, para
-            // que el corte del mes parta del saldo ya con los cargos cobrados. Los que no tienen saldo no frenan nada.
+            // que el corte del mes parta del saldo ya con los cargos cobrados. Los que no tienen saldo, o cuyo asiento se
+            // rechazaría, se omiten y se cuentan: no frenan nada.
             var cargos = await mediador.Send(new PagarCargosVencidosAhorro(usuarioId), ct);
             if (!cargos.EsExitoso)
                 return await FalloAsync(bitacora, usuarioId,
@@ -59,7 +60,8 @@ internal sealed class ProcesarCierreDiarioSistemaHandler(
             }
 
             var resumen = new ResumenCierreDiario(
-                fecha.Hoy, mora.Valor, interesEjecutado, cuentasConInteres, cargos.Valor.Cobros, cargos.Valor.SinSaldo);
+                fecha.Hoy, mora.Valor, interesEjecutado, cuentasConInteres,
+                cargos.Valor.Cobros, cargos.Valor.SinSaldo, cargos.Valor.Rechazados);
             if (bitacora is not null)
             {
                 BitacoraProceso.CerrarOk(bitacora, usuarioId);
@@ -108,6 +110,11 @@ internal sealed class ProcesarCierreDiarioSistemaHandler(
         await unitOfWork.GuardarCambiosAsync(ct);
     }
 
+    /// <summary>
+    /// El interés mensual corre una sola vez al mes: el día de cierre configurado (FECHA_CIERRE) o, si el mes es más
+    /// corto (febrero), su último día. Con «día mayor o igual» corría el 30 y otra vez el 31 (los meses de 31 días
+    /// capitalizaban dos veces) y en febrero nunca llegaba.
+    /// </summary>
     private async Task<bool> EsDiaDeCierreAsync(CancellationToken ct)
     {
         var diaCierre = 30;
@@ -118,7 +125,8 @@ internal sealed class ProcesarCierreDiarioSistemaHandler(
                 diaCierre = leido;
         }
 
-        return fecha.Hoy.Day >= diaCierre;
+        var hoy = fecha.Hoy;
+        return hoy.Day == Math.Clamp(diaCierre, 1, DateTime.DaysInMonth(hoy.Year, hoy.Month));
     }
 
     private async Task<Resultado<ResumenCierreDiario>> FalloAsync(

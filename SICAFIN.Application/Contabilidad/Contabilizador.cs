@@ -65,7 +65,8 @@ internal static class Contabilizador
         DateOnly fecha,
         CancellationToken ct,
         bool invertir = false,
-        Guid? grupoTransaccionId = null)
+        Guid? grupoTransaccionId = null,
+        bool soloValidar = false)
     {
         var utiles = lineas.Where(l => l.Monto > 0).ToList();
         if (utiles.Count == 0)
@@ -86,7 +87,7 @@ internal static class Contabilizador
         }
 
         return await AsentarAsync(asientos, cuentas, periodos, partidas,
-            detalle, beneficiario, usuarioId, origenId, origen, fecha, invertir, grupoTransaccionId, ct);
+            detalle, beneficiario, usuarioId, origenId, origen, fecha, invertir, grupoTransaccionId, soloValidar, ct);
     }
 
     /// <summary>
@@ -95,6 +96,11 @@ internal static class Contabilizador
     /// La cuenta de cada lado se resuelve con <see cref="ResolvedorCuentaContable"/>; si falta, se rechaza.
     /// <paramref name="invertir"/> genera el reverso (débito y crédito intercambiados, como en Fineract).
     /// </summary>
+    /// <remarks>
+    /// Todavía ninguna operación lo invoca: depósitos, retiros, interés y cargos asientan por código de operación
+    /// (DEAH, REAH, INAH, NDAH). Los roles y actividades que se configuran no gobiernan esos asientos hasta que la
+    /// fase 5 migre las operaciones; solo las pruebas lo ejercen. La pantalla de configuración debe decirlo.
+    /// </remarks>
     public static async Task<Resultado<int?>> ContabilizarPorRolesAsync(
         IAsientoRepositorio asientos,
         ICuentaContableRepositorio cuentas,
@@ -136,7 +142,7 @@ internal static class Contabilizador
 
         return await AsentarAsync(asientos, cuentas, periodos,
             [(debe.Valor, haber.Valor, monto)],
-            detalle, beneficiario, usuarioId, origenId, origen, fecha, invertir, grupoTransaccionId, ct);
+            detalle, beneficiario, usuarioId, origenId, origen, fecha, invertir, grupoTransaccionId, false, ct);
     }
 
     /// <summary>Candado por agencia: la fecha valor no puede caer en un período ya cerrado por CierreContable.</summary>
@@ -193,6 +199,8 @@ internal static class Contabilizador
     /// <summary>
     /// Punto único de asiento: período abierto, cuentas posteables y activas,
     /// y un asiento publicado con partidas en el par debe/haber de cada línea.
+    /// Con <paramref name="soloValidar"/> comprueba lo mismo y devuelve sin crear el asiento (null): permite a un lote
+    /// saber, antes de mover dinero, si un cobro se podría asentar.
     /// </summary>
     private static async Task<Resultado<int?>> AsentarAsync(
         IAsientoRepositorio asientos,
@@ -207,6 +215,7 @@ internal static class Contabilizador
         DateOnly fecha,
         bool invertir,
         Guid? grupoTransaccionId,
+        bool soloValidar,
         CancellationToken ct)
     {
         var periodo = await periodos.ObtenerAsync(fecha.Year, fecha.Month, ct)
@@ -234,6 +243,9 @@ internal static class Contabilizador
                         DomainError.BusinessRule($"La cuenta '{codigo}' no está activa."));
             }
         }
+
+        if (soloValidar)
+            return (int?)null;
 
         var numero = await asientos.SiguienteNumeroAsync(ct);
         var asiento = AsientoContable.Crear(numero, TipoAsiento.Diario, fecha,

@@ -84,7 +84,7 @@ internal sealed class AbrirCuentaAhorroHandler(
             {
                 var contabilizado = await DepositoAhorro.AplicarAsync(
                     cuenta, comando.DepositoInicial!.Value, medio, turno, null, null,
-                    usuarioId, turnos, asientos, planCuentas, periodos, mapeos, fecha.Hoy, ct);
+                    usuarioId, turnos, asientos, planCuentas, periodos, mapeos, cierres, fecha.Hoy, ct);
                 if (!contabilizado.EsExitoso)
                     return Resultado<Guid>.Fallido(contabilizado.Errores);
             }

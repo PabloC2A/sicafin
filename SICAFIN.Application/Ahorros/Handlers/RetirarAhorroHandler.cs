@@ -64,8 +64,10 @@ internal sealed class RetirarAhorroHandler(
             if (turno is not null)
                 turnos.Actualizar(turno);
 
-            var contabilizado = await Contabilizador.ContabilizarAsync(
-                asientos, planCuentas, periodos, mapeos, cuenta.ProductoAhorroId,
+            // Con el candado de cierre contable, como la comisión que se asienta en la misma operación: el día cerrado
+            // rechaza el retiro completo y no solo cuando la cuenta tiene comisión.
+            var contabilizado = await Contabilizador.ContabilizarConCierreAsync(
+                asientos, planCuentas, periodos, mapeos, cierres, cuenta.SucursalId, cuenta.ProductoAhorroId,
                 [new("REAH", comando.Monto)],
                 $"Retiro {cuenta.NumeroCuenta}", null,
                 comando.UsuarioId.Trim(), cuenta.Id, "REAH", fecha.Hoy, ct);

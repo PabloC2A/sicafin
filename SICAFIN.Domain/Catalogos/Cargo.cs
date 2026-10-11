@@ -12,6 +12,12 @@ namespace SICAFIN.Domain.Catalogos;
 /// </summary>
 public sealed class Cargo : EntidadBase
 {
+    /// <summary>
+    /// Tope del intervalo de un cargo semanal (diez años). Sin tope, `7 * intervalo` desborda y la fecha sale del
+    /// rango admitido: una excepción que ninguna regla de negocio captura y que impide abrir las cuentas del producto.
+    /// </summary>
+    public const int MaximoIntervaloSemanal = 520;
+
     public string Nombre { get; private set; } = null!;
 
     /// <summary>Monto en USD si el cálculo es fijo; porcentaje (0 a 100, 2 decimales) si es porcentual.</summary>
@@ -195,8 +201,9 @@ public sealed class Cargo : EntidadBase
                 return (mes, dia, meses);
 
             case MomentoCargo.Semanal:
-                if (intervalo is not { } semanas || semanas < 1)
-                    throw new DomainException("El cargo semanal exige un intervalo de al menos 1 semana.");
+                if (intervalo is not { } semanas || semanas is < 1 or > MaximoIntervaloSemanal)
+                    throw new DomainException(
+                        $"El cargo semanal exige un intervalo de 1 a {MaximoIntervaloSemanal} semanas.");
                 if (mes is not null || dia is not null)
                     throw new DomainException("El cargo semanal no lleva mes ni día: vence cada cierta cantidad de semanas.");
                 return (null, null, semanas);

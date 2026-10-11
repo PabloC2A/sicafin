@@ -1,10 +1,12 @@
 using SICAFIN.Application.Ahorros.Comandos;
 using SICAFIN.Application.Ahorros.Consultas;
 using SICAFIN.Application.Common;
+using SICAFIN.Application.Common.Autorizacion;
 using SICAFIN.Domain.Ahorros;
 using SICAFIN.Domain.Catalogos;
 using SICAFIN.Domain.Common;
 using SICAFIN.Domain.Contabilidad;
+using Permisos = SICAFIN.Domain.Seguridad.Permisos;
 
 namespace SICAFIN.Application.Ahorros.Handlers;
 
@@ -13,7 +15,8 @@ internal sealed class AsignarCargoACuentaAhorroHandler(
     ICargoRepositorio catalogo,
     ICargoCuentaAhorroRepositorio cargos,
     IUnitOfWork uow,
-    IFechaOperativa fecha)
+    IFechaOperativa fecha,
+    IUsuarioActual usuario)
     : IManejadorComando<AsignarCargoACuentaAhorro, Guid>
 {
     public async Task<Resultado<Guid>> Handle(AsignarCargoACuentaAhorro c, CancellationToken ct)
@@ -27,6 +30,12 @@ internal sealed class AsignarCargoACuentaAhorroHandler(
         var definicion = await catalogo.ObtenerPorIdAsync(c.CargoId, ct);
         if (definicion is null)
             return DomainError.NotFound("Cargo", c.CargoId);
+
+        // Pactar un valor distinto del catálogo es un descuento (o un recargo) igual que exonerar, que exige
+        // ContabilidadRegistrar: el cajero no lo logra por esta vía asignando 0,01 en vez del monto del catálogo.
+        if (c.Valor is { } valor && valor != definicion.Monto && !usuario.Tiene(Permisos.ContabilidadRegistrar))
+            return DomainError.BusinessRule(
+                "Asignar el cargo con un valor distinto del catálogo exige el permiso de registro contable.");
 
         try
         {
@@ -204,7 +213,7 @@ internal sealed class PagarCargosVencidosAhorroHandler(
 
         var vencidos = await cargos.ListarVencidosAsync(hoy, ct);
         var cuentasDelLote = new Dictionary<Guid, CuentaAhorro?>();
-        int cobros = 0, sinSaldo = 0;
+        int cobros = 0, sinSaldo = 0, rechazados = 0;
         decimal cobrado = 0m;
 
         foreach (var cargo in vencidos)
@@ -233,6 +242,15 @@ internal sealed class PagarCargosVencidosAhorroHandler(
                     break;
                 }
 
+                // Un asiento que se rechazaría (agencia con el día cerrado, cuenta de ingreso inactiva, sin mapeo) omite
+                // este cargo sin mover nada, igual que la falta de saldo: no frena a los demás ni al cierre diario.
+                var asentable = await CobroCargoAhorro.ValidarAsientoAsync(contexto, cuenta, cargo, monto, usuarioId, hoy, ct);
+                if (!asentable.EsExitoso)
+                {
+                    rechazados++;
+                    break;
+                }
+
                 try
                 {
                     var cobro = await CobroCargoAhorro.CobrarAsync(contexto, cuenta, cargo, monto, usuarioId, hoy, ct);
@@ -252,7 +270,7 @@ internal sealed class PagarCargosVencidosAhorroHandler(
         }
 
         await uow.GuardarCambiosAsync(ct);
-        return new ResumenCargosVencidos(cobros, sinSaldo, cobrado);
+        return new ResumenCargosVencidos(cobros, sinSaldo, cobrado, rechazados);
     }
 }
 

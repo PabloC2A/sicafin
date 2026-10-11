@@ -209,7 +209,11 @@ public sealed class CargosAhorroHandlersTests
         CuentaAhorro Cuenta, RetirarAhorroHandler Handler, IAsientoRepositorio Asientos, IUnitOfWork Uow,
         MedioPago Efectivo, TurnoCaja Turno, ICargoCuentaAhorroRepositorio Cargos);
 
-    private static MundoRetiro ArmarRetiro(decimal saldo, params (Cargo Definicion, CargoCuentaAhorro Cargo)[] comisiones)
+    private static MundoRetiro ArmarRetiro(decimal saldo, params (Cargo Definicion, CargoCuentaAhorro Cargo)[] comisiones) =>
+        ArmarRetiroCon(Substitute.For<ICierreContableRepositorio>(), saldo, comisiones);
+
+    private static MundoRetiro ArmarRetiroCon(
+        ICierreContableRepositorio cierres, decimal saldo, params (Cargo Definicion, CargoCuentaAhorro Cargo)[] comisiones)
     {
         var cuenta = Cuenta(saldo);
         var efectivo = MedioPago.Crear("Efectivo", esEfectivo: true, orden: 1);
@@ -231,9 +235,18 @@ public sealed class CargosAhorroHandlersTests
         var handler = new RetirarAhorroHandler(
             cuentas, medios, turnos, asientos, ContabilidadPruebas.Plan(), ContabilidadPruebas.Periodos(),
             ContabilidadPruebas.Mapeos(), Definiciones(comisiones.Select(c => c.Definicion).ToArray()), cargos,
-            Substitute.For<ICierreContableRepositorio>(), uow, Fecha());
+            cierres, uow, Fecha());
 
         return new MundoRetiro(cuenta, handler, asientos, uow, efectivo, turno, cargos);
+    }
+
+    /// <summary>Último cierre contable de cualquier agencia con la fecha dada (bloquea esa fecha y las anteriores).</summary>
+    private static ICierreContableRepositorio CierreHasta(DateOnly fecha)
+    {
+        var cierres = Substitute.For<ICierreContableRepositorio>();
+        cierres.UltimoCierreAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => CierreContable.Crear((Guid)call[0]!, fecha, "T"));
+        return cierres;
     }
 
     private static (Cargo, CargoCuentaAhorro) Comision(
@@ -354,6 +367,229 @@ public sealed class CargosAhorroHandlersTests
         await m.Asientos.Received(1).AgregarAsync(Arg.Any<AsientoContable>(), Arg.Any<CancellationToken>());
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Retiro_ConElDiaCerradoPorElCierreContable_SeRechazaConOSinComision(bool conComision)
+    {
+        // Antes el candado alcanzaba solo al asiento de la comisión: el retiro sin comisión se asentaba en la fecha
+        // cerrada y el de una cuenta con comisión se rechazaba, según el producto.
+        var comisiones = conComision ? new[] { Comision(1m) } : Array.Empty<(Cargo, CargoCuentaAhorro)>();
+        var m = ArmarRetiroCon(CierreHasta(Hoy), 100m, comisiones);
+
+        var r = await Retirar(m, 10m);
+
+        Assert.False(r.EsExitoso);
+        Assert.Equal("BUSINESS_RULE", r.Errores[0].Codigo);
+        Assert.Contains("bloqueada por el cierre contable", r.Errores[0].Mensaje);
+        await m.Asientos.DidNotReceive().AgregarAsync(Arg.Any<AsientoContable>(), Arg.Any<CancellationToken>());
+        await m.Uow.DidNotReceive().GuardarCambiosAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Retiro_ConElCierreDeAyer_SeAsienta()
+    {
+        var m = ArmarRetiroCon(CierreHasta(Hoy.AddDays(-1)), 100m);
+
+        var r = await Retirar(m, 10m);
+
+        Assert.True(r.EsExitoso, Mensajes(r));
+        await m.Asientos.Received(1).AgregarAsync(Arg.Any<AsientoContable>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Deposito_ConElDiaCerradoPorElCierreContable_SeRechaza()
+    {
+        var cuenta = Cuenta(0m);
+        var asientos = ContabilidadPruebas.Asientos();
+
+        var r = await DepositoAhorro.AplicarAsync(
+            cuenta, 10m, MedioPago.Crear("Transferencia", esEfectivo: false), null, null, null, Usuario,
+            Substitute.For<ITurnoCajaRepositorio>(), asientos, ContabilidadPruebas.Plan(),
+            ContabilidadPruebas.Periodos(), ContabilidadPruebas.Mapeos(), CierreHasta(Hoy), Hoy, CancellationToken.None);
+
+        Assert.False(r.EsExitoso);
+        Assert.Contains("bloqueada por el cierre contable", r.Errores[0].Mensaje);
+        await asientos.DidNotReceive().AgregarAsync(Arg.Any<AsientoContable>(), Arg.Any<CancellationToken>());
+    }
+
+    // ---- Asignar con un valor distinto del catálogo ------------------------------------------------
+
+    private static (AsignarCargoACuentaAhorroHandler Handler, CuentaAhorro Cuenta, Cargo Definicion, IUnitOfWork Uow)
+        ArmarAsignacion(bool conPermisoContable)
+    {
+        var cuenta = Cuenta(50m);
+        var definicion = Catalogo(MomentoCargo.Manual, 5m, "Reposición de libreta");
+        var cuentas = Substitute.For<ICuentaAhorroRepositorio>();
+        cuentas.ObtenerPorIdAsync(cuenta.Id, Arg.Any<CancellationToken>()).Returns(cuenta);
+        var cargos = Substitute.For<ICargoCuentaAhorroRepositorio>();
+        cargos.ListarActivosAsync(cuenta.Id, Arg.Any<MomentoCargo?>(), Arg.Any<CancellationToken>())
+            .Returns(new List<CargoCuentaAhorro>());
+        var usuario = Substitute.For<SICAFIN.Application.Common.Autorizacion.IUsuarioActual>();
+        usuario.Tiene(SICAFIN.Domain.Seguridad.Permisos.ContabilidadRegistrar).Returns(conPermisoContable);
+        var uow = Uow();
+
+        var handler = new AsignarCargoACuentaAhorroHandler(
+            cuentas, Definiciones(definicion), cargos, uow, Fecha(), usuario);
+        return (handler, cuenta, definicion, uow);
+    }
+
+    [Fact]
+    public async Task Asignar_ConUnValorDistintoDelCatalogo_ExigeElPermisoContable()
+    {
+        var (handler, cuenta, definicion, uow) = ArmarAsignacion(conPermisoContable: false);
+
+        var r = await handler.Handle(
+            new AsignarCargoACuentaAhorro(cuenta.Id, definicion.Id, Usuario, Valor: 0.01m), CancellationToken.None);
+
+        Assert.False(r.EsExitoso);
+        Assert.Equal("BUSINESS_RULE", r.Errores[0].Codigo);
+        Assert.Contains("distinto del catálogo", r.Errores[0].Mensaje);
+        await uow.DidNotReceive().GuardarCambiosAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Asignar_ConUnValorDistintoDelCatalogo_ConElPermisoContable_Asigna()
+    {
+        var (handler, cuenta, definicion, _) = ArmarAsignacion(conPermisoContable: true);
+
+        var r = await handler.Handle(
+            new AsignarCargoACuentaAhorro(cuenta.Id, definicion.Id, Usuario, Valor: 3m), CancellationToken.None);
+
+        Assert.True(r.EsExitoso, Mensajes(r));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(5)]   // el mismo valor del catálogo no es un descuento
+    public async Task Asignar_ConElValorDelCatalogo_NoExigePermisoContable(int? valor)
+    {
+        var (handler, cuenta, definicion, _) = ArmarAsignacion(conPermisoContable: false);
+
+        var r = await handler.Handle(
+            new AsignarCargoACuentaAhorro(cuenta.Id, definicion.Id, Usuario, Valor: valor), CancellationToken.None);
+
+        Assert.True(r.EsExitoso, Mensajes(r));
+    }
+
+    // ---- Cerrar la cuenta con cargos --------------------------------------------------------------
+
+    private static (CerrarCuentaAhorroHandler Handler, CuentaAhorro Cuenta, IUnitOfWork Uow) ArmarCierre(
+        decimal saldo, params CargoCuentaAhorro[] vigentes)
+    {
+        var cuenta = Cuenta(saldo);
+        var cuentas = Substitute.For<ICuentaAhorroRepositorio>();
+        cuentas.ObtenerPorIdAsync(cuenta.Id, Arg.Any<CancellationToken>()).Returns(cuenta);
+        var cargos = Substitute.For<ICargoCuentaAhorroRepositorio>();
+        cargos.ListarActivosAsync(cuenta.Id, Arg.Any<MomentoCargo?>(), Arg.Any<CancellationToken>())
+            .Returns(vigentes.ToList());
+        var uow = Uow();
+        return (new CerrarCuentaAhorroHandler(cuentas, cargos, uow, Fecha()), cuenta, uow);
+    }
+
+    [Fact]
+    public async Task Cerrar_ConUnCargoVencidoSinCobrar_SeRechaza_ParaQueNoSePierdaElIngreso()
+    {
+        // Una cuenta cerrada ya no entra al cobro de vencidos: el cargo quedaba Activo con pendiente para siempre.
+        var vencido = Puntual(Cuenta(0m), Catalogo(MomentoCargo.FechaEspecifica, 3m, "Seguro"), new DateOnly(2026, 11, 1));
+        var (handler, cuenta, uow) = ArmarCierre(0m, vencido);
+
+        var r = await handler.Handle(new CerrarCuentaAhorro(cuenta.Id, Usuario), CancellationToken.None);
+
+        Assert.False(r.EsExitoso);
+        Assert.Equal("BUSINESS_RULE", r.Errores[0].Codigo);
+        Assert.Contains("Seguro", r.Errores[0].Mensaje);
+        Assert.Contains("Cóbrelos o exonérelos", r.Errores[0].Mensaje);
+        Assert.Equal(EstadoCuentaAhorro.Activa, cuenta.Estado);
+        Assert.Equal(3m, vencido.MontoPendiente);
+        await uow.DidNotReceive().GuardarCambiosAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Cerrar_ConElCargoDeCierreSinCobrar_SeRechaza()
+    {
+        var cierre = Puntual(Cuenta(0m), Catalogo(MomentoCargo.CierreCuenta, 2m, "Cierre"), new DateOnly(2027, 1, 1));
+        var (handler, cuenta, _) = ArmarCierre(0m, cierre);
+
+        var r = await handler.Handle(new CerrarCuentaAhorro(cuenta.Id, Usuario), CancellationToken.None);
+
+        Assert.False(r.EsExitoso);
+        Assert.Contains("Cierre", r.Errores[0].Mensaje);
+        Assert.Equal(EstadoCuentaAhorro.Activa, cuenta.Estado);
+    }
+
+    [Fact]
+    public async Task Cerrar_DaDeBajaLosCargosVigentesQueNoVencieron()
+    {
+        var porEvento = CargoCuentaAhorro.Asignar(
+            Guid.CreateVersion7(), Catalogo(MomentoCargo.Retiro, 1m, "Comisión de retiro"),
+            new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 1));
+        var futuro = Puntual(Cuenta(0m), Catalogo(MomentoCargo.FechaEspecifica, 3m, "Seguro"), new DateOnly(2027, 1, 15));
+        var (handler, cuenta, uow) = ArmarCierre(0m, porEvento, futuro);
+
+        var r = await handler.Handle(new CerrarCuentaAhorro(cuenta.Id, Usuario), CancellationToken.None);
+
+        Assert.True(r.EsExitoso, Mensajes(r));
+        Assert.Equal(EstadoCuentaAhorro.Cerrada, cuenta.Estado);
+        Assert.All(new[] { porEvento, futuro }, c =>
+        {
+            Assert.Equal(EstadoCargoCuenta.Inactivo, c.Estado);
+            Assert.Equal(Hoy, c.FechaInactivacion);
+            Assert.Equal(0m, c.MontoPendiente);
+        });
+        await uow.Received(1).GuardarCambiosAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Cerrar_ConSaldo_SigueRechazandoPorElSaldo_SinDarDeBajaNada()
+    {
+        var futuro = Puntual(Cuenta(0m), Catalogo(MomentoCargo.FechaEspecifica, 3m, "Seguro"), new DateOnly(2027, 1, 15));
+        var (handler, cuenta, _) = ArmarCierre(10m, futuro);
+
+        var r = await handler.Handle(new CerrarCuentaAhorro(cuenta.Id, Usuario), CancellationToken.None);
+
+        Assert.False(r.EsExitoso);
+        Assert.Contains("tiene saldo", r.Errores[0].Mensaje);
+        Assert.Equal(EstadoCargoCuenta.Activo, futuro.Estado);
+        Assert.Equal(3m, futuro.MontoPendiente);
+    }
+
+    // ---- Catálogo --------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task Apertura_NoVuelveAConsultarElCatalogoParaCobrarLaActivacion()
+    {
+        var activacion = Catalogo(MomentoCargo.ActivacionCuenta, 2m, "Activación");
+        var catalogo = Definiciones(activacion);
+
+        var r = await CargosDeApertura.AplicarAsync(
+            Contexto(Substitute.For<ICuentaAhorroRepositorio>(), Substitute.For<ICargoCuentaAhorroRepositorio>(),
+                catalogo, ContabilidadPruebas.Asientos()),
+            ProductoConCargos(activacion), Cuenta(50m), Usuario, Hoy, CancellationToken.None);
+
+        Assert.True(r.EsExitoso, Mensajes(r));
+        await catalogo.Received(1).ObtenerPorIdAsync(activacion.Id, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task CrearCargo_ConUnaReglaDelDominioQueFalla_DevuelveReglaDeNegocio()
+    {
+        // Mismo código que ActualizarCargo y los cargos de cuenta y de producto para la misma clase de regla.
+        var cargos = Substitute.For<ICargoRepositorio>();
+        cargos.ObtenerPorNombreAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns((Cargo?)null);
+        var handler = new SICAFIN.Application.Catalogos.Handlers.CrearCargoHandler(
+            cargos, Substitute.For<ICuentaContableRepositorio>(), Uow());
+
+        // Un cargo anual sin mes ni día: lo rechaza el dominio, no el validador.
+        var r = await handler.Handle(
+            new SICAFIN.Application.Catalogos.Comandos.CrearCargo("Anual", 5m, "Ahorro", "Anual", Usuario),
+            CancellationToken.None);
+
+        Assert.False(r.EsExitoso);
+        Assert.Equal("BUSINESS_RULE", r.Errores[0].Codigo);
+        Assert.Contains("mes", r.Errores[0].Mensaje);
+    }
+
     // ---- Cobro de cargos vencidos -----------------------------------------------------------------
 
     private sealed record MundoVencidos(
@@ -361,7 +597,8 @@ public sealed class CargosAhorroHandlersTests
 
     private static MundoVencidos ArmarVencidos(
         IReadOnlyList<CargoCuentaAhorro> vencidos, IEnumerable<CuentaAhorro> cuentasDelLote, IEnumerable<Cargo> definiciones,
-        IMapeoContableRepositorio? mapeos = null, DateOnly? hoy = null)
+        IMapeoContableRepositorio? mapeos = null, DateOnly? hoy = null, ICuentaContableRepositorio? plan = null,
+        ICierreContableRepositorio? cierres = null)
     {
         var cuentas = Substitute.For<ICuentaAhorroRepositorio>();
         foreach (var cuenta in cuentasDelLote)
@@ -373,9 +610,9 @@ public sealed class CargosAhorroHandlersTests
         var asientos = ContabilidadPruebas.Asientos();
         var uow = Uow();
         var handler = new PagarCargosVencidosAhorroHandler(
-            cargos, cuentas, Definiciones(definiciones.ToArray()), asientos, ContabilidadPruebas.Plan(),
+            cargos, cuentas, Definiciones(definiciones.ToArray()), asientos, plan ?? ContabilidadPruebas.Plan(),
             ContabilidadPruebas.Periodos(), mapeos ?? ContabilidadPruebas.Mapeos(),
-            Substitute.For<ICierreContableRepositorio>(), uow, Fecha(hoy));
+            cierres ?? Substitute.For<ICierreContableRepositorio>(), uow, Fecha(hoy));
 
         return new MundoVencidos(handler, asientos, uow);
     }
@@ -484,9 +721,10 @@ public sealed class CargosAhorroHandlersTests
     }
 
     [Fact]
-    public async Task Vencidos_SiNoSePuedeAsentar_ElLoteNoSeGuarda()
+    public async Task Vencidos_SinMapeoContable_SeOmiteSinMoverNada()
     {
-        // Contabilización estricta: sin mapeo no hay asiento, y sin asiento no hay cobro.
+        // Contabilización estricta: sin mapeo no hay asiento, y sin asiento no hay cobro. El cargo queda vencido,
+        // intacto, y se cuenta como rechazado; ya no tumba al lote ni al cierre diario.
         var cuenta = Cuenta(50m);
         var definicion = Catalogo(MomentoCargo.FechaEspecifica, 12m, "Seguro");
         var cargo = Puntual(cuenta, definicion, new DateOnly(2026, 11, 1));
@@ -495,9 +733,69 @@ public sealed class CargosAhorroHandlersTests
 
         var r = await m.Handler.Handle(new PagarCargosVencidosAhorro(Usuario), CancellationToken.None);
 
-        Assert.False(r.EsExitoso);
-        Assert.Contains("mapeo contable", r.Errores[0].Mensaje);
-        await m.Uow.DidNotReceive().GuardarCambiosAsync(Arg.Any<CancellationToken>());
+        Assert.True(r.EsExitoso, Mensajes(r));
+        Assert.Equal(new ResumenCargosVencidos(0, 0, 0m, Rechazados: 1), r.Valor);
+        Assert.Equal(50m, cuenta.Saldo);
+        Assert.Equal(12m, cargo.MontoPendiente);
+        Assert.True(cargo.EstaVencido(Hoy));
+        Assert.DoesNotContain(cuenta.Movimientos, x => x.Tipo == TipoMovimientoAhorro.Cargo);
+        await m.Asientos.DidNotReceive().AgregarAsync(Arg.Any<AsientoContable>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Vencidos_UnAsientoQueSeRechazaria_NoFrenaAlRestoDelLote()
+    {
+        // Una cuenta de ingreso inactiva rechazaría el asiento de ese cargo: antes abortaba todo el lote (y con él el
+        // interés mensual del cierre diario). Ahora se omite ese cargo y se cobran los demás.
+        const string CuentaInactiva = "5.4.90.05.99";
+        var conCuentaMala = Cuenta(50m);
+        var normal = Cuenta(50m);
+        var seguro = Catalogo(MomentoCargo.FechaEspecifica, 12m, "Seguro", cuentaIngreso: CuentaInactiva);
+        var otro = Catalogo(MomentoCargo.FechaEspecifica, 10m, "Otro");
+        var rechazado = Puntual(conCuentaMala, seguro, new DateOnly(2026, 11, 1));
+        var cobrado = Puntual(normal, otro, new DateOnly(2026, 11, 2));
+
+        var plan = Substitute.For<ICuentaContableRepositorio>();
+        plan.ObtenerPorCodigoAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            var cuenta = CuentaContable.Crear((string)call[0]!, "Cuenta", posteable: true);
+            if ((string)call[0]! == CuentaInactiva)
+                cuenta.Desactivar();
+            return cuenta;
+        });
+        var m = ArmarVencidos([rechazado, cobrado], [conCuentaMala, normal], [seguro, otro], plan: plan);
+
+        var r = await m.Handler.Handle(new PagarCargosVencidosAhorro(Usuario), CancellationToken.None);
+
+        Assert.True(r.EsExitoso, Mensajes(r));
+        Assert.Equal(new ResumenCargosVencidos(1, 0, 10m, Rechazados: 1), r.Valor);
+
+        // El omitido no se movió: sin movimiento, sin pendiente cobrado y sigue vencido para la próxima corrida.
+        Assert.Equal(50m, conCuentaMala.Saldo);
+        Assert.Equal(12m, rechazado.MontoPendiente);
+        Assert.True(rechazado.EstaVencido(Hoy));
+        Assert.DoesNotContain(conCuentaMala.Movimientos, x => x.Tipo == TipoMovimientoAhorro.Cargo);
+
+        Assert.Equal(40m, normal.Saldo);
+        Assert.Equal(EstadoCargoCuenta.Pagado, cobrado.Estado);
+        await m.Asientos.Received(1).AgregarAsync(Arg.Any<AsientoContable>(), Arg.Any<CancellationToken>());
+        await m.Uow.Received(1).GuardarCambiosAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Vencidos_ConElDiaCerradoPorElCierreContable_SeOmitenSinMoverNada()
+    {
+        var cuenta = Cuenta(50m);
+        var definicion = Catalogo(MomentoCargo.FechaEspecifica, 12m, "Seguro");
+        var cargo = Puntual(cuenta, definicion, new DateOnly(2026, 11, 1));
+        var m = ArmarVencidos([cargo], [cuenta], [definicion], cierres: CierreHasta(Hoy));
+
+        var r = await m.Handler.Handle(new PagarCargosVencidosAhorro(Usuario), CancellationToken.None);
+
+        Assert.True(r.EsExitoso, Mensajes(r));
+        Assert.Equal(new ResumenCargosVencidos(0, 0, 0m, Rechazados: 1), r.Valor);
+        Assert.Equal(50m, cuenta.Saldo);
+        Assert.Equal(12m, cargo.MontoPendiente);
     }
 
     [Fact]

@@ -163,8 +163,10 @@ public sealed class CargoCuentaAhorro : AgregadoRaiz
                 break;
 
             case MomentoCargo.Semanal:
-                if (cada is null or < 1)
-                    throw new DomainException($"El cargo '{cargo.Nombre}' exige cada cuántas semanas se cobra.");
+                // El tope también rige al sobrescribir el intervalo al asignar: fuera de él la fecha se desborda.
+                if (cada is null or < 1 or > Cargo.MaximoIntervaloSemanal)
+                    throw new DomainException(
+                        $"El cargo '{cargo.Nombre}' exige cada cuántas semanas se cobra (1 a {Cargo.MaximoIntervaloSemanal}).");
                 vence = ProximoVencimiento(momento, null, null, cada, fechaVencimiento, hoy);
                 break;
 
@@ -317,6 +319,28 @@ public sealed class CargoCuentaAhorro : AgregadoRaiz
         if (FechaVencimiento is { } vence && vence < fecha)
             throw new DomainException(
                 $"El cargo '{Nombre}' venció el {vence:yyyy-MM-dd}; cóbrelo o exonérelo antes de inactivarlo.");
+
+        Estado = EstadoCargoCuenta.Inactivo;
+        FechaInactivacion = fecha;
+        MontoPendiente = 0;
+        ModificadoEn = DateTime.UtcNow;
+    }
+
+    /// <summary>
+    /// ¿Hay que cobrarlo o exonerarlo antes de cerrar la cuenta? Lo que ya venció y sigue pendiente y el cargo de cierre
+    /// sin cobrar: en una cuenta cerrada nadie los vuelve a mirar y el ingreso se perdería sin dejar rastro.
+    /// </summary>
+    public bool ExigeResolverseAlCerrar(DateOnly hoy) =>
+        EstaActivo && MontoPendiente > 0 && (EstaVencido(hoy) || Momento == MomentoCargo.CierreCuenta);
+
+    /// <summary>
+    /// Termina el cargo junto con la cuenta que se cierra: lo que sigue vigente (cargos por evento, vencimientos
+    /// futuros) ya no tiene a quién cobrarse. Quien cierra primero comprobó <see cref="ExigeResolverseAlCerrar"/>.
+    /// </summary>
+    public void DarDeBajaPorCierre(DateOnly fecha)
+    {
+        if (!EstaActivo)
+            return;
 
         Estado = EstadoCargoCuenta.Inactivo;
         FechaInactivacion = fecha;

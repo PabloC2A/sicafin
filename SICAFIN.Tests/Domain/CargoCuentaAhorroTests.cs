@@ -79,8 +79,10 @@ public sealed class CargoCuentaAhorroTests
 
         Assert.Equal(7.25m, asignado.Valor);
         Assert.Equal(7.25m, asignado.MontoPendiente);
-        Assert.Throws<DomainException>(() => Asignar(cargo, vence: new DateOnly(2026, 11, 1), valor: 7.255m));
-        Assert.Throws<DomainException>(() => Asignar(cargo, vence: new DateOnly(2026, 11, 1), valor: 0m));
+        Assert.Contains("máximo 2 decimales", Assert.Throws<DomainException>(() =>
+            Asignar(cargo, vence: new DateOnly(2026, 11, 1), valor: 7.255m)).Message);
+        Assert.Contains("mayor a cero", Assert.Throws<DomainException>(() =>
+            Asignar(cargo, vence: new DateOnly(2026, 11, 1), valor: 0m)).Message);
     }
 
     [Fact]
@@ -90,8 +92,26 @@ public sealed class CargoCuentaAhorroTests
         inactivo.Desactivar();
         var deCliente = Cargo.Crear("Inscripción", 5m, AplicaCargoA.Cliente, MomentoCargo.Inscripcion);
 
-        Assert.Throws<DomainException>(() => Asignar(inactivo, vence: new DateOnly(2026, 11, 1)));
-        Assert.Throws<DomainException>(() => Asignar(deCliente));
+        Assert.Contains("no está activo", Assert.Throws<DomainException>(() =>
+            Asignar(inactivo, vence: new DateOnly(2026, 11, 1))).Message);
+        Assert.Contains("no es un cargo de ahorros",
+            Assert.Throws<DomainException>(() => Asignar(deCliente)).Message);
+    }
+
+    [Theory]
+    [InlineData(Cargo.MaximoIntervaloSemanal + 1)]
+    [InlineData(999_999)]
+    [InlineData(int.MaxValue)]
+    public void Semanal_ConIntervaloSobrescritoFueraDelTope_SeRechazaComoReglaDeNegocio(int intervalo)
+    {
+        // El intervalo se puede sobrescribir al asignar: sin tope, 7 × intervalo desbordaba y AddDays lanzaba
+        // ArgumentOutOfRangeException al abrir cualquier cuenta del producto.
+        var cargo = Catalogo(MomentoCargo.Semanal, 1m, intervalo: 2);
+
+        var ex = Assert.Throws<DomainException>(() =>
+            CargoCuentaAhorro.Asignar(Cuenta, cargo, Apertura, Apertura, intervalo: intervalo));
+
+        Assert.Contains($"1 a {Cargo.MaximoIntervaloSemanal}", ex.Message);
     }
 
     // ---- Vencimientos de los recurrentes ---------------------------------------------------------
@@ -177,14 +197,17 @@ public sealed class CargoCuentaAhorroTests
     }
 
     [Theory]
-    [InlineData(0)]
-    [InlineData(-1)]
-    [InlineData(10.01)]
-    public void Pagar_ConMontoInvalido_Lanza(double monto)
+    [InlineData("0", "mayor a cero")]
+    [InlineData("-1", "mayor a cero")]
+    [InlineData("10.01", "saldo pendiente")]   // más de lo pendiente
+    public void Pagar_ConMontoInvalido_Lanza(string monto, string motivo)
     {
         var cargo = Asignar(Catalogo(MomentoCargo.FechaEspecifica, 10m), vence: new DateOnly(2026, 11, 1));
 
-        Assert.Throws<DomainException>(() => cargo.Pagar((decimal)monto, new DateOnly(2026, 11, 1), "T"));
+        var ex = Assert.Throws<DomainException>(() => cargo.Pagar(
+            decimal.Parse(monto, System.Globalization.CultureInfo.InvariantCulture), new DateOnly(2026, 11, 1), "T"));
+
+        Assert.Contains(motivo, ex.Message);
         Assert.Equal(10m, cargo.MontoPendiente);
         Assert.Empty(cargo.Abonos);
     }
@@ -199,9 +222,11 @@ public sealed class CargoCuentaAhorroTests
         var inactivo = Mensual();
         inactivo.Inactivar(Apertura);
 
-        Assert.Throws<DomainException>(() => pagado.Pagar(1m, Apertura, "T"));
-        Assert.Throws<DomainException>(() => exonerado.Pagar(1m, Apertura, "T"));
-        Assert.Throws<DomainException>(() => inactivo.Pagar(1m, Apertura, "T"));
+        Assert.Contains("está Pagado", Assert.Throws<DomainException>(() => pagado.Pagar(1m, Apertura, "T")).Message);
+        Assert.Contains("está Exonerado",
+            Assert.Throws<DomainException>(() => exonerado.Pagar(1m, Apertura, "T")).Message);
+        Assert.Contains("está Inactivo",
+            Assert.Throws<DomainException>(() => inactivo.Pagar(1m, Apertura, "T")).Message);
     }
 
     [Fact]
@@ -277,11 +302,13 @@ public sealed class CargoCuentaAhorroTests
     {
         var cargo = Asignar(Catalogo(MomentoCargo.Manual, 5m));
 
-        Assert.Throws<DomainException>(() => cargo.Exonerar(" ", Apertura, "SUP"));
+        Assert.Contains("exige motivo",
+            Assert.Throws<DomainException>(() => cargo.Exonerar(" ", Apertura, "SUP")).Message);
         Assert.Equal(EstadoCargoCuenta.Activo, cargo.Estado);
 
         cargo.Exonerar("Motivo", Apertura, "SUP");
-        Assert.Throws<DomainException>(() => cargo.Exonerar("Otra vez", Apertura, "SUP"));
+        Assert.Contains("está Exonerado",
+            Assert.Throws<DomainException>(() => cargo.Exonerar("Otra vez", Apertura, "SUP")).Message);
     }
 
     [Fact]
@@ -386,8 +413,56 @@ public sealed class CargoCuentaAhorroTests
     {
         var mensual = Mensual();
 
-        Assert.Throws<DomainException>(() => mensual.CalcularComisionPorEvento(100m));
-        Assert.Throws<DomainException>(() => mensual.RegistrarCobroPorEvento(1m, Apertura, "T"));
+        Assert.Contains("no se cobra por evento",
+            Assert.Throws<DomainException>(() => mensual.CalcularComisionPorEvento(100m)).Message);
+        Assert.Contains("no se cobra por evento",
+            Assert.Throws<DomainException>(() => mensual.RegistrarCobroPorEvento(1m, Apertura, "T")).Message);
+    }
+
+    // ---- Cierre de la cuenta ----------------------------------------------------------------------
+
+    [Fact]
+    public void ExigeResolverseAlCerrar_SoloLoVencidoConPendienteOElCargoDeCierre()
+    {
+        var vencido = Asignar(Catalogo(MomentoCargo.FechaEspecifica, 10m), vence: new DateOnly(2026, 11, 1));
+        var futuro = Asignar(Catalogo(MomentoCargo.FechaEspecifica, 10m), vence: new DateOnly(2026, 12, 1));
+        var porEvento = Asignar(Catalogo(MomentoCargo.Retiro, 1m));
+        var cierre = Asignar(Catalogo(MomentoCargo.CierreCuenta, 2m));
+        var pagado = Asignar(Catalogo(MomentoCargo.Manual, 5m));
+        pagado.Pagar(5m, Apertura, "T");
+        var hoy = new DateOnly(2026, 11, 20);
+
+        Assert.True(vencido.ExigeResolverseAlCerrar(hoy));
+        Assert.False(futuro.ExigeResolverseAlCerrar(hoy));
+        Assert.False(porEvento.ExigeResolverseAlCerrar(hoy));
+        Assert.True(cierre.ExigeResolverseAlCerrar(hoy));   // sin fecha: el cobro de cierre se resuelve antes
+        Assert.False(pagado.ExigeResolverseAlCerrar(hoy));
+    }
+
+    [Fact]
+    public void DarDeBajaPorCierre_DejaElCargoInactivoSinPendienteYConservaLoCobrado()
+    {
+        var cargo = Mensual(new DateOnly(2026, 10, 9));
+        cargo.Pagar(3m, new DateOnly(2026, 10, 15), "T");
+
+        cargo.DarDeBajaPorCierre(new DateOnly(2026, 11, 1));
+
+        Assert.Equal(EstadoCargoCuenta.Inactivo, cargo.Estado);
+        Assert.Equal(new DateOnly(2026, 11, 1), cargo.FechaInactivacion);
+        Assert.Equal(0m, cargo.MontoPendiente);
+        Assert.Equal(3m, cargo.MontoPagado);
+    }
+
+    [Fact]
+    public void DarDeBajaPorCierre_NoTocaUnCargoQueYaTerminoPorOtraVia()
+    {
+        var pagado = Asignar(Catalogo(MomentoCargo.Manual, 5m));
+        pagado.Pagar(5m, Apertura, "T");
+
+        pagado.DarDeBajaPorCierre(Apertura.AddDays(1));
+
+        Assert.Equal(EstadoCargoCuenta.Pagado, pagado.Estado);
+        Assert.Null(pagado.FechaInactivacion);
     }
 
     [Fact]

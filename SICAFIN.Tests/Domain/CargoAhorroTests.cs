@@ -92,30 +92,38 @@ public sealed class CargoAhorroTests
     [Fact]
     public void Porcentaje_NoSeAdmiteParaClientes()
     {
-        Assert.Throws<DomainException>(() =>
+        var ex = Assert.Throws<DomainException>(() =>
             Cargo.Crear("Cuota", 2m, AplicaCargoA.Cliente, MomentoCargo.Manual,
                 tipoCalculo: TipoCalculoCargo.PorcentajeDelMonto));
+
+        Assert.Contains("porcentaje solo se admite", ex.Message);
+    }
+
+    // Cada valor se rechaza por SU regla: un solo Throws para todas pasaría aunque fallara cualquier otra validación.
+    [Theory]
+    [InlineData("0", "mayor a cero")]
+    [InlineData("-1", "mayor a cero")]
+    [InlineData("100.01", "no puede superar 100")]
+    [InlineData("2.555", "máximo 2 decimales")]
+    public void Porcentaje_FueraDeRangoOConMasDeDosDecimales_SeRechazaPorSuRegla(string porcentaje, string motivo)
+    {
+        var ex = Assert.Throws<DomainException>(() =>
+            Cargo.Crear("Comisión", decimal.Parse(porcentaje, System.Globalization.CultureInfo.InvariantCulture),
+                AplicaCargoA.Ahorro, MomentoCargo.Retiro, tipoCalculo: TipoCalculoCargo.PorcentajeDelMonto));
+
+        Assert.Contains(motivo, ex.Message);
     }
 
     [Theory]
-    [InlineData(0)]
-    [InlineData(-1)]
-    [InlineData(100.01)]
-    [InlineData(2.555)]
-    public void Porcentaje_FueraDeRangoOConMasDeDosDecimales_SeRechaza(double porcentaje)
+    [InlineData("0", "mayor a cero")]
+    [InlineData("-5", "mayor a cero")]
+    [InlineData("1.234", "máximo 2 decimales")]
+    public void MontoFijo_DebeSerPositivoYConDosDecimales(string monto, string motivo)
     {
-        Assert.Throws<DomainException>(() =>
-            Cargo.Crear("Comisión", (decimal)porcentaje, AplicaCargoA.Ahorro, MomentoCargo.Retiro,
-                tipoCalculo: TipoCalculoCargo.PorcentajeDelMonto));
-    }
+        var ex = Assert.Throws<DomainException>(() =>
+            Fijo(MomentoCargo.Retiro, monto: decimal.Parse(monto, System.Globalization.CultureInfo.InvariantCulture)));
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-5)]
-    [InlineData(1.234)]
-    public void MontoFijo_DebeSerPositivoYConDosDecimales(double monto)
-    {
-        Assert.Throws<DomainException>(() => Fijo(MomentoCargo.Retiro, monto: (decimal)monto));
+        Assert.Contains(motivo, ex.Message);
     }
 
     // ---- Calendario de los recurrentes -------------------------------------------------------
@@ -128,20 +136,25 @@ public sealed class CargoAhorroTests
         Assert.Equal(12, cargo.MesCobro);
         Assert.Equal(31, cargo.DiaCobro);
         Assert.Null(cargo.Intervalo);
-        Assert.Throws<DomainException>(() => Fijo(MomentoCargo.Anual));
-        Assert.Throws<DomainException>(() => Fijo(MomentoCargo.Anual, mes: 12));
-        Assert.Throws<DomainException>(() => Fijo(MomentoCargo.Anual, dia: 5));
+        Assert.Contains("mes (1 a 12) y el día",
+            Assert.Throws<DomainException>(() => Fijo(MomentoCargo.Anual)).Message);
+        Assert.Contains("mes (1 a 12) y el día",
+            Assert.Throws<DomainException>(() => Fijo(MomentoCargo.Anual, mes: 12)).Message);
+        Assert.Contains("mes (1 a 12) y el día",
+            Assert.Throws<DomainException>(() => Fijo(MomentoCargo.Anual, dia: 5)).Message);
     }
 
     [Theory]
-    [InlineData(0, 10)]
-    [InlineData(13, 10)]
-    [InlineData(2, 30)]   // febrero no tiene día 30 (ni siquiera en año bisiesto)
-    [InlineData(4, 31)]
-    [InlineData(1, 0)]
-    public void Anual_ConUnaFechaInexistente_SeRechaza(int mes, int dia)
+    [InlineData(0, 10, "mes (1 a 12) y el día")]
+    [InlineData(13, 10, "mes (1 a 12) y el día")]
+    [InlineData(2, 30, "no tiene día 30")]   // febrero no tiene día 30 (ni siquiera en año bisiesto)
+    [InlineData(4, 31, "no tiene día 31")]
+    [InlineData(1, 0, "mes (1 a 12) y el día")]
+    public void Anual_ConUnaFechaInexistente_SeRechaza(int mes, int dia, string motivo)
     {
-        Assert.Throws<DomainException>(() => Fijo(MomentoCargo.Anual, mes: mes, dia: dia));
+        var ex = Assert.Throws<DomainException>(() => Fijo(MomentoCargo.Anual, mes: mes, dia: dia));
+
+        Assert.Contains(motivo, ex.Message);
     }
 
     [Fact]
@@ -168,13 +181,18 @@ public sealed class CargoAhorroTests
     [InlineData(13)]
     public void Mensual_ConIntervaloInvalido_SeRechaza(int? intervalo)
     {
-        Assert.Throws<DomainException>(() => Fijo(MomentoCargo.Mensual, mes: 1, dia: 15, intervalo: intervalo));
+        var ex = Assert.Throws<DomainException>(() =>
+            Fijo(MomentoCargo.Mensual, mes: 1, dia: 15, intervalo: intervalo));
+
+        Assert.Contains("intervalo de 1 a 12 meses", ex.Message);
     }
 
     [Fact]
     public void Mensual_ExigeMesYDia()
     {
-        Assert.Throws<DomainException>(() => Fijo(MomentoCargo.Mensual, intervalo: 1));
+        var ex = Assert.Throws<DomainException>(() => Fijo(MomentoCargo.Mensual, intervalo: 1));
+
+        Assert.Contains("mes (1 a 12) y el día", ex.Message);
     }
 
     [Fact]
@@ -185,9 +203,31 @@ public sealed class CargoAhorroTests
         Assert.Equal(2, cargo.Intervalo);
         Assert.Null(cargo.MesCobro);
         Assert.Null(cargo.DiaCobro);
-        Assert.Throws<DomainException>(() => Fijo(MomentoCargo.Semanal));
-        Assert.Throws<DomainException>(() => Fijo(MomentoCargo.Semanal, intervalo: 0));
-        Assert.Throws<DomainException>(() => Fijo(MomentoCargo.Semanal, mes: 1, dia: 1, intervalo: 1));
+        Assert.Contains("intervalo", Assert.Throws<DomainException>(() => Fijo(MomentoCargo.Semanal)).Message);
+        Assert.Contains("intervalo",
+            Assert.Throws<DomainException>(() => Fijo(MomentoCargo.Semanal, intervalo: 0)).Message);
+        Assert.Contains("no lleva mes ni día",
+            Assert.Throws<DomainException>(() => Fijo(MomentoCargo.Semanal, mes: 1, dia: 1, intervalo: 1)).Message);
+    }
+
+    [Fact]
+    public void Semanal_AdmiteHastaElTopeDelIntervalo()
+    {
+        var cargo = Fijo(MomentoCargo.Semanal, intervalo: Cargo.MaximoIntervaloSemanal);
+
+        Assert.Equal(Cargo.MaximoIntervaloSemanal, cargo.Intervalo);
+    }
+
+    [Theory]
+    [InlineData(Cargo.MaximoIntervaloSemanal + 1)]
+    [InlineData(1_000_000)]   // 7 × 1 000 000 días ya no cabe en una fecha
+    [InlineData(int.MaxValue)]
+    public void Semanal_ConIntervaloMayorAlTope_SeRechazaComoReglaDeNegocio(int intervalo)
+    {
+        // Sin tope, `7 * intervalo` desbordaba y AddDays lanzaba ArgumentOutOfRangeException al abrir las cuentas.
+        var ex = Assert.Throws<DomainException>(() => Fijo(MomentoCargo.Semanal, intervalo: intervalo));
+
+        Assert.Contains($"1 a {Cargo.MaximoIntervaloSemanal} semanas", ex.Message);
     }
 
     [Fact]
@@ -209,8 +249,9 @@ public sealed class CargoAhorroTests
             cuentaIngresoCodigo: " 5.4.90.05.15. ");
 
         Assert.Equal("5.4.90.05.15", cargo.CuentaIngresoCodigo);
-        Assert.Throws<DomainException>(() =>
+        var ex = Assert.Throws<DomainException>(() =>
             Cargo.Crear("Mantenimiento", 1m, AplicaCargoA.Ahorro, MomentoCargo.Retiro, cuentaIngresoCodigo: "no-es-una-cuenta"));
+        Assert.Contains("no es un código SEPS válido", ex.Message);
     }
 
     [Fact]
@@ -246,13 +287,15 @@ public sealed class CargoAhorroTests
         var retiro = Fijo(MomentoCargo.Retiro);
         var mensual = Fijo(MomentoCargo.Mensual, mes: 1, dia: 15, intervalo: 1);
 
-        Assert.Throws<DomainException>(() => retiro.Actualizar(2m, diaCobro: 10));
+        Assert.Contains("tiene calendario de cobro",
+            Assert.Throws<DomainException>(() => retiro.Actualizar(2m, diaCobro: 10)).Message);
 
         mensual.Actualizar(2m, diaCobro: 28, intervalo: 3);
         Assert.Equal(28, mensual.DiaCobro);
         Assert.Equal(3, mensual.Intervalo);
         Assert.Equal(1, mensual.MesCobro);
-        Assert.Throws<DomainException>(() => mensual.Actualizar(2m, intervalo: 13));
+        Assert.Contains("intervalo de 1 a 12 meses",
+            Assert.Throws<DomainException>(() => mensual.Actualizar(2m, intervalo: 13)).Message);
     }
 
     // ---- ¿Se puede asignar a un producto o a una cuenta? -------------------------------------
@@ -331,14 +374,18 @@ public sealed class CargoAhorroTests
         inactivo.Desactivar();
         var deCliente = Cargo.Crear("Inscripción", 5m, AplicaCargoA.Cliente, MomentoCargo.Inscripcion);
 
-        Assert.Throws<DomainException>(() => producto.AsociarCargo(inactivo, []));
-        Assert.Throws<DomainException>(() => producto.AsociarCargo(deCliente, []));
+        Assert.Contains("no está activo",
+            Assert.Throws<DomainException>(() => producto.AsociarCargo(inactivo, [])).Message);
+        Assert.Contains("no es un cargo de ahorros",
+            Assert.Throws<DomainException>(() => producto.AsociarCargo(deCliente, [])).Message);
         Assert.Empty(producto.Cargos);
     }
 
     [Fact]
     public void Producto_QuitarUnCargoQueNoTiene_Lanza()
     {
-        Assert.Throws<DomainException>(() => Producto().QuitarCargo(Guid.CreateVersion7()));
+        var ex = Assert.Throws<DomainException>(() => Producto().QuitarCargo(Guid.CreateVersion7()));
+
+        Assert.Contains("no está asociado al producto", ex.Message);
     }
 }
