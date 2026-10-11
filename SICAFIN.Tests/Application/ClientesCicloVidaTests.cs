@@ -2,7 +2,10 @@ using NSubstitute;
 using SICAFIN.Application.Common;
 using SICAFIN.Application.Clientes.Comandos;
 using SICAFIN.Application.Clientes.Handlers;
+using SICAFIN.Domain.Ahorros;
+using SICAFIN.Domain.Aportes;
 using SICAFIN.Domain.Clientes;
+using SICAFIN.Domain.Creditos;
 
 namespace SICAFIN.Tests.Application;
 
@@ -39,6 +42,28 @@ public class ClientesCicloVidaTests
         uow.GuardarCambiosAsync(Arg.Any<CancellationToken>()).Returns(1);
 
         return (clientes, uow);
+    }
+
+    // El socio de estas pruebas no tiene productos: cerrarlo o retirarlo solo depende de su estado.
+    private static ICuentaAhorroRepositorio SinCuentasDeAhorro()
+    {
+        var ahorros = Substitute.For<ICuentaAhorroRepositorio>();
+        ahorros.ListarPorClienteAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new List<CuentaAhorro>());
+        return ahorros;
+    }
+
+    private static ICreditoRepositorio SinCreditos()
+    {
+        var creditos = Substitute.For<ICreditoRepositorio>();
+        creditos.ListarPorClienteAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new List<Credito>());
+        return creditos;
+    }
+
+    private static ICuentaAporteRepositorio SinAportes()
+    {
+        var aportes = Substitute.For<ICuentaAporteRepositorio>();
+        aportes.ListarPorClienteAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new List<CuentaAporte>());
+        return aportes;
     }
 
     [Fact]
@@ -129,7 +154,8 @@ public class ClientesCicloVidaTests
     {
         var cliente = CrearPendiente();
         var (clientes, uow) = Mocks(cliente);
-        var handler = new CerrarClienteHandler(clientes, uow);
+        var handler = new CerrarClienteHandler(
+            clientes, SinCuentasDeAhorro(), SinCreditos(), SinAportes(), uow);
 
         var resultado = await handler.Handle(
             new CerrarCliente(cliente.Id, UsuarioId, "Cierre"), CancellationToken.None);
@@ -162,7 +188,8 @@ public class ClientesCicloVidaTests
         var cliente = CrearPendiente();
         cliente.Aprobar(UsuarioId);
         var (clientes, uow) = Mocks(cliente);
-        var handler = new RetirarClienteHandler(clientes, uow);
+        var handler = new RetirarClienteHandler(
+            clientes, SinCuentasDeAhorro(), SinCreditos(), SinAportes(), uow);
 
         var resultado = await handler.Handle(
             new RetirarCliente(cliente.Id, UsuarioId, "A su solicitud"), CancellationToken.None);

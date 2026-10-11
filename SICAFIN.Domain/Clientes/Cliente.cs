@@ -242,7 +242,7 @@ public sealed class Cliente : AgregadoRaiz
     /// </summary>
     public void Cerrar(string usuarioId, string motivo = "")
     {
-        if (Estado != EstadoCliente.Activo && Estado != EstadoCliente.Suspendido)
+        if (!EstaVigente)
             throw new DomainException("Solo se pueden cerrar clientes activos o suspendidos.");
 
         if (string.IsNullOrWhiteSpace(usuarioId))
@@ -318,7 +318,7 @@ public sealed class Cliente : AgregadoRaiz
     /// </summary>
     public void Retirar(string usuarioId, string? motivo = null)
     {
-        if (Estado != EstadoCliente.Activo && Estado != EstadoCliente.Suspendido)
+        if (!EstaVigente)
             throw new DomainException("Solo se pueden retirar clientes activos o suspendidos.");
 
         if (string.IsNullOrWhiteSpace(usuarioId))
@@ -548,6 +548,9 @@ public sealed class Cliente : AgregadoRaiz
     // Propiedades calculadas
     public string NombreCompleto => $"{Nombres} {Apellidos}";
     public bool EstaActivo => Estado == EstadoCliente.Activo;
+
+    /// <summary>¿Sigue siendo socio? Activo o suspendido: los dos estados desde los que se puede cerrar o retirar.</summary>
+    public bool EstaVigente => Estado is EstadoCliente.Activo or EstadoCliente.Suspendido;
     public bool EstaPendiente => Estado == EstadoCliente.Pendiente;
     public bool EstaRechazado => Estado == EstadoCliente.Rechazado;
     public bool EstaCerrado => Estado == EstadoCliente.Cerrado;
