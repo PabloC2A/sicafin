@@ -25,7 +25,7 @@ internal sealed class AsignarCargoACuentaAhorroHandler(
         if (cuenta is null)
             return DomainError.NotFound("Cuenta de ahorros", c.CuentaId);
         if (!cuenta.EstaActiva)
-            return DomainError.BusinessRule("La cuenta está cerrada; no admite cargos.");
+            return DomainError.BusinessRule(cuenta.MotivoNoOpera);
 
         var definicion = await catalogo.ObtenerPorIdAsync(c.CargoId, ct);
         if (definicion is null)
@@ -93,7 +93,7 @@ internal sealed class PagarCargoCuentaAhorroHandler(
         if (cuenta is null)
             return DomainError.NotFound("Cuenta de ahorros", cargo.CuentaId);
         if (!cuenta.EstaActiva)
-            return DomainError.BusinessRule("La cuenta está cerrada; no admite cobros.");
+            return DomainError.BusinessRule(cuenta.MotivoNoOpera);
 
         // Fineract (transaction.not.valid.cannot.pay.activation.time.charge.is.automated).
         if (cargo.Momento == MomentoCargo.ActivacionCuenta)
@@ -138,7 +138,7 @@ internal sealed class ExonerarCargoCuentaAhorroHandler(
         if (cuenta is null)
             return DomainError.NotFound("Cuenta de ahorros", cargo.CuentaId);
         if (!cuenta.EstaActiva)
-            return DomainError.BusinessRule("La cuenta está cerrada; no admite cambios en sus cargos.");
+            return DomainError.BusinessRule(cuenta.MotivoNoOpera);
 
         try
         {
@@ -172,7 +172,7 @@ internal sealed class InactivarCargoCuentaAhorroHandler(
         if (cuenta is null)
             return DomainError.NotFound("Cuenta de ahorros", cargo.CuentaId);
         if (!cuenta.EstaActiva)
-            return DomainError.BusinessRule("La cuenta está cerrada; no admite cambios en sus cargos.");
+            return DomainError.BusinessRule(cuenta.MotivoNoOpera);
 
         try
         {

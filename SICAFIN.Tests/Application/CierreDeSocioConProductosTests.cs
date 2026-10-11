@@ -105,7 +105,7 @@ public sealed class CierreDeSocioConProductosTests
     {
         var e = new Entorno();
         var cuenta = e.NuevaCuentaDeAhorro();
-        cuenta.Cerrar(Usuario);
+        cuenta.Cerrar(cuenta.FechaApertura, Usuario);
         e.ConAhorro(cuenta);
 
         var r = await e.Cerrar().Handle(Cierre(e.Socio), CancellationToken.None);

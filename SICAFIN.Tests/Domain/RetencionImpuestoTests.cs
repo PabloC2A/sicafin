@@ -152,7 +152,7 @@ public sealed class RetencionImpuestoTests
     public void Cuenta_Cerrada_NoCambiaSuRetencion()
     {
         var cuenta = Cuenta(retiene: true, grupo: Grupo);
-        cuenta.Cerrar("T");
+        cuenta.Cerrar(cuenta.FechaApertura, "T");
 
         var ex = Assert.Throws<DomainException>(() => cuenta.ConfigurarRetencion(false));
 

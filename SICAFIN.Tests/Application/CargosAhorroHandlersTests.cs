@@ -710,7 +710,7 @@ public sealed class CargosAhorroHandlersTests
         var cuenta = Cuenta(0m);
         var definicion = Catalogo(MomentoCargo.FechaEspecifica, 5m, "Seguro");
         var cargo = Puntual(cuenta, definicion, new DateOnly(2026, 11, 1));
-        cuenta.Cerrar(Usuario);
+        cuenta.Cerrar(cuenta.FechaApertura, Usuario);
         var m = ArmarVencidos([cargo], [cuenta], [definicion]);
 
         var r = await m.Handler.Handle(new PagarCargosVencidosAhorro(Usuario), CancellationToken.None);

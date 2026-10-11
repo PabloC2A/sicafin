@@ -31,7 +31,7 @@ internal sealed class CapitalizarInteresHandler(
         if (cuenta is null)
             return DomainError.NotFound("Cuenta de ahorro", comando.CuentaId);
         if (!cuenta.EstaActiva)
-            return DomainError.BusinessRule("La cuenta está cerrada.");
+            return DomainError.BusinessRule(cuenta.MotivoNoOpera);
 
         var dias = fecha.Hoy.DayNumber - cuenta.FechaUltimoInteres.DayNumber;
         if (dias <= 0)

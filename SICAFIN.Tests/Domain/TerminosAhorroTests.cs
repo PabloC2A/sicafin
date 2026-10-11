@@ -208,6 +208,89 @@ public sealed class TerminosAhorroTests
         Assert.NotSame(a, a.Copia());
     }
 
+    // ---- Bloqueo de plazo ---------------------------------------------------------------------
+
+    [Fact]
+    public void FinDelBloqueo_SinBloqueo_EsNulo()
+    {
+        Assert.Null(TerminosAhorro.PorDefecto.FinDelBloqueoDesde(new DateOnly(2026, 3, 12)));
+    }
+
+    [Theory]
+    [InlineData(1, UnidadBloqueo.Meses, "2026-01-31", "2026-02-28")]
+    [InlineData(1, UnidadBloqueo.Meses, "2024-01-31", "2024-02-29")]
+    [InlineData(12, UnidadBloqueo.Meses, "2026-05-31", "2027-05-31")]
+    [InlineData(1, UnidadBloqueo.Anios, "2024-02-29", "2025-02-28")]
+    [InlineData(1, UnidadBloqueo.Semanas, "2026-12-28", "2027-01-04")]
+    [InlineData(90, UnidadBloqueo.Dias, "2026-01-01", "2026-04-01")]
+    public void FinDelBloqueo_SumaElPlazoYAcortaAlUltimoDiaDelMes(
+        int frecuencia, UnidadBloqueo unidad, string activacion, string esperado)
+    {
+        var terminos = TerminosAhorro.Crear(bloqueoFrecuencia: frecuencia, bloqueoUnidad: unidad);
+
+        var cultura = System.Globalization.CultureInfo.InvariantCulture;
+
+        Assert.Equal(DateOnly.Parse(esperado, cultura),
+            terminos.FinDelBloqueoDesde(DateOnly.Parse(activacion, cultura)));
+    }
+
+    // ---- Lo que una cuenta puede pactar frente a su producto ---------------------------------
+
+    [Fact]
+    public void LaCuentaSinSobregiroNiGravamen_SiempreEstaDentroDelProducto()
+    {
+        var producto = TerminosAhorro.PorDefecto;
+
+        TerminosAhorro.PorDefecto.ExigirDentroDeLoPermitidoPor(producto);
+    }
+
+    [Fact]
+    public void ElSobregiroDeLaCuenta_NoPuedeSuperarElDelProducto()
+    {
+        var producto = TerminosAhorro.Crear(permiteSobregiro: true, limiteSobregiro: 100m);
+
+        TerminosAhorro.Crear(permiteSobregiro: true, limiteSobregiro: 100m).ExigirDentroDeLoPermitidoPor(producto);
+        TerminosAhorro.Crear(permiteSobregiro: true, limiteSobregiro: 40m).ExigirDentroDeLoPermitidoPor(producto);
+
+        var ex = Mensaje(() => TerminosAhorro.Crear(permiteSobregiro: true, limiteSobregiro: 100.01m)
+            .ExigirDentroDeLoPermitidoPor(producto));
+        Assert.Contains("límite de sobregiro de la cuenta no puede superar el del producto", ex);
+    }
+
+    [Fact]
+    public void LaCuenta_NoPuedePactarSobregiroSiElProductoNoLoAdmite()
+    {
+        var producto = TerminosAhorro.PorDefecto;
+
+        var ex = Mensaje(() => TerminosAhorro.Crear(permiteSobregiro: true, limiteSobregiro: 1m)
+            .ExigirDentroDeLoPermitidoPor(producto));
+
+        Assert.Contains("El producto no admite sobregiro", ex);
+    }
+
+    [Fact]
+    public void ElGravamenDeLaCuenta_NoPuedeSuperarElDelProductoNiExistirSinEl()
+    {
+        var producto = TerminosAhorro.Crear(permiteGravamen: true, limiteGravamen: 500m);
+
+        TerminosAhorro.Crear(permiteGravamen: true, limiteGravamen: 500m).ExigirDentroDeLoPermitidoPor(producto);
+        Assert.Contains("límite de gravamen de la cuenta", Mensaje(() =>
+            TerminosAhorro.Crear(permiteGravamen: true, limiteGravamen: 500.01m).ExigirDentroDeLoPermitidoPor(producto)));
+        Assert.Contains("El producto no admite gravamen", Mensaje(() =>
+            TerminosAhorro.Crear(permiteGravamen: true, limiteGravamen: 1m)
+                .ExigirDentroDeLoPermitidoPor(TerminosAhorro.PorDefecto)));
+    }
+
+    [Fact]
+    public void LaCuentaPuedePactarMenosQueElProducto_EnLoQueNoEsUnTecho()
+    {
+        // El saldo mínimo, la tasa y los períodos no tienen techo: la aprobación es el control.
+        var producto = TerminosAhorro.Crear(saldoMinimoApertura: 100m, abono: PeriodoAbono.Mensual);
+
+        TerminosAhorro.Crear(saldoMinimoApertura: 0m, abono: PeriodoAbono.Anual, capitalizacion: PeriodoCapitalizacion.Anual)
+            .ExigirDentroDeLoPermitidoPor(producto);
+    }
+
     // ---- Depósito (plazo fijo o programado) -------------------------------------------------
 
     // FixedDepositProduct.validateInterestPostingAndCompoundingPeriodTypes: para cada abono, las capitalizaciones que

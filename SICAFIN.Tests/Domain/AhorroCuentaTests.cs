@@ -55,10 +55,12 @@ public sealed class AhorroCuentaTests
     public void Cerrar_ConSaldo_Lanza()
     {
         var cuenta = Abrir();
-        cuenta.Depositar(10m, "CAJERO1");
+        cuenta.Depositar(10m, "CAJERO1", fechaValor: new DateOnly(2026, 1, 2));
 
-        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() =>
-            cuenta.Cerrar("CAJERO1"));
+        var ex = Assert.Throws<SICAFIN.Domain.Common.DomainException>(() =>
+            cuenta.Cerrar(new DateOnly(2026, 1, 2), "CAJERO1"));
+
+        Assert.Contains("tiene saldo", ex.Message);
     }
 
     [Fact]

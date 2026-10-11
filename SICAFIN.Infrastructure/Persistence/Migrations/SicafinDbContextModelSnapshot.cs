@@ -110,6 +110,21 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ActivadaPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AprobadaPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("BloqueadaHasta")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CerradaPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid>("ClienteId")
                         .HasColumnType("TEXT");
 
@@ -127,6 +142,15 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly>("FechaApertura")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateOnly?>("FechaAprobacion")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("FechaCierre")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("FechaSolicitud")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateOnly>("FechaUltimoInteres")
                         .HasColumnType("TEXT");
 
@@ -140,6 +164,10 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("ModificadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("MotivoCierre")
+                        .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("NumeroCuenta")
@@ -170,6 +198,8 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ClienteId");
+
+                    b.HasIndex("Estado");
 
                     b.HasIndex("NumeroCuenta")
                         .IsUnique();

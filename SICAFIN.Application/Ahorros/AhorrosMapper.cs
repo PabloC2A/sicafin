@@ -1,3 +1,4 @@
+using SICAFIN.Application.Productos;
 using SICAFIN.Domain.Ahorros;
 
 namespace SICAFIN.Application.Ahorros;
@@ -13,7 +14,9 @@ internal static class AhorrosMapper
         c.TasaPactada, c.Saldo, c.Estado.ToString(), c.FechaApertura, c.FechaUltimoInteres,
         c.PlazoDias, c.FechaVencimiento,
         c.Movimientos.Select(ADto).ToList().AsReadOnly(),
-        c.RetieneImpuesto, c.GrupoImpuestoId);
+        c.RetieneImpuesto, c.GrupoImpuestoId,
+        c.FechaSolicitud, c.FechaAprobacion, c.AprobadaPor, c.FechaCierre, c.MotivoCierre, c.BloqueadaHasta,
+        TerminosAhorroMapper.ADto(c.Terminos), c.Terminos.SaldoMinimoApertura);
 
     public static Dtos.CargoCuentaAhorroDto ADto(CargoCuentaAhorro c) => new(
         c.Id, c.CuentaId, c.CargoId, c.Nombre, c.Momento.ToString(), c.TipoCalculo.ToString(), c.EsMulta,

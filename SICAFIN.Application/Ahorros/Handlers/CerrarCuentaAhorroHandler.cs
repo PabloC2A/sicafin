@@ -25,7 +25,7 @@ internal sealed class CerrarCuentaAhorroHandler(
 
         try
         {
-            cuenta.Cerrar(comando.UsuarioId.Trim());
+            cuenta.Cerrar(fecha.Hoy, comando.UsuarioId.Trim());
             CargosAlCerrar.DarDeBaja(cargos, vigentes, fecha.Hoy, comando.UsuarioId.Trim());
             cuenta.EstablecerModificadoPor(comando.UsuarioId.Trim());
             cuentas.Actualizar(cuenta);

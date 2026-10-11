@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using SICAFIN.Application;
 using SICAFIN.Application.Common;
 using SICAFIN.Application.Common.Autorizacion;
 using SICAFIN.Application.Common.Behaviors;
@@ -46,6 +47,7 @@ public static class DependencyInjection
                        sp.GetRequiredService<InmutabilidadFinancieraInterceptor>()));
 
         services.AddLogging();
+        services.AgregarAplicacion();
         services.AddValidatorsFromAssemblyContaining<IUnitOfWork>(includeInternalTypes: true);
         services.AddMediatR(cfg =>
         {

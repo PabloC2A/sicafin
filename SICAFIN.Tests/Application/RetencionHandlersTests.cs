@@ -332,7 +332,7 @@ public sealed class RetencionHandlersTests
     {
         var grupo = GrupoUsable();
         var cuenta = CuentaCon(true, grupo.Id);
-        cuenta.Cerrar("T");
+        cuenta.Cerrar(cuenta.FechaApertura, "T");
         var uow = Uow();
 
         var r = await HandlerCuenta(cuenta, Grupos(grupo), uow).Handle(

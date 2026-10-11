@@ -28,4 +28,13 @@ internal sealed class CuentaAhorroRepositorio(SicafinDbContext context) : Reposi
         await Set
             .Where(c => c.Estado == EstadoCuentaAhorro.Activa)
             .ToListAsync(ct);
+
+    public async Task<IReadOnlyList<CuentaAhorro>> ListarPorEstadosAsync(
+        IReadOnlyCollection<EstadoCuentaAhorro> estados, CancellationToken ct = default) =>
+        await Set
+            .AsNoTracking()
+            .Where(c => estados.Contains(c.Estado))
+            .OrderBy(c => c.FechaSolicitud)
+            .ThenBy(c => c.NumeroCuenta)
+            .ToListAsync(ct);
 }

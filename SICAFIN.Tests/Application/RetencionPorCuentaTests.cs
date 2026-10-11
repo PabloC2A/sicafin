@@ -33,7 +33,7 @@ public sealed class RetencionPorCuentaTests
             Guid.CreateVersion7(), 12m, new DateOnly(2026, 9, 3),
             retieneImpuesto: retiene, grupoImpuestoId: grupo);
         if (deposito > 0)
-            cuenta.Depositar(deposito, "CAJERO1");
+            cuenta.Depositar(deposito, "CAJERO1", fechaValor: cuenta.FechaApertura);
         return cuenta;
     }
 
@@ -321,7 +321,7 @@ public sealed class RetencionPorCuentaTests
         var cuenta = CuentaAhorro.Abrir("AHO-01-000072", Guid.CreateVersion7(), Guid.CreateVersion7(),
             Guid.CreateVersion7(), 6m, new DateOnly(2025, 1, 1), 360,
             retieneImpuesto: true, grupoImpuestoId: grupo.Id);
-        cuenta.Depositar(1000m, "T");
+        cuenta.Depositar(1000m, "T", fechaValor: cuenta.FechaApertura);
 
         var cuentas = Substitute.For<ICuentaAhorroRepositorio>();
         cuentas.ObtenerPorIdAsync(cuenta.Id, Arg.Any<CancellationToken>()).Returns(cuenta);

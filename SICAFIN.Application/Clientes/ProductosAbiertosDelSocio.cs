@@ -10,9 +10,9 @@ namespace SICAFIN.Application.Clientes;
 /// desembolsar, créditos con saldo a favor sin devolver (<c>isOverpaid</c>) y cuentas de ahorro vigentes.
 /// </summary>
 /// <remarks>
-/// Fineract nombra tres estados de ahorro (activa, pendiente de aprobación y aprobada); SICAFIN solo tiene cuenta
-/// activa o cerrada hasta que la fase 5 agregue el flujo de aprobación, y entonces los otros dos se suman aquí. Los
-/// aportes cuentan igual que un ahorro: el plan los modela como cuenta de ahorros con términos y su saldo es del socio.
+/// Fineract nombra tres estados de ahorro (activa, pendiente de aprobación y aprobada) y los tres cuentan, igual que
+/// aquí (<see cref="CuentaAhorro.EstaVigente"/>). Los aportes cuentan igual que un ahorro: el plan los modela como
+/// cuenta de ahorros con términos y su saldo es del socio.
 /// </remarks>
 internal static class ProductosAbiertosDelSocio
 {
@@ -36,8 +36,8 @@ internal static class ProductosAbiertosDelSocio
         Agregar(impedimentos, "créditos con saldo a favor del socio sin devolver",
             delSocio.Where(c => c.SaldoAFavor > 0).Select(c => c.NumeroCredito));
 
-        Agregar(impedimentos, "cuentas de ahorro abiertas",
-            (await ahorros.ListarPorClienteAsync(clienteId, ct)).Where(c => c.EstaActiva).Select(c => c.NumeroCuenta));
+        Agregar(impedimentos, "cuentas de ahorro abiertas, por aprobar o por activar",
+            (await ahorros.ListarPorClienteAsync(clienteId, ct)).Where(c => c.EstaVigente).Select(c => c.NumeroCuenta));
         Agregar(impedimentos, "cuentas de aportes abiertas",
             (await aportes.ListarPorClienteAsync(clienteId, ct)).Where(c => c.EstaActiva).Select(c => c.NumeroCuenta));
 

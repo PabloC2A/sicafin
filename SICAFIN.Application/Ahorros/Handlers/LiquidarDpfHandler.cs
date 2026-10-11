@@ -33,7 +33,7 @@ internal sealed class LiquidarDpfHandler(
         if (cuenta is null)
             return DomainError.NotFound("Cuenta de ahorro", comando.CuentaId);
         if (!cuenta.EstaActiva)
-            return DomainError.BusinessRule("La cuenta está cerrada.");
+            return DomainError.BusinessRule(cuenta.MotivoNoOpera);
         if (!cuenta.EsPlazoFijo)
             return DomainError.BusinessRule("La cuenta no es un depósito a plazo fijo.");
 
@@ -104,7 +104,7 @@ internal sealed class LiquidarDpfHandler(
 
             cuenta.Retirar(total, usuarioId, turno?.Id, medio.Id,
                 comando.Referencia, comando.Banco, fechaValor: hoy, fechaHoy: hoy);
-            cuenta.Cerrar(usuarioId);
+            cuenta.Cerrar(hoy, usuarioId);
             CargosAlCerrar.DarDeBaja(cargosCuenta, vigentes, hoy, usuarioId);
             cuenta.EstablecerModificadoPor(usuarioId);
             cuentas.Actualizar(cuenta);

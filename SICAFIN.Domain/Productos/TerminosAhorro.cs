@@ -107,6 +107,43 @@ public sealed class TerminosAhorro : ValueObject
     public TerminosAhorro Copia() => (TerminosAhorro)MemberwiseClone();
 
     /// <summary>
+    /// Hasta cuándo la cuenta no admite retiros: la fecha de activación más el plazo del bloqueo en su unidad
+    /// (<c>calculateDateAccountIsLockedUntil</c>). Nulo si no hay bloqueo. Los meses y los años se acortan al último día
+    /// del mes de llegada, como <c>plusMonths</c> de Java: 31 de enero más un mes es el último día de febrero.
+    /// </summary>
+    public DateOnly? FinDelBloqueoDesde(DateOnly activacion) => (BloqueoFrecuencia, BloqueoUnidad) switch
+    {
+        ({ } n, UnidadBloqueo.Dias) => activacion.AddDays(n),
+        ({ } n, UnidadBloqueo.Semanas) => activacion.AddDays(7 * n),
+        ({ } n, UnidadBloqueo.Meses) => activacion.AddMonths(n),
+        ({ } n, UnidadBloqueo.Anios) => activacion.AddYears(n),
+        _ => null
+    };
+
+    /// <summary>
+    /// Que lo pactado para una cuenta no exceda lo que el producto permite (<c>validateAccountValuesWithProduct</c>: el
+    /// límite de sobregiro de la cuenta no puede superar el del producto). Fineract solo lo compara cuando el producto
+    /// tiene un límite, de modo que una cuenta podía activar un sobregiro que su producto no admitía; aquí el producto
+    /// es el techo: lo que no permite, la cuenta no lo puede pactar.
+    /// </summary>
+    public void ExigirDentroDeLoPermitidoPor(TerminosAhorro producto)
+    {
+        ArgumentNullException.ThrowIfNull(producto);
+
+        if (PermiteSobregiro && !producto.PermiteSobregiro)
+            throw new DomainException("El producto no admite sobregiro: la cuenta no lo puede pactar.");
+        if (PermiteSobregiro && LimiteSobregiro > producto.LimiteSobregiro)
+            throw new DomainException(
+                $"El límite de sobregiro de la cuenta no puede superar el del producto ({producto.LimiteSobregiro:N2}).");
+
+        if (PermiteGravamen && !producto.PermiteGravamen)
+            throw new DomainException("El producto no admite gravamen: la cuenta no lo puede pactar.");
+        if (PermiteGravamen && LimiteGravamen > producto.LimiteGravamen)
+            throw new DomainException(
+                $"El límite de gravamen de la cuenta no puede superar el del producto ({producto.LimiteGravamen:N2}).");
+    }
+
+    /// <summary>
     /// Un depósito (plazo fijo o programado) no es una libreta a la vista: Fineract rechaza en su producto los términos
     /// propios de la cuenta de ahorro (<c>DepositProductDataValidator</c> los trata como parámetros no soportados) y
     /// limita cómo se combinan el abono y la capitalización

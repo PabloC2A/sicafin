@@ -1,4 +1,5 @@
 using NSubstitute;
+using SICAFIN.Application.Ahorros;
 using SICAFIN.Application.Ahorros.Comandos;
 using SICAFIN.Application.Ahorros.Handlers;
 using SICAFIN.Application.Common;
@@ -79,12 +80,13 @@ public sealed class OperacionesAtomicasTests
         turnos.ObtenerPorIdAsync(turno.Id, Arg.Any<CancellationToken>()).Returns(turno);
         var uow = Uow();
 
-        var handler = new AbrirCuentaAhorroHandler(
-            clientes, productos, sucursales, secuencias, cuentas, medios, turnos,
-            ContabilidadPruebas.Asientos(), ContabilidadPruebas.Plan(),
+        var solicitudes = new SolicitudDeCuentaAhorro(clientes, productos, sucursales, secuencias, cuentas);
+        var activacion = new ActivacionDeCuentaAhorro(
+            cuentas, turnos, ContabilidadPruebas.Asientos(), ContabilidadPruebas.Plan(),
             ContabilidadPruebas.Periodos(), ContabilidadPruebas.Mapeos(),
             Substitute.For<ICargoRepositorio>(), Substitute.For<ICargoCuentaAhorroRepositorio>(),
-            Substitute.For<ICierreContableRepositorio>(), uow, Fecha());
+            Substitute.For<ICierreContableRepositorio>());
+        var handler = new AbrirCuentaAhorroHandler(solicitudes, activacion, medios, turnos, uow, Fecha());
 
         return new MundoAhorro(cliente, producto, efectivo, turno, secuencias, cuentas, turnos, uow, handler);
     }

@@ -377,12 +377,12 @@ public sealed class Fase6CoberturaTests
     public void Ahorro_OperarEnCerrada_Lanza()
     {
         var c = AbrirAhorro();
-        c.Cerrar("CAJERO1");
+        c.Cerrar(c.FechaApertura, "CAJERO1");
         Assert.Equal(EstadoCuentaAhorro.Cerrada, c.Estado);
         Assert.Contains("La cuenta está cerrada; no admite operaciones", Assert.Throws<DomainException>(() => c.Depositar(10m, "CAJERO1")).Message);
         Assert.Contains("La cuenta está cerrada; no admite operaciones", Assert.Throws<DomainException>(() => c.AplicarInteres(1m, new DateOnly(2026, 2, 1), "SISTEMA")).Message);
         Assert.Contains("La cuenta está cerrada; no admite operaciones", Assert.Throws<DomainException>(() => c.AplicarCargo(1m, "CAJERO1")).Message);
-        Assert.Contains("La cuenta está cerrada; no admite operaciones", Assert.Throws<DomainException>(() => c.Cerrar("CAJERO1")).Message);
+        Assert.Contains("La cuenta está cerrada; no admite operaciones", Assert.Throws<DomainException>(() => c.Cerrar(c.FechaApertura, "CAJERO1")).Message);
     }
 
     [Fact]
@@ -399,7 +399,7 @@ public sealed class Fase6CoberturaTests
     public void Ahorro_Cerrar_SinUsuario_Lanza()
     {
         var c = AbrirAhorro();
-        Assert.Contains("El usuario que cierra es obligatorio", Assert.Throws<DomainException>(() => c.Cerrar("  ")).Message);
+        Assert.Contains("El usuario que cierra es obligatorio", Assert.Throws<DomainException>(() => c.Cerrar(c.FechaApertura, "  ")).Message);
     }
 
     // --- Productos ---
