@@ -128,9 +128,29 @@ Fuente en Fineract: `SavingsProduct`, `SavingsProductDataValidator`, `SavingsPro
 | `charges` | cargos de ahorro | `Cargos` del producto (fase 3) |
 | `accountingRule` | ninguna, caja, devengo | `TipoContabilidad`: solo caja (sin asiento no hay movimiento) |
 
-La combinación de abono y capitalización no se restringe: el producto de ahorro de Fineract no la valida y la cuenta solo
-exige un tipo de abono reconocido (`SavingsAccount.validateInterestPostingAndCompoundingPeriodTypes`); solo el plazo fijo
-la limita. La actualización es parcial, como `SavingsProduct.update`: un dato que no llega no cambia.
+La combinación de abono y capitalización no se restringe en la libreta: el producto de ahorro de Fineract no la valida y
+la cuenta solo exige un tipo de abono reconocido (`SavingsAccount.validateInterestPostingAndCompoundingPeriodTypes`
+comprueba que la clave exista, nunca que la capitalización esté en su lista). La actualización es parcial, como
+`SavingsProduct.update`: un dato que no llega no cambia.
+
+#### Depósitos (plazo fijo y programado)
+
+Un producto que no es de ahorro a la vista sigue las reglas de `FixedDepositProduct`, no las de `SavingsProduct`
+(`DepositProductDataValidator` rechaza como parámetros no soportados todo lo que no figura en
+`DepositsApiConstants.DEPOSIT_PRODUCT_REQUEST_DATA_PARAMETERS`). `ProductoAhorro` las aplica cuando `Tipo` no es `Vista`
+(`TerminosAhorro.ExigirAptoParaDeposito` y `ProductoAhorro.ValidarDeposito`):
+
+| Regla de Fineract | En SICAFIN |
+| :--- | :--- |
+| No admite sobregiro, saldo mínimo requerido, gravamen, saldo mínimo para interés, comisión de retiro en transferencias ni seguimiento de inactividad | Se rechazan al crear y al actualizar. Sin esta regla, la fase 5 habría tenido que decidir un sobregiro en un plazo fijo |
+| El abono no es diario y no es más corto que la capitalización (`FixedDepositProduct.validateInterestPostingAndCompoundingPeriodTypes`) | Mismo mapa: mensual admite capitalización diaria o mensual, trimestral hasta trimestral, y así hasta anual. Los de aniversario siguen a su período |
+| La tasa nominal es obligatoria y mayor a cero si no hay tabla de tasas (`validateDomainRules`: `interest.chart.or.nominal.interest.rate.required`) | Tasa mayor a cero al crear, al actualizar y al cambiar la tasa. La tabla de tasas llega con la fase 7 |
+| Admite bloqueo (`lockinPeriod`), días del año, capitalización, abono, método de saldo y retención | Se conservan |
+| El monto del depósito va en `depositAmount`, `minDepositAmount` y `maxDepositAmount`, no en `minRequiredOpeningBalance` | `SaldoMinimoApertura` sigue haciendo de monto mínimo del plazo fijo hasta la fase 7 |
+
+Un plazo fijo tampoco se abre como libreta: `AbrirCuentaAhorro` rechaza un producto de plazo fijo y `ConstituirDpf` rechaza
+uno que no lo es. Antes lo impedía solo el filtro de la pantalla, así que una llamada directa abría una cuenta a la vista
+con la tasa de un depósito.
 
 ### 4.2 La cuenta copia los términos
 
@@ -138,6 +158,13 @@ la limita. La actualización es parcial, como `SavingsProduct.update`: un dato q
 queda en la cuenta. `CuentaAhorro.Terminos` es esa foto: `AbrirCuentaAhorroHandler` y `ConstituirDpfHandler` la copian del
 producto y cambiar el producto después no la toca. La tasa pactada y la retención ya se copiaban de esta forma. Lo que
 Fineract no copia —la inactividad y la contabilidad— se lee del producto, igual que aquí.
+
+Lo que aún no existe es el **ajuste por cuenta en la solicitud**: en Fineract cada término de la cuenta puede venir
+distinto del producto (tasa, capitalización, abono, bloqueo, sobregiro, saldo mínimo, gravamen) y
+`validateAccountValuesWithProduct` exige que el límite de sobregiro de la cuenta no supere el del producto. SICAFIN abre
+la cuenta en un solo paso con los términos del producto. Los ajustes llegan con el flujo solicitud → aprobación → activación
+de la fase 5, porque es la aprobación la que revisa lo pactado; un ajuste sin esa revisión dejaría a una ventanilla fijar
+tasa o sobregiro de una cuenta.
 
 ### 4.3 Rige desde
 
@@ -169,6 +196,10 @@ tabla de tasas por monto y plazo.
 | El producto no se borra: se desactiva | Inmutabilidad financiera (`docs/01-arquitectura/03-servicios-transversales.md`, 3.1); Fineract borra el producto si ninguna cuenta lo usa |
 | No se guarda código de moneda ni decimales por producto | Moneda única USD con dos decimales |
 | Las cuentas contables del producto no se exigen completas al crearlo | Se mantiene el respaldo global de la fase 1; la operación se rechaza si falta un rol |
+| Capitalización, abono, método de saldo y días del año tienen valor por defecto al crear el producto (Fineract los exige) | Hasta la fase 6 el motor no los usa: obligar a elegir entre opciones que no hacen nada engañaría. Los defaults reproducen el cierre mensual de hoy. Cuando el motor los respete se podrán volver obligatorios |
+| El depósito mínimo de apertura lo entrega el socio en ventanilla y la apertura se rechaza si no lo cubre; Fineract lo acredita solo al activar la cuenta (`activateWithBalance`) | En una caja real el dinero entra por ventanilla, con su turno y su asiento; acreditarlo sin efectivo crearía saldo sin respaldo |
+| Se validan datos que Fineract deja pasar: el saldo mínimo requerido negativo (no lo valida) y el período de abono al actualizar (no lo valida) | Una regla de dominio no debe depender de por dónde llega el dato; un saldo mínimo negativo no significa nada |
+| Sin gravamen o sin sobregiro se descartan sus importes al guardar (Fineract guarda el límite de gravamen aunque el gravamen esté apagado) | Un importe de algo apagado no se usa y obligaría a mirar la bandera cada vez que se lee |
 
 ---
 
@@ -177,6 +208,8 @@ tabla de tasas por monto y plazo.
 - `undoTransaction` y ajuste de movimientos de ahorro (fase 5). Hasta entonces un asiento de operación no tiene vía de corrección.
 - Los estados de ahorro pendiente de aprobación y aprobada entran en la regla del socio cuando existan (fase 5).
 - Hacer cumplir los términos del producto en la cuenta: bloqueo, saldo mínimo requerido, sobregiro, gravamen e inactividad (fase 5) y los de interés (fase 6).
+- Ajuste de los términos por cuenta en la solicitud y su validación contra el producto (sección 4.2): con el flujo solicitud → aprobación (fase 5).
+- Tabla de tasas por monto y plazo, monto mínimo, por defecto y máximo, y penalidad por cierre anticipado del plazo fijo (fase 7): hasta entonces `SaldoMinimoApertura` y la tasa nominal del producto cumplen esos papeles.
 
 ---
 

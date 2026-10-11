@@ -58,6 +58,23 @@ enumeración son los nombres que muestra la tabla.
 
 Una regla incumplida responde `INVALID` con el motivo; la vista ya muestra los errores del resultado.
 
+### 3.1 Productos de plazo fijo
+
+Un producto `PlazoFijo` (o `Programado`) no es una libreta y el backend lo trata como `FixedDepositProduct`:
+
+- **No admite** `PermiteSobregiro`, `ExigeSaldoMinimo` / `SaldoMinimoRequerido`, `PermiteGravamen`,
+  `SaldoMinimoParaInteres`, `ComisionRetiroEnTransferencias` ni el seguimiento de inactividad. Si el editor los envía con un
+  valor distinto del neutro, responde `INVALID` («Un producto PlazoFijo no admite …»). Conviene **ocultar esos campos** cuando
+  el tipo no es `Vista`.
+- **Admite** el depósito mínimo (`SaldoMinimoApertura`, que hace de monto mínimo del plazo), el bloqueo, los días del año, la
+  capitalización, el abono y el método de saldo.
+- **Abono y capitalización:** el abono no puede ser diario ni más corto que la capitalización. Mensual admite capitalización
+  diaria o mensual; trimestral, hasta trimestral; semestral, hasta semestral; anual, cualquiera; los de aniversario siguen a su
+  período. La combinación por defecto (mensual y mensual) vale.
+- **La tasa debe ser mayor a cero** al crear, al actualizar y con `ActualizarTasaAhorro`.
+- **No se abre como libreta:** `AbrirCuentaAhorro` rechaza un producto de plazo fijo («se constituye como DPF»). La pantalla
+  de apertura ya envía los plazos fijos a `ConstituirDpf`; el cambio solo cierra la llamada directa.
+
 ## 4. Qué se cumple hoy y qué no
 
 Los términos se **guardan y se validan** desde esta fase. Cada uno empieza a regir con el módulo que lo usa; hasta entonces
@@ -82,3 +99,5 @@ reponen entonces.
 - `CrearProductoAhorro` y `ProductoAhorroDto` solo ganan parámetros opcionales **al final**: las llamadas actuales compilan.
 - La descripción del producto admite hasta 500 caracteres (antes 200 en la base) y el nombre, hasta 100.
 - `ProductoAhorroDto.SaldoMinimoApertura` sigue siendo el campo del depósito mínimo; no se repite dentro de `Terminos`.
+- Aparte de esta fase: `EditorProductoAhorroViewModel.TiposAhorro` (línea 58) ofrece «Infantil», un tipo que el backend no
+  conoce (`Vista`, `PlazoFijo` y `Programado`); elegirlo responde «Tipo de producto no válido».
