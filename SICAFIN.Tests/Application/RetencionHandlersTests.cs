@@ -59,7 +59,7 @@ public sealed class RetencionHandlersTests
     }
 
     private static CrearProductoAhorro Alta(bool retiene = true, Guid? grupo = null) =>
-        new("Vista retención", "Vista", 2m, "T", RetieneImpuesto: retiene, GrupoImpuestoId: grupo);
+        new("Vista retención", "Vista", 2m, "T", RetieneImpuesto: retiene, GrupoImpuestoId: grupo, NombreCorto: "VRET");
 
     [Fact]
     public async Task Alta_SinIndicarLaRetencion_RetieneConElGrupoDeRenta()
@@ -69,7 +69,7 @@ public sealed class RetencionHandlersTests
         var renta = GrupoUsable(GrupoImpuesto.NombreRetencionRenta, 2m);
         var (handler, _, _, creado) = HandlerAlta(Grupos(renta));
 
-        var r = await handler.Handle(new CrearProductoAhorro("Vista", "Vista", 2m, "T"), CancellationToken.None);
+        var r = await handler.Handle(new CrearProductoAhorro("Vista", "Vista", 2m, "T", NombreCorto: "T001"), CancellationToken.None);
 
         Assert.True(r.EsExitoso, string.Join(" | ", r.Errores.Select(e => e.Mensaje)));
         Assert.True(creado()!.RetieneImpuesto);
@@ -172,7 +172,7 @@ public sealed class RetencionHandlersTests
     // ---- Actualización de producto -------------------------------------------------------
 
     private static ProductoAhorro ProductoQueRetiene(Guid grupo) =>
-        ProductoAhorro.Crear("Vista", TipoProductoAhorro.Vista, 2m, retieneImpuesto: true, grupoImpuestoId: grupo);
+        ProductoAhorro.Crear("Vista", "VIST", TipoProductoAhorro.Vista, 2m, retieneImpuesto: true, grupoImpuestoId: grupo);
 
     private static ActualizarRetencionProductoAhorroHandler HandlerActualizar(
         ProductoAhorro? producto, IGrupoImpuestoRepositorio grupos, IUnitOfWork uow)

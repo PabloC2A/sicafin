@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Ahorros.Comandos;
@@ -74,7 +74,7 @@ public sealed class E2EJourneys4Tests : E2EJourneyTest
         var mundo = await MundoLogueadoAsync("cierre-ahorro");
         var usuario = mundo.Usuario;
 
-        var producto = await Send(mundo, new CrearProductoAhorro("E2E Vista", "Vista", 2.5m, usuario));
+        var producto = await Send(mundo, new CrearProductoAhorro("E2E Vista", "Vista", 2.5m, usuario, NombreCorto: "T001"));
         Exitoso(producto, "CrearProductoAhorro");
 
         Guid sucursalId = await Db(mundo, db => Task.FromResult(db.Sucursales.First().Id));

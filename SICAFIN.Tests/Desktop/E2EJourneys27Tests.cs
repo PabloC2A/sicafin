@@ -95,7 +95,7 @@ public sealed class E2EJourneys27Tests : E2EJourneyTest
 
     private static async Task<Guid> ProductoAsync(Mundo mundo, string nombre, params Guid[] cargos)
     {
-        var producto = await Send(mundo, new CrearProductoAhorro(nombre, "Vista", 0m, mundo.Usuario));
+        var producto = await Send(mundo, new CrearProductoAhorro(nombre, "Vista", 0m, mundo.Usuario, NombreCorto: "T001"));
         Exitoso(producto, $"CrearProductoAhorro {nombre}");
         foreach (var cargo in cargos)
             Exitoso(await Send(mundo, new AsociarCargoAProductoAhorro(producto.Valor, cargo, mundo.Usuario)),

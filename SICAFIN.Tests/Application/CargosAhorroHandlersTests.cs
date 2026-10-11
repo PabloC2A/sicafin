@@ -73,7 +73,7 @@ public sealed class CargosAhorroHandlersTests
 
     private static ProductoAhorro ProductoConCargos(params Cargo[] cargos)
     {
-        var producto = ProductoAhorro.Crear("Vista", TipoProductoAhorro.Vista, 2m);
+        var producto = ProductoAhorro.Crear("Vista", "VIST", TipoProductoAhorro.Vista, 2m);
         var asociados = new List<Cargo>();
         foreach (var cargo in cargos)
         {

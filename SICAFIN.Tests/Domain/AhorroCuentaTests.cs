@@ -12,6 +12,26 @@ public sealed class AhorroCuentaTests
         CuentaAhorro.Abrir("AHO-01-000001", ClienteId, ProductoId, SucursalId, 2.5m, new DateOnly(2026, 1, 1));
 
     [Fact]
+    public void Abrir_SinTerminos_TomaLosPorDefecto()
+    {
+        Assert.Equal(SICAFIN.Domain.Productos.TerminosAhorro.PorDefecto, Abrir().Terminos);
+    }
+
+    [Fact]
+    public void Abrir_CopiaLosTerminosDelProducto_YNoComparteLaInstancia()
+    {
+        // La foto de la cuenta es suya: ni cambia con el producto ni es el mismo objeto (EF no admite compartirlo).
+        var delProducto = SICAFIN.Domain.Productos.TerminosAhorro.Crear(
+            abono: SICAFIN.Domain.Productos.PeriodoAbono.Anual, diasDelAnio: 360, saldoMinimoApertura: 30m);
+
+        var cuenta = CuentaAhorro.Abrir("AHO-01-000001", ClienteId, ProductoId, SucursalId, 2.5m,
+            new DateOnly(2026, 1, 1), terminos: delProducto);
+
+        Assert.Equal(delProducto, cuenta.Terminos);
+        Assert.NotSame(delProducto, cuenta.Terminos);
+    }
+
+    [Fact]
     public void DepositarRetirar_MuevenSaldo()
     {
         var cuenta = Abrir();

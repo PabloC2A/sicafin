@@ -59,7 +59,7 @@ public sealed class OperacionesAtomicasTests
     {
         var sucursal = Sucursal.Crear("Matriz", "01");
         var cliente = ClienteActivo(sucursal.Id);
-        var producto = ProductoAhorro.Crear("Ahorro a la vista", TipoProductoAhorro.Vista, 2m);
+        var producto = ProductoAhorro.Crear("Ahorro a la vista", "AHOR", TipoProductoAhorro.Vista, 2m);
         var efectivo = MedioPago.Crear("Efectivo", esEfectivo: true, orden: 1);
         var turno = TurnoCaja.Abrir(Guid.CreateVersion7(), Guid.CreateVersion7(), 500m, Usuario);
 

@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Ahorros.Comandos;
@@ -34,7 +34,7 @@ public sealed class E2EJourneys9Tests : E2EJourneyTest
         var mundo = await MundoLogueadoAsync("liquidar-dpf");
         var usuario = mundo.Usuario;
 
-        var producto = await Send(mundo, new CrearProductoAhorro("E2E PF", "PlazoFijo", 6m, usuario, PlazoMeses: 3));
+        var producto = await Send(mundo, new CrearProductoAhorro("E2E PF", "PlazoFijo", 6m, usuario, PlazoMeses: 3, NombreCorto: "T001"));
         Exitoso(producto, "CrearProductoAhorro");
 
         var socioId = await SocioActivoAsync(mundo, "1101010104");

@@ -1,4 +1,4 @@
-﻿using SICAFIN.Application.Ahorros.Comandos;
+using SICAFIN.Application.Ahorros.Comandos;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -60,7 +60,7 @@ public sealed class E2EJourneys16Tests : E2EJourneyTest
         var mundo = await MundoLogueadoAsync("tasa");
         var usuario = mundo.Usuario;
 
-        var producto = await Send(mundo, new CrearProductoAhorro("E2E Vista", "Vista", 2.5m, usuario));
+        var producto = await Send(mundo, new CrearProductoAhorro("E2E Vista", "Vista", 2.5m, usuario, NombreCorto: "T001"));
         Exitoso(producto, "CrearProductoAhorro");
         var sucursal = await Db(mundo, db => Task.FromResult(db.Sucursales.First().Id));
         var socio = await Send(mundo, new RegistrarCliente("1101010104", "Cedula", "E2E", "Tasa", sucursal, usuario));
@@ -89,7 +89,7 @@ public sealed class E2EJourneys16Tests : E2EJourneyTest
         var mundo = await MundoLogueadoAsync("desactivar-ahorro");
         var usuario = mundo.Usuario;
 
-        var producto = await Send(mundo, new CrearProductoAhorro("E2E Viejo", "Vista", 2.5m, usuario));
+        var producto = await Send(mundo, new CrearProductoAhorro("E2E Viejo", "Vista", 2.5m, usuario, NombreCorto: "T002"));
         Exitoso(producto, "CrearProductoAhorro");
 
         Exitoso(await Send(mundo, new DesactivarProductoAhorro(producto.Valor, usuario, "Fuera de vigencia")),

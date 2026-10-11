@@ -1,4 +1,5 @@
 using SICAFIN.Domain.Common;
+using SICAFIN.Domain.Productos;
 
 namespace SICAFIN.Domain.Ahorros;
 
@@ -36,6 +37,12 @@ public sealed class CuentaAhorro : AgregadoRaiz
     /// </summary>
     public Guid? GrupoImpuestoId { get; private set; }
 
+    /// <summary>
+    /// Términos del producto al abrirse la cuenta (capitalización, abono, saldos mínimos, bloqueo, sobregiro, gravamen).
+    /// Es una foto: cambiar el producto después no la toca (<c>SavingsAccount.java:398-460</c>).
+    /// </summary>
+    public TerminosAhorro Terminos { get; private set; } = TerminosAhorro.PorDefecto;
+
     private readonly List<MovimientoAhorro> _movimientos = [];
 
     public IReadOnlyList<MovimientoAhorro> Movimientos => _movimientos.AsReadOnly();
@@ -51,7 +58,8 @@ public sealed class CuentaAhorro : AgregadoRaiz
         DateOnly fechaApertura,
         int? plazoDias = null,
         bool retieneImpuesto = false,
-        Guid? grupoImpuestoId = null)
+        Guid? grupoImpuestoId = null,
+        TerminosAhorro? terminos = null)
     {
         if (string.IsNullOrWhiteSpace(numeroCuenta) || !GeneradorNumeroCuenta.EsValido(numeroCuenta.Trim(), "AHO"))
             throw new DomainException("El número de cuenta no tiene un formato válido (AHO-01-000001).");
@@ -82,7 +90,8 @@ public sealed class CuentaAhorro : AgregadoRaiz
             PlazoDias = plazoDias,
             FechaVencimiento = plazoDias.HasValue ? fechaApertura.AddDays(plazoDias.Value) : null,
             RetieneImpuesto = retieneImpuesto,
-            GrupoImpuestoId = grupoImpuestoId == Guid.Empty ? null : grupoImpuestoId
+            GrupoImpuestoId = grupoImpuestoId == Guid.Empty ? null : grupoImpuestoId,
+            Terminos = terminos?.Copia() ?? TerminosAhorro.PorDefecto
         };
 
         cuenta.AgregarEvento(new Eventos.CuentaAhorroAbierta(cuenta.Id, cuenta.NumeroCuenta, cuenta.ClienteId));

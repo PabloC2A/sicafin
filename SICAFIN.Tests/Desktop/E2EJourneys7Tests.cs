@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Ahorros.Comandos;
@@ -61,7 +61,7 @@ public sealed class E2EJourneys7Tests : E2EJourneyTest
         var mundo = await MundoLogueadoAsync("interes");
         var usuario = mundo.Usuario;
 
-        var producto = await Send(mundo, new CrearProductoAhorro("E2E Vista", "Vista", 12m, usuario));
+        var producto = await Send(mundo, new CrearProductoAhorro("E2E Vista", "Vista", 12m, usuario, NombreCorto: "T001"));
         Exitoso(producto, "CrearProductoAhorro");
 
         var socioId = await SocioActivoAsync(mundo, "1101010104");
@@ -98,7 +98,7 @@ public sealed class E2EJourneys7Tests : E2EJourneyTest
         var mundo = await MundoLogueadoAsync("interes-libro");
         var usuario = mundo.Usuario;
 
-        var producto = await Send(mundo, new CrearProductoAhorro("E2E Vista Libro", "Vista", 12m, usuario));
+        var producto = await Send(mundo, new CrearProductoAhorro("E2E Vista Libro", "Vista", 12m, usuario, NombreCorto: "T002"));
         Exitoso(producto, "CrearProductoAhorro");
 
         var socioId = await SocioActivoAsync(mundo, "1101010104");
@@ -143,7 +143,7 @@ public sealed class E2EJourneys7Tests : E2EJourneyTest
         var mundo = await MundoLogueadoAsync("interes-rechazo");
         var usuario = mundo.Usuario;
 
-        var producto = await Send(mundo, new CrearProductoAhorro("E2E Vista Rechazo", "Vista", 12m, usuario));
+        var producto = await Send(mundo, new CrearProductoAhorro("E2E Vista Rechazo", "Vista", 12m, usuario, NombreCorto: "T003"));
         Exitoso(producto, "CrearProductoAhorro");
 
         var socioId = await SocioActivoAsync(mundo, "1101010104");

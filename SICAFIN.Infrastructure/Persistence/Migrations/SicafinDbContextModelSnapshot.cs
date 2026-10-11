@@ -2523,7 +2523,7 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Descripcion")
-                        .HasMaxLength(200)
+                        .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
                     b.Property<Guid?>("GrupoImpuestoId")
@@ -2540,15 +2540,16 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("NombreCorto")
+                        .IsRequired()
+                        .HasMaxLength(4)
+                        .HasColumnType("TEXT");
+
                     b.Property<int?>("PlazoMeses")
                         .HasColumnType("INTEGER");
 
                     b.Property<bool>("RetieneImpuesto")
                         .HasColumnType("INTEGER");
-
-                    b.Property<decimal>("SaldoMinimoApertura")
-                        .HasPrecision(19, 2)
-                        .HasColumnType("TEXT");
 
                     b.Property<decimal>("TasaInteresAnual")
                         .HasPrecision(7, 3)
@@ -2569,6 +2570,9 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Nombre")
+                        .IsUnique();
+
+                    b.HasIndex("NombreCorto")
                         .IsUnique();
 
                     b.ToTable("ProductosAhorro");
@@ -2889,6 +2893,101 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("SICAFIN.Domain.Ahorros.CuentaAhorro", b =>
                 {
+                    b.OwnsOne("SICAFIN.Domain.Productos.TerminosAhorro", "Terminos", b1 =>
+                        {
+                            b1.Property<Guid>("CuentaAhorroId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Abono")
+                                .IsRequired()
+                                .HasMaxLength(30)
+                                .HasColumnType("TEXT")
+                                .HasColumnName("Abono");
+
+                            b1.Property<int?>("BloqueoFrecuencia")
+                                .HasColumnType("INTEGER")
+                                .HasColumnName("BloqueoFrecuencia");
+
+                            b1.Property<string>("BloqueoUnidad")
+                                .HasMaxLength(20)
+                                .HasColumnType("TEXT")
+                                .HasColumnName("BloqueoUnidad");
+
+                            b1.Property<string>("Capitalizacion")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("TEXT")
+                                .HasColumnName("Capitalizacion");
+
+                            b1.Property<bool>("ComisionRetiroEnTransferencias")
+                                .HasColumnType("INTEGER")
+                                .HasColumnName("ComisionRetiroEnTransferencias");
+
+                            b1.Property<int>("DiasDelAnio")
+                                .HasColumnType("INTEGER")
+                                .HasColumnName("DiasDelAnio");
+
+                            b1.Property<bool>("ExigeSaldoMinimo")
+                                .HasColumnType("INTEGER")
+                                .HasColumnName("ExigeSaldoMinimo");
+
+                            b1.Property<decimal>("LimiteGravamen")
+                                .HasPrecision(19, 2)
+                                .HasColumnType("TEXT")
+                                .HasColumnName("LimiteGravamen");
+
+                            b1.Property<decimal>("LimiteSobregiro")
+                                .HasPrecision(19, 2)
+                                .HasColumnType("TEXT")
+                                .HasColumnName("LimiteSobregiro");
+
+                            b1.Property<string>("MetodoSaldo")
+                                .IsRequired()
+                                .HasMaxLength(30)
+                                .HasColumnType("TEXT")
+                                .HasColumnName("MetodoSaldo");
+
+                            b1.Property<bool>("PermiteGravamen")
+                                .HasColumnType("INTEGER")
+                                .HasColumnName("PermiteGravamen");
+
+                            b1.Property<bool>("PermiteSobregiro")
+                                .HasColumnType("INTEGER")
+                                .HasColumnName("PermiteSobregiro");
+
+                            b1.Property<decimal>("SaldoMinimoApertura")
+                                .HasPrecision(19, 2)
+                                .HasColumnType("TEXT")
+                                .HasColumnName("SaldoMinimoApertura");
+
+                            b1.Property<decimal>("SaldoMinimoInteresSobregiro")
+                                .HasPrecision(19, 2)
+                                .HasColumnType("TEXT")
+                                .HasColumnName("SaldoMinimoInteresSobregiro");
+
+                            b1.Property<decimal>("SaldoMinimoParaInteres")
+                                .HasPrecision(19, 2)
+                                .HasColumnType("TEXT")
+                                .HasColumnName("SaldoMinimoParaInteres");
+
+                            b1.Property<decimal>("SaldoMinimoRequerido")
+                                .HasPrecision(19, 2)
+                                .HasColumnType("TEXT")
+                                .HasColumnName("SaldoMinimoRequerido");
+
+                            b1.Property<decimal>("TasaSobregiroAnual")
+                                .HasPrecision(7, 3)
+                                .HasColumnType("TEXT")
+                                .HasColumnName("TasaSobregiroAnual");
+
+                            b1.HasKey("CuentaAhorroId");
+
+                            b1.ToTable("CuentasAhorro");
+
+                            b1.WithOwner()
+                                .HasForeignKey("CuentaAhorroId");
+                        });
+
                     b.OwnsMany("SICAFIN.Domain.Ahorros.MovimientoAhorro", "Movimientos", b1 =>
                         {
                             b1.Property<Guid>("Id")
@@ -2946,6 +3045,9 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("Movimientos");
+
+                    b.Navigation("Terminos")
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("SICAFIN.Domain.Aportes.CuentaAporte", b =>
@@ -3815,32 +3917,125 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                                 .HasForeignKey("ProductoAhorroId");
                         });
 
-                    b.OwnsMany("SICAFIN.Domain.Productos.TramoTasaAhorro", "TramosTasa", b1 =>
+                    b.OwnsOne("SICAFIN.Domain.Productos.InactividadAhorro", "Inactividad", b1 =>
                         {
-                            b1.Property<Guid>("Id")
-                                .ValueGeneratedOnAdd()
-                                .HasColumnType("TEXT");
-
-                            b1.Property<decimal>("Desde")
-                                .HasPrecision(19, 2)
-                                .HasColumnType("TEXT");
-
-                            b1.Property<decimal?>("Hasta")
-                                .HasPrecision(19, 2)
-                                .HasColumnType("TEXT");
-
                             b1.Property<Guid>("ProductoAhorroId")
                                 .HasColumnType("TEXT");
 
-                            b1.Property<decimal>("Tasa")
-                                .HasPrecision(7, 3)
+                            b1.Property<int?>("DiasAAbandono")
+                                .HasColumnType("INTEGER")
+                                .HasColumnName("DiasAAbandono");
+
+                            b1.Property<int?>("DiasADormida")
+                                .HasColumnType("INTEGER")
+                                .HasColumnName("DiasADormida");
+
+                            b1.Property<int?>("DiasAInactiva")
+                                .HasColumnType("INTEGER")
+                                .HasColumnName("DiasAInactiva");
+
+                            b1.Property<bool>("SeguimientoActivo")
+                                .HasColumnType("INTEGER")
+                                .HasColumnName("SeguimientoActivo");
+
+                            b1.HasKey("ProductoAhorroId");
+
+                            b1.ToTable("ProductosAhorro");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ProductoAhorroId");
+                        });
+
+                    b.OwnsOne("SICAFIN.Domain.Productos.TerminosAhorro", "Terminos", b1 =>
+                        {
+                            b1.Property<Guid>("ProductoAhorroId")
                                 .HasColumnType("TEXT");
 
-                            b1.HasKey("Id");
+                            b1.Property<string>("Abono")
+                                .IsRequired()
+                                .HasMaxLength(30)
+                                .HasColumnType("TEXT")
+                                .HasColumnName("Abono");
 
-                            b1.HasIndex("ProductoAhorroId");
+                            b1.Property<int?>("BloqueoFrecuencia")
+                                .HasColumnType("INTEGER")
+                                .HasColumnName("BloqueoFrecuencia");
 
-                            b1.ToTable("TramoTasaAhorro");
+                            b1.Property<string>("BloqueoUnidad")
+                                .HasMaxLength(20)
+                                .HasColumnType("TEXT")
+                                .HasColumnName("BloqueoUnidad");
+
+                            b1.Property<string>("Capitalizacion")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("TEXT")
+                                .HasColumnName("Capitalizacion");
+
+                            b1.Property<bool>("ComisionRetiroEnTransferencias")
+                                .HasColumnType("INTEGER")
+                                .HasColumnName("ComisionRetiroEnTransferencias");
+
+                            b1.Property<int>("DiasDelAnio")
+                                .HasColumnType("INTEGER")
+                                .HasColumnName("DiasDelAnio");
+
+                            b1.Property<bool>("ExigeSaldoMinimo")
+                                .HasColumnType("INTEGER")
+                                .HasColumnName("ExigeSaldoMinimo");
+
+                            b1.Property<decimal>("LimiteGravamen")
+                                .HasPrecision(19, 2)
+                                .HasColumnType("TEXT")
+                                .HasColumnName("LimiteGravamen");
+
+                            b1.Property<decimal>("LimiteSobregiro")
+                                .HasPrecision(19, 2)
+                                .HasColumnType("TEXT")
+                                .HasColumnName("LimiteSobregiro");
+
+                            b1.Property<string>("MetodoSaldo")
+                                .IsRequired()
+                                .HasMaxLength(30)
+                                .HasColumnType("TEXT")
+                                .HasColumnName("MetodoSaldo");
+
+                            b1.Property<bool>("PermiteGravamen")
+                                .HasColumnType("INTEGER")
+                                .HasColumnName("PermiteGravamen");
+
+                            b1.Property<bool>("PermiteSobregiro")
+                                .HasColumnType("INTEGER")
+                                .HasColumnName("PermiteSobregiro");
+
+                            b1.Property<decimal>("SaldoMinimoApertura")
+                                .HasPrecision(19, 2)
+                                .HasColumnType("TEXT")
+                                .HasColumnName("SaldoMinimoApertura");
+
+                            b1.Property<decimal>("SaldoMinimoInteresSobregiro")
+                                .HasPrecision(19, 2)
+                                .HasColumnType("TEXT")
+                                .HasColumnName("SaldoMinimoInteresSobregiro");
+
+                            b1.Property<decimal>("SaldoMinimoParaInteres")
+                                .HasPrecision(19, 2)
+                                .HasColumnType("TEXT")
+                                .HasColumnName("SaldoMinimoParaInteres");
+
+                            b1.Property<decimal>("SaldoMinimoRequerido")
+                                .HasPrecision(19, 2)
+                                .HasColumnType("TEXT")
+                                .HasColumnName("SaldoMinimoRequerido");
+
+                            b1.Property<decimal>("TasaSobregiroAnual")
+                                .HasPrecision(7, 3)
+                                .HasColumnType("TEXT")
+                                .HasColumnName("TasaSobregiroAnual");
+
+                            b1.HasKey("ProductoAhorroId");
+
+                            b1.ToTable("ProductosAhorro");
 
                             b1.WithOwner()
                                 .HasForeignKey("ProductoAhorroId");
@@ -3848,7 +4043,11 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
 
                     b.Navigation("Cargos");
 
-                    b.Navigation("TramosTasa");
+                    b.Navigation("Inactividad")
+                        .IsRequired();
+
+                    b.Navigation("Terminos")
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("SICAFIN.Domain.Seguridad.Usuario", b =>

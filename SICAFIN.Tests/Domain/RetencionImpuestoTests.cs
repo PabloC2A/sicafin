@@ -34,16 +34,16 @@ public sealed class RetencionImpuestoTests
     public void Producto_QueRetieneSinGrupo_Lanza()
     {
         Assert.Contains("exige su grupo de impuesto", Assert.Throws<DomainException>(() =>
-            ProductoAhorro.Crear("Vista", TipoProductoAhorro.Vista, 2m, retieneImpuesto: true)).Message);
+            ProductoAhorro.Crear("Vista", "VIST", TipoProductoAhorro.Vista, 2m, retieneImpuesto: true)).Message);
         Assert.Contains("exige su grupo de impuesto", Assert.Throws<DomainException>(() =>
-            ProductoAhorro.Crear("Vista", TipoProductoAhorro.Vista, 2m, retieneImpuesto: true,
+            ProductoAhorro.Crear("Vista", "VIST", TipoProductoAhorro.Vista, 2m, retieneImpuesto: true,
                 grupoImpuestoId: Guid.Empty)).Message);
     }
 
     [Fact]
     public void Producto_QueRetieneConGrupo_LoGuarda()
     {
-        var producto = ProductoAhorro.Crear("Vista", TipoProductoAhorro.Vista, 2m,
+        var producto = ProductoAhorro.Crear("Vista", "VIST", TipoProductoAhorro.Vista, 2m,
             retieneImpuesto: true, grupoImpuestoId: Grupo);
 
         Assert.True(producto.RetieneImpuesto);
@@ -54,7 +54,7 @@ public sealed class RetencionImpuestoTests
     public void Producto_SinRetencion_NoGuardaGrupoAunqueSeIndique()
     {
         // Fineract: al no retener se borra el grupo del producto.
-        var producto = ProductoAhorro.Crear("Vista", TipoProductoAhorro.Vista, 2m,
+        var producto = ProductoAhorro.Crear("Vista", "VIST", TipoProductoAhorro.Vista, 2m,
             retieneImpuesto: false, grupoImpuestoId: Grupo);
 
         Assert.False(producto.RetieneImpuesto);
@@ -65,7 +65,7 @@ public sealed class RetencionImpuestoTests
     public void Producto_PorOmision_NoRetiene()
     {
         // El dominio sigue a Fineract (withHoldTax = false); la política de retener por omisión es de la aplicación.
-        var producto = ProductoAhorro.Crear("Vista", TipoProductoAhorro.Vista, 2m);
+        var producto = ProductoAhorro.Crear("Vista", "VIST", TipoProductoAhorro.Vista, 2m);
 
         Assert.False(producto.RetieneImpuesto);
         Assert.Null(producto.GrupoImpuestoId);
@@ -74,7 +74,7 @@ public sealed class RetencionImpuestoTests
     [Fact]
     public void Producto_ConfigurarRetencion_ApagarBorraElGrupoYEncenderloLoExige()
     {
-        var producto = ProductoAhorro.Crear("Vista", TipoProductoAhorro.Vista, 2m,
+        var producto = ProductoAhorro.Crear("Vista", "VIST", TipoProductoAhorro.Vista, 2m,
             retieneImpuesto: true, grupoImpuestoId: Grupo);
 
         producto.ConfigurarRetencion(false, Grupo);

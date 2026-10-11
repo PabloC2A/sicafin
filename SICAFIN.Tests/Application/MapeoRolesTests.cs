@@ -26,7 +26,7 @@ public sealed class MapeoRolesTests
     }
 
     private static ProductoAhorro Producto() =>
-        ProductoAhorro.Crear("Ahorro vista", TipoProductoAhorro.PlazoFijo, 6m, 100m, 12);
+        ProductoAhorro.Crear("Ahorro vista", "AHOR", TipoProductoAhorro.PlazoFijo, 6m, 12, terminos: TerminosAhorro.Crear(saldoMinimoApertura: 100m));
 
     // ---- Entidad -------------------------------------------------------------
 

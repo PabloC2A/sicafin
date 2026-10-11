@@ -7,7 +7,8 @@ internal static class ProductosMapper
     public static Dtos.ProductoAhorroDto ADto(ProductoAhorro p) => new(
         p.Id, p.Nombre, p.Descripcion, p.Tipo.ToString(), p.TasaInteresAnual,
         p.SaldoMinimoApertura, p.PlazoMeses, p.Activo, p.TipoContabilidad.ToString(),
-        p.RetieneImpuesto, p.GrupoImpuestoId, p.Cargos.Select(c => c.CargoId).ToList().AsReadOnly());
+        p.RetieneImpuesto, p.GrupoImpuestoId, p.Cargos.Select(c => c.CargoId).ToList().AsReadOnly(),
+        p.NombreCorto, TerminosAhorroMapper.ADto(p.Terminos), TerminosAhorroMapper.ADto(p.Inactividad));
 
     public static Dtos.ProductoCreditoDto ADto(ProductoCredito p) => new(
         p.Id, p.Nombre, p.Descripcion, p.TasaInteresAnual, p.TasaMoraAnual,

@@ -72,10 +72,12 @@ public sealed class E2EJourneys26Tests : E2EJourneyTest
         return grupos.Valor.Single(g => g.Nombre == nombre).Id;
     }
 
+    private static int _secuenciaCorto;
+
     private static async Task<Guid> ProductoAsync(Mundo mundo, string nombre, bool retiene = true, Guid? grupo = null)
     {
         var producto = await Send(mundo, new CrearProductoAhorro(nombre, "Vista", 12m, mundo.Usuario,
-            RetieneImpuesto: retiene, GrupoImpuestoId: grupo));
+            RetieneImpuesto: retiene, GrupoImpuestoId: grupo, NombreCorto: $"R{Interlocked.Increment(ref _secuenciaCorto):D3}"));
         Exitoso(producto, $"CrearProductoAhorro {nombre}");
         return producto.Valor;
     }
@@ -125,7 +127,7 @@ public sealed class E2EJourneys26Tests : E2EJourneyTest
 
         // Un producto sin indicar nada sigue reteniendo con el grupo de la renta; otro retiene con su propio grupo;
         // otro no retiene.
-        var pDefecto = await Send(mundo, new CrearProductoAhorro("E2E Ret Defecto", "Vista", 12m, usuario));
+        var pDefecto = await Send(mundo, new CrearProductoAhorro("E2E Ret Defecto", "Vista", 12m, usuario, NombreCorto: "T002"));
         Exitoso(pDefecto, "producto por omisión");
         var pDiez = await ProductoAsync(mundo, "E2E Ret Diez", grupo: diez);
         var pSin = await ProductoAsync(mundo, "E2E Sin Retención", retiene: false);
@@ -203,9 +205,9 @@ public sealed class E2EJourneys26Tests : E2EJourneyTest
 
         // Fineract: un grupo necesita al menos un componente.
         await Rejected(mundo.Boot, () => Send(mundo, new CrearProductoAhorro(
-            "E2E Grupo Vacio", "Vista", 12m, usuario, GrupoImpuestoId: vacio.Valor)), "ningún tramo");
+            "E2E Grupo Vacio", "Vista", 12m, usuario, GrupoImpuestoId: vacio.Valor, NombreCorto: "T003")), "ningún tramo");
         await Rejected(mundo.Boot, () => Send(mundo, new CrearProductoAhorro(
-            "E2E Grupo Inexistente", "Vista", 12m, usuario, GrupoImpuestoId: Guid.CreateVersion7())), "no encontrado");
+            "E2E Grupo Inexistente", "Vista", 12m, usuario, GrupoImpuestoId: Guid.CreateVersion7(), NombreCorto: "T004")), "no encontrado");
         await Rejected(mundo.Boot, () => Send(mundo, new ActualizarRetencionProductoAhorro(
             producto, true, vacio.Valor, usuario)), "ningún tramo");
         await Rejected(mundo.Boot, () => Send(mundo, new ActualizarRetencionProductoAhorro(
@@ -341,7 +343,7 @@ public sealed class E2EJourneys26Tests : E2EJourneyTest
         var diez = await GrupoConTarifaAsync(mundo, "RETENCION_10", 10m);
 
         var producto = await Send(mundo, new CrearProductoAhorro("E2E PF Diez", "PlazoFijo", 6m, usuario,
-            PlazoMeses: 3, GrupoImpuestoId: diez));
+            PlazoMeses: 3, GrupoImpuestoId: diez, NombreCorto: "T005"));
         Exitoso(producto, "producto a plazo fijo");
 
         var socio = await SocioActivoAsync(mundo, "1101010104");

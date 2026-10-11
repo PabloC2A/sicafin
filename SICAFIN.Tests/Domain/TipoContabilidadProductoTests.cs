@@ -12,7 +12,7 @@ public sealed class TipoContabilidadProductoTests
     [Fact]
     public void Producto_SinIndicarTipo_NaceConCaja()
     {
-        var producto = ProductoAhorro.Crear("Vista", TipoProductoAhorro.Vista, 2m);
+        var producto = ProductoAhorro.Crear("Vista", "VIST", TipoProductoAhorro.Vista, 2m);
 
         Assert.Equal(TipoContabilidadAhorro.Caja, producto.TipoContabilidad);
     }
@@ -20,7 +20,7 @@ public sealed class TipoContabilidadProductoTests
     [Fact]
     public void Producto_CajaExplicita_SeAcepta()
     {
-        var producto = ProductoAhorro.Crear("Vista", TipoProductoAhorro.Vista, 2m,
+        var producto = ProductoAhorro.Crear("Vista", "VIST", TipoProductoAhorro.Vista, 2m,
             tipoContabilidad: TipoContabilidadAhorro.Caja);
 
         Assert.Equal(TipoContabilidadAhorro.Caja, producto.TipoContabilidad);
@@ -32,7 +32,7 @@ public sealed class TipoContabilidadProductoTests
     public void Producto_TipoNoAdmitido_Lanza(TipoContabilidadAhorro contabilidad, string motivo)
     {
         var ex = Assert.Throws<DomainException>(() =>
-            ProductoAhorro.Crear("Vista", TipoProductoAhorro.Vista, 2m, tipoContabilidad: contabilidad));
+            ProductoAhorro.Crear("Vista", "VIST", TipoProductoAhorro.Vista, 2m, tipoContabilidad: contabilidad));
 
         Assert.Contains(motivo, ex.Message);
     }
@@ -41,7 +41,7 @@ public sealed class TipoContabilidadProductoTests
     public void Producto_ValorFueraDelEnum_Lanza()
     {
         var ex = Assert.Throws<DomainException>(() =>
-            ProductoAhorro.Crear("Vista", TipoProductoAhorro.Vista, 2m,
+            ProductoAhorro.Crear("Vista", "VIST", TipoProductoAhorro.Vista, 2m,
                 tipoContabilidad: (TipoContabilidadAhorro)99));
 
         Assert.Contains("no válido", ex.Message);

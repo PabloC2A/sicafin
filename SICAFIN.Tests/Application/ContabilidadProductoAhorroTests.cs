@@ -77,5 +77,5 @@ public sealed class ContabilidadProductoAhorroTests
 
     // Sin retención: estas pruebas miran solo el tipo de contabilidad, no el grupo de impuesto.
     private static CrearProductoAhorro Comando(string? contabilidad) =>
-        new("Vista de prueba", "Vista", 2m, "T", TipoContabilidad: contabilidad, RetieneImpuesto: false);
+        new("Vista de prueba", "Vista", 2m, "T", TipoContabilidad: contabilidad, RetieneImpuesto: false, NombreCorto: "VIST");
 }

@@ -94,9 +94,9 @@ public sealed class E2EJourneys25Tests : E2EJourneyTest
         await AsegurarPeriodoAsync(mundo, 2026, 10);
         await CrearBancosAsync(mundo);
 
-        var producto = await Send(mundo, new CrearProductoAhorro("E2E Vista Roles", "Vista", 2.5m, usuario));
+        var producto = await Send(mundo, new CrearProductoAhorro("E2E Vista Roles", "Vista", 2.5m, usuario, NombreCorto: "T001"));
         Exitoso(producto, "CrearProductoAhorro");
-        var sinConfigurar = await Send(mundo, new CrearProductoAhorro("E2E Vista Sin Mapeos", "Vista", 2.5m, usuario));
+        var sinConfigurar = await Send(mundo, new CrearProductoAhorro("E2E Vista Sin Mapeos", "Vista", 2.5m, usuario, NombreCorto: "T002"));
         Exitoso(sinConfigurar, "CrearProductoAhorro sin mapeos");
 
         var (transferenciaId, chequeId) = await Db(mundo, db => Task.FromResult((
@@ -243,7 +243,7 @@ public sealed class E2EJourneys25Tests : E2EJourneyTest
         Exitoso(inicial, "ListarMapeosActividadFinanciera");
         Assert.Equal("1.1.01.05.05", inicial.Valor.Single(a => a.Actividad == "EfectivoVentanilla").CuentaCodigo);
 
-        var producto = await Send(mundo, new CrearProductoAhorro("E2E Vista Actividades", "Vista", 2.5m, usuario));
+        var producto = await Send(mundo, new CrearProductoAhorro("E2E Vista Actividades", "Vista", 2.5m, usuario, NombreCorto: "T003"));
         Exitoso(producto, "CrearProductoAhorro");
         Exitoso(await Send(mundo, new CrearMapeoRolProducto(
             producto.Valor, RolContableAhorro.Control, "2.1.01.35.05", null, usuario)), "Control");
@@ -304,7 +304,7 @@ public sealed class E2EJourneys25Tests : E2EJourneyTest
         var sucursalId = await SucursalAsync(mundo);
         await AsegurarPeriodoAsync(mundo, 2026, 10);
 
-        var producto = await Send(mundo, new CrearProductoAhorro("E2E Vista Cierre", "Vista", 2.5m, usuario));
+        var producto = await Send(mundo, new CrearProductoAhorro("E2E Vista Cierre", "Vista", 2.5m, usuario, NombreCorto: "T004"));
         Exitoso(producto, "CrearProductoAhorro");
         Exitoso(await Send(mundo, new CrearMapeoRolProducto(
             producto.Valor, RolContableAhorro.ReferenciaFondos, "1.1.01.05.05", null, usuario)), "ReferenciaFondos");
@@ -356,8 +356,8 @@ public sealed class E2EJourneys25Tests : E2EJourneyTest
         var mundo = await MundoLogueadoAsync("tipo-contab");
         var usuario = mundo.Usuario;
 
-        var porDefecto = await Send(mundo, new CrearProductoAhorro("E2E Contab Defecto", "Vista", 2m, usuario));
-        var explicita = await Send(mundo, new CrearProductoAhorro("E2E Contab Caja", "Vista", 2m, usuario, TipoContabilidad: "caja"));
+        var porDefecto = await Send(mundo, new CrearProductoAhorro("E2E Contab Defecto", "Vista", 2m, usuario, NombreCorto: "T005"));
+        var explicita = await Send(mundo, new CrearProductoAhorro("E2E Contab Caja", "Vista", 2m, usuario, TipoContabilidad: "caja", NombreCorto: "T006"));
         Exitoso(porDefecto, "producto por defecto");
         Exitoso(explicita, "producto con Caja explícita");
 
@@ -368,11 +368,11 @@ public sealed class E2EJourneys25Tests : E2EJourneyTest
 
         // Un producto sin contabilidad dejaría dinero sin asiento; el devengo aún no existe; y un nombre ajeno no es un tipo.
         await Rejected(mundo.Boot, () => Send(mundo, new CrearProductoAhorro(
-            "E2E Contab Ninguna", "Vista", 2m, usuario, TipoContabilidad: "Ninguna")), "sin contabilidad");
+            "E2E Contab Ninguna", "Vista", 2m, usuario, TipoContabilidad: "Ninguna", NombreCorto: "T007")), "sin contabilidad");
         await Rejected(mundo.Boot, () => Send(mundo, new CrearProductoAhorro(
-            "E2E Contab Devengo", "Vista", 2m, usuario, TipoContabilidad: "DevengoPeriodico")), "devengo");
+            "E2E Contab Devengo", "Vista", 2m, usuario, TipoContabilidad: "DevengoPeriodico", NombreCorto: "T008")), "devengo");
         await Rejected(mundo.Boot, () => Send(mundo, new CrearProductoAhorro(
-            "E2E Contab Inventado", "Vista", 2m, usuario, TipoContabilidad: "Inventado")), "no válido");
+            "E2E Contab Inventado", "Vista", 2m, usuario, TipoContabilidad: "Inventado", NombreCorto: "T009")), "no válido");
 
         // El valor llegó a la columna nueva de la base real.
         var guardado = await Db(mundo, db => db.ProductosAhorro.AsNoTracking()

@@ -650,7 +650,7 @@ public sealed class ValidadoresTests
     public void CrearProductoAhorroValidator_TipoInvalido_Falla()
     {
         var validator = new CrearProductoAhorroValidator();
-        var comando = new CrearProductoAhorro("Prod A", "Invalido", 5m, "admin");
+        var comando = new CrearProductoAhorro("Prod A", "Invalido", 5m, "admin", NombreCorto: "T001");
         var resultado = validator.TestValidate(comando);
         resultado.ShouldHaveValidationErrorFor(x => x.Tipo);
     }

@@ -78,8 +78,9 @@ internal sealed class ConstituirDpfHandler(
                 return DomainError.Conflict($"Ya existe la cuenta '{numero}'.");
 
             var cuenta = CuentaAhorro.Abrir(numero, cliente.Id, producto.Id,
-                sucursal.Id, producto.TasaPara(comando.Monto), fecha.Hoy, comando.PlazoDias,
-                retieneImpuesto: producto.RetieneImpuesto, grupoImpuestoId: producto.GrupoImpuestoId);
+                sucursal.Id, producto.TasaInteresAnual, fecha.Hoy, comando.PlazoDias,
+                retieneImpuesto: producto.RetieneImpuesto, grupoImpuestoId: producto.GrupoImpuestoId,
+                terminos: producto.Terminos);
             cuenta.EstablecerCreadoPor(comando.UsuarioId.Trim());
             cuenta.Depositar(comando.Monto, comando.UsuarioId.Trim(), turno?.Id, medio.Id,
                 comando.Referencia, comando.Banco, fechaValor: fecha.Hoy);

@@ -47,7 +47,7 @@ public sealed class MigracionTipoContabilidadTests
             await using (var contexto = new SicafinDbContext(options))
             {
                 await contexto.Database.MigrateAsync();
-                contexto.ProductosAhorro.Add(ProductoAhorro.Crear("Vista nueva", TipoProductoAhorro.Vista, 2m));
+                contexto.ProductosAhorro.Add(ProductoAhorro.Crear("Vista nueva", "VIST", TipoProductoAhorro.Vista, 2m));
                 await contexto.SaveChangesAsync();
 
                 await contexto.GetService<IMigrator>().MigrateAsync(EsquemaAnterior);

@@ -15,6 +15,7 @@ internal sealed class CuentaAhorroConfiguration : IEntityTypeConfiguration<Cuent
         builder.Property(c => c.Saldo).HasPrecision(19, 2);
         builder.Property(c => c.TasaPactada).HasPrecision(7, 3);
         builder.HasIndex(c => c.ClienteId);
+        builder.OwnsOne(c => c.Terminos, TerminosAhorroMapeo.Terminos);
         builder.OwnsMany(c => c.Movimientos, m =>
         {
             m.WithOwner().HasForeignKey("CuentaId");

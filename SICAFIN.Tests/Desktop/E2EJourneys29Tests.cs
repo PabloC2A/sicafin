@@ -19,7 +19,7 @@ public sealed class E2EJourneys29Tests : E2EJourneyTest
         var mundo = await MundoLogueadoAsync("cierre-socio");
         var u = mundo.Usuario;
 
-        var producto = await Send(mundo, new CrearProductoAhorro("E2E Vista Socio", "Vista", 12m, u));
+        var producto = await Send(mundo, new CrearProductoAhorro("E2E Vista Socio", "Vista", 12m, u, NombreCorto: "T001"));
         Exitoso(producto, "CrearProductoAhorro");
         var socioId = await SocioActivoAsync(mundo, "1101010104");
         var turnoId = await TurnoAbiertoAsync(mundo, 20000m);

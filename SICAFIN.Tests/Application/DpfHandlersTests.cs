@@ -49,7 +49,7 @@ public sealed class DpfHandlersTests
             "1101010104", TipoDocumento.Cedula, "Juan", "Perez",
             sucursal.Id, new DateOnly(2026, 1, 1), "T");
         cliente.Aprobar("T");
-        var producto = ProductoAhorro.Crear("DPF 12 meses", TipoProductoAhorro.PlazoFijo, 6m, 100m, 12);
+        var producto = ProductoAhorro.Crear("DPF 12 meses", "DPF1", TipoProductoAhorro.PlazoFijo, 6m, 12, terminos: TerminosAhorro.Crear(saldoMinimoApertura: 100m));
         var medio = MedioPago.Crear("Transferencia", esEfectivo: false);
 
         var clientes = Substitute.For<IClienteRepositorio>();
@@ -112,6 +112,12 @@ public sealed class DpfHandlersTests
         Assert.Equal(360, creada!.PlazoDias);
         Assert.Equal(hoy.AddDays(360), creada.FechaVencimiento);
         Assert.Equal(1000m, creada.Saldo);
+        Assert.Equal(6m, creada.TasaPactada);
+
+        // El depósito copia los términos del producto, como cualquier cuenta de ahorro.
+        Assert.Equal(m.Producto.Terminos, creada.Terminos);
+        Assert.Equal(100m, creada.Terminos.SaldoMinimoApertura);
+        Assert.NotSame(m.Producto.Terminos, creada.Terminos);
     }
 
     [Fact]

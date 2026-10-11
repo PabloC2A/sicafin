@@ -440,7 +440,7 @@ public sealed class Fase6CoberturaTests
     [Fact]
     public void ProductoAhorro_ActualizarDesactivarReactivar_Ok()
     {
-        var p = ProductoAhorro.Crear("Vista", TipoProductoAhorro.Vista, 2.5m);
+        var p = ProductoAhorro.Crear("Vista", "VIST", TipoProductoAhorro.Vista, 2.5m);
         p.ActualizarTasa(3m);
         Assert.Equal(3m, p.TasaInteresAnual);
         Assert.Contains("La tasa anual debe estar entre", Assert.Throws<DomainException>(() => p.ActualizarTasa(101m)).Message);
@@ -449,8 +449,8 @@ public sealed class Fase6CoberturaTests
         p.Desactivar();
         p.Reactivar();
         Assert.True(p.Activo);
-        Assert.Contains("El nombre del producto es obligatorio", Assert.Throws<DomainException>(() => ProductoAhorro.Crear("  ", TipoProductoAhorro.Vista, 2m)).Message);
-        Assert.Contains("El saldo mínimo no puede ser negativo", Assert.Throws<DomainException>(() => ProductoAhorro.Crear("X", TipoProductoAhorro.Vista, 2m, saldoMinimoApertura: -1m)).Message);
+        Assert.Contains("El nombre del producto es obligatorio", Assert.Throws<DomainException>(() => ProductoAhorro.Crear("  ", "PROD", TipoProductoAhorro.Vista, 2m)).Message);
+        Assert.Contains("El saldo mínimo de apertura no puede ser negativo", Assert.Throws<DomainException>(() => ProductoAhorro.Crear("X", "X", TipoProductoAhorro.Vista, 2m, terminos: TerminosAhorro.Crear(saldoMinimoApertura: -1m))).Message);
     }
 
     [Fact]

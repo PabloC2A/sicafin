@@ -318,7 +318,7 @@ public sealed class CargoAhorroTests
     // ---- Producto ↔ cargos -------------------------------------------------------------------
 
     private static ProductoAhorro Producto() =>
-        ProductoAhorro.Crear("Vista", TipoProductoAhorro.Vista, 2m);
+        ProductoAhorro.Crear("Vista", "VIST", TipoProductoAhorro.Vista, 2m);
 
     [Fact]
     public void Producto_AsociaYQuitaCargos()

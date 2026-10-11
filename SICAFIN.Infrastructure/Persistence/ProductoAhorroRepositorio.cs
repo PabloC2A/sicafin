@@ -15,6 +15,12 @@ internal sealed class ProductoAhorroRepositorio(SicafinDbContext context) : Repo
         return await Set.FirstOrDefaultAsync(p => p.Nombre == n, ct);
     }
 
+    public async Task<ProductoAhorro?> ObtenerPorNombreCortoAsync(string nombreCorto, CancellationToken ct = default)
+    {
+        var corto = (nombreCorto ?? string.Empty).Trim().ToUpperInvariant();
+        return await Set.FirstOrDefaultAsync(p => p.NombreCorto == corto, ct);
+    }
+
     public async Task<bool> ExisteConCargoAsync(Guid cargoId, CancellationToken ct = default) =>
         await Set.AnyAsync(p => p.Cargos.Any(c => c.CargoId == cargoId), ct);
 

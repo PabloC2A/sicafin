@@ -1,4 +1,4 @@
-﻿using SICAFIN.Application.Creditos.Comandos;
+using SICAFIN.Application.Creditos.Comandos;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -54,7 +54,7 @@ public sealed class E2EJourneys13Tests : E2EJourneyTest
         var mundo = await MundoLogueadoAsync("dpf-anticipado");
         var usuario = mundo.Usuario;
 
-        var producto = await Send(mundo, new CrearProductoAhorro("E2E PF", "PlazoFijo", 6m, usuario, PlazoMeses: 3));
+        var producto = await Send(mundo, new CrearProductoAhorro("E2E PF", "PlazoFijo", 6m, usuario, PlazoMeses: 3, NombreCorto: "T001"));
         Exitoso(producto, "CrearProductoAhorro");
 
         Guid sucursalId = await Db(mundo, db => Task.FromResult(db.Sucursales.First().Id));
@@ -103,7 +103,7 @@ public sealed class E2EJourneys13Tests : E2EJourneyTest
         });
         Assert.True(bloquea);
 
-        var producto = await Send(mundo, new CrearProductoAhorro("E2E Cierre", "Vista", 2.5m, usuario));
+        var producto = await Send(mundo, new CrearProductoAhorro("E2E Cierre", "Vista", 2.5m, usuario, NombreCorto: "T002"));
         Exitoso(producto, "CrearProductoAhorro");
         var socio = await Send(mundo, new RegistrarCliente("1101010104", "Cedula", "E2E", "Cierre", sucursalId, usuario));
         Exitoso(socio, "RegistrarCliente");
