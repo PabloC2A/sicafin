@@ -138,3 +138,41 @@ Todo importe calculado se redondea ahora con el modo por defecto de Fineract (re
 
 - `SICAFIN.Desktop/ViewModels/Creditos/CreditoSolicitudViewModel.cs`, líneas 97 y 107: calcula la cuota estimada con `MidpointRounding.AwayFromZero`. Debe llamar a `CalculadoraCredito.CuotaMensual(monto, tasaAnual, cuotas)` (o a una consulta de Application que la envuelva) para no mostrar un centavo distinto del que generará el crédito.
 - No se debe redondear en la presentación ningún importe que venga del backend: se muestra tal cual.
+
+### 6.2 Asientos manuales
+
+Archivo: `SICAFIN.Desktop/ViewModels/Contabilidad/AsientoManualViewModel.cs`, líneas 148 y 291.
+
+- **Agencia.** `RegistrarAsientoManual` recibe un último parámetro opcional `SucursalId`. Sin él, el backend toma la matriz activa; si la cooperativa tiene más de una matriz activa responde `BUSINESS_RULE` («Indique la agencia del asiento»). La vista debe mandar la agencia del usuario o dejar elegirla.
+- **Cuentas que se ofrecen.** `ListarPlanCuentas` devuelve `CuentaDto.PermiteAsientoManual` (último parámetro, por omisión `true`). El selector de la línea 148 no debe ofrecer las cuentas con `false`: el backend las rechaza.
+- **Rechazos nuevos** (`BUSINESS_RULE`; la vista ya muestra los errores del resultado):
+  - fecha futura («La fecha del asiento no puede ser futura»);
+  - fecha anterior o igual al último cierre contable de la agencia («La fecha valor … está bloqueada por el cierre contable del …»);
+  - cuenta que no admite asientos manuales.
+- Conviene limitar el selector de fecha a hoy como máximo.
+
+### 6.3 Plan de cuentas
+
+Archivo: `SICAFIN.Desktop/ViewModels/Contabilidad/PlanCuentasViewModel.cs`, líneas 225 y 262.
+
+- `CrearCuentaContable` recibe un último parámetro opcional `PermiteAsientoManual` (por omisión `true`): las llamadas actuales compilan. Si la pantalla lo ofrece, es un interruptor «Admite asientos manuales».
+- Comandos nuevos, opcionales para la pantalla:
+  - `ActualizarCuentaContable(Codigo, UsuarioId, Nombre?, Descripcion?, PermiteAsientoManual?)`: cambia nombre, descripción o la bandera; un dato nulo no se toca y debe venir al menos uno.
+  - `ReactivarCuentaContable(Codigo, EjecutadoPor)`: devuelve la cuenta a activa.
+- `DesactivarCuentaContable` ya **no** rechaza una cuenta con movimientos (Fineract solo lo impide si está asignada a un producto); el historial queda. Sigue rechazando la que está asignada a un mapeo. La vista puede avisar «La cuenta tiene movimientos; se conservan» antes de confirmar.
+- Se recomienda apagar la bandera, con `ActualizarCuentaContable`, en las cuentas que mueven las operaciones (control de ahorros, cajas y bancos): ningún asiento a mano debe descuadrarlas frente a las libretas. Ninguna cuenta del plan sembrado viene apagada.
+
+### 6.4 Libro diario y reverso
+
+Archivo: `SICAFIN.Desktop/ViewModels/Contabilidad/LibroDiarioViewModel.cs`, líneas 215-244 (`ReversarAsync`).
+
+- `LineaDiarioDto` trae `EsManual` y `EsReversado` (últimos parámetros, por omisión `true` y `false`). El botón «Anular» solo corresponde cuando `EsManual && !EsReversado`; el asiento de una operación se corrige deshaciendo la operación (llega con la fase 5).
+- El reverso queda con la **fecha del asiento original**, no con la de hoy. El texto de confirmación de la línea 233 puede decir «con la fecha del registro original».
+- El reverso es a su vez un asiento manual sin reversar: se puede anular otra vez para volver a dejar vigente el original.
+- Rechazos (`BUSINESS_RULE`): asiento de una operación, asiento ya reversado, fecha del original bloqueada por un cierre contable o período del original no abierto.
+
+### 6.5 Cierre y retiro del socio
+
+Archivo: `SICAFIN.Desktop/ViewModels/Socios/SocioFichaViewModel.cs`, líneas 523 y 533 (`CerrarCliente` y `RetirarCliente`).
+
+El backend rechaza ambos (`BUSINESS_RULE`) mientras el socio tenga créditos abiertos, por aprobar o por desembolsar, créditos con saldo a favor sin devolver, cuentas de ahorro o cuentas de aportes vigentes. El mensaje nombra cada impedimento con los números de las cuentas: «No se puede cerrar al socio: tiene cuentas de ahorro abiertas (AHO-01-000001); …». La vista ya muestra los errores del resultado; no cambia ninguna firma. Se puede deshabilitar el botón cuando la ficha ya muestre productos abiertos.
