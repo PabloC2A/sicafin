@@ -18,7 +18,7 @@ internal sealed class ListarPlanCuentasHandler(
             .OrderBy(c => c.Codigo)
             .Select(c => new Dtos.CuentaDto(
                 c.Id, c.Codigo, c.Nombre, c.Tipo.ToString(), c.Nivel,
-                c.Posteable, c.Descripcion, c.Activa))
+                c.Posteable, c.Descripcion, c.Activa, c.PermiteAsientoManual))
             .ToList()
             .AsReadOnly();
         return Resultado<IReadOnlyList<Dtos.CuentaDto>>.Exitoso(dtos);

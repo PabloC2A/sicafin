@@ -94,7 +94,7 @@ public class ContabilidadTests
         var asiento = AsientoBalanceado();
         asiento.Publicar();
 
-        var reverso = asiento.Reversar(2, new DateOnly(2025, 10, 27), "Error de digitación");
+        var reverso = asiento.Reversar(2, "Error de digitación");
 
         Assert.True(reverso.EsReverso);
         Assert.Equal(asiento.Id, reverso.AsientoOrigenId);
@@ -108,7 +108,52 @@ public class ContabilidadTests
     {
         var asiento = AsientoBalanceado();
 
-        Assert.Contains("Solo se pueden reversar asientos publicados", Assert.Throws<DomainException>(() => asiento.Reversar(2, new DateOnly(2025, 10, 27), "X")).Message);
+        Assert.Contains("Solo se pueden reversar asientos publicados", Assert.Throws<DomainException>(() => asiento.Reversar(2, "X")).Message);
+    }
+
+    [Fact]
+    public void Reversar_ConservaLaFechaYLaAgenciaDelOriginal()
+    {
+        // Fineract: el reverso lleva la fecha del asiento (no la de hoy) para que el cierre que protege esa fecha
+        // proteja también el reverso.
+        var agencia = Guid.CreateVersion7();
+        var asiento = AsientoContable.Crear(
+            1, TipoAsiento.Diario, new DateOnly(2025, 10, 3), "Manual", sucursalId: agencia);
+        asiento.AgregarPartida("1.1.01.05.05", 100, 0);
+        asiento.AgregarPartida("2.1.01.35.05", 0, 100);
+        asiento.Publicar();
+
+        var reverso = asiento.Reversar(2, "Error de digitación");
+
+        Assert.Equal(new DateOnly(2025, 10, 3), reverso.Fecha);
+        Assert.Equal(agencia, reverso.SucursalId);
+        Assert.True(reverso.EsManual);
+    }
+
+    [Fact]
+    public void Reversar_UnAsientoDeOperacion_Lanza()
+    {
+        // Fineract solo reversa los asientos con manualEntry: el de una operación se corrige deshaciéndola.
+        var asiento = AsientoContable.Crear(
+            1, TipoAsiento.Diario, new DateOnly(2025, 10, 26), "Depósito", origen: "DEAH", origenId: Guid.CreateVersion7());
+        asiento.AgregarPartida("1.1.01.05.05", 100, 0);
+        asiento.AgregarPartida("2.1.01.35.05", 0, 100);
+        asiento.Publicar();
+
+        var ex = Assert.Throws<DomainException>(() => asiento.Reversar(2, "Error"));
+
+        Assert.Contains("solo se reversan los asientos manuales", ex.Message);
+        Assert.False(asiento.EsReversado);
+    }
+
+    [Fact]
+    public void Reversar_ElMismoAsientoDosVeces_Lanza()
+    {
+        var asiento = AsientoBalanceado();
+        asiento.Publicar();
+        asiento.Reversar(2, "Primero");
+
+        Assert.Contains("ya ha sido reversado", Assert.Throws<DomainException>(() => asiento.Reversar(3, "Segundo")).Message);
     }
 
     [Fact]

@@ -13,9 +13,17 @@ public sealed class CuentaContable : EntidadBase
     public string? Descripcion { get; private set; }
     public bool Activa { get; private set; }
 
+    /// <summary>
+    /// ¿Admite asientos manuales? (<c>manualEntriesAllowed</c> de Fineract). Se apaga en las cuentas que mueve una
+    /// operación (control de ahorros, fondos de caja) para que un asiento a mano no deje el libro distinto de las
+    /// libretas. Solo la consulta el asiento manual: los que genera una operación no pasan por aquí.
+    /// </summary>
+    public bool PermiteAsientoManual { get; private set; } = true;
+
     private CuentaContable() { }
 
-    public static CuentaContable Crear(string codigo, string nombre, bool posteable, string? descripcion = null)
+    public static CuentaContable Crear(
+        string codigo, string nombre, bool posteable, string? descripcion = null, bool permiteAsientoManual = true)
     {
         if (!EsCodigoValido(codigo))
             throw new DomainException(
@@ -35,7 +43,8 @@ public sealed class CuentaContable : EntidadBase
             Nivel = segmentos.Length,
             Posteable = posteable,
             Descripcion = string.IsNullOrWhiteSpace(descripcion) ? null : descripcion.Trim(),
-            Activa = true
+            Activa = true,
+            PermiteAsientoManual = permiteAsientoManual
         };
     }
 
@@ -76,14 +85,25 @@ public sealed class CuentaContable : EntidadBase
         ModificadoEn = DateTime.UtcNow;
     }
 
-    /// <summary>Desactiva una cuenta sin movimientos. Con movimientos solo
-    /// se puede por reverso de la operación (la historia no se borra).</summary>
-    public void Desactivar(bool tieneMovimientos = false)
+    public void PermitirAsientoManual(bool permite)
     {
-        if (tieneMovimientos)
-            throw new DomainException($"La cuenta '{Codigo}' tiene movimientos y no puede desactivarse.");
+        PermiteAsientoManual = permite;
+        ModificadoEn = DateTime.UtcNow;
+    }
 
+    /// <summary>
+    /// Desactiva la cuenta (<c>disabled</c> de Fineract). Con movimientos también se puede: la historia queda y solo
+    /// se deja de asentar. Que no esté asignada a un mapeo lo comprueba quien la desactiva.
+    /// </summary>
+    public void Desactivar()
+    {
         Activa = false;
+        ModificadoEn = DateTime.UtcNow;
+    }
+
+    public void Reactivar()
+    {
+        Activa = true;
         ModificadoEn = DateTime.UtcNow;
     }
 }

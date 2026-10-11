@@ -27,12 +27,6 @@ internal sealed class AsientoRepositorio(SicafinDbContext context)
         return fila.Avanzar();
     }
 
-    public async Task<bool> TieneMovimientosAsync(string cuentaCodigo, CancellationToken ct = default)
-    {
-        cuentaCodigo = CuentaContable.Normalizar(cuentaCodigo);
-        return await Set.AnyAsync(a => a.Partidas.Any(p => p.CuentaCodigo == cuentaCodigo), ct);
-    }
-
     public async Task<IReadOnlyList<AsientoContable>> ListarPublicadosAsync(
         DateOnly desde, DateOnly hasta, CancellationToken ct = default)
     {

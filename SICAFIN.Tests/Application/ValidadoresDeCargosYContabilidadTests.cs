@@ -247,4 +247,29 @@ public sealed class ValidadoresDeCargosYContabilidadTests
         Falla(validador, new EliminarCierreContable(Guid.Empty, "admin"), "cierre");
         Falla(validador, new EliminarCierreContable(Id, ""), "usuario");
     }
+
+    [Fact]
+    public void ActualizarCuentaContable_ExigeAlMenosUnDatoYRespetaLosLargos()
+    {
+        var validador = new ActualizarCuentaContableValidator();
+
+        Pasa(validador, new ActualizarCuentaContable("2.1.01.35.05", "admin", PermiteAsientoManual: false));
+        Pasa(validador, new ActualizarCuentaContable("2.1.01.35.05", "admin", Nombre: "Ahorros", Descripcion: ""));
+        Falla(validador, new ActualizarCuentaContable("2.1.01.35.05", "admin"), "al menos un dato");
+        Falla(validador, new ActualizarCuentaContable("", "admin", Nombre: "Ahorros"), "código");
+        Falla(validador, new ActualizarCuentaContable("2.1.01.35.05", "", Nombre: "Ahorros"), "usuario");
+        Falla(validador, new ActualizarCuentaContable("2.1.01.35.05", "admin", Nombre: ""), "no puede quedar vacío");
+        Falla(validador, new ActualizarCuentaContable("2.1.01.35.05", "admin", Nombre: new string('N', 151)), "150");
+        Falla(validador, new ActualizarCuentaContable("2.1.01.35.05", "admin", Descripcion: new string('D', 501)), "500");
+    }
+
+    [Fact]
+    public void ReactivarCuentaContable_ExigeLaCuentaYElUsuario()
+    {
+        var validador = new ReactivarCuentaContableValidator();
+
+        Pasa(validador, new ReactivarCuentaContable("2.1.01.35.05", "admin"));
+        Falla(validador, new ReactivarCuentaContable("", "admin"), "código");
+        Falla(validador, new ReactivarCuentaContable("2.1.01.35.05", ""), "usuario");
+    }
 }

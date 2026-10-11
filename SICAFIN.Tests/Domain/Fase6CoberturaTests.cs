@@ -152,13 +152,27 @@ public sealed class Fase6CoberturaTests
     }
 
     [Fact]
-    public void Cuenta_Desactivar_OkYConMovimientos_Lanza()
+    public void Cuenta_DesactivarYReactivar_CambiaLaBandera()
     {
         var c = CuentaContable.Crear("1.1.01", "Caja", true);
+
         c.Desactivar();
         Assert.False(c.Activa);
-        var d = CuentaContable.Crear("1.1.02", "Banco", true);
-        Assert.Contains("tiene movimientos y no puede desactivarse", Assert.Throws<DomainException>(() => d.Desactivar(tieneMovimientos: true)).Message);
+
+        c.Reactivar();
+        Assert.True(c.Activa);
+    }
+
+    [Fact]
+    public void Cuenta_AdmiteAsientoManualPorOmisionYSePuedeApagar()
+    {
+        var c = CuentaContable.Crear("2.1.01.35.05", "Ahorros", true);
+        Assert.True(c.PermiteAsientoManual);
+
+        c.PermitirAsientoManual(false);
+        Assert.False(c.PermiteAsientoManual);
+
+        Assert.False(CuentaContable.Crear("1.1.01.05.05", "Caja", true, permiteAsientoManual: false).PermiteAsientoManual);
     }
 
     // --- Credito: Solicitar validaciones ---

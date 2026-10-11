@@ -27,7 +27,7 @@ internal sealed class ConsultarLibroDiarioHandler(
                 a.Fecha, a.Numero, a.Tipo.ToString(), a.Detalle,
                 p.CuentaCodigo,
                 nombres.GetValueOrDefault(p.CuentaCodigo, "-"),
-                p.Debe, p.Haber, a.Id)))
+                p.Debe, p.Haber, a.Id, a.EsManual, a.EsReversado)))
             .ToList()
             .AsReadOnly();
 

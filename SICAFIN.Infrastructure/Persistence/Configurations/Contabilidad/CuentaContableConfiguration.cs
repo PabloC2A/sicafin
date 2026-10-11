@@ -14,5 +14,6 @@ internal sealed class CuentaContableConfiguration : IEntityTypeConfiguration<Cue
         builder.Property(c => c.Nombre).IsRequired().HasMaxLength(100);
         builder.Property(c => c.Descripcion).HasMaxLength(500);
         builder.Property(c => c.Tipo).HasConversion<string>().HasMaxLength(20);
+        builder.Property(c => c.PermiteAsientoManual);
     }
 }

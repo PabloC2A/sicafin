@@ -16,7 +16,7 @@ namespace SICAFIN.Tests.Persistencia;
 /// <summary>
 /// Pruebas de punta a punta con repositorios y handlers reales sobre SQLite:
 /// secuencia de asientos, mapeo de partidas, auditoría, despacho de eventos
-/// y regla de no desactivar cuentas con movimiento.
+/// y la agencia del asiento manual.
 /// </summary>
 public sealed class AsientoFlujoTests : IDisposable
 {
@@ -40,21 +40,30 @@ public sealed class AsientoFlujoTests : IDisposable
         _conexion.Dispose();
     }
 
-    private async Task PrepararBaseAsync()
+    /// <summary>Período de octubre, dos cuentas de detalle y la matriz, que es la agencia por omisión de un asiento.</summary>
+    private async Task<Sucursal> PrepararBaseAsync()
     {
+        var matriz = Sucursal.Crear("Matriz", "01");
+        await _context.Sucursales.AddAsync(matriz);
         await _context.PeriodosContables.AddAsync(PeriodoContable.Crear(2025, 10));
         await _context.CuentasContables.AddAsync(CuentaContable.Crear("1.1.01.05.05", "EFECTIVO OFICINA", true));
         await _context.CuentasContables.AddAsync(CuentaContable.Crear("2.1.01.35.05", "AHORRO A LA VISTA", true));
         await _context.SaveChangesAsync();
+        return matriz;
     }
 
     private RegistrarAsientoManualHandler CrearHandler(IMediator mediator)
     {
         var uow = new UnitOfWork(_context, mediator);
+        var fecha = Substitute.For<IFechaOperativa>();
+        fecha.Hoy.Returns(new DateOnly(2025, 10, 27));
         return new RegistrarAsientoManualHandler(
             new AsientoRepositorio(_context),
             new CuentaContableRepositorio(_context),
             new PeriodoRepositorio(_context),
+            new CierreContableRepositorio(_context),
+            new SucursalRepositorio(_context),
+            fecha,
             uow);
     }
 
@@ -101,29 +110,42 @@ public sealed class AsientoFlujoTests : IDisposable
     }
 
     [Fact]
-    public async Task DesactivarCuentaConMovimientos_Bloquea()
+    public async Task DesactivarCuentaConMovimientos_SeDesactivaYLaHistoriaQueda()
     {
         await PrepararBaseAsync();
         var mediator = Substitute.For<IMediator>();
         await CrearHandler(mediator).Handle(Comando(), CancellationToken.None);
 
-        var uow = new UnitOfWork(_context, mediator);
         var handler = new DesactivarCuentaContableHandler(
-            new CuentaContableRepositorio(_context),
-            new AsientoRepositorio(_context),
-            uow);
+            new CuentaContableRepositorio(_context), new UnitOfWork(_context, mediator));
 
-        var conMovimiento = await handler.Handle(
+        var resultado = await handler.Handle(
             new DesactivarCuentaContable("1.1.01.05.05", "admin"), CancellationToken.None);
-        Assert.False(conMovimiento.EsExitoso);
-        Assert.Equal("BUSINESS_RULE", conMovimiento.Errores[0].Codigo);
 
-        await _context.CuentasContables.AddAsync(CuentaContable.Crear("1.1.01.05.06", "OTRA CAJA", true));
+        Assert.True(resultado.EsExitoso);
+        _context.ChangeTracker.Clear();
+        Assert.False((await _context.CuentasContables.SingleAsync(c => c.Codigo == "1.1.01.05.05")).Activa);
+        Assert.Single(await _context.AsientosContables.ToListAsync());
+    }
+
+    [Fact]
+    public async Task AsientoManual_PersisteLaAgenciaYLaBanderaDeLaCuenta()
+    {
+        var matriz = await PrepararBaseAsync();
+        var mediator = Substitute.For<IMediator>();
+        var control = CuentaContable.Crear("2.1.01.35.06", "CONTROL", true, permiteAsientoManual: false);
+        await _context.CuentasContables.AddAsync(control);
         await _context.SaveChangesAsync();
 
-        var sinMovimiento = await handler.Handle(
-            new DesactivarCuentaContable("1.1.01.05.06", "admin"), CancellationToken.None);
-        Assert.True(sinMovimiento.EsExitoso);
+        var resultado = await CrearHandler(mediator).Handle(Comando(), CancellationToken.None);
+
+        Assert.True(resultado.EsExitoso, string.Join(" | ", resultado.Errores.Select(e => e.Mensaje)));
+        _context.ChangeTracker.Clear();
+        var asiento = await _context.AsientosContables.SingleAsync();
+        Assert.Equal(matriz.Id, asiento.SucursalId);
+        Assert.True(asiento.EsManual);
+        Assert.False((await _context.CuentasContables.SingleAsync(c => c.Codigo == "2.1.01.35.06")).PermiteAsientoManual);
+        Assert.True((await _context.CuentasContables.SingleAsync(c => c.Codigo == "1.1.01.05.05")).PermiteAsientoManual);
     }
 
     [Fact]

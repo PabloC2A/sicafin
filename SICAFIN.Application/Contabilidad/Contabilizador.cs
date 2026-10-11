@@ -72,7 +72,7 @@ internal static class Contabilizador
         if (utiles.Count == 0)
             return (int?)null;
 
-        if (await BloqueadoPorCierreAsync(cierres, sucursalId, fecha, ct) is { } bloqueo)
+        if (await CandadoDeCierre.VerificarAsync(cierres, sucursalId, fecha, ct) is { } bloqueo)
             return Resultado<int?>.Fallido(bloqueo);
 
         var partidas = new List<(string Debe, string Haber, decimal Monto)>();
@@ -87,7 +87,8 @@ internal static class Contabilizador
         }
 
         return await AsentarAsync(asientos, cuentas, periodos, partidas,
-            detalle, beneficiario, usuarioId, origenId, origen, fecha, invertir, grupoTransaccionId, soloValidar, ct);
+            detalle, beneficiario, usuarioId, origenId, origen, fecha, invertir, grupoTransaccionId, soloValidar,
+            sucursalId, ct);
     }
 
     /// <summary>
@@ -127,7 +128,7 @@ internal static class Contabilizador
         if (monto <= 0)
             return (int?)null;
 
-        if (await BloqueadoPorCierreAsync(cierres, sucursalId, fecha, ct) is { } bloqueo)
+        if (await CandadoDeCierre.VerificarAsync(cierres, sucursalId, fecha, ct) is { } bloqueo)
             return Resultado<int?>.Fallido(bloqueo);
 
         var debe = await ResolvedorCuentaContable.ResolverAsync(
@@ -142,25 +143,8 @@ internal static class Contabilizador
 
         return await AsentarAsync(asientos, cuentas, periodos,
             [(debe.Valor, haber.Valor, monto)],
-            detalle, beneficiario, usuarioId, origenId, origen, fecha, invertir, grupoTransaccionId, false, ct);
-    }
-
-    /// <summary>Candado por agencia: la fecha valor no puede caer en un período ya cerrado por CierreContable.</summary>
-    private static async Task<DomainError?> BloqueadoPorCierreAsync(
-        ICierreContableRepositorio? cierres,
-        Guid? sucursalId,
-        DateOnly fecha,
-        CancellationToken ct)
-    {
-        if (cierres is null || sucursalId is not { } sucursal || sucursal == Guid.Empty)
-            return null;
-
-        var ultimo = await cierres.UltimoCierreAsync(sucursal, ct);
-        if (ultimo is null || !ultimo.Bloquea(fecha))
-            return null;
-
-        return DomainError.BusinessRule(
-            $"La fecha valor {fecha:yyyy-MM-dd} está bloqueada por el cierre contable del {ultimo.FechaCierre:yyyy-MM-dd}.");
+            detalle, beneficiario, usuarioId, origenId, origen, fecha, invertir, grupoTransaccionId, false,
+            sucursalId, ct);
     }
 
     /// <summary>
@@ -216,6 +200,7 @@ internal static class Contabilizador
         bool invertir,
         Guid? grupoTransaccionId,
         bool soloValidar,
+        Guid? sucursalId,
         CancellationToken ct)
     {
         var periodo = await periodos.ObtenerAsync(fecha.Year, fecha.Month, ct)
@@ -249,7 +234,7 @@ internal static class Contabilizador
 
         var numero = await asientos.SiguienteNumeroAsync(ct);
         var asiento = AsientoContable.Crear(numero, TipoAsiento.Diario, fecha,
-            detalle, beneficiario, origen, origenId, grupoTransaccionId);
+            detalle, beneficiario, origen, origenId, grupoTransaccionId, sucursalId);
 
         foreach (var (debe, haber, monto) in partidas)
         {

@@ -4,6 +4,9 @@ namespace SICAFIN.Domain.Contabilidad;
 
 public sealed class AsientoContable : AgregadoRaiz
 {
+    /// <summary>Origen de los asientos que registra una persona; los demás llevan el código de la operación.</summary>
+    public const string OrigenManual = "MANUAL";
+
     public int Numero { get; private set; }
     public TipoAsiento Tipo { get; private set; }
     public DateOnly Fecha { get; private set; }
@@ -11,8 +14,20 @@ public sealed class AsientoContable : AgregadoRaiz
     public string? Beneficiario { get; private set; }
     public EstadoAsiento Estado { get; private set; }
     public DateTime? FechaPublicacion { get; private set; }
-    public string Origen { get; private set; } = "MANUAL";
+    public string Origen { get; private set; } = OrigenManual;
     public Guid? OrigenId { get; private set; }
+
+    /// <summary>
+    /// Agencia del asiento (<c>office_id</c> de Fineract): decide contra qué cierre contable se valida. Los asientos
+    /// anteriores a este dato no la tienen y se toman de la matriz.
+    /// </summary>
+    public Guid? SucursalId { get; private set; }
+
+    /// <summary>
+    /// ¿Lo registró una persona? Solo estos se reversan por esta vía; el de una operación se corrige deshaciendo la
+    /// operación (Fineract reversa solo los asientos con <c>manualEntry</c>).
+    /// </summary>
+    public bool EsManual => Origen == OrigenManual;
     public bool EsReverso { get; private set; }
     public Guid? AsientoOrigenId { get; private set; }
     public bool EsReversado { get; private set; }
@@ -32,9 +47,10 @@ public sealed class AsientoContable : AgregadoRaiz
         DateOnly fecha,
         string detalle,
         string? beneficiario = null,
-        string origen = "MANUAL",
+        string origen = OrigenManual,
         Guid? origenId = null,
-        Guid? grupoTransaccionId = null)
+        Guid? grupoTransaccionId = null,
+        Guid? sucursalId = null)
     {
         if (numero <= 0)
             throw new DomainException("El número de asiento debe ser mayor que cero.");
@@ -50,9 +66,10 @@ public sealed class AsientoContable : AgregadoRaiz
             Detalle = detalle.Trim(),
             Beneficiario = string.IsNullOrWhiteSpace(beneficiario) ? null : beneficiario.Trim(),
             Estado = EstadoAsiento.Borrador,
-            Origen = string.IsNullOrWhiteSpace(origen) ? "MANUAL" : origen.Trim(),
+            Origen = string.IsNullOrWhiteSpace(origen) ? OrigenManual : origen.Trim(),
             OrigenId = origenId,
             GrupoTransaccionId = grupoTransaccionId,
+            SucursalId = sucursalId,
             EsReverso = false
         };
     }
@@ -85,19 +102,32 @@ public sealed class AsientoContable : AgregadoRaiz
     }
 
     /// <summary>
-    /// Crea el asiento de reverso (partidas invertidas). El nuevo asiento nace
-    /// publicado: la corrección queda registrada en la misma operación.
+    /// Falla con el motivo por el que el asiento no admite reverso. Quien reversa lo consulta antes que el cierre
+    /// contable: el asiento de una operación no se reversa por esta vía aunque su fecha esté abierta.
     /// </summary>
-    public AsientoContable Reversar(int nuevoNumero, DateOnly fecha, string motivo)
+    public void ExigirReversable()
     {
         if (Estado != EstadoAsiento.Publicado)
             throw new DomainException("Solo se pueden reversar asientos publicados.");
 
+        if (!EsManual)
+            throw new DomainException(
+                $"El asiento {Numero} lo generó la operación {Origen}: solo se reversan los asientos manuales; " +
+                "ese se corrige deshaciendo la operación.");
+
         if (EsReversado)
             throw new DomainException("El asiento ya ha sido reversado previamente.");
+    }
 
-        if (EsReverso)
-            throw new DomainException("No se puede reversar un asiento de reverso.");
+    /// <summary>
+    /// Crea el asiento de reverso (partidas invertidas) con la fecha del original, como Fineract: el reverso y el
+    /// asiento se anulan en el mismo día y el cierre contable que protege la fecha original protege también el reverso.
+    /// El nuevo asiento nace publicado y es manual, así que se puede reversar a su vez: es lo que permite deshacer un
+    /// reverso hecho por error.
+    /// </summary>
+    public AsientoContable Reversar(int nuevoNumero, string motivo)
+    {
+        ExigirReversable();
 
         if (string.IsNullOrWhiteSpace(motivo))
             throw new DomainException("El motivo del reverso es obligatorio.");
@@ -105,11 +135,12 @@ public sealed class AsientoContable : AgregadoRaiz
         var reverso = Crear(
             nuevoNumero,
             Tipo,
-            fecha,
+            Fecha,
             $"Reverso asiento {Numero}: {motivo.Trim()}",
             Beneficiario,
             Origen,
-            OrigenId);
+            OrigenId,
+            sucursalId: SucursalId);
 
         foreach (var p in Partidas)
             reverso.AgregarPartida(p.CuentaCodigo, p.Haber, p.Debe, p.Descripcion);

@@ -71,22 +71,27 @@ public sealed class VerificacionDominioTests
     }
 
     [Fact]
-    public void AsientoContable_NoSePuedeReversarDosVeces_NiReversarUnReverso()
+    public void AsientoContable_ElReversoSeReversaYElOriginalNoDosVeces()
     {
+        // Como en Fineract: el reverso es un asiento manual sin reversar, así que se puede deshacer un reverso hecho
+        // por error; lo que no se puede es reversar dos veces el mismo asiento.
         var a = AsientoContable.Crear(1, TipoAsiento.Diario, F0, "Asiento original");
         a.AgregarPartida("1.1.01", 100m, 0m);
         a.AgregarPartida("2.1.01", 0m, 100m);
         a.Publicar();
 
-        var r1 = a.Reversar(2, F0, "Corrección");
+        var r1 = a.Reversar(2, "Corrección");
         Assert.True(a.EsReversado);
         Assert.Equal(r1.Id, a.AsientoReversoId);
 
-        var exDoble = Assert.Throws<DomainException>(() => a.Reversar(3, F0, "Intento duplicado"));
+        var exDoble = Assert.Throws<DomainException>(() => a.Reversar(3, "Intento duplicado"));
         Assert.Contains("reversado", exDoble.Message, StringComparison.OrdinalIgnoreCase);
 
-        var exReversoDelReverso = Assert.Throws<DomainException>(() => r1.Reversar(4, F0, "Reverso del reverso"));
-        Assert.Contains("No se puede reversar un asiento de reverso", exReversoDelReverso.Message, StringComparison.OrdinalIgnoreCase);
+        var r2 = r1.Reversar(4, "El reverso fue un error");
+        Assert.True(r1.EsReversado);
+        Assert.Equal(r1.Id, r2.AsientoOrigenId);
+        Assert.Equal(100m, r2.Partidas.Single(p => p.CuentaCodigo == "1.1.01").Debe);
+        Assert.Equal(100m, r2.Partidas.Single(p => p.CuentaCodigo == "2.1.01").Haber);
     }
 
     [Fact]

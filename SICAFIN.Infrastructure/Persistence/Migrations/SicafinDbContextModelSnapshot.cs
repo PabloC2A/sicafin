@@ -1616,6 +1616,9 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("OrigenId")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("SucursalId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Tipo")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -1707,6 +1710,9 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("PermiteAsientoManual")
+                        .HasColumnType("INTEGER");
 
                     b.Property<bool>("Posteable")
                         .HasColumnType("INTEGER");
