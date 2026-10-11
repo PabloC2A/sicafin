@@ -40,6 +40,7 @@ lista los cargos que sus cuentas llevan, y cada **cuenta** toma una foto de ello
 
 Reglas (Fineract):
 - `TipoCalculo` es `Fijo` (por omisión) o `PorcentajeDelMonto`; el porcentaje **solo** vale para `Retiro` y `SinActividad`, y va de 0 a 100 con 2 decimales.
+- El intervalo de un cargo `Semanal` va de 1 a 520 semanas (diez años); fuera de ese rango se rechaza como regla de negocio.
 - Un día que no existe en el mes (30 de febrero, 31 de abril) se rechaza; el 29 de febrero se admite (en años no bisiestos vence el 28).
 - Un cargo mensual con día 31 vence el último día de los meses cortos y vuelve al 31 en los largos.
 - `CuentaIngresoCodigo` es la cuenta de ingreso propia del cargo: debe existir, ser de detalle y estar activa, y ser de ingresos o de pasivo. Sin ella el cobro se acredita en la cuenta de ingresos de la operación (`NDAH`).
@@ -54,6 +55,7 @@ Reglas (Fineract):
 - Los recurrentes calculan su primer vencimiento desde la fecha de apertura.
 - `AsignarCargoACuentaAhorro(CuentaId, CargoId, UsuarioId, FechaVencimiento?, Valor?, MesCobro?, DiaCobro?, Intervalo?)`:
   los datos que no se indican salen del catálogo; `FechaVencimiento` es obligatoria en `FechaEspecifica` y es el ancla de un `Semanal`. No se asigna un cargo de activación a una cuenta ya abierta, ni el mismo cargo dos veces (salvo `FechaEspecifica`), ni un segundo `Anual`.
+  **Un `Valor` distinto del monto del catálogo es un descuento (o un recargo) y exige además el permiso `ContabilidadRegistrar`**, como exonerar: con solo `AhorrosOperar` responde `BUSINESS_RULE`. La pantalla de asignar puede ocultar el campo «valor» a quien no tenga ese permiso.
 
 ## 4. Cobro, exoneración y baja
 
@@ -61,7 +63,9 @@ Reglas (Fineract):
 - `PagarCargoCuentaAhorro(CargoCuentaId, UsuarioId, Monto?)`: sin monto cobra todo lo pendiente. No cobra: la activación (es automática), los cargos por evento, uno ya pagado, exonerado o inactivo, ni un recurrente **antes de su vencimiento**. El saldo debe alcanzar.
 - `ExonerarCargoCuentaAhorro`: exige motivo. Perdona lo pendiente del período; en un recurrente el período siguiente vuelve a cobrarse completo. La comisión de retiro no se exonera.
 - `InactivarCargoCuentaAhorro`: solo recurrentes y solo si no están vencidos (hay que cobrarlos o exonerarlos antes).
-- **Vencidos**: `PagarCargosVencidosAhorro` cobra los cargos de cuentas activas cuyo vencimiento llegó (el mismo día del vencimiento). Un recurrente atrasado se pone al día período por período. El cargo que no tiene saldo se cuenta en `SinSaldo` y **no frena** a los demás. El cierre diario (`ProcesarCierreDiarioSistema`) lo ejecuta antes del interés y `ResumenCierreDiario` trae `CargosCobrados` y `CargosSinSaldo`.
+- **Vencidos**: `PagarCargosVencidosAhorro` cobra los cargos de cuentas activas cuyo vencimiento llegó (el mismo día del vencimiento). Un recurrente atrasado se pone al día período por período. El cargo que no tiene saldo se cuenta en `SinSaldo` y **no frena** a los demás; tampoco los que no se pueden asentar (día cerrado por el cierre contable de la agencia, cuenta de ingreso inactiva, sin mapeo): se omiten sin mover nada, quedan vencidos para la próxima corrida y se cuentan en `Rechazados`. El cierre diario (`ProcesarCierreDiarioSistema`) lo ejecuta antes del interés y `ResumenCierreDiario` trae `CargosCobrados`, `CargosSinSaldo` y `CargosRechazados` (mostrar este último como aviso: son cargos que alguien debe corregir).
+- **Interés mensual**: el cierre diario lo ejecuta **una sola vez al mes**, el día de cierre configurado (`FECHA_CIERRE`, 30 por omisión) o el último día del mes si es más corto (febrero). Antes corría todos los días desde el 30 y capitalizaba dos veces en los meses de 31 días.
+- **Cerrar la cuenta / liquidar un DPF** con un cargo vencido por cobrar (o el cargo de cierre sin cobrar) se **rechaza** con `BUSINESS_RULE`: «Cóbrelos o exonérelos antes de cerrarla». Al cerrar, los cargos que siguen vigentes (por evento, vencimientos futuros) quedan inactivos. La pantalla de cierre puede ofrecer ir a la pestaña «Cargos».
 - Cada cobro es un movimiento `Cargo` de la libreta, un abono del cargo y un asiento balanceado (Dr control del socio / Cr cuenta de ingreso).
 
 ## 5. Lo que todavía no hace
@@ -82,7 +86,7 @@ Archivos: `ConfiguracionCatalogosViewModel.cs:80` (`MomentoCargoOpciones`, hoy `
 Archivo: `EditorProductoAhorroViewModel.cs`. Lista de cargos del producto (`ProductoAhorroDto.CargoIds` contra `ListarCargos`) con «Agregar» y «Quitar»; el selector debe ofrecer solo cargos activos de ahorros.
 
 ### Paso 3. Ficha de la cuenta
-Archivos: `AhorroFichaViewModel.cs` y `AhorroMantenimientoViewModel.cs:215` (hoy usa `AplicarCargoAhorro`).
+Archivos: `AhorroFichaViewModel.cs` y `AhorroMantenimientoViewModel.cs:248` (hoy usa `AplicarCargoAhorro`).
 - Pestaña «Cargos» con `ListarCargosCuentaAhorro`: nombre, momento, pendiente, próximo vencimiento y estado; acciones cobrar, exonerar (con motivo) e inactivar.
 - Para asignar un cargo del catálogo a la cuenta, `AsignarCargoACuentaAhorro` (con selector de fecha si el cargo es de `FechaEspecifica`).
 
@@ -97,6 +101,6 @@ El mensaje «el depósito inicial no cubre los cargos de activación» y el de �
 ## 8. Compatibilidad
 
 - `CrearCargo` y `ActualizarCargo`: parámetros nuevos opcionales al final; las llamadas existentes compilan y se comportan igual.
-- `CargoDto` y `ProductoAhorroDto`: campos nuevos al final con valor por defecto. `ResumenCierreDiario`: dos campos nuevos al final.
+- `CargoDto` y `ProductoAhorroDto`: campos nuevos al final con valor por defecto. `ResumenCierreDiario`: tres campos nuevos al final (`CargosCobrados`, `CargosSinSaldo`, `CargosRechazados`); `ResumenCargosVencidos`: `Rechazados` al final.
 - `MomentoCargo` gana valores nuevos; los que ya existían conservan su nombre.
 - Bases existentes: los cargos que ya había quedan de monto fijo y sin calendario; ningún producto ni cuenta tiene cargos asociados hasta que se configuren.

@@ -17,6 +17,12 @@
 
 El mapeo roles/actividades reemplaza al mapeo de **medio de pago → cuenta** (`CrearMapeoMedioPago`), que ningún flujo de contabilización consultaba.
 
+> **Aviso para la pantalla de roles:** configurar un rol (o una actividad financiera) **todavía no gobierna ninguna
+> operación**. Depósitos, retiros, interés y cargos siguen asentando por código de operación (`DEAH`, `REAH`, `INAH`,
+> `NDAH`) con el mapeo global; el asiento por rol y por canal de pago llega con la fase 5. Hasta entonces la pantalla
+> debe decirlo (un texto bajo el título basta) para que nadie crea que cambiar la cuenta de fondos de un canal ya
+> cambia el asiento de un depósito.
+
 ## 2. Roles contables por producto
 
 `CrearMapeoRolProducto(ProductoId, Rol, CuentaCodigo, MedioPagoId, UsuarioId)`
@@ -101,7 +107,7 @@ Archivo: `SICAFIN.Desktop/ViewModels/Contabilidad/PeriodoContableViewModel.cs`, 
 
 Archivo: `PlanCuentasViewModel.cs`, línea 262 (`DesactivarCuentaContable`).
 
-El backend ahora responde `BUSINESS_RULE` si la cuenta está asignada a un mapeo (rol de producto, actividad financiera u operación): «Reasigne el mapeo antes de desactivarla». La vista ya muestra los errores; no requiere cambios, pero se puede avisar antes.
+El backend ahora responde `BUSINESS_RULE` si la cuenta está asignada a un mapeo (rol de producto, actividad financiera u operación), es la cuenta de ingreso de un cargo o es la de un tramo de impuesto: «Reasigne el mapeo antes de desactivarla». La vista ya muestra los errores; no requiere cambios, pero se puede avisar antes.
 
 ### Paso 6. Retirar el mapeo de medio de pago (después del paso 1)
 
