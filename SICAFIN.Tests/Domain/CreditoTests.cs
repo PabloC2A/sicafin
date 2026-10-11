@@ -47,9 +47,11 @@ public sealed class CreditoTests
     }
 
     [Fact]
-    public void CuotaMensual_TasaCero_RedondeaHaciaArriba()
+    public void CuotaMensual_TasaCero_RedondeaElEmpateAlPar()
     {
-        Assert.Equal(5.03m, CalculadoraCredito.CuotaMensual(10.05m, 0m, 2));
+        // 10,05 / 2 = 5,025 y 10,15 / 2 = 5,075: el empate va al centavo par.
+        Assert.Equal(5.02m, CalculadoraCredito.CuotaMensual(10.05m, 0m, 2));
+        Assert.Equal(5.08m, CalculadoraCredito.CuotaMensual(10.15m, 0m, 2));
     }
 
     [Fact]

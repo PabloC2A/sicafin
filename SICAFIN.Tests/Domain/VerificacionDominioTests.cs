@@ -48,7 +48,7 @@ public sealed class VerificacionDominioTests
 
         var insoluto = q1.Capital - q1.CapitalPagado;
         var dia50 = q1.Vencimiento.AddDays(50);
-        var moraCorrecta = Math.Round(insoluto * 20m / 100m / 365m * 20, 2, MidpointRounding.AwayFromZero);
+        var moraCorrecta = Redondeo.ADosDecimales(insoluto * 20m / 100m / 365m * 20);
 
         Assert.True(insoluto > 0);
         Assert.Equal(moraCorrecta, c.MoraCuota(q1, dia50));

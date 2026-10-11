@@ -222,7 +222,7 @@ public sealed class Credito : AgregadoRaiz
         if (CoberturaMinimaPorcentaje > 0)
         {
             var valorGarantias = Garantias.Sum(g => g.Avaluo > 0 ? g.Avaluo : g.ValorDeclarado);
-            var cobertura = MontoSolicitado > 0 ? Math.Round(valorGarantias / MontoSolicitado * 100m, 2, MidpointRounding.AwayFromZero) : 0m;
+            var cobertura = MontoSolicitado > 0 ? Redondeo.ADosDecimales(valorGarantias / MontoSolicitado * 100m) : 0m;
             if (cobertura < CoberturaMinimaPorcentaje)
                 throw new DomainException($"La cobertura de garantías ({cobertura:N2}%) es inferior a la requerida ({CoberturaMinimaPorcentaje:N2}%).");
         }
@@ -317,8 +317,7 @@ public sealed class Credito : AgregadoRaiz
             : cuota.Vencimiento;
 
         var dias = Math.Max(0, fechaPago.DayNumber - fechaInicio.DayNumber);
-        var moraPeriodo = Math.Round(insolutoCapital * TasaMoraAnual / 100m / BaseMoraDias * dias, 2,
-            MidpointRounding.AwayFromZero);
+        var moraPeriodo = Redondeo.ADosDecimales(insolutoCapital * TasaMoraAnual / 100m / BaseMoraDias * dias);
 
         return cuota.MoraPendienteAnterior + moraPeriodo;
     }

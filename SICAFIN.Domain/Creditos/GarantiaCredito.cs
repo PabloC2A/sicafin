@@ -39,7 +39,7 @@ public sealed class GarantiaCredito : ValueObject
 
         Avaluo = avaluo;
         FechaAvaluo = fecha;
-        CoberturaPorcentaje = Math.Round(avaluo / montoCredito * 100m, 2, MidpointRounding.AwayFromZero);
+        CoberturaPorcentaje = Redondeo.ADosDecimales(avaluo / montoCredito * 100m);
     }
 
     protected override IEnumerable<object?> ObtenerPropiedades()

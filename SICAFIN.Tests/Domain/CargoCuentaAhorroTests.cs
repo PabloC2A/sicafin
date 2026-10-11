@@ -385,7 +385,8 @@ public sealed class CargoCuentaAhorroTests
 
     [Theory]
     [InlineData(615, "15.38")]   // 615 × 2,5 % = 15,375 → 15,38
-    [InlineData(614.6, "15.37")] // 15,365: el empate sube (AwayFromZero); el redondeo bancario daría 15,36
+    [InlineData(614.6, "15.36")] // 15,365: el empate va al centavo par (HALF_EVEN); HALF_UP daría 15,37
+    [InlineData(14.6, "0.36")]   // 0,365: empate hacia el 6, par
     [InlineData(24, "0.60")]     // 24 × 2,5 % = 0,60
     [InlineData(20, "0.50")]     // 20 × 2,5 % = 0,50
     [InlineData(0.01, "0.00")]   // 0,01 × 2,5 % = 0,00025 → no llega al centavo

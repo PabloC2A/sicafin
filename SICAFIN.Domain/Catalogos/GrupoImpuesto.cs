@@ -237,11 +237,11 @@ public sealed class TramoImpuesto
     }
 
     /// <summary>
-    /// Impuesto de este tramo sobre una base, redondeado a centavos como en todo el sistema (AwayFromZero).
+    /// Impuesto de este tramo sobre una base, redondeado al centavo con <see cref="Redondeo"/>.
     /// Sin base positiva no hay impuesto: en Fineract un monto nulo o cero no genera retención.
     /// </summary>
     public decimal CalcularImpuesto(decimal baseImponible) =>
         baseImponible <= 0m
             ? 0m
-            : Math.Round(baseImponible * Porcentaje / 100m, 2, MidpointRounding.AwayFromZero);
+            : Redondeo.ADosDecimales(baseImponible * Porcentaje / 100m);
 }

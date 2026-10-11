@@ -202,7 +202,7 @@ public sealed class Money : ValueObject, IComparable<Money>
 
     public Money(decimal monto, string moneda = "USD")
     {
-        Monto = Math.Round(monto, 2, MidpointRounding.AwayFromZero);
+        Monto = Redondeo.ADosDecimales(monto);
         Moneda = moneda.ToUpperInvariant();
     }
 

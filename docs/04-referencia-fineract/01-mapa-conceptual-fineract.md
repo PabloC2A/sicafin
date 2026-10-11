@@ -23,7 +23,7 @@ Este documento define la correspondencia técnica y funcional entre **Apache Fin
 | **`AppUser` + `Role` + `Permission`** | `Usuario` + `Rol` + `Permisos` | Autenticación multiusuario local, bloqueo preventivo por intentos fallidos y 19 permisos granulares. |
 | **`LoanProduct`** | `ProductoCredito` | Tasa de interés, mora con base 360/365, plazos mínimos/máximos y requerimiento de garante. |
 | **`Loan` (`m_loan`)** | `Credito` | Ciclo: Solicitado → Aprobado → Activo → Pagado / Rechazado. Foto inmutable de tasa, plazo y base de mora. |
-| **`LoanSchedule`** | `CuotaCredito` | Tabla francesa generada al aprobar, calculada en decimal puro con redondeo `AwayFromZero`. |
+| **`LoanSchedule`** | `CuotaCredito` | Tabla francesa generada al aprobar, calculada en decimal puro con el redondeo HALF_EVEN de Fineract (`Redondeo`). |
 | **`LoanTransaction`** | `TransaccionCredito` | Desembolsos y pagos con orden de imputación: Mora → Cargos → Interés → Capital. |
 | **`LoanTransactionRelation` (Reverso)** | Reversión del último pago | Reversión exclusiva del último pago realizado; reversa efectivo, cargos en orden LIFO y genera asiento espejo. |
 | **`Guarantor`** | `GaranteCredito` | Socio activo garante; facultad de ejecutar amortización imputada directamente a la deuda. |

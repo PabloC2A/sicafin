@@ -127,3 +127,14 @@ Cuando el paso 1 esté en `master`, quitar:
 - `ProductoAhorroDto` tiene `TipoContabilidad` como último parámetro con valor por defecto: las construcciones actuales compilan.
 - `CrearMapeoMedioPago` y `ListarMapeosMediosPago` siguen funcionando hasta el paso 6.
 - Las dos reglas nuevas (cierre con fecha futura y desactivación de cuentas asignadas) son rechazos con mensaje: no cambian ninguna firma.
+
+## 6. Alineación con Fineract del 2026-10-10
+
+Detalle y fuentes en `docs/04-referencia-fineract/03-politicas-alineadas-con-fineract.md`.
+
+### 6.1 Redondeo HALF_EVEN
+
+Todo importe calculado se redondea ahora con el modo por defecto de Fineract (redondeo bancario: el empate va al centavo par, `0,125 → 0,12`), no con `AwayFromZero`.
+
+- `SICAFIN.Desktop/ViewModels/Creditos/CreditoSolicitudViewModel.cs`, líneas 97 y 107: calcula la cuota estimada con `MidpointRounding.AwayFromZero`. Debe llamar a `CalculadoraCredito.CuotaMensual(monto, tasaAnual, cuotas)` (o a una consulta de Application que la envuelva) para no mostrar un centavo distinto del que generará el crédito.
+- No se debe redondear en la presentación ningún importe que venga del backend: se muestra tal cual.

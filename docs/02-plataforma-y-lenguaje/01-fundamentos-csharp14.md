@@ -39,7 +39,7 @@ int binaryLiteral = 0b_0001_0010_1100;   // Prefijo 0b para binario
 > **REGLA SAGRADA DE ARQUITECTURA FINANCIERA**:
 > Queda **TERMINANTEMENTE PROHIBIDO** el uso de `float` o `double` para cálculos monetarios, saldos de cuentas, liquidación de intereses, comisiones, impuestos o amortizaciones.
 > `float` y `double` implementan la norma IEEE 754 de coma flotante binaria, la cual introduce errores de redondeo por representación fraccionaria inexacta (ejemplo: `0.1 + 0.2 != 0.3`).
-> En SICAFIN, **TODO** valor dinerario debe utilizar estrictamente el tipo `decimal` (128 bits en base 10 con 28-29 dígitos de precisión exacta) y redondeo `MidpointRounding.AwayFromZero`.
+> En SICAFIN, **TODO** valor dinerario debe utilizar estrictamente el tipo `decimal` (128 bits en base 10 con 28-29 dígitos de precisión exacta) y el redondeo HALF_EVEN de Fineract (`MidpointRounding.ToEven`), que se aplica siempre con `Redondeo.ADosDecimales` y no se elige a mano en cada cálculo.
 
 ```csharp
 // CORRECTO: Precisión monetaria exacta en base 10
@@ -160,7 +160,7 @@ Para métodos, propiedades y constructores de una sola sentencia, utilizar la si
 
 ```csharp
 public decimal CalcularInteresSimple(decimal capital, decimal tasaAnual, int dias) =>
-    decimal.Round(capital * tasaAnual * dias / 360m, 2, MidpointRounding.AwayFromZero);
+    Redondeo.ADosDecimales(capital * tasaAnual * dias / 360m);
 ```
 
 ### 3.2 Modificadores de Parámetros (`in`, `out`, `ref`)

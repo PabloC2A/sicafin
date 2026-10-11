@@ -204,8 +204,8 @@ public sealed class CargoCuentaAhorro : AgregadoRaiz
 
     /// <summary>
     /// Comisión de un evento (retiro, falta de actividad): el valor fijo o el porcentaje de la base, redondeado al
-    /// centavo (AwayFromZero, como todo el sistema). Cero si el porcentaje redondea a cero: no se cobra (Fineract
-    /// ignora la comisión que no llega a la unidad mínima de la moneda).
+    /// centavo con <see cref="Redondeo"/>. Cero si el porcentaje redondea a cero: no se cobra (Fineract ignora la
+    /// comisión que no llega a la unidad mínima de la moneda).
     /// </summary>
     public decimal CalcularComisionPorEvento(decimal baseMonto)
     {
@@ -216,7 +216,7 @@ public sealed class CargoCuentaAhorro : AgregadoRaiz
 
         return TipoCalculo == TipoCalculoCargo.Fijo
             ? Valor
-            : Math.Round(baseMonto * Valor / 100m, 2, MidpointRounding.AwayFromZero);
+            : Redondeo.ADosDecimales(baseMonto * Valor / 100m);
     }
 
     /// <summary>

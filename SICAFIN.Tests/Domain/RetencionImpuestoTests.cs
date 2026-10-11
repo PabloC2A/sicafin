@@ -163,12 +163,13 @@ public sealed class RetencionImpuestoTests
     // ---- Cálculo del impuesto ---------------------------------------------------
 
     [Theory]
-    [InlineData(12.50, 1, 0.13)]   // 0.125 sube: AwayFromZero, no el redondeo bancario de Math.Round
+    [InlineData(12.50, 1, 0.12)]   // 0.125: el empate va al centavo par (HALF_EVEN de Fineract)
+    [InlineData(13.50, 1, 0.14)]   // 0.135: el empate también va al par, aquí hacia arriba
     [InlineData(11.84, 2, 0.24)]   // 0.2368
     [InlineData(11.84, 10, 1.18)]  // 1.184
     [InlineData(0.04, 2, 0.00)]    // 0.0008
     [InlineData(100, 0, 0.00)]
-    public void CalcularImpuesto_RedondeaACentavosAlejandoseDelCero(double baseImponible, double porcentaje, double esperado)
+    public void CalcularImpuesto_RedondeaAlCentavoConHalfEven(double baseImponible, double porcentaje, double esperado)
     {
         var tramo = TramoDe((decimal)porcentaje);
 

@@ -32,7 +32,7 @@ public sealed class ProvisionCartera : EntidadBase
         if (porcentaje < 0 || porcentaje > 100)
             throw new DomainException("El porcentaje debe estar entre 0 y 100.");
 
-        var monto = Math.Round(@base * porcentaje / 100m, 2, MidpointRounding.AwayFromZero);
+        var monto = Redondeo.ADosDecimales(@base * porcentaje / 100m);
         return new ProvisionCartera
         {
             Anio = anio, Mes = mes, CreditoId = creditoId,
