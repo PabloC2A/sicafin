@@ -1,6 +1,6 @@
 # 04.3 — Políticas alineadas con Apache Fineract
 
-SICAFIN replica el comportamiento de Fineract «tal cual». Este documento fija las políticas en las que esa alineación es explícita, con la fuente en el código de Fineract (clon de 2026-10-09) y el lugar donde vive la regla en SICAFIN. Las reglas de SICAFIN que son distintas a propósito se listan en la sección 4, cada una con su razón.
+SICAFIN replica el comportamiento de Fineract «tal cual». Este documento fija las políticas en las que esa alineación es explícita, con la fuente en el código de Fineract (clon de 2026-10-09) y el lugar donde vive la regla en SICAFIN. Las reglas de SICAFIN que son distintas a propósito se listan en la sección 5, cada una con su razón.
 
 ---
 
@@ -98,7 +98,63 @@ Fuente: `ClientWritePlatformServiceJpaRepositoryImpl.closeClient`. El cierre se 
 
 ---
 
-## 4. Diferencias que se conservan
+## 4. Producto de ahorro (`SavingsProduct`)
+
+Fuente en Fineract: `SavingsProduct`, `SavingsProductDataValidator`, `SavingsProductAssembler`,
+`SavingsProductWritePlatformServiceJpaRepositoryImpl` y, para la foto en la cuenta, `SavingsAccountAssembler` y
+`SavingsAccount` (líneas 398-460, 1887 y 3160).
+
+### 4.1 Datos y términos
+
+| Fineract | Regla | SICAFIN |
+| :--- | :--- | :--- |
+| `name` | obligatorio, ≤100, único | `ProductoAhorro.Nombre` |
+| `shortName` | obligatorio, ≤4, único | `NombreCorto`: se guarda en mayúsculas y la unicidad no distingue mayúsculas |
+| `description` | ≤500 | `Descripcion` |
+| `nominalAnnualInterestRate` | ≥0 | `TasaInteresAnual` (ver sección 5) |
+| `interestCompoundingPeriodType` | diaria, mensual, trimestral, semestral, anual | `TerminosAhorro.Capitalizacion` (mismos valores numéricos) |
+| `interestPostingPeriodType` | diario, mensual, trimestral, semestral, anual y cuatro de aniversario | `TerminosAhorro.Abono` |
+| `interestCalculationType` | saldo diario o saldo promedio diario | `TerminosAhorro.MetodoSaldo` |
+| `interestCalculationDaysInYearType` | 360 o 365 | `TerminosAhorro.DiasDelAnio`: 360, 364 o 365 |
+| `minRequiredOpeningBalance` | ≥0 | `TerminosAhorro.SaldoMinimoApertura` (columna y campo del producto de siempre) |
+| `lockinPeriodFrequency` y `lockinPeriodFrequencyType` | ≥0 y días, semanas, meses, años; van juntos; frecuencia en cero = sin bloqueo | `BloqueoFrecuencia` y `BloqueoUnidad` |
+| `withdrawalFeeForTransfers` | booleano | `ComisionRetiroEnTransferencias` |
+| `allowOverdraft`, `overdraftLimit`, `nominalAnnualInterestRateOverdraft`, `minOverdraftForInterestCalculation` | ≥0; sin permiso se limpian; apagado por defecto | `PermiteSobregiro`, `LimiteSobregiro`, `TasaSobregiroAnual`, `SaldoMinimoInteresSobregiro` |
+| `enforceMinRequiredBalance` y `minRequiredBalance` | booleano y ≥0 | `ExigeSaldoMinimo` y `SaldoMinimoRequerido` |
+| `lienAllowed` y `maxAllowedLienLimit` | booleano y ≥0; con sobregiro, `overdraftLimit` ≤ `maxAllowedLienLimit` | `PermiteGravamen` y `LimiteGravamen` |
+| `minBalanceForInterestCalculation` | ≥0 | `SaldoMinimoParaInteres` |
+| `withHoldTax` y `taxGroup` | con retención el grupo es obligatorio; sin ella se limpia | `RetieneImpuesto` y `GrupoImpuestoId` (fase 2) |
+| `isDormancyTrackingActive`, `daysToInactive`, `daysToDormancy`, `daysToEscheat` | con seguimiento los tres son >0 y crecientes; sin él se limpian | `InactividadAhorro` (`DiasAAbandono` es el `escheat`) |
+| `charges` | cargos de ahorro | `Cargos` del producto (fase 3) |
+| `accountingRule` | ninguna, caja, devengo | `TipoContabilidad`: solo caja (sin asiento no hay movimiento) |
+
+La combinación de abono y capitalización no se restringe: el producto de ahorro de Fineract no la valida y la cuenta solo
+exige un tipo de abono reconocido (`SavingsAccount.validateInterestPostingAndCompoundingPeriodTypes`); solo el plazo fijo
+la limita. La actualización es parcial, como `SavingsProduct.update`: un dato que no llega no cambia.
+
+### 4.2 La cuenta copia los términos
+
+`SavingsAccountAssembler` toma de cada dato el que llegue en la solicitud y, si falta, el del producto; el resultado
+queda en la cuenta. `CuentaAhorro.Terminos` es esa foto: `AbrirCuentaAhorroHandler` y `ConstituirDpfHandler` la copian del
+producto y cambiar el producto después no la toca. La tasa pactada y la retención ya se copiaban de esta forma. Lo que
+Fineract no copia —la inactividad y la contabilidad— se lee del producto, igual que aquí.
+
+### 4.3 Rige desde
+
+Los términos se guardan y se validan desde la fase 4. El depósito mínimo de apertura rige hoy; el bloqueo, el saldo mínimo
+requerido, el sobregiro, el gravamen (retención de fondos: solo con gravamen permitido y hasta su límite), la comisión de
+retiro en transferencias y la inactividad rigen con la cuenta de la fase 5; la capitalización, el abono, el método, los días
+del año y el saldo mínimo para interés, con el motor de interés de la fase 6.
+
+### 4.4 Qué se retiró
+
+Fineract no tiene tramos de tasa por saldo en el ahorro (`SavingsProduct.applicableChart` devuelve nulo). Se retiraron
+`AgregarTramoTasaAhorro`, `TramosTasa` y `TasaPara` y la migración elimina la tabla, con sus datos (decisión del
+2026-10-11). Si el contraste con el legacy (fase 10) los necesita, vuelven entonces; el plazo fijo (fase 7) trae su propia
+tabla de tasas por monto y plazo.
+
+---
+## 5. Diferencias que se conservan
 
 | Diferencia | Razón |
 | :--- | :--- |
@@ -107,16 +163,23 @@ Fuente: `ClientWritePlatformServiceJpaRepositoryImpl.closeClient`. El cierre se 
 | Los asientos manuales solo admiten cuentas de detalle (posteables) | El plan de cuentas distingue agrupadoras y de detalle; Fineract lo respeta al actualizar, al borrar y al configurar impuestos, pero no lo comprueba al asentar. SICAFIN conserva la regla del plan |
 | Una partida en cero se rechaza | El modelo Debe/Haber no dice a qué lado pertenece una línea en cero; Fineract la admite porque lleva los débitos y los créditos en listas separadas |
 | El asiento automático rechaza una cuenta desactivada | Fineract solo lo comprueba en el asiento manual; aquí «sin asiento no hay movimiento», y por eso desactivar revisa todos los mapeos (producto, actividad, operación, cargo e impuesto) |
+| La tasa nominal del producto va de 0 a 100 % y con 3 decimales (Fineract: ≥0, escala 6); la tasa de sobregiro igual | Es la regla de siempre del producto y de la cuenta, y el legacy guarda la tasa con 3 decimales. Ninguna tasa real la supera |
+| Un importe con más de dos decimales se rechaza (Fineract lo redondea a los decimales de la moneda) | La moneda es solo USD con dos decimales y el resto del sistema rechaza el exceso en lugar de redondear en silencio |
+| Los días del año admiten también 364 (Fineract: 360 y 365) | Está en el plan de la fase 4; el validador de este clon de Fineract solo trae 360 y 365 |
+| El producto no se borra: se desactiva | Inmutabilidad financiera (`docs/01-arquitectura/03-servicios-transversales.md`, 3.1); Fineract borra el producto si ninguna cuenta lo usa |
+| No se guarda código de moneda ni decimales por producto | Moneda única USD con dos decimales |
+| Las cuentas contables del producto no se exigen completas al crearlo | Se mantiene el respaldo global de la fase 1; la operación se rechaza si falta un rol |
 
 ---
 
-## 5. Pendiente
+## 6. Pendiente
 
 - `undoTransaction` y ajuste de movimientos de ahorro (fase 5). Hasta entonces un asiento de operación no tiene vía de corrección.
 - Los estados de ahorro pendiente de aprobación y aprobada entran en la regla del socio cuando existan (fase 5).
+- Hacer cumplir los términos del producto en la cuenta: bloqueo, saldo mínimo requerido, sobregiro, gravamen e inactividad (fase 5) y los de interés (fase 6).
 
 ---
 
-## 6. Pendiente en la presentación
+## 7. Pendiente en la presentación
 
-Detalle por pantalla en `docs/desktop-pendientes-fase1.md`, sección 6: cuota estimada con `CalculadoraCredito`, agencia y bandera en las pantallas contables, reverso solo de asientos manuales y mensajes del cierre de socio.
+Detalle por pantalla en `docs/desktop-pendientes-fase1.md`, sección 6: cuota estimada con `CalculadoraCredito`, agencia y bandera en las pantallas contables, reverso solo de asientos manuales y mensajes del cierre de socio. En `docs/desktop-pendientes-fase4.md`: el nombre corto obligatorio del producto (el editor de hoy no lo envía y el alta se rechaza hasta agregarlo) y la pantalla de términos.
