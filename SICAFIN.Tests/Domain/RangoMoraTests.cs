@@ -8,8 +8,8 @@ public sealed class RangoMoraTests
     [Fact]
     public void CrearRangoMora_DesdeMayorQueHasta_Lanza()
     {
-        Assert.Throws<DomainException>(() =>
-            RangoMora.Crear("A2", "De 1 a 15", 15, 1, 2m, Guid.CreateVersion7()));
+        Assert.Contains("Los días hasta no pueden ser menores que los días desde", Assert.Throws<DomainException>(() =>
+            RangoMora.Crear("A2", "De 1 a 15", 15, 1, 2m, Guid.CreateVersion7())).Message);
     }
 
     [Fact]

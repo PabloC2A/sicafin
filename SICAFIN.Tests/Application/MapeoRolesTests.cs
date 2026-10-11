@@ -51,15 +51,15 @@ public sealed class MapeoRolesTests
     [Fact]
     public void Rol_FueraDelEnum_SeRechazaEnLaEntidad()
     {
-        Assert.Throws<DomainException>(() =>
-            MapeoRolProducto.Crear(Guid.CreateVersion7(), (RolContableAhorro)99, "2.1.01.35.05"));
+        Assert.Contains("El rol contable", Assert.Throws<DomainException>(() =>
+            MapeoRolProducto.Crear(Guid.CreateVersion7(), (RolContableAhorro)99, "2.1.01.35.05")).Message);
     }
 
     [Fact]
     public void Actividad_FueraDelEnum_SeRechazaEnLaEntidad()
     {
-        Assert.Throws<DomainException>(() =>
-            MapeoActividadFinanciera.Crear((ActividadFinanciera)7, "1.1.01.05.05"));
+        Assert.Contains("La actividad financiera", Assert.Throws<DomainException>(() =>
+            MapeoActividadFinanciera.Crear((ActividadFinanciera)7, "1.1.01.05.05")).Message);
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public sealed class MapeoRolesTests
     {
         var mapeo = MapeoRolProducto.Crear(Guid.CreateVersion7(), RolContableAhorro.Control, "2.1.01.35.05");
 
-        Assert.Throws<DomainException>(() => mapeo.CambiarCuenta(codigo));
+        Assert.Contains("no es válida", Assert.Throws<DomainException>(() => mapeo.CambiarCuenta(codigo)).Message);
         Assert.Equal("2.1.01.35.05", mapeo.CuentaCodigo);
     }
 

@@ -8,8 +8,8 @@ public sealed class CalendarioLaboralTests
     [Fact]
     public void CrearCalendario_SinDias_Lanza()
     {
-        Assert.Throws<DomainException>(() =>
-            CalendarioLaboral.Crear(false, false, false, false, false, false, false));
+        Assert.Contains("El calendario debe tener al menos un día laborable", Assert.Throws<DomainException>(() =>
+            CalendarioLaboral.Crear(false, false, false, false, false, false, false)).Message);
     }
 
     [Fact]

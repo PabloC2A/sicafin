@@ -8,8 +8,8 @@ public sealed class ProcesosProgramadosTests
     [Fact]
     public void CrearProceso_CronInvalido_Lanza()
     {
-        Assert.Throws<DomainException>(() =>
-            ProcesoProgramado.Crear("MORA-DIARIA", "22:00"));
+        Assert.Contains("La expresión cron debe tener", Assert.Throws<DomainException>(() =>
+            ProcesoProgramado.Crear("MORA-DIARIA", "22:00")).Message);
     }
 
     [Fact]
@@ -25,7 +25,7 @@ public sealed class ProcesosProgramadosTests
     public void Ejecucion_FalloSinError_Lanza()
     {
         var ejecucion = EjecucionProceso.Iniciar(Guid.CreateVersion7());
-        Assert.Throws<DomainException>(() => ejecucion.Finalizar(false));
+        Assert.Contains("La ejecución fallida debe registrar el error", Assert.Throws<DomainException>(() => ejecucion.Finalizar(false)).Message);
     }
 
     [Fact]
@@ -35,7 +35,7 @@ public sealed class ProcesosProgramadosTests
         ejecucion.Finalizar(true);
         Assert.Equal(EstadoEjecucion.Ok, ejecucion.Estado);
         Assert.NotNull(ejecucion.Fin);
-        Assert.Throws<DomainException>(() => ejecucion.Finalizar(true));
+        Assert.Contains("Solo se puede finalizar una ejecución en curso", Assert.Throws<DomainException>(() => ejecucion.Finalizar(true)).Message);
     }
 
     [Fact]
@@ -55,6 +55,6 @@ public sealed class ProcesosProgramadosTests
     {
         var proceso = ProcesoProgramado.Crear("MORA-DIARIA", "0 22 * * *");
 
-        Assert.Throws<DomainException>(() => proceso.QuitarParametro("moneda"));
+        Assert.Contains("El parámetro 'moneda' no existe en el proceso", Assert.Throws<DomainException>(() => proceso.QuitarParametro("moneda")).Message);
     }
 }

@@ -5,6 +5,8 @@ using SICAFIN.Infrastructure.Security;
 
 namespace SICAFIN.Tests.Persistencia;
 
+// Lee SICAFIN_ENVIRONMENT y SICAFIN_DB_KEY (RutaBaseDatos): en la misma colección que las pruebas que las modifican.
+[Collection("BootstrapLifecycle")]
 public sealed class CriptografiaTests
 {
     private readonly CifradorClavesPbkdf2 _cifrador = new();
@@ -173,51 +175,83 @@ public sealed class CriptografiaTests
         }
     }
 
-    [Fact]
-    public void RutaBaseDatos_Predeterminada_AbreConexionYConsultaCorrectamente()
-    {
-        var cs = RutaBaseDatos.Predeterminada();
-        using var conn = new Microsoft.Data.Sqlite.SqliteConnection(cs);
-        conn.Open();
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT count(*) FROM sqlite_master;";
-        var count = cmd.ExecuteScalar();
-        Assert.NotNull(count);
-    }
+    // Las tres pruebas que siguen usaban RutaBaseDatos.Predeterminada(): la base real de %AppData%\Sicafin del
+    // desarrollador (migrarla, sembrar admin/admin123 y, si era SQLite sin cifrar, borrarla). Ahora cada una crea su
+    // propia base cifrada en el directorio temporal y la elimina al terminar.
+
+    private const string ClaveDePrueba = RutaBaseDatos.ClaveRespaldoDesarrollo;
 
     [Fact]
-    public async Task SicafinDbContext_ConBaseCifrada_PermiteConsultarUsuarios()
+    public void BaseCifradaNueva_AbreConexionYConsultaCorrectamente()
     {
-        var options = new Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<SicafinDbContext>()
-            .UseSqlite(RutaBaseDatos.Predeterminada())
-            .Options;
-
-        await using var ctx = new SicafinDbContext(options);
-        await ctx.Database.MigrateAsync();
-        var repo = new UsuarioRepositorio(ctx);
-        var usuario = await repo.ObtenerPorCodigoAsync("admin");
-
-        // El usuario admin existe tras la inicialización de seed
-        if (usuario != null)
+        var archivo = Path.Combine(Path.GetTempPath(), $"sicafin_cripto_{Guid.NewGuid():N}.db");
+        try
         {
-            Assert.Equal("admin", usuario.Codigo);
+            var cadena = new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder
+            {
+                DataSource = archivo,
+                Password = ClaveDePrueba
+            };
+
+            using (var conn = new Microsoft.Data.Sqlite.SqliteConnection(cadena.ConnectionString))
+            {
+                conn.Open();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = "CREATE TABLE Prueba (Id INT);";
+                cmd.ExecuteNonQuery();
+                cmd.CommandText = "SELECT count(*) FROM sqlite_master;";
+                Assert.Equal(1L, cmd.ExecuteScalar());
+            }
+
+            // Con otra clave el archivo no se abre: es de verdad una base cifrada.
+            cadena.Password = "otra-clave-2026";
+            using var incorrecta = new Microsoft.Data.Sqlite.SqliteConnection(cadena.ConnectionString);
+            Assert.Throws<Microsoft.Data.Sqlite.SqliteException>(() =>
+            {
+                incorrecta.Open();
+                using var consulta = incorrecta.CreateCommand();
+                consulta.CommandText = "SELECT count(*) FROM sqlite_master;";
+                consulta.ExecuteScalar();
+            });
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            if (File.Exists(archivo))
+                try { File.Delete(archivo); } catch { /* el directorio temporal se limpia solo */ }
         }
     }
 
     [Fact]
-    public async Task AppData_InicializarYAutenticar()
+    public async Task SicafinDbContext_ConBaseCifradaMigrada_ConsultaUsuariosYEstaVacia()
     {
-        var options = new DbContextOptionsBuilder<SicafinDbContext>()
-            .UseSqlite(RutaBaseDatos.Predeterminada())
-            .Options;
+        await BaseMigrableTemporal.EjecutarAsync(async options =>
+        {
+            await using var ctx = new SicafinDbContext(options);
+            await ctx.Database.MigrateAsync();
 
-        var cifrador = new CifradorClavesPbkdf2();
-        await using var ctx = new SicafinDbContext(options);
-        await InicializadorBaseDatos.InicializarAsync(ctx, "admin123", cifrador);
+            var admin = await new UsuarioRepositorio(ctx).ObtenerPorCodigoAsync("admin");
 
-        var repo = new UsuarioRepositorio(ctx);
-        var admin = await repo.ObtenerPorCodigoAsync("admin");
-        Assert.NotNull(admin);
-        Assert.True(cifrador.Verificar("admin123", admin.HashClave, admin.Salt));
+            // Migrar crea el esquema, no siembra: el admin aparece al inicializar (prueba siguiente).
+            Assert.Null(admin);
+            Assert.Empty(await ctx.Usuarios.ToListAsync());
+        }, ClaveDePrueba);
+    }
+
+    [Fact]
+    public async Task Inicializar_EnUnaBaseCifradaNueva_CreaElAdminYAutentica()
+    {
+        await BaseMigrableTemporal.EjecutarAsync(async options =>
+        {
+            var cifrador = new CifradorClavesPbkdf2();
+            await using var ctx = new SicafinDbContext(options);
+            await InicializadorBaseDatos.InicializarAsync(ctx, "admin123", cifrador);
+
+            var admin = await new UsuarioRepositorio(ctx).ObtenerPorCodigoAsync("admin");
+
+            Assert.NotNull(admin);
+            Assert.True(cifrador.Verificar("admin123", admin.HashClave, admin.Salt));
+            Assert.False(cifrador.Verificar("otra", admin.HashClave, admin.Salt));
+        }, ClaveDePrueba);
     }
 }

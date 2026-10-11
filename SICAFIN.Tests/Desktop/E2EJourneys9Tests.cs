@@ -28,93 +28,6 @@ namespace SICAFIN.Tests.Desktop;
 [Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys9Tests : E2EJourneyTest
 {
-    private sealed class FechaPrueba : IFechaOperativa
-    {
-        public DateOnly Hoy => new(2026, 10, 3);
-        public DateTime Ahora => new(2026, 10, 3, 12, 0, 0);
-    }
-
-    private const string ClaveAdmin = "E2E-admin-local-2026";
-
-    private sealed class Mundo(BootstrapResult boot)
-    {
-        public BootstrapResult Boot { get; } = boot;
-        public SesionDto Sesion { get; set; } = null!;
-        public string Usuario => Sesion.Codigo;
-    }
-
-    private BootstrapResult Arrancar(string nombre)
-    {
-        var dir = Path.Combine(Path.GetTempPath(), $"sicafin-e2e9-{nombre}-" + Guid.NewGuid().ToString("N"));
-        return Own(Bootstrapper.Iniciar(["--environment", "Development"],
-            rutaDbOverride: Path.Combine(dir, "e2e.db"),
-            claveDbOverride: $"E2E9-{nombre}-local",
-            claveAdminOverride: ClaveAdmin,
-            rutaLogsOverride: dir,
-            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>()), dir);
-    }
-
-    private async Task<Mundo> MundoLogueadoAsync(string nombre)
-    {
-        var mundo = new Mundo(Arrancar(nombre));
-        using (var login = mundo.Boot.Services.CreateScope())
-        {
-            var mediador = login.ServiceProvider.GetRequiredService<IMediator>();
-            var sesion = login.ServiceProvider.GetRequiredService<SesionActual>();
-            var vm = new LoginViewModel(mediador, sesion) { CodigoCajero = "admin", Password = ClaveAdmin };
-            SesionDto? dto = null;
-            vm.LoginSucceeded += d => dto = d;
-            await vm.LoginCommand.ExecuteAsync(null);
-            Assert.NotNull(dto);
-            mundo.Sesion = dto!;
-        }
-        return mundo;
-    }
-
-    private static async Task<Resultado<T>> Send<T>(Mundo mundo, IRequest<Resultado<T>> comando)
-    {
-        using var scope = mundo.Boot.Services.CreateScope();
-        scope.ServiceProvider.GetRequiredService<SesionActual>().Iniciar(mundo.Sesion);
-        return await scope.ServiceProvider.GetRequiredService<IMediator>().Send(comando);
-    }
-
-    private static async Task<T> Db<T>(Mundo mundo, Func<SicafinDbContext, Task<T>> leer)
-    {
-        using var scope = mundo.Boot.Services.CreateScope();
-        return await leer(scope.ServiceProvider.GetRequiredService<SicafinDbContext>());
-    }
-
-    private static void Exitoso<T>(Resultado<T> r, string paso) =>
-        Assert.True(r.EsExitoso, $"{paso}: " + string.Join(" | ", r.Errores.Select(e => e.Mensaje)));
-
-    private static async Task<Guid> SocioActivoAsync(Mundo mundo, string cedula)
-    {
-        var usuario = mundo.Usuario;
-        Guid sucursalId = await Db(mundo, db => Task.FromResult(db.Sucursales.First().Id));
-        var socio = await Send(mundo, new RegistrarCliente(cedula, "Cedula", "E2E", "Journey", sucursalId, usuario));
-        Exitoso(socio, "RegistrarCliente");
-        Exitoso(await Send(mundo, new AprobarCliente(socio.Valor, usuario)), "AprobarCliente");
-        return socio.Valor;
-    }
-
-    private static async Task<Guid> TurnoAbiertoAsync(Mundo mundo, decimal fondo = 20000m)
-    {
-        var usuario = mundo.Usuario;
-        (Guid cajaId, Guid personalId) = await Db(mundo, async db =>
-        {
-            var suc = db.Sucursales.First().Id;
-            var caja = Caja.Crear("E2E", suc);
-            var personal = Personal.Crear("E2E", "Cajero", "1710034065", "0999999999", suc, false);
-            db.Cajas.Add(caja);
-            db.Personal.Add(personal);
-            await db.SaveChangesAsync();
-            return (caja.Id, personal.Id);
-        });
-        var turno = await Send(mundo, new AbrirTurno(cajaId, personalId, fondo, usuario));
-        Exitoso(turno, "AbrirTurno");
-        return turno.Valor;
-    }
-
     [Fact]
     public async Task Journey_DPF_LiquidarVencidoDevuelveCapitalMasInteres_PuntaAPunta()
     {
@@ -125,7 +38,7 @@ public sealed class E2EJourneys9Tests : E2EJourneyTest
         Exitoso(producto, "CrearProductoAhorro");
 
         var socioId = await SocioActivoAsync(mundo, "1101010104");
-        var turnoId = await TurnoAbiertoAsync(mundo);
+        var turnoId = await TurnoAbiertoAsync(mundo, 20000m);
         Guid efectivoId = await Db(mundo, db => Task.FromResult(db.MediosPago.First(m => m.EsEfectivo).Id));
 
         var cuenta = await Send(mundo, new ConstituirDpf(socioId, producto.Valor, 1000m, 90,
@@ -167,7 +80,7 @@ public sealed class E2EJourneys9Tests : E2EJourneyTest
         Exitoso(producto, "CrearProductoAporte");
 
         var socioId = await SocioActivoAsync(mundo, "1701234567");
-        var turnoId = await TurnoAbiertoAsync(mundo);
+        var turnoId = await TurnoAbiertoAsync(mundo, 20000m);
         Guid efectivoId = await Db(mundo, db => Task.FromResult(db.MediosPago.First(m => m.EsEfectivo).Id));
 
         var cuenta = await Send(mundo, new AbrirCuentaAporte(socioId, producto.Valor, usuario));
@@ -188,7 +101,7 @@ public sealed class E2EJourneys9Tests : E2EJourneyTest
         var usuario = mundo.Usuario;
 
         var socioId = await SocioActivoAsync(mundo, "1710034065");
-        var turnoId = await TurnoAbiertoAsync(mundo);
+        var turnoId = await TurnoAbiertoAsync(mundo, 20000m);
         Guid efectivoId = await Db(mundo, db => Task.FromResult(db.MediosPago.First(m => m.EsEfectivo).Id));
 
         Guid productoId;

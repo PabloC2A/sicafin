@@ -12,8 +12,8 @@ public sealed class ImpuestosTests
         grupo.AgregarTramo("IVA 12%", 12m, new DateOnly(2023, 1, 1), new DateOnly(2024, 3, 31), "1.1.01.05.05",
             "2.5.05.05");
 
-        Assert.Throws<DomainException>(() =>
-            grupo.AgregarTramo("IVA 15%", 15m, new DateOnly(2024, 1, 1), null, "1.1.01.05.05", "2.5.05.05"));
+        Assert.Contains("El tramo se traslapa con 'IVA", Assert.Throws<DomainException>(() =>
+            grupo.AgregarTramo("IVA 15%", 15m, new DateOnly(2024, 1, 1), null, "1.1.01.05.05", "2.5.05.05")).Message);
     }
 
     [Fact]
@@ -38,7 +38,7 @@ public sealed class ImpuestosTests
     {
         var grupo = GrupoImpuesto.Crear("IVA");
 
-        Assert.Throws<DomainException>(() =>
-            grupo.AgregarTramo("IVA 15%", 15m, new DateOnly(2024, 4, 1), null, "CAJA", "2.5.05.05"));
+        Assert.Contains("La cuenta débito del tramo no es un código SEPS válido", Assert.Throws<DomainException>(() =>
+            grupo.AgregarTramo("IVA 15%", 15m, new DateOnly(2024, 4, 1), null, "CAJA", "2.5.05.05")).Message);
     }
 }

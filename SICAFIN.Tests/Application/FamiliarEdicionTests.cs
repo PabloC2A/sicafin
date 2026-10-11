@@ -25,8 +25,8 @@ public sealed class FamiliarEdicionTests
     {
         var cliente = Cliente.Crear("CLI-01-000001", "1101010104", TipoDocumento.Cedula, "Juan", "Pérez", Guid.NewGuid(), new DateOnly(2026,10,5), "operador");
         var familiar = cliente.AgregarFamiliar("Ana", Parentesco.Madre);
-        Assert.Throws<DomainException>(()=>cliente.ActualizarFamiliar(Guid.NewGuid(),"Otro",Parentesco.Madre,null,null,null,null,false,null));
-        Assert.Throws<DomainException>(()=>cliente.ActualizarFamiliar(familiar.Id,"",Parentesco.Madre,null,null,null,null,false,null));
+        Assert.Contains("El familiar/referencia no pertenece a este cliente", Assert.Throws<DomainException>(()=>cliente.ActualizarFamiliar(Guid.NewGuid(),"Otro",Parentesco.Madre,null,null,null,null,false,null)).Message);
+        Assert.Contains("Los nombres del familiar/referencia son obligatorios", Assert.Throws<DomainException>(()=>cliente.ActualizarFamiliar(familiar.Id,"",Parentesco.Madre,null,null,null,null,false,null)).Message);
         Assert.Equal("Ana", familiar.Nombres);
     }
 }

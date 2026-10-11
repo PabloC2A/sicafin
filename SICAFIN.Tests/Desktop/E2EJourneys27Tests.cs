@@ -40,18 +40,15 @@ public sealed class E2EJourneys27Tests : E2EJourneyTest
         public DateTime Ahora => Dia.ToDateTime(new TimeOnly(12, 0));
     }
 
-    private const string ClaveAdmin = "E2E-admin-local-2026";
     private const string CuentaIngreso = "5.4.90.05.10";
 
-    private sealed class Mundo(BootstrapResult boot, Reloj reloj)
+    /// <summary>El mundo común más el reloj que gobierna la fecha operativa de esta jornada.</summary>
+    private new sealed class Mundo(BootstrapResult boot, Reloj reloj) : E2EJourneyTest.Mundo(boot)
     {
-        public BootstrapResult Boot { get; } = boot;
         public Reloj Reloj { get; } = reloj;
-        public SesionDto Sesion { get; set; } = null!;
-        public string Usuario => Sesion.Codigo;
     }
 
-    private async Task<Mundo> MundoLogueadoAsync(string nombre)
+    private new async Task<Mundo> MundoLogueadoAsync(string nombre)
     {
         var reloj = new Reloj();
         var dir = Path.Combine(Path.GetTempPath(), $"sicafin-e2e27-{nombre}-" + Guid.NewGuid().ToString("N"));
@@ -62,34 +59,8 @@ public sealed class E2EJourneys27Tests : E2EJourneyTest
             rutaLogsOverride: dir,
             configureServicesOverride: s => s.AddSingleton<IFechaOperativa>(reloj)), dir);
 
-        var mundo = new Mundo(boot, reloj);
-        using var login = boot.Services.CreateScope();
-        var mediador = login.ServiceProvider.GetRequiredService<IMediator>();
-        var sesion = login.ServiceProvider.GetRequiredService<SesionActual>();
-        var vm = new LoginViewModel(mediador, sesion) { CodigoCajero = "admin", Password = ClaveAdmin };
-        SesionDto? dto = null;
-        vm.LoginSucceeded += d => dto = d;
-        await vm.LoginCommand.ExecuteAsync(null);
-        Assert.NotNull(dto);
-        mundo.Sesion = dto!;
-        return mundo;
+        return await IniciarSesionAsync(new Mundo(boot, reloj));
     }
-
-    private static async Task<Resultado<T>> Send<T>(Mundo mundo, IRequest<Resultado<T>> mensaje)
-    {
-        using var scope = mundo.Boot.Services.CreateScope();
-        scope.ServiceProvider.GetRequiredService<SesionActual>().Iniciar(mundo.Sesion);
-        return await scope.ServiceProvider.GetRequiredService<IMediator>().Send(mensaje);
-    }
-
-    private static async Task<T> Db<T>(Mundo mundo, Func<SicafinDbContext, Task<T>> leer)
-    {
-        using var scope = mundo.Boot.Services.CreateScope();
-        return await leer(scope.ServiceProvider.GetRequiredService<SicafinDbContext>());
-    }
-
-    private static void Exitoso<T>(Resultado<T> r, string paso) =>
-        Assert.True(r.EsExitoso, $"{paso}: " + string.Join(" | ", r.Errores.Select(e => e.Mensaje)));
 
     /// <summary>El período de cada fecha de la jornada tiene que existir; no se depende del reloj real.</summary>
     private static async Task AsegurarPeriodoAsync(Mundo mundo, int anio, int mes) =>
@@ -108,32 +79,6 @@ public sealed class E2EJourneys27Tests : E2EJourneyTest
     {
         await AsegurarPeriodoAsync(mundo, dia.Year, dia.Month);
         mundo.Reloj.Dia = dia;
-    }
-
-    private static async Task<Guid> SocioActivoAsync(Mundo mundo, string cedula)
-    {
-        Guid sucursalId = await Db(mundo, db => Task.FromResult(db.Sucursales.First().Id));
-        var socio = await Send(mundo, new RegistrarCliente(cedula, "Cedula", "E2E", "Cargos", sucursalId, mundo.Usuario));
-        Exitoso(socio, "RegistrarCliente");
-        Exitoso(await Send(mundo, new AprobarCliente(socio.Valor, mundo.Usuario)), "AprobarCliente");
-        return socio.Valor;
-    }
-
-    private static async Task<Guid> TurnoAbiertoAsync(Mundo mundo)
-    {
-        (Guid cajaId, Guid personalId) = await Db(mundo, async db =>
-        {
-            var suc = db.Sucursales.First().Id;
-            var caja = Caja.Crear("E2E", suc);
-            var personal = Personal.Crear("E2E", "Cajero", "1710034065", "0999999999", suc, false);
-            db.Cajas.Add(caja);
-            db.Personal.Add(personal);
-            await db.SaveChangesAsync();
-            return (caja.Id, personal.Id);
-        });
-        var turno = await Send(mundo, new AbrirTurno(cajaId, personalId, 50000m, mundo.Usuario));
-        Exitoso(turno, "AbrirTurno");
-        return turno.Valor;
     }
 
     private static Task<Guid> EfectivoAsync(Mundo mundo) =>

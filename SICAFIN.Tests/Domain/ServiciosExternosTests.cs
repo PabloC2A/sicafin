@@ -8,8 +8,8 @@ public sealed class ServiciosExternosTests
     [Fact]
     public void CrearServicioExterno_SinEndpoint_Lanza()
     {
-        Assert.Throws<DomainException>(() =>
-            ServicioExterno.Crear("SMS-CLARO", TipoServicioExterno.Mensajeria, "  "));
+        Assert.Contains("El endpoint del servicio externo es obligatorio", Assert.Throws<DomainException>(() =>
+            ServicioExterno.Crear("SMS-CLARO", TipoServicioExterno.Mensajeria, "  ")).Message);
     }
 
     [Fact]
@@ -39,8 +39,8 @@ public sealed class ServiciosExternosTests
     {
         var servicio = ServicioExterno.Crear("SMTP-CAJA", TipoServicioExterno.Correo, "smtp://x:587");
 
-        Assert.Throws<DomainException>(() =>
-            servicio.DefinirPropiedad("password", "****", esSecreto: true));
+        Assert.Contains("El valor de la propiedad es obligatorio", Assert.Throws<DomainException>(() =>
+            servicio.DefinirPropiedad("password", "****", esSecreto: true)).Message);
     }
 
     [Fact]
@@ -48,6 +48,6 @@ public sealed class ServiciosExternosTests
     {
         var servicio = ServicioExterno.Crear("SMS-CLARO", TipoServicioExterno.Mensajeria, "https://x");
 
-        Assert.Throws<DomainException>(() => servicio.QuitarPropiedad("host"));
+        Assert.Contains("La propiedad 'host' no existe en el servicio", Assert.Throws<DomainException>(() => servicio.QuitarPropiedad("host")).Message);
     }
 }

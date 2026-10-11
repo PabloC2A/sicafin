@@ -11,7 +11,9 @@ using SICAFIN.Domain.Seguridad;
 namespace SICAFIN.Tests.Domain;
 
 /// <summary>
-/// Pruebas exhaustivas para los 17 escenarios de dominio corregidos (auditoría de robustez bancaria).
+/// Regresiones de dominio de la auditoría de robustez bancaria (mora, reversos, cliente cerrado, identificadores,
+/// fecha valor, garantías, reestructura y devengo). Cada prueba lleva el nombre de la regla que protege; antes se
+/// llamaban «CasoNN» por el número del escenario de aquel documento, que no significa nada fuera de él.
 /// </summary>
 public sealed class VerificacionDominioTests
 {
@@ -34,7 +36,7 @@ public sealed class VerificacionDominioTests
     }
 
     [Fact]
-    public void Caso01_Mora_TrasAbonoParcial_CalculaMoraSobreSaldoInsolutoYPreservaMoraAnterior()
+    public void Mora_TrasAbonoParcial_CalculaMoraSobreSaldoInsolutoYPreservaMoraAnterior()
     {
         var c = CrearCreditoActivo();
         var q1 = c.Cuotas[0];
@@ -53,7 +55,7 @@ public sealed class VerificacionDominioTests
     }
 
     [Fact]
-    public void Caso02_Sobrepago_ReversarSecuencialmente_PermiteReversarSobrepagoYLuegoPagoOriginal()
+    public void Sobrepago_ReversarSecuencialmente_PermiteReversarSobrepagoYLuegoPagoOriginal()
     {
         var c = CrearCreditoActivo();
         var deuda = c.TotalAdeudado(F0);
@@ -69,7 +71,7 @@ public sealed class VerificacionDominioTests
     }
 
     [Fact]
-    public void Caso03_AsientoContable_NoSePuedeReversarDosVeces_NiReversarUnReverso()
+    public void AsientoContable_NoSePuedeReversarDosVeces_NiReversarUnReverso()
     {
         var a = AsientoContable.Crear(1, TipoAsiento.Diario, F0, "Asiento original");
         a.AgregarPartida("1.1.01", 100m, 0m);
@@ -88,7 +90,7 @@ public sealed class VerificacionDominioTests
     }
 
     [Fact]
-    public void Caso04_Cliente_Cerrado_NoPermiteModificarIdentificadoresNiFamiliares()
+    public void Cliente_Cerrado_NoPermiteModificarIdentificadoresNiFamiliares()
     {
         var cli = Cliente.Crear("CLI-01-000001", "1710034065", TipoDocumento.Cedula, "Ana", "Paz",
             Guid.CreateVersion7(), F0, "u");
@@ -99,38 +101,35 @@ public sealed class VerificacionDominioTests
 
         cli.Cerrar("u", "Retiro voluntario");
 
-        Assert.Throws<DomainException>(() => cli.DesactivarIdentificador(pas.Id));
-        Assert.Throws<DomainException>(() => cli.ReactivarIdentificador(pas.Id));
-        Assert.Throws<DomainException>(() => cli.EliminarFamiliar(fam.Id));
-        Assert.Throws<DomainException>(() => cli.DesactivarDireccion(dir.Id));
+        Assert.Contains("No se puede editar un cliente en estado Cerrado", Assert.Throws<DomainException>(() => cli.DesactivarIdentificador(pas.Id)).Message);
+        Assert.Contains("No se puede editar un cliente en estado Cerrado", Assert.Throws<DomainException>(() => cli.ReactivarIdentificador(pas.Id)).Message);
+        Assert.Contains("No se puede editar un cliente en estado Cerrado", Assert.Throws<DomainException>(() => cli.EliminarFamiliar(fam.Id)).Message);
+        Assert.Contains("No se puede editar un cliente en estado Cerrado", Assert.Throws<DomainException>(() => cli.DesactivarDireccion(dir.Id)).Message);
     }
 
     [Fact]
-    public void Caso05_ValidadorCedula_DigitosUnicodeNoAscii_SonRechazados()
+    public void ValidadorCedula_DigitosUnicodeNoAscii_SonRechazados()
     {
         Assert.False(ValidadorCedula.EsValida("١٧١٠٠٣٤٠٦٥"));
         Assert.False(ValidadorCedula.EsRucValido("١٧١٠٠٣٤٠٦٥001"));
     }
 
     [Fact]
-    public void Caso06_Generadores_SignosYEspacios_SonRechazados()
+    public void Generadores_SignosYEspacios_SonRechazados()
     {
         Assert.False(GeneradorNumeroCliente.EsValido("CLI-+1-+00001"));
         Assert.False(GeneradorNumeroCliente.EsValido("CLI- 1-  0001"));
         Assert.False(GeneradorNumeroCuenta.EsValido("AHO- 1-  0001", "AHO"));
         Assert.False(GeneradorNumeroCuenta.EsValido("AHO-+1-+00001", "AHO"));
 
-        Assert.Throws<DomainException>(() => GeneradorNumeroCuenta.Generar("AHO", "0", 1));
-        Assert.Throws<DomainException>(() => GeneradorNumeroCuenta.Generar("AHO", "+1", 1));
-        Assert.Throws<DomainException>(() => GeneradorNumeroCliente.Generar("0", 1));
-        Assert.Throws<DomainException>(() => GeneradorNumeroCliente.Generar("+1", 1));
+        Assert.Contains("El código de sucursal debe ser", Assert.Throws<DomainException>(() => GeneradorNumeroCuenta.Generar("AHO", "0", 1)).Message);
+        Assert.Contains("El código de sucursal debe ser", Assert.Throws<DomainException>(() => GeneradorNumeroCuenta.Generar("AHO", "+1", 1)).Message);
+        Assert.Contains("El código de sucursal debe ser", Assert.Throws<DomainException>(() => GeneradorNumeroCliente.Generar("0", 1)).Message);
+        Assert.Contains("El código de sucursal debe ser", Assert.Throws<DomainException>(() => GeneradorNumeroCliente.Generar("+1", 1)).Message);
     }
 
-    // Caso07 eliminado por duplicado exacto: la cobertura vive en
-    // AporteCuentaTests.Cerrar_SinCertificados_CierraConCeroDevolucion.
-
     [Fact]
-    public void Caso08_TransaccionCredito_Igualdad_DistinguePorSecuencia()
+    public void TransaccionCredito_Igualdad_DistinguePorSecuencia()
     {
         var a = new TransaccionCredito(TipoTransaccionCredito.Pago, 10m, F0, "u");
         var b = new TransaccionCredito(TipoTransaccionCredito.Pago, 10m, F0, "u");
@@ -143,7 +142,7 @@ public sealed class VerificacionDominioTests
     }
 
     [Fact]
-    public void Caso09_ValueObjects_PropiedadesEncapsuladas_NoPermitenInitPublicoArbitrario()
+    public void ValueObjects_PropiedadesEncapsuladas_NoPermitenInitPublicoArbitrario()
     {
         var propMontoCaja = typeof(MovimientoCaja).GetProperty(nameof(MovimientoCaja.Monto));
         Assert.NotNull(propMontoCaja);
@@ -163,7 +162,7 @@ public sealed class VerificacionDominioTests
     }
 
     [Fact]
-    public void Caso10_Credito_ExonerarOUltimoCargo_CierraCreditoSiEstaSaldado()
+    public void Credito_ExonerarOUltimoCargo_CierraCreditoSiEstaSaldado()
     {
         var c = CrearCredito();
         c.AplicarCargo(Guid.CreateVersion7(), "Apertura", TipoCargoCredito.Apertura, MomentoCargoCredito.Desembolso, 15m);
@@ -183,7 +182,7 @@ public sealed class VerificacionDominioTests
     }
 
     [Fact]
-    public void Caso11_HijosFinancieros_MutadoresSonInternos_ProtegenEncapsulamiento()
+    public void HijosFinancieros_MutadoresSonInternos_ProtegenEncapsulamiento()
     {
         Assert.Null(typeof(GaranteCredito).GetMethod(nameof(GaranteCredito.Ejecutar), BindingFlags.Public | BindingFlags.Instance));
         Assert.Null(typeof(GaranteCredito).GetMethod(nameof(GaranteCredito.Liberar), BindingFlags.Public | BindingFlags.Instance));
@@ -197,7 +196,7 @@ public sealed class VerificacionDominioTests
     }
 
     [Fact]
-    public void Caso12_Rol_PermisosDuplicadosPorMayusculas_SeUnificanSinDuplicados()
+    public void Rol_PermisosDuplicadosPorMayusculas_SeUnificanSinDuplicados()
     {
         var r = Rol.Crear("Oficial", ["clientes.crear", "CLIENTES.CREAR", "Clientes.Crear"]);
         Assert.Single(r.Permisos);
@@ -205,11 +204,11 @@ public sealed class VerificacionDominioTests
     }
 
     [Fact]
-    public void Caso13_Credito_Rechazar_ExigeUsuarioValidoYRegistraAuditoria()
+    public void Credito_Rechazar_ExigeUsuarioValidoYRegistraAuditoria()
     {
         var c1 = CrearCredito();
-        Assert.Throws<DomainException>(() => c1.Rechazar("Políticas internas", ""));
-        Assert.Throws<DomainException>(() => c1.Rechazar("Políticas internas", "   "));
+        Assert.Contains("El usuario es obligatorio", Assert.Throws<DomainException>(() => c1.Rechazar("Políticas internas", "")).Message);
+        Assert.Contains("El usuario es obligatorio", Assert.Throws<DomainException>(() => c1.Rechazar("Políticas internas", "   ")).Message);
 
         var c2 = CrearCredito();
         c2.Rechazar("Score insuficiente", "oficial.riesgos");
@@ -220,7 +219,7 @@ public sealed class VerificacionDominioTests
     }
 
     [Fact]
-    public void Caso14_Credito_EjecutarGarante_TopeEnTotalAdeudado_NoGeneraSaldoAFavorAlDeudor()
+    public void Credito_EjecutarGarante_TopeEnTotalAdeudado_NoGeneraSaldoAFavorAlDeudor()
     {
         var c = CrearCredito(100m, 1);
         c.AgregarGarante(Guid.CreateVersion7(), "Pedro Garante", "1710034065", 5000m);
@@ -240,7 +239,7 @@ public sealed class VerificacionDominioTests
     }
 
     [Fact]
-    public void Caso15_CalculadoraCredito_TablaFrancesaMontoPequeno_CapitalCuotaNoSeVuelveNegativo()
+    public void CalculadoraCredito_TablaFrancesaMontoPequeno_CapitalCuotaNoSeVuelveNegativo()
     {
         var tabla = CalculadoraCredito.TablaFrancesa(1m, 0m, 36);
 
@@ -250,7 +249,7 @@ public sealed class VerificacionDominioTests
     }
 
     [Fact]
-    public void Caso16_Credito_Reestructura_ConservaInteresYMoraVencidaComoCargos()
+    public void Credito_Reestructura_ConservaInteresYMoraVencidaComoCargos()
     {
         var c = CrearCreditoActivo();
         var q1 = c.Cuotas[0];
@@ -274,7 +273,7 @@ public sealed class VerificacionDominioTests
     }
 
     [Fact]
-    public void Caso17_Movimientos_FechaValorPorDefecto_UsaFechaLocalNoUtc()
+    public void Movimientos_FechaValorPorDefecto_UsaFechaLocalNoUtc()
     {
         var localHoy = DateOnly.FromDateTime(DateTime.Now);
 
@@ -292,7 +291,7 @@ public sealed class VerificacionDominioTests
     }
 
     [Fact]
-    public void Caso18_CoberturaMinimaGarantias_ExigibleAlAprobarYRegistraAvaluo()
+    public void CoberturaMinimaGarantias_ExigibleAlAprobarYRegistraAvaluo()
     {
         var c = Credito.Solicitar(
             "CRE-01-000001", Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(),
@@ -311,7 +310,7 @@ public sealed class VerificacionDominioTests
     }
 
     [Fact]
-    public void Caso20_ReversionParcialMora_RestauraMoraPendientePrevia()
+    public void ReversionParcialMora_RestauraMoraPendientePrevia()
     {
         var c = CrearCreditoActivo();
         var q1 = c.Cuotas[0];
@@ -331,7 +330,7 @@ public sealed class VerificacionDominioTests
     }
 
     [Fact]
-    public void Caso21_TablaDegeneradaCuotasEnCero_SeRechazaEnAprobacion()
+    public void TablaDegeneradaCuotasEnCero_SeRechazaEnAprobacion()
     {
         // Tasa 0% + monto ínfimo: el redondeo de la cuota fija agotaría el
         // saldo antes del plazo y dejaría cuotas en cero que bloquearían el cierre.
@@ -344,7 +343,7 @@ public sealed class VerificacionDominioTests
     }
 
     [Fact]
-    public void Caso22_Precancelacion_NoIncluyeInteresFuturo()
+    public void Precancelacion_NoIncluyeInteresFuturo()
     {
         var c = CrearCreditoActivo();
         var fecha = c.Cuotas[0].Vencimiento.AddDays(10);
@@ -365,7 +364,7 @@ public sealed class VerificacionDominioTests
     }
 
     [Fact]
-    public void Caso23_ReembolsarFavor_DescuentaFavorYDejaRastro()
+    public void ReembolsarFavor_DescuentaFavorYDejaRastro()
     {
         var c = CrearCreditoActivo();
         var deuda = c.TotalAdeudado(F0);
@@ -377,11 +376,11 @@ public sealed class VerificacionDominioTests
         Assert.Equal(15m, c.SaldoAFavor);
         Assert.Equal(TipoTransaccionCredito.ReembolsoFavor, reembolso.Tipo);
         Assert.Equal(25m, reembolso.Monto);
-        Assert.Throws<DomainException>(() => c.ReembolsarFavor(16m, F0, "cajero"));
+        Assert.Contains("excede el saldo a favor", Assert.Throws<DomainException>(() => c.ReembolsarFavor(16m, F0, "cajero")).Message);
     }
 
     [Fact]
-    public void Caso24_PagoParcialConExcedente_RegistraPagoYSobrepagoSeparados()
+    public void PagoParcialConExcedente_RegistraPagoYSobrepagoSeparados()
     {
         // Deuda total + excedente: el Pago lleva solo lo imputado y el resto
         // queda como Sobrepago (nunca un Pago con desglose en cero).
@@ -398,7 +397,7 @@ public sealed class VerificacionDominioTests
     }
 
     [Fact]
-    public void Caso25_ExonerarCargo_DejaTransaccionExoneracionConMotivo()
+    public void ExonerarCargo_DejaTransaccionExoneracionConMotivo()
     {
         var c = CrearCredito();
         c.AplicarCargo(Guid.CreateVersion7(), "Apertura", TipoCargoCredito.Apertura, MomentoCargoCredito.Desembolso, 15m);
@@ -411,11 +410,11 @@ public sealed class VerificacionDominioTests
         var tx = Assert.Single(c.Transacciones, t => t.Tipo == TipoTransaccionCredito.Exoneracion);
         Assert.Equal(15m, tx.Monto);
         Assert.Equal(15m, tx.ACargo);
-        Assert.Throws<DomainException>(() => c.ExonerarCargo(0, "Otra", "cajero", F0));
+        Assert.Contains("Solo se exoneran cargos pendientes", Assert.Throws<DomainException>(() => c.ExonerarCargo(0, "Otra", "cajero", F0)).Message);
     }
 
     [Fact]
-    public void Caso26_AnularCargo_PersisteMotivo()
+    public void AnularCargo_PersisteMotivo()
     {
         var c = CrearCredito();
         c.AplicarCargo(Guid.CreateVersion7(), "Apertura", TipoCargoCredito.Apertura, MomentoCargoCredito.Desembolso, 15m);
@@ -425,11 +424,11 @@ public sealed class VerificacionDominioTests
 
         Assert.Equal(EstadoCargoCredito.Anulado, c.Cargos[0].Estado);
         Assert.Equal("Cargo duplicado", c.Cargos[0].MotivoAnulacion);
-        Assert.Throws<DomainException>(() => c.AnularCargo(0, "X", F0));
+        Assert.Contains("Solo se anulan cargos pendientes", Assert.Throws<DomainException>(() => c.AnularCargo(0, "X", F0)).Message);
     }
 
     [Fact]
-    public void Caso27_GaranteExterno_TopeTresYRetiro()
+    public void GaranteExterno_TopeTresYRetiro()
     {
         var c = CrearCredito();
         c.AgregarGarante(Guid.CreateVersion7(), "Socio Uno", "1710034065", 500m);
@@ -437,11 +436,11 @@ public sealed class VerificacionDominioTests
         Assert.Equal(2, c.Garantes.Count(g => g.Estado == EstadoGarante.Activo));
 
         // Duplicado externo por cédula lanza; tope de 3 activos.
-        Assert.Throws<DomainException>(() =>
-            c.AgregarGarante(Guid.Empty, "Otro", "AB123456", 100m, TipoGarante.Externo));
+        Assert.Contains("Ese garante externo ya avala este crédito", Assert.Throws<DomainException>(() =>
+            c.AgregarGarante(Guid.Empty, "Otro", "AB123456", 100m, TipoGarante.Externo)).Message);
         c.AgregarGarante(Guid.CreateVersion7(), "Socio Dos", "1710034065", 100m);
-        Assert.Throws<DomainException>(() =>
-            c.AgregarGarante(Guid.CreateVersion7(), "Socio Tres", "1710034065", 100m));
+        Assert.Contains("El crédito admite máximo", Assert.Throws<DomainException>(() =>
+            c.AgregarGarante(Guid.CreateVersion7(), "Socio Tres", "1710034065", 100m)).Message);
 
         // Retiro conserva rastro y libera el cupo.
         c.RetirarGarante(0);
@@ -450,7 +449,7 @@ public sealed class VerificacionDominioTests
     }
 
     [Fact]
-    public void Caso28_ReestructuraDesde_SoloReprogramaCuotasPosteriores()
+    public void ReestructuraDesde_SoloReprogramaCuotasPosteriores()
     {
         var c = CrearCreditoActivo();
         // Desde = vencimiento de la cuota 3: las cuotas 1-2 quedan intactas.
@@ -470,7 +469,7 @@ public sealed class VerificacionDominioTests
     }
 
     [Fact]
-    public void Caso29_Asientos_MismoHechoEconomico_CompartenGrupoTransaccion()
+    public void Asientos_MismoHechoEconomico_CompartenGrupoTransaccion()
     {
         var grupo = Guid.CreateVersion7();
         var a1 = AsientoContable.Crear(1, TipoAsiento.Diario, F0, "Interés", grupoTransaccionId: grupo);
@@ -483,7 +482,7 @@ public sealed class VerificacionDominioTests
     }
 
     [Fact]
-    public void Caso30_DevengoMensual_SumaInteresDeCuotasVencidasElMes()
+    public void DevengoMensual_SumaInteresDeCuotasVencidasElMes()
     {
         var c = CrearCreditoActivo();
         var primera = c.Cuotas[0];
@@ -499,11 +498,11 @@ public sealed class VerificacionDominioTests
 
         var devengo = DevengoInteresMensual.Crear(c.Id, anio, mes, esperado);
         Assert.Equal(esperado, devengo.Monto);
-        Assert.Throws<DomainException>(() => DevengoInteresMensual.Crear(c.Id, anio, 13, 1m));
+        Assert.Contains("El mes del devengo no es válido", Assert.Throws<DomainException>(() => DevengoInteresMensual.Crear(c.Id, anio, 13, 1m)).Message);
     }
 
     [Fact]
-    public void Caso31_DesembolsoTardio_RegeneraTablaConFechaReal()
+    public void DesembolsoTardio_RegeneraTablaConFechaReal()
     {
         var c = CrearCredito();
         c.Aprobar("gerente", F0);
@@ -514,16 +513,16 @@ public sealed class VerificacionDominioTests
 
         Assert.Equal(desembolso.AddMonths(1), c.Cuotas[0].Vencimiento);
         Assert.NotEqual(primerVencimientoAprobacion, c.Cuotas[0].Vencimiento);
-        Assert.Throws<DomainException>(() =>
+        Assert.Contains("El desembolso no puede ser anterior a la aprobación", Assert.Throws<DomainException>(() =>
         {
             var otro = CrearCredito();
             otro.Aprobar("gerente", F0);
             otro.Desembolsar("cajero", F0.AddDays(-1));
-        });
+        }).Message);
     }
 
     [Fact]
-    public void Caso19_Feriado_TrasladaVencimientoDirecto_AFechaEspecificada()
+    public void Feriado_TrasladaVencimientoDirecto_AFechaEspecificada()
     {
         // Vencimiento normal: F0 (01/01/2026) + 1 mes = 01/02/2026 (domingo)
         // Feriado con traslado directo al 03/02/2026 (martes)

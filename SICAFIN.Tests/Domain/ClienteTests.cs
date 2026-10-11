@@ -57,7 +57,7 @@ public class ClienteTests
     [Fact]
     public void Crear_LanzaExcepcionConNumeroClienteInvalido()
     {
-        Assert.Throws<DomainException>(() => Cliente.Crear(
+        Assert.Contains("El número de cliente no tiene un formato válido", Assert.Throws<DomainException>(() => Cliente.Crear(
             "NUMERO-MALO",
             CedulaValida,
             TipoDocumento.Cedula,
@@ -65,13 +65,13 @@ public class ClienteTests
             "Perez",
             SucursalId,
             DateOnly.FromDateTime(DateTime.Now),
-            UsuarioId));
+            UsuarioId)).Message);
     }
 
     [Fact]
     public void Crear_LanzaExcepcionSinUsuarioRegistro()
     {
-        Assert.Throws<DomainException>(() => Cliente.Crear(
+        Assert.Contains("El usuario que registra es obligatorio", Assert.Throws<DomainException>(() => Cliente.Crear(
             SiguienteNumero(),
             CedulaValida,
             TipoDocumento.Cedula,
@@ -79,7 +79,7 @@ public class ClienteTests
             "Perez",
             SucursalId,
             DateOnly.FromDateTime(DateTime.Now),
-            "  "));
+            "  ")).Message);
     }
 
     [Fact]
@@ -95,7 +95,7 @@ public class ClienteTests
     [Fact]
     public void Crear_LanzaExcepcionConCedulaInvalida()
     {
-        Assert.Throws<DomainException>(() => Cliente.Crear(
+        Assert.Contains("La cédula ecuatoriana no es válida", Assert.Throws<DomainException>(() => Cliente.Crear(
             SiguienteNumero(),
             "0000000001",
             TipoDocumento.Cedula,
@@ -103,13 +103,13 @@ public class ClienteTests
             "Perez",
             SucursalId,
             DateOnly.FromDateTime(DateTime.Now),
-            UsuarioId));
+            UsuarioId)).Message);
     }
 
     [Fact]
     public void Crear_LanzaExcepcionConNombreVacio()
     {
-        Assert.Throws<DomainException>(() => Cliente.Crear(
+        Assert.Contains("Los nombres son obligatorios", Assert.Throws<DomainException>(() => Cliente.Crear(
             SiguienteNumero(),
             CedulaValida,
             TipoDocumento.Cedula,
@@ -117,7 +117,7 @@ public class ClienteTests
             "Perez",
             SucursalId,
             DateOnly.FromDateTime(DateTime.Now),
-            UsuarioId));
+            UsuarioId)).Message);
     }
 
     [Fact]
@@ -172,7 +172,7 @@ public class ClienteTests
     {
         var cliente = CrearCliente();
 
-        Assert.Throws<DomainException>(() => cliente.Cerrar(UsuarioId));
+        Assert.Contains("Solo se pueden cerrar clientes activos o suspendidos", Assert.Throws<DomainException>(() => cliente.Cerrar(UsuarioId)).Message);
     }
 
     [Fact]

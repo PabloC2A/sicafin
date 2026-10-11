@@ -10,14 +10,20 @@ namespace SICAFIN.Tests.Persistencia;
 /// </summary>
 internal static class BaseMigrableTemporal
 {
-    public static async Task EjecutarAsync(Func<DbContextOptions<SicafinDbContext>, Task> prueba)
+    /// <param name="prueba">La prueba, con las opciones de una base nueva en un directorio temporal.</param>
+    /// <param name="clave">Si se indica, la base se crea cifrada con SQLCipher con esa clave.</param>
+    public static async Task EjecutarAsync(Func<DbContextOptions<SicafinDbContext>, Task> prueba, string? clave = null)
     {
         var directorio = Path.Combine(Path.GetTempPath(), "sicafin-mig-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directorio);
         try
         {
+            var cadena = new SqliteConnectionStringBuilder { DataSource = Path.Combine(directorio, "mig.db") };
+            if (clave is not null)
+                cadena.Password = clave;
+
             var options = new DbContextOptionsBuilder<SicafinDbContext>()
-                .UseSqlite($"Data Source={Path.Combine(directorio, "mig.db")}")
+                .UseSqlite(cadena.ConnectionString)
                 .Options;
             await prueba(options);
         }

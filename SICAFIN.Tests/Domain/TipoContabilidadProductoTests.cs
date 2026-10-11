@@ -27,12 +27,14 @@ public sealed class TipoContabilidadProductoTests
     }
 
     [Theory]
-    [InlineData(TipoContabilidadAhorro.Ninguna)]
-    [InlineData(TipoContabilidadAhorro.DevengoPeriodico)]
-    public void Producto_TipoNoAdmitido_Lanza(TipoContabilidadAhorro contabilidad)
+    [InlineData(TipoContabilidadAhorro.Ninguna, "no puede operar sin contabilidad")]
+    [InlineData(TipoContabilidadAhorro.DevengoPeriodico, "aún no está habilitado")]
+    public void Producto_TipoNoAdmitido_Lanza(TipoContabilidadAhorro contabilidad, string motivo)
     {
-        Assert.Throws<DomainException>(() =>
+        var ex = Assert.Throws<DomainException>(() =>
             ProductoAhorro.Crear("Vista", TipoProductoAhorro.Vista, 2m, tipoContabilidad: contabilidad));
+
+        Assert.Contains(motivo, ex.Message);
     }
 
     [Fact]

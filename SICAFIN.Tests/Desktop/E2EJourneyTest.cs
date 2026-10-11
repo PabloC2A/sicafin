@@ -1,19 +1,134 @@
-﻿using Microsoft.Data.Sqlite;
+﻿using MediatR;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using SICAFIN.Application.Caja.Comandos;
+using SICAFIN.Application.Clientes.Comandos;
 using SICAFIN.Application.Common;
+using SICAFIN.Application.Seguridad.Dtos;
 using SICAFIN.Desktop.Bootstrap;
+using SICAFIN.Desktop.Services;
+using SICAFIN.Desktop.ViewModels.Seguridad;
+using SICAFIN.Domain.Caja;
 using SICAFIN.Domain.Common;
 using SICAFIN.Domain.Contabilidad;
+using SICAFIN.Domain.Personal;
 using SICAFIN.Infrastructure.Persistence;
 using System.Text.Json;
 
 namespace SICAFIN.Tests.Desktop;
 
-/// <summary>Recursos por caso: xUnit libera incluso cuando falla el login o una aserción.</summary>
+/// <summary>
+/// Recursos por caso (xUnit libera incluso cuando falla el login o una aserción) y el arranque común de las jornadas:
+/// fecha operativa fija, base nueva y cifrada por caso, sesión del administrador y los asistentes para enviar
+/// comandos, leer la base y exigir éxito. Antes cada archivo E2EJourneys* copiaba todo esto.
+/// </summary>
 public abstract class E2EJourneyTest : IDisposable
 {
+    /// <summary>Clave del administrador sembrado en las bases de las jornadas.</summary>
+    protected const string ClaveAdmin = "E2E-admin-local-2026";
+
+    /// <summary>Fecha operativa fija de las jornadas: 3 de octubre de 2026 a mediodía.</summary>
+    protected sealed class FechaPrueba : IFechaOperativa
+    {
+        public DateOnly Hoy => new(2026, 10, 3);
+        public DateTime Ahora => new(2026, 10, 3, 12, 0, 0);
+    }
+
+    /// <summary>La aplicación arrancada para un caso y la sesión del usuario que opera.</summary>
+    protected class Mundo(BootstrapResult boot)
+    {
+        public BootstrapResult Boot { get; } = boot;
+        public SesionDto Sesion { get; set; } = null!;
+        public string Usuario => Sesion.Codigo;
+    }
+
     private readonly List<(BootstrapResult Boot, string Directory, string Connection)> resources = [];
+
+    /// <summary>
+    /// Arranca la aplicación sobre una base nueva y cifrada con la fecha operativa fija. El directorio y la clave llevan
+    /// el número de la jornada (E2EJourneys26Tests → e2e26) para que cada archivo tenga los suyos.
+    /// </summary>
+    protected BootstrapResult Arrancar(string nombre)
+    {
+        var jornada = GetType().Name.Replace("Journeys", "").Replace("Tests", "");   // p. ej. E2E26
+        var dir = Path.Combine(
+            Path.GetTempPath(), $"sicafin-{jornada.ToLowerInvariant()}-{nombre}-" + Guid.NewGuid().ToString("N"));
+        return Own(Bootstrapper.Iniciar(["--environment", "Development"],
+            rutaDbOverride: Path.Combine(dir, "e2e.db"),
+            claveDbOverride: $"{jornada}-{nombre}-local",
+            claveAdminOverride: ClaveAdmin,
+            rutaLogsOverride: dir,
+            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>()), dir);
+    }
+
+    /// <summary>Arranca la aplicación e inicia sesión como el administrador sembrado, por la pantalla de ingreso.</summary>
+    protected async Task<Mundo> MundoLogueadoAsync(string nombre) =>
+        await IniciarSesionAsync(new Mundo(Arrancar(nombre)));
+
+    /// <summary>
+    /// Inicia sesión como el administrador sembrado, por la pantalla de ingreso, y deja la sesión en el mundo. Una
+    /// jornada con otra fecha operativa o un mundo propio arranca a su manera y reutiliza este paso.
+    /// </summary>
+    protected static async Task<TMundo> IniciarSesionAsync<TMundo>(TMundo mundo) where TMundo : Mundo
+    {
+        using var login = mundo.Boot.Services.CreateScope();
+        var mediador = login.ServiceProvider.GetRequiredService<IMediator>();
+        var sesion = login.ServiceProvider.GetRequiredService<SesionActual>();
+        var vm = new LoginViewModel(mediador, sesion) { CodigoCajero = "admin", Password = ClaveAdmin };
+        SesionDto? dto = null;
+        vm.LoginSucceeded += d => dto = d;
+        await vm.LoginCommand.ExecuteAsync(null);
+        Assert.NotNull(dto);
+        mundo.Sesion = dto!;
+        return mundo;
+    }
+
+    /// <summary>Envía un comando por el pipeline real, con la sesión del mundo (o la indicada en <paramref name="como"/>).</summary>
+    protected static async Task<Resultado<T>> Send<T>(Mundo mundo, IRequest<Resultado<T>> comando, SesionDto? como = null)
+    {
+        using var scope = mundo.Boot.Services.CreateScope();
+        scope.ServiceProvider.GetRequiredService<SesionActual>().Iniciar(como ?? mundo.Sesion);
+        return await scope.ServiceProvider.GetRequiredService<IMediator>().Send(comando);
+    }
+
+    /// <summary>Ejecuta una lectura o escritura directa sobre la base del mundo, en su propio ámbito.</summary>
+    protected static async Task<T> Db<T>(Mundo mundo, Func<SicafinDbContext, Task<T>> leer)
+    {
+        using var scope = mundo.Boot.Services.CreateScope();
+        return await leer(scope.ServiceProvider.GetRequiredService<SicafinDbContext>());
+    }
+
+    protected static void Exitoso<T>(Resultado<T> r, string paso) =>
+        Assert.True(r.EsExitoso, $"{paso}: " + string.Join(" | ", r.Errores.Select(e => e.Mensaje)));
+
+    /// <summary>Registra y aprueba un socio con la cédula indicada (las cédulas no se repiten dentro de una base).</summary>
+    protected static async Task<Guid> SocioActivoAsync(Mundo mundo, string cedula)
+    {
+        Guid sucursalId = await Db(mundo, db => Task.FromResult(db.Sucursales.First().Id));
+        var socio = await Send(mundo, new RegistrarCliente(cedula, "Cedula", "E2E", "Journey", sucursalId, mundo.Usuario));
+        Exitoso(socio, "RegistrarCliente");
+        Exitoso(await Send(mundo, new AprobarCliente(socio.Valor, mundo.Usuario)), "AprobarCliente");
+        return socio.Valor;
+    }
+
+    /// <summary>Crea una caja y un cajero y abre un turno con el fondo indicado; devuelve el id del turno.</summary>
+    protected static async Task<Guid> TurnoAbiertoAsync(Mundo mundo, decimal fondo = 50000m)
+    {
+        (Guid cajaId, Guid personalId) = await Db(mundo, async db =>
+        {
+            var suc = db.Sucursales.First().Id;
+            var caja = Caja.Crear("E2E", suc);
+            var personal = Personal.Crear("E2E", "Cajero", "1710034065", "0999999999", suc, false);
+            db.Cajas.Add(caja);
+            db.Personal.Add(personal);
+            await db.SaveChangesAsync();
+            return (caja.Id, personal.Id);
+        });
+        var turno = await Send(mundo, new AbrirTurno(cajaId, personalId, fondo, mundo.Usuario));
+        Exitoso(turno, "AbrirTurno");
+        return turno.Valor;
+    }
 
     protected BootstrapResult Own(BootstrapResult boot, string directory)
     {

@@ -33,24 +33,24 @@ public sealed class GeneradorNumeroCuentaTests
     [Fact]
     public void Generar_PrefijoInvalido_Lanza()
     {
-        Assert.Throws<DomainException>(() => GeneradorNumeroCuenta.Generar("XYZ", "01", 1));
-        Assert.Throws<DomainException>(() => GeneradorNumeroCuenta.Generar("", "01", 1));
+        Assert.Contains("Prefijo 'XYZ' no válido", Assert.Throws<DomainException>(() => GeneradorNumeroCuenta.Generar("XYZ", "01", 1)).Message);
+        Assert.Contains("Prefijo '' no válido", Assert.Throws<DomainException>(() => GeneradorNumeroCuenta.Generar("", "01", 1)).Message);
     }
 
     [Fact]
     public void Generar_SucursalInvalida_Lanza()
     {
-        Assert.Throws<DomainException>(() => GeneradorNumeroCuenta.Generar("AHO", "00", 1));
-        Assert.Throws<DomainException>(() => GeneradorNumeroCuenta.Generar("AHO", "100", 1));
-        Assert.Throws<DomainException>(() => GeneradorNumeroCuenta.Generar("AHO", "AB", 1));
-        Assert.Throws<DomainException>(() => GeneradorNumeroCuenta.Generar("AHO", "", 1));
+        Assert.Contains("El código de sucursal debe ser", Assert.Throws<DomainException>(() => GeneradorNumeroCuenta.Generar("AHO", "00", 1)).Message);
+        Assert.Contains("El código de sucursal debe ser", Assert.Throws<DomainException>(() => GeneradorNumeroCuenta.Generar("AHO", "100", 1)).Message);
+        Assert.Contains("El código de sucursal debe ser", Assert.Throws<DomainException>(() => GeneradorNumeroCuenta.Generar("AHO", "AB", 1)).Message);
+        Assert.Contains("El código de sucursal es obligatorio", Assert.Throws<DomainException>(() => GeneradorNumeroCuenta.Generar("AHO", "", 1)).Message);
     }
 
     [Fact]
     public void Generar_SecuencialInvalido_Lanza()
     {
-        Assert.Throws<DomainException>(() => GeneradorNumeroCuenta.Generar("AHO", "01", 0));
-        Assert.Throws<DomainException>(() => GeneradorNumeroCuenta.Generar("AHO", "01", -1));
-        Assert.Throws<DomainException>(() => GeneradorNumeroCuenta.Generar("AHO", "01", 1000000));
+        Assert.Contains("El secuencial debe estar entre", Assert.Throws<DomainException>(() => GeneradorNumeroCuenta.Generar("AHO", "01", 0)).Message);
+        Assert.Contains("El secuencial debe estar entre", Assert.Throws<DomainException>(() => GeneradorNumeroCuenta.Generar("AHO", "01", -1)).Message);
+        Assert.Contains("El secuencial debe estar entre", Assert.Throws<DomainException>(() => GeneradorNumeroCuenta.Generar("AHO", "01", 1000000)).Message);
     }
 }

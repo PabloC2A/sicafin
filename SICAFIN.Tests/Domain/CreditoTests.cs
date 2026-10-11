@@ -64,16 +64,16 @@ public sealed class CreditoTests
     [Fact]
     public void Solicitar_FueraDeRango_Lanza()
     {
-        Assert.Throws<DomainException>(() =>
-            Solicitar(monto: 50m));
+        Assert.Contains("El monto debe estar entre", Assert.Throws<DomainException>(() =>
+            Solicitar(monto: 50m)).Message);
     }
 
     [Fact]
     public void Solicitar_TasaTresDecimales_Lanza()
     {
-        Assert.Throws<DomainException>(() => Credito.Solicitar("CRE-01-000001",
+        Assert.Contains("Las tasas admiten máximo", Assert.Throws<DomainException>(() => Credito.Solicitar("CRE-01-000001",
             Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), null,
-            18.125m, 6m, 100m, 5000m, 24, false, 1200m, 12, new DateOnly(2026, 1, 5)));
+            18.125m, 6m, 100m, 5000m, 24, false, 1200m, 12, new DateOnly(2026, 1, 5))).Message);
     }
 
     [Fact]
@@ -81,8 +81,8 @@ public sealed class CreditoTests
     {
         var credito = Solicitar();
 
-        Assert.Throws<DomainException>(() =>
-            credito.Aprobar("GERENTE1", new DateOnly(2026, 1, 6)));
+        Assert.Contains("El producto exige al menos un garante activo", Assert.Throws<DomainException>(() =>
+            credito.Aprobar("GERENTE1", new DateOnly(2026, 1, 6))).Message);
     }
 
     [Fact]
@@ -104,8 +104,8 @@ public sealed class CreditoTests
     {
         var credito = Solicitar();
 
-        Assert.Throws<DomainException>(() =>
-            credito.AgregarGarante(ClienteId, "Juan Perez", "1101010104", 1200m));
+        Assert.Contains("El solicitante no puede ser su propio garante", Assert.Throws<DomainException>(() =>
+            credito.AgregarGarante(ClienteId, "Juan Perez", "1101010104", 1200m)).Message);
     }
 
     [Fact]
@@ -113,8 +113,8 @@ public sealed class CreditoTests
     {
         var credito = Solicitar();
 
-        Assert.Throws<DomainException>(() =>
-            credito.Desembolsar("CAJERO1", new DateOnly(2026, 1, 7)));
+        Assert.Contains("Solo se desembolsan créditos aprobados", Assert.Throws<DomainException>(() =>
+            credito.Desembolsar("CAJERO1", new DateOnly(2026, 1, 7))).Message);
     }
 
     [Fact]
@@ -135,9 +135,9 @@ public sealed class CreditoTests
     [Fact]
     public void BaseMora_FueraDe360o365_Lanza()
     {
-        Assert.Throws<DomainException>(() => Credito.Solicitar("CRE-01-000001",
+        Assert.Contains("La base anual de mora es", Assert.Throws<DomainException>(() => Credito.Solicitar("CRE-01-000001",
             Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), null,
-            18m, 6m, 100m, 5000m, 24, false, 1200m, 12, new DateOnly(2026, 1, 5), 300));
+            18m, 6m, 100m, 5000m, 24, false, 1200m, 12, new DateOnly(2026, 1, 5), 300)).Message);
     }
 
     [Fact]
@@ -202,7 +202,7 @@ public sealed class CreditoTests
         var tx = new TransaccionCredito(TipoTransaccionCredito.Pago, 100m,
             new DateOnly(2026, 1, 10), "CAJERO1");
 
-        Assert.Throws<DomainException>(() => tx.DefinirDesglose(60m, 50m, 0m, 0m));
+        Assert.Contains("El desglose excede el monto de la transacción", Assert.Throws<DomainException>(() => tx.DefinirDesglose(60m, 50m, 0m, 0m)).Message);
     }
 
     [Fact]
@@ -218,8 +218,8 @@ public sealed class CreditoTests
     {
         var sol = SolicitudReestructura.Solicitar(Guid.CreateVersion7(), TipoReestructura.ExtensionPlazo,
             3, 0, null, "Baja ventas", "OFICIAL1", new DateOnly(2026, 2, 1));
-        Assert.Throws<DomainException>(() =>
-            sol.Aprobar("OFICIAL1", new DateOnly(2026, 2, 2)));
+        Assert.Contains("El aprobador debe ser distinto del solicitante", Assert.Throws<DomainException>(() =>
+            sol.Aprobar("OFICIAL1", new DateOnly(2026, 2, 2))).Message);
     }
 
     [Fact]
@@ -265,16 +265,16 @@ public sealed class CreditoTests
         var solicitud = SolicitudReestructura.Solicitar(Guid.CreateVersion7(), TipoReestructura.ExtensionPlazo,
             6, 0, null, "Motivo", "OFICIAL1", new DateOnly(2026, 2, 1));
 
-        Assert.Throws<DomainException>(() => solicitud.Rechazar("Motivo", ""));
+        Assert.Contains("El usuario que rechaza es obligatorio", Assert.Throws<DomainException>(() => solicitud.Rechazar("Motivo", "")).Message);
     }
 
     [Fact]
     public void HistorialOficial_ExigeCambio()
     {
         var mismo = Guid.CreateVersion7();
-        Assert.Throws<DomainException>(() =>
+        Assert.Contains("El oficial no cambia", Assert.Throws<DomainException>(() =>
             HistorialOficialCredito.Crear(Guid.CreateVersion7(), mismo,
-                mismo, new DateOnly(2026, 2, 1), "Rotación", "GERENTE1"));
+                mismo, new DateOnly(2026, 2, 1), "Rotación", "GERENTE1")).Message);
     }
 
     [Fact]

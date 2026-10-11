@@ -56,7 +56,7 @@ public sealed class SocioEdicionTests
     public void DireccionInvalida_NoDesactivaDomicilioAnterior()
     {
         var cliente = Crear(new Direccion("Calle Uno", null, "Loja", "Loja"));
-        Assert.Throws<DomainException>(() => cliente.AgregarDireccion(TipoDireccion.Domicilio, "", "Loja"));
+        Assert.Contains("La ciudad/cantón es obligatoria", Assert.Throws<DomainException>(() => cliente.AgregarDireccion(TipoDireccion.Domicilio, "", "Loja")).Message);
         Assert.True(cliente.Direcciones.Single().EsActiva);
     }
 
@@ -67,7 +67,7 @@ public sealed class SocioEdicionTests
         cliente.ActualizarIdentificador(id, TipoDocumento.Cedula, "1701234567", null, null, null);
         Assert.Equal("1701234567", cliente.NumeroDocumento);
         Assert.Equal(id, cliente.Identificadores.Single().Id);
-        Assert.Throws<DomainException>(() => cliente.ActualizarIdentificador(id, TipoDocumento.Cedula, "123", null, null, null));
+        Assert.Contains("La cédula ecuatoriana no es válida", Assert.Throws<DomainException>(() => cliente.ActualizarIdentificador(id, TipoDocumento.Cedula, "123", null, null, null)).Message);
         Assert.Equal("1701234567", cliente.NumeroDocumento);
     }
 
@@ -76,8 +76,8 @@ public sealed class SocioEdicionTests
     {
         var cliente = Crear(); var principal = cliente.Identificadores.Single();
         cliente.AgregarIdentificador(TipoDocumento.Pasaporte, "PAS12345");
-        Assert.Throws<DomainException>(() => cliente.ActualizarIdentificador(principal.Id, TipoDocumento.Pasaporte, "PAS12345", null, null, null));
-        Assert.Throws<DomainException>(() => cliente.ActualizarDireccion(Guid.NewGuid(), TipoDireccion.Domicilio, "Loja", "Loja", null, null, null, null, null));
+        Assert.Contains("Ya existe otro identificador con ese tipo y número", Assert.Throws<DomainException>(() => cliente.ActualizarIdentificador(principal.Id, TipoDocumento.Pasaporte, "PAS12345", null, null, null)).Message);
+        Assert.Contains("La dirección no pertenece a este cliente", Assert.Throws<DomainException>(() => cliente.ActualizarDireccion(Guid.NewGuid(), TipoDireccion.Domicilio, "Loja", "Loja", null, null, null, null, null)).Message);
         Assert.Equal("1101010104", cliente.NumeroDocumento);
     }
 
@@ -120,8 +120,8 @@ public sealed class SocioEdicionTests
     {
         var cliente = Crear(new Direccion("Calle Uno", null, "Loja", "Loja"));
         cliente.Aprobar("operador"); cliente.Cerrar("operador", "Prueba");
-        Assert.Throws<DomainException>(() => cliente.ActualizarDireccion(cliente.Direcciones.Single().Id, TipoDireccion.Domicilio, "Cuenca", "Azuay", "Calle Dos", null, null, null, null));
-        Assert.Throws<DomainException>(() => cliente.ActualizarIdentificador(cliente.Identificadores.Single().Id, TipoDocumento.Cedula, "1701234567", null, null, null));
+        Assert.Contains("No se puede editar un cliente en estado Cerrado", Assert.Throws<DomainException>(() => cliente.ActualizarDireccion(cliente.Direcciones.Single().Id, TipoDireccion.Domicilio, "Cuenca", "Azuay", "Calle Dos", null, null, null, null)).Message);
+        Assert.Contains("No se puede editar un cliente en estado Cerrado", Assert.Throws<DomainException>(() => cliente.ActualizarIdentificador(cliente.Identificadores.Single().Id, TipoDocumento.Cedula, "1701234567", null, null, null)).Message);
     }
 
     [Fact]

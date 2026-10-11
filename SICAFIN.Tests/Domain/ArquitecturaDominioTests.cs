@@ -24,8 +24,8 @@ public sealed class ArquitecturaDominioTests
     [Fact]
     public void Resultado_Fallido_SinErroresLanza()
     {
-        Assert.Throws<DomainException>(() => Resultado<string>.Fallido());
-        Assert.Throws<DomainException>(() => Resultado<string>.Fallido([]));
+        Assert.Contains("El resultado fallido exige al menos un error", Assert.Throws<DomainException>(() => Resultado<string>.Fallido()).Message);
+        Assert.Contains("El resultado fallido exige al menos un error", Assert.Throws<DomainException>(() => Resultado<string>.Fallido([])).Message);
     }
 
     [Fact]
@@ -83,9 +83,9 @@ public sealed class ArquitecturaDominioTests
     [Fact]
     public void Auditoria_ExitoConErrorYFalloSinError_Lanzan()
     {
-        Assert.Throws<DomainException>(() => AuditoriaComando.Registrar(
-            "ADMIN", "X.Crear", "X", new DateOnly(2026, 1, 5), true, error: "ups"));
-        Assert.Throws<DomainException>(() => AuditoriaComando.Registrar(
-            "ADMIN", "X.Crear", "X", new DateOnly(2026, 1, 5), false));
+        Assert.Contains("El éxito auditado no lleva error", Assert.Throws<DomainException>(() => AuditoriaComando.Registrar(
+            "ADMIN", "X.Crear", "X", new DateOnly(2026, 1, 5), true, error: "ups")).Message);
+        Assert.Contains("El fallo auditado exige el error", Assert.Throws<DomainException>(() => AuditoriaComando.Registrar(
+            "ADMIN", "X.Crear", "X", new DateOnly(2026, 1, 5), false)).Message);
     }
 }

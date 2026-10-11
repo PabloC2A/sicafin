@@ -42,9 +42,9 @@ public class ContabilidadTests
     [Fact]
     public void Partida_ExigeSoloDebeOSoloHaber()
     {
-        Assert.Throws<DomainException>(() => new Partida("1.1.01.05.05", 100, 50));
-        Assert.Throws<DomainException>(() => new Partida("1.1.01.05.05", 0, 0));
-        Assert.Throws<DomainException>(() => new Partida("1.1.01.05.05", -10, 0));
+        Assert.Contains("Cada partida debe ser solo debe o solo haber", Assert.Throws<DomainException>(() => new Partida("1.1.01.05.05", 100, 50)).Message);
+        Assert.Contains("Cada partida debe ser solo debe o solo haber", Assert.Throws<DomainException>(() => new Partida("1.1.01.05.05", 0, 0)).Message);
+        Assert.Contains("Los importes no pueden ser negativos", Assert.Throws<DomainException>(() => new Partida("1.1.01.05.05", -10, 0)).Message);
 
         var debe = new Partida("1.1.01.05.05", 100, 0);
         Assert.Equal(100, debe.Invertida().Haber);
@@ -64,7 +64,7 @@ public class ContabilidadTests
         var asiento = AsientoContable.Crear(1, TipoAsiento.Diario, new DateOnly(2025, 10, 26), "Malo");
         asiento.AgregarPartida("1.1.01.05.05", 100, 0);
 
-        Assert.Throws<DomainException>(() => asiento.Publicar());
+        Assert.Contains("El asiento debe tener al menos una partida al debe y una al haber", Assert.Throws<DomainException>(() => asiento.Publicar()).Message);
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public class ContabilidadTests
         var asiento = AsientoBalanceado();
         asiento.Publicar();
 
-        Assert.Throws<DomainException>(() => asiento.AgregarPartida("1.1.01.05.05", 10, 0));
+        Assert.Contains("El asiento publicado es inmutable; use un reverso para corregir", Assert.Throws<DomainException>(() => asiento.AgregarPartida("1.1.01.05.05", 10, 0)).Message);
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public class ContabilidadTests
     {
         var asiento = AsientoBalanceado();
 
-        Assert.Throws<DomainException>(() => asiento.Reversar(2, new DateOnly(2025, 10, 27), "X"));
+        Assert.Contains("Solo se pueden reversar asientos publicados", Assert.Throws<DomainException>(() => asiento.Reversar(2, new DateOnly(2025, 10, 27), "X")).Message);
     }
 
     [Fact]
@@ -119,19 +119,19 @@ public class ContabilidadTests
         periodo.Cerrar("admin");
 
         Assert.False(periodo.Abierto);
-        Assert.Throws<DomainException>(() => periodo.Cerrar("admin"));
+        Assert.Contains("ya está cerrado", Assert.Throws<DomainException>(() => periodo.Cerrar("admin")).Message);
     }
 
     [Fact]
     public void Partida_TresDecimales_Lanza()
     {
-        Assert.Throws<DomainException>(() => new Partida("1.1.01.05.05", 100.001m, 0m));
+        Assert.Contains("Los importes admiten máximo", Assert.Throws<DomainException>(() => new Partida("1.1.01.05.05", 100.001m, 0m)).Message);
     }
 
     [Fact]
     public void Mapeo_DebeIgualHaber_Lanza()
     {
-        Assert.Throws<DomainException>(() => MapeoContable.Crear(
-            Guid.Empty, "DECR", "1.1.01.05.05", "1.1.01.05.05"));
+        Assert.Contains("La cuenta debe y haber no pueden ser la misma", Assert.Throws<DomainException>(() => MapeoContable.Crear(
+            Guid.Empty, "DECR", "1.1.01.05.05", "1.1.01.05.05")).Message);
     }
 }

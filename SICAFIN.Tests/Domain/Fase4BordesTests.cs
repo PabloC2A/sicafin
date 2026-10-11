@@ -26,9 +26,9 @@ public sealed class Fase4BordesTests
     [Fact]
     public void Periodo_Crear_AnioMesInvalido_Lanza()
     {
-        Assert.Throws<DomainException>(() => PeriodoContable.Crear(1999, 5));
-        Assert.Throws<DomainException>(() => PeriodoContable.Crear(2026, 0));
-        Assert.Throws<DomainException>(() => PeriodoContable.Crear(2026, 13));
+        Assert.Contains("El año del período no es válido", Assert.Throws<DomainException>(() => PeriodoContable.Crear(1999, 5)).Message);
+        Assert.Contains("El mes del período no es válido", Assert.Throws<DomainException>(() => PeriodoContable.Crear(2026, 0)).Message);
+        Assert.Contains("El mes del período no es válido", Assert.Throws<DomainException>(() => PeriodoContable.Crear(2026, 13)).Message);
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public sealed class Fase4BordesTests
     public void Periodo_Cerrar_SinUsuario_Lanza()
     {
         var p = PeriodoContable.Crear(2026, 2);
-        Assert.Throws<DomainException>(() => p.Cerrar("  "));
+        Assert.Contains("El usuario que cierra es obligatorio", Assert.Throws<DomainException>(() => p.Cerrar("  ")).Message);
     }
 
     [Fact]
@@ -66,11 +66,11 @@ public sealed class Fase4BordesTests
     public void Periodo_Reabrir_AbiertoOSinUsuario_Lanza()
     {
         var abierto = PeriodoContable.Crear(2026, 2);
-        Assert.Throws<DomainException>(() => abierto.Reabrir("CONTADOR1"));
+        Assert.Contains("ya está abierto", Assert.Throws<DomainException>(() => abierto.Reabrir("CONTADOR1")).Message);
 
         var cerrado = PeriodoContable.Crear(2026, 2);
         cerrado.Cerrar("CONTADOR1");
-        Assert.Throws<DomainException>(() => cerrado.Reabrir("  "));
+        Assert.Contains("El usuario que reabre es obligatorio", Assert.Throws<DomainException>(() => cerrado.Reabrir("  ")).Message);
     }
 
     // --- CalculadoraInteres: negativos + cero ---
@@ -78,19 +78,19 @@ public sealed class Fase4BordesTests
     [Fact]
     public void Interes_SaldoNegativo_Lanza()
     {
-        Assert.Throws<DomainException>(() => CalculadoraInteres.InteresPeriodo(-1m, 2.5m, 30));
+        Assert.Contains("El saldo no puede ser negativo", Assert.Throws<DomainException>(() => CalculadoraInteres.InteresPeriodo(-1m, 2.5m, 30)).Message);
     }
 
     [Fact]
     public void Interes_TasaNegativa_Lanza()
     {
-        Assert.Throws<DomainException>(() => CalculadoraInteres.InteresPeriodo(1000m, -1m, 30));
+        Assert.Contains("La tasa no puede ser negativa", Assert.Throws<DomainException>(() => CalculadoraInteres.InteresPeriodo(1000m, -1m, 30)).Message);
     }
 
     [Fact]
     public void Interes_DiasNegativos_Lanza()
     {
-        Assert.Throws<DomainException>(() => CalculadoraInteres.InteresPeriodo(1000m, 2.5m, -1));
+        Assert.Contains("Los días no pueden ser negativos", Assert.Throws<DomainException>(() => CalculadoraInteres.InteresPeriodo(1000m, 2.5m, -1)).Message);
     }
 
     [Fact]
@@ -105,8 +105,8 @@ public sealed class Fase4BordesTests
     [Fact]
     public void Caja_Crear_NombreOSucursalVacia_Lanza()
     {
-        Assert.Throws<DomainException>(() => Caja.Crear("  ", SucursalId));
-        Assert.Throws<DomainException>(() => Caja.Crear("Ventanilla", Guid.Empty));
+        Assert.Contains("El nombre de la caja es obligatorio", Assert.Throws<DomainException>(() => Caja.Crear("  ", SucursalId)).Message);
+        Assert.Contains("La sucursal es obligatoria", Assert.Throws<DomainException>(() => Caja.Crear("Ventanilla", Guid.Empty)).Message);
     }
 
     [Fact]
@@ -135,17 +135,17 @@ public sealed class Fase4BordesTests
     public void Rango_ActualizarProvision_FueraDeRangoOTresDecimales_Lanza()
     {
         var r = RangoMora.Crear("A1", "Normal", 0, 0, 1m, Guid.CreateVersion7());
-        Assert.Throws<DomainException>(() => r.ActualizarProvision(-1m));
-        Assert.Throws<DomainException>(() => r.ActualizarProvision(101m));
-        Assert.Throws<DomainException>(() => r.ActualizarProvision(1.111m));
+        Assert.Contains("La provisión debe estar entre", Assert.Throws<DomainException>(() => r.ActualizarProvision(-1m)).Message);
+        Assert.Contains("La provisión debe estar entre", Assert.Throws<DomainException>(() => r.ActualizarProvision(101m)).Message);
+        Assert.Contains("La provisión admite máximo", Assert.Throws<DomainException>(() => r.ActualizarProvision(1.111m)).Message);
     }
 
     [Fact]
     public void Rango_Crear_CodigoVacioOProvisionInvalida_Lanza()
     {
-        Assert.Throws<DomainException>(() => RangoMora.Crear("", "X", 0, 5, 1m, Guid.CreateVersion7()));
-        Assert.Throws<DomainException>(() => RangoMora.Crear("A1", "X", 0, 5, 150m, Guid.CreateVersion7()));
-        Assert.Throws<DomainException>(() => RangoMora.Crear("A1", "X", 0, 5, 1m, Guid.Empty));
+        Assert.Contains("El código del rango es obligatorio", Assert.Throws<DomainException>(() => RangoMora.Crear("", "X", 0, 5, 1m, Guid.CreateVersion7())).Message);
+        Assert.Contains("La provisión debe estar entre", Assert.Throws<DomainException>(() => RangoMora.Crear("A1", "X", 0, 5, 150m, Guid.CreateVersion7())).Message);
+        Assert.Contains("El rango debe pertenecer a una canasta", Assert.Throws<DomainException>(() => RangoMora.Crear("A1", "X", 0, 5, 1m, Guid.Empty)).Message);
     }
 
     // --- Cliente: Retirar + ediciones relacionadas ---
@@ -165,7 +165,7 @@ public sealed class Fase4BordesTests
     public void Cliente_Retirar_DesdePendiente_Lanza()
     {
         var c = NuevoCliente();
-        Assert.Throws<DomainException>(() => c.Retirar("USER_PRUEBA"));
+        Assert.Contains("Solo se pueden retirar clientes activos o suspendidos", Assert.Throws<DomainException>(() => c.Retirar("USER_PRUEBA")).Message);
     }
 
     [Fact]
@@ -173,7 +173,7 @@ public sealed class Fase4BordesTests
     {
         var c = NuevoCliente();
         c.Aprobar("USER_PRUEBA");
-        Assert.Throws<DomainException>(() => c.Retirar("  "));
+        Assert.Contains("El ID del usuario es obligatorio", Assert.Throws<DomainException>(() => c.Retirar("  ")).Message);
     }
 
     [Fact]
@@ -196,7 +196,7 @@ public sealed class Fase4BordesTests
     public void Cliente_EliminarFamiliar_Inexistente_Lanza()
     {
         var c = NuevoCliente();
-        Assert.Throws<DomainException>(() => c.EliminarFamiliar(Guid.CreateVersion7()));
+        Assert.Contains("El familiar/referencia no pertenece a este cliente", Assert.Throws<DomainException>(() => c.EliminarFamiliar(Guid.CreateVersion7())).Message);
     }
 
     [Fact]

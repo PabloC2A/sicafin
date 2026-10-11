@@ -26,64 +26,6 @@ namespace SICAFIN.Tests.Desktop;
 [Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys25Tests : E2EJourneyTest
 {
-    private sealed class FechaPrueba : IFechaOperativa
-    {
-        public DateOnly Hoy => new(2026, 10, 3);
-        public DateTime Ahora => new(2026, 10, 3, 12, 0, 0);
-    }
-
-    private const string ClaveAdmin = "E2E-admin-local-2026";
-
-    private sealed class Mundo(BootstrapResult boot)
-    {
-        public BootstrapResult Boot { get; } = boot;
-        public SesionDto Sesion { get; set; } = null!;
-        public string Usuario => Sesion.Codigo;
-    }
-
-    private BootstrapResult Arrancar(string nombre)
-    {
-        var dir = Path.Combine(Path.GetTempPath(), $"sicafin-e2e25-{nombre}-" + Guid.NewGuid().ToString("N"));
-        return Own(Bootstrapper.Iniciar(["--environment", "Development"],
-            rutaDbOverride: Path.Combine(dir, "e2e.db"),
-            claveDbOverride: $"E2E25-{nombre}-local",
-            claveAdminOverride: ClaveAdmin,
-            rutaLogsOverride: dir,
-            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>()), dir);
-    }
-
-    private async Task<Mundo> MundoLogueadoAsync(string nombre)
-    {
-        var mundo = new Mundo(Arrancar(nombre));
-        using (var login = mundo.Boot.Services.CreateScope())
-        {
-            var mediador = login.ServiceProvider.GetRequiredService<IMediator>();
-            var sesion = login.ServiceProvider.GetRequiredService<SesionActual>();
-            var vm = new LoginViewModel(mediador, sesion) { CodigoCajero = "admin", Password = ClaveAdmin };
-            SesionDto? dto = null;
-            vm.LoginSucceeded += d => dto = d;
-            await vm.LoginCommand.ExecuteAsync(null);
-            Assert.NotNull(dto);
-            mundo.Sesion = dto!;
-        }
-        return mundo;
-    }
-
-    private static async Task<Resultado<T>> Send<T>(Mundo mundo, IRequest<Resultado<T>> mensaje)
-    {
-        using var scope = mundo.Boot.Services.CreateScope();
-        scope.ServiceProvider.GetRequiredService<SesionActual>().Iniciar(mundo.Sesion);
-        return await scope.ServiceProvider.GetRequiredService<IMediator>().Send(mensaje);
-    }
-
-    private static async Task<T> Db<T>(Mundo mundo, Func<SicafinDbContext, Task<T>> leer)
-    {
-        using var scope = mundo.Boot.Services.CreateScope();
-        return await leer(scope.ServiceProvider.GetRequiredService<SicafinDbContext>());
-    }
-
-    private static void Exitoso<T>(Resultado<T> r, string paso) =>
-        Assert.True(r.EsExitoso, $"{paso}: " + string.Join(" | ", r.Errores.Select(e => e.Mensaje)));
 
     private static Task<Guid> SucursalAsync(Mundo mundo) =>
         Db(mundo, db => Task.FromResult(db.Sucursales.First().Id));
@@ -137,10 +79,15 @@ public sealed class E2EJourneys25Tests : E2EJourneyTest
         Exitoso(await Send(mundo, new CrearCuentaContable("1.1.03.05.05", "BANCO E2E", true, u)), "cuenta 1.1.03.05.05");
     }
 
-    [Fact]
-    public async Task Journey_RolesPorProducto_ConfiguracionYAsientosReales_PuntaAPunta()
+    /// <summary>
+    /// Producto con sus tres mapeos de rol (fondos por defecto, fondos por transferencia y control) y otro sin
+    /// mapeos, con el período de octubre abierto y un banco en el plan.
+    /// </summary>
+    private async Task<(Mundo Mundo, string Usuario, Guid SucursalId, DateOnly Fecha, Resultado<Guid> Producto,
+        Resultado<Guid> SinConfigurar, Guid TransferenciaId, Guid ChequeId, Resultado<Guid> Fondos)>
+        PrepararRolesAsync(string nombre)
     {
-        var mundo = await MundoLogueadoAsync("roles");
+        var mundo = await MundoLogueadoAsync(nombre);
         var usuario = mundo.Usuario;
         var sucursalId = await SucursalAsync(mundo);
         var fecha = new DateOnly(2026, 10, 3);
@@ -164,6 +111,15 @@ public sealed class E2EJourneys25Tests : E2EJourneyTest
             producto.Valor, RolContableAhorro.ReferenciaFondos, "1.1.03.05.05", transferenciaId, usuario)), "ReferenciaFondos por transferencia");
         Exitoso(await Send(mundo, new CrearMapeoRolProducto(
             producto.Valor, RolContableAhorro.Control, "2.1.01.35.05", null, usuario)), "Control");
+
+        return (mundo, usuario, sucursalId, fecha, producto, sinConfigurar, transferenciaId, chequeId, fondos);
+    }
+
+    [Fact]
+    public async Task Journey_RolesPorProducto_ConfiguracionRechazosYGuardas_PuntaAPunta()
+    {
+        var (mundo, usuario, _, _, producto, sinConfigurar, transferenciaId, _, _) =
+            await PrepararRolesAsync("roles-config");
 
         // --- Rechazos: ninguno deja cambios en la base ---
         await Rejected(mundo.Boot, () => Send(mundo, new CrearMapeoRolProducto(
@@ -189,6 +145,34 @@ public sealed class E2EJourneys25Tests : E2EJourneyTest
         Assert.Contains(lista.Valor, m => m.Rol == "ReferenciaFondos" && m.MedioPagoId == transferenciaId && m.CuentaCodigo == "1.1.03.05.05");
         Assert.Contains(lista.Valor, m => m.Rol == "Control" && m.CuentaCodigo == "2.1.01.35.05");
         Assert.Empty((await Send(mundo, new ListarMapeosRolProducto(sinConfigurar.Valor))).Valor);
+
+        // --- Una cuenta asignada a un mapeo no se puede desactivar (Fineract: PRODUCT_MAPPING) ---
+        Exitoso(await Send(mundo, new CrearMapeoRolProducto(
+            producto.Valor, RolContableAhorro.InteresSobreAhorros, "4.1.01.15.05", null, usuario)), "InteresSobreAhorros");
+        await Rejected(mundo.Boot, () => Send(mundo, new DesactivarCuentaContable("4.1.01.15.05", usuario)), "mapeo");
+        Exitoso(await Send(mundo, new CrearCuentaContable("1.1.03.05.10", "BANCO LIBRE", true, usuario)), "cuenta libre");
+        Exitoso(await Send(mundo, new DesactivarCuentaContable("1.1.03.05.10", usuario)), "desactivar cuenta sin mapeo");
+
+        // --- El índice único existe en la base real (no solo en la validación) ---
+        var duplicado = await Assert.ThrowsAsync<DbUpdateException>(() => Db(mundo, async db =>
+        {
+            db.MapeosRolProducto.Add(MapeoRolProducto.Crear(producto.Valor, RolContableAhorro.Control, "2.1.01.35.10"));
+            return await db.SaveChangesAsync();
+        }));
+        Assert.Contains("UNIQUE", duplicado.InnerException?.Message ?? duplicado.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// El Contabilizador asienta por rol con los repositorios reales sobre la base cifrada. OJO: ninguna operación de
+    /// la aplicación asienta por rol todavía (depósitos y retiros siguen por DEAH/REAH hasta la fase 5): aquí se
+    /// ejercita el contabilizador interno directamente, así que es una prueba de unidad sobre la base real y no un
+    /// recorrido de usuario.
+    /// </summary>
+    [Fact]
+    public async Task Contabilizador_AsientaPorRolConLosRepositoriosReales_CanalYCorreccionDeCuenta()
+    {
+        var (mundo, usuario, sucursalId, fecha, producto, sinConfigurar, transferenciaId, chequeId, fondos) =
+            await PrepararRolesAsync("roles-asientos");
 
         // --- Asientos reales: el canal elige la cuenta de fondos ---
         var porBanco = await ContabilizarAsync(mundo, sucursalId, producto.Valor, transferenciaId,
@@ -243,21 +227,6 @@ public sealed class E2EJourneys25Tests : E2EJourneyTest
             return (todos.Sum(a => a.TotalDebe), todos.Sum(a => a.TotalHaber));
         });
         Assert.Equal(debe, haber);
-
-        // --- Una cuenta asignada a un mapeo no se puede desactivar (Fineract: PRODUCT_MAPPING) ---
-        Exitoso(await Send(mundo, new CrearMapeoRolProducto(
-            producto.Valor, RolContableAhorro.InteresSobreAhorros, "4.1.01.15.05", null, usuario)), "InteresSobreAhorros");
-        await Rejected(mundo.Boot, () => Send(mundo, new DesactivarCuentaContable("4.1.01.15.05", usuario)), "mapeo");
-        Exitoso(await Send(mundo, new CrearCuentaContable("1.1.03.05.10", "BANCO LIBRE", true, usuario)), "cuenta libre");
-        Exitoso(await Send(mundo, new DesactivarCuentaContable("1.1.03.05.10", usuario)), "desactivar cuenta sin mapeo");
-
-        // --- El índice único existe en la base real (no solo en la validación) ---
-        var duplicado = await Assert.ThrowsAsync<DbUpdateException>(() => Db(mundo, async db =>
-        {
-            db.MapeosRolProducto.Add(MapeoRolProducto.Crear(producto.Valor, RolContableAhorro.Control, "2.1.01.35.10"));
-            return await db.SaveChangesAsync();
-        }));
-        Assert.Contains("UNIQUE", duplicado.InnerException?.Message ?? duplicado.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

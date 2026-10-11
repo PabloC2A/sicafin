@@ -31,26 +31,11 @@ namespace SICAFIN.Tests.Desktop;
 [Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys26Tests : E2EJourneyTest
 {
-    private sealed class FechaPrueba : IFechaOperativa
-    {
-        public DateOnly Hoy => new(2026, 10, 3);
-        public DateTime Ahora => new(2026, 10, 3, 12, 0, 0);
-    }
-
     /// <summary>Un mes después: el primer movimiento del día debe abrir el período de noviembre.</summary>
     private sealed class FechaMesSiguiente : IFechaOperativa
     {
         public DateOnly Hoy => new(2026, 11, 3);
         public DateTime Ahora => new(2026, 11, 3, 12, 0, 0);
-    }
-
-    private const string ClaveAdmin = "E2E-admin-local-2026";
-
-    private sealed class Mundo(BootstrapResult boot)
-    {
-        public BootstrapResult Boot { get; } = boot;
-        public SesionDto Sesion { get; set; } = null!;
-        public string Usuario => Sesion.Codigo;
     }
 
     private BootstrapResult Arrancar<TFecha>(string nombre) where TFecha : class, IFechaOperativa
@@ -64,66 +49,8 @@ public sealed class E2EJourneys26Tests : E2EJourneyTest
             configureServicesOverride: s => s.AddSingleton<IFechaOperativa, TFecha>()), dir);
     }
 
-    private Task<Mundo> MundoLogueadoAsync(string nombre) => MundoLogueadoAsync<FechaPrueba>(nombre);
-
-    private async Task<Mundo> MundoLogueadoAsync<TFecha>(string nombre) where TFecha : class, IFechaOperativa
-    {
-        var mundo = new Mundo(Arrancar<TFecha>(nombre));
-        using (var login = mundo.Boot.Services.CreateScope())
-        {
-            var mediador = login.ServiceProvider.GetRequiredService<IMediator>();
-            var sesion = login.ServiceProvider.GetRequiredService<SesionActual>();
-            var vm = new LoginViewModel(mediador, sesion) { CodigoCajero = "admin", Password = ClaveAdmin };
-            SesionDto? dto = null;
-            vm.LoginSucceeded += d => dto = d;
-            await vm.LoginCommand.ExecuteAsync(null);
-            Assert.NotNull(dto);
-            mundo.Sesion = dto!;
-        }
-        return mundo;
-    }
-
-    private static async Task<Resultado<T>> Send<T>(Mundo mundo, IRequest<Resultado<T>> mensaje)
-    {
-        using var scope = mundo.Boot.Services.CreateScope();
-        scope.ServiceProvider.GetRequiredService<SesionActual>().Iniciar(mundo.Sesion);
-        return await scope.ServiceProvider.GetRequiredService<IMediator>().Send(mensaje);
-    }
-
-    private static async Task<T> Db<T>(Mundo mundo, Func<SicafinDbContext, Task<T>> leer)
-    {
-        using var scope = mundo.Boot.Services.CreateScope();
-        return await leer(scope.ServiceProvider.GetRequiredService<SicafinDbContext>());
-    }
-
-    private static void Exitoso<T>(Resultado<T> r, string paso) =>
-        Assert.True(r.EsExitoso, $"{paso}: " + string.Join(" | ", r.Errores.Select(e => e.Mensaje)));
-
-    private static async Task<Guid> SocioActivoAsync(Mundo mundo, string cedula)
-    {
-        Guid sucursalId = await Db(mundo, db => Task.FromResult(db.Sucursales.First().Id));
-        var socio = await Send(mundo, new RegistrarCliente(cedula, "Cedula", "E2E", "Retencion", sucursalId, mundo.Usuario));
-        Exitoso(socio, "RegistrarCliente");
-        Exitoso(await Send(mundo, new AprobarCliente(socio.Valor, mundo.Usuario)), "AprobarCliente");
-        return socio.Valor;
-    }
-
-    private static async Task<Guid> TurnoAbiertoAsync(Mundo mundo)
-    {
-        (Guid cajaId, Guid personalId) = await Db(mundo, async db =>
-        {
-            var suc = db.Sucursales.First().Id;
-            var caja = Caja.Crear("E2E", suc);
-            var personal = Personal.Crear("E2E", "Cajero", "1710034065", "0999999999", suc, false);
-            db.Cajas.Add(caja);
-            db.Personal.Add(personal);
-            await db.SaveChangesAsync();
-            return (caja.Id, personal.Id);
-        });
-        var turno = await Send(mundo, new AbrirTurno(cajaId, personalId, 50000m, mundo.Usuario));
-        Exitoso(turno, "AbrirTurno");
-        return turno.Valor;
-    }
+    private async Task<Mundo> MundoLogueadoAsync<TFecha>(string nombre) where TFecha : class, IFechaOperativa =>
+        await IniciarSesionAsync(new Mundo(Arrancar<TFecha>(nombre)));
 
     private static Task<Guid> EfectivoAsync(Mundo mundo) =>
         Db(mundo, db => Task.FromResult(db.MediosPago.First(m => m.EsEfectivo).Id));
