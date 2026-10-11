@@ -146,6 +146,96 @@ public sealed class ProductosTests
         Assert.Equal(2m, producto.TasaInteresAnual);
         Assert.Equal(10m, producto.SaldoMinimoApertura);
     }
+
+    // ---- Depósito: las reglas de FixedDepositProduct, no las de la libreta -----------------
+
+    private static ProductoAhorro Deposito(TerminosAhorro? terminos = null, InactividadAhorro? inactividad = null) =>
+        ProductoAhorro.Crear("DPF", "DPF", TipoProductoAhorro.PlazoFijo, 6m, 12, terminos: terminos,
+            inactividad: inactividad);
+
+    [Fact]
+    public void Deposito_ConTerminosPropiosDeLaLibreta_NoSeCrea()
+    {
+        var ex = Assert.Throws<SICAFIN.Domain.Common.DomainException>(() =>
+            Deposito(TerminosAhorro.Crear(permiteSobregiro: true, limiteSobregiro: 100m)));
+
+        Assert.Contains("sobregiro", ex.Message);
+        Assert.Contains("PlazoFijo", ex.Message);
+    }
+
+    [Fact]
+    public void Deposito_ConSeguimientoDeInactividad_NoSeCrea()
+    {
+        var ex = Assert.Throws<SICAFIN.Domain.Common.DomainException>(() =>
+            Deposito(inactividad: InactividadAhorro.Crear(true, 90, 180, 365)));
+
+        Assert.Contains("inactividad", ex.Message);
+    }
+
+    [Fact]
+    public void Deposito_ConTasaEnCero_NoSeCrea_AunqueUnaLibretaSi()
+    {
+        var ex = Assert.Throws<SICAFIN.Domain.Common.DomainException>(() =>
+            ProductoAhorro.Crear("DPF", "DPF", TipoProductoAhorro.PlazoFijo, 0m, 12));
+
+        Assert.Contains("tasa de interés mayor a cero", ex.Message);
+        Assert.Equal(0m, ProductoAhorro.Crear("Vista", "VIST", TipoProductoAhorro.Vista, 0m).TasaInteresAnual);
+    }
+
+    [Fact]
+    public void Deposito_ConElDepositoMinimoYElBloqueo_Vale()
+    {
+        var producto = Deposito(TerminosAhorro.Crear(
+            saldoMinimoApertura: 100m, bloqueoFrecuencia: 3, bloqueoUnidad: UnidadBloqueo.Meses));
+
+        Assert.Equal(100m, producto.SaldoMinimoApertura);
+        Assert.Equal(3, producto.Terminos.BloqueoFrecuencia);
+    }
+
+    [Fact]
+    public void Deposito_Actualizar_ConTerminosDeLibreta_NoDejaNadaCambiado()
+    {
+        var producto = Deposito(TerminosAhorro.Crear(saldoMinimoApertura: 100m));
+
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() =>
+            producto.Actualizar("DPF nuevo", "NUEV", "Otra", 7m, TerminosAhorro.Crear(permiteGravamen: true),
+                InactividadAhorro.Ninguna));
+
+        Assert.Equal("DPF", producto.Nombre);
+        Assert.Equal(6m, producto.TasaInteresAnual);
+        Assert.Equal(100m, producto.SaldoMinimoApertura);
+        Assert.False(producto.Terminos.PermiteGravamen);
+    }
+
+    [Fact]
+    public void Deposito_ActualizarLaTasaACero_Lanza_YConUnaTasaPositivaVale()
+    {
+        var producto = Deposito();
+
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() => producto.ActualizarTasa(0m));
+        Assert.Equal(6m, producto.TasaInteresAnual);
+
+        producto.ActualizarTasa(7.5m);
+        Assert.Equal(7.5m, producto.TasaInteresAnual);
+    }
+
+    [Fact]
+    public void Libreta_ConservaSobregiroGravamenYTasaEnCero()
+    {
+        var producto = ProductoAhorro.Crear("Vista", "VIST", TipoProductoAhorro.Vista, 0m,
+            terminos: TerminosAhorro.Crear(permiteSobregiro: true, limiteSobregiro: 50m, permiteGravamen: true,
+                limiteGravamen: 100m),
+            inactividad: InactividadAhorro.Crear(true, 30, 60, 90));
+
+        Assert.True(producto.Terminos.PermiteSobregiro);
+        Assert.True(producto.Inactividad.SeguimientoActivo);
+
+        // También se puede dejar en cero después: la tasa positiva es solo de un depósito.
+        var otra = ProductoAhorro.Crear("Otra vista", "OTRA", TipoProductoAhorro.Vista, 2m);
+        otra.ActualizarTasa(0m);
+        Assert.Equal(0m, otra.TasaInteresAnual);
+    }
+
     [Fact]
     public void Credito_MaximoMenorMinimo_Lanza()
     {

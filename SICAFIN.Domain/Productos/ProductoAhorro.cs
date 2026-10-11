@@ -78,6 +78,9 @@ public sealed class ProductoAhorro : AgregadoRaiz
         ValidarPlazo(tipo, plazoMeses);
         ValidarContabilidad(tipoContabilidad);
         var grupo = NormalizarRetencion(retieneImpuesto, grupoImpuestoId);
+        var terminosDelProducto = terminos?.Copia() ?? TerminosAhorro.PorDefecto;
+        var inactividadDelProducto = inactividad?.Copia() ?? InactividadAhorro.Ninguna;
+        ValidarDeposito(tipo, tasaInteresAnual, terminosDelProducto, inactividadDelProducto);
 
         var producto = new ProductoAhorro
         {
@@ -88,8 +91,8 @@ public sealed class ProductoAhorro : AgregadoRaiz
             TasaInteresAnual = tasaInteresAnual,
             PlazoMeses = plazoMeses,
             TipoContabilidad = tipoContabilidad,
-            Terminos = terminos?.Copia() ?? TerminosAhorro.PorDefecto,
-            Inactividad = inactividad?.Copia() ?? InactividadAhorro.Ninguna,
+            Terminos = terminosDelProducto,
+            Inactividad = inactividadDelProducto,
             RetieneImpuesto = retieneImpuesto,
             GrupoImpuestoId = grupo,
             Activo = true
@@ -119,6 +122,7 @@ public sealed class ProductoAhorro : AgregadoRaiz
         var cortoNormalizado = NormalizarNombreCorto(nombreCorto);
         var descripcionNormalizada = NormalizarDescripcion(descripcion);
         ValidarTasa(tasaInteresAnual);
+        ValidarDeposito(Tipo, tasaInteresAnual, terminos, inactividad);
 
         Nombre = nombreNormalizado;
         NombreCorto = cortoNormalizado;
@@ -136,6 +140,7 @@ public sealed class ProductoAhorro : AgregadoRaiz
     public void ActualizarTasa(decimal nuevaTasa)
     {
         ValidarTasa(nuevaTasa);
+        ExigirTasaDeDeposito(Tipo, nuevaTasa);
         TasaInteresAnual = nuevaTasa;
         ModificadoEn = DateTime.UtcNow;
     }
@@ -258,6 +263,32 @@ public sealed class ProductoAhorro : AgregadoRaiz
             throw new DomainException("Un producto que retiene impuesto exige su grupo de impuesto.");
 
         return grupoImpuestoId;
+    }
+
+    /// <summary>
+    /// Un depósito (todo producto que no es de ahorro a la vista) sigue las reglas de <c>FixedDepositProduct</c> de
+    /// Fineract: tasa mayor a cero, sin los términos propios de la libreta y sin seguimiento de inactividad.
+    /// </summary>
+    private static void ValidarDeposito(
+        TipoProductoAhorro tipo, decimal tasa, TerminosAhorro terminos, InactividadAhorro inactividad)
+    {
+        if (tipo == TipoProductoAhorro.Vista)
+            return;
+
+        ExigirTasaDeDeposito(tipo, tasa);
+        terminos.ExigirAptoParaDeposito(tipo);
+        if (inactividad.SeguimientoActivo)
+            throw new DomainException($"Un producto {tipo} no admite seguimiento de inactividad.");
+    }
+
+    /// <summary>
+    /// Sin tabla de tasas (fase 7) la tasa nominal es la única fuente de interés de un depósito: en cero, la cuenta no
+    /// ganaría nada (<c>FixedDepositProduct.validateDomainRules</c>: interest.chart.or.nominal.interest.rate.required).
+    /// </summary>
+    private static void ExigirTasaDeDeposito(TipoProductoAhorro tipo, decimal tasa)
+    {
+        if (tipo != TipoProductoAhorro.Vista && tasa == 0)
+            throw new DomainException($"Un producto {tipo} exige una tasa de interés mayor a cero.");
     }
 
     /// <summary>Solo Caja: todo movimiento asienta al ocurrir. Ninguna dejaría dinero sin asiento.</summary>

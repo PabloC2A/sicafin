@@ -43,6 +43,11 @@ internal sealed class AbrirCuentaAhorroHandler(
         if (!producto.Activo)
             return DomainError.BusinessRule("El producto de ahorro no está activo.");
 
+        // Un plazo fijo se constituye con su plazo (ConstituirDpf, que exige el tipo): abierto como libreta, una cuenta
+        // a la vista ganaría la tasa de un depósito.
+        if (producto.Tipo == TipoProductoAhorro.PlazoFijo)
+            return DomainError.BusinessRule("El producto es un depósito a plazo fijo: se constituye como DPF.");
+
         if (producto.SaldoMinimoApertura > 0
             && (comando.DepositoInicial is null || comando.DepositoInicial < producto.SaldoMinimoApertura))
             return DomainError.BusinessRule($"El depósito inicial mínimo es $ {producto.SaldoMinimoApertura:N2}.");

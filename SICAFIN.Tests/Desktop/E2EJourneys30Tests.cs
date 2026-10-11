@@ -103,4 +103,50 @@ public sealed class E2EJourneys30Tests : E2EJourneyTest
         Assert.Equal(delProducto, deB);
         Assert.Equal(10m, deB.SaldoMinimoApertura);
     }
+
+    [Fact]
+    public async Task Journey_PlazoFijo_NoAdmiteTerminosDeLibretaNiSeAbreComoLibreta()
+    {
+        var mundo = await MundoLogueadoAsync("terminos-deposito");
+        var u = mundo.Usuario;
+
+        // Fineract rechaza en un depósito los términos de la libreta, el abono diario y una tasa en cero.
+        await Rejected(mundo.Boot, () => Send(mundo, new CrearProductoAhorro("E2E DPF Sobregiro", "PlazoFijo", 6m, u,
+            PlazoMeses: 6, RetieneImpuesto: false, NombreCorto: "DPF1",
+            Terminos: new TerminosAhorroDto(PermiteSobregiro: true, LimiteSobregiro: 100m))), "no admite sobregiro");
+        await Rejected(mundo.Boot, () => Send(mundo, new CrearProductoAhorro("E2E DPF Diario", "PlazoFijo", 6m, u,
+            PlazoMeses: 6, RetieneImpuesto: false, NombreCorto: "DPF1",
+            Terminos: new TerminosAhorroDto(Abono: "Diario", Capitalizacion: "Diaria"))), "no se abona a diario");
+        await Rejected(mundo.Boot, () => Send(mundo, new CrearProductoAhorro("E2E DPF Sin tasa", "PlazoFijo", 0m, u,
+            PlazoMeses: 6, RetieneImpuesto: false, NombreCorto: "DPF1")), "tasa de interés mayor a cero");
+
+        var dpf = await Send(mundo, new CrearProductoAhorro("E2E DPF 6 meses", "PlazoFijo", 6m, u,
+            SaldoMinimoApertura: 100m, PlazoMeses: 6, RetieneImpuesto: false, NombreCorto: "DPF2",
+            Terminos: new TerminosAhorroDto(Capitalizacion: "Mensual", Abono: "Trimestral", DiasDelAnio: 360)));
+        Exitoso(dpf, "CrearProductoAhorro DPF");
+
+        await Rejected(mundo.Boot, () => Send(mundo, new ActualizarProductoAhorro(dpf.Valor, u,
+            Terminos: new TerminosAhorroDto(PermiteGravamen: true, LimiteGravamen: 50m))), "no admite gravamen");
+
+        // Abierto como libreta no se acepta; se constituye como DPF y la cuenta copia los términos del depósito.
+        var socio = await SocioActivoAsync(mundo, "1101010104");
+        var turnoId = await TurnoAbiertoAsync(mundo, 20000m);
+        Guid efectivoId = await Db(mundo, db => Task.FromResult(db.MediosPago.First(m => m.EsEfectivo).Id));
+        await Rejected(mundo.Boot, () => Send(mundo, new AbrirCuentaAhorro(socio, dpf.Valor, u,
+            DepositoInicial: 500m, MedioPagoId: efectivoId, TurnoId: turnoId)), "constituye como DPF");
+
+        var constituido = await Send(mundo, new ConstituirDpf(socio, dpf.Valor, 500m, 180, efectivoId, turnoId, u));
+        Exitoso(constituido, "ConstituirDpf");
+
+        var (terminos, saldo) = await Db(mundo, async db =>
+        {
+            var c = await db.CuentasAhorro.AsNoTracking().SingleAsync(x => x.Id == constituido.Valor);
+            return (c.Terminos, c.Saldo);
+        });
+
+        Assert.Equal(PeriodoAbono.Trimestral, terminos.Abono);
+        Assert.Equal(360, terminos.DiasDelAnio);
+        Assert.False(terminos.PermiteSobregiro);
+        Assert.Equal(500m, saldo);
+    }
 }

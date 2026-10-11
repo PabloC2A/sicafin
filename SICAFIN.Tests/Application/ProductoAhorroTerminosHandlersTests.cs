@@ -48,9 +48,10 @@ public sealed class ProductoAhorroTerminosHandlersTests
 
     private static CrearProductoAhorro Alta(
         string nombre = "Vista libre", string? corto = "VLIB", TerminosAhorroDto? terminos = null,
-        InactividadAhorroDto? inactividad = null, decimal saldoMinimo = 0m) =>
-        new(nombre, "Vista", 2m, "gerente", SaldoMinimoApertura: saldoMinimo, RetieneImpuesto: false,
-            NombreCorto: corto, Terminos: terminos, Inactividad: inactividad);
+        InactividadAhorroDto? inactividad = null, decimal saldoMinimo = 0m, string tipo = "Vista",
+        int? plazoMeses = null, decimal tasa = 2m) =>
+        new(nombre, tipo, tasa, "gerente", SaldoMinimoApertura: saldoMinimo, PlazoMeses: plazoMeses,
+            RetieneImpuesto: false, NombreCorto: corto, Terminos: terminos, Inactividad: inactividad);
 
     private static ProductoAhorro Existente(
         string nombre = "Vista", string corto = "VIST", TerminosAhorro? terminos = null,
@@ -177,7 +178,90 @@ public sealed class ProductoAhorroTerminosHandlersTests
         Assert.Null(e.Creado);
     }
 
+    [Fact]
+    public async Task Alta_DePlazoFijoConTerminosDeLibreta_EsInvalidaYNoGuardaNada()
+    {
+        var e = new Entorno();
+        var terminos = new TerminosAhorroDto(PermiteSobregiro: true, LimiteSobregiro: 100m);
+
+        var r = await e.Alta().Handle(
+            Alta(corto: "DPF1", tipo: "PlazoFijo", plazoMeses: 12, tasa: 6m, terminos: terminos),
+            CancellationToken.None);
+
+        Assert.False(r.EsExitoso);
+        Assert.Equal("INVALID", r.Errores[0].Codigo);
+        Assert.Contains("no admite sobregiro", r.Errores[0].Mensaje);
+        Assert.Null(e.Creado);
+        await e.Uow.DidNotReceive().GuardarCambiosAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Alta_DePlazoFijoConAbonoDiario_EsInvalida()
+    {
+        var e = new Entorno();
+
+        var r = await e.Alta().Handle(
+            Alta(corto: "DPF1", tipo: "PlazoFijo", plazoMeses: 12, tasa: 6m,
+                terminos: new TerminosAhorroDto(Abono: "Diario", Capitalizacion: "Diaria")),
+            CancellationToken.None);
+
+        Assert.Equal("INVALID", r.Errores[0].Codigo);
+        Assert.Contains("no se abona a diario", r.Errores[0].Mensaje);
+    }
+
+    [Fact]
+    public async Task Alta_DePlazoFijoConLosTerminosDeUnDeposito_Vale()
+    {
+        var e = new Entorno();
+        var terminos = new TerminosAhorroDto(
+            Capitalizacion: "Mensual", Abono: "Trimestral", DiasDelAnio: 360, BloqueoFrecuencia: 12,
+            BloqueoUnidad: "Meses");
+
+        var r = await e.Alta().Handle(
+            Alta(corto: "DPF1", tipo: "PlazoFijo", plazoMeses: 12, tasa: 6m, saldoMinimo: 100m, terminos: terminos),
+            CancellationToken.None);
+
+        Assert.True(r.EsExitoso, string.Join(" | ", r.Errores.Select(x => x.Mensaje)));
+        Assert.Equal(100m, e.Creado!.SaldoMinimoApertura);
+        Assert.Equal(PeriodoAbono.Trimestral, e.Creado.Terminos.Abono);
+    }
+
     // ---- Actualización --------------------------------------------------------------------
+
+    [Fact]
+    public async Task Actualizar_PlazoFijoConGravamen_EsInvalidaYNoCambiaNada()
+    {
+        var deposito = ProductoAhorro.Crear("DPF", "DPF1", TipoProductoAhorro.PlazoFijo, 6m, 12);
+        var e = new Entorno(deposito);
+
+        var r = await e.Actualizacion().Handle(
+            new ActualizarProductoAhorro(deposito.Id, "gerente", TasaInteresAnual: 8m,
+                Terminos: new TerminosAhorroDto(PermiteGravamen: true, LimiteGravamen: 100m)),
+            CancellationToken.None);
+
+        Assert.False(r.EsExitoso);
+        Assert.Equal("INVALID", r.Errores[0].Codigo);
+        Assert.Contains("no admite gravamen", r.Errores[0].Mensaje);
+        Assert.Equal(6m, deposito.TasaInteresAnual);
+        Assert.False(deposito.Terminos.PermiteGravamen);
+        await e.Uow.DidNotReceive().GuardarCambiosAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Actualizar_PlazoFijoSoloLaTasaYElBloqueo_Vale()
+    {
+        var deposito = ProductoAhorro.Crear("DPF", "DPF1", TipoProductoAhorro.PlazoFijo, 6m, 12);
+        var e = new Entorno(deposito);
+
+        var r = await e.Actualizacion().Handle(
+            new ActualizarProductoAhorro(deposito.Id, "gerente", TasaInteresAnual: 7m,
+                Terminos: new TerminosAhorroDto(BloqueoFrecuencia: 30, BloqueoUnidad: "Dias")),
+            CancellationToken.None);
+
+        Assert.True(r.EsExitoso, string.Join(" | ", r.Errores.Select(x => x.Mensaje)));
+        Assert.Equal(7m, deposito.TasaInteresAnual);
+        Assert.Equal((30, UnidadBloqueo.Dias), (deposito.Terminos.BloqueoFrecuencia, deposito.Terminos.BloqueoUnidad));
+    }
 
     [Fact]
     public async Task Actualizar_Parcial_SoloCambiaLoQueSeEnvia()

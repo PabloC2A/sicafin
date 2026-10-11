@@ -207,6 +207,114 @@ public sealed class TerminosAhorroTests
         Assert.Equal(a, a.Copia());
         Assert.NotSame(a, a.Copia());
     }
+
+    // ---- Depósito (plazo fijo o programado) -------------------------------------------------
+
+    // FixedDepositProduct.validateInterestPostingAndCompoundingPeriodTypes: para cada abono, las capitalizaciones que
+    // admite. El abono diario no figura: un depósito no lo admite.
+    private static readonly Dictionary<PeriodoAbono, PeriodoCapitalizacion[]> CombinacionesDeFineract = new()
+    {
+        [PeriodoAbono.Mensual] = [PeriodoCapitalizacion.Diaria, PeriodoCapitalizacion.Mensual],
+        [PeriodoAbono.Trimestral] =
+            [PeriodoCapitalizacion.Diaria, PeriodoCapitalizacion.Mensual, PeriodoCapitalizacion.Trimestral],
+        [PeriodoAbono.Semestral] =
+        [
+            PeriodoCapitalizacion.Diaria, PeriodoCapitalizacion.Mensual, PeriodoCapitalizacion.Trimestral,
+            PeriodoCapitalizacion.Semestral
+        ],
+        [PeriodoAbono.Anual] = [.. Enum.GetValues<PeriodoCapitalizacion>()],
+        [PeriodoAbono.AniversarioMensual] = [PeriodoCapitalizacion.Diaria, PeriodoCapitalizacion.Mensual],
+        [PeriodoAbono.AniversarioTrimestral] =
+            [PeriodoCapitalizacion.Diaria, PeriodoCapitalizacion.Mensual, PeriodoCapitalizacion.Trimestral],
+        [PeriodoAbono.AniversarioSemestral] =
+        [
+            PeriodoCapitalizacion.Diaria, PeriodoCapitalizacion.Mensual, PeriodoCapitalizacion.Trimestral,
+            PeriodoCapitalizacion.Semestral
+        ],
+        [PeriodoAbono.AniversarioAnual] = [.. Enum.GetValues<PeriodoCapitalizacion>()]
+    };
+
+    [Fact]
+    public void Deposito_ConLosTerminosPorDefecto_Vale()
+    {
+        TerminosAhorro.PorDefecto.ExigirAptoParaDeposito(TipoProductoAhorro.PlazoFijo);
+        TerminosAhorro.PorDefecto.ExigirAptoParaDeposito(TipoProductoAhorro.Programado);
+    }
+
+    [Fact]
+    public void Deposito_ConservaElDepositoMinimoDeApertura_ElBloqueoYLosDiasDelAnio()
+    {
+        // Es el monto mínimo del plazo fijo hasta la fase 7; el bloqueo y los días del año sí son de un depósito.
+        var t = TerminosAhorro.Crear(
+            saldoMinimoApertura: 100m, bloqueoFrecuencia: 6, bloqueoUnidad: UnidadBloqueo.Meses, diasDelAnio: 360);
+
+        t.ExigirAptoParaDeposito(TipoProductoAhorro.PlazoFijo);
+    }
+
+    [Theory]
+    [InlineData("sobregiro", "no admite sobregiro")]
+    [InlineData("bandera del saldo mínimo", "no admite saldo mínimo requerido")]
+    [InlineData("importe del saldo mínimo", "no admite saldo mínimo requerido")]
+    [InlineData("gravamen", "no admite gravamen")]
+    [InlineData("saldo mínimo para interés", "no admite saldo mínimo para generar interés")]
+    [InlineData("comisión en transferencias", "no admite la comisión de retiro en transferencias")]
+    public void Deposito_RechazaCadaTerminoPropioDeLaLibreta(string cual, string motivo)
+    {
+        var t = cual switch
+        {
+            "sobregiro" => TerminosAhorro.Crear(permiteSobregiro: true),
+            "bandera del saldo mínimo" => TerminosAhorro.Crear(exigeSaldoMinimo: true),
+            "importe del saldo mínimo" => TerminosAhorro.Crear(saldoMinimoRequerido: 5m),
+            "gravamen" => TerminosAhorro.Crear(permiteGravamen: true),
+            "saldo mínimo para interés" => TerminosAhorro.Crear(saldoMinimoParaInteres: 5m),
+            _ => TerminosAhorro.Crear(comisionRetiroEnTransferencias: true)
+        };
+
+        var ex = Assert.Throws<DomainException>(() => t.ExigirAptoParaDeposito(TipoProductoAhorro.PlazoFijo));
+
+        Assert.Equal($"Un producto PlazoFijo {motivo}.", ex.Message);
+    }
+
+    [Fact]
+    public void Deposito_CombinacionesDeAbonoYCapitalizacion_SonLasDeFixedDepositProduct()
+    {
+        foreach (var abono in Enum.GetValues<PeriodoAbono>())
+            foreach (var capitalizacion in Enum.GetValues<PeriodoCapitalizacion>())
+            {
+                var t = TerminosAhorro.Crear(capitalizacion: capitalizacion, abono: abono);
+                var admitida = CombinacionesDeFineract.TryGetValue(abono, out var validas)
+                    && validas.Contains(capitalizacion);
+
+                if (admitida)
+                    t.ExigirAptoParaDeposito(TipoProductoAhorro.PlazoFijo);
+                else
+                    Assert.Throws<DomainException>(() => t.ExigirAptoParaDeposito(TipoProductoAhorro.PlazoFijo));
+            }
+    }
+
+    [Fact]
+    public void Deposito_ElAbonoDiario_YElMasCortoQueLaCapitalizacion_TienenSuPropioMotivo()
+    {
+        var diario = TerminosAhorro.Crear(capitalizacion: PeriodoCapitalizacion.Diaria, abono: PeriodoAbono.Diario);
+        var corto = TerminosAhorro.Crear(capitalizacion: PeriodoCapitalizacion.Anual, abono: PeriodoAbono.Mensual);
+
+        Assert.Contains("a diario",
+            Assert.Throws<DomainException>(() => diario.ExigirAptoParaDeposito(TipoProductoAhorro.PlazoFijo)).Message);
+        Assert.Contains("más corto",
+            Assert.Throws<DomainException>(() => corto.ExigirAptoParaDeposito(TipoProductoAhorro.PlazoFijo)).Message);
+    }
+
+    [Fact]
+    public void Libreta_ConLosMismosTerminosDeDeposito_SiVale()
+    {
+        // La restricción es del depósito: una libreta conserva el sobregiro, el gravamen y cualquier combinación.
+        var t = TerminosAhorro.Crear(
+            capitalizacion: PeriodoCapitalizacion.Anual, abono: PeriodoAbono.Diario, permiteSobregiro: true,
+            limiteSobregiro: 100m, permiteGravamen: true, limiteGravamen: 100m, exigeSaldoMinimo: true,
+            saldoMinimoRequerido: 10m);
+
+        Assert.True(t.PermiteSobregiro);
+    }
 }
 
 public sealed class InactividadAhorroTests

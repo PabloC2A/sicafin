@@ -55,11 +55,11 @@ public sealed class OperacionesAtomicasTests
         ISecuenciaCuenta Secuencias, ICuentaAhorroRepositorio Cuentas, ITurnoCajaRepositorio Turnos,
         IUnitOfWork Uow, AbrirCuentaAhorroHandler Handler);
 
-    private static MundoAhorro Ahorro()
+    private static MundoAhorro Ahorro(ProductoAhorro? productoDado = null)
     {
         var sucursal = Sucursal.Crear("Matriz", "01");
         var cliente = ClienteActivo(sucursal.Id);
-        var producto = ProductoAhorro.Crear("Ahorro a la vista", "AHOR", TipoProductoAhorro.Vista, 2m);
+        var producto = productoDado ?? ProductoAhorro.Crear("Ahorro a la vista", "AHOR", TipoProductoAhorro.Vista, 2m);
         var efectivo = MedioPago.Crear("Efectivo", esEfectivo: true, orden: 1);
         var turno = TurnoCaja.Abrir(Guid.CreateVersion7(), Guid.CreateVersion7(), 500m, Usuario);
 
@@ -133,6 +133,24 @@ public sealed class OperacionesAtomicasTests
 
         Assert.False(r.EsExitoso);
         Assert.Equal("NOT_FOUND", r.Errores[0].Codigo);
+        await m.Uow.DidNotReceive().GuardarCambiosAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task AbrirCuentaAhorro_ConUnProductoDePlazoFijo_SeRechazaYNoGastaElSecuencial()
+    {
+        // Abierto como libreta, una cuenta a la vista ganaría la tasa de un depósito: el plazo fijo se constituye.
+        var m = Ahorro(ProductoAhorro.Crear("DPF 12 meses", "DPF1", TipoProductoAhorro.PlazoFijo, 6m, 12));
+
+        var r = await m.Handler.Handle(
+            new AbrirCuentaAhorro(m.Cliente.Id, m.Producto.Id, Usuario, 150m, m.Efectivo.Id, m.Turno.Id),
+            CancellationToken.None);
+
+        Assert.False(r.EsExitoso);
+        Assert.Equal("BUSINESS_RULE", r.Errores[0].Codigo);
+        Assert.Contains("plazo fijo", r.Errores[0].Mensaje);
+        await m.Cuentas.DidNotReceive().AgregarAsync(Arg.Any<CuentaAhorro>(), Arg.Any<CancellationToken>());
+        await m.Secuencias.DidNotReceive().SiguienteAsync(Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await m.Uow.DidNotReceive().GuardarCambiosAsync(Arg.Any<CancellationToken>());
     }
 

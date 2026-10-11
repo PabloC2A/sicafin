@@ -107,6 +107,44 @@ public sealed class TerminosAhorro : ValueObject
     public TerminosAhorro Copia() => (TerminosAhorro)MemberwiseClone();
 
     /// <summary>
+    /// Un depósito (plazo fijo o programado) no es una libreta a la vista: Fineract rechaza en su producto los términos
+    /// propios de la cuenta de ahorro (<c>DepositProductDataValidator</c> los trata como parámetros no soportados) y
+    /// limita cómo se combinan el abono y la capitalización
+    /// (<c>FixedDepositProduct.validateInterestPostingAndCompoundingPeriodTypes</c>). El depósito mínimo de apertura se
+    /// conserva: hasta que la fase 7 traiga el monto mínimo, por defecto y máximo del plazo fijo, es su monto mínimo.
+    /// </summary>
+    public void ExigirAptoParaDeposito(TipoProductoAhorro tipo)
+    {
+        if (PermiteSobregiro)
+            throw new DomainException($"Un producto {tipo} no admite sobregiro.");
+        if (ExigeSaldoMinimo || SaldoMinimoRequerido != 0)
+            throw new DomainException($"Un producto {tipo} no admite saldo mínimo requerido.");
+        if (PermiteGravamen)
+            throw new DomainException($"Un producto {tipo} no admite gravamen.");
+        if (SaldoMinimoParaInteres != 0)
+            throw new DomainException($"Un producto {tipo} no admite saldo mínimo para generar interés.");
+        if (ComisionRetiroEnTransferencias)
+            throw new DomainException($"Un producto {tipo} no admite la comisión de retiro en transferencias.");
+
+        // Fineract: posting.period.type.is.less.than.compound.period.type. El abono diario no existe en un depósito, y
+        // el interés no se abona más seguido de lo que se capitaliza.
+        var capitalizacionMaxima = Abono switch
+        {
+            PeriodoAbono.Mensual or PeriodoAbono.AniversarioMensual => PeriodoCapitalizacion.Mensual,
+            PeriodoAbono.Trimestral or PeriodoAbono.AniversarioTrimestral => PeriodoCapitalizacion.Trimestral,
+            PeriodoAbono.Semestral or PeriodoAbono.AniversarioSemestral => PeriodoCapitalizacion.Semestral,
+            PeriodoAbono.Anual or PeriodoAbono.AniversarioAnual => PeriodoCapitalizacion.Anual,
+            _ => (PeriodoCapitalizacion?)null
+        };
+
+        if (capitalizacionMaxima is null)
+            throw new DomainException($"El interés de un producto {tipo} no se abona a diario.");
+        if (Capitalizacion > capitalizacionMaxima)
+            throw new DomainException(
+                $"El período de abono de un producto {tipo} no puede ser más corto que el de capitalización.");
+    }
+
+    /// <summary>
     /// Valida y normaliza. Un bloqueo sin frecuencia (o con frecuencia cero) es ningún bloqueo; sin sobregiro, sus
     /// importes se ponen en cero; sin gravamen, su límite también.
     /// </summary>
