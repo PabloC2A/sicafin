@@ -3,9 +3,8 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Domain.Contabilidad;
 
 /// <summary>
-/// Traduce una operación financiera a cuentas contables, como CTACONTABLE
-/// del legacy (CODIGO_ID → CONTABI_ID/CRUCECTA) y como ProductToGLAccountMapping
-/// de Fineract. ProductoId vacío = mapeo global de la operación.
+/// Traduce una operación financiera a una cuenta de débito y una de crédito.
+/// ProductoId vacío = mapeo global de la operación.
 /// </summary>
 public sealed class MapeoContable : EntidadBase
 {

@@ -133,7 +133,7 @@ public sealed class Credito : AgregadoRaiz
         return credito;
     }
 
-    /// <summary>Máximo de garantes activos simultáneos (como GARANTE1-3 del legacy).</summary>
+    /// <summary>Máximo de garantes activos simultáneos por crédito.</summary>
     public const int MaximoGarantesActivos = 3;
 
     public void AgregarGarante(Guid clienteId, string nombres, string cedula, decimal montoGarantia, TipoGarante tipo = TipoGarante.Socio)
@@ -262,7 +262,7 @@ public sealed class Credito : AgregadoRaiz
 
     /// <summary>
     /// Desembolsa y regenera la tabla con base en la fecha real de desembolso
-    /// (como Fineract y el legacy): si el desembolso es posterior a la
+    /// Si el desembolso es posterior a la
     /// aprobación, los vencimientos corren; si es el mismo día, la tabla es idéntica.
     /// </summary>
     public void Desembolsar(

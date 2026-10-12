@@ -4,7 +4,7 @@ namespace SICAFIN.Domain.Aportes;
 
 /// <summary>
 /// Traducción de m_share_account (ShareAccount): cuenta de certificados de
-/// aportación de un socio (equiv. CERT*.DBF del legacy). Guarda foto del
+/// aportación de un socio. Guarda foto del
 /// valor nominal vigente a la apertura.
 /// </summary>
 public sealed class CuentaAporte : AgregadoRaiz

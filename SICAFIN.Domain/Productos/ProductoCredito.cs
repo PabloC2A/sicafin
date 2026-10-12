@@ -24,7 +24,7 @@ public sealed class ProductoCredito : AgregadoRaiz
     /// <summary>Cobertura mínima de prenda (% sobre el monto) exigible al aprobar.</summary>
     public decimal CoberturaMinimaPorcentaje { get; private set; }
     /// <summary>Si es verdadero, el interés se devenga mensualmente
-    /// (equiv. DEVENGA del legacy + INTERESDEV).</summary>
+    /// (ver el proceso DEVENGO-MENSUAL).</summary>
     public bool DevengaInteres { get; private set; }
     public bool Activo { get; private set; } = true;
 

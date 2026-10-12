@@ -3,8 +3,7 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Domain.Creditos;
 
 /// <summary>
-/// Tabla de amortización francesa (cuota fija, tasa mensual nominal,
-/// equiv. al crédito francés del legacy con TIPO_TRA y tasa mensual).
+/// Tabla de amortización francesa (cuota fija, tasa mensual nominal).
 /// </summary>
 public static class CalculadoraCredito
 {

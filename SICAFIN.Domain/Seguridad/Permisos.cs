@@ -2,8 +2,7 @@ namespace SICAFIN.Domain.Seguridad;
 
 /// <summary>
 /// Catálogo de permisos del sistema. Los roles agrupan permisos; los casos
-/// de uso los exigirán cuando la UI llame con sesión (equivalente simple a
-/// los permisos por endpoint de Fineract y a los flags OP*/MAIN_BAR* del legacy).
+/// de uso los exigirán cuando la UI llame con sesión.
 /// </summary>
 public static class Permisos
 {

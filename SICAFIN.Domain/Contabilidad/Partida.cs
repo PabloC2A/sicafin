@@ -4,7 +4,7 @@ namespace SICAFIN.Domain.Contabilidad;
 
 /// <summary>
 /// Partida de débito o crédito. Exactamente uno de los dos importes es
-/// positivo (mejor que el MONTO signado del legacy: el sentido es explícito).
+/// positivo: el sentido del movimiento es explícito, sin importes con signo.
 /// </summary>
 public sealed class Partida : ValueObject
 {

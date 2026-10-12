@@ -1,7 +1,7 @@
 namespace SICAFIN.Domain.Contabilidad;
 
 /// <summary>
-/// Tipos de comprobante (equivale a CTIPOTRANSA del legacy: D/I/E).
+/// Tipos de comprobante: diario, ingresos y egresos.
 /// </summary>
 public enum TipoAsiento
 {

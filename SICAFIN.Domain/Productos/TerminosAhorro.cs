@@ -60,7 +60,7 @@ public enum UnidadBloqueo
 /// </remarks>
 public sealed class TerminosAhorro : ValueObject
 {
-    /// <summary>Días del año del cálculo de interés: 360 (legacy), 364 y 365.</summary>
+    /// <summary>Días del año del cálculo de interés: 360, 364 o 365 (lo fija cada caja).</summary>
     public static readonly IReadOnlyList<int> DiasDelAnioPermitidos = [360, 364, 365];
 
     /// <summary>

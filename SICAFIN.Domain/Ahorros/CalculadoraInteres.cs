@@ -3,9 +3,9 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Domain.Ahorros;
 
 /// <summary>
-/// Interés simple de un período: saldo × tasa anual / 365 × días, redondeado como Fineract. Parte del saldo al corte y
-/// de una cantidad de días común, que es el cálculo heredado del legacy: no es el saldo de cierre de cada día de
-/// Fineract (fase 6), así que un depósito de la víspera gana el período completo.
+/// Interés simple de un período: saldo × tasa anual / 365 × días, redondeado a centavos. Parte del saldo al corte y
+/// de una cantidad de días común: no es el saldo de cierre de cada día de
+/// la caja (fase 6), así que un depósito de la víspera gana el período completo.
 /// </summary>
 public static class CalculadoraInteres
 {

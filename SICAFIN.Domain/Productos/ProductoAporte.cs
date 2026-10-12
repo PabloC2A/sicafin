@@ -4,7 +4,7 @@ namespace SICAFIN.Domain.Productos;
 
 /// <summary>
 /// Traducción mínima de m_share_product (ShareProduct): certificados de
-/// aportación de la caja (equiv. CERT*.DBF del legacy: el socio compra
+/// aportación de la caja: el socio compra
 /// certificados de valor nominal fijo). En USD, sin mercado secundario.
 /// </summary>
 public sealed class ProductoAporte : AgregadoRaiz
