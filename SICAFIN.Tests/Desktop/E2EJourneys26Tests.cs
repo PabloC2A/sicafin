@@ -42,12 +42,12 @@ public sealed class E2EJourneys26Tests : E2EJourneyTest
     private BootstrapResult Arrancar<TFecha>(string nombre) where TFecha : class, IFechaOperativa
     {
         var dir = Path.Combine(CarpetasPrueba.Raiz, $"sicafin-e2e26-{nombre}-" + Guid.NewGuid().ToString("N"));
-        return Own(Bootstrapper.Iniciar(["--environment", "Development"],
+        return Own(PlanContablePrueba.Con(Bootstrapper.Iniciar(["--environment", "Development"],
             rutaDbOverride: Path.Combine(dir, "e2e.db"),
             claveDbOverride: $"E2E26-{nombre}-local",
             claveAdminOverride: ClaveAdmin,
             rutaLogsOverride: dir,
-            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, TFecha>()), dir);
+            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, TFecha>())), dir);
     }
 
     private async Task<Mundo> MundoLogueadoAsync<TFecha>(string nombre) where TFecha : class, IFechaOperativa =>

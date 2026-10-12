@@ -53,12 +53,12 @@ public sealed class E2EJourneys27Tests : E2EJourneyTest
     {
         var reloj = new Reloj();
         var dir = Path.Combine(CarpetasPrueba.Raiz, $"sicafin-e2e27-{nombre}-" + Guid.NewGuid().ToString("N"));
-        var boot = Own(Bootstrapper.Iniciar(["--environment", "Development"],
+        var boot = Own(PlanContablePrueba.Con(Bootstrapper.Iniciar(["--environment", "Development"],
             rutaDbOverride: Path.Combine(dir, "e2e.db"),
             claveDbOverride: $"E2E27-{nombre}-local",
             claveAdminOverride: ClaveAdmin,
             rutaLogsOverride: dir,
-            configureServicesOverride: s => s.AddSingleton<IFechaOperativa>(reloj)), dir);
+            configureServicesOverride: s => s.AddSingleton<IFechaOperativa>(reloj))), dir);
 
         return await IniciarSesionAsync(new Mundo(boot, reloj));
     }

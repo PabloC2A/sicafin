@@ -347,11 +347,11 @@ public sealed class DatabaseInitializationTests
             Assert.Equal(4, context.Roles.Count());
             Assert.Equal(1, context.Sucursales.Count());
 
-            // F6 siembra catálogos + plan contable + período; frontera de negocio intacta
+            // F6 siembra catálogos y período; el plan contable arranca vacío (lo configura el contador)
             Assert.Equal(4, context.Configuraciones.Count());
             Assert.Equal(1, context.Monedas.Count());
-            Assert.Equal(63, context.CuentasContables.Count());
-            Assert.Equal(22, context.MapeosContables.Count());
+            Assert.Equal(0, context.CuentasContables.Count());
+            Assert.Equal(0, context.MapeosContables.Count());
             Assert.True(context.PeriodosContables.Any());
             Assert.Equal(0, context.Clientes.Count());
             Assert.Equal(0, context.AsientosContables.Count());

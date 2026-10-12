@@ -33,9 +33,9 @@ public sealed class CreditoFlujoIntegralTests
     public async Task FlujoReal_RecargaCadaOperacion_CuotasCajaContabilidadYReversion()
     {
         var dir = Path.Combine(CarpetasPrueba.Raiz, "sicafin-credito-test-" + Guid.NewGuid().ToString("N"));
-        using var boot = Bootstrapper.Iniciar(["--environment", "Development"], rutaDbOverride: Path.Combine(dir, "qa.db"),
+        using var boot = PlanContablePrueba.Con(Bootstrapper.Iniciar(["--environment", "Development"], rutaDbOverride: Path.Combine(dir, "qa.db"),
             claveDbOverride: "QA-credito-integral-local", claveAdminOverride: "QA-admin-local-2026",
-            rutaLogsOverride: dir, configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>());
+            rutaLogsOverride: dir, configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>()));
         Guid sucursalId, productoId, cajaId, personalId, efectivoId, turnoAjenoId;
         using (var scope = boot.Services.CreateScope())
         {

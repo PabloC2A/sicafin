@@ -45,20 +45,13 @@ public sealed class CatalogosSeedTests : IDisposable
         Assert.Equal(3, await _context.CanastasMora.CountAsync());
         Assert.Equal(9, await _context.RangosMora.CountAsync());
         Assert.Equal(1, await _context.Calendario.CountAsync());
-        Assert.Equal(3, await _context.ServiciosExternos.CountAsync());
+        Assert.Equal(0, await _context.ServiciosExternos.CountAsync());
         Assert.Equal(5, await _context.ProcesosProgramados.CountAsync());
         Assert.Equal(0, await _context.ResumenesAnuales.CountAsync());
 
-        var iva = await _context.GruposImpuestos.FirstAsync(g => g.Nombre == "IVA");
-        Assert.Single(iva.Tramos);
-        Assert.Equal(15m, iva.Tramos[0].Porcentaje);
-        Assert.Equal("1.1.01.05.05", iva.Tramos[0].CuentaDebeCodigo);
-        Assert.Equal("2.5.05.05", iva.Tramos[0].CuentaHaberCodigo);
-
-        var ivaPorPagar = await _context.CuentasContables.FirstOrDefaultAsync(c => c.Codigo == "2.5.05.05");
-        Assert.NotNull(ivaPorPagar);
-        Assert.True(ivaPorPagar.Posteable);
-        Assert.NotNull(await _context.CuentasContables.FirstOrDefaultAsync(c => c.Codigo == "2.5.05.10"));
+        // Los grupos de impuesto existen sin tarifa ni cuenta: el contador las define (no hay valores por defecto).
+        Assert.All(await _context.GruposImpuestos.ToListAsync(), g => Assert.Empty(g.Tramos));
+        Assert.Equal(0, await _context.CuentasContables.CountAsync());
 
         var d = await _context.RangosMora.FirstAsync(r => r.Codigo == "D");
         Assert.Equal(361, d.DiasDesde);

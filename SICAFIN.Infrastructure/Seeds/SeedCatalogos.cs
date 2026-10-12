@@ -5,9 +5,10 @@ using SICAFIN.Infrastructure.Persistence;
 namespace SICAFIN.Infrastructure.Seeds;
 
 /// <summary>
-/// Seeds de Nivel 0: configuraciones, moneda, fondos, impuestos, mora SEPS,
-/// calendario, servicios externos, procesos, medios de pago.
-/// Idempotente. Los cargos los define cada caja (no se siembran montos).
+/// Seeds de Nivel 0: configuraciones, moneda, fondos, mora SEPS, calendario,
+/// procesos y medios de pago. Idempotente. Lo que depende de cada caja (nombre,
+/// días de gracia, día de cierre, servicios externos, cargos y tarifas) queda
+/// vacío para que la caja lo configure: no hay valores por defecto de un cliente.
 /// </summary>
 internal static class SeedCatalogos
 {
@@ -16,8 +17,8 @@ internal static class SeedCatalogos
         (string Clave, string Valor, string Descripcion)[] configuraciones =
         [
             ("MONEDA", "USD", "Moneda única del sistema (Ecuador dolarizado)"),
-            ("NOMBRE_CAJA", "Caja de Ahorro", "Nombre comercial mostrado en reportes"),
-            ("DIAS_GRACIA_MORA", "3", "Días sin mora tras el vencimiento (penalty-wait-period)"),
+            ("NOMBRE_CAJA", "", "Nombre comercial de la caja (lo configura la caja)"),
+            ("DIAS_GRACIA_MORA", "", "Días sin mora tras el vencimiento (lo configura la caja)"),
             ("INICIO_ANIO_FISCAL", "01-01", "Inicio del año fiscal SEPS (cierre 31 dic)"),
         ];
 
@@ -45,7 +46,7 @@ internal static class SeedCatalogos
         if (iva is null)
         {
             iva = GrupoImpuesto.Crear("IVA", "Impuesto al valor agregado (comisiones sí, mora no)");
-            iva.AgregarTramo("IVA 15%", 15m, new DateOnly(2024, 4, 1), null, "1.1.01.05.05", "2.5.05.05");
+            // Sin tramo: la tasa y la cuenta del IVA las define el contador (no hay valores por defecto).
             await context.GruposImpuestos.AddAsync(iva, ct);
         }
 
@@ -54,7 +55,7 @@ internal static class SeedCatalogos
         if (retencion is null)
         {
             retencion = GrupoImpuesto.Crear(GrupoImpuesto.NombreRetencionRenta, "Retención en la fuente de renta");
-            retencion.AgregarTramo("Retención 2%", 2m, new DateOnly(2024, 1, 1), null, "4.1.01.15.05", "2.5.05.10");
+            // Sin tramo: la tasa y la cuenta de la retención las define el contador (no hay valores por defecto).
             await context.GruposImpuestos.AddAsync(retencion, ct);
         }
 
@@ -94,23 +95,12 @@ internal static class SeedCatalogos
         if (!await context.Calendario.AnyAsync(ct))
             await context.Calendario.AddAsync(CalendarioLaboral.Crear(), ct);
 
-        (string Nombre, TipoServicioExterno Tipo, string Endpoint)[] servicios =
-        [
-            ("S3-DOCUMENTOS", TipoServicioExterno.Almacenamiento, "s3://caja-documentos"),
-            ("SMS-CLARO", TipoServicioExterno.Mensajeria, "https://api.claro.com.ec/sms"),
-            ("SMTP-CAJA", TipoServicioExterno.Correo, "smtp://correo.caja.ec:587"),
-        ];
-        foreach (var (nombre, tipo, endpoint) in servicios)
-        {
-            if (!await context.ServiciosExternos.AnyAsync(s => s.Nombre == nombre, ct))
-                await context.ServiciosExternos.AddAsync(ServicioExterno.Crear(
-                    nombre, tipo, endpoint, "Configurar credenciales en el servidor"), ct);
-        }
+        // Servicios externos (almacenamiento, SMS, correo): no tienen endpoint por defecto; la caja los da de alta.
 
         (string Nombre, string Cron, string Descripcion)[] procesos =
         [
             ("MORA-DIARIA", "0 22 * * *", "Califica peldaño A1–E por crédito cada noche"),
-            ("INTERES-AHORRO-MENSUAL", "0 22 30 * *", "Capitaliza interés el día 30"),
+            ("INTERES-AHORRO-MENSUAL", "0 22 * * *", "Capitaliza interés el día de cierre configurado (revisión diaria)"),
             ("BALANCE-DIARIO", "0 23 * * *", "Deja cuadrado el balance cada noche"),
             ("PROVISION-MENSUAL", "0 23 28 * *", "Provisión de cartera gasto vs. acumulada"),
             ("CIERRE-DIARIO", "0 23 * * *", "Orquesta mora diaria + interés del día de cierre"),
@@ -122,34 +112,15 @@ internal static class SeedCatalogos
         }
         await context.SaveChangesAsync(ct);
 
-        var smtp = await context.ServiciosExternos.FirstOrDefaultAsync(s => s.Nombre == "SMTP-CAJA", ct);
-        if (smtp is not null)
-        {
-            if (smtp.ValorPropiedad("HOST") is null)
-                smtp.DefinirPropiedad("HOST", "smtp.caja.fin.ec", esSecreto: false);
-            if (smtp.ValorPropiedad("PUERTO") is null)
-                smtp.DefinirPropiedad("PUERTO", "587", esSecreto: false);
-            if (smtp.ValorPropiedad("USUARIO") is null)
-                smtp.DefinirPropiedad("USUARIO", "caja", esSecreto: false);
-        }
-
         var mora = await context.ProcesosProgramados.FirstOrDefaultAsync(p => p.Nombre == "MORA-DIARIA", ct);
         if (mora is not null)
         {
-            if (mora.ValorParametro("TOLERANCIA") is null)
-                mora.DefinirParametro("TOLERANCIA", "0", "Días de tolerancia antes de mora");
             if (mora.ValorParametro("MONEDA") is null)
                 mora.DefinirParametro("MONEDA", "USD", "Moneda del proceso");
         }
 
-        var interes = await context.ProcesosProgramados.FirstOrDefaultAsync(p => p.Nombre == "INTERES-AHORRO-MENSUAL", ct);
-        if (interes is not null)
-        {
-            if (interes.ValorParametro("FECHA_CIERRE") is null)
-                interes.DefinirParametro("FECHA_CIERRE", "30", "Día de cierre mensual");
-            if (interes.ValorParametro("OFICINA") is null)
-                interes.DefinirParametro("OFICINA", "01", "Oficina del proceso");
-        }
+        // Los parámetros que dependen de la caja (tolerancia de mora, día de cierre, oficina) no se crean: un valor vacío
+        // no es válido y el parámetro aparece cuando la caja lo configura.
 
         (string Nombre, bool EsEfectivo, int Orden, string Descripcion)[] medios =
         [
@@ -166,18 +137,6 @@ internal static class SeedCatalogos
                 await context.MediosPago.AddAsync(MedioPago.Crear(nombre, esEfectivo, orden, descripcion), ct);
         }
         await context.SaveChangesAsync(ct);
-
-        // Amarre medio de cobro → cuenta (cuadre de ventanilla): efectivo a
-        // caja, no-efectivo a cuenta de tránsito bancario (misma caja hasta
-        // abrir plan de bancos por agencia).
-        var mediosDb = await context.MediosPago.ToListAsync(ct);
-        foreach (var medio in mediosDb)
-        {
-            var tiene = await context.MapeosMedioPagoCuenta.AnyAsync(m => m.MedioPagoId == medio.Id, ct);
-            if (!tiene)
-                await context.MapeosMedioPagoCuenta.AddAsync(
-                    SICAFIN.Domain.Contabilidad.MapeoMedioPagoCuenta.Crear(medio.Id, "1.1.01.05.05"), ct);
-        }
 
         await context.SaveChangesAsync(ct);
     }

@@ -1,14 +1,18 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using SICAFIN.Desktop.Bootstrap;
+using SICAFIN.Domain.Catalogos;
 using SICAFIN.Domain.Contabilidad;
 using SICAFIN.Infrastructure.Persistence;
 
-namespace SICAFIN.Infrastructure.Seeds;
+namespace SICAFIN.Tests.Soporte;
 
 /// <summary>
-/// Plan contable mínimo SEPS para operar (cuentas que usa CTACONTABLE del
-/// legacy más sus agrupadoras). Idempotente por código.
+/// Plan contable de PRUEBA. No es el plan de ninguna caja: una instalación limpia no trae cuentas (las configura el
+/// contador) y las pruebas que postean asientos necesitan cuentas con las que operar. Esta clase las declara de forma
+/// explícita; las pruebas nuevas deben declarar sus propias cuentas, no reutilizar estas.
 /// </summary>
-internal static class SeedPlanContable
+public static class PlanContablePrueba
 {
     private static readonly (string Codigo, string Nombre, bool Posteable)[] Cuentas =
     [
@@ -109,47 +113,43 @@ internal static class SeedPlanContable
         (ActividadFinanciera.EfectivoVentanilla, "1.1.01.05.05"),
     ];
 
-    public static async Task AsegurarAsync(SicafinDbContext context, CancellationToken ct = default)
+    /// <summary>Aplica el plan de prueba a un arranque recién hecho y devuelve el mismo resultado.</summary>
+    public static BootstrapResult Con(BootstrapResult boot)
     {
-        foreach (var (codigo, nombre, posteable) in Cuentas)
-        {
-            var existe = await context.CuentasContables.AnyAsync(c => c.Codigo == codigo, ct);
-            if (!existe)
-                await context.CuentasContables.AddAsync(CuentaContable.Crear(codigo, nombre, posteable), ct);
-        }
-
-        foreach (var (operacion, debe, haber, descripcion) in Mapeos)
-        {
-            var existe = await context.MapeosContables.AnyAsync(
-                m => m.Operacion == operacion && m.ProductoId == MapeoContable.Global, ct);
-            if (!existe)
-                await context.MapeosContables.AddAsync(
-                    MapeoContable.Crear(MapeoContable.Global, operacion, debe, haber, descripcion), ct);
-        }
-
-        foreach (var (actividad, cuentaCodigo) in ActividadesFinancieras)
-        {
-            var existe = await context.MapeosActividadFinanciera.AnyAsync(m => m.Actividad == actividad, ct);
-            if (!existe)
-                await context.MapeosActividadFinanciera.AddAsync(
-                    MapeoActividadFinanciera.Crear(actividad, cuentaCodigo), ct);
-        }
-
-        await context.SaveChangesAsync(ct);
+        using var ambito = boot.Services.CreateScope();
+        Aplicar(ambito.ServiceProvider.GetRequiredService<SicafinDbContext>());
+        return boot;
     }
 
-    public static async Task AsegurarPeriodoActualAsync(SicafinDbContext context, CancellationToken ct = default)
+    /// <summary>Carga el plan, los mapeos, las actividades y los tramos de prueba en una base recién arrancada. Idempotente.</summary>
+    public static void Aplicar(SicafinDbContext context)
     {
-        // Hora local, como la fecha operativa del sistema: con UTC, pasadas las 19:00 del último día del mes se
-        // aseguraría el período del mes siguiente y las operaciones de esa tarde quedarían sin período.
-        var hoy = DateOnly.FromDateTime(DateTime.Now);
-        var existe = await context.PeriodosContables
-            .AnyAsync(p => p.Anio == hoy.Year && p.Mes == hoy.Month, ct);
+        foreach (var (codigo, nombre, posteable) in Cuentas)
+            if (!context.CuentasContables.Any(c => c.Codigo == codigo))
+                context.CuentasContables.Add(CuentaContable.Crear(codigo, nombre, posteable));
 
-        if (!existe)
-        {
-            await context.PeriodosContables.AddAsync(PeriodoContable.Crear(hoy.Year, hoy.Month), ct);
-            await context.SaveChangesAsync(ct);
-        }
+        foreach (var (operacion, debe, haber, descripcion) in Mapeos)
+            if (!context.MapeosContables.Any(m => m.Operacion == operacion && m.ProductoId == MapeoContable.Global))
+                context.MapeosContables.Add(MapeoContable.Crear(MapeoContable.Global, operacion, debe, haber, descripcion));
+
+        foreach (var (actividad, cuentaCodigo) in ActividadesFinancieras)
+            if (!context.MapeosActividadFinanciera.Any(m => m.Actividad == actividad))
+                context.MapeosActividadFinanciera.Add(MapeoActividadFinanciera.Crear(actividad, cuentaCodigo));
+
+        context.SaveChanges();
+
+        var iva = context.GruposImpuestos.First(g => g.Nombre == "IVA");
+        if (iva.Tramos.Count == 0)
+            iva.AgregarTramo("IVA 15%", 15m, new DateOnly(2024, 4, 1), null, "1.1.01.05.05", "2.5.05.05");
+
+        var retencion = context.GruposImpuestos.First(g => g.Nombre == GrupoImpuesto.NombreRetencionRenta);
+        if (retencion.Tramos.Count == 0)
+            retencion.AgregarTramo("Retención 2%", 2m, new DateOnly(2024, 1, 1), null, "4.1.01.15.05", "2.5.05.10");
+
+        foreach (var medio in context.MediosPago.ToList())
+            if (!context.MapeosMedioPagoCuenta.Any(m => m.MedioPagoId == medio.Id))
+                context.MapeosMedioPagoCuenta.Add(MapeoMedioPagoCuenta.Crear(medio.Id, "1.1.01.05.05"));
+
+        context.SaveChanges();
     }
 }

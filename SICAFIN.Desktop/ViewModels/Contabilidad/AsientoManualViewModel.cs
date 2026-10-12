@@ -46,8 +46,8 @@ public sealed partial class AsientoManualViewModel : ViewModelBase
 
     public ObservableCollection<JournalEntryLine> Lineas { get; } =
     [
-        new() { AccountCode = "1.1.01.05.05" },
-        new() { AccountCode = "2.1.01.35.05" },
+        new(),
+        new(),
     ];
 
     /// <summary>

@@ -7,15 +7,15 @@ using SICAFIN.Application.Clientes.Comandos;
 using SICAFIN.Application.Common;
 using SICAFIN.Application.Seguridad.Dtos;
 using SICAFIN.Desktop.Bootstrap;
+using SICAFIN.Infrastructure.Persistence;
+using SICAFIN.Tests.Soporte;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.ViewModels.Seguridad;
 using SICAFIN.Domain.Caja;
 using SICAFIN.Domain.Common;
 using SICAFIN.Domain.Contabilidad;
 using SICAFIN.Domain.Personal;
-using SICAFIN.Infrastructure.Persistence;
 using System.Text.Json;
-using SICAFIN.Tests.Soporte;
 
 namespace SICAFIN.Tests.Desktop;
 
@@ -55,12 +55,15 @@ public abstract class E2EJourneyTest : IDisposable
     {
         var jornada = GetType().Name.Replace("Journeys", "").Replace("Tests", "");   // p. ej. E2E26
         var dir = CarpetasPrueba.NuevoCaso($"e2e-{jornada.ToLowerInvariant()}-{nombre}");
-        return Own(Bootstrapper.Iniciar(["--environment", "Development"],
+        var boot = Bootstrapper.Iniciar(["--environment", "Development"],
             rutaDbOverride: Path.Combine(dir, "e2e.db"),
             claveDbOverride: $"{jornada}-{nombre}-local",
             claveAdminOverride: ClaveAdmin,
             rutaLogsOverride: dir,
-            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>()), dir);
+            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>());
+        using (var ambito = boot.Services.CreateScope())
+            PlanContablePrueba.Aplicar(ambito.ServiceProvider.GetRequiredService<SicafinDbContext>());
+        return Own(boot, dir);
     }
 
     /// <summary>Arranca la aplicación e inicia sesión como el administrador sembrado, por la pantalla de ingreso.</summary>

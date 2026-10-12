@@ -49,10 +49,10 @@ public sealed class E2EUiJourneysTests : E2EJourneyTest
     private BootstrapResult Start()
     {
         var dir = Path.Combine(CarpetasPrueba.Raiz, "sicafin-e2e-ui-" + Guid.NewGuid().ToString("N"));
-        return Own(Bootstrapper.Iniciar(["--environment", "Development"],
+        return Own(PlanContablePrueba.Con(Bootstrapper.Iniciar(["--environment", "Development"],
             rutaDbOverride: Path.Combine(dir, "ui.db"), claveDbOverride: "E2E-ui-local",
             claveAdminOverride: Password, rutaLogsOverride: dir,
-            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, Fecha>()), dir);
+            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, Fecha>())), dir);
     }
 
     private static T Control<T>(Visual root, string name) where T : Control =>
