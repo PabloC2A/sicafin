@@ -53,8 +53,8 @@ Los comandos no cambian de firma. Lo que cambia es lo que la cuenta devuelve.
 - **`CuentaAhorroDto.SaldoDisponible`** (al final, con valor por defecto): lo que la cuenta puede retirar hoy, es decir el
   saldo menos el piso. El piso es el saldo mínimo requerido, si el producto lo exige, menos el sobregiro permitido.
 - **`MovimientoAhorroDto`** suma al final: `FechaValor`, `SaldoPosterior` (el saldo de la cuenta justo después del
-  renglón), `MontoSobregiro` (la parte del renglón que es sobregiro), `OperacionId` (une el renglón con su asiento y su
-  movimiento de caja en la subfase 5.3) e `Id`.
+  renglón), `MontoSobregiro` (la parte del renglón que es sobregiro), `OperacionId` (une el renglón con su asiento; el movimiento de caja se enlaza en la
+  subfase 5.4) e `Id`.
 - Los renglones anteriores a esta versión traen `MontoSobregiro` en cero y `OperacionId` nulo.
 
 ### Lo que la pantalla de hoy debe tener presente
@@ -68,7 +68,31 @@ Los comandos no cambian de firma. Lo que cambia es lo que la cuenta devuelve.
 - **Mensajes de rechazo nuevos:** «Saldo insuficiente para el retiro (disponible X)», «... para el cargo» y «... para la
   retención», y las fechas que no pueden retroceder. Son `BUSINESS_RULE` como los demás; no hay un código nuevo que tratar.
 
-## 3. Pendiente de las subfases siguientes
+## 3. Subfase 5.3: asientos por rol y canal de pago
 
-Se completa al implementarlas: asientos por rol y canal de pago (5.3), deshacer y ajustar (5.4), retención de fondos y
+Los comandos y los DTO no cambian de firma. Lo que cambia es el asiento de cada operación.
+
+### Qué cambió en el backend
+
+- Depósito, retiro (también la liquidación de un plazo fijo), interés, cargo y retención de impuesto se asientan por rol. El
+  canal de pago elige la cuenta de fondos del producto.
+- La parte de sobregiro de un renglón va a la cuenta de control de sobregiro del producto.
+- Un asiento sin cuenta para uno de sus lados se rechaza con el nombre del rol que falta. Antes la cuenta salía del mapeo por
+  operación, sin roles ni canal de pago.
+
+### Lo que la pantalla de hoy debe tener presente
+
+- **Canal de pago.** La cuenta de fondos de cada canal se configura como rol de fondos del producto (mapeo de rol con el
+  medio de pago). La pantalla del plan de cuentas todavía edita `MapeoMedioPagoCuenta`, que el asiento ya no lee: hay que
+  moverla a los roles del producto.
+- **Producto con sobregiro.** Si el producto permite sobregiro, debe tener cuenta de control de sobregiro; si no, el
+  sobregiro se rechaza.
+- **Mensaje nuevo.** «El producto no tiene cuenta para el rol '...' y no hay respaldo global. Configúrela antes de operar.»
+  Es `BUSINESS_RULE`, como los demás.
+- **Cuenta de ingreso de un cargo.** Si el cargo tiene cuenta de ingreso, es la que se acredita; si no, el rol de ingresos por
+  cargos del producto.
+
+## 4. Pendiente de las subfases siguientes
+
+Se completa al implementarlas: deshacer y ajustar (5.4), con el enlace del movimiento de caja, retención de fondos y
 bloqueos (5.5), transferencias entre cuentas (5.6), inactividad y abandono (5.7).

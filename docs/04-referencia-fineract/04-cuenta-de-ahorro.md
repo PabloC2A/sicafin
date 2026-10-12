@@ -60,13 +60,13 @@ sobregiro mayor que el del producto. SICAFIN lo hace así:
 - La tasa, el saldo mínimo, los períodos y el método no tienen techo: la aprobación es el control de lo pactado, y por eso
   solicitar y aprobar son permisos distintos.
 
-## 4. Libro de movimientos, piso y sobregiro (subfase 5.2)
+## 4. Libro de movimientos, piso, sobregiro y asientos (subfases 5.2 y 5.3)
 
 El comportamiento de referencia guarda en cada transacción su saldo corriente y su sobregiro, y valida cada débito contra
 un piso: el saldo mínimo requerido si se exige, menos el límite de sobregiro si se permite. SICAFIN replica esas reglas así:
 
 - **Renglón.** `MovimientoAhorro` es una entidad que se asienta una vez y no cambia. Guarda el `SaldoPosterior`, la parte de
-  sobregiro (`MontoSobregiro`) y la `OperacionId` que la une con su asiento y con su movimiento de caja (subfase 5.3).
+  sobregiro (`MontoSobregiro`) y la `OperacionId` que la une con su asiento (los asientos de una operación comparten `GrupoTransaccionId`). El movimiento de caja se enlaza con ella en la subfase 5.4, que lo necesita para reversarlo.
 - **Sobregiro por renglón.** El abono primero repaga el saldo negativo: `MontoSobregiro` es lo repagado. El débito que lleva
   el saldo a cero o por debajo registra como sobregiro lo que cruza el cero; un débito con el saldo ya negativo es sobregiro
   completo. El signo lo da el tipo del renglón, no el número.
@@ -78,6 +78,41 @@ un piso: el saldo mínimo requerido si se exige, menos el límite de sobregiro s
 - **Migración.** Los renglones que ya existían recuperan su saldo corriente en centavos, en orden de registro (fecha y
   `rowid`, que desempata los de un mismo instante). Ninguno tuvo sobregiro, así que `MontoSobregiro` queda en cero y
   `OperacionId` nulo. La prueba de migración verifica que el último renglón de cada cuenta iguale su saldo.
+
+### Asientos por rol y canal de pago (subfase 5.3)
+
+Cada renglón tiene dos lados y cada lado sale de su rol:
+
+- **Rol del producto.** Los roles de ahorro son fondos (referencia), control del ahorro, interés sobre ahorros, ingresos por
+  cargos y control de sobregiro. El producto tiene una cuenta por rol.
+- **Canal de pago.** Solo el rol de fondos admite una cuenta por canal. Si el canal no tiene cuenta, se usa la del producto
+  por defecto.
+- **Respaldo global.** Si el producto no tiene el rol, el lado cae al equivalente de su operación global (`DEAH`, `REAH`,
+  `INAH`, `NDAH`, `RTAH`). El control de sobregiro no tiene respaldo global: sin cuenta en el producto, el sobregiro se
+  rechaza.
+
+Sin cuenta para uno de los lados, el renglón se rechaza con el nombre del rol que falta y no deja asiento; la operación no
+se guarda.
+
+| Renglón | Debe | Haber |
+| :--- | :--- | :--- |
+| Depósito | Fondos (canal) | Control del ahorro |
+| Retiro | Control del ahorro | Fondos (canal) |
+| Interés | Interés sobre ahorros | Control del ahorro |
+| Cargo | Control del ahorro | Ingresos por cargos, o la cuenta de ingreso del cargo si la tiene |
+| Retención de impuesto | Control del ahorro | Cuenta del tramo de impuesto |
+
+- **Sobregiro.** La parte de sobregiro de un renglón va contra el control de sobregiro, no contra el control del ahorro. Un
+  abono que repaga el sobregiro lo acredita a esa misma cuenta.
+- **Cuenta explícita.** La cuenta de ingreso del cargo y la del tramo de la retención prevalecen sobre el rol. Una retención
+  sin cuenta de tramo no se asienta. La cuenta de débito del tramo no interviene: el débito de la retención es siempre el
+  control del ahorro.
+- **Operación.** Los asientos de un mismo movimiento comparten `GrupoTransaccionId`. El interés y su retención en una
+  capitalización son una sola operación.
+- **Fecha y cierres.** El asiento toma la fecha valor del renglón. Se rechaza si el cierre contable de la agencia o el
+  período cubren esa fecha.
+- **Validación previa.** El cobro de cargos vencidos comprueba el asiento de cada cargo sin crearlo y omite el que se
+  rechazaría, sin frenar el resto del lote.
 
 ## 5. Cierre
 
@@ -103,6 +138,8 @@ en las bases existentes (la migración lo agrega a esos dos roles una sola vez).
 | Las operaciones corren a la fecha operativa: no hay fecha por transacción | La fecha del sistema es la que controla la caja y el cierre contable; retroceder la fecha operativa es una acción de administración |
 | El socio activo se exige al solicitar y al activar; la fecha de alta del socio no se compara con la de la solicitud | Sin fecha por operación esa comparación no puede fallar, y el socio activo ya la implica |
 | `FechaApertura` pasa a ser la fecha de activación (antes era la de apertura de una sola vez) | Para las cuentas existentes es el mismo día; evita dos fechas que decir iguales |
+| El producto sin el rol cae a la operación global de SICAFIN; sin ninguno, el renglón se rechaza | Permite configurar por producto solo lo que difiere del global, y nunca asienta sin cuenta |
+| El control de sobregiro no tiene respaldo global | Una cuenta de sobregiro por defecto mezclaría el sobregiro de productos distintos |
 
 ## 8. Fuera de alcance (con motivo)
 
@@ -114,5 +151,7 @@ en las bases existentes (la migración lo agrega a esos dos roles una sola vez).
 
 ## 9. Pendiente
 
-Las subfases siguientes de la fase 5 (asientos por rol, deshacer y ajustar, retención de fondos y bloqueos, transferencias,
-inactividad y abandono) se documentan aquí al implementarse. El libro de movimientos está en la sección 4.
+Las subfases siguientes de la fase 5 (deshacer y ajustar, retención de fondos y bloqueos, transferencias,
+inactividad y abandono) se documentan aquí al implementarse. El libro de movimientos y los asientos están en la sección 4. Pendiente de 5.4: enlazar el movimiento de caja con la
+`OperacionId`, que es lo que permite reversarlo. Pendiente de la pantalla: `MapeoMedioPagoCuenta` (ver
+[pendientes de Desktop](../desktop-pendientes-fase5.md)).
