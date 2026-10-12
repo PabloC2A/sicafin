@@ -28,7 +28,7 @@ public sealed class EjecutarInteresMensualHandlerTests
     {
         var c = CuentaAhorro.Abrir("AHO-01-000041", Guid.CreateVersion7(),
             Guid.CreateVersion7(), Guid.CreateVersion7(), 5m, new DateOnly(2026, 1, 1));
-        c.Depositar(1000m, "CAJERO1");
+        c.Depositar(1000m, c.FechaApertura, "CAJERO1");
         return c;
     }
 

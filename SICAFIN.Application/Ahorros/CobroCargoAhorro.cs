@@ -18,9 +18,9 @@ internal sealed record ContextoCobroCargo(
     ICierreContableRepositorio? Cierres);
 
 /// <summary>
-/// Cobra un cargo de la cuenta (equiv. SavingsAccount.payCharge): descuenta la libreta, deja constancia en el cargo y
+/// Cobra un cargo de la cuenta: descuenta la libreta, deja constancia en el cargo y
 /// asienta Dr control del socio / Cr cuenta de ingreso. La cuenta de ingreso del cargo (si la tiene) prevalece sobre la
-/// de la operación; se lee del catálogo al cobrar, como Fineract. Todo o nada: el llamador guarda en su unidad de trabajo.
+/// de la operación; se lee del catálogo al cobrar. Todo o nada: el llamador guarda en su unidad de trabajo.
 /// </summary>
 internal static class CobroCargoAhorro
 {
@@ -48,7 +48,7 @@ internal static class CobroCargoAhorro
         // Primero lo que no depende del saldo (cargo vigente, pendiente, vencimiento) para que un cobro imposible falle
         // por su verdadero motivo; después la libreta (que valida el saldo) y por último el cargo: nada queda a medias.
         cargo.ExigirCobrable(monto, fecha);
-        cuenta.AplicarCargo(monto, usuarioId, cargo.Nombre, fechaValor: fecha);
+        cuenta.AplicarCargo(monto, fecha, usuarioId, cargo.Nombre);
         if (cargo.Momento.EsPorEvento())
             cargo.RegistrarCobroPorEvento(monto, fecha, usuarioId);
         else

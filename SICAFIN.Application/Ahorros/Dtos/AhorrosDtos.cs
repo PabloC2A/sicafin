@@ -12,7 +12,12 @@ public sealed record MovimientoAhorroDto(
     Guid? MedioPagoId,
     string? Referencia,
     string? Banco,
-    string? Descripcion);
+    string? Descripcion,
+    DateOnly FechaValor = default,
+    decimal SaldoPosterior = 0m,
+    decimal MontoSobregiro = 0m,
+    Guid? OperacionId = null,
+    Guid Id = default);
 
 public sealed record CuentaAhorroDto(
     Guid Id,
@@ -37,7 +42,8 @@ public sealed record CuentaAhorroDto(
     string? MotivoCierre = null,
     DateOnly? BloqueadaHasta = null,
     TerminosAhorroDto? Terminos = null,
-    decimal SaldoMinimoApertura = 0m)
+    decimal SaldoMinimoApertura = 0m,
+    decimal SaldoDisponible = 0m)
 {
     /// <summary>La libreta admite depósitos, retiros y mantenimiento.</summary>
     public bool EstaActiva => Estado == nameof(EstadoCuentaAhorro.Activa);

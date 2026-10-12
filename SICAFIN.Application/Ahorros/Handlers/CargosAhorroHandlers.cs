@@ -25,7 +25,7 @@ internal sealed class AplicarCargoAhorroHandler(
         if (cuenta is null) return DomainError.NotFound("Cuenta de ahorros", c.CuentaId);
         try
         {
-            cuenta.AplicarCargo(c.Monto, c.UsuarioId, c.Concepto, fechaValor: fecha.Hoy);
+            cuenta.AplicarCargo(c.Monto, fecha.Hoy, c.UsuarioId, c.Concepto);
             cuenta.EstablecerModificadoPor(c.UsuarioId.Trim());
             cuentas.Actualizar(cuenta);
 
@@ -68,7 +68,7 @@ internal sealed class CapitalizarInteresConRetencionHandler(
             var tramo = await new RetencionPorCuenta(impuestos).TramoAsync(cuenta, corte, ct);
             if (!tramo.EsExitoso) return Resultado<decimal>.Fallido(tramo.Errores);
 
-            var calculo = CapitalizadorInteres.Aplicar(cuenta, c.Dias, tramo.Valor, corte, c.UsuarioId, fechaValor: corte);
+            var calculo = CapitalizadorInteres.Aplicar(cuenta, c.Dias, tramo.Valor, corte, c.UsuarioId);
             cuentas.Actualizar(cuenta);
 
             var grupoTx = Guid.CreateVersion7();

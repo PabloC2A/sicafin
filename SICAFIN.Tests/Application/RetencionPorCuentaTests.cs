@@ -10,9 +10,9 @@ using SICAFIN.Domain.Contabilidad;
 namespace SICAFIN.Tests.Application;
 
 /// <summary>
-/// La cuenta decide si retiene y con qué grupo (withHoldTax + taxGroup de SavingsAccount). Antes la retención era un
+/// La cuenta decide si retiene y con qué grupo (la bandera y el grupo de impuesto del producto). Antes la retención era un
 /// grupo global buscado por nombre y todas las cuentas retenían igual; ahora cada cuenta retiene lo suyo en la misma
-/// corrida. Invariante de Fineract (testSavingsAccount_WITH_WITHHOLD_TAX): saldo = depósitos + interés − retención.
+/// corrida. Invariante: saldo = depósitos + interés − retención.
 /// </summary>
 public sealed class RetencionPorCuentaTests
 {
@@ -33,7 +33,7 @@ public sealed class RetencionPorCuentaTests
             Guid.CreateVersion7(), 12m, new DateOnly(2026, 9, 3),
             retieneImpuesto: retiene, grupoImpuestoId: grupo);
         if (deposito > 0)
-            cuenta.Depositar(deposito, "CAJERO1", fechaValor: cuenta.FechaApertura);
+            cuenta.Depositar(deposito, cuenta.FechaApertura, "CAJERO1");
         return cuenta;
     }
 
@@ -321,7 +321,7 @@ public sealed class RetencionPorCuentaTests
         var cuenta = CuentaAhorro.Abrir("AHO-01-000072", Guid.CreateVersion7(), Guid.CreateVersion7(),
             Guid.CreateVersion7(), 6m, new DateOnly(2025, 1, 1), 360,
             retieneImpuesto: true, grupoImpuestoId: grupo.Id);
-        cuenta.Depositar(1000m, "T", fechaValor: cuenta.FechaApertura);
+        cuenta.Depositar(1000m, cuenta.FechaApertura, "T");
 
         var cuentas = Substitute.For<ICuentaAhorroRepositorio>();
         cuentas.ObtenerPorIdAsync(cuenta.Id, Arg.Any<CancellationToken>()).Returns(cuenta);

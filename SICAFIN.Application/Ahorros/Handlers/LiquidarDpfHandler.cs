@@ -102,8 +102,8 @@ internal sealed class LiquidarDpfHandler(
             if (total <= 0)
                 return DomainError.BusinessRule("La cuenta no tiene saldo por liquidar.");
 
-            cuenta.Retirar(total, usuarioId, turno?.Id, medio.Id,
-                comando.Referencia, comando.Banco, fechaValor: hoy, fechaHoy: hoy);
+            cuenta.Retirar(total, hoy, usuarioId, turno?.Id, medio.Id,
+                comando.Referencia, comando.Banco);
             cuenta.Cerrar(hoy, usuarioId);
             CargosAlCerrar.DarDeBaja(cargosCuenta, vigentes, hoy, usuarioId);
             cuenta.EstablecerModificadoPor(usuarioId);

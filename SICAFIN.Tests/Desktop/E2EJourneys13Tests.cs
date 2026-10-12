@@ -113,7 +113,7 @@ public sealed class E2EJourneys13Tests : E2EJourneyTest
         await Db(mundo, async db =>
         {
             var c = await db.CuentasAhorro.SingleAsync(c => c.Id == cuenta.Valor);
-            c.Depositar(100m, usuario);
+            c.Depositar(100m, c.FechaApertura, usuario);
             await db.SaveChangesAsync();
             return 0;
         });

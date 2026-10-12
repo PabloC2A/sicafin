@@ -31,7 +31,7 @@ internal static class DepositoAhorro
         DateOnly fecha,
         CancellationToken ct)
     {
-        cuenta.Depositar(monto, usuarioId, turno?.Id, medio.Id, referencia, banco, fechaValor: fecha);
+        cuenta.Depositar(monto, fecha, usuarioId, turno?.Id, medio.Id, referencia, banco);
         cuenta.EstablecerModificadoPor(usuarioId);
 
         if (turno is not null)

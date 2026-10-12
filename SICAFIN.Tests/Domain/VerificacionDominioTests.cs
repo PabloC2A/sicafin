@@ -73,7 +73,7 @@ public sealed class VerificacionDominioTests
     [Fact]
     public void AsientoContable_ElReversoSeReversaYElOriginalNoDosVeces()
     {
-        // Como en Fineract: el reverso es un asiento manual sin reversar, así que se puede deshacer un reverso hecho
+        // El reverso es un asiento manual sin reversar, así que se puede deshacer un reverso hecho
         // por error; lo que no se puede es reversar dos veces el mismo asiento.
         var a = AsientoContable.Crear(1, TipoAsiento.Diario, F0, "Asiento original");
         a.AgregarPartida("1.1.01", 100m, 0m);
@@ -284,9 +284,6 @@ public sealed class VerificacionDominioTests
 
         var movCaja = new MovimientoCaja(TipoMovimientoCaja.Entrada, 10m, "cajero");
         Assert.Equal(localHoy, movCaja.FechaValor);
-
-        var movAhorro = new MovimientoAhorro(TipoMovimientoAhorro.Deposito, 10m, "cajero");
-        Assert.Equal(localHoy, movAhorro.FechaValor);
 
         var movAporte = new MovimientoAporte(TipoMovimientoAporte.Compra, 1, 10m, "cajero");
         Assert.Equal(localHoy, movAporte.FechaValor);

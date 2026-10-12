@@ -38,8 +38,8 @@ internal sealed class RetirarAhorroHandler(
 
         try
         {
-            // Comisiones de retiro (WITHDRAWAL_FEE): se calculan antes de mover nada, porque el saldo debe cubrir el
-            // retiro y su comisión. Una comisión porcentual que redondea a cero no se cobra.
+            // Comisiones de retiro (WITHDRAWAL_FEE): se calculan antes de mover nada, porque el saldo disponible (saldo
+            // menos el piso) debe cubrir el retiro y su comisión. Una comisión porcentual que redondea a cero no se cobra.
             var comisiones = new List<(CargoCuentaAhorro Cargo, decimal Monto)>();
             foreach (var cargo in await cargosCuenta.ListarActivosAsync(cuenta.Id, MomentoCargo.Retiro, ct))
             {
@@ -49,13 +49,13 @@ internal sealed class RetirarAhorroHandler(
             }
 
             var totalComisiones = comisiones.Sum(x => x.Monto);
-            if (totalComisiones > 0 && cuenta.Saldo < comando.Monto + totalComisiones)
+            if (totalComisiones > 0 && cuenta.SaldoDisponible < comando.Monto + totalComisiones)
                 return DomainError.BusinessRule(
-                    $"El saldo (${cuenta.Saldo:N2}) no cubre el retiro de ${comando.Monto:N2} más " +
-                    $"las comisiones de retiro (${totalComisiones:N2}).");
+                    $"El saldo disponible (${Math.Max(cuenta.SaldoDisponible, 0m):N2}) no cubre el retiro de " +
+                    $"${comando.Monto:N2} más las comisiones de retiro (${totalComisiones:N2}).");
 
-            cuenta.Retirar(comando.Monto, comando.UsuarioId.Trim(), turno?.Id, medio.Id,
-                comando.Referencia, comando.Banco, fechaValor: fecha.Hoy, fechaHoy: fecha.Hoy);
+            cuenta.Retirar(comando.Monto, fecha.Hoy, comando.UsuarioId.Trim(), turno?.Id, medio.Id,
+                comando.Referencia, comando.Banco);
             cuenta.EstablecerModificadoPor(comando.UsuarioId.Trim());
             cuentas.Actualizar(cuenta);
 

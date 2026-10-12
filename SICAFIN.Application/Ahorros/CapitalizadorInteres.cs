@@ -37,12 +37,12 @@ internal static class CapitalizadorInteres
         return new Calculo(bruto, retencion);
     }
 
-    public static Calculo Aplicar(CuentaAhorro cuenta, int dias, TramoImpuesto? tramo, DateOnly corte, string usuarioId, DateOnly? fechaValor = null)
+    public static Calculo Aplicar(CuentaAhorro cuenta, int dias, TramoImpuesto? tramo, DateOnly corte, string usuarioId)
     {
         var calculo = Calcular(cuenta, dias, tramo);
-        cuenta.AplicarInteres(calculo.Bruto, corte, usuarioId, fechaValor: fechaValor ?? corte);
+        cuenta.AplicarInteres(calculo.Bruto, corte, usuarioId);
         if (calculo.Retencion > 0)
-            cuenta.AplicarRetencion(calculo.Retencion, usuarioId, fechaValor: fechaValor ?? corte);
+            cuenta.AplicarRetencion(calculo.Retencion, corte, usuarioId);
         cuenta.EstablecerModificadoPor(usuarioId.Trim());
         return calculo;
     }

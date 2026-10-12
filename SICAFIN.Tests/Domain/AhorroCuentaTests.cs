@@ -35,8 +35,8 @@ public sealed class AhorroCuentaTests
     public void DepositarRetirar_MuevenSaldo()
     {
         var cuenta = Abrir();
-        cuenta.Depositar(100m, "CAJERO1");
-        cuenta.Retirar(30m, "CAJERO1");
+        cuenta.Depositar(100m, cuenta.FechaApertura, "CAJERO1");
+        cuenta.Retirar(30m, cuenta.FechaApertura, "CAJERO1");
 
         Assert.Equal(70m, cuenta.Saldo);
         Assert.Equal(2, cuenta.Movimientos.Count);
@@ -48,14 +48,14 @@ public sealed class AhorroCuentaTests
         var cuenta = Abrir();
 
         Assert.Throws<SICAFIN.Domain.Common.DomainException>(() =>
-            cuenta.Retirar(10m, "CAJERO1"));
+            cuenta.Retirar(10m, cuenta.FechaApertura, "CAJERO1"));
     }
 
     [Fact]
     public void Cerrar_ConSaldo_Lanza()
     {
         var cuenta = Abrir();
-        cuenta.Depositar(10m, "CAJERO1", fechaValor: new DateOnly(2026, 1, 2));
+        cuenta.Depositar(10m, new DateOnly(2026, 1, 2), "CAJERO1");
 
         var ex = Assert.Throws<SICAFIN.Domain.Common.DomainException>(() =>
             cuenta.Cerrar(new DateOnly(2026, 1, 2), "CAJERO1"));
@@ -81,7 +81,7 @@ public sealed class AhorroCuentaTests
     [Fact]
     public void InteresPeriodo_PuntoMedio_VaAlCentavoPar()
     {
-        // 36,50 × 1 % / 365 × 5 = 0,005 y 109,50 × 1 % / 365 × 5 = 0,015: HALF_EVEN, como Fineract.
+        // 36,50 × 1 % / 365 × 5 = 0,005 y 109,50 × 1 % / 365 × 5 = 0,015: HALF_EVEN.
         Assert.Equal(0.00m, CalculadoraInteres.InteresPeriodo(36.50m, 1m, 5));
         Assert.Equal(0.02m, CalculadoraInteres.InteresPeriodo(109.50m, 1m, 5));
     }
@@ -91,15 +91,15 @@ public sealed class AhorroCuentaTests
     {
         var cuenta = Abrir();
         Assert.Throws<SICAFIN.Domain.Common.DomainException>(() =>
-            cuenta.AplicarCargo(10m, "CAJERO1"));
+            cuenta.AplicarCargo(10m, cuenta.FechaApertura, "CAJERO1"));
     }
 
     [Fact]
     public void Movimiento_FechaValor_ExplicitaYRetroactiva()
     {
         var cuenta = Abrir();
-        cuenta.Depositar(100m, "CAJERO1", fechaValor: new DateOnly(2026, 1, 5));
-        cuenta.Retirar(10m, "CAJERO1", fechaValor: new DateOnly(2026, 1, 6));
+        cuenta.Depositar(100m, new DateOnly(2026, 1, 5), "CAJERO1");
+        cuenta.Retirar(10m, new DateOnly(2026, 1, 6), "CAJERO1");
 
         Assert.Equal(new DateOnly(2026, 1, 5), cuenta.Movimientos[0].FechaValor);
         Assert.Equal(new DateOnly(2026, 1, 6), cuenta.Movimientos[1].FechaValor);
@@ -109,9 +109,9 @@ public sealed class AhorroCuentaTests
     public void Ahorro_Cargo_Y_Retencion_Descuentan()
     {
         var cuenta = Abrir();
-        cuenta.Depositar(100m, "CAJERO1");
-        cuenta.AplicarCargo(2.50m, "CAJERO1", "Mantenimiento");
-        cuenta.AplicarRetencion(0.50m, "CAJERO1");
+        cuenta.Depositar(100m, cuenta.FechaApertura, "CAJERO1");
+        cuenta.AplicarCargo(2.50m, cuenta.FechaApertura, "CAJERO1", "Mantenimiento");
+        cuenta.AplicarRetencion(0.50m, cuenta.FechaApertura, "CAJERO1");
         Assert.Equal(97m, cuenta.Saldo);
         Assert.Contains(cuenta.Movimientos, m => m.Tipo == TipoMovimientoAhorro.Cargo);
         Assert.Contains(cuenta.Movimientos, m => m.Tipo == TipoMovimientoAhorro.Retencion);

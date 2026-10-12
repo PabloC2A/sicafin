@@ -7,13 +7,13 @@ namespace SICAFIN.Tests.Application;
 public sealed class CapitalizadorInteresTests
 {
     [Fact]
-    public void Retencion_MedioCentavo_VaAlCentavoParComoFineract()
+    public void Retencion_MedioCentavo_RedondeaAlParMasCercano()
     {
-        // Bruto 12.50 con retención del 1 %: 0.125 es un empate y HALF_EVEN (el modo por defecto de Fineract)
+        // Bruto 12.50 con retención del 1 %: 0.125 es un empate y HALF_EVEN (el modo de redondeo del sistema)
         // lo manda al centavo par, 0.12; HALF_UP daría 0.13.
         var cuenta = CuentaAhorro.Abrir("AHO-01-000050", Guid.CreateVersion7(), Guid.CreateVersion7(),
             Guid.CreateVersion7(), 5m, new DateOnly(2026, 1, 1));
-        cuenta.Depositar(250m, "CAJERO1");
+        cuenta.Depositar(250m, cuenta.FechaApertura, "CAJERO1");
         var grupo = GrupoImpuesto.Crear("RETENCION_RENTA");
         grupo.AgregarTramo("Retención 1%", 1m, new DateOnly(2026, 1, 1), null, "2.5.04.05.10", "1.1.01.05.05");
         var tramo = grupo.TramoEn(new DateOnly(2026, 2, 1));

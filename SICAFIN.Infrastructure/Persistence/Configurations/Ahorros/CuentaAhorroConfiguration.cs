@@ -24,9 +24,11 @@ internal sealed class CuentaAhorroConfiguration : IEntityTypeConfiguration<Cuent
         builder.OwnsMany(c => c.Movimientos, m =>
         {
             m.WithOwner().HasForeignKey("CuentaId");
-            m.Property<Guid>("Id");
-            m.HasKey("Id");
+            m.HasKey(x => x.Id);
+            m.Property(x => x.Id).ValueGeneratedNever();
             m.Property(x => x.Tipo).HasConversion<string>().HasMaxLength(20);
+            m.Property(x => x.SaldoPosterior).HasPrecision(19, 2);
+            m.Property(x => x.MontoSobregiro).HasPrecision(19, 2);
             m.Property(x => x.UsuarioId).IsRequired().HasMaxLength(100);
             m.Property(x => x.Descripcion).HasMaxLength(500);
             m.Property(x => x.Referencia).HasMaxLength(60);

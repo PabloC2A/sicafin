@@ -82,8 +82,8 @@ internal sealed class ConstituirDpfHandler(
                 retieneImpuesto: producto.RetieneImpuesto, grupoImpuestoId: producto.GrupoImpuestoId,
                 terminos: producto.Terminos);
             cuenta.EstablecerCreadoPor(comando.UsuarioId.Trim());
-            cuenta.Depositar(comando.Monto, comando.UsuarioId.Trim(), turno?.Id, medio.Id,
-                comando.Referencia, comando.Banco, fechaValor: fecha.Hoy);
+            cuenta.Depositar(comando.Monto, fecha.Hoy, comando.UsuarioId.Trim(), turno?.Id, medio.Id,
+                comando.Referencia, comando.Banco);
             await cuentas.AgregarAsync(cuenta, ct);
 
             turno?.RegistrarMovimiento(TipoMovimientoCaja.Entrada, comando.Monto,

@@ -131,7 +131,7 @@ public sealed class InterceptorsTests : IDisposable
     public async Task InmutabilidadFinanciera_EliminarMovimientoAhorro_LanzaInvalidOperationException()
     {
         var cuenta = CuentaAhorro.Abrir("AHO-01-000001", Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), 5m, new DateOnly(2026, 1, 1));
-        cuenta.Depositar(100m, "cajero1");
+        cuenta.Depositar(100m, cuenta.FechaApertura, "cajero1");
 
         await _context.CuentasAhorro.AddAsync(cuenta);
         await _context.SaveChangesAsync();

@@ -6,8 +6,8 @@ using SICAFIN.Domain.Productos;
 namespace SICAFIN.Tests.Domain;
 
 /// <summary>
-/// Ciclo de vida de la cuenta de ahorro (<c>SavingsAccount.approveApplication</c>, <c>rejectApplication</c>,
-/// <c>applicantWithdrawsFromApplication</c>, <c>undoApplicationApproval</c>, <c>activate</c> y <c>close</c>): qué estado
+/// Ciclo de vida de la cuenta de ahorro (solicitud, aprobación, rechazo,
+/// retiro de la solicitud, deshacer la aprobación, activación y cierre): qué estado
 /// admite cada transición, con qué fechas y qué deja anotado.
 /// </summary>
 public sealed class CuentaAhorroCicloDeVidaTests
@@ -68,8 +68,8 @@ public sealed class CuentaAhorroCicloDeVidaTests
         var cuenta = Solicitada();
 
         Assert.Contains("pendiente de aprobación",
-            Mensaje(() => cuenta.Depositar(10m, "CAJERO1", fechaValor: Solicitud)));
-        Assert.Contains("pendiente de aprobación", Mensaje(() => cuenta.AplicarCargo(1m, "CAJERO1")));
+            Mensaje(() => cuenta.Depositar(10m, Solicitud, "CAJERO1")));
+        Assert.Contains("pendiente de aprobación", Mensaje(() => cuenta.AplicarCargo(1m, cuenta.FechaApertura, "CAJERO1")));
         Assert.Contains("pendiente de aprobación", Mensaje(() => cuenta.ConfigurarRetencion(false)));
         Assert.Contains("pendiente de aprobación", Mensaje(() => cuenta.Cerrar(Solicitud, "CAJERO1")));
     }
@@ -239,7 +239,7 @@ public sealed class CuentaAhorroCicloDeVidaTests
         Assert.Equal(Activacion, cuenta.FechaUltimoInteres);
         Assert.Equal("CAJERO1", cuenta.ActivadaPor);
         Assert.Contains(cuenta.Eventos, e => e is CuentaAhorroAbierta);
-        cuenta.Depositar(50m, "CAJERO1", fechaValor: Activacion);
+        cuenta.Depositar(50m, Activacion, "CAJERO1");
         Assert.Equal(50m, cuenta.Saldo);
     }
 
@@ -309,11 +309,10 @@ public sealed class CuentaAhorroCicloDeVidaTests
     public void ElBloqueoDePlazo_ImpideRetirarAntesPeroNoDepositar()
     {
         var cuenta = Activa(TerminosAhorro.Crear(bloqueoFrecuencia: 10, bloqueoUnidad: UnidadBloqueo.Dias));
-        cuenta.Depositar(100m, "CAJERO1", fechaValor: Activacion);
+        cuenta.Depositar(100m, Activacion, "CAJERO1");
 
-        var antes = Mensaje(() => cuenta.Retirar(10m, "CAJERO1", fechaValor: Activacion.AddDays(9),
-            fechaHoy: Activacion.AddDays(9)));
-        cuenta.Retirar(10m, "CAJERO1", fechaValor: Activacion.AddDays(10), fechaHoy: Activacion.AddDays(10));
+        var antes = Mensaje(() => cuenta.Retirar(10m, Activacion.AddDays(9), "CAJERO1"));
+        cuenta.Retirar(10m, Activacion.AddDays(10), "CAJERO1");
 
         Assert.Contains("no admite retiros hasta el 22/03/2026", antes);
         Assert.Equal(90m, cuenta.Saldo);
@@ -323,9 +322,9 @@ public sealed class CuentaAhorroCicloDeVidaTests
     public void SinBloqueo_ElRetiroNoTieneFechaMinima()
     {
         var cuenta = Activa();
-        cuenta.Depositar(100m, "CAJERO1", fechaValor: Activacion);
+        cuenta.Depositar(100m, Activacion, "CAJERO1");
 
-        cuenta.Retirar(10m, "CAJERO1", fechaValor: Activacion, fechaHoy: Activacion);
+        cuenta.Retirar(10m, Activacion, "CAJERO1");
 
         Assert.Null(cuenta.BloqueadaHasta);
         Assert.Equal(90m, cuenta.Saldo);
@@ -364,8 +363,8 @@ public sealed class CuentaAhorroCicloDeVidaTests
     public void Cerrar_DejaLaFechaQuienYElMotivo()
     {
         var cuenta = Activa();
-        cuenta.Depositar(30m, "CAJERO1", fechaValor: Activacion);
-        cuenta.Retirar(30m, "CAJERO1", fechaValor: Activacion.AddDays(2), fechaHoy: Activacion.AddDays(2));
+        cuenta.Depositar(30m, Activacion, "CAJERO1");
+        cuenta.Retirar(30m, Activacion.AddDays(2), "CAJERO1");
 
         cuenta.Cerrar(Activacion.AddDays(3), "CAJERO1", "  El socio se mudó ");
 
@@ -389,8 +388,8 @@ public sealed class CuentaAhorroCicloDeVidaTests
     public void Cerrar_NoPuedeSerAnteriorAlUltimoMovimiento()
     {
         var cuenta = Activa();
-        cuenta.Depositar(30m, "CAJERO1", fechaValor: Activacion.AddDays(4));
-        cuenta.Retirar(30m, "CAJERO1", fechaValor: Activacion.AddDays(5), fechaHoy: Activacion.AddDays(5));
+        cuenta.Depositar(30m, Activacion.AddDays(4), "CAJERO1");
+        cuenta.Retirar(30m, Activacion.AddDays(5), "CAJERO1");
 
         Assert.Contains("anterior al último movimiento",
             Mensaje(() => cuenta.Cerrar(Activacion.AddDays(2), "CAJERO1")));
@@ -401,7 +400,7 @@ public sealed class CuentaAhorroCicloDeVidaTests
     public void Cerrar_ConSaldo_NoCierra()
     {
         var cuenta = Activa();
-        cuenta.Depositar(30m, "CAJERO1", fechaValor: Activacion);
+        cuenta.Depositar(30m, Activacion, "CAJERO1");
 
         Assert.Contains("tiene saldo", Mensaje(() => cuenta.Cerrar(Activacion, "CAJERO1")));
         Assert.Equal(EstadoCuentaAhorro.Activa, cuenta.Estado);

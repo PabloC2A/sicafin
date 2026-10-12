@@ -3021,7 +3021,6 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                     b.OwnsMany("SICAFIN.Domain.Ahorros.MovimientoAhorro", "Movimientos", b1 =>
                         {
                             b1.Property<Guid>("Id")
-                                .ValueGeneratedOnAdd()
                                 .HasColumnType("TEXT");
 
                             b1.Property<string>("Banco")
@@ -3047,8 +3046,19 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                             b1.Property<decimal>("Monto")
                                 .HasColumnType("TEXT");
 
+                            b1.Property<decimal>("MontoSobregiro")
+                                .HasPrecision(19, 2)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid?>("OperacionId")
+                                .HasColumnType("TEXT");
+
                             b1.Property<string>("Referencia")
                                 .HasMaxLength(60)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("SaldoPosterior")
+                                .HasPrecision(19, 2)
                                 .HasColumnType("TEXT");
 
                             b1.Property<string>("Tipo")

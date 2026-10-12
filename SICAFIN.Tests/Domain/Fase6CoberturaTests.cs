@@ -355,10 +355,9 @@ public sealed class Fase6CoberturaTests
     public void Ahorro_RetirarDPF_Anticipado_Lanza_YVencido_Ok()
     {
         var dpf = AbrirAhorro(plazo: 90);
-        dpf.Depositar(500m, "CAJERO1");
-        Assert.Contains("no admite retiros anticipados", Assert.Throws<DomainException>(() => dpf.Retirar(100m, "CAJERO1",
-            fechaHoy: new DateOnly(2026, 1, 15))).Message);
-        dpf.Retirar(100m, "CAJERO1", fechaHoy: new DateOnly(2026, 5, 1));
+        dpf.Depositar(500m, dpf.FechaApertura, "CAJERO1");
+        Assert.Contains("no admite retiros anticipados", Assert.Throws<DomainException>(() => dpf.Retirar(100m, new DateOnly(2026, 1, 15), "CAJERO1")).Message);
+        dpf.Retirar(100m, new DateOnly(2026, 5, 1), "CAJERO1");
         Assert.Equal(400m, dpf.Saldo);
     }
 
@@ -366,7 +365,7 @@ public sealed class Fase6CoberturaTests
     public void Ahorro_AplicarInteres_OkYCasosBorde()
     {
         var c = AbrirAhorro();
-        c.Depositar(1000m, "CAJERO1");
+        c.Depositar(1000m, c.FechaApertura, "CAJERO1");
         c.AplicarInteres(2.05m, new DateOnly(2026, 2, 1), "SISTEMA");
         Assert.Equal(1002.05m, c.Saldo);
         Assert.Contains("El interés debe ser mayor a cero", Assert.Throws<DomainException>(() => c.AplicarInteres(0m, new DateOnly(2026, 3, 1), "SISTEMA")).Message);
@@ -379,9 +378,9 @@ public sealed class Fase6CoberturaTests
         var c = AbrirAhorro();
         c.Cerrar(c.FechaApertura, "CAJERO1");
         Assert.Equal(EstadoCuentaAhorro.Cerrada, c.Estado);
-        Assert.Contains("La cuenta está cerrada; no admite operaciones", Assert.Throws<DomainException>(() => c.Depositar(10m, "CAJERO1")).Message);
+        Assert.Contains("La cuenta está cerrada; no admite operaciones", Assert.Throws<DomainException>(() => c.Depositar(10m, c.FechaApertura, "CAJERO1")).Message);
         Assert.Contains("La cuenta está cerrada; no admite operaciones", Assert.Throws<DomainException>(() => c.AplicarInteres(1m, new DateOnly(2026, 2, 1), "SISTEMA")).Message);
-        Assert.Contains("La cuenta está cerrada; no admite operaciones", Assert.Throws<DomainException>(() => c.AplicarCargo(1m, "CAJERO1")).Message);
+        Assert.Contains("La cuenta está cerrada; no admite operaciones", Assert.Throws<DomainException>(() => c.AplicarCargo(1m, c.FechaApertura, "CAJERO1")).Message);
         Assert.Contains("La cuenta está cerrada; no admite operaciones", Assert.Throws<DomainException>(() => c.Cerrar(c.FechaApertura, "CAJERO1")).Message);
     }
 
@@ -389,10 +388,10 @@ public sealed class Fase6CoberturaTests
     public void Ahorro_Cargo_YRetencion_TresDecimales_Lanza()
     {
         var c = AbrirAhorro();
-        c.Depositar(100m, "CAJERO1");
-        Assert.Contains("El cargo admite máximo", Assert.Throws<DomainException>(() => c.AplicarCargo(1.111m, "CAJERO1")).Message);
-        Assert.Contains("La retención admite máximo", Assert.Throws<DomainException>(() => c.AplicarRetencion(1.111m, "CAJERO1")).Message);
-        Assert.Contains("Saldo insuficiente para la retención", Assert.Throws<DomainException>(() => c.AplicarRetencion(500m, "CAJERO1")).Message);
+        c.Depositar(100m, c.FechaApertura, "CAJERO1");
+        Assert.Contains("El cargo admite máximo", Assert.Throws<DomainException>(() => c.AplicarCargo(1.111m, c.FechaApertura, "CAJERO1")).Message);
+        Assert.Contains("La retención admite máximo", Assert.Throws<DomainException>(() => c.AplicarRetencion(1.111m, c.FechaApertura, "CAJERO1")).Message);
+        Assert.Contains("Saldo insuficiente para la retención", Assert.Throws<DomainException>(() => c.AplicarRetencion(500m, c.FechaApertura, "CAJERO1")).Message);
     }
 
     [Fact]

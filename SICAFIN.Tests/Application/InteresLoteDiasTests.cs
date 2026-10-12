@@ -11,7 +11,7 @@ namespace SICAFIN.Tests.Application;
 /// <summary>
 /// Regresión del lote de interés con cuentas abiertas a mitad del período. El lote usa el `Dias`
 /// del operador para todas las cuentas; el valor esperado (días reales desde la apertura) es el
-/// oráculo de la fase 6 del plan de Fineract. Se deja en Skip hasta que el motor de interés por
+/// oráculo de la fase 6 del plan. Se deja en Skip hasta que el motor de interés por
 /// saldo diario esté implementado: el valor actual es incorrecto (sale 9,86 en lugar de 3,62).
 /// </summary>
 public sealed class InteresLoteDiasTests
@@ -22,7 +22,7 @@ public sealed class InteresLoteDiasTests
         var corte = new DateOnly(2026, 10, 3);
         var cuenta = CuentaAhorro.Abrir("AHO-01-000077", Guid.CreateVersion7(), Guid.CreateVersion7(),
             Guid.CreateVersion7(), 12m, new DateOnly(2026, 9, 22));
-        cuenta.Depositar(1000m, "CAJERO1");
+        cuenta.Depositar(1000m, cuenta.FechaApertura, "CAJERO1");
 
         var cuentas = Substitute.For<ICuentaAhorroRepositorio>();
         cuentas.ListarActivasAsync(Arg.Any<CancellationToken>()).Returns(new List<CuentaAhorro> { cuenta });

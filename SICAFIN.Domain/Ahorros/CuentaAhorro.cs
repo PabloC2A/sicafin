@@ -4,7 +4,7 @@ using SICAFIN.Domain.Productos;
 namespace SICAFIN.Domain.Ahorros;
 
 /// <summary>
-/// Traducción de m_savings_account (SavingsAccount): cuenta de ahorros o depósito a plazo de un socio. Nace como una
+/// Cuenta de ahorros o depósito a plazo de un socio. Nace como una
 /// solicitud que se aprueba y se activa (<see cref="EstadoCuentaAhorro"/>) y solo entonces admite movimientos. Guarda
 /// una foto de lo pactado al solicitarse: la tasa, la retención y los términos del producto (o el ajuste que se aprobó).
 /// </summary>
@@ -15,6 +15,8 @@ public sealed class CuentaAhorro : AgregadoRaiz
     public Guid ProductoAhorroId { get; private set; }
     public Guid SucursalId { get; private set; }
     public decimal TasaPactada { get; private set; }
+
+    /// <summary>Saldo corriente: el <see cref="MovimientoAhorro.SaldoPosterior"/> del último movimiento del libro.</summary>
     public decimal Saldo { get; private set; }
     public EstadoCuentaAhorro Estado { get; private set; }
 
@@ -34,7 +36,7 @@ public sealed class CuentaAhorro : AgregadoRaiz
     public DateOnly? FechaVencimiento { get; private set; }
 
     /// <summary>
-    /// ¿La cuenta retiene impuesto sobre su interés? (equiv. withHoldTax de SavingsAccount). Foto del producto al
+    /// ¿La cuenta retiene impuesto sobre su interés? Foto del producto al
     /// solicitarse, igual que la tasa pactada; se puede apagar o encender cuenta por cuenta.
     /// </summary>
     public bool RetieneImpuesto { get; private set; }
@@ -47,7 +49,7 @@ public sealed class CuentaAhorro : AgregadoRaiz
 
     /// <summary>
     /// Términos con que se solicitó la cuenta (capitalización, abono, saldos mínimos, bloqueo, sobregiro, gravamen).
-    /// Es una foto: cambiar el producto después no la toca (<c>SavingsAccount.java:398-460</c>).
+    /// Es una foto: cambiar el producto después no la toca.
     /// </summary>
     public TerminosAhorro Terminos { get; private set; } = TerminosAhorro.PorDefecto;
 
@@ -56,7 +58,7 @@ public sealed class CuentaAhorro : AgregadoRaiz
     public string? AprobadaPor { get; private set; }
     public string? ActivadaPor { get; private set; }
 
-    /// <summary>Día en que terminó: cierre, rechazo o retiro de la solicitud (como <c>closedOnDate</c> de Fineract).</summary>
+    /// <summary>Día en que terminó: cierre, rechazo o retiro de la solicitud.</summary>
     public DateOnly? FechaCierre { get; private set; }
 
     public string? CerradaPor { get; private set; }
@@ -185,6 +187,23 @@ public sealed class CuentaAhorro : AgregadoRaiz
         _ => "La cuenta no está activa; no admite operaciones."
     };
 
+    /// <summary>
+    /// Piso del saldo: lo más bajo que un débito puede dejar.
+    /// Es el saldo mínimo
+    /// requerido, si el producto lo exige, menos el sobregiro permitido, de modo que con sobregiro el piso queda por debajo
+    /// de cero. Sin ninguno de los dos, el piso es cero.
+    /// </summary>
+    public decimal Piso =>
+        (Terminos.ExigeSaldoMinimo ? Terminos.SaldoMinimoRequerido : 0m)
+        - (Terminos.PermiteSobregiro ? Terminos.LimiteSobregiro : 0m);
+
+    /// <summary>Lo que se puede retirar hoy: el saldo por encima del piso.</summary>
+    public decimal SaldoDisponible => Saldo - Piso;
+
+    /// <summary>Fecha valor del movimiento más reciente. El libro no admite un movimiento con fecha anterior a ella.</summary>
+    public DateOnly? FechaUltimoMovimiento =>
+        _movimientos.Count == 0 ? null : _movimientos.Max(m => m.FechaValor);
+
     private void ExigirActiva()
     {
         if (!EstaActiva)
@@ -224,7 +243,7 @@ public sealed class CuentaAhorro : AgregadoRaiz
 
     /// <summary>
     /// Rechaza la solicitud pendiente (<c>rejectApplication</c>). El motivo es obligatorio: es lo único que explica al
-    /// socio y a la auditoría por qué no se abrió (Fineract lo deja opcional).
+    /// socio y a la auditoría por qué no se abrió.
     /// </summary>
     public void Rechazar(DateOnly fecha, string usuarioId, string motivo) =>
         Terminar(EstadoCuentaAhorro.Rechazada, "rechazar", fecha, usuarioId, motivo,
@@ -314,89 +333,149 @@ public sealed class CuentaAhorro : AgregadoRaiz
             throw new DomainException("El usuario es obligatorio.");
     }
 
-    public void Depositar(decimal monto, string usuarioId, Guid? turnoId = null, Guid? medioPagoId = null, string? referencia = null, string? banco = null, DateOnly? fechaValor = null)
+    /// <summary>
+    /// Abono en ventanilla (<c>deposit</c>). Si la cuenta está en sobregiro, el abono repaga primero el sobregiro.
+    /// </summary>
+    public MovimientoAhorro Depositar(
+        decimal monto,
+        DateOnly fecha,
+        string usuarioId,
+        Guid? turnoId = null,
+        Guid? medioPagoId = null,
+        string? referencia = null,
+        string? banco = null)
     {
         ExigirActiva();
-        var movimiento = new MovimientoAhorro(TipoMovimientoAhorro.Deposito, monto, usuarioId, turnoId, medioPagoId, null, referencia, banco, fechaValor: fechaValor);
-        _movimientos.Add(movimiento);
-        Saldo += monto;
-        ModificadoEn = DateTime.UtcNow;
-    }
-
-    public void Retirar(decimal monto, string usuarioId, Guid? turnoId = null, Guid? medioPagoId = null, string? referencia = null, string? banco = null, DateOnly? fechaValor = null, DateOnly? fechaHoy = null)
-    {
-        ExigirActiva();
-        var hoy = fechaHoy ?? (fechaValor ?? DateOnly.FromDateTime(DateTime.Now));
-        if (EsPlazoFijo && hoy < FechaVencimiento!.Value)
-            throw new DomainException($"El depósito a plazo vence el {FechaVencimiento:dd/MM/yyyy}; no admite retiros anticipados.");
-        if (BloqueadaHasta is { } bloqueadaHasta && hoy < bloqueadaHasta)
-            throw new DomainException(
-                $"La cuenta no admite retiros hasta el {bloqueadaHasta:dd/MM/yyyy} (bloqueo de plazo del producto).");
-        if (monto > Saldo)
-            throw new DomainException($"Saldo insuficiente ({Saldo:N2}).");
-
-        var movimiento = new MovimientoAhorro(TipoMovimientoAhorro.Retiro, monto, usuarioId, turnoId, medioPagoId, null, referencia, banco, fechaValor: fechaValor);
-        _movimientos.Add(movimiento);
-        Saldo -= monto;
-        ModificadoEn = DateTime.UtcNow;
+        ExigirImporte(monto, "El monto");
+        return Registrar(TipoMovimientoAhorro.Deposito, monto, fecha, usuarioId, turnoId, medioPagoId,
+            referencia: referencia, banco: banco);
     }
 
     /// <summary>
-    /// Capitaliza el interés ya calculado al corte (ver CalculadoraInteres).
+    /// Retiro en ventanilla (<c>withdrawal</c>). No puede dejar la cuenta por debajo del piso, ni se hace antes del fin del
+    /// bloqueo de plazo ni, en un depósito a plazo, antes de su vencimiento.
     /// </summary>
-    public void AplicarInteres(decimal monto, DateOnly fechaCorte, string usuarioId, DateOnly? fechaValor = null)
+    public MovimientoAhorro Retirar(
+        decimal monto,
+        DateOnly fecha,
+        string usuarioId,
+        Guid? turnoId = null,
+        Guid? medioPagoId = null,
+        string? referencia = null,
+        string? banco = null)
     {
         ExigirActiva();
-        if (monto <= 0)
-            throw new DomainException("El interés debe ser mayor a cero.");
-        if (Math.Round(monto, 2) != monto)
-            throw new DomainException("El interés admite máximo 2 decimales (USD).");
+        ExigirImporte(monto, "El monto");
+        if (EsPlazoFijo && fecha < FechaVencimiento!.Value)
+            throw new DomainException($"El depósito a plazo vence el {FechaVencimiento:dd/MM/yyyy}; no admite retiros anticipados.");
+        if (BloqueadaHasta is { } bloqueadaHasta && fecha < bloqueadaHasta)
+            throw new DomainException(
+                $"La cuenta no admite retiros hasta el {bloqueadaHasta:dd/MM/yyyy} (bloqueo de plazo del producto).");
+
+        return Registrar(TipoMovimientoAhorro.Retiro, monto, fecha, usuarioId, turnoId, medioPagoId,
+            referencia: referencia, banco: banco);
+    }
+
+    /// <summary>
+    /// Capitaliza el interés calculado al corte (ver CalculadoraInteres). Su fecha valor es el corte, y el corte avanza: no
+    /// se capitaliza dos veces el mismo período.
+    /// </summary>
+    public MovimientoAhorro AplicarInteres(decimal monto, DateOnly fechaCorte, string usuarioId)
+    {
+        ExigirActiva();
+        ExigirImporte(monto, "El interés");
         if (fechaCorte <= FechaUltimoInteres)
             throw new DomainException("La fecha de corte debe ser posterior al último interés.");
 
-        _movimientos.Add(new MovimientoAhorro(TipoMovimientoAhorro.Interes, monto, usuarioId, fechaValor: fechaValor));
-        Saldo += monto;
+        var movimiento = Registrar(TipoMovimientoAhorro.Interes, monto, fechaCorte, usuarioId);
         FechaUltimoInteres = fechaCorte;
-        ModificadoEn = DateTime.UtcNow;
+        return movimiento;
     }
 
     /// <summary>
-    /// Cobra mantenimiento/inactividad al ahorro (equiv. SavingsAccountCharge).
-    /// Patrón Template: valida, mueve, deja rastro. Exige saldo.
+    /// Cobra mantenimiento o inactividad al ahorro. Como todo débito, respeta el piso.
     /// </summary>
-    public void AplicarCargo(decimal monto, string usuarioId, string? concepto = null, DateOnly? fechaValor = null)
+    public MovimientoAhorro AplicarCargo(decimal monto, DateOnly fecha, string usuarioId, string? concepto = null)
     {
         ExigirActiva();
-        if (monto <= 0)
-            throw new DomainException("El cargo debe ser mayor a cero.");
-        if (Math.Round(monto, 2) != monto)
-            throw new DomainException("El cargo admite máximo 2 decimales (USD).");
-        if (monto > Saldo)
-            throw new DomainException($"Saldo insuficiente para el cargo ({Saldo:N2}).");
-
-        _movimientos.Add(new MovimientoAhorro(TipoMovimientoAhorro.Cargo, monto, usuarioId, descripcion: concepto, fechaValor: fechaValor));
-        Saldo -= monto;
-        ModificadoEn = DateTime.UtcNow;
+        ExigirImporte(monto, "El cargo");
+        return Registrar(TipoMovimientoAhorro.Cargo, monto, fecha, usuarioId, descripcion: concepto);
     }
 
-    /// <summary>Retención SRI sobre el interés: descuenta saldo con rastro.</summary>
-    public void AplicarRetencion(decimal monto, string usuarioId, DateOnly? fechaValor = null)
+    /// <summary>Retención SRI sobre el interés: descuenta con rastro y respeta el piso.</summary>
+    public MovimientoAhorro AplicarRetencion(decimal monto, DateOnly fecha, string usuarioId)
     {
         ExigirActiva();
-        if (monto <= 0)
-            throw new DomainException("La retención debe ser mayor a cero.");
-        if (Math.Round(monto, 2) != monto)
-            throw new DomainException("La retención admite máximo 2 decimales (USD).");
-        if (monto > Saldo)
-            throw new DomainException($"Saldo insuficiente para la retención ({Saldo:N2}).");
-
-        _movimientos.Add(new MovimientoAhorro(TipoMovimientoAhorro.Retencion, monto, usuarioId, fechaValor: fechaValor));
-        Saldo -= monto;
-        ModificadoEn = DateTime.UtcNow;
+        ExigirImporte(monto, "La retención");
+        return Registrar(TipoMovimientoAhorro.Retencion, monto, fecha, usuarioId);
     }
 
     /// <summary>
-    /// Enciende o apaga la retención de esta cuenta (equiv. updateWithHoldTax de Fineract). Solo aplica al interés que
+    /// Asienta un movimiento en el libro. Es el único punto que mueve el saldo: calcula el saldo corriente y la parte de
+    /// sobregiro, exige que un débito no deje la cuenta por debajo del piso y que la fecha no retroceda. Como toda
+    /// operación se fecha en el día operativo, el libro se lee en el orden en que ocurrió.
+    /// </summary>
+    private MovimientoAhorro Registrar(
+        TipoMovimientoAhorro tipo,
+        decimal monto,
+        DateOnly fecha,
+        string usuarioId,
+        Guid? turnoId = null,
+        Guid? medioPagoId = null,
+        string? descripcion = null,
+        string? referencia = null,
+        string? banco = null)
+    {
+        ExigirUsuario(usuarioId);
+        if (fecha < FechaApertura)
+            throw new DomainException(
+                $"La fecha del movimiento no puede ser anterior a la activación de la cuenta ({FechaApertura:yyyy-MM-dd}).");
+        if (FechaUltimoMovimiento is { } ultimo && fecha < ultimo)
+            throw new DomainException(
+                $"La fecha del movimiento no puede ser anterior al último movimiento de la cuenta ({ultimo:yyyy-MM-dd}).");
+
+        var anterior = Saldo;
+        var credito = tipo.EsCredito();
+        var posterior = credito ? anterior + monto : anterior - monto;
+        if (!credito && posterior < Piso)
+            throw new DomainException(MensajeSaldoInsuficiente(tipo));
+
+        // El sobregiro es la parte del importe que cruza el cero: al abono le toca lo que repaga de un saldo negativo; al
+        // débito, lo que lo lleva por debajo de cero. Lo que queda sobre el cero no es sobregiro.
+        var sobregiro = credito
+            ? Math.Min(monto, Math.Max(-anterior, 0m))
+            : monto - Math.Min(monto, Math.Max(anterior, 0m));
+
+        var movimiento = new MovimientoAhorro(tipo, monto, fecha, posterior, sobregiro, usuarioId.Trim(),
+            Guid.CreateVersion7(), turnoId, medioPagoId, descripcion, referencia, banco);
+        _movimientos.Add(movimiento);
+        Saldo = posterior;
+        ModificadoEn = DateTime.UtcNow;
+        return movimiento;
+    }
+
+    private string MensajeSaldoInsuficiente(TipoMovimientoAhorro tipo)
+    {
+        var operacion = tipo switch
+        {
+            TipoMovimientoAhorro.Cargo => "el cargo",
+            TipoMovimientoAhorro.Retencion => "la retención",
+            _ => "el retiro"
+        };
+        return $"Saldo insuficiente para {operacion} (disponible {Math.Max(SaldoDisponible, 0m):N2}).";
+    }
+
+    /// <summary>Importe de un movimiento: positivo y con como máximo dos decimales (USD).</summary>
+    private static void ExigirImporte(decimal monto, string sujeto)
+    {
+        if (monto <= 0)
+            throw new DomainException($"{sujeto} debe ser mayor a cero.");
+        if (Math.Round(monto, 2) != monto)
+            throw new DomainException($"{sujeto} admite máximo 2 decimales (USD).");
+    }
+
+    /// <summary>
+    /// Enciende o apaga la retención de esta cuenta. Solo aplica al interés que
     /// se abone desde ahora. Encenderla exige que la cuenta tenga grupo de impuesto: el producto con el que se abrió
     /// tenía que retener.
     /// </summary>
@@ -422,7 +501,7 @@ public sealed class CuentaAhorro : AgregadoRaiz
         if (fecha < FechaApertura)
             throw new DomainException(
                 $"La fecha de cierre no puede ser anterior a la activación de la cuenta ({FechaApertura:yyyy-MM-dd}).");
-        if (_movimientos.Count > 0 && _movimientos.Max(m => m.FechaValor) is var ultimo && fecha < ultimo)
+        if (FechaUltimoMovimiento is { } ultimo && fecha < ultimo)
             throw new DomainException(
                 $"La fecha de cierre no puede ser anterior al último movimiento de la cuenta ({ultimo:yyyy-MM-dd}).");
         if (Saldo != 0)

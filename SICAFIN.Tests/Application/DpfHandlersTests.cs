@@ -125,7 +125,7 @@ public sealed class DpfHandlersTests
     {
         var cuenta = CuentaAhorro.Abrir("AHO-01-000071", Guid.CreateVersion7(),
             Guid.CreateVersion7(), Guid.CreateVersion7(), 6m, new DateOnly(2026, 1, 1), 360);
-        cuenta.Depositar(1000m, "T", fechaValor: cuenta.FechaApertura);
+        cuenta.Depositar(1000m, cuenta.FechaApertura, "T");
         var cuentas = Substitute.For<ICuentaAhorroRepositorio>();
         cuentas.ObtenerPorIdAsync(cuenta.Id, Arg.Any<CancellationToken>()).Returns(cuenta);
         var medios = Substitute.For<IMedioPagoRepositorio>();
@@ -155,7 +155,7 @@ public sealed class DpfHandlersTests
     {
         var cuenta = CuentaAhorro.Abrir("AHO-01-000072", Guid.CreateVersion7(),
             Guid.CreateVersion7(), Guid.CreateVersion7(), 6m, new DateOnly(2025, 1, 1), 360);
-        cuenta.Depositar(1000m, "T", fechaValor: cuenta.FechaApertura);
+        cuenta.Depositar(1000m, cuenta.FechaApertura, "T");
         var cuentas = Substitute.For<ICuentaAhorroRepositorio>();
         cuentas.ObtenerPorIdAsync(cuenta.Id, Arg.Any<CancellationToken>()).Returns(cuenta);
         var medios = Substitute.For<IMedioPagoRepositorio>();
@@ -199,7 +199,7 @@ public sealed class DpfHandlersTests
     {
         var cuenta = CuentaAhorro.Abrir("AHO-01-000073", Guid.CreateVersion7(),
             Guid.CreateVersion7(), Guid.CreateVersion7(), 6m, new DateOnly(2025, 1, 1), 360);
-        cuenta.Depositar(1000m, "T", fechaValor: cuenta.FechaApertura);
+        cuenta.Depositar(1000m, cuenta.FechaApertura, "T");
         var cuentas = Substitute.For<ICuentaAhorroRepositorio>();
         cuentas.ObtenerPorIdAsync(cuenta.Id, Arg.Any<CancellationToken>()).Returns(cuenta);
         var medios = Substitute.For<IMedioPagoRepositorio>();

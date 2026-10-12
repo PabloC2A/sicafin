@@ -41,13 +41,13 @@ public sealed class CargosAhorroHandlersTests
 
     private static int _numero;
 
-    private static CuentaAhorro Cuenta(decimal saldo)
+    private static CuentaAhorro Cuenta(decimal saldo, TerminosAhorro? terminos = null)
     {
         var n = Interlocked.Increment(ref _numero);
         var cuenta = CuentaAhorro.Abrir($"AHO-01-{n:D6}", Guid.CreateVersion7(), Guid.CreateVersion7(),
-            Guid.CreateVersion7(), 2m, new DateOnly(2026, 10, 1));
+            Guid.CreateVersion7(), 2m, new DateOnly(2026, 10, 1), terminos: terminos);
         if (saldo > 0)
-            cuenta.Depositar(saldo, Usuario);
+            cuenta.Depositar(saldo, cuenta.FechaApertura, Usuario);
         return cuenta;
     }
 
@@ -189,6 +189,26 @@ public sealed class CargosAhorroHandlersTests
     }
 
     [Fact]
+    public async Task Apertura_ElDepositoInicialNoPuedeGastarseEnLosCargosPasandoElPiso()
+    {
+        // Saldo 5 con saldo mínimo requerido de 4: solo 1 queda disponible y el cargo de activación cuesta 2,50. El saldo
+        // total lo cubre, pero el piso no: la cuenta no se abre.
+        var activacion = Catalogo(MomentoCargo.ActivacionCuenta, 2.50m, "Activación");
+        var cuenta = Cuenta(5m, TerminosAhorro.Crear(exigeSaldoMinimo: true, saldoMinimoRequerido: 4m));
+        var cargosCuenta = Substitute.For<ICargoCuentaAhorroRepositorio>();
+        var asientos = ContabilidadPruebas.Asientos();
+
+        var r = await CargosDeApertura.AplicarAsync(
+            Contexto(Substitute.For<ICuentaAhorroRepositorio>(), cargosCuenta, Definiciones(activacion), asientos),
+            ProductoConCargos(activacion), cuenta, Usuario, Hoy, CancellationToken.None);
+
+        Assert.False(r.EsExitoso);
+        Assert.Contains("no cubre los cargos de activación", r.Errores[0].Mensaje);
+        Assert.Equal(5m, cuenta.Saldo);
+        await cargosCuenta.DidNotReceive().AgregarAsync(Arg.Any<CargoCuentaAhorro>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task Apertura_UnCargoQueYaNoExisteEnElCatalogo_Rechaza()
     {
         var activacion = Catalogo(MomentoCargo.ActivacionCuenta, 2m, "Activación");
@@ -213,9 +233,12 @@ public sealed class CargosAhorroHandlersTests
         ArmarRetiroCon(Substitute.For<ICierreContableRepositorio>(), saldo, comisiones);
 
     private static MundoRetiro ArmarRetiroCon(
-        ICierreContableRepositorio cierres, decimal saldo, params (Cargo Definicion, CargoCuentaAhorro Cargo)[] comisiones)
+        ICierreContableRepositorio cierres, decimal saldo, params (Cargo Definicion, CargoCuentaAhorro Cargo)[] comisiones) =>
+        ArmarRetiroDeCuenta(Cuenta(saldo), cierres, comisiones);
+
+    private static MundoRetiro ArmarRetiroDeCuenta(
+        CuentaAhorro cuenta, ICierreContableRepositorio cierres, params (Cargo Definicion, CargoCuentaAhorro Cargo)[] comisiones)
     {
-        var cuenta = Cuenta(saldo);
         var efectivo = MedioPago.Crear("Efectivo", esEfectivo: true, orden: 1);
         var turno = TurnoCaja.Abrir(Guid.CreateVersion7(), Guid.CreateVersion7(), 5000m, Usuario);
 
@@ -287,7 +310,7 @@ public sealed class CargosAhorroHandlersTests
     }
 
     [Theory]
-    [InlineData("615", "15.38")]   // 2,5 % de 615 = 15,375 → 15,38 (SavingsAccountChargeRoundingTest)
+    [InlineData("615", "15.38")]   // 2,5 % de 615 = 15,375 → 15,38 (empate en el último centavo)
     [InlineData("24", "0.60")]
     [InlineData("20", "0.50")]
     public async Task Retiro_ConComisionPorcentual_RedondeaAlCentavo(string retiro, string comisionEsperada)
@@ -305,9 +328,43 @@ public sealed class CargosAhorroHandlersTests
     }
 
     [Fact]
+    public async Task Retiro_LaComisionTambienRespetaElPisoDeLaCuenta()
+    {
+        // Con un saldo mínimo requerido de 50, la cuenta tiene 50 disponibles aunque su saldo sea 100. Un retiro de 50 con
+        // comisión de 1 cabe en el saldo, pero no en lo disponible: se rechaza antes de mover nada.
+        var (definicion, comision) = Comision(1m);
+        var terminos = TerminosAhorro.Crear(exigeSaldoMinimo: true, saldoMinimoRequerido: 50m);
+        var m = ArmarRetiroDeCuenta(Cuenta(100m, terminos), Substitute.For<ICierreContableRepositorio>(),
+            (definicion, comision));
+
+        var r = await Retirar(m, 50m);
+
+        Assert.False(r.EsExitoso);
+        Assert.Contains("no cubre el retiro", r.Errores[0].Mensaje);
+        Assert.Equal(100m, m.Cuenta.Saldo);
+        Assert.DoesNotContain(m.Cuenta.Movimientos, x => x.Tipo == TipoMovimientoAhorro.Retiro);
+        await m.Uow.DidNotReceive().GuardarCambiosAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Retiro_QueCabeEnLoDisponibleConLaComision_CobraAmbos()
+    {
+        var (definicion, comision) = Comision(1m);
+        var terminos = TerminosAhorro.Crear(exigeSaldoMinimo: true, saldoMinimoRequerido: 50m);
+        var m = ArmarRetiroDeCuenta(Cuenta(100m, terminos), Substitute.For<ICierreContableRepositorio>(),
+            (definicion, comision));
+
+        var r = await Retirar(m, 49m);
+
+        Assert.True(r.EsExitoso, Mensajes(r));
+        Assert.Equal(50m, m.Cuenta.Saldo);
+        Assert.Equal(1m, comision.MontoPagado);
+    }
+
+    [Fact]
     public async Task Retiro_ConComisionQueRedondeaACero_NoCobraNada()
     {
-        // Fineract: shouldIgnorePercentageOfWithdrawalCharge_whenRoundedToZero.
+        // Una comisión porcentual que redondea a cero no se cobra.
         var (definicion, comision) = Comision(2.5m, TipoCalculoCargo.PorcentajeDelMonto);
         var m = ArmarRetiro(100m, (definicion, comision));
 
@@ -621,6 +678,25 @@ public sealed class CargosAhorroHandlersTests
         CargoCuentaAhorro.Asignar(cuenta.Id, definicion, new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 1), vence);
 
     [Fact]
+    public async Task Vencidos_NoCobranPorDebajoDelPisoDeLaCuenta()
+    {
+        // Con un saldo mínimo requerido de 50, la cuenta tiene 10 disponibles aunque su saldo sea 60: un cargo de 12 vencido
+        // no cabe en lo disponible. Se omite sin tocar la cuenta, como cualquier cargo sin fondos.
+        var cuenta = Cuenta(60m, TerminosAhorro.Crear(exigeSaldoMinimo: true, saldoMinimoRequerido: 50m));
+        var seguro = Catalogo(MomentoCargo.FechaEspecifica, 12m, "Seguro", cuentaIngreso: CuentaIngreso);
+        var cargo = Puntual(cuenta, seguro, new DateOnly(2026, 11, 1));
+        var m = ArmarVencidos([cargo], [cuenta], [seguro]);
+
+        var r = await m.Handler.Handle(new PagarCargosVencidosAhorro(Usuario), CancellationToken.None);
+
+        Assert.True(r.EsExitoso, Mensajes(r));
+        Assert.Equal(new ResumenCargosVencidos(0, 1, 0m), r.Valor);
+        Assert.Equal(60m, cuenta.Saldo);
+        Assert.Equal(EstadoCargoCuenta.Activo, cargo.Estado);
+        await m.Asientos.DidNotReceive().AgregarAsync(Arg.Any<AsientoContable>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task Vencidos_CobraElPendienteYLoAsienta()
     {
         var cuenta = Cuenta(50m);
@@ -666,7 +742,7 @@ public sealed class CargosAhorroHandlersTests
     [Fact]
     public async Task Vencidos_UnRecurrenteAtrasado_SePoneAlDiaPeriodoPorPeriodo()
     {
-        // Fineract applyChargeDue: while (notFullyPaid && due < today) payCharge. Hoy es el 20 de noviembre y el cargo
+        // Cobro de vencidos: mientras el cargo siga vencido se cobra el pendiente. Hoy es el 20 de noviembre y el cargo
         // mensual del 15 venía debiéndose desde septiembre: se cobran septiembre, octubre y noviembre.
         var cuenta = Cuenta(100m);
         var definicion = Catalogo(MomentoCargo.Mensual, 3m, "Mantenimiento", mes: 1, dia: 15, intervalo: 1);

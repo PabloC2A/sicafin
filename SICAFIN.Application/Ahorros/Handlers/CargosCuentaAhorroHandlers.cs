@@ -39,7 +39,7 @@ internal sealed class AsignarCargoACuentaAhorroHandler(
 
         try
         {
-            // Fineract: el cargo de activación solo se asigna antes de activar la cuenta y se cobra al activarla.
+            // El cargo de activación solo se asigna antes de activar la cuenta y se cobra al activarla.
             if (definicion.Momento == MomentoCargo.ActivacionCuenta)
                 return DomainError.BusinessRule(
                     "El cargo de activación se cobra al abrir la cuenta; no se asigna a una cuenta ya abierta.");
@@ -50,7 +50,7 @@ internal sealed class AsignarCargoACuentaAhorroHandler(
             if (definicion.Momento != MomentoCargo.FechaEspecifica && vigentes.Any(v => v.CargoId == definicion.Id))
                 return DomainError.Conflict($"La cuenta ya tiene el cargo '{definicion.Nombre}'.");
 
-            // Fineract (multiple.annual.fee.per.account.not.supported): un solo cargo anual por cuenta.
+            // Un solo cargo anual por cuenta: el segundo se rechaza en vez de sumarse.
             if (definicion.Momento == MomentoCargo.Anual && vigentes.Any(v => v.Momento == MomentoCargo.Anual))
                 return DomainError.Conflict("La cuenta ya tiene un cargo anual; solo se admite uno por cuenta.");
 
@@ -95,7 +95,7 @@ internal sealed class PagarCargoCuentaAhorroHandler(
         if (!cuenta.EstaActiva)
             return DomainError.BusinessRule(cuenta.MotivoNoOpera);
 
-        // Fineract (transaction.not.valid.cannot.pay.activation.time.charge.is.automated).
+        // El cargo de activación no se cobra a mano: se cobra al abrir la cuenta.
         if (cargo.Momento == MomentoCargo.ActivacionCuenta)
             return DomainError.BusinessRule("El cargo de activación se cobra automáticamente al abrir la cuenta.");
 
@@ -229,14 +229,14 @@ internal sealed class PagarCargosVencidosAhorroHandler(
             if (cuenta is null || !cuenta.EstaActiva)
                 continue;
 
-            // Fineract (applyChargeDue): mientras el cargo siga vencido se cobra el pendiente; uno recurrente que
+            // Mientras el cargo siga vencido se cobra el pendiente; uno recurrente que
             // quedó atrasado se pone al día período por período.
             while (cargo.EstaVencido(hoy))
             {
                 var monto = cargo.MontoPendiente;
 
                 // Sin fondos: se omite este cargo (y queda vencido para la próxima corrida) sin tocar nada.
-                if (monto > cuenta.Saldo)
+                if (monto > cuenta.SaldoDisponible)
                 {
                     sinSaldo++;
                     break;
