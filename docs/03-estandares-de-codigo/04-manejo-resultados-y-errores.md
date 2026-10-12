@@ -22,7 +22,6 @@ namespace SICAFIN.Domain.Common;
 public sealed class Resultado<T>
 {
     public bool EsExitoso { get; }
-    public bool TieneValor => EsExitoso;
     public IReadOnlyList<DomainError> Errores { get; }
 
     public T Valor => EsExitoso
@@ -37,10 +36,6 @@ public sealed class Resultado<T>
     // Conversiones implícitas ergonómicas
     public static implicit operator Resultado<T>(T valor) => Exitoso(valor);
     public static implicit operator Resultado<T>(DomainError error) => Fallido(error);
-
-    // Mapeo funcional
-    public Resultado<TSalida> Map<TSalida>(Func<T, TSalida> transformacion);
-    public async Task<Resultado<TSalida>> MapAsync<TSalida>(Func<T, Task<TSalida>> transformacion);
 }
 ```
 
@@ -68,6 +63,10 @@ public sealed record DomainError(string Codigo, string Mensaje)
     // 4. Violación de una regla o política del negocio financiero
     public static DomainError BusinessRule(string mensaje)
         => new("BUSINESS_RULE", mensaje);
+
+    // 5. Acceso denegado al usuario autenticado
+    public static DomainError Forbidden(string mensaje)
+        => new("FORBIDDEN", mensaje);
 }
 ```
 

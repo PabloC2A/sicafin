@@ -15,8 +15,7 @@ Excepciones documentadas en `.editorconfig`:
 
 - `**/Migrations/*.cs` = código generado por EF, fuera del análisis.
 - `SICAFIN.Tests` = sin CA1707 (nombres `Metodo_Escenario_Resultado`) ni CA1848.
-- Supresiones puntuales con `Justification`: LINQ traducido a SQL (EF),
-  `Money.Moneda` como instancia (multi-moneda futuro) y fábricas `Resultado<T>`.
+- Supresiones puntuales con `Justification`: LINQ traducido a SQL (EF) y fábricas `Resultado<T>`.
 
 Verificación: `dotnet build SICAFIN.sln` → 0 advertencias, 0 errores.
 

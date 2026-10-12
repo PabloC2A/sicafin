@@ -9,7 +9,7 @@ Este apartado constituye la especificación oficial y guía de referencia del le
 Todos los proyectos de la solución (`SICAFIN.Domain`, `SICAFIN.Application`, `SICAFIN.Infrastructure`, `SICAFIN.Desktop`, `SICAFIN.Tests`) operan bajo la versión más reciente del runtime y el compilador de C#:
 
 - **Target Framework**: `.NET 10.0` (`net10.0`).
-- **SDK Oficial**: `10.0.400` fijado en `global.json` con política `rollForward: latestPatch`.
+- **SDK Oficial**: `10.0.301` fijado en `global.json` con política `rollForward: latestFeature`.
 - **Versión del Lenguaje**: **C# 14** habilitada explícitamente mediante `<LangVersion>latest</LangVersion>`.
 - **Modo Estricto de Compilación**: `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>` activo en todos los archivos `.csproj`. Queda terminantemente prohibido ignorar o silenciar advertencias de compilación sin justificación técnica aprobada.
 - **Tipos de Referencia Anulables**: `<Nullable>enable</Nullable>` activo globalmente para garantizar la seguridad frente a referencias nulas en tiempo de compilación.

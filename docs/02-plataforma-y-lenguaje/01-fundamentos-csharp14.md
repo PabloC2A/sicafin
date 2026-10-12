@@ -117,10 +117,10 @@ public Resultado<Guid> Ejecutar(AprobarCredito comando)
 {
     // Cláusulas de guarda tempranas
     if (comando.CreditoId == Guid.Empty)
-        return DomainError.Validation("El ID del crédito es obligatorio.");
+        return DomainError.Invalid("El ID del crédito es obligatorio.");
 
     if (string.IsNullOrWhiteSpace(comando.UsuarioId))
-        return DomainError.Validation("El usuario aprobador es obligatorio.");
+        return DomainError.Invalid("El usuario aprobador es obligatorio.");
 
     // Flujo principal plano y limpio
     ...
