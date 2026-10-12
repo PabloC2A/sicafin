@@ -44,8 +44,31 @@
    o el ajuste exigen un mínimo, el depósito lo cubre o la cuenta no se activa; los cargos de activación del producto se
    cobran contra ese depósito.
 
-## 2. Pendiente de las subfases siguientes
+## 2. Subfase 5.2: libro de movimientos y piso del saldo
 
-Se completa al implementarlas: libro de movimientos y reglas de saldo (5.2), asientos por rol y canal de pago (5.3),
-deshacer y ajustar (5.4), retención de fondos y bloqueos (5.5), transferencias entre cuentas (5.6), inactividad y abandono
-(5.7).
+Los comandos no cambian de firma. Lo que cambia es lo que la cuenta devuelve.
+
+### Qué cambió en el backend
+
+- **`CuentaAhorroDto.SaldoDisponible`** (al final, con valor por defecto): lo que la cuenta puede retirar hoy, es decir el
+  saldo menos el piso. El piso es el saldo mínimo requerido, si el producto lo exige, menos el sobregiro permitido.
+- **`MovimientoAhorroDto`** suma al final: `FechaValor`, `SaldoPosterior` (el saldo de la cuenta justo después del
+  renglón), `MontoSobregiro` (la parte del renglón que es sobregiro), `OperacionId` (une el renglón con su asiento y su
+  movimiento de caja en la subfase 5.3) e `Id`.
+- Los renglones anteriores a esta versión traen `MontoSobregiro` en cero y `OperacionId` nulo.
+
+### Lo que la pantalla de hoy debe tener presente
+
+- **El retiro debe validarse contra `SaldoDisponible`, no contra `Saldo`.** Con el producto de hoy (sin saldo mínimo ni
+  sobregiro) son iguales. Con un producto que sí los tenga, retirar `Saldo` puede fallar aunque la pantalla lo permita.
+- **`Saldo` puede ser negativo solo con sobregiro.** El sobregiro está apagado por defecto, así que hoy no debería ocurrir;
+  la ficha debe mostrar el signo sin ocultarlo.
+- **La libreta puede mostrar el saldo corriente por renglón** con `SaldoPosterior`, sin calcularlo en pantalla. Los renglones
+  se listan en el orden en que se registraron.
+- **Mensajes de rechazo nuevos:** «Saldo insuficiente para el retiro (disponible X)», «... para el cargo» y «... para la
+  retención», y las fechas que no pueden retroceder. Son `BUSINESS_RULE` como los demás; no hay un código nuevo que tratar.
+
+## 3. Pendiente de las subfases siguientes
+
+Se completa al implementarlas: asientos por rol y canal de pago (5.3), deshacer y ajustar (5.4), retención de fondos y
+bloqueos (5.5), transferencias entre cuentas (5.6), inactividad y abandono (5.7).
