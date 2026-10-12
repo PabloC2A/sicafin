@@ -15,6 +15,7 @@ using SICAFIN.Domain.Contabilidad;
 using SICAFIN.Domain.Personal;
 using SICAFIN.Infrastructure.Persistence;
 using System.Text.Json;
+using SICAFIN.Tests.Soporte;
 
 namespace SICAFIN.Tests.Desktop;
 
@@ -46,14 +47,14 @@ public abstract class E2EJourneyTest : IDisposable
     private readonly List<(BootstrapResult Boot, string Directory, string Connection)> resources = [];
 
     /// <summary>
-    /// Arranca la aplicación sobre una base nueva y cifrada con la fecha operativa fija. El directorio y la clave llevan
-    /// el número de la jornada (E2EJourneys26Tests → e2e26) para que cada archivo tenga los suyos.
+    /// Arranca la aplicación sobre una base nueva y cifrada con la fecha operativa fija. La carpeta del caso es única dentro
+    /// de la corrida (<see cref="CarpetasPrueba"/>) y guarda la base y sus logs. La clave lleva el número de la jornada
+    /// (E2EJourneys26Tests → e2e26) para que cada archivo tenga la suya.
     /// </summary>
     protected BootstrapResult Arrancar(string nombre)
     {
         var jornada = GetType().Name.Replace("Journeys", "").Replace("Tests", "");   // p. ej. E2E26
-        var dir = Path.Combine(
-            Path.GetTempPath(), $"sicafin-{jornada.ToLowerInvariant()}-{nombre}-" + Guid.NewGuid().ToString("N"));
+        var dir = CarpetasPrueba.NuevoCaso($"e2e-{jornada.ToLowerInvariant()}-{nombre}");
         return Own(Bootstrapper.Iniciar(["--environment", "Development"],
             rutaDbOverride: Path.Combine(dir, "e2e.db"),
             claveDbOverride: $"{jornada}-{nombre}-local",
@@ -215,10 +216,9 @@ public abstract class E2EJourneyTest : IDisposable
                 using var connection = new SqliteConnection(resource.Connection);
                 SqliteConnection.ClearPool(connection);
                 var full = Path.GetFullPath(resource.Directory);
-                var temp = Path.GetFullPath(Path.GetTempPath());
-                Assert.StartsWith(temp, full, StringComparison.OrdinalIgnoreCase);
-                Assert.StartsWith("sicafin-e2e", Path.GetFileName(full));
-                if (Directory.Exists(full)) Directory.Delete(full, recursive: true);
+                var raiz = Path.GetFullPath(CarpetasPrueba.Raiz);
+                Assert.StartsWith(raiz, full, StringComparison.OrdinalIgnoreCase);
+                CarpetasPrueba.Liberar(full);
             }
         }
         GC.SuppressFinalize(this);

@@ -32,10 +32,11 @@ using SICAFIN.Domain.Common;
 using SICAFIN.Domain.Creditos;
 using SICAFIN.Infrastructure.Persistence;
 
+using SICAFIN.Tests.Soporte;
+
 namespace SICAFIN.Tests.Desktop;
 
 /// <summary>Vistas XAML, bindings, acciones de controles y navegación reales sobre SQLite temporal.</summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EUiJourneysTests : E2EJourneyTest
 {
     private const string Password = "E2E-admin-local-2026";
@@ -47,7 +48,7 @@ public sealed class E2EUiJourneysTests : E2EJourneyTest
 
     private BootstrapResult Start()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "sicafin-e2e-ui-" + Guid.NewGuid().ToString("N"));
+        var dir = Path.Combine(CarpetasPrueba.Raiz, "sicafin-e2e-ui-" + Guid.NewGuid().ToString("N"));
         return Own(Bootstrapper.Iniciar(["--environment", "Development"],
             rutaDbOverride: Path.Combine(dir, "ui.db"), claveDbOverride: "E2E-ui-local",
             claveAdminOverride: Password, rutaLogsOverride: dir,

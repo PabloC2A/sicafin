@@ -28,7 +28,6 @@ namespace SICAFIN.Tests.Desktop;
 /// <summary>
 /// Integración de journeys (parte 22): reportes con datos reales y respaldo del libro.
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys22Tests : E2EJourneyTest
 {
 

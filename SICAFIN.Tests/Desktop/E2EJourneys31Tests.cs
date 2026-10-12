@@ -9,10 +9,9 @@ using SICAFIN.Domain.Ahorros;
 namespace SICAFIN.Tests.Desktop;
 
 /// <summary>
-/// Integración de journeys (parte 31): el ciclo de vida de la cuenta de ahorro de Fineract (solicitud, aprobación,
+/// Integración de journeys (parte 31): el ciclo de vida de la cuenta de ahorro (solicitud, aprobación,
 /// activación, rechazo y cierre) sobre la base real cifrada, con la bandeja de solicitudes y las guardias del socio.
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys31Tests : E2EJourneyTest
 {
     [Fact]

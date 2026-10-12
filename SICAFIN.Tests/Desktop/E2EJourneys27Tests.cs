@@ -22,14 +22,15 @@ using SICAFIN.Domain.Contabilidad;
 using SICAFIN.Domain.Personal;
 using SICAFIN.Infrastructure.Persistence;
 
+using SICAFIN.Tests.Soporte;
+
 namespace SICAFIN.Tests.Desktop;
 
 /// <summary>
-/// Integración de journeys (parte 27): fase 3 del plan Fineract (cargos) sobre la base real cifrada. Los cargos del
+/// Integración de journeys (parte 27): cargos sobre la base real cifrada. Los cargos del
 /// catálogo se asocian al producto; la cuenta toma su foto al abrirse (activación), cobra la comisión de cada retiro y
 /// los vencidos se cobran con el reloj. Invariante: la libreta, los cargos y los asientos cuentan lo mismo.
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys27Tests : E2EJourneyTest
 {
     /// <summary>Reloj de la jornada: avanza con el día operativo, como pasaría con el sistema en marcha.</summary>
@@ -51,7 +52,7 @@ public sealed class E2EJourneys27Tests : E2EJourneyTest
     private new async Task<Mundo> MundoLogueadoAsync(string nombre)
     {
         var reloj = new Reloj();
-        var dir = Path.Combine(Path.GetTempPath(), $"sicafin-e2e27-{nombre}-" + Guid.NewGuid().ToString("N"));
+        var dir = Path.Combine(CarpetasPrueba.Raiz, $"sicafin-e2e27-{nombre}-" + Guid.NewGuid().ToString("N"));
         var boot = Own(Bootstrapper.Iniciar(["--environment", "Development"],
             rutaDbOverride: Path.Combine(dir, "e2e.db"),
             claveDbOverride: $"E2E27-{nombre}-local",

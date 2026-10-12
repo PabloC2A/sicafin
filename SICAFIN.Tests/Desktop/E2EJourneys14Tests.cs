@@ -20,7 +20,6 @@ namespace SICAFIN.Tests.Desktop;
 /// <summary>
 /// Integración de journeys (parte 14): mora diaria, arqueo con diferencia y caja por comando.
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys14Tests : E2EJourneyTest
 {
 

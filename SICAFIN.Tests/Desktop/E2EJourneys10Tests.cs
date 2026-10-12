@@ -22,7 +22,6 @@ namespace SICAFIN.Tests.Desktop;
 /// <summary>
 /// Integración de journeys (parte 10): cargo al ahorro, excedentes/dividendo y oficial del socio.
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys10Tests : E2EJourneyTest
 {
     [Fact]

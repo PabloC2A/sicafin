@@ -7,10 +7,9 @@ using SICAFIN.Domain.Clientes;
 namespace SICAFIN.Tests.Desktop;
 
 /// <summary>
-/// Integración de journeys (parte 29): cerrar o retirar a un socio con las salvaguardas de <c>closeClient</c> de
-/// Fineract sobre la base real cifrada.
+/// Integración de journeys (parte 29): cerrar o retirar a un socio con sus salvaguardas de cierre
+/// sobre la base real cifrada.
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys29Tests : E2EJourneyTest
 {
     [Fact]

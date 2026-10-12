@@ -25,7 +25,6 @@ namespace SICAFIN.Tests.Desktop;
 /// <summary>
 /// Integración de journeys (parte 5): exoneración/anulación de cargos, DPF y reasignación de cartera.
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys5Tests : E2EJourneyTest
 {
     [Fact]

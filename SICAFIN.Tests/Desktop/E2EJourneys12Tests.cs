@@ -22,7 +22,6 @@ namespace SICAFIN.Tests.Desktop;
 /// <summary>
 /// Integración de journeys (parte 12): sucursal, rol a medida e interés individual.
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys12Tests : E2EJourneyTest
 {
 

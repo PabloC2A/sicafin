@@ -8,10 +8,9 @@ using SICAFIN.Domain.Productos;
 namespace SICAFIN.Tests.Desktop;
 
 /// <summary>
-/// Integración de journeys (parte 30): producto de ahorro con nombre corto y términos de Fineract
-/// (<c>SavingsProduct</c>) y cuenta que copia esos términos al abrirse, sobre la base real cifrada.
+/// Integración de journeys (parte 30): producto de ahorro con nombre corto y sus términos
+/// (producto de ahorro) y cuenta que copia esos términos al abrirse, sobre la base real cifrada.
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys30Tests : E2EJourneyTest
 {
     private static readonly TerminosAhorroDto TerminosCompletos = new(
@@ -27,7 +26,7 @@ public sealed class E2EJourneys30Tests : E2EJourneyTest
         var mundo = await MundoLogueadoAsync("terminos-ahorro");
         var u = mundo.Usuario;
 
-        // El nombre corto es obligatorio, como el shortName de Fineract: sin él no se crea nada.
+        // El nombre corto es obligatorio, sin él no se crea nada.
         await Rejected(mundo.Boot, () => Send(mundo,
             new CrearProductoAhorro("E2E Sin corto", "Vista", 2m, u, RetieneImpuesto: false)), "nombre corto");
 
@@ -110,7 +109,7 @@ public sealed class E2EJourneys30Tests : E2EJourneyTest
         var mundo = await MundoLogueadoAsync("terminos-deposito");
         var u = mundo.Usuario;
 
-        // Fineract rechaza en un depósito los términos de la libreta, el abono diario y una tasa en cero.
+        // Un depósito rechaza los términos de la libreta, el abono diario y una tasa en cero.
         await Rejected(mundo.Boot, () => Send(mundo, new CrearProductoAhorro("E2E DPF Sobregiro", "PlazoFijo", 6m, u,
             PlazoMeses: 6, RetieneImpuesto: false, NombreCorto: "DPF1",
             Terminos: new TerminosAhorroDto(PermiteSobregiro: true, LimiteSobregiro: 100m))), "no admite sobregiro");

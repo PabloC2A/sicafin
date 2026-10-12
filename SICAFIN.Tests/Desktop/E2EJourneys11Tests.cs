@@ -21,7 +21,6 @@ namespace SICAFIN.Tests.Desktop;
 /// <summary>
 /// Integración de journeys (parte 11): rechazos y retiro.
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys11Tests : E2EJourneyTest
 {
 

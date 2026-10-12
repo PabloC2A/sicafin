@@ -23,7 +23,6 @@ namespace SICAFIN.Tests.Desktop;
 /// Integración de journeys (parte 23): garante por comando, rechazo de reestructura y
 /// operativa contable (período, mapeos, desactivar cuenta).
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys23Tests : E2EJourneyTest
 {
 

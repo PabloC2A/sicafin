@@ -2,6 +2,8 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using SICAFIN.Infrastructure.Persistence;
 
+using SICAFIN.Tests.Soporte;
+
 namespace SICAFIN.Tests.Persistencia;
 
 /// <summary>
@@ -14,7 +16,7 @@ internal static class BaseMigrableTemporal
     /// <param name="clave">Si se indica, la base se crea cifrada con SQLCipher con esa clave.</param>
     public static async Task EjecutarAsync(Func<DbContextOptions<SicafinDbContext>, Task> prueba, string? clave = null)
     {
-        var directorio = Path.Combine(Path.GetTempPath(), "sicafin-mig-" + Guid.NewGuid().ToString("N"));
+        var directorio = Path.Combine(CarpetasPrueba.Raiz, "sicafin-mig-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directorio);
         try
         {

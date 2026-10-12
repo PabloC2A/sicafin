@@ -19,7 +19,6 @@ namespace SICAFIN.Tests.Desktop;
 /// <summary>
 /// Integración de journeys (parte 17): balance, edición del ecosistema y personal.
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys17Tests : E2EJourneyTest
 {
 

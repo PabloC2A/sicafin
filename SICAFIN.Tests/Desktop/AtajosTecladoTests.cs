@@ -4,6 +4,8 @@ using NSubstitute;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.ViewModels.Dialogs;
+using SICAFIN.Tests.Soporte;
+
 namespace SICAFIN.Tests.Desktop;
 public sealed class AtajosTecladoTests
 {
@@ -12,7 +14,7 @@ public sealed class AtajosTecladoTests
     [InlineData(true)]
     public void Lectura_DistingueArchivoAusenteDeJsonCorrupto(bool corrupto)
     {
-        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
+        var path = Path.Combine(CarpetasPrueba.Raiz, Guid.NewGuid() + ".json");
         var logger = Substitute.For<ILogger<ServicioAtajosTeclado>>();
         logger.IsEnabled(Arg.Any<LogLevel>()).Returns(true);
         try
@@ -47,7 +49,7 @@ public sealed class AtajosTecladoTests
     [Fact]
     public void Preferencias_SeGuardanYSeAplicanAlReiniciar()
     {
-        var path=Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".json");
+        var path=Path.Combine(CarpetasPrueba.Raiz,Guid.NewGuid()+".json");
         try
         {
             var values=new Dictionary<string,string>(ServicioAtajosTeclado.Predeterminados) { ["Search"]="Ctrl+Shift+B" };
@@ -65,7 +67,7 @@ public sealed class AtajosTecladoTests
     [Fact]
     public void FalloAlGuardar_NoCambiaLasPreferenciasActivas()
     {
-        var path=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString());Directory.CreateDirectory(path);
+        var path=Path.Combine(CarpetasPrueba.Raiz,Guid.NewGuid().ToString());Directory.CreateDirectory(path);
         try
         {
             var service=new ServicioAtajosTeclado(path);
@@ -77,7 +79,7 @@ public sealed class AtajosTecladoTests
     [Fact]
     public void Captura_EscapeCancelaYRestaurarNoGuardaHastaConfirmar()
     {
-        var path=Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".json");
+        var path=Path.Combine(CarpetasPrueba.Raiz,Guid.NewGuid()+".json");
         try
         {
             using var nav=new NavigationStore();var service=new ServicioAtajosTeclado(path);

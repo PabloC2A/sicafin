@@ -22,7 +22,6 @@ namespace SICAFIN.Tests.Desktop;
 /// <summary>
 /// Integración de journeys (parte 3): aportes, ciclo de vida del socio y cargos.
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys3Tests : E2EJourneyTest
 {
     [Fact]

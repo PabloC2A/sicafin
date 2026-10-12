@@ -2,6 +2,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Primitives;
 using SICAFIN.Desktop.Bootstrap;
 
+using SICAFIN.Tests.Soporte;
+
 namespace SICAFIN.Tests.Desktop;
 
 [Collection("BootstrapLifecycle")]
@@ -193,15 +195,22 @@ public sealed class DesktopConfigurationTests
         string nivelLogEsperado)
     {
         var dirDesktop = Path.Combine(RepoRoot.Encontrar(), "SICAFIN.Desktop");
-        IConfigurationRoot config = ConfigurationLoader.Cargar(entorno, [], dirDesktop);
+
+        // La suite fija el nivel de log de sus pruebas. Esta prueba mide el que trae cada appsettings, así que lo quita
+        // mientras dura: el caso corre aislado (colección serial), y el nivel de la suite se restaura al terminar.
+        var nivelDeLaSuite = Environment.GetEnvironmentVariable(ConfiguracionPruebas.ClaveNivel);
+        Environment.SetEnvironmentVariable(ConfiguracionPruebas.ClaveNivel, null);
+        IConfigurationRoot? config = null;
         try
         {
+            config = ConfigurationLoader.Cargar(entorno, [], dirDesktop);
             Assert.Equal(nombreEsperado, config["Application:Name"]);
             Assert.Equal(nivelLogEsperado, config["Serilog:MinimumLevel:Default"]);
         }
         finally
         {
             (config as IDisposable)?.Dispose();
+            Environment.SetEnvironmentVariable(ConfiguracionPruebas.ClaveNivel, nivelDeLaSuite);
         }
     }
 
@@ -238,7 +247,7 @@ public sealed class DesktopConfigurationTests
 
     private static string CrearDirTemporal()
     {
-        var path = Path.Combine(Path.GetTempPath(), "SICAFIN_F2_" + Guid.NewGuid().ToString("N"));
+        var path = Path.Combine(CarpetasPrueba.Raiz, "SICAFIN_F2_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(path);
         return path;
     }
@@ -286,5 +295,10 @@ public sealed class DesktopConfigurationTests
     }
 }
 
+/// <summary>
+/// Colección de las pruebas que leen o modifican variables de entorno (SICAFIN_ENVIRONMENT, SICAFIN_DB_KEY, SICAFIN_*) y,
+/// por tanto, no pueden correr junto a ninguna otra: DisableParallelization hace que la colección corra sola. El resto de la
+/// suite corre en paralelo; las jornadas E2E no leen el entorno (pasan su clave y su ruta) y no están aquí.
+/// </summary>
 [CollectionDefinition("BootstrapLifecycle", DisableParallelization = true)]
 public sealed class BootstrapLifecycleDefinition;

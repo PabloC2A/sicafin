@@ -18,12 +18,11 @@ using SICAFIN.Infrastructure.Persistence;
 namespace SICAFIN.Tests.Desktop;
 
 /// <summary>
-/// Integración de journeys (parte 25): fase 1 del plan Fineract (núcleo contable) sobre la base real cifrada:
+/// Integración de journeys (parte 25): núcleo contable sobre la base real cifrada:
 /// roles contables por producto con cuenta por canal de pago, actividades financieras, asientos generados por rol,
 /// cierre contable y tipo de contabilidad del producto. Verifica migraciones, índices únicos y que un rechazo no deje
 /// cambios a medias.
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys25Tests : E2EJourneyTest
 {
 
@@ -146,7 +145,7 @@ public sealed class E2EJourneys25Tests : E2EJourneyTest
         Assert.Contains(lista.Valor, m => m.Rol == "Control" && m.CuentaCodigo == "2.1.01.35.05");
         Assert.Empty((await Send(mundo, new ListarMapeosRolProducto(sinConfigurar.Valor))).Valor);
 
-        // --- Una cuenta asignada a un mapeo no se puede desactivar (Fineract: PRODUCT_MAPPING) ---
+        // --- Una cuenta asignada a un mapeo no se puede desactivar (mapeo de producto) ---
         Exitoso(await Send(mundo, new CrearMapeoRolProducto(
             producto.Valor, RolContableAhorro.InteresSobreAhorros, "4.1.01.15.05", null, usuario)), "InteresSobreAhorros");
         await Rejected(mundo.Boot, () => Send(mundo, new DesactivarCuentaContable("4.1.01.15.05", usuario)), "mapeo");
@@ -314,7 +313,7 @@ public sealed class E2EJourneys25Tests : E2EJourneyTest
         Task<Resultado<int?>> Depositar(DateOnly fecha) => ContabilizarAsync(mundo, sucursalId, producto.Valor, Guid.Empty,
             RolContableAhorro.ReferenciaFondos, RolContableAhorro.Control, 10m, fecha);
 
-        // Fineract: un cierre con fecha futura no se admite (hoy de prueba: 2026-10-03).
+        // Un cierre con fecha futura no se admite (hoy de prueba: 2026-10-03).
         await Rejected(mundo.Boot, () => Send(mundo, new RegistrarCierreContable(
             sucursalId, new DateOnly(2026, 10, 4), usuario)), "futura");
 

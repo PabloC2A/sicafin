@@ -23,7 +23,6 @@ namespace SICAFIN.Tests.Desktop;
 /// <summary>
 /// Integración de journeys (parte 2): ahorro, caja y contabilidad punta a punta.
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys2Tests : E2EJourneyTest
 {
 

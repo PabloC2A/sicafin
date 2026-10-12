@@ -24,7 +24,6 @@ namespace SICAFIN.Tests.Desktop;
 /// <summary>
 /// Integración de journeys (parte 6): cierre diario, reestructura 4-ojos y garante+buró.
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys6Tests : E2EJourneyTest
 {
     private static async Task<SesionDto> LoginComoAsync(Mundo mundo, string codigo, string clave)

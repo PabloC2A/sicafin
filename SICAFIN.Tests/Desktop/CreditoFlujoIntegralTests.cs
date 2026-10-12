@@ -17,9 +17,10 @@ using SICAFIN.Domain.Personal;
 using SICAFIN.Domain.Seguridad;
 using SICAFIN.Infrastructure.Persistence;
 
+using SICAFIN.Tests.Soporte;
+
 namespace SICAFIN.Tests.Desktop;
 
-[Collection("BootstrapLifecycle")]
 public sealed class CreditoFlujoIntegralTests
 {
     private sealed class FechaPrueba : IFechaOperativa
@@ -31,7 +32,7 @@ public sealed class CreditoFlujoIntegralTests
     [Fact]
     public async Task FlujoReal_RecargaCadaOperacion_CuotasCajaContabilidadYReversion()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "sicafin-credito-test-" + Guid.NewGuid().ToString("N"));
+        var dir = Path.Combine(CarpetasPrueba.Raiz, "sicafin-credito-test-" + Guid.NewGuid().ToString("N"));
         using var boot = Bootstrapper.Iniciar(["--environment", "Development"], rutaDbOverride: Path.Combine(dir, "qa.db"),
             claveDbOverride: "QA-credito-integral-local", claveAdminOverride: "QA-admin-local-2026",
             rutaLogsOverride: dir, configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>());

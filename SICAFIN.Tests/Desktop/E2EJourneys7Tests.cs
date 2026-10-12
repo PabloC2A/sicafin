@@ -23,7 +23,6 @@ namespace SICAFIN.Tests.Desktop;
 /// <summary>
 /// Integración de journeys (parte 7): garante ejecutado, interés mensual y cierre de período.
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys7Tests : E2EJourneyTest
 {
     [Fact]

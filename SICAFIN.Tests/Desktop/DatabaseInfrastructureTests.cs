@@ -35,6 +35,8 @@ using SICAFIN.Infrastructure.Persistence.Interceptors;
 using SICAFIN.Infrastructure.Security;
 using Xunit;
 
+using SICAFIN.Tests.Soporte;
+
 namespace SICAFIN.Tests.Desktop;
 
 [Collection("BootstrapLifecycle")]
@@ -411,7 +413,7 @@ public sealed class DatabaseInfrastructureTests
 
     private static string CrearDirTemporal()
     {
-        string path = Path.Combine(Path.GetTempPath(), "SICAFIN_F5_" + Guid.NewGuid().ToString("N"));
+        string path = Path.Combine(CarpetasPrueba.Raiz, "SICAFIN_F5_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(path);
         return path;
     }

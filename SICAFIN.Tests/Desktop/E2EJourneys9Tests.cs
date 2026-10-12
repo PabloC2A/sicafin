@@ -25,7 +25,6 @@ namespace SICAFIN.Tests.Desktop;
 /// <summary>
 /// Integración de journeys (parte 9): liquidación DPF, cierre de aporte y anulación de cargo del crédito.
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys9Tests : E2EJourneyTest
 {
     [Fact]

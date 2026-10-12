@@ -12,9 +12,10 @@ using SICAFIN.Desktop.Bootstrap;
 using SICAFIN.Desktop.Services;
 using Xunit;
 
+using SICAFIN.Tests.Soporte;
+
 namespace SICAFIN.Tests.Desktop;
 
-[Collection("BootstrapLifecycle")]
 public sealed class CompositionRootTests
 {
     private static readonly string[] OrdenEsperadoLiberacion = ["Services", "Logger", "Configuration"];
@@ -251,7 +252,7 @@ public sealed class CompositionRootTests
 
     private static string CrearDirTemporal()
     {
-        string path = Path.Combine(Path.GetTempPath(), "SICAFIN_F4_" + Guid.NewGuid().ToString("N"));
+        string path = Path.Combine(CarpetasPrueba.Raiz, "SICAFIN_F4_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(path);
         return path;
     }

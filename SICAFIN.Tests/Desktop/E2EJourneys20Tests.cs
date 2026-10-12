@@ -21,7 +21,6 @@ namespace SICAFIN.Tests.Desktop;
 /// <summary>
 /// Integración de journeys (parte 20): pausa de mora, reactivación de socio y desactivación de rol.
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys20Tests : E2EJourneyTest
 {
 

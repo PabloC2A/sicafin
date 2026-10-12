@@ -26,7 +26,6 @@ namespace SICAFIN.Tests.Desktop;
 /// Integración de journeys (parte 4): seguridad, cierre de ahorro y reverso de pago.
 /// Si algo está mal conectado, estos journeys lo evidencian y se corrige aquí.
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys4Tests : E2EJourneyTest
 {
 

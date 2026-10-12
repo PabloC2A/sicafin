@@ -19,7 +19,6 @@ namespace SICAFIN.Tests.Desktop;
 /// <summary>
 /// Integración de journeys (parte 21): catálogos admin (impuestos, medios de pago, misceláneos).
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys21Tests : E2EJourneyTest
 {
 

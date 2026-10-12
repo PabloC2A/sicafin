@@ -20,7 +20,6 @@ namespace SICAFIN.Tests.Desktop;
 /// <summary>
 /// Integración de journeys (parte 15): edición de cliente, subordinación y provisión.
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys15Tests : E2EJourneyTest
 {
 

@@ -21,14 +21,15 @@ using SICAFIN.Domain.Common;
 using SICAFIN.Domain.Personal;
 using SICAFIN.Infrastructure.Persistence;
 
+using SICAFIN.Tests.Soporte;
+
 namespace SICAFIN.Tests.Desktop;
 
 /// <summary>
-/// Integración de journeys (parte 26): fase 2 del plan Fineract (impuestos) sobre la base real cifrada. La retención de
-/// impuesto sobre el interés es de cada producto y de cada cuenta (withHoldTax + taxGroup), ya no un grupo global:
-/// invariante de Fineract, saldo = depósitos + interés − retención, y una cuenta se puede exonerar sola.
+/// Integración de journeys (parte 26): impuestos sobre la base real cifrada. La retención de
+/// impuesto sobre el interés es de cada producto y de cada cuenta (bandera y grupo de impuesto), ya no un grupo global:
+/// invariante, saldo = depósitos + interés − retención, y una cuenta se puede exonerar sola.
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys26Tests : E2EJourneyTest
 {
     /// <summary>Un mes después: el primer movimiento del día debe abrir el período de noviembre.</summary>
@@ -40,7 +41,7 @@ public sealed class E2EJourneys26Tests : E2EJourneyTest
 
     private BootstrapResult Arrancar<TFecha>(string nombre) where TFecha : class, IFechaOperativa
     {
-        var dir = Path.Combine(Path.GetTempPath(), $"sicafin-e2e26-{nombre}-" + Guid.NewGuid().ToString("N"));
+        var dir = Path.Combine(CarpetasPrueba.Raiz, $"sicafin-e2e26-{nombre}-" + Guid.NewGuid().ToString("N"));
         return Own(Bootstrapper.Iniciar(["--environment", "Development"],
             rutaDbOverride: Path.Combine(dir, "e2e.db"),
             claveDbOverride: $"E2E26-{nombre}-local",
@@ -160,7 +161,7 @@ public sealed class E2EJourneys26Tests : E2EJourneyTest
         Assert.False(c3.RetieneImpuesto);
         Assert.Null(c3.GrupoImpuestoId);
 
-        // Fineract (DISABLE_AT_ACCOUNT_LEVEL): una cuenta se exonera sola aunque su producto retenga.
+        // Una cuenta se exonera sola aunque su producto retenga.
         Exitoso(await Send(mundo, new ActualizarRetencionCuentaAhorro(a4, false, usuario)), "exonerar la cuenta 4");
         var c4 = await LeerAsync(mundo, a4);
         Assert.False(c4.RetieneImpuesto);
@@ -203,7 +204,7 @@ public sealed class E2EJourneys26Tests : E2EJourneyTest
         Exitoso(vacio, "grupo sin tarifa");
         var producto = await ProductoAsync(mundo, "E2E Ret Valido");
 
-        // Fineract: un grupo necesita al menos un componente.
+        // Un grupo necesita al menos un componente.
         await Rejected(mundo.Boot, () => Send(mundo, new CrearProductoAhorro(
             "E2E Grupo Vacio", "Vista", 12m, usuario, GrupoImpuestoId: vacio.Valor, NombreCorto: "T003")), "ningún tramo");
         await Rejected(mundo.Boot, () => Send(mundo, new CrearProductoAhorro(

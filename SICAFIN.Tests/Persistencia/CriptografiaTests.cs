@@ -3,6 +3,8 @@ using SICAFIN.Infrastructure;
 using SICAFIN.Infrastructure.Persistence;
 using SICAFIN.Infrastructure.Security;
 
+using SICAFIN.Tests.Soporte;
+
 namespace SICAFIN.Tests.Persistencia;
 
 // Lee SICAFIN_ENVIRONMENT y SICAFIN_DB_KEY (RutaBaseDatos): en la misma colección que las pruebas que las modifican.
@@ -74,7 +76,7 @@ public sealed class CriptografiaTests
     [Fact]
     public void Sqlite_ConCifradoSqlCipher_AbreConexionYOperaCorrectamente()
     {
-        var tempFile = Path.Combine(Path.GetTempPath(), $"sicafin_test_{Guid.NewGuid():N}.db");
+        var tempFile = Path.Combine(CarpetasPrueba.Raiz, $"sicafin_test_{Guid.NewGuid():N}.db");
         try
         {
             var builder = new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder
@@ -113,8 +115,8 @@ public sealed class CriptografiaTests
     [Fact]
     public void MigrarBaseDatosSinCifrar_A_Cifrada_ConservaDatosYPermiteAccesoConClave()
     {
-        var tempPlain = Path.Combine(Path.GetTempPath(), $"plain_{Guid.NewGuid():N}.db");
-        var tempEnc = Path.Combine(Path.GetTempPath(), $"enc_{Guid.NewGuid():N}.db");
+        var tempPlain = Path.Combine(CarpetasPrueba.Raiz, $"plain_{Guid.NewGuid():N}.db");
+        var tempEnc = Path.Combine(CarpetasPrueba.Raiz, $"enc_{Guid.NewGuid():N}.db");
         const string clave = "ClavePruebaSQLCipher2026!";
 
         try
@@ -184,7 +186,7 @@ public sealed class CriptografiaTests
     [Fact]
     public void BaseCifradaNueva_AbreConexionYConsultaCorrectamente()
     {
-        var archivo = Path.Combine(Path.GetTempPath(), $"sicafin_cripto_{Guid.NewGuid():N}.db");
+        var archivo = Path.Combine(CarpetasPrueba.Raiz, $"sicafin_cripto_{Guid.NewGuid():N}.db");
         try
         {
             var cadena = new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder

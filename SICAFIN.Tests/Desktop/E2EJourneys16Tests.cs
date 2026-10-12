@@ -17,7 +17,6 @@ namespace SICAFIN.Tests.Desktop;
 /// <summary>
 /// Integración de journeys (parte 16): ecosistema del socio y gobierno de productos.
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys16Tests : E2EJourneyTest
 {
 

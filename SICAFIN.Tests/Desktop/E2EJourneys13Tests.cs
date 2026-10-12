@@ -22,7 +22,6 @@ namespace SICAFIN.Tests.Desktop;
 /// <summary>
 /// Integración de journeys (parte 13): desactivar producto, DPF anticipado y cierre contable.
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys13Tests : E2EJourneyTest
 {
 

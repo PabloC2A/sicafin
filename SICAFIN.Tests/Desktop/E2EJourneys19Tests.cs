@@ -24,7 +24,6 @@ namespace SICAFIN.Tests.Desktop;
 /// <summary>
 /// Integración de journeys (parte 19): buzón de notificaciones, lecturas de cartera y ciclo de usuario.
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys19Tests : E2EJourneyTest
 {
 

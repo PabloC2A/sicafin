@@ -27,7 +27,6 @@ namespace SICAFIN.Tests.Desktop;
 /// Integración de journeys (journeys headless): arranca la app real con DB temporal y
 /// recorre login, registro de socio y flujo de crédito como un usuario.
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneysTests : E2EJourneyTest
 {
 

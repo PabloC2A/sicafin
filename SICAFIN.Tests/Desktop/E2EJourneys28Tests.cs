@@ -7,10 +7,9 @@ using SICAFIN.Application.Productos.Comandos;
 namespace SICAFIN.Tests.Desktop;
 
 /// <summary>
-/// Integración de journeys (parte 28): asientos manuales y reverso con las reglas de Fineract
+/// Integración de journeys (parte 28): asientos manuales y reverso con las reglas del sistema
 /// (<c>createJournalEntry</c> y <c>revertJournalEntry</c>) sobre la base real cifrada.
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys28Tests : E2EJourneyTest
 {
     private static readonly DateOnly Hoy = new(2026, 10, 3);
@@ -46,7 +45,7 @@ public sealed class E2EJourneys28Tests : E2EJourneyTest
             new RegistrarAsientoManual("Diario", Hoy, "E2E manual", null, u, Par("7.9.01", "7.9.02", 100m)));
         Exitoso(manual, "RegistrarAsientoManual");
 
-        // Fineract rechaza la fecha futura.
+        // Se rechaza la fecha futura.
         await Rejected(mundo.Boot, () => Send(mundo,
             new RegistrarAsientoManual("Diario", Hoy.AddDays(1), "E2E futuro", null, u, Par("7.9.01", "7.9.02", 5m))),
             "no puede ser futura");

@@ -22,7 +22,6 @@ namespace SICAFIN.Tests.Desktop;
 /// <summary>
 /// Integración de journeys (parte 18): notificaciones, auditoría y feriados.
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys18Tests : E2EJourneyTest
 {
 

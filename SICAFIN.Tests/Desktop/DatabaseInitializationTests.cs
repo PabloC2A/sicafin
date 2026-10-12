@@ -11,9 +11,10 @@ using SICAFIN.Desktop.Bootstrap;
 using SICAFIN.Infrastructure.Persistence;
 using Xunit;
 
+using SICAFIN.Tests.Soporte;
+
 namespace SICAFIN.Tests.Desktop;
 
-[Collection("BootstrapLifecycle")]
 public sealed class DatabaseInitializationTests
 {
     [Fact]
@@ -411,7 +412,7 @@ public sealed class DatabaseInitializationTests
 
     private static string CrearDirTemporal()
     {
-        string path = Path.Combine(Path.GetTempPath(), "SICAFIN_F6_" + Guid.NewGuid().ToString("N"));
+        string path = Path.Combine(CarpetasPrueba.Raiz, "SICAFIN_F6_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(path);
         return path;
     }

@@ -19,7 +19,6 @@ namespace SICAFIN.Tests.Desktop;
 /// Integración de journeys (parte 24): catálogos admin restantes (cargos, feriados,
 /// procesos programados, productos y lecturas de seguridad).
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys24Tests : E2EJourneyTest
 {
 

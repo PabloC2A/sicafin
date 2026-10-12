@@ -24,7 +24,6 @@ namespace SICAFIN.Tests.Desktop;
 /// <summary>
 /// Integración de journeys (parte 8): sobrepago, cargos del crédito y reverso de asiento.
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys8Tests : E2EJourneyTest
 {
 
