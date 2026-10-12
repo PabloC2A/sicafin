@@ -37,13 +37,21 @@ internal static class CapitalizadorInteres
         return new Calculo(bruto, retencion);
     }
 
-    public static Calculo Aplicar(CuentaAhorro cuenta, int dias, TramoImpuesto? tramo, DateOnly corte, string usuarioId)
+    /// <summary>
+    /// Interés capitalizado y, si hay, su retención. Los dos renglones comparten operación y así el asiento los une.
+    /// </summary>
+    public sealed record Capitalizacion(Calculo Calculo, MovimientoAhorro Interes, MovimientoAhorro? Retencion);
+
+    /// <summary>Capitaliza el interés del período y su retención en la libreta, con una sola operación.</summary>
+    public static Capitalizacion Aplicar(CuentaAhorro cuenta, int dias, TramoImpuesto? tramo, DateOnly corte, string usuarioId)
     {
         var calculo = Calcular(cuenta, dias, tramo);
-        cuenta.AplicarInteres(calculo.Bruto, corte, usuarioId);
-        if (calculo.Retencion > 0)
-            cuenta.AplicarRetencion(calculo.Retencion, corte, usuarioId);
+        var operacionId = Guid.CreateVersion7();
+        var interes = cuenta.AplicarInteres(calculo.Bruto, corte, usuarioId, operacionId);
+        var retencion = calculo.Retencion > 0
+            ? cuenta.AplicarRetencion(calculo.Retencion, corte, usuarioId, operacionId)
+            : null;
         cuenta.EstablecerModificadoPor(usuarioId.Trim());
-        return calculo;
+        return new Capitalizacion(calculo, interes, retencion);
     }
 }

@@ -16,6 +16,7 @@ internal sealed class DepositarAhorroHandler(
     ICuentaContableRepositorio planCuentas,
     IPeriodoRepositorio periodos,
     IMapeoContableRepositorio mapeos,
+    IMapeoRolProductoRepositorio roles,
     ICierreContableRepositorio cierres,
     IUnitOfWork unitOfWork,
     IFechaOperativa fecha)
@@ -37,7 +38,7 @@ internal sealed class DepositarAhorroHandler(
         {
             var contabilizado = await DepositoAhorro.AplicarAsync(
                 cuenta, comando.Monto, medio, turno, comando.Referencia, comando.Banco,
-                comando.UsuarioId.Trim(), turnos, asientos, planCuentas, periodos, mapeos, cierres, fecha.Hoy, ct);
+                comando.UsuarioId.Trim(), turnos, asientos, planCuentas, periodos, mapeos, roles, cierres, fecha.Hoy, ct);
             if (!contabilizado.EsExitoso)
                 return Resultado<Guid>.Fallido(contabilizado.Errores);
 

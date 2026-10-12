@@ -1,6 +1,5 @@
 using SICAFIN.Application.Ahorros.Comandos;
 using SICAFIN.Application.Common;
-using SICAFIN.Application.Contabilidad;
 using SICAFIN.Domain.Ahorros;
 using SICAFIN.Domain.Catalogos;
 using SICAFIN.Domain.Common;
@@ -21,6 +20,7 @@ internal sealed class EjecutarInteresMensualHandler(
     ICuentaContableRepositorio plan,
     IPeriodoRepositorio periodos,
     IMapeoContableRepositorio mapeos,
+    IMapeoRolProductoRepositorio roles,
     ICierreContableRepositorio cierres,
     IUnitOfWork uow,
     IFechaOperativa fecha,
@@ -80,6 +80,7 @@ internal sealed class EjecutarInteresMensualHandler(
     private async Task<Resultado<int>> EjecutarAsync(EjecutarInteresMensual c, CancellationToken ct)
     {
         var retencion = new RetencionPorCuenta(impuestos);
+        var contexto = new ContabilizadorDeAhorro.Contexto(asientos, plan, periodos, mapeos, roles, cierres);
         var corte = fecha.Hoy;
         var cuentasActivas = await cuentas.ListarActivasAsync(ct);
         var procesadas = 0;
@@ -111,10 +112,10 @@ internal sealed class EjecutarInteresMensualHandler(
             if (!tramos.TryGetValue(cuenta.Id, out var tramo))
                 continue; // Sin interés en el período: no frena el lote.
 
-            CapitalizadorInteres.Calculo calculo;
+            CapitalizadorInteres.Capitalizacion capitalizacion;
             try
             {
-                calculo = CapitalizadorInteres.Aplicar(cuenta, c.Dias, tramo, corte, c.UsuarioId);
+                capitalizacion = CapitalizadorInteres.Aplicar(cuenta, c.Dias, tramo, corte, c.UsuarioId);
             }
             catch (DomainException)
             {
@@ -122,25 +123,10 @@ internal sealed class EjecutarInteresMensualHandler(
             }
             cuentas.Actualizar(cuenta);
 
-            var grupoTx = Guid.CreateVersion7();
-            var ok = await Contabilizador.ContabilizarConCierreAsync(
-                asientos, plan, periodos, mapeos, cierres, cuenta.SucursalId,
-                cuenta.ProductoAhorroId, [new("INAH", calculo.Bruto)],
-                $"Interés {cuenta.NumeroCuenta}", null,
-                c.UsuarioId.Trim(), cuenta.Id, "INAH", corte, ct,
-                grupoTransaccionId: grupoTx);
+            var ok = await ContabilizadorDeAhorro.AsentarCapitalizacionAsync(
+                contexto, cuenta, capitalizacion, tramo, c.UsuarioId,
+                $"Interés {cuenta.NumeroCuenta}", $"Retención {cuenta.NumeroCuenta}", ct);
             if (!ok.EsExitoso) return Resultado<int>.Fallido(ok.Errores);
-
-            if (calculo.Retencion > 0)
-            {
-                var ret = await Contabilizador.ContabilizarConCierreAsync(
-                    asientos, plan, periodos, mapeos, cierres, cuenta.SucursalId,
-                    cuenta.ProductoAhorroId, [new("RTAH", calculo.Retencion)],
-                    $"Retención {cuenta.NumeroCuenta}", null,
-                    c.UsuarioId.Trim(), cuenta.Id, "RTAH", corte, ct,
-                    grupoTransaccionId: grupoTx);
-                if (!ret.EsExitoso) return Resultado<int>.Fallido(ret.Errores);
-            }
 
             procesadas++;
         }

@@ -1,6 +1,5 @@
 using SICAFIN.Application.Ahorros.Comandos;
 using SICAFIN.Application.Common;
-using SICAFIN.Application.Contabilidad;
 using SICAFIN.Domain.Ahorros;
 using SICAFIN.Domain.Catalogos;
 using SICAFIN.Domain.Common;
@@ -14,6 +13,7 @@ internal sealed class AplicarCargoAhorroHandler(
     ICuentaContableRepositorio plan,
     IPeriodoRepositorio periodos,
     IMapeoContableRepositorio mapeos,
+    IMapeoRolProductoRepositorio roles,
     ICierreContableRepositorio cierres,
     IUnitOfWork uow,
     IFechaOperativa fecha)
@@ -25,15 +25,14 @@ internal sealed class AplicarCargoAhorroHandler(
         if (cuenta is null) return DomainError.NotFound("Cuenta de ahorros", c.CuentaId);
         try
         {
-            cuenta.AplicarCargo(c.Monto, fecha.Hoy, c.UsuarioId, c.Concepto);
+            var renglon = cuenta.AplicarCargo(c.Monto, fecha.Hoy, c.UsuarioId, c.Concepto);
             cuenta.EstablecerModificadoPor(c.UsuarioId.Trim());
             cuentas.Actualizar(cuenta);
 
-            var ok = await Contabilizador.ContabilizarConCierreAsync(
-                asientos, plan, periodos, mapeos, cierres, cuenta.SucursalId,
-                cuenta.ProductoAhorroId, [new("NDAH", c.Monto)],
-                $"Cargo ahorro {cuenta.NumeroCuenta}", null,
-                c.UsuarioId.Trim(), cuenta.Id, "NDAH", fecha.Hoy, ct);
+            var ok = await ContabilizadorDeAhorro.AsentarAsync(
+                new(asientos, plan, periodos, mapeos, roles, cierres), cuenta,
+                ContabilizadorDeAhorro.DeMovimiento(renglon), MapeoRolProducto.CanalPorDefecto,
+                c.UsuarioId.Trim(), $"Cargo ahorro {cuenta.NumeroCuenta}", ct: ct);
             if (!ok.EsExitoso) return Resultado<Guid>.Fallido(ok.Errores);
 
             await uow.GuardarCambiosAsync(ct);
@@ -50,6 +49,7 @@ internal sealed class CapitalizarInteresConRetencionHandler(
     ICuentaContableRepositorio plan,
     IPeriodoRepositorio periodos,
     IMapeoContableRepositorio mapeos,
+    IMapeoRolProductoRepositorio roles,
     ICierreContableRepositorio cierres,
     IUnitOfWork uow,
     IFechaOperativa fecha)
@@ -68,31 +68,17 @@ internal sealed class CapitalizarInteresConRetencionHandler(
             var tramo = await new RetencionPorCuenta(impuestos).TramoAsync(cuenta, corte, ct);
             if (!tramo.EsExitoso) return Resultado<decimal>.Fallido(tramo.Errores);
 
-            var calculo = CapitalizadorInteres.Aplicar(cuenta, c.Dias, tramo.Valor, corte, c.UsuarioId);
+            var capitalizacion = CapitalizadorInteres.Aplicar(cuenta, c.Dias, tramo.Valor, corte, c.UsuarioId);
             cuentas.Actualizar(cuenta);
 
-            var grupoTx = Guid.CreateVersion7();
-            var ok = await Contabilizador.ContabilizarConCierreAsync(
-                asientos, plan, periodos, mapeos, cierres, cuenta.SucursalId,
-                cuenta.ProductoAhorroId, [new("INAH", calculo.Bruto)],
-                $"Interés {cuenta.NumeroCuenta}", null,
-                c.UsuarioId.Trim(), cuenta.Id, "INAH", corte, ct,
-                grupoTransaccionId: grupoTx);
+            var contexto = new ContabilizadorDeAhorro.Contexto(asientos, plan, periodos, mapeos, roles, cierres);
+            var ok = await ContabilizadorDeAhorro.AsentarCapitalizacionAsync(
+                contexto, cuenta, capitalizacion, tramo.Valor, c.UsuarioId,
+                $"Interés {cuenta.NumeroCuenta}", $"Retención {cuenta.NumeroCuenta}", ct);
             if (!ok.EsExitoso) return Resultado<decimal>.Fallido(ok.Errores);
 
-            if (calculo.Retencion > 0)
-            {
-                var ret = await Contabilizador.ContabilizarConCierreAsync(
-                    asientos, plan, periodos, mapeos, cierres, cuenta.SucursalId,
-                    cuenta.ProductoAhorroId, [new("RTAH", calculo.Retencion)],
-                    $"Retención {cuenta.NumeroCuenta}", null,
-                    c.UsuarioId.Trim(), cuenta.Id, "RTAH", corte, ct,
-                    grupoTransaccionId: grupoTx);
-                if (!ret.EsExitoso) return Resultado<decimal>.Fallido(ret.Errores);
-            }
-
             await uow.GuardarCambiosAsync(ct);
-            return calculo.Neto;
+            return capitalizacion.Calculo.Neto;
         }
         catch (DomainException ex) { return DomainError.BusinessRule(ex.Message); }
     }

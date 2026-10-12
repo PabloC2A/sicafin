@@ -8,9 +8,9 @@ using SICAFIN.Domain.Contabilidad;
 namespace SICAFIN.Application.Ahorros.Handlers;
 
 /// <summary>
-/// Aplica un depósito a la libreta (movimiento, caja y asiento) sin confirmar la
-/// unidad de trabajo. Lo comparten el depósito de ventanilla y la apertura con
-/// depósito inicial, para que esta última sea UNA sola transacción.
+/// Aplica un depósito a la libreta (movimiento, caja y asiento) sin confirmar la unidad de trabajo. Lo comparten el depósito
+/// de ventanilla y la apertura con depósito inicial, para que esta última sea UNA sola transacción. El asiento sale por rol:
+/// los fondos son los del canal del medio de pago.
 /// </summary>
 internal static class DepositoAhorro
 {
@@ -27,11 +27,12 @@ internal static class DepositoAhorro
         ICuentaContableRepositorio planCuentas,
         IPeriodoRepositorio periodos,
         IMapeoContableRepositorio mapeos,
+        IMapeoRolProductoRepositorio roles,
         ICierreContableRepositorio cierres,
         DateOnly fecha,
         CancellationToken ct)
     {
-        cuenta.Depositar(monto, fecha, usuarioId, turno?.Id, medio.Id, referencia, banco);
+        var renglon = cuenta.Depositar(monto, fecha, usuarioId, turno?.Id, medio.Id, referencia, banco);
         cuenta.EstablecerModificadoPor(usuarioId);
 
         if (turno is not null)
@@ -42,10 +43,9 @@ internal static class DepositoAhorro
         }
 
         // Con el candado de cierre contable de la agencia: una fecha cerrada no admite depósitos.
-        return Contabilizador.ContabilizarConCierreAsync(
-            asientos, planCuentas, periodos, mapeos, cierres, cuenta.SucursalId, cuenta.ProductoAhorroId,
-            [new("DEAH", monto)],
-            $"Depósito {cuenta.NumeroCuenta}", null,
-            usuarioId, cuenta.Id, "DEAH", fecha, ct);
+        var contexto = new ContabilizadorDeAhorro.Contexto(asientos, planCuentas, periodos, mapeos, roles, cierres);
+        return ContabilizadorDeAhorro.AsentarAsync(
+            contexto, cuenta, ContabilizadorDeAhorro.DeMovimiento(renglon), medio.Id,
+            usuarioId, $"Depósito {cuenta.NumeroCuenta}", ct: ct);
     }
 }

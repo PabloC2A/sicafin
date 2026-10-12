@@ -37,6 +37,7 @@ public sealed class InteresLoteDiasTests
             ContabilidadPruebas.Plan(),
             ContabilidadPruebas.Periodos(),
             ContabilidadPruebas.Mapeos(),
+            ContabilidadPruebas.MapeosRol(),
             Substitute.For<ICierreContableRepositorio>(),
             uow, fecha);
         var r = await handler.Handle(new EjecutarInteresMensual(30, "SISTEMA"), CancellationToken.None);

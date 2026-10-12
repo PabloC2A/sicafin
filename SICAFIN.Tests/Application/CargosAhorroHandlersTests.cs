@@ -69,7 +69,7 @@ public sealed class CargosAhorroHandlersTests
         ICuentaAhorroRepositorio cuentas, ICargoCuentaAhorroRepositorio cargosCuenta, ICargoRepositorio catalogo,
         IAsientoRepositorio asientos) =>
         new(cuentas, cargosCuenta, catalogo, asientos, ContabilidadPruebas.Plan(), ContabilidadPruebas.Periodos(),
-            ContabilidadPruebas.Mapeos(), Substitute.For<ICierreContableRepositorio>());
+            ContabilidadPruebas.Mapeos(), ContabilidadPruebas.MapeosRol(), Substitute.For<ICierreContableRepositorio>());
 
     private static ProductoAhorro ProductoConCargos(params Cargo[] cargos)
     {
@@ -257,7 +257,7 @@ public sealed class CargosAhorroHandlersTests
         var uow = Uow();
         var handler = new RetirarAhorroHandler(
             cuentas, medios, turnos, asientos, ContabilidadPruebas.Plan(), ContabilidadPruebas.Periodos(),
-            ContabilidadPruebas.Mapeos(), Definiciones(comisiones.Select(c => c.Definicion).ToArray()), cargos,
+            ContabilidadPruebas.Mapeos(), ContabilidadPruebas.MapeosRol(), Definiciones(comisiones.Select(c => c.Definicion).ToArray()), cargos,
             cierres, uow, Fecha());
 
         return new MundoRetiro(cuenta, handler, asientos, uow, efectivo, turno, cargos);
@@ -463,7 +463,7 @@ public sealed class CargosAhorroHandlersTests
         var r = await DepositoAhorro.AplicarAsync(
             cuenta, 10m, MedioPago.Crear("Transferencia", esEfectivo: false), null, null, null, Usuario,
             Substitute.For<ITurnoCajaRepositorio>(), asientos, ContabilidadPruebas.Plan(),
-            ContabilidadPruebas.Periodos(), ContabilidadPruebas.Mapeos(), CierreHasta(Hoy), Hoy, CancellationToken.None);
+            ContabilidadPruebas.Periodos(), ContabilidadPruebas.Mapeos(), ContabilidadPruebas.MapeosRol(), CierreHasta(Hoy), Hoy, CancellationToken.None);
 
         Assert.False(r.EsExitoso);
         Assert.Contains("bloqueada por el cierre contable", r.Errores[0].Mensaje);
@@ -668,7 +668,7 @@ public sealed class CargosAhorroHandlersTests
         var uow = Uow();
         var handler = new PagarCargosVencidosAhorroHandler(
             cargos, cuentas, Definiciones(definiciones.ToArray()), asientos, plan ?? ContabilidadPruebas.Plan(),
-            ContabilidadPruebas.Periodos(), mapeos ?? ContabilidadPruebas.Mapeos(),
+            ContabilidadPruebas.Periodos(), mapeos ?? ContabilidadPruebas.Mapeos(), ContabilidadPruebas.MapeosRol(),
             cierres ?? Substitute.For<ICierreContableRepositorio>(), uow, Fecha(hoy));
 
         return new MundoVencidos(handler, asientos, uow);

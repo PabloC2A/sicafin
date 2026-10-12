@@ -1,6 +1,5 @@
 using SICAFIN.Application.Common;
 using SICAFIN.Application.Ahorros.Comandos;
-using SICAFIN.Application.Contabilidad;
 using SICAFIN.Domain.Ahorros;
 using SICAFIN.Domain.Caja;
 using SICAFIN.Domain.Catalogos;
@@ -18,6 +17,7 @@ internal sealed class LiquidarDpfHandler(
     ICuentaContableRepositorio planCuentas,
     IPeriodoRepositorio periodos,
     IMapeoContableRepositorio mapeos,
+    IMapeoRolProductoRepositorio roles,
     ICierreContableRepositorio cierres,
     ICargoCuentaAhorroRepositorio cargosCuenta,
     IUnitOfWork unitOfWork,
@@ -56,6 +56,7 @@ internal sealed class LiquidarDpfHandler(
         try
         {
             var usuarioId = comando.UsuarioId.Trim();
+            var contexto = new ContabilizadorDeAhorro.Contexto(asientos, planCuentas, periodos, mapeos, roles, cierres);
 
             // Interés pendiente hasta hoy, con retención SRI.
             var dias = hoy.DayNumber - cuenta.FechaUltimoInteres.DayNumber;
@@ -67,30 +68,14 @@ internal sealed class LiquidarDpfHandler(
 
                 try
                 {
-                    var calculo = CapitalizadorInteres.Aplicar(cuenta, dias, tramo.Valor, hoy, usuarioId);
+                    var capitalizacion = CapitalizadorInteres.Aplicar(cuenta, dias, tramo.Valor, hoy, usuarioId);
                     cuentas.Actualizar(cuenta);
 
-                    var grupoInteres = Guid.CreateVersion7();
-                    var ok = await Contabilizador.ContabilizarConCierreAsync(
-                        asientos, planCuentas, periodos, mapeos, cierres, cuenta.SucursalId,
-                        cuenta.ProductoAhorroId, [new("INAH", calculo.Bruto)],
-                        $"Interés DPF {cuenta.NumeroCuenta}", null,
-                        usuarioId, cuenta.Id, "INAH", hoy, ct,
-                        grupoTransaccionId: grupoInteres);
+                    var ok = await ContabilizadorDeAhorro.AsentarCapitalizacionAsync(
+                        contexto, cuenta, capitalizacion, tramo.Valor, usuarioId,
+                        $"Interés DPF {cuenta.NumeroCuenta}", $"Retención DPF {cuenta.NumeroCuenta}", ct);
                     if (!ok.EsExitoso)
                         return Resultado<decimal>.Fallido(ok.Errores);
-
-                    if (calculo.Retencion > 0)
-                    {
-                        var ret = await Contabilizador.ContabilizarConCierreAsync(
-                            asientos, planCuentas, periodos, mapeos, cierres, cuenta.SucursalId,
-                            cuenta.ProductoAhorroId, [new("RTAH", calculo.Retencion)],
-                            $"Retención DPF {cuenta.NumeroCuenta}", null,
-                            usuarioId, cuenta.Id, "RTAH", hoy, ct,
-                            grupoTransaccionId: grupoInteres);
-                        if (!ret.EsExitoso)
-                            return Resultado<decimal>.Fallido(ret.Errores);
-                    }
                 }
                 catch (DomainException)
                 {
@@ -102,7 +87,7 @@ internal sealed class LiquidarDpfHandler(
             if (total <= 0)
                 return DomainError.BusinessRule("La cuenta no tiene saldo por liquidar.");
 
-            cuenta.Retirar(total, hoy, usuarioId, turno?.Id, medio.Id,
+            var renglon = cuenta.Retirar(total, hoy, usuarioId, turno?.Id, medio.Id,
                 comando.Referencia, comando.Banco);
             cuenta.Cerrar(hoy, usuarioId);
             CargosAlCerrar.DarDeBaja(cargosCuenta, vigentes, hoy, usuarioId);
@@ -114,11 +99,9 @@ internal sealed class LiquidarDpfHandler(
             if (turno is not null)
                 turnos.Actualizar(turno);
 
-            var contabilizado = await Contabilizador.ContabilizarConCierreAsync(
-                asientos, planCuentas, periodos, mapeos, cierres, cuenta.SucursalId, cuenta.ProductoAhorroId,
-                [new("REAH", total)],
-                $"Liquidación DPF {cuenta.NumeroCuenta}", null,
-                usuarioId, cuenta.Id, "REAH", hoy, ct);
+            var contabilizado = await ContabilizadorDeAhorro.AsentarAsync(
+                contexto, cuenta, ContabilizadorDeAhorro.DeMovimiento(renglon), medio.Id, usuarioId,
+                $"Liquidación DPF {cuenta.NumeroCuenta}", ct: ct);
             if (!contabilizado.EsExitoso)
                 return Resultado<decimal>.Fallido(contabilizado.Errores);
 

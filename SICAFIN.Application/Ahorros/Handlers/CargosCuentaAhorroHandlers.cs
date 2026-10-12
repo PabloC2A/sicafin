@@ -78,6 +78,7 @@ internal sealed class PagarCargoCuentaAhorroHandler(
     ICuentaContableRepositorio plan,
     IPeriodoRepositorio periodos,
     IMapeoContableRepositorio mapeos,
+    IMapeoRolProductoRepositorio roles,
     ICierreContableRepositorio cierres,
     IUnitOfWork uow,
     IFechaOperativa fecha)
@@ -105,7 +106,7 @@ internal sealed class PagarCargoCuentaAhorroHandler(
 
         try
         {
-            var contexto = new ContextoCobroCargo(cuentas, cargos, catalogo, asientos, plan, periodos, mapeos, cierres);
+            var contexto = new ContextoCobroCargo(cuentas, cargos, catalogo, asientos, plan, periodos, mapeos, roles, cierres);
             var monto = c.Monto ?? cargo.MontoPendiente;
             var cobro = await CobroCargoAhorro.CobrarAsync(contexto, cuenta, cargo, monto, c.UsuarioId.Trim(), fecha.Hoy, ct);
             if (!cobro.EsExitoso)
@@ -197,6 +198,7 @@ internal sealed class PagarCargosVencidosAhorroHandler(
     ICuentaContableRepositorio plan,
     IPeriodoRepositorio periodos,
     IMapeoContableRepositorio mapeos,
+    IMapeoRolProductoRepositorio roles,
     ICierreContableRepositorio cierres,
     IUnitOfWork uow,
     IFechaOperativa fecha)
@@ -209,7 +211,7 @@ internal sealed class PagarCargosVencidosAhorroHandler(
 
         var usuarioId = c.UsuarioId.Trim();
         var hoy = fecha.Hoy;
-        var contexto = new ContextoCobroCargo(cuentas, cargos, catalogo, asientos, plan, periodos, mapeos, cierres);
+        var contexto = new ContextoCobroCargo(cuentas, cargos, catalogo, asientos, plan, periodos, mapeos, roles, cierres);
 
         var vencidos = await cargos.ListarVencidosAsync(hoy, ct);
         var cuentasDelLote = new Dictionary<Guid, CuentaAhorro?>();

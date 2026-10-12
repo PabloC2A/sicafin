@@ -75,7 +75,7 @@ public sealed class SolicitudesCuentaAhorroHandlersTests
 
         public ActivacionDeCuentaAhorro Activacion() => new(
             Cuentas, Turnos, ContabilidadPruebas.Asientos(), ContabilidadPruebas.Plan(),
-            ContabilidadPruebas.Periodos(), ContabilidadPruebas.Mapeos(), Substitute.For<ICargoRepositorio>(),
+            ContabilidadPruebas.Periodos(), ContabilidadPruebas.Mapeos(), ContabilidadPruebas.MapeosRol(), Substitute.For<ICargoRepositorio>(),
             Substitute.For<ICargoCuentaAhorroRepositorio>(), Substitute.For<ICierreContableRepositorio>());
 
         public SolicitarCuentaAhorroHandler Solicitar() => new(Solicitudes(), Uow, FechaFija());

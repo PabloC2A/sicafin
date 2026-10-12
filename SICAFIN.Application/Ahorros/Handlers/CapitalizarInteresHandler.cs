@@ -1,6 +1,5 @@
 using SICAFIN.Application.Common;
 using SICAFIN.Application.Ahorros.Comandos;
-using SICAFIN.Application.Contabilidad;
 using SICAFIN.Domain.Ahorros;
 using SICAFIN.Domain.Common;
 using SICAFIN.Domain.Contabilidad;
@@ -17,6 +16,7 @@ internal sealed class CapitalizarInteresHandler(
     ICuentaContableRepositorio planCuentas,
     IPeriodoRepositorio periodos,
     IMapeoContableRepositorio mapeos,
+    IMapeoRolProductoRepositorio roles,
     ICierreContableRepositorio cierres,
     IUnitOfWork unitOfWork,
     IFechaOperativa fecha)
@@ -43,15 +43,14 @@ internal sealed class CapitalizarInteresHandler(
 
         try
         {
-            cuenta.AplicarInteres(interes, fecha.Hoy, comando.UsuarioId.Trim());
+            var renglon = cuenta.AplicarInteres(interes, fecha.Hoy, comando.UsuarioId.Trim());
             cuenta.EstablecerModificadoPor(comando.UsuarioId.Trim());
             cuentas.Actualizar(cuenta);
 
-            var contabilizado = await Contabilizador.ContabilizarConCierreAsync(
-                asientos, planCuentas, periodos, mapeos, cierres, cuenta.SucursalId, cuenta.ProductoAhorroId,
-                [new("INAH", interes)],
-                $"Interés {cuenta.NumeroCuenta}", null,
-                comando.UsuarioId.Trim(), cuenta.Id, "INAH", fecha.Hoy, ct);
+            var contexto = new ContabilizadorDeAhorro.Contexto(asientos, planCuentas, periodos, mapeos, roles, cierres);
+            var contabilizado = await ContabilizadorDeAhorro.AsentarAsync(
+                contexto, cuenta, ContabilizadorDeAhorro.DeMovimiento(renglon), MapeoRolProducto.CanalPorDefecto,
+                comando.UsuarioId.Trim(), $"Interés {cuenta.NumeroCuenta}", ct: ct);
             if (!contabilizado.EsExitoso)
                 return Resultado<Guid>.Fallido(contabilizado.Errores);
 

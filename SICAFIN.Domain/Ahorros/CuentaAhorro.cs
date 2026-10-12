@@ -380,14 +380,14 @@ public sealed class CuentaAhorro : AgregadoRaiz
     /// Capitaliza el interés calculado al corte (ver CalculadoraInteres). Su fecha valor es el corte, y el corte avanza: no
     /// se capitaliza dos veces el mismo período.
     /// </summary>
-    public MovimientoAhorro AplicarInteres(decimal monto, DateOnly fechaCorte, string usuarioId)
+    public MovimientoAhorro AplicarInteres(decimal monto, DateOnly fechaCorte, string usuarioId, Guid? operacionId = null)
     {
         ExigirActiva();
         ExigirImporte(monto, "El interés");
         if (fechaCorte <= FechaUltimoInteres)
             throw new DomainException("La fecha de corte debe ser posterior al último interés.");
 
-        var movimiento = Registrar(TipoMovimientoAhorro.Interes, monto, fechaCorte, usuarioId);
+        var movimiento = Registrar(TipoMovimientoAhorro.Interes, monto, fechaCorte, usuarioId, operacionId: operacionId);
         FechaUltimoInteres = fechaCorte;
         return movimiento;
     }
@@ -403,11 +403,11 @@ public sealed class CuentaAhorro : AgregadoRaiz
     }
 
     /// <summary>Retención SRI sobre el interés: descuenta con rastro y respeta el piso.</summary>
-    public MovimientoAhorro AplicarRetencion(decimal monto, DateOnly fecha, string usuarioId)
+    public MovimientoAhorro AplicarRetencion(decimal monto, DateOnly fecha, string usuarioId, Guid? operacionId = null)
     {
         ExigirActiva();
         ExigirImporte(monto, "La retención");
-        return Registrar(TipoMovimientoAhorro.Retencion, monto, fecha, usuarioId);
+        return Registrar(TipoMovimientoAhorro.Retencion, monto, fecha, usuarioId, operacionId: operacionId);
     }
 
     /// <summary>
@@ -424,7 +424,8 @@ public sealed class CuentaAhorro : AgregadoRaiz
         Guid? medioPagoId = null,
         string? descripcion = null,
         string? referencia = null,
-        string? banco = null)
+        string? banco = null,
+        Guid? operacionId = null)
     {
         ExigirUsuario(usuarioId);
         if (fecha < FechaApertura)
@@ -440,19 +441,25 @@ public sealed class CuentaAhorro : AgregadoRaiz
         if (!credito && posterior < Piso)
             throw new DomainException(MensajeSaldoInsuficiente(tipo));
 
-        // El sobregiro es la parte del importe que cruza el cero: al abono le toca lo que repaga de un saldo negativo; al
-        // débito, lo que lo lleva por debajo de cero. Lo que queda sobre el cero no es sobregiro.
-        var sobregiro = credito
-            ? Math.Min(monto, Math.Max(-anterior, 0m))
-            : monto - Math.Min(monto, Math.Max(anterior, 0m));
+        var sobregiro = SobregiroDe(tipo, anterior, monto);
 
         var movimiento = new MovimientoAhorro(tipo, monto, fecha, posterior, sobregiro, usuarioId.Trim(),
-            Guid.CreateVersion7(), turnoId, medioPagoId, descripcion, referencia, banco);
+            operacionId ?? Guid.CreateVersion7(), turnoId, medioPagoId, descripcion, referencia, banco);
         _movimientos.Add(movimiento);
         Saldo = posterior;
         ModificadoEn = DateTime.UtcNow;
         return movimiento;
     }
+
+    /// <summary>
+    /// Parte de un renglón que es sobregiro, dado el saldo antes de aplicarlo. Al abono le toca lo que repaga de un saldo
+    /// negativo; al débito, lo que lo lleva por debajo de cero. Lo que queda sobre el cero no es sobregiro. Es la misma
+    /// regla que aplica el libro y que usa la contabilidad para repartir el asiento antes de mover el dinero.
+    /// </summary>
+    public static decimal SobregiroDe(TipoMovimientoAhorro tipo, decimal saldoAnterior, decimal monto) =>
+        tipo.EsCredito()
+            ? Math.Min(monto, Math.Max(-saldoAnterior, 0m))
+            : monto - Math.Min(monto, Math.Max(saldoAnterior, 0m));
 
     private string MensajeSaldoInsuficiente(TipoMovimientoAhorro tipo)
     {

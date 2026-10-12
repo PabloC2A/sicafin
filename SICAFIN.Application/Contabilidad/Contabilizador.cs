@@ -148,6 +148,39 @@ internal static class Contabilizador
     }
 
     /// <summary>
+    /// Asienta partidas ya resueltas a cuentas concretas, con el candado de cierre contable de la agencia y el período de la
+    /// fecha. Lo usan los renglones de ahorro, que resuelven cada lado por rol antes de llamar. Con
+    /// <paramref name="soloValidar"/> comprueba lo mismo sin crear el asiento.
+    /// </summary>
+    public static async Task<Resultado<int?>> ContabilizarPartidasAsync(
+        IAsientoRepositorio asientos,
+        ICuentaContableRepositorio cuentas,
+        IPeriodoRepositorio periodos,
+        ICierreContableRepositorio? cierres,
+        Guid? sucursalId,
+        IReadOnlyList<(string Debe, string Haber, decimal Monto)> partidas,
+        string detalle,
+        string usuarioId,
+        Guid origenId,
+        string origen,
+        DateOnly fecha,
+        CancellationToken ct,
+        Guid? grupoTransaccionId = null,
+        bool soloValidar = false)
+    {
+        var utiles = partidas.Where(p => p.Monto > 0).ToList();
+        if (utiles.Count == 0)
+            return (int?)null;
+
+        if (await CandadoDeCierre.VerificarAsync(cierres, sucursalId, fecha, ct) is { } bloqueo)
+            return Resultado<int?>.Fallido(bloqueo);
+
+        return await AsentarAsync(asientos, cuentas, periodos, utiles,
+            detalle, null, usuarioId, origenId, origen, fecha, false, grupoTransaccionId, soloValidar,
+            sucursalId, ct);
+    }
+
+    /// <summary>
     /// El mes que sigue al último período existente se abre solo: es el paso de un mes al siguiente con la aplicación
     /// en marcha (el arranque ya asegura el del mes en curso) y, sin esto, la primera operación del mes rechazaría
     /// toda la caja. Cualquier otro mes sin período (anterior, salteado o lejano) sigue exigiendo apertura explícita:

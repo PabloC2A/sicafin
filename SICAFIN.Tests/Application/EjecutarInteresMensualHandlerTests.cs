@@ -64,7 +64,7 @@ public sealed class EjecutarInteresMensualHandlerTests
         var ejecuciones = Substitute.For<IEjecucionProcesoRepositorio>();
 
         var handler = new EjecutarInteresMensualHandler(cuentas, impuestos, asientos, plan,
-            periodos, mapeos, cierres, Uow(), Fecha(hoy), procesos, ejecuciones);
+            periodos, mapeos, ContabilidadPruebas.MapeosRol(), cierres, Uow(), Fecha(hoy), procesos, ejecuciones);
         var r = await handler.Handle(new EjecutarInteresMensual(30, "SISTEMA"), CancellationToken.None);
 
         Assert.True(r.EsExitoso);

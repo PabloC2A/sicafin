@@ -23,6 +23,7 @@ internal sealed class ConstituirDpfHandler(
     ICuentaContableRepositorio planCuentas,
     IPeriodoRepositorio periodos,
     IMapeoContableRepositorio mapeos,
+    IMapeoRolProductoRepositorio roles,
     ICargoRepositorio catalogoCargos,
     ICargoCuentaAhorroRepositorio cargosCuenta,
     ICierreContableRepositorio cierres,
@@ -82,7 +83,7 @@ internal sealed class ConstituirDpfHandler(
                 retieneImpuesto: producto.RetieneImpuesto, grupoImpuestoId: producto.GrupoImpuestoId,
                 terminos: producto.Terminos);
             cuenta.EstablecerCreadoPor(comando.UsuarioId.Trim());
-            cuenta.Depositar(comando.Monto, fecha.Hoy, comando.UsuarioId.Trim(), turno?.Id, medio.Id,
+            var renglon = cuenta.Depositar(comando.Monto, fecha.Hoy, comando.UsuarioId.Trim(), turno?.Id, medio.Id,
                 comando.Referencia, comando.Banco);
             await cuentas.AgregarAsync(cuenta, ct);
 
@@ -91,17 +92,16 @@ internal sealed class ConstituirDpfHandler(
             if (turno is not null)
                 turnos.Actualizar(turno);
 
-            var contabilizado = await Contabilizador.ContabilizarConCierreAsync(
-                asientos, planCuentas, periodos, mapeos, cierres, cuenta.SucursalId, cuenta.ProductoAhorroId,
-                [new("DEAH", comando.Monto)],
-                $"DPF {cuenta.NumeroCuenta}", null,
-                comando.UsuarioId.Trim(), cuenta.Id, "DEAH", fecha.Hoy, ct);
+            var contabilizado = await ContabilizadorDeAhorro.AsentarAsync(
+                new(asientos, planCuentas, periodos, mapeos, roles, cierres), cuenta,
+                ContabilizadorDeAhorro.DeMovimiento(renglon), medio.Id, comando.UsuarioId.Trim(),
+                $"DPF {cuenta.NumeroCuenta}", ct: ct);
             if (!contabilizado.EsExitoso)
                 return Resultado<Guid>.Fallido(contabilizado.Errores);
 
             // Los cargos del producto: la cuenta toma su foto y cobra los de activación contra el depósito.
             var contexto = new ContextoCobroCargo(
-                cuentas, cargosCuenta, catalogoCargos, asientos, planCuentas, periodos, mapeos, cierres);
+                cuentas, cargosCuenta, catalogoCargos, asientos, planCuentas, periodos, mapeos, roles, cierres);
             var cargosApertura = await CargosDeApertura.AplicarAsync(
                 contexto, producto, cuenta, comando.UsuarioId.Trim(), fecha.Hoy, ct);
             if (!cargosApertura.EsExitoso)

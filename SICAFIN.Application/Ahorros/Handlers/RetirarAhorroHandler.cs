@@ -17,6 +17,7 @@ internal sealed class RetirarAhorroHandler(
     ICuentaContableRepositorio planCuentas,
     IPeriodoRepositorio periodos,
     IMapeoContableRepositorio mapeos,
+    IMapeoRolProductoRepositorio roles,
     ICargoRepositorio catalogoCargos,
     ICargoCuentaAhorroRepositorio cargosCuenta,
     ICierreContableRepositorio cierres,
@@ -54,7 +55,7 @@ internal sealed class RetirarAhorroHandler(
                     $"El saldo disponible (${Math.Max(cuenta.SaldoDisponible, 0m):N2}) no cubre el retiro de " +
                     $"${comando.Monto:N2} más las comisiones de retiro (${totalComisiones:N2}).");
 
-            cuenta.Retirar(comando.Monto, fecha.Hoy, comando.UsuarioId.Trim(), turno?.Id, medio.Id,
+            var renglon = cuenta.Retirar(comando.Monto, fecha.Hoy, comando.UsuarioId.Trim(), turno?.Id, medio.Id,
                 comando.Referencia, comando.Banco);
             cuenta.EstablecerModificadoPor(comando.UsuarioId.Trim());
             cuentas.Actualizar(cuenta);
@@ -66,16 +67,15 @@ internal sealed class RetirarAhorroHandler(
 
             // Con el candado de cierre contable, como la comisión que se asienta en la misma operación: el día cerrado
             // rechaza el retiro completo y no solo cuando la cuenta tiene comisión.
-            var contabilizado = await Contabilizador.ContabilizarConCierreAsync(
-                asientos, planCuentas, periodos, mapeos, cierres, cuenta.SucursalId, cuenta.ProductoAhorroId,
-                [new("REAH", comando.Monto)],
-                $"Retiro {cuenta.NumeroCuenta}", null,
-                comando.UsuarioId.Trim(), cuenta.Id, "REAH", fecha.Hoy, ct);
+            var contabilizado = await ContabilizadorDeAhorro.AsentarAsync(
+                new(asientos, planCuentas, periodos, mapeos, roles, cierres), cuenta,
+                ContabilizadorDeAhorro.DeMovimiento(renglon), medio.Id, comando.UsuarioId.Trim(),
+                $"Retiro {cuenta.NumeroCuenta}", ct: ct);
             if (!contabilizado.EsExitoso)
                 return Resultado<Guid>.Fallido(contabilizado.Errores);
 
             var contexto = new ContextoCobroCargo(
-                cuentas, cargosCuenta, catalogoCargos, asientos, planCuentas, periodos, mapeos, cierres);
+                cuentas, cargosCuenta, catalogoCargos, asientos, planCuentas, periodos, mapeos, roles, cierres);
             foreach (var (cargo, monto) in comisiones)
             {
                 var cobro = await CobroCargoAhorro.CobrarAsync(
