@@ -8,7 +8,7 @@ using SICAFIN.Domain.Contabilidad;
 namespace SICAFIN.Tests.Application;
 
 /// <summary>
-/// Reverso de asientos con las reglas de <c>revertJournalEntry</c> de Fineract: solo asientos manuales, con la fecha del
+/// Reverso de asientos: solo asientos manuales, con la fecha del
 /// original y bloqueado por el cierre contable de esa fecha.
 /// </summary>
 public sealed class ReversarAsientoHandlerTests

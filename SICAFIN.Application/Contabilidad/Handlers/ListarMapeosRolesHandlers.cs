@@ -24,6 +24,24 @@ internal sealed class ListarMapeosRolProductoHandler(IMapeoRolProductoRepositori
     }
 }
 
+internal sealed class ListarMapeosRolCreditoHandler(IMapeoRolCreditoRepositorio mapeos)
+    : IManejadorConsulta<ListarMapeosRolCredito, IReadOnlyList<MapeoRolCreditoDto>>
+{
+    public async Task<Resultado<IReadOnlyList<MapeoRolCreditoDto>>> Handle(
+        ListarMapeosRolCredito consulta, CancellationToken ct)
+    {
+        var lista = await mapeos.ListarPorProductoAsync(consulta.ProductoCreditoId, ct);
+        IReadOnlyList<MapeoRolCreditoDto> dtos = lista
+            .Select(m => new MapeoRolCreditoDto(
+                m.Id, m.ProductoCreditoId, m.Rol.ToString(),
+                m.MedioPagoId == MapeoRolCredito.CanalPorDefecto ? null : m.MedioPagoId,
+                m.CuentaCodigo))
+            .ToList()
+            .AsReadOnly();
+        return Resultado<IReadOnlyList<MapeoRolCreditoDto>>.Exitoso(dtos);
+    }
+}
+
 internal sealed class ListarMapeosActividadFinancieraHandler(IMapeoActividadFinancieraRepositorio mapeos)
     : IManejadorConsulta<ListarMapeosActividadFinanciera, IReadOnlyList<MapeoActividadFinancieraDto>>
 {

@@ -73,20 +73,6 @@ public sealed class AhorroCuentaTests
     }
 
     [Fact]
-    public void InteresPeriodo_CalculaProrrateo()
-    {
-        Assert.Equal(2.05m, CalculadoraInteres.InteresPeriodo(1000m, 2.5m, 30));
-    }
-
-    [Fact]
-    public void InteresPeriodo_PuntoMedio_VaAlCentavoPar()
-    {
-        // 36,50 × 1 % / 365 × 5 = 0,005 y 109,50 × 1 % / 365 × 5 = 0,015: HALF_EVEN.
-        Assert.Equal(0.00m, CalculadoraInteres.InteresPeriodo(36.50m, 1m, 5));
-        Assert.Equal(0.02m, CalculadoraInteres.InteresPeriodo(109.50m, 1m, 5));
-    }
-
-    [Fact]
     public void AplicarCargo_SinSaldo_Lanza()
     {
         var cuenta = Abrir();

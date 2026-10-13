@@ -7,7 +7,7 @@ using SICAFIN.Tests.Desktop;
 namespace SICAFIN.Tests.Domain;
 
 /// <summary>
-/// El redondeo del sistema es el de Fineract: HALF_EVEN, el empate va al centavo par. Estas pruebas fijan el modo en
+/// El redondeo del sistema es bancario (<c>MidpointRounding.ToEven</c>): el empate va al centavo par. Estas pruebas fijan el modo en
 /// cada cálculo que redondea y vigilan que nadie vuelva a elegir uno propio con <c>MidpointRounding</c>.
 /// </summary>
 public sealed class RedondeoTests
@@ -28,14 +28,6 @@ public sealed class RedondeoTests
     public void ADosDecimales_LosEmpatesVanAlCentavoPar(string valor, string esperado)
     {
         Assert.Equal(Decimal(esperado), Redondeo.ADosDecimales(Decimal(valor)));
-    }
-
-    [Fact]
-    public void InteresDelPeriodo_RedondeaElEmpateAlPar()
-    {
-        // 2,50 al 5 % por 365 días = 0,125 y 2,70 = 0,135.
-        Assert.Equal(0.12m, CalculadoraInteres.InteresPeriodo(2.50m, 5m, 365));
-        Assert.Equal(0.14m, CalculadoraInteres.InteresPeriodo(2.70m, 5m, 365));
     }
 
     [Fact]

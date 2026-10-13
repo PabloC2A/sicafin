@@ -147,7 +147,7 @@ public sealed class MapeoRolesTests
     [Fact]
     public async Task Resolucion_ElCanalNoAplicaAOtrosRoles()
     {
-        // Fineract solo consulta el canal de pago para SAVINGS_REFERENCE; el resto usa siempre la cuenta del producto.
+        // Solo la referencia de fondos consulta el canal de pago; el resto usa siempre la cuenta del producto.
         var productoId = Guid.CreateVersion7();
         var mapeos = ContabilidadPruebas.MapeosRol(
             MapeoRolProducto.Crear(productoId, RolContableAhorro.Control, "2.1.01.35.05"));
@@ -165,9 +165,8 @@ public sealed class MapeoRolesTests
         var actividades = ContabilidadPruebas.Actividades(
             MapeoActividadFinanciera.Crear(ActividadFinanciera.PasivoTransferencia, "2.5.90.90.10"));
 
-        var r = await ResolvedorCuentaContable.ResolverAsync(
-            ContabilidadPruebas.MapeosRol(), actividades, Guid.CreateVersion7(),
-            ActividadFinanciera.PasivoTransferencia, Guid.Empty, CancellationToken.None);
+        var r = await ResolvedorCuentaContable.ResolverActividadAsync(
+            actividades, ActividadFinanciera.PasivoTransferencia, CancellationToken.None);
 
         Assert.True(r.EsExitoso);
         Assert.Equal("2.5.90.90.10", r.Valor);
@@ -176,21 +175,12 @@ public sealed class MapeoRolesTests
     [Fact]
     public async Task Resolucion_ActividadSinCuentaRechazaLaOperacion()
     {
-        var r = await ResolvedorCuentaContable.ResolverAsync(
-            ContabilidadPruebas.MapeosRol(), ContabilidadPruebas.Actividades(), Guid.CreateVersion7(),
-            ActividadFinanciera.PasivoTransferencia, Guid.Empty, CancellationToken.None);
+        var r = await ResolvedorCuentaContable.ResolverActividadAsync(
+            ContabilidadPruebas.Actividades(), ActividadFinanciera.PasivoTransferencia, CancellationToken.None);
 
         Assert.False(r.EsExitoso);
         Assert.Equal("BUSINESS_RULE", r.Errores[0].Codigo);
         Assert.Contains("PasivoTransferencia", r.Errores[0].Mensaje);
-    }
-
-    [Fact]
-    public async Task Resolucion_LadoSinDefinir_EsErrorDeProgramacion()
-    {
-        await Assert.ThrowsAsync<ArgumentException>(() => ResolvedorCuentaContable.ResolverAsync(
-            ContabilidadPruebas.MapeosRol(), ContabilidadPruebas.Actividades(), Guid.CreateVersion7(),
-            default, Guid.Empty, CancellationToken.None));
     }
 
     // ---- Configuración (comando) --------------------------------------------
@@ -212,7 +202,7 @@ public sealed class MapeoRolesTests
     [Fact]
     public async Task Configurar_TransferenciasEnSuspensoExigePasivo()
     {
-        // Fineract: TRANSFERS_SUSPENSE se guarda con saveSavingsToLiabilityAccountMapping (solo pasivo).
+        // Las transferencias en suspenso son un pasivo: no admiten una cuenta de otra clase.
         var producto = Producto();
         var h = Handler(producto, mapeos: Substitute.For<IMapeoRolProductoRepositorio>());
 
@@ -311,8 +301,8 @@ public sealed class MapeoRolesTests
 
     private static Task<Resultado<string>> Resolver(
         IMapeoRolProductoRepositorio mapeos, Guid productoId, RolContableAhorro rol, Guid medioPagoId) =>
-        ResolvedorCuentaContable.ResolverAsync(
-            mapeos, ContabilidadPruebas.Actividades(), productoId, rol, medioPagoId, CancellationToken.None);
+        ResolvedorCuentaContable.ResolverRolAhorroAsync(
+            mapeos, productoId, rol, medioPagoId, CancellationToken.None);
 
     private static CrearMapeoRolProductoHandler Handler(
         ProductoAhorro producto,

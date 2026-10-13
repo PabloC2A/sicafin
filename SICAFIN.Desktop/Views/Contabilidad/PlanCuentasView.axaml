@@ -14,7 +14,7 @@
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader x:Name="GuidePageHeader" Title="Cuentas contables"
                            Breadcrumb="Inicio › Contabilidad › Plan"
-                           Subtitle="Jerarquía de cuentas y equivalencias contables"
+                           Subtitle="Jerarquía de cuentas y cuenta de cada forma de pago"
                            PrimaryIconKind="Refresh" PrimaryActionText="Actualizar" PrimaryActionCommand="{Binding RefrescarCommand}" />
 
         <layout:DetailTabs SelectedTabIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
@@ -128,78 +128,6 @@
                                                Message="No hay cuentas con los filtros actuales."
                                                ShowAction="False" />
                         <controls:PaginationControl IsVisible="{Binding !Vacio}" HorizontalAlignment="Stretch" DataContext="{Binding PaginadorCuentas}" />
-                    </StackPanel>
-                </TabItem>
-
-                <TabItem>
-                    <TabItem.Header><primitives:IconLabel Icon="SwapHorizontal" Text="Equivalencias de movimientos" Gap="8" /></TabItem.Header>
-                    <StackPanel Spacing="12" Margin="0,8,0,0">
-                        <TextBlock Text="{Binding ErrorEquivalencias}" IsVisible="{Binding HayErrorEquivalencias}" Classes="caption-text" TextWrapping="Wrap" />
-                        <Border Classes="card" IsEnabled="{Binding PuedeEditarEquivalencias}">
-                            <StackPanel Spacing="12">
-                                <TextBlock Text="Nueva equivalencia" Classes="section-subtitle" />
-                                <TextBlock Text="Convierte un movimiento (ej.: cobro de un cargo, cobro a la persona que respalda) en débito y crédito contable. Sin tipo de cuenta = aplica a todos."
-                                           Classes="caption-text" TextWrapping="Wrap" />
-                                <layout:AdaptiveFieldsGrid>
-                                    <StackPanel Spacing="6">
-                                        <TextBlock TextWrapping="Wrap" Text="Movimiento *" Classes="form-label" />
-                                        <TextBox x:Name="campoOperacion" AutomationProperties.Name="Movimiento" Text="{Binding NuevoMapeoOperacion}" PlaceholderText="PGCA" />
-                                    </StackPanel>
-                                    <StackPanel Spacing="6">
-                                        <TextBlock TextWrapping="Wrap" Text="Cuenta debe *" Classes="form-label" />
-                                        <TextBox x:Name="campoDebe" AutomationProperties.Name="Cuenta debe" Text="{Binding NuevoMapeoDebe}" PlaceholderText="1.1.01.01" />
-                                    </StackPanel>
-                                    <StackPanel Spacing="6">
-                                        <TextBlock TextWrapping="Wrap" Text="Cuenta haber *" Classes="form-label" />
-                                        <TextBox x:Name="campoHaber" AutomationProperties.Name="Cuenta haber" Text="{Binding NuevoMapeoHaber}" PlaceholderText="4.1.01.01" />
-                                    </StackPanel>
-                                </layout:AdaptiveFieldsGrid>
-                                <layout:AdaptiveFieldsGrid>
-                                    <StackPanel Spacing="6">
-                                        <TextBlock TextWrapping="Wrap" Text="Producto específico (opcional)" Classes="form-label" />
-                                        <TextBox x:Name="campoProductoId" AutomationProperties.Name="Identificador del producto específico" Text="{Binding NuevoMapeoProductoId}" PlaceholderText="Identificador del producto; vacío = todos" />
-                                    </StackPanel>
-                                    <StackPanel Spacing="6">
-                                        <TextBlock TextWrapping="Wrap" Text="Descripción" Classes="form-label" />
-                                        <TextBox AutomationProperties.Name="Descripción" Text="{Binding NuevoMapeoDescripcion}" PlaceholderText="Opcional…" />
-                                    </StackPanel>
-                                </layout:AdaptiveFieldsGrid>
-                                <WrapPanel Classes="form-actions form-actions-right" HorizontalAlignment="Right">
-                                    <Button Margin="0,0,10,8" AutomationProperties.Name="Crear equivalencia" Classes="primary-button"
-                                            Command="{Binding CrearMapeoCommand}"
-                                            Content="Crear equivalencia" />
-                                </WrapPanel>
-                            </StackPanel>
-                        </Border>
-                        <controls:StandardTable ContentMinWidth="1040" MaxHeight="460">
-                            <controls:StandardTable.Header>
-                                <Grid ColumnDefinitions="130,*,170,170,190" ColumnSpacing="12">
-                                    <TextBlock Grid.Column="0" Text="OPERACIÓN" Classes="entity-list-header" />
-                                    <TextBlock Grid.Column="1" Text="DESCRIPCIÓN" Classes="entity-list-header" />
-                                    <TextBlock Grid.Column="2" Text="DEBE" Classes="entity-list-header" />
-                                    <TextBlock Grid.Column="3" Text="HABER" Classes="entity-list-header" />
-                                    <TextBlock Grid.Column="4" Text="ALCANCE" Classes="entity-list-header" />
-                                </Grid>
-                            </controls:StandardTable.Header>
-                            <controls:StandardTable.Rows>
-                                <ListBox Classes="virtualized-table" ItemsSource="{Binding Mapeos}">
-                                    <ListBox.ItemTemplate>
-                                        <DataTemplate x:DataType="cont:MapeoContableDto">
-                                            <Border Classes="data-row">
-                                                <Grid ColumnDefinitions="130,*,170,170,190" ColumnSpacing="12">
-                                                    <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding Operacion}" FontWeight="Bold" VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Column="1" ToolTip.Tip="{Binding Descripcion}" Text="{Binding Descripcion, TargetNullValue='—', FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Grid.Column="2" Classes="entity-mono" Text="{Binding CuentaDebeCodigo}" VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Column="3" Classes="entity-mono" Text="{Binding CuentaHaberCodigo}" VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Column="4" Text="{Binding ProductoId, Converter={x:Static converters:AlcanceMapeoConverter.Instancia}}" ToolTip.Tip="{Binding ProductoId, Converter={x:Static converters:AlcanceMapeoConverter.Instancia}, ConverterParameter=Detalle}" Classes="caption-text" VerticalAlignment="Center" />
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ListBox.ItemTemplate>
-                                </ListBox>
-                            </controls:StandardTable.Rows>
-                        </controls:StandardTable>
-                        <primitives:EmptyState IsVisible="{Binding MostrarSinEquivalencias}" Title="Sin equivalencias" Message="No hay equivalencias contables registradas." IconKind="SwapHorizontal" />
                     </StackPanel>
                 </TabItem>
 

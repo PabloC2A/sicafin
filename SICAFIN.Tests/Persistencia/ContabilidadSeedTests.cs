@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using SICAFIN.Domain.Contabilidad;
 using SICAFIN.Infrastructure;
 using SICAFIN.Infrastructure.Persistence;
 using SICAFIN.Tests.Soporte;
@@ -38,7 +39,9 @@ public sealed class ContabilidadSeedTests : IDisposable
         await InicializadorBaseDatos.InicializarAsync(_context, "admin123");
 
         Assert.Equal(0, await _context.CuentasContables.CountAsync());
-        Assert.Equal(0, await _context.MapeosContables.CountAsync());
+        Assert.Equal(0, await _context.MapeosRolProducto.CountAsync());
+        Assert.Equal(0, await _context.MapeosRolCredito.CountAsync());
+        Assert.Equal(0, await _context.MapeosRolAporte.CountAsync());
         Assert.Equal(0, await _context.MapeosActividadFinanciera.CountAsync());
         Assert.Equal(0, await _context.MapeosMedioPagoCuenta.CountAsync());
 
@@ -52,25 +55,25 @@ public sealed class ContabilidadSeedTests : IDisposable
     }
 
     [Fact]
-    public async Task PlanDePrueba_TodoMapeoApuntaACuentasUsables()
+    public async Task PlanDePrueba_TodaActividadYRolApuntanACuentasUsables()
     {
         await InicializadorBaseDatos.InicializarAsync(_context, "admin123");
         PlanContablePrueba.Aplicar(_context);
 
-        var mapeo = await _context.MapeosContables.FirstOrDefaultAsync(m => m.Operacion == "INGR");
-        Assert.NotNull(mapeo);
-        Assert.Equal("1.1.01.05.05", mapeo.CuentaDebeCodigo);
-        Assert.Equal("5.4.90.05.05", mapeo.CuentaHaberCodigo);
-
-        // Un mapeo que apunte a una cuenta inexistente, agrupadora o inactiva rechazaría la operación en caja.
+        // Una cuenta inexistente, agrupadora o inactiva rechazaría la operación en caja.
         var usables = (await _context.CuentasContables.Where(c => c.Posteable && c.Activa)
             .Select(c => c.Codigo).ToListAsync()).ToHashSet();
-        var mapeos = await _context.MapeosContables.ToListAsync();
-        Assert.NotEmpty(mapeos);
-        Assert.All(mapeos, m =>
-        {
-            Assert.True(usables.Contains(m.CuentaDebeCodigo), $"{m.Operacion}: debe {m.CuentaDebeCodigo} no es usable");
-            Assert.True(usables.Contains(m.CuentaHaberCodigo), $"{m.Operacion}: haber {m.CuentaHaberCodigo} no es usable");
-        });
+        var actividades = await _context.MapeosActividadFinanciera.ToListAsync();
+        Assert.Contains(actividades, a => a.Actividad == ActividadFinanciera.FondoOrigen);
+        Assert.Contains(actividades, a => a.Actividad == ActividadFinanciera.DividendosPorPagar);
+        Assert.Contains(actividades, a => a.Actividad == ActividadFinanciera.ExcedentesPorDistribuir);
+        Assert.All(actividades, a =>
+            Assert.True(usables.Contains(a.CuentaCodigo), $"{a.Actividad}: {a.CuentaCodigo} no es usable"));
+
+        var cuentasDeRoles = PlanContablePrueba.RolesAhorro.Select(r => r.CuentaCodigo)
+            .Concat(PlanContablePrueba.RolesCredito.Select(r => r.CuentaCodigo))
+            .Concat(PlanContablePrueba.RolesAporte.Select(r => r.CuentaCodigo))
+            .Distinct();
+        Assert.All(cuentasDeRoles, c => Assert.True(usables.Contains(c), $"El rol apunta a {c}, que no es usable"));
     }
 }

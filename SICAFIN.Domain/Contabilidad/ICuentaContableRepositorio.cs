@@ -9,9 +9,9 @@ public interface ICuentaContableRepositorio
     Task<IReadOnlyList<CuentaContable>> ListarAsync(bool soloActivas = true, CancellationToken ct = default);
 
     /// <summary>
-    /// ¿La cuenta es destino de algún mapeo contable (rol de producto, actividad financiera u operación), la cuenta de
-    /// ingreso propia de un cargo o una cuenta de un tramo de impuesto?
-    /// Fineract no permite borrar una cuenta asignada a un producto (PRODUCT_MAPPING).
+    /// ¿La cuenta es destino de algún mapeo contable (rol de un producto de ahorro, de crédito o de aporte, o actividad
+    /// financiera), la cuenta de ingreso propia de un cargo o una cuenta de un tramo de impuesto? Una cuenta asignada no
+    /// se desactiva ni se elimina.
     /// </summary>
     Task<bool> EstaAsignadaAMapeoAsync(string codigo, CancellationToken ct = default);
 }

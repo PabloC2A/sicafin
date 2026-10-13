@@ -3,7 +3,7 @@ using SICAFIN.Domain.Clientes;
 namespace SICAFIN.Tests.Domain;
 
 /// <summary>
-/// Ecosistema Client Fineract: identificadores, direcciones y familiares.
+/// Ecosistema del cliente: identificadores, direcciones y familiares.
 /// </summary>
 public sealed class ClienteEcosistemaTests
 {

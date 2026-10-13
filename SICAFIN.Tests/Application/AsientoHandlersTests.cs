@@ -115,7 +115,7 @@ public class AsientoHandlersTests
     [Fact]
     public async Task RegistrarAsiento_ConFechaFutura_SeRechaza()
     {
-        // Fineract (FUTURE_DATE): un asiento manual no se registra para una fecha que aún no llega.
+        // Un asiento manual no se registra para una fecha que aún no llega.
         var e = new Entorno();
 
         var resultado = await e.Handler().Handle(Comando(Hoy.AddDays(1)), CancellationToken.None);
@@ -184,7 +184,7 @@ public class AsientoHandlersTests
     [Fact]
     public async Task RegistrarAsiento_ConLaFechaFuturaYElCierre_ReportaPrimeroLaFecha()
     {
-        // Mismo orden que Fineract: fecha futura, luego cierre.
+        // Primero se valida la fecha futura y después el cierre.
         var e = new Entorno();
         e.CerradoHasta(new DateOnly(2025, 10, 30));
 

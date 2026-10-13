@@ -18,22 +18,21 @@ public sealed class AsientoContable : AgregadoRaiz
     public Guid? OrigenId { get; private set; }
 
     /// <summary>
-    /// Agencia del asiento (<c>office_id</c> de Fineract): decide contra qué cierre contable se valida. Los asientos
+    /// Agencia del asiento: decide contra qué cierre contable se valida. Los asientos
     /// anteriores a este dato no la tienen y se toman de la matriz.
     /// </summary>
     public Guid? SucursalId { get; private set; }
 
     /// <summary>
     /// ¿Lo registró una persona? Solo estos se reversan por esta vía; el de una operación se corrige deshaciendo la
-    /// operación (Fineract reversa solo los asientos con <c>manualEntry</c>).
+    /// operación.
     /// </summary>
     public bool EsManual => Origen == OrigenManual;
     public bool EsReverso { get; private set; }
     public Guid? AsientoOrigenId { get; private set; }
     public bool EsReversado { get; private set; }
     public Guid? AsientoReversoId { get; private set; }
-    /// <summary>Agrupa los asientos del mismo hecho económico
-    /// (equiv. transaction_id de Fineract): p. ej. interés + su retención.</summary>
+    /// <summary>Agrupa los asientos del mismo hecho económico: p. ej. interés + su retención.</summary>
     public Guid? GrupoTransaccionId { get; private set; }
     private readonly List<Partida> _partidas = [];
 
@@ -120,7 +119,7 @@ public sealed class AsientoContable : AgregadoRaiz
     }
 
     /// <summary>
-    /// Crea el asiento de reverso (partidas invertidas) con la fecha del original, como Fineract: el reverso y el
+    /// Crea el asiento de reverso (partidas invertidas) con la fecha del original: el reverso y el
     /// asiento se anulan en el mismo día y el cierre contable que protege la fecha original protege también el reverso.
     /// El nuevo asiento nace publicado y es manual, así que se puede reversar a su vez: es lo que permite deshacer un
     /// reverso hecho por error.

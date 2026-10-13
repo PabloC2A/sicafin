@@ -1,7 +1,7 @@
 namespace SICAFIN.Domain.Clientes;
 
 /// <summary>
-/// Equivale a m_family_members.relationship_cv_id (CodeValue) de Fineract.
+/// Parentesco con el cliente.
 /// Se usa también como referencia personal / garante para la caja.
 /// </summary>
 public enum Parentesco

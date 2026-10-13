@@ -3,8 +3,7 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Domain.Catalogos;
 
 /// <summary>
-/// Amarre producto de colocación → canasta de mora (equiv. BucketMappings de
-/// Fineract): cada producto califica en su escalera SEPS. El FK es el mapeo.
+/// Amarre producto de colocación → canasta de mora: cada producto califica en su escalera SEPS. El FK es el mapeo.
 /// </summary>
 public sealed class MapeoProductoCanasta : EntidadBase
 {

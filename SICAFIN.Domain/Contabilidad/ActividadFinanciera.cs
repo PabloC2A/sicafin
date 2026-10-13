@@ -3,7 +3,7 @@ using System.Collections.Frozen;
 namespace SICAFIN.Domain.Contabilidad;
 
 /// <summary>
-/// Actividades financieras de nivel organización (equiv. FinancialActivity de Fineract): cuentas que
+/// Actividades financieras de nivel organización: cuentas que
 /// no pertenecen a un producto, como la caja de ventanilla o las transferencias en tránsito.
 /// </summary>
 public enum ActividadFinanciera
@@ -27,7 +27,13 @@ public enum ActividadFinanciera
     DividendosPorPagar = 201,
 
     /// <summary>Contrapartida de saldos iniciales (OPENING_BALANCES_TRANSFER_CONTRA).</summary>
-    BalanceInicialContra = 300
+    BalanceInicialContra = 300,
+
+    /// <summary>
+    /// Excedentes del ejercicio por distribuir: patrimonio de resultados contra el que se declaran los excedentes de los
+    /// socios. Es de la organización, no de un producto, porque el reparto abarca todas las cuentas de aporte.
+    /// </summary>
+    ExcedentesPorDistribuir = 301
 }
 
 public static class ActividadFinancieraExtensiones
@@ -46,6 +52,7 @@ public static class ActividadFinancieraExtensiones
         ActividadFinanciera.PasivoTransferencia => Pasivo,
         ActividadFinanciera.DividendosPorPagar => Pasivo,
         ActividadFinanciera.BalanceInicialContra => Patrimonio,
+        ActividadFinanciera.ExcedentesPorDistribuir => Patrimonio,
         _ => throw new ArgumentOutOfRangeException(nameof(actividad), actividad, "Actividad financiera desconocida.")
     };
 }

@@ -49,7 +49,8 @@ internal sealed class ConstituirDpfHandler(
         if (producto is null)
             return DomainError.NotFound("Producto de ahorro", comando.ProductoAhorroId);
         if (!producto.Activo)
-            return DomainError.BusinessRule("El producto de ahorro no está activo.");
+            return DomainError.BusinessRule(
+                "El producto de ahorro no está activo. Configure sus roles contables y habilítelo antes de abrir cuentas.");
         if (producto.Tipo != TipoProductoAhorro.PlazoFijo)
             return DomainError.BusinessRule("El producto no es un depósito a plazo fijo.");
         if (producto.PlazoMeses * 30 != comando.PlazoDias)

@@ -3,7 +3,7 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Domain.Caja;
 
 /// <summary>
-/// La ventanilla física (= Teller de Fineract, m_tellers):
+/// La ventanilla física:
 /// el cajón de dinero donde el cajero recibe y entrega efectivo.
 /// Sin vigencia no opera: la apertura de turno exige fecha dentro del rango.
 /// </summary>

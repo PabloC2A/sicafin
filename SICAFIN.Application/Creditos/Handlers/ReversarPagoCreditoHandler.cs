@@ -15,7 +15,7 @@ internal sealed class ReversarPagoCreditoHandler(
     IAsientoRepositorio asientos,
     ICuentaContableRepositorio planCuentas,
     IPeriodoRepositorio periodos,
-    IMapeoContableRepositorio mapeos,
+    IMapeoRolCreditoRepositorio roles,
     IUnitOfWork unitOfWork,
     IFechaOperativa fecha,
     IMedioPagoRepositorio? medios = null,
@@ -64,12 +64,15 @@ internal sealed class ReversarPagoCreditoHandler(
                 turnos.Actualizar(turno);
             }
 
-            var contabilizado = await Contabilizador.ContabilizarConCierreAsync(
-                asientos, planCuentas, periodos, mapeos, cierres, credito.SucursalId, credito.ProductoCreditoId,
-                esSobrepago ? [new("SBCR", reversion.Monto)] :
-                [new("PCCR", reversion.ACapital), new("INCR", reversion.AInteres), new("MOCR", reversion.AMora), new("CGCR", reversion.ACargo)],
-                $"Reverso pago {credito.NumeroCredito}: {comando.Motivo.Trim()}", null,
-                comando.UsuarioId.Trim(), credito.Id, "PCCR", fecha.Hoy, ct, invertir: true);
+            var contabilizado = await ContabilizadorDeCartera.AsentarAsync(
+                new(asientos, planCuentas, periodos, roles, cierres), credito.SucursalId, credito.ProductoCreditoId,
+                ultimo?.MedioPagoId,
+                esSobrepago
+                    ? ContabilizadorDeCartera.Sobrepago(reversion.Monto)
+                    : ContabilizadorDeCartera.Cobro(reversion.ACapital, reversion.AInteres, reversion.AMora, reversion.ACargo),
+                $"Reverso pago {credito.NumeroCredito}: {comando.Motivo.Trim()}",
+                comando.UsuarioId.Trim(), credito.Id, ContabilizadorDeCartera.OrigenReversoPago, fecha.Hoy, ct,
+                invertir: true);
             if (!contabilizado.EsExitoso)
                 return Resultado<Guid>.Fallido(contabilizado.Errores);
 

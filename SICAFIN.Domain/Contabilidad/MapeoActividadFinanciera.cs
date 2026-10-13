@@ -3,7 +3,7 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Domain.Contabilidad;
 
 /// <summary>
-/// Cuenta contable de una actividad financiera de la organización (equiv. FinancialActivityAccount de Fineract).
+/// Cuenta contable de una actividad financiera de la organización.
 /// Es global: no depende de ningún producto, y hay una sola cuenta por actividad.
 /// </summary>
 public sealed class MapeoActividadFinanciera : EntidadBase

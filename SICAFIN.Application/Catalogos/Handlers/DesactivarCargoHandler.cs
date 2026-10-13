@@ -21,7 +21,7 @@ internal sealed class DesactivarCargoHandler(
         if (cargo is null)
             return DomainError.NotFound("Cargo", comando.CargoId);
 
-        // Fineract (ChargeCannotBeUpdatedException): un cargo asociado a productos no se desactiva, porque las
+        // Un cargo asociado a productos no se desactiva, porque las
         // cuentas nuevas lo tomarían de un producto que ya no debería cobrarlo.
         if (await productos.ExisteConCargoAsync(cargo.Id, ct))
             return DomainError.BusinessRule(

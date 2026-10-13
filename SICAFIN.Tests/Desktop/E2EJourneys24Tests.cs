@@ -28,7 +28,7 @@ public sealed class E2EJourneys24Tests : E2EJourneyTest
         var mundo = await MundoLogueadoAsync("cargocat");
         var usuario = mundo.Usuario;
 
-        var cargo = await Send(mundo, new CrearCargo("E2E Papelería", 2.50m, "Cliente", "Manual", usuario));
+        var cargo = await Send(mundo, new CrearCargo("E2E Papelería", 2.50m, "Cliente", "Manual", usuario, CuentaIngresoCodigo: "5.4.90.05.05"));
         Exitoso(cargo, "CrearCargo");
 
         Exitoso(await Send(mundo, new ActualizarCargo(cargo.Valor, 3.75m, usuario, "Ajuste 2026")),

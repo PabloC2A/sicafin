@@ -8,7 +8,7 @@ using SICAFIN.Domain.Contabilidad;
 namespace SICAFIN.Application.Contabilidad.Handlers;
 
 /// <summary>
-/// Reversa un asiento manual (<c>revertJournalEntry</c> de Fineract). El reverso conserva la fecha del original y se
+/// Reversa un asiento manual. El reverso conserva la fecha del original y se
 /// bloquea cuando el último cierre de la agencia es igual o posterior a esa fecha: reversar es asentar en esa fecha.
 /// </summary>
 internal sealed class ReversarAsientoHandler(

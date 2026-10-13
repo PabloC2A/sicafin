@@ -67,6 +67,7 @@ public sealed class E2EJourneys21Tests : E2EJourneyTest
         {
             var prod = SICAFIN.Domain.Productos.ProductoCredito.Crear("E2E", 12m, 100m, 10000m, 24, 24m, false);
             db.ProductosCredito.Add(prod);
+            SICAFIN.Tests.Soporte.PlanContablePrueba.HabilitarCredito(db, prod);
             await db.SaveChangesAsync();
             return prod.Id;
         });

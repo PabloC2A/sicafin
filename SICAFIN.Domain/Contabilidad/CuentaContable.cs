@@ -14,7 +14,7 @@ public sealed class CuentaContable : EntidadBase
     public bool Activa { get; private set; }
 
     /// <summary>
-    /// ¿Admite asientos manuales? (<c>manualEntriesAllowed</c> de Fineract). Se apaga en las cuentas que mueve una
+    /// ¿Admite asientos manuales? Se apaga en las cuentas que mueve una
     /// operación (control de ahorros, fondos de caja) para que un asiento a mano no deje el libro distinto de las
     /// libretas. Solo la consulta el asiento manual: los que genera una operación no pasan por aquí.
     /// </summary>
@@ -92,7 +92,7 @@ public sealed class CuentaContable : EntidadBase
     }
 
     /// <summary>
-    /// Desactiva la cuenta (<c>disabled</c> de Fineract). Con movimientos también se puede: la historia queda y solo
+    /// Desactiva la cuenta. Con movimientos también se puede: la historia queda y solo
     /// se deja de asentar. Que no esté asignada a un mapeo lo comprueba quien la desactiva.
     /// </summary>
     public void Desactivar()

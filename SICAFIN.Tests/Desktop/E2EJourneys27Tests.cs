@@ -243,7 +243,7 @@ public sealed class E2EJourneys27Tests : E2EJourneyTest
             "un solo cargo anual");
         await Rejected(mundo.Boot, () => Send(mundo, new AsociarCargoAProductoAhorro(producto, anual, usuario)),
             "ya está asociado");
-        var deCliente = await Send(mundo, new CrearCargo("E2E Inscripción", 5m, "Cliente", "Inscripcion", usuario));
+        var deCliente = await Send(mundo, new CrearCargo("E2E Inscripción", 5m, "Cliente", "Inscripcion", usuario, CuentaIngresoCodigo: "5.4.90.05.05"));
         Exitoso(deCliente, "CrearCargo cliente");
         await Rejected(mundo.Boot, () => Send(mundo, new AsociarCargoAProductoAhorro(producto, deCliente.Valor, usuario)),
             "no es un cargo de ahorros");

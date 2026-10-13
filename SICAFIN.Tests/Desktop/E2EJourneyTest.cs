@@ -103,6 +103,12 @@ public abstract class E2EJourneyTest : IDisposable
         if (comando is SICAFIN.Application.Productos.Comandos.CrearProductoAhorro
             && resultado is Resultado<Guid> creado && creado.EsExitoso)
             await ConfigurarRolesDePruebaAsync(mundo, creado.Valor);
+        if (comando is SICAFIN.Application.Productos.Comandos.CrearProductoCredito
+            && resultado is Resultado<Guid> creadoCredito && creadoCredito.EsExitoso)
+            await ConfigurarRolesDeCreditoDePruebaAsync(mundo, creadoCredito.Valor);
+        if (comando is SICAFIN.Application.Productos.Comandos.CrearProductoAporte
+            && resultado is Resultado<Guid> creadoAporte && creadoAporte.EsExitoso)
+            await ConfigurarRolesDeAporteDePruebaAsync(mundo, creadoAporte.Valor);
         return resultado;
     }
 
@@ -125,6 +131,44 @@ public abstract class E2EJourneyTest : IDisposable
                 new SICAFIN.Application.Contabilidad.Comandos.CrearMapeoRolProducto(productoId, rol, cuenta, null, mundo.Usuario), null);
             Exitoso(asignado, $"rol {rol}");
         }
+
+        Exitoso(await Enviar(mundo,
+            new SICAFIN.Application.Productos.Comandos.HabilitarProductoAhorro(productoId, mundo.Usuario)),
+            "habilitar el producto");
+    }
+
+    /// <summary>
+    /// Asigna a un producto de aporte los roles del plan de prueba y lo habilita. Sin roles el producto no opera.
+    /// </summary>
+    private static async Task ConfigurarRolesDeAporteDePruebaAsync(Mundo mundo, Guid productoId)
+    {
+        foreach (var (rol, cuenta) in PlanContablePrueba.RolesAporte)
+        {
+            var asignado = await Enviar(mundo,
+                new SICAFIN.Application.Contabilidad.Comandos.CrearMapeoRolAporte(productoId, rol, cuenta, null, mundo.Usuario), null);
+            Exitoso(asignado, $"rol de aporte {rol}");
+        }
+
+        Exitoso(await Enviar(mundo,
+            new SICAFIN.Application.Productos.Comandos.HabilitarProductoAporte(productoId, mundo.Usuario)),
+            "habilitar el producto de aporte");
+    }
+
+    /// <summary>
+    /// Asigna a un producto de crédito los roles del plan de prueba y lo habilita. Sin roles el producto no opera.
+    /// </summary>
+    private static async Task ConfigurarRolesDeCreditoDePruebaAsync(Mundo mundo, Guid productoId)
+    {
+        foreach (var (rol, cuenta) in PlanContablePrueba.RolesCredito)
+        {
+            var asignado = await Enviar(mundo,
+                new SICAFIN.Application.Contabilidad.Comandos.CrearMapeoRolCredito(productoId, rol, cuenta, null, mundo.Usuario), null);
+            Exitoso(asignado, $"rol de crédito {rol}");
+        }
+
+        Exitoso(await Enviar(mundo,
+            new SICAFIN.Application.Productos.Comandos.HabilitarProductoCredito(productoId, mundo.Usuario)),
+            "habilitar el producto de crédito");
     }
 
     /// <summary>Ejecuta una lectura o escritura directa sobre la base del mundo, en su propio ámbito.</summary>

@@ -37,7 +37,7 @@ public sealed class E2EJourneys5Tests : E2EJourneyTest
         var turnoId = await TurnoAbiertoAsync(mundo, 5000m);
         Guid efectivoId = await Db(mundo, db => Task.FromResult(db.MediosPago.First(m => m.EsEfectivo).Id));
 
-        var catalogo = await Send(mundo, new CrearCargo("E2E cargo", 25m, "Cliente", "Manual", usuario));
+        var catalogo = await Send(mundo, new CrearCargo("E2E cargo", 25m, "Cliente", "Manual", usuario, CuentaIngresoCodigo: "5.4.90.05.05"));
         Exitoso(catalogo, "CrearCargo");
         var aplicado = await Send(mundo, new AplicarCargo(socioId, catalogo.Valor, usuario));
         Exitoso(aplicado, "AplicarCargo");
@@ -109,6 +109,7 @@ public sealed class E2EJourneys5Tests : E2EJourneyTest
             var prod = SICAFIN.Domain.Productos.ProductoCredito.Crear("E2E", 12m, 100m, 10000m, 24, 24m, false);
             var caja = Caja.Crear("E2E", sucursalId);
             db.ProductosCredito.Add(prod);
+            SICAFIN.Tests.Soporte.PlanContablePrueba.HabilitarCredito(db, prod);
             db.Cajas.Add(caja);
             await db.SaveChangesAsync();
             productoId = prod.Id; cajaId = caja.Id;

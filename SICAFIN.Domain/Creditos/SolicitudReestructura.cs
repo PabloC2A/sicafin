@@ -3,8 +3,7 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Domain.Creditos;
 
 /// <summary>
-/// Reestructura / refinanciamiento formal (equiv. LoanRescheduleRequest de
-/// Fineract, simplificado a 4-ojos): el oficial solicita, el gerente aprueba
+/// Reestructura / refinanciamiento formal con control de cuatro ojos: el oficial solicita, el gerente aprueba
 /// y el sistema regenera solo las cuotas pendientes sobre el saldo de capital.
 /// </summary>
 public sealed class SolicitudReestructura : AgregadoRaiz

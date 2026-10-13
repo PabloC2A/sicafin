@@ -30,7 +30,7 @@ internal sealed class ActualizarProductoAhorroValidator : AbstractValidator<Actu
                 .MaximumLength(ProductoAhorro.LongitudMaximaNombreCorto)
                 .WithMessage($"El nombre corto no puede superar {ProductoAhorro.LongitudMaximaNombreCorto} caracteres."));
 
-        // Fineract: al actualizar, la descripción que llega no puede ser un texto en blanco.
+        // Al actualizar, la descripción que llega no puede ser un texto en blanco.
         When(x => x.Descripcion is not null, () =>
             RuleFor(x => x.Descripcion)
                 .NotEmpty().WithMessage("La descripción del producto de ahorro no puede quedar vacía.")

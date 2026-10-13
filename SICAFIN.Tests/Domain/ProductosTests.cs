@@ -34,7 +34,7 @@ public sealed class ProductosTests
         var producto = ProductoAhorro.Crear("Vista", "VIST", TipoProductoAhorro.Vista, 2.5m,
             terminos: TerminosAhorro.Crear(saldoMinimoApertura: 10m));
 
-        Assert.True(producto.Activo);
+        Assert.False(producto.Activo); // nace sin habilitar: opera cuando tiene sus roles contables
         Assert.IsType<SICAFIN.Domain.Productos.Eventos.ProductoAhorroCreado>(Assert.Single(producto.Eventos));
     }
 

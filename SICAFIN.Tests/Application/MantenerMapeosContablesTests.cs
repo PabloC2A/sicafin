@@ -7,7 +7,7 @@ using SICAFIN.Domain.Contabilidad;
 namespace SICAFIN.Tests.Application;
 
 /// <summary>
-/// Corrección y baja de mapeos contables (Fineract permite actualizar la cuenta de un rol y actualizar o borrar la de una
+/// Corrección y baja de mapeos contables (se puede actualizar la cuenta de un rol y actualizar o borrar la de una
 /// actividad financiera). Una cuenta mal asignada tiene que poder corregirse sin tocar la base de datos a mano.
 /// </summary>
 public sealed class MantenerMapeosContablesTests

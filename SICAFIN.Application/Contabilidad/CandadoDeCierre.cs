@@ -4,7 +4,7 @@ using SICAFIN.Domain.Contabilidad;
 namespace SICAFIN.Application.Contabilidad;
 
 /// <summary>
-/// Candado del cierre contable de una agencia (<c>checkForBranchClosures</c> de Fineract): ninguna fecha valor puede
+/// Candado del cierre contable de una agencia: ninguna fecha valor puede
 /// caer en o antes de la fecha del último cierre. Lo comparten los asientos automáticos, los manuales y los reversos,
 /// de modo que el candado no se pueda esquivar por la vía que no lo consulta.
 /// </summary>

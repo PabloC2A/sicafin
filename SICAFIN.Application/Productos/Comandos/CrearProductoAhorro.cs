@@ -11,7 +11,7 @@ namespace SICAFIN.Application.Productos.Comandos;
 /// reteniendo (con <see cref="GrupoImpuestoId"/> o, si falta, con el grupo de retención en la fuente de renta).
 /// </summary>
 /// <remarks>
-/// <see cref="NombreCorto"/> es obligatorio (como <c>shortName</c> de Fineract) aunque vaya al final de la lista para
+/// <see cref="NombreCorto"/> es obligatorio aunque vaya al final de la lista para
 /// que las llamadas anteriores sigan compilando; sin él, el comando se rechaza. <see cref="Terminos"/> e
 /// <see cref="Inactividad"/> toman sus valores por defecto cuando no se envían.
 /// </remarks>

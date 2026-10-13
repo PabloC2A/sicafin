@@ -14,7 +14,7 @@ public interface ICargoCuentaAhorroRepositorio
         Guid cuentaId, MomentoCargo? momento = null, CancellationToken ct = default);
 
     /// <summary>
-    /// Cargos con algo pendiente cuyo vencimiento llegó, de cuentas activas (retrieveChargesWithDue de Fineract):
+    /// Cargos con algo pendiente cuyo vencimiento llegó, de cuentas activas:
     /// activos, con monto pendiente y vencimiento menor o igual a la fecha.
     /// </summary>
     Task<IReadOnlyList<CargoCuentaAhorro>> ListarVencidosAsync(DateOnly hoy, CancellationToken ct = default);

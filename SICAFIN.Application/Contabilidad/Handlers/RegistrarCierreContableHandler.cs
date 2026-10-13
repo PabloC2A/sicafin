@@ -21,7 +21,7 @@ internal sealed class RegistrarCierreContableHandler(
         if (sucursal is null)
             return DomainError.NotFound("Agencia", comando.SucursalId);
 
-        // Fineract (createGLClosure): un cierre con fecha futura bloquearía operaciones que aún no ocurren.
+        // Un cierre con fecha futura bloquearía operaciones que aún no ocurren.
         if (comando.FechaCierre > fecha.Hoy)
             return DomainError.BusinessRule(
                 $"La fecha de cierre no puede ser futura (hoy es {fecha.Hoy:yyyy-MM-dd}).");

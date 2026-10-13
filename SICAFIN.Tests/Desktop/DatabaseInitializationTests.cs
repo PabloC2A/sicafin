@@ -351,7 +351,10 @@ public sealed class DatabaseInitializationTests
             Assert.Equal(4, context.Configuraciones.Count());
             Assert.Equal(1, context.Monedas.Count());
             Assert.Equal(0, context.CuentasContables.Count());
-            Assert.Equal(0, context.MapeosContables.Count());
+            Assert.Equal(0, context.MapeosRolProducto.Count());
+            Assert.Equal(0, context.MapeosRolCredito.Count());
+            Assert.Equal(0, context.MapeosRolAporte.Count());
+            Assert.Equal(0, context.MapeosActividadFinanciera.Count());
             Assert.True(context.PeriodosContables.Any());
             Assert.Equal(0, context.Clientes.Count());
             Assert.Equal(0, context.AsientosContables.Count());

@@ -173,6 +173,23 @@ public sealed class CreditoTests
     }
 
     [Fact]
+    public void EjecutarGarante_DevuelveElDesgloseConLoQueSeAsienta_YElSobrepagoSeSeparaDelCobro()
+    {
+        var credito = CreditoActivo(conGarante: true);
+
+        var ejecucion = credito.EjecutarGarante(0, 500m, "CAJERO1", new DateOnly(2026, 1, 10));
+
+        var cobro = credito.Transacciones.Single(t => t.Tipo == TipoTransaccionCredito.EjecucionGarante);
+        Assert.Equal(cobro.ACapital, ejecucion.ACapital);
+        Assert.Equal(cobro.AInteres, ejecucion.AInteres);
+        Assert.Equal(cobro.AMora, ejecucion.AMora);
+        Assert.Equal(cobro.ACargo, ejecucion.ACargo);
+        Assert.Equal(ejecucion.Monto,
+            ejecucion.ACapital + ejecucion.AInteres + ejecucion.AMora + ejecucion.ACargo + ejecucion.Sobrepago);
+        Assert.True(ejecucion.ACapital > 0, "El cobro del garante amortiza capital: debe acreditar la cartera.");
+    }
+
+    [Fact]
     public void Garante_Ejecutar_DescuentaSaldo()
     {
         var credito = Credito.Solicitar("CRE-01-000002", Guid.CreateVersion7(), Guid.CreateVersion7(),

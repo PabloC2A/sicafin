@@ -46,22 +46,14 @@ public sealed class ReversarPagoCreditoTests
         var periodos = Substitute.For<IPeriodoRepositorio>();
         periodos.ObtenerAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(PeriodoContable.Crear(2026, 2));
-        var mapeos = Substitute.For<IMapeoContableRepositorio>();
-        mapeos.ObtenerAsync(Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call =>
-            {
-                var op = call.Arg<string>();
-                return op is "PCCR" or "INCR"
-                    ? MapeoContable.Crear(MapeoContable.Global, op, "1.1.01.05.05", "1.4.02.05")
-                    : null;
-            });
+        var roles = ContabilidadPruebas.RolesDeCreditoCompletos();
         var uow = Substitute.For<IUnitOfWork>();
         uow.GuardarCambiosAsync(Arg.Any<CancellationToken>()).Returns(1);
         var fecha = Substitute.For<IFechaOperativa>();
         fecha.Hoy.Returns(new DateOnly(2026, 2, 6));
 
         var handler = new ReversarPagoCreditoHandler(
-            creditos, turnos, asientos, cuentas, periodos, mapeos, uow, fecha);
+            creditos, turnos, asientos, cuentas, periodos, roles, uow, fecha);
         var resultado = await handler.Handle(
             new ReversarPagoCredito(credito.Id, "Digitación errada", UsuarioId, turno.Id),
             CancellationToken.None);

@@ -70,7 +70,7 @@ La solución sigue rigurosamente los principios de **Clean Architecture**, **Dom
    - Cierre de turno con arqueo de efectivo y registro auditado de sobrantes/faltantes.
 6. **Contabilidad Financiera**:
    - Catálogo contable SEPS (63 cuentas de detalle y jerarquía en código).
-   - Contabilización automática de operaciones mediante `Contabilizador` y 22 mapeos contables (`MapeoContable`).
+   - Contabilización automática por rol: cada producto de ahorro, crédito y aporte asigna una cuenta del plan a sus roles contables, y las cuentas de la organización (fuente de fondos, excedentes) son actividades financieras. Sin cuenta no hay asiento y sin asiento no hay movimiento.
    - Cierres contables mensuales sin reapertura y candados por agencia y fecha valor.
 7. **Seguridad y Auditoría**:
    - Autenticación multiusuario local con 4 roles base (Administrador, Gerente, Contador, Cajero) y 19 permisos granulares.

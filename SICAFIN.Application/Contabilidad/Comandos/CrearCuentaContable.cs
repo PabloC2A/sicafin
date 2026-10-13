@@ -5,7 +5,7 @@ using Permisos = SICAFIN.Domain.Seguridad.Permisos;
 namespace SICAFIN.Application.Contabilidad.Comandos;
 
 /// <param name="PermiteAsientoManual">
-/// Si la cuenta admite asientos manuales (<c>manualEntriesAllowed</c> de Fineract). Se apaga en las cuentas que mueven
+/// Si la cuenta admite asientos manuales. Se apaga en las cuentas que mueven
 /// las operaciones para que un asiento a mano no descuadre el libro frente a las libretas.
 /// </param>
 [RequierePermiso(Permisos.ContabilidadRegistrar)]

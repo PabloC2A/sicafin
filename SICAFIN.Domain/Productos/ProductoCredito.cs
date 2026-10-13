@@ -26,7 +26,10 @@ public sealed class ProductoCredito : AgregadoRaiz
     /// <summary>Si es verdadero, el interés se devenga mensualmente
     /// (ver el proceso DEVENGO-MENSUAL).</summary>
     public bool DevengaInteres { get; private set; }
-    public bool Activo { get; private set; } = true;
+    /// <summary>
+    /// Un producto nuevo no opera hasta que se habilita, lo que exige que tenga los roles contables requeridos.
+    /// </summary>
+    public bool Activo { get; private set; }
 
     private ProductoCredito() { }
 
@@ -69,7 +72,7 @@ public sealed class ProductoCredito : AgregadoRaiz
             CoberturaMinimaPorcentaje = coberturaMinimaPorcentaje,
             BaseMoraAnualDias = baseMoraAnualDias,
             DevengaInteres = devengaInteres,
-            Activo = true
+            Activo = false
         };
 
         producto.AgregarEvento(new Eventos.ProductoCreditoCreado(producto.Id, producto.Nombre));
@@ -114,10 +117,18 @@ public sealed class ProductoCredito : AgregadoRaiz
         AgregarEvento(new Eventos.ProductoCreditoDesactivado(Id, Nombre, motivo?.Trim()));
     }
 
-    public void Reactivar()
+    /// <summary>
+    /// Habilita el producto para solicitar y desembolsar créditos. Quien lo invoca verifica antes que el producto tenga
+    /// los roles contables requeridos.
+    /// </summary>
+    public void Habilitar()
     {
+        if (Activo)
+            return;
+
         Activo = true;
         ModificadoEn = DateTime.UtcNow;
+        AgregarEvento(new Eventos.ProductoCreditoHabilitado(Id, Nombre));
     }
 
     private static void ValidarTasa(decimal tasa, string cual)

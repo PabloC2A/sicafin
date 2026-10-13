@@ -80,6 +80,7 @@ public sealed class E2EJourneys11Tests : E2EJourneyTest
             var db = scope.ServiceProvider.GetRequiredService<SicafinDbContext>();
             var prod = SICAFIN.Domain.Productos.ProductoCredito.Crear("E2E", 12m, 100m, 10000m, 24, 24m, false);
             db.ProductosCredito.Add(prod);
+            SICAFIN.Tests.Soporte.PlanContablePrueba.HabilitarCredito(db, prod);
             await db.SaveChangesAsync();
             productoId = prod.Id;
         }

@@ -55,7 +55,8 @@ internal sealed class SolicitudDeCuentaAhorro(
         if (producto is null)
             return DomainError.NotFound("Producto de ahorro", datos.ProductoAhorroId);
         if (!producto.Activo)
-            return DomainError.BusinessRule("El producto de ahorro no está activo.");
+            return DomainError.BusinessRule(
+                "El producto de ahorro no está activo. Configure sus roles contables y habilítelo antes de abrir cuentas.");
 
         // Un plazo fijo se constituye con su plazo (ConstituirDpf, que exige el tipo): abierto como libreta, una cuenta
         // a la vista ganaría la tasa de un depósito.

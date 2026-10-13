@@ -23,10 +23,10 @@ public sealed class ContabilizadorPeriodoTests
 
     private static Task<SICAFIN.Domain.Common.Resultado<int?>> Asentar(
         IAsientoRepositorio asientos, IPeriodoRepositorio periodos, DateOnly fecha) =>
-        Contabilizador.ContabilizarAsync(
-            asientos, ContabilidadPruebas.Plan(), periodos, ContabilidadPruebas.Mapeos(), null,
-            [new Contabilizador.Linea("DEAH", 100m)], "Depósito", null, "CAJERO1",
-            Guid.CreateVersion7(), "DEAH", fecha, CancellationToken.None);
+        Contabilizador.ContabilizarPartidasAsync(
+            asientos, ContabilidadPruebas.Plan(), periodos, null, null,
+            [("1.1.01.05.05", "2.1.01.35.05", 100m)], "Depósito", "CAJERO1",
+            Guid.CreateVersion7(), "AHORRO_DEPOSITO", fecha, CancellationToken.None);
 
     [Fact]
     public async Task PrimeraOperacionDelMesSiguiente_AbreSuPeriodoYAsienta()

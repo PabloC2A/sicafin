@@ -114,7 +114,7 @@ public class ContabilidadTests
     [Fact]
     public void Reversar_ConservaLaFechaYLaAgenciaDelOriginal()
     {
-        // Fineract: el reverso lleva la fecha del asiento (no la de hoy) para que el cierre que protege esa fecha
+        // El reverso lleva la fecha del asiento (no la de hoy) para que el cierre que protege esa fecha
         // proteja también el reverso.
         var agencia = Guid.CreateVersion7();
         var asiento = AsientoContable.Crear(
@@ -133,7 +133,7 @@ public class ContabilidadTests
     [Fact]
     public void Reversar_UnAsientoDeOperacion_Lanza()
     {
-        // Fineract solo reversa los asientos con manualEntry: el de una operación se corrige deshaciéndola.
+        // Solo se reversan los asientos manuales: el de una operación se corrige deshaciéndola.
         var asiento = AsientoContable.Crear(
             1, TipoAsiento.Diario, new DateOnly(2025, 10, 26), "Depósito", origen: "DEAH", origenId: Guid.CreateVersion7());
         asiento.AgregarPartida("1.1.01.05.05", 100, 0);
@@ -173,10 +173,4 @@ public class ContabilidadTests
         Assert.Contains("Los importes admiten máximo", Assert.Throws<DomainException>(() => new Partida("1.1.01.05.05", 100.001m, 0m)).Message);
     }
 
-    [Fact]
-    public void Mapeo_DebeIgualHaber_Lanza()
-    {
-        Assert.Contains("La cuenta debe y haber no pueden ser la misma", Assert.Throws<DomainException>(() => MapeoContable.Crear(
-            Guid.Empty, "DECR", "1.1.01.05.05", "1.1.01.05.05")).Message);
-    }
 }

@@ -21,7 +21,7 @@ internal sealed class EliminarCierreContableHandler(
         if (cierre is null)
             return DomainError.NotFound("Cierre contable", comando.CierreId);
 
-        // Fineract (deleteGLClosure): solo se puede eliminar el último cierre de la agencia.
+        // Solo se puede eliminar el último cierre de la agencia.
         var ultimo = await cierres.UltimoCierreAsync(cierre.SucursalId, ct);
         if (ultimo is not null && ultimo.Id != cierre.Id)
             return DomainError.BusinessRule(

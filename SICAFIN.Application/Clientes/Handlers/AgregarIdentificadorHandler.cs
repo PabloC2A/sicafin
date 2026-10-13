@@ -19,7 +19,7 @@ internal sealed class AgregarIdentificadorHandler(
         if (cliente is null)
             return DomainError.NotFound("Cliente", comando.ClienteId);
 
-        // Unicidad global (Tipo, Numero): unique_identifier_key de Fineract.
+        // Unicidad global (Tipo, Numero).
         var otro = await clientes.ObtenerPorIdentificadorAsync(tipo, numero, ct);
         if (otro is not null && otro.Id != cliente.Id)
             return DomainError.Conflict($"Ya existe otro cliente con el identificador '{tipo} {numero}'.");

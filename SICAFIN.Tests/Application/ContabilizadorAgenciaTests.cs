@@ -5,7 +5,7 @@ using SICAFIN.Domain.Contabilidad;
 namespace SICAFIN.Tests.Application;
 
 /// <summary>
-/// El asiento de una operación guarda la agencia contra cuyo cierre se validó (<c>office_id</c> de Fineract): es el dato
+/// El asiento de una operación guarda la agencia contra cuyo cierre se validó: es el dato
 /// con el que después se sabe a qué cierre contable pertenece.
 /// </summary>
 public sealed class ContabilizadorAgenciaTests
@@ -14,10 +14,10 @@ public sealed class ContabilizadorAgenciaTests
 
     private static Task<SICAFIN.Domain.Common.Resultado<int?>> Asentar(
         IAsientoRepositorio asientos, ICierreContableRepositorio cierres, Guid agencia) =>
-        Contabilizador.ContabilizarConCierreAsync(
-            asientos, ContabilidadPruebas.Plan(), ContabilidadPruebas.Periodos(), ContabilidadPruebas.Mapeos(),
-            cierres, agencia, null, [new Contabilizador.Linea("DEAH", 100m)], "Depósito", null, "CAJERO1",
-            Guid.CreateVersion7(), "DEAH", Fecha, CancellationToken.None);
+        Contabilizador.ContabilizarPartidasAsync(
+            asientos, ContabilidadPruebas.Plan(), ContabilidadPruebas.Periodos(), cierres, agencia,
+            [("1.1.01.05.05", "2.1.01.35.05", 100m)], "Depósito", "CAJERO1",
+            Guid.CreateVersion7(), "AHORRO_DEPOSITO", Fecha, CancellationToken.None);
 
     [Fact]
     public async Task ElAsientoDeUnaOperacion_GuardaLaAgenciaDeLaOperacion()
@@ -29,7 +29,7 @@ public sealed class ContabilizadorAgenciaTests
 
         Assert.True(r.EsExitoso, string.Join("; ", r.Errores.Select(e => e.Mensaje)));
         await asientos.Received(1).AgregarAsync(
-            Arg.Is<AsientoContable>(a => a.SucursalId == agencia && a.Origen == "DEAH" && !a.EsManual),
+            Arg.Is<AsientoContable>(a => a.SucursalId == agencia && a.Origen == "AHORRO_DEPOSITO" && !a.EsManual),
             Arg.Any<CancellationToken>());
     }
 

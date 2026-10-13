@@ -1,16 +1,15 @@
 namespace SICAFIN.Domain.Caja;
 
 /// <summary>
-/// Tipos de movimiento de efectivo (= CashierTxnType de Fineract:
-/// Allocate/Settle/CashIn/CashOut), adaptados a ventanilla de caja comunal.
+/// Tipos de movimiento de efectivo de la ventanilla: apertura, entrada, salida y cierre.
 /// </summary>
 public enum TipoMovimientoCaja
 {
-    /// <summary>Fondo inicial al abrir el turno (= Allocate).</summary>
+    /// <summary>Fondo inicial al abrir el turno.</summary>
     Apertura = 1,
-    /// <summary>Dinero que entra: depósitos, cobros (= Cash In).</summary>
+    /// <summary>Dinero que entra: depósitos, cobros.</summary>
     Entrada = 2,
-    /// <summary>Dinero que sale: retiros, desembolsos (= Cash Out).</summary>
+    /// <summary>Dinero que sale: retiros, desembolsos.</summary>
     Salida = 3,
     /// <summary>Corrección firmada (+/-) con descripción obligatoria.</summary>
     Ajuste = 4

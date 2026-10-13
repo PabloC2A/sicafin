@@ -16,7 +16,7 @@ internal sealed class ActualizarCuentaContableValidator : AbstractValidator<Actu
         RuleFor(x => x.UsuarioId)
             .NotEmpty().WithMessage("El usuario que actualiza es obligatorio.");
 
-        // Fineract (anyOfNotNull): un cambio sin ningún dato no tiene sentido.
+        // Un cambio sin ningún dato no tiene sentido.
         RuleFor(x => x)
             .Must(x => x.Nombre is not null || x.Descripcion is not null || x.PermiteAsientoManual is not null)
             .WithMessage("Indique al menos un dato a cambiar: nombre, descripción o si admite asientos manuales.");

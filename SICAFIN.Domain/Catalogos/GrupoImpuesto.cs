@@ -68,10 +68,10 @@ public sealed class GrupoImpuesto : AgregadoRaiz
     }
 
     /// <summary>
-    /// Cambia la tarifa del grupo (equiv. a actualizar un TaxComponent en Fineract: el porcentaje anterior queda en el
-    /// historial y el nuevo rige desde la fecha indicada). Cierra el tramo abierto el día anterior y abre el nuevo con
-    /// las mismas cuentas, salvo que se indiquen otras. Solo mira hacia adelante: no se retroactiva, igual que Fineract
-    /// (la fecha de inicio debe ser posterior a hoy y al inicio del tramo vigente).
+    /// Cambia la tarifa del grupo: el porcentaje anterior queda en el historial y el nuevo rige desde la fecha indicada.
+    /// Cierra el tramo abierto el día anterior y abre el nuevo con las mismas cuentas, salvo que se indiquen otras. Solo
+    /// mira hacia adelante: no se retroactiva (la fecha de inicio debe ser posterior a hoy y al inicio del tramo
+    /// vigente).
     /// Un cambio ya programado que todavía no rige no ha aplicado nunca, así que otro cambio lo reemplaza: sin esto una
     /// tarifa futura mal digitada no tendría corrección posible antes de empezar a aplicarse.
     /// </summary>
@@ -141,8 +141,8 @@ public sealed class GrupoImpuesto : AgregadoRaiz
     }
 
     /// <summary>
-    /// Un grupo solo sirve para una retención si está activo y tiene al menos un tramo: Fineract no admite un grupo
-    /// sin componentes, y uno inactivo no debe seguir asignándose.
+    /// Un grupo solo sirve para una retención si está activo y tiene al menos un tramo: un grupo
+    /// sin tramos no calcula impuesto, y uno inactivo no debe seguir asignándose.
     /// </summary>
     public void ExigirUsable()
     {
@@ -238,7 +238,7 @@ public sealed class TramoImpuesto
 
     /// <summary>
     /// Impuesto de este tramo sobre una base, redondeado al centavo con <see cref="Redondeo"/>.
-    /// Sin base positiva no hay impuesto: en Fineract un monto nulo o cero no genera retención.
+    /// Sin base positiva no hay impuesto: un monto nulo o cero no genera retención.
     /// </summary>
     public decimal CalcularImpuesto(decimal baseImponible) =>
         baseImponible <= 0m

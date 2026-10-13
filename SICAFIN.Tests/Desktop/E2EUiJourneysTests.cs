@@ -196,6 +196,13 @@ public sealed class E2EUiJourneysTests : E2EJourneyTest
                 var product = await setup.ServiceProvider.GetRequiredService<IMediator>().Send(
                     new CrearProductoCredito("E2E UI", 12m, 100m, 10000m, 24, "admin"));
                 Assert.True(product.EsExitoso);
+                // Un producto de crédito no opera sin sus roles contables ni habilitado: lo configura el contador.
+                var mediador = setup.ServiceProvider.GetRequiredService<IMediator>();
+                foreach (var (rol, cuenta) in PlanContablePrueba.RolesCredito)
+                    Assert.True((await mediador.Send(new SICAFIN.Application.Contabilidad.Comandos.CrearMapeoRolCredito(
+                        product.Valor, rol, cuenta, null, "admin"))).EsExitoso);
+                Assert.True((await mediador.Send(new SICAFIN.Application.Productos.Comandos.HabilitarProductoCredito(
+                    product.Valor, "admin"))).EsExitoso);
             }
             shell.NavigateToCommand.Execute(Rutas.RegistrarSocio);
             var vm = Assert.IsType<SocioRegistroViewModel>(shell.CurrentViewModel);

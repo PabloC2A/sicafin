@@ -58,6 +58,7 @@ public sealed class SolicitudesCuentaAhorroHandlersTests
             Cliente.Aprobar("T");
             Producto = producto?.Invoke()
                 ?? ProductoAhorro.Crear("Ahorro vista", "VIST", TipoProductoAhorro.Vista, 2m, terminos: terminos);
+            Producto.Habilitar(); // el producto nace sin habilitar; estas pruebas parten de uno que ya opera
 
             Clientes.ObtenerPorIdAsync(Cliente.Id, Arg.Any<CancellationToken>()).Returns(Cliente);
             Productos.ObtenerPorIdAsync(Producto.Id, Arg.Any<CancellationToken>()).Returns(Producto);
@@ -220,9 +221,9 @@ public sealed class SolicitudesCuentaAhorroHandlersTests
     public async Task Solicitar_ProductoInexistenteInactivoOPlazoFijo_SeRechaza()
     {
         var e = new Entorno();
-        var inactivo = ProductoAhorro.Crear("Inactivo", "INAC", TipoProductoAhorro.Vista, 1m);
-        inactivo.Desactivar();
+        var inactivo = ProductoAhorro.Crear("Inactivo", "INAC", TipoProductoAhorro.Vista, 1m); // sin habilitar
         var plazo = ProductoAhorro.Crear("DPF", "DPF1", TipoProductoAhorro.PlazoFijo, 6m, 12);
+        plazo.Habilitar();
         e.Productos.ObtenerPorIdAsync(inactivo.Id, Arg.Any<CancellationToken>()).Returns(inactivo);
         e.Productos.ObtenerPorIdAsync(plazo.Id, Arg.Any<CancellationToken>()).Returns(plazo);
 

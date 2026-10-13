@@ -82,7 +82,7 @@ public sealed class E2EJourneys3Tests : E2EJourneyTest
         var turnoId = await TurnoAbiertoAsync(mundo, 5000m);
         Guid efectivoId = await Db(mundo, db => Task.FromResult(db.MediosPago.First(m => m.EsEfectivo).Id));
 
-        var catalogo = await Send(mundo, new CrearCargo("E2E multa", 25m, "Cliente", "Manual", usuario));
+        var catalogo = await Send(mundo, new CrearCargo("E2E multa", 25m, "Cliente", "Manual", usuario, CuentaIngresoCodigo: "5.4.90.05.05"));
         Exitoso(catalogo, "CrearCargo");
 
         var aplicado = await Send(mundo, new AplicarCargo(socioId, catalogo.Valor, usuario));
@@ -98,5 +98,11 @@ public sealed class E2EJourneys3Tests : E2EJourneyTest
         });
         Assert.Equal(0m, saldo);
         Assert.Equal(EstadoCargoCliente.Pagado, estado);
+
+        // El cobro entra por la fuente de fondos de la organización y se acredita al ingreso del cargo.
+        var asiento = await Db(mundo, db => db.AsientosContables.SingleAsync(a => a.OrigenId == aplicado.Valor));
+        Assert.Equal("CARGO_CLIENTE_PAGO", asiento.Origen);
+        Assert.Contains(asiento.Partidas, p => p.CuentaCodigo == "1.1.01.05.05" && p.Debe == 25m);
+        Assert.Contains(asiento.Partidas, p => p.CuentaCodigo == "5.4.90.05.05" && p.Haber == 25m);
     }
 }

@@ -13,9 +13,8 @@ internal sealed record DepositoDeApertura(
     decimal Monto, MedioPago Medio, TurnoCaja? Turno, string? Referencia, string? Banco);
 
 /// <summary>
-/// Activa una cuenta aprobada (<c>activate</c> + <c>processPostActiveActions</c> de Fineract): la pone en marcha, recibe
-/// el depósito de apertura y cobra los cargos de activación del producto. Fineract acredita solo el depósito mínimo al
-/// activar; aquí el dinero entra por ventanilla, con su turno y su asiento, así que lo entrega el socio. Todo en la
+/// Activa una cuenta aprobada: la pone en marcha, recibe el depósito de apertura y cobra los cargos de activación del
+/// producto. El dinero entra por ventanilla, con su turno y su asiento, así que lo entrega el socio. Todo en la
 /// unidad de trabajo de quien llama: si el depósito no alcanza, la cuenta no se activa.
 /// </summary>
 internal sealed class ActivacionDeCuentaAhorro(

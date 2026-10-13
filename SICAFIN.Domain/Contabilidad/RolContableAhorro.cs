@@ -3,7 +3,7 @@ using System.Collections.Frozen;
 namespace SICAFIN.Domain.Contabilidad;
 
 /// <summary>
-/// Roles contables de las cuentas de ahorro (equiv. CashAccountsForSavings de Fineract).
+/// Roles contables de las cuentas de ahorro.
 /// El producto asigna una cuenta real del plan a cada rol; las operaciones se asientan por rol,
 /// no por código de operación.
 /// </summary>
@@ -48,6 +48,26 @@ public enum RolContableAhorro
 
 public static class RolContableAhorroExtensiones
 {
+    /// <summary>
+    /// Roles que un producto de ahorro debe tener para habilitarse: los que sus flujos usan siempre. El control de sobregiro
+    /// solo cuando el producto permite sobregiro. Los roles sin flujo (transferencias en suspenso, ingresos por penalidades,
+    /// pérdidas dadas de baja, escheat) no se exigen hasta que exista el flujo que los use.
+    /// </summary>
+    public static IReadOnlyList<RolContableAhorro> Requeridos(bool permiteSobregiro)
+    {
+        List<RolContableAhorro> roles =
+        [
+            RolContableAhorro.ReferenciaFondos,
+            RolContableAhorro.Control,
+            RolContableAhorro.InteresSobreAhorros,
+            RolContableAhorro.InteresCausadoPorPagar,
+            RolContableAhorro.IngresosPorCargos
+        ];
+        if (permiteSobregiro)
+            roles.Add(RolContableAhorro.ControlSobregiro);
+        return roles;
+    }
+
     /// <summary>Nombre del rol para quien configura el producto y para los mensajes de error.</summary>
     public static string Nombre(this RolContableAhorro rol) => rol switch
     {
@@ -71,8 +91,7 @@ public static class RolContableAhorroExtensiones
     private static readonly FrozenSet<TipoCuenta> Ingresos = FrozenSet.Create(TipoCuenta.Ingresos);
 
     /// <summary>
-    /// Tipo del plan SEPS que debe tener la cuenta asignada a este rol. Evita mapeos incoherentes.
-    /// Réplica exacta de SavingsProductToGLAccountMappingHelper de Fineract (un solo tipo por rol).
+    /// Tipo del plan SEPS que debe tener la cuenta asignada a este rol (uno solo por rol). Evita mapeos incoherentes.
     /// </summary>
     public static IReadOnlySet<TipoCuenta> TiposPermitidos(this RolContableAhorro rol) => rol switch
     {

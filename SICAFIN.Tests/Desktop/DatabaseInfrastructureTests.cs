@@ -74,7 +74,9 @@ public sealed class DatabaseInfrastructureTests
             Assert.NotNull(sp.GetRequiredService<ICuentaContableRepositorio>());
             Assert.NotNull(sp.GetRequiredService<IAsientoRepositorio>());
             Assert.NotNull(sp.GetRequiredService<IPeriodoRepositorio>());
-            Assert.NotNull(sp.GetRequiredService<IMapeoContableRepositorio>());
+            Assert.NotNull(sp.GetRequiredService<IMapeoRolProductoRepositorio>());
+            Assert.NotNull(sp.GetRequiredService<IMapeoRolCreditoRepositorio>());
+            Assert.NotNull(sp.GetRequiredService<IMapeoRolAporteRepositorio>());
             Assert.NotNull(sp.GetRequiredService<IConfiguracionRepositorio>());
             Assert.NotNull(sp.GetRequiredService<IMonedaRepositorio>());
             Assert.NotNull(sp.GetRequiredService<IFondoRepositorio>());

@@ -12,7 +12,7 @@ Es el núcleo absoluto del sistema. Modela los conceptos financieros, reglas de 
 - **Independencia Tecnológica Total**: No contiene referencias a EF Core, MediatR, SQLite, System.Data ni UI. Posee 0 dependencias externas.
 - **Modelo de Dominio Rico**: Clases selladas (`public sealed class`) con constructores privados y fábricas estáticas `Crear(...)` o verbos equivalentes.
 - **Inmutabilidad y Encapsulación**: Setters privados en todas las propiedades. Colecciones expuestas únicamente como `IReadOnlyList<T>` con listas de respaldo privadas `_items`.
-- **Cálculos Puros**: Las calculadoras financieras (`CalculadoraCredito`, `CalculadoraInteres`) son componentes sin estado ni acceso a bases de datos, 100% verificables en pruebas unitarias en memoria.
+- **Cálculos Puros**: Las calculadoras financieras (`CalculadoraCredito`, el devengo de `CuentaAhorro`) son componentes sin estado ni acceso a bases de datos, 100% verificables en pruebas unitarias en memoria.
 
 ### Bounded Contexts y Módulos
 1. **Ahorros**: Cuentas a la vista y Depósitos a Plazo Fijo (DPF con plazo en días y fecha de vencimiento), depósitos, retiros con fecha valor, devengamiento de intereses y retención fiscal SRI.

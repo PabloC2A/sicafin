@@ -3,8 +3,7 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Domain.Creditos;
 
 /// <summary>
-/// Pliego de cargos del crédito (equiv. LoanCharge + LoanInstallmentCharge de
-/// Fineract, simplificado): apertura, desgravamen, mora por cuota y gasto de
+/// Pliego de cargos del crédito: apertura, desgravamen, mora por cuota y gasto de
 /// cobranza. Vive pegado al crédito (y opcionalmente a una cuota) para no
 /// contaminar capital/interés; se cobra con asiento separado.
 /// </summary>

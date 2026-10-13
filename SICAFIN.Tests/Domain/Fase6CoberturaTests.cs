@@ -412,13 +412,17 @@ public sealed class Fase6CoberturaTests
     // --- Productos ---
 
     [Fact]
-    public void ProductoCredito_DesactivarYReactivar_Ok()
+    public void ProductoCredito_HabilitarYDesactivar_Ok()
     {
         var p = ProductoCredito.Crear("Ord", 18m, 100m, 5000m, 24);
+        Assert.False(p.Activo); // nace sin habilitar
+        p.Habilitar();
+        Assert.True(p.Activo);
+        p.Habilitar(); // idempotente
         p.Desactivar("Fin de vigencia");
         Assert.False(p.Activo);
         p.Desactivar(); // idempotente
-        p.Reactivar();
+        p.Habilitar();
         Assert.True(p.Activo);
     }
 
@@ -445,31 +449,38 @@ public sealed class Fase6CoberturaTests
     }
 
     [Fact]
-    public void ProductoAhorro_ActualizarDesactivarReactivar_Ok()
+    public void ProductoAhorro_ActualizarDesactivarHabilitar_Ok()
     {
         var p = ProductoAhorro.Crear("Vista", "VIST", TipoProductoAhorro.Vista, 2.5m);
         p.ActualizarTasa(3m);
         Assert.Equal(3m, p.TasaInteresAnual);
         Assert.Contains("La tasa anual debe estar entre", Assert.Throws<DomainException>(() => p.ActualizarTasa(101m)).Message);
+        Assert.False(p.Activo); // nace sin habilitar
+        p.Habilitar();
+        Assert.True(p.Activo);
         p.Desactivar("Fin");
         Assert.False(p.Activo);
         p.Desactivar();
-        p.Reactivar();
+        p.Habilitar();
         Assert.True(p.Activo);
         Assert.Contains("El nombre del producto es obligatorio", Assert.Throws<DomainException>(() => ProductoAhorro.Crear("  ", "PROD", TipoProductoAhorro.Vista, 2m)).Message);
         Assert.Contains("El saldo mínimo de apertura no puede ser negativo", Assert.Throws<DomainException>(() => ProductoAhorro.Crear("X", "X", TipoProductoAhorro.Vista, 2m, terminos: TerminosAhorro.Crear(saldoMinimoApertura: -1m))).Message);
     }
 
     [Fact]
-    public void ProductoAporte_ActualizarDesactivarReactivar_Ok()
+    public void ProductoAporte_ActualizarHabilitarDesactivar_Ok()
     {
         var p = ProductoAporte.Crear("Aporte", 10m);
+        Assert.False(p.Activo); // nace sin habilitar
         p.ActualizarValor(12m);
         Assert.Equal(12m, p.ValorNominal);
+        p.Habilitar();
+        Assert.True(p.Activo);
+        p.Habilitar(); // idempotente
         p.Desactivar("Fin");
         Assert.False(p.Activo);
         p.Desactivar();
-        p.Reactivar();
+        p.Habilitar();
         Assert.True(p.Activo);
     }
 

@@ -3,10 +3,8 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Domain.Clientes;
 
 /// <summary>
-/// Traducción de m_address + m_client_address (Address.java + ClientAddress.java).
-/// Se colapsan ambas tablas en una sola entidad: mismos datos (calle, líneas,
-/// recinto, ciudad/cantón, provincia, país, postal, lat/long, tipo, activa),
-/// sin tabla puente. Regla: una sola dirección activa por tipo.
+/// Dirección de un cliente: calle, líneas, recinto, ciudad/cantón, provincia, país, postal, lat/long, tipo y activa.
+/// Regla: una sola dirección activa por tipo.
 /// </summary>
 public sealed class DireccionCliente : EntidadBase
 {

@@ -3,7 +3,7 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Domain.Contabilidad;
 
 /// <summary>
-/// Cuenta contable que un producto asigna a un rol (equiv. ProductToGLAccountMapping de Fineract).
+/// Cuenta contable que un producto asigna a un rol.
 /// Para <see cref="RolContableAhorro.ReferenciaFondos"/> puede haber una cuenta por canal de pago;
 /// <see cref="CanalPorDefecto"/> identifica la cuenta general del producto.
 /// </summary>

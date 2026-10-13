@@ -61,6 +61,7 @@ public sealed class OperacionesAtomicasTests
         var sucursal = Sucursal.Crear("Matriz", "01");
         var cliente = ClienteActivo(sucursal.Id);
         var producto = productoDado ?? ProductoAhorro.Crear("Ahorro a la vista", "AHOR", TipoProductoAhorro.Vista, 2m);
+        producto.Habilitar(); // el producto nace sin habilitar
         var efectivo = MedioPago.Crear("Efectivo", esEfectivo: true, orden: 1);
         var turno = TurnoCaja.Abrir(Guid.CreateVersion7(), Guid.CreateVersion7(), 500m, Usuario);
 
@@ -183,6 +184,7 @@ public sealed class OperacionesAtomicasTests
         var sucursal = Sucursal.Crear("Matriz", "01");
         var solicitante = ClienteActivo(sucursal.Id);
         var producto = ProductoCredito.Crear("Consumo", 18m, 100m, 5000m, 24, requiereGarante: true);
+        producto.Habilitar(); // el producto nace sin habilitar
 
         var clientes = Substitute.For<IClienteRepositorio>();
         clientes.ObtenerPorIdAsync(solicitante.Id, Arg.Any<CancellationToken>()).Returns(solicitante);

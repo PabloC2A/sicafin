@@ -17,7 +17,7 @@ internal sealed class PagarCuotaHandler(
     IAsientoRepositorio asientos,
     ICuentaContableRepositorio cuentas,
     IPeriodoRepositorio periodos,
-    IMapeoContableRepositorio mapeos,
+    IMapeoRolCreditoRepositorio roles,
     IUnitOfWork unitOfWork,
     IFechaOperativa fecha,
     ICierreContableRepositorio? cierres = null,
@@ -52,24 +52,23 @@ internal sealed class PagarCuotaHandler(
                 turnos.Actualizar(turno);
 
             var grupo = Guid.CreateVersion7();
-            var contabilizado = await Contabilizador.ContabilizarConCierreAsync(
-                asientos, cuentas, periodos, mapeos, cierres, credito.SucursalId,
-                credito.ProductoCreditoId,
-                [new("PCCR", aCapital), new("INCR", aInteres), new("MOCR", aMora), new("CGCR", aCargo)],
-                $"Pago {credito.NumeroCredito}", null,
-                comando.UsuarioId.Trim(), credito.Id, "PCCR", fecha.Hoy, ct,
+            var contexto = new ContabilizadorDeCartera.Contexto(asientos, cuentas, periodos, roles, cierres);
+            var contabilizado = await ContabilizadorDeCartera.AsentarAsync(
+                contexto, credito.SucursalId, credito.ProductoCreditoId, medio.Id,
+                ContabilizadorDeCartera.Cobro(aCapital, aInteres, aMora, aCargo),
+                $"Pago {credito.NumeroCredito}",
+                comando.UsuarioId.Trim(), credito.Id, ContabilizadorDeCartera.OrigenPago, fecha.Hoy, ct,
                 grupoTransaccionId: grupo);
             if (!contabilizado.EsExitoso)
                 return Resultado<Guid>.Fallido(contabilizado.Errores);
 
             if (sobrepago > 0)
             {
-                var sobre = await Contabilizador.ContabilizarConCierreAsync(
-                    asientos, cuentas, periodos, mapeos, cierres, credito.SucursalId,
-                    credito.ProductoCreditoId,
-                    [new("SBCR", sobrepago)],
-                    $"Valor a favor {credito.NumeroCredito}", null,
-                    comando.UsuarioId.Trim(), credito.Id, "SBCR", fecha.Hoy, ct,
+                var sobre = await ContabilizadorDeCartera.AsentarAsync(
+                    contexto, credito.SucursalId, credito.ProductoCreditoId, medio.Id,
+                    ContabilizadorDeCartera.Sobrepago(sobrepago),
+                    $"Valor a favor {credito.NumeroCredito}",
+                    comando.UsuarioId.Trim(), credito.Id, ContabilizadorDeCartera.OrigenSobrepago, fecha.Hoy, ct,
                     grupoTransaccionId: grupo);
                 if (!sobre.EsExitoso)
                     return Resultado<Guid>.Fallido(sobre.Errores);

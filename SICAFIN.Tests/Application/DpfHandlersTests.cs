@@ -50,6 +50,7 @@ public sealed class DpfHandlersTests
             sucursal.Id, new DateOnly(2026, 1, 1), "T");
         cliente.Aprobar("T");
         var producto = ProductoAhorro.Crear("DPF 12 meses", "DPF1", TipoProductoAhorro.PlazoFijo, 6m, 12, terminos: TerminosAhorro.Crear(saldoMinimoApertura: 100m));
+        producto.Habilitar(); // el producto nace sin habilitar
         var medio = MedioPago.Crear("Transferencia", esEfectivo: false);
 
         var clientes = Substitute.For<IClienteRepositorio>();

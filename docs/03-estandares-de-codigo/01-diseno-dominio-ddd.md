@@ -11,7 +11,7 @@ En SICAFIN queda estrictamente prohibido el uso de modelos de datos anémicos (c
 ### Reglas de Oro
 - **El Dominio Protege sus Propias Invariantes**: Las reglas de negocio, límites de crédito, transiciones de estado y cálculos de mora deben residir dentro del agregado o en servicios de dominio puros.
 - **Bordes Funcionales**: El dominio comunica violaciones de invariantes lanzando `DomainException`.
-- **Cálculos Puros**: Servicios como `CalculadoraCredito` y `CalculadoraInteres` son funciones deterministas y sin dependencias externas.
+- **Cálculos Puros**: Servicios como `CalculadoraCredito` y el devengo diario de `CuentaAhorro` son funciones deterministas y sin dependencias externas.
 
 ---
 

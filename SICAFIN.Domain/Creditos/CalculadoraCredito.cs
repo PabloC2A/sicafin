@@ -76,8 +76,7 @@ public static class CalculadoraCredito
     }
 
     /// <summary>
-    /// Tabla con fecha valor ajustada a día hábil de la caja (equiv.
-    /// WorkingDays + Holiday reschedule de Fineract, simplificado): si el
+    /// Tabla con fecha valor ajustada a día hábil de la caja: si el
     /// vencimiento cae en día inhábil y trasladar=true, corre al siguiente
     /// día hábil. Sin calendario, equivale a fechaBase.AddMonths(n).
     /// </summary>

@@ -1803,54 +1803,6 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                     b.ToTable("MapeosActividadFinanciera");
                 });
 
-            modelBuilder.Entity("SICAFIN.Domain.Contabilidad.MapeoContable", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("TEXT");
-
-                    b.Property<DateTime>("CreadoEn")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("CreadoPor")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("CuentaDebeCodigo")
-                        .IsRequired()
-                        .HasMaxLength(15)
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("CuentaHaberCodigo")
-                        .IsRequired()
-                        .HasMaxLength(15)
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Descripcion")
-                        .HasMaxLength(100)
-                        .HasColumnType("TEXT");
-
-                    b.Property<DateTime?>("ModificadoEn")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("ModificadoPor")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Operacion")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("TEXT");
-
-                    b.Property<Guid>("ProductoId")
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ProductoId", "Operacion")
-                        .IsUnique();
-
-                    b.ToTable("MapeosContables");
-                });
-
             modelBuilder.Entity("SICAFIN.Domain.Contabilidad.MapeoMedioPagoCuenta", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1883,6 +1835,90 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("MapeosMedioPagoCuenta");
+                });
+
+            modelBuilder.Entity("SICAFIN.Domain.Contabilidad.MapeoRolAporte", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CreadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CuentaCodigo")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("MedioPagoId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ModificadoEn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ProductoAporteId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Rol")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductoAporteId", "Rol", "MedioPagoId")
+                        .IsUnique();
+
+                    b.ToTable("MapeosRolAporte");
+                });
+
+            modelBuilder.Entity("SICAFIN.Domain.Contabilidad.MapeoRolCredito", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CreadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CuentaCodigo")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("MedioPagoId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ModificadoEn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ProductoCreditoId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Rol")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductoCreditoId", "Rol", "MedioPagoId")
+                        .IsUnique();
+
+                    b.ToTable("MapeosRolCredito");
                 });
 
             modelBuilder.Entity("SICAFIN.Domain.Contabilidad.MapeoRolProducto", b =>
@@ -3125,6 +3161,9 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
 
                             b1.Property<Guid>("CuentaId")
                                 .HasColumnType("TEXT");
+
+                            b1.Property<int?>("Ejercicio")
+                                .HasColumnType("INTEGER");
 
                             b1.Property<DateTime>("Fecha")
                                 .HasColumnType("TEXT");

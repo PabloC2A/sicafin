@@ -73,33 +73,6 @@ public sealed class Fase4BordesTests
         Assert.Contains("El usuario que reabre es obligatorio", Assert.Throws<DomainException>(() => cerrado.Reabrir("  ")).Message);
     }
 
-    // --- CalculadoraInteres: negativos + cero ---
-
-    [Fact]
-    public void Interes_SaldoNegativo_Lanza()
-    {
-        Assert.Contains("El saldo no puede ser negativo", Assert.Throws<DomainException>(() => CalculadoraInteres.InteresPeriodo(-1m, 2.5m, 30)).Message);
-    }
-
-    [Fact]
-    public void Interes_TasaNegativa_Lanza()
-    {
-        Assert.Contains("La tasa no puede ser negativa", Assert.Throws<DomainException>(() => CalculadoraInteres.InteresPeriodo(1000m, -1m, 30)).Message);
-    }
-
-    [Fact]
-    public void Interes_DiasNegativos_Lanza()
-    {
-        Assert.Contains("Los días no pueden ser negativos", Assert.Throws<DomainException>(() => CalculadoraInteres.InteresPeriodo(1000m, 2.5m, -1)).Message);
-    }
-
-    [Fact]
-    public void Interes_CeroDias_OSaldoCero_RetornaCero()
-    {
-        Assert.Equal(0m, CalculadoraInteres.InteresPeriodo(1000m, 2.5m, 0));
-        Assert.Equal(0m, CalculadoraInteres.InteresPeriodo(0m, 2.5m, 30));
-    }
-
     // --- Caja: Desactivar / Reactivar / validaciones ---
 
     [Fact]

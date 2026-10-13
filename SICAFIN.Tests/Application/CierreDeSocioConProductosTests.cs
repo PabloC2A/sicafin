@@ -11,7 +11,7 @@ using SICAFIN.Domain.Creditos;
 namespace SICAFIN.Tests.Application;
 
 /// <summary>
-/// Cerrar o retirar a un socio con las salvaguardas de <c>closeClient</c> de Fineract: créditos abiertos, por aprobar o
+/// Cerrar o retirar a un socio con sus salvaguardas: créditos abiertos, por aprobar o
 /// por desembolsar, créditos con saldo a favor sin devolver y cuentas vigentes lo impiden; con todo cerrado se puede.
 /// </summary>
 public sealed class CierreDeSocioConProductosTests
@@ -150,7 +150,7 @@ public sealed class CierreDeSocioConProductosTests
     [Fact]
     public async Task Cerrar_ConUnCreditoPagadoConSaldoAFavor_SeRechaza()
     {
-        // Fineract (isOverpaid): el socio pagó de más y todavía se le debe devolver.
+        // El socio pagó de más y todavía se le debe devolver.
         var e = new Entorno();
         var credito = e.NuevoCredito();
         credito.Aprobar("OTRO_GERENTE", Fecha);

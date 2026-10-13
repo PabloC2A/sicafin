@@ -8,7 +8,7 @@ namespace SICAFIN.Tests.Persistencia;
 
 /// <summary>
 /// Los términos y la inactividad del producto se guardan en columnas del propio producto y la cuenta guarda su foto
-/// en las suyas: cambiar el producto después no toca la cuenta, que es la regla de <c>SavingsAccount</c> de Fineract.
+/// en las suyas: cambiar el producto después no toca la cuenta.
 /// </summary>
 public sealed class ProductoAhorroTerminosPersistenciaTests : IDisposable
 {

@@ -7,7 +7,7 @@ using SICAFIN.Domain.Contabilidad;
 namespace SICAFIN.Tests.Application;
 
 /// <summary>
-/// Desactivar, reactivar y actualizar una cuenta contable con las reglas de Fineract: lo único que impide desactivar es
+/// Desactivar, reactivar y actualizar una cuenta contable: lo único que impide desactivar es
 /// que esté asignada a un mapeo; tener movimientos no lo impide.
 /// </summary>
 public sealed class DesactivarCuentaContableHandlerTests
@@ -23,7 +23,7 @@ public sealed class DesactivarCuentaContableHandlerTests
     [Fact]
     public async Task DesactivarCuenta_AsignadaAUnMapeo_RechazaYNoGuarda()
     {
-        // Fineract no permite deshabilitar una cuenta asignada a un producto (PRODUCT_MAPPING).
+        // No se desactiva una cuenta asignada a un producto.
         var cuenta = CuentaContable.Crear("2.1.01.35.05", "Ahorros", posteable: true);
         var uow = Substitute.For<IUnitOfWork>();
         var handler = new DesactivarCuentaContableHandler(CuentasCon(cuenta, asignadaAMapeo: true), uow);

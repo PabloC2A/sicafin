@@ -1,7 +1,7 @@
 namespace SICAFIN.Domain.Catalogos;
 
 /// <summary>
-/// Subconjunto de chargeAppliesTo de Fineract para la caja.
+/// A qué se aplica un cargo: un cliente, una cuenta de ahorro o un crédito.
 /// </summary>
 public enum AplicaCargoA
 {
@@ -11,7 +11,7 @@ public enum AplicaCargoA
 }
 
 /// <summary>
-/// Subconjunto de chargeTimeType de Fineract para la caja. Los tres primeros son los de siempre de la caja y se
+/// Cuándo se cobra un cargo. Los tres primeros son los de siempre de la caja y se
 /// aceptan para cualquier destino; del cuarto en adelante son los momentos de un cargo de ahorro (solo Ahorro).
 /// </summary>
 public enum MomentoCargo
@@ -20,7 +20,7 @@ public enum MomentoCargo
     Inscripcion = 1,
     /// <summary>Manual: multa o cobro impuesto por caja en cualquier momento.</summary>
     Manual = 2,
-    /// <summary>Mora automática del crédito (Fase 2, con módulo Créditos).</summary>
+    /// <summary>Mora automática del crédito.</summary>
     Mora = 3,
 
     /// <summary>En una fecha que se indica al asignarlo a la cuenta (SPECIFIED_DUE_DATE).</summary>
@@ -44,7 +44,7 @@ public enum MomentoCargo
 }
 
 /// <summary>
-/// Cómo se calcula el monto del cargo (chargeCalculationType de Fineract). En ahorros solo se admiten estos dos.
+/// Cómo se calcula el monto del cargo. En ahorros solo se admiten estos dos.
 /// </summary>
 public enum TipoCalculoCargo
 {
@@ -59,7 +59,7 @@ public static class MomentoCargoExtensiones
     /// <summary>¿Es un momento propio de los cargos de ahorro (no de los tres de siempre de la caja)?</summary>
     public static bool EsMomentoDeAhorro(this MomentoCargo momento) => momento >= MomentoCargo.FechaEspecifica;
 
-    /// <summary>Cargos que se repiten: anual, mensual y semanal (isRecurringFee de Fineract).</summary>
+    /// <summary>Cargos que se repiten: anual, mensual y semanal.</summary>
     public static bool EsRecurrente(this MomentoCargo momento) =>
         momento is MomentoCargo.Anual or MomentoCargo.Mensual or MomentoCargo.Semanal;
 

@@ -16,7 +16,7 @@ internal sealed class CrearProductoAhorroValidator : AbstractValidator<CrearProd
             .MaximumLength(ProductoAhorro.LongitudMaximaNombre)
             .WithMessage($"El nombre no puede superar {ProductoAhorro.LongitudMaximaNombre} caracteres.");
 
-        // Fineract: shortName es obligatorio y de hasta 4 caracteres.
+        // El nombre corto es obligatorio y de hasta 4 caracteres.
         RuleFor(x => x.NombreCorto)
             .NotEmpty().WithMessage("El nombre corto del producto de ahorro es obligatorio.")
             .MaximumLength(ProductoAhorro.LongitudMaximaNombreCorto)

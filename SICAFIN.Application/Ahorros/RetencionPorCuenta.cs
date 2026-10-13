@@ -5,7 +5,7 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Application.Ahorros;
 
 /// <summary>
-/// Resuelve el tramo de retención de una cuenta a una fecha (equiv. TaxUtils.splitTax de Fineract): la cuenta decide si
+/// Resuelve el tramo de retención de una cuenta a una fecha: la cuenta decide si
 /// retiene y con qué grupo, y el tramo vigente a esa fecha fija el porcentaje. Si la cuenta dice que retiene pero su
 /// grupo ya no existe, está inactivo o no tiene tarifa vigente a la fecha, se rechaza la operación en lugar de omitir
 /// el impuesto en silencio (pagar el interés bruto sería un error fiscal que nadie vería). Guarda en caché los grupos

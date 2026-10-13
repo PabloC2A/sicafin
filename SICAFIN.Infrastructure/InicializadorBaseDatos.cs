@@ -77,5 +77,6 @@ public static class InicializadorBaseDatos
 
         await SeedCatalogos.AsegurarAsync(context, ct);
         await SeedPeriodoContable.AsegurarPeriodoActualAsync(context, ct);
+        await HabilitacionDeProductos.ReconciliarAsync(context, ct);
     }
 }

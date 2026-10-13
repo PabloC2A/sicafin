@@ -34,7 +34,7 @@ Este documento define la correspondencia técnica y funcional entre **Apache Fin
 | **`ShareProduct` / `ShareAccount`** | `ProductoAporte` / `CuentaAporte` | Certificados de aportación de capital cooperativo; distribución de dividendos con movimiento de pago. |
 | **`PaymentType` / `PaymentDetail`** | `MedioPago` + Referencia/Banco | Efectivo (exige turno de caja) vs. Transferencia/Cheque (exigen referencia y banco). |
 | **`DelinquencyBucket` / `DelinquencyRange`**| `CanastaMora` / `RangoMora` | Calificación de mora en peldaños SEPS A1–E (rango E abierto) con cálculo diario de provisión de cartera. |
-| **`JournalEntry` (`m_acc_gl_journal_entry`)**| `AsientoContable` + `Partida` | Partida doble estricta; contabilización automática vía `Contabilizador` con 22 mapeos (`MapeoContable`). |
+| **`JournalEntry` (`m_acc_gl_journal_entry`)**| `AsientoContable` + `Partida` | Partida doble estricta; contabilización automática por rol del producto y actividad financiera (`MapeoRolProducto`, `MapeoRolCredito`, `MapeoRolAporte`, `MapeoActividadFinanciera`). |
 | **`PortfolioCommandSource` (Auditoría)** | `AuditoriaComando` + `AuditBehavior` | Pipeline transversal de MediatR que registra quién ejecutó cada comando, fecha UTC, comando y payload. |
 | **`DataValidatorBuilder` (Validación)** | `ValidationBehavior` + `FluentValidation` | Pipeline de validación de entrada previo a la ejecución de la lógica del negocio. |
 | **`ReadPlatformService` vs `WritePlatform`**| CQRS (Consultas DTO vs Repositorios) | Separación entre consultas directas con `.AsNoTracking()` para UI y repositorios de dominio para mutación de agregados. |

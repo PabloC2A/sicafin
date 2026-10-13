@@ -16,7 +16,7 @@ internal sealed class DesembolsarCreditoHandler(
     IAsientoRepositorio asientos,
     ICuentaContableRepositorio planCuentas,
     IPeriodoRepositorio periodos,
-    IMapeoContableRepositorio mapeos,
+    IMapeoRolCreditoRepositorio roles,
     IUnitOfWork unitOfWork,
     IFechaOperativa fecha,
     ICierreContableRepositorio? cierres = null,
@@ -61,11 +61,11 @@ internal sealed class DesembolsarCreditoHandler(
             if (turno is not null)
                 turnos.Actualizar(turno);
 
-            var contabilizado = await Contabilizador.ContabilizarConCierreAsync(
-                asientos, planCuentas, periodos, mapeos, cierres, credito.SucursalId, credito.ProductoCreditoId,
-                [new("DECR", credito.MontoAprobado)],
-                $"Desembolso {credito.NumeroCredito}", null,
-                comando.UsuarioId.Trim(), credito.Id, "DECR", fecha.Hoy, ct);
+            var contabilizado = await ContabilizadorDeCartera.AsentarAsync(
+                new(asientos, planCuentas, periodos, roles, cierres), credito.SucursalId, credito.ProductoCreditoId,
+                medio.Id, ContabilizadorDeCartera.Desembolso(credito.MontoAprobado),
+                $"Desembolso {credito.NumeroCredito}",
+                comando.UsuarioId.Trim(), credito.Id, ContabilizadorDeCartera.OrigenDesembolso, fecha.Hoy, ct);
             if (!contabilizado.EsExitoso)
                 return Resultado<Guid>.Fallido(contabilizado.Errores);
 

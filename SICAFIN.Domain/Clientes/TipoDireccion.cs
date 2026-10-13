@@ -1,7 +1,7 @@
 namespace SICAFIN.Domain.Clientes;
 
 /// <summary>
-/// Equivale a m_client_address.address_type_id (CodeValue) de Fineract.
+/// Tipo de dirección del cliente.
 /// Sin tabla de códigos por ahora: enum fijo para caja comunal.
 /// </summary>
 public enum TipoDireccion

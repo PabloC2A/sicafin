@@ -4,7 +4,7 @@ namespace SICAFIN.Domain.Productos;
 
 /// <summary>
 /// Cada cuánto el interés devengado se suma al saldo para generar a su vez interés
-/// (<c>interestCompoundingPeriodType</c> de Fineract; los valores son los suyos).
+/// (los valores numéricos son los que la base guarda).
 /// </summary>
 public enum PeriodoCapitalizacion
 {
@@ -50,13 +50,12 @@ public enum UnidadBloqueo
 
 /// <summary>
 /// Los términos de una cuenta de ahorro que fija el producto y que la cuenta copia al abrirse
-/// (<c>SavingsAccount</c> los toma del <c>SavingsProduct</c>, <c>SavingsAccount.java:398-460</c>): cambiar el producto
-/// después no toca las cuentas que ya existen. Se valida con las reglas de <c>SavingsProductDataValidator</c>.
+/// (una foto del producto): cambiar el producto después no toca las cuentas que ya existen. Se valida aquí mismo.
 /// </summary>
 /// <remarks>
 /// La tasa nominal, la retención de impuesto y la contabilidad no están aquí: el producto y la cuenta ya los guardan
-/// por separado. La inactividad tampoco: Fineract no la copia, la lee del producto (<see cref="InactividadAhorro"/>).
-/// Los importes son USD con dos decimales. Un importe que Fineract deja nulo por no aplicar se guarda en cero.
+/// por separado. La inactividad tampoco: no se copia, se lee del producto (<see cref="InactividadAhorro"/>).
+/// Los importes son USD con dos decimales. Un importe que no aplica se guarda en cero.
 /// </remarks>
 public sealed class TerminosAhorro : ValueObject
 {
@@ -122,9 +121,9 @@ public sealed class TerminosAhorro : ValueObject
 
     /// <summary>
     /// Que lo pactado para una cuenta no exceda lo que el producto permite (<c>validateAccountValuesWithProduct</c>: el
-    /// límite de sobregiro de la cuenta no puede superar el del producto). Fineract solo lo compara cuando el producto
-    /// tiene un límite, de modo que una cuenta podía activar un sobregiro que su producto no admitía; aquí el producto
-    /// es el techo: lo que no permite, la cuenta no lo puede pactar.
+    /// límite de sobregiro de la cuenta no puede superar el del producto). El producto es el techo: lo que no
+    /// permite, la cuenta no lo puede pactar (aunque el producto no tenga límite, una cuenta no activa un sobregiro que
+    /// su producto no admite).
     /// </summary>
     public void ExigirDentroDeLoPermitidoPor(TerminosAhorro producto)
     {
@@ -144,10 +143,8 @@ public sealed class TerminosAhorro : ValueObject
     }
 
     /// <summary>
-    /// Un depósito (plazo fijo o programado) no es una libreta a la vista: Fineract rechaza en su producto los términos
-    /// propios de la cuenta de ahorro (<c>DepositProductDataValidator</c> los trata como parámetros no soportados) y
-    /// limita cómo se combinan el abono y la capitalización
-    /// (<c>FixedDepositProduct.validateInterestPostingAndCompoundingPeriodTypes</c>). El depósito mínimo de apertura se
+    /// Un depósito (plazo fijo o programado) no es una libreta a la vista: no admite los términos propios de la cuenta de ahorro y limita cómo se combinan el
+    /// abono y la capitalización. El depósito mínimo de apertura se
     /// conserva: hasta que la fase 7 traiga el monto mínimo, por defecto y máximo del plazo fijo, es su monto mínimo.
     /// </summary>
     public void ExigirAptoParaDeposito(TipoProductoAhorro tipo)
@@ -163,7 +160,7 @@ public sealed class TerminosAhorro : ValueObject
         if (ComisionRetiroEnTransferencias)
             throw new DomainException($"Un producto {tipo} no admite la comisión de retiro en transferencias.");
 
-        // Fineract: posting.period.type.is.less.than.compound.period.type. El abono diario no existe en un depósito, y
+        // El abono diario no existe en un depósito, y
         // el interés no se abona más seguido de lo que se capitaliza.
         var capitalizacionMaxima = Abono switch
         {
@@ -228,7 +225,7 @@ public sealed class TerminosAhorro : ValueObject
         if (!permiteGravamen)
             limiteGravamen = 0m;
 
-        // Fineract: Overdraft.limit.can.not.be.greater.than.lien.limit.
+        // El sobregiro no puede superar lo que el gravamen deja disponible.
         if (permiteGravamen && permiteSobregiro && limiteSobregiro > limiteGravamen)
             throw new DomainException("El límite de sobregiro no puede superar el límite de gravamen.");
 
@@ -261,7 +258,7 @@ public sealed class TerminosAhorro : ValueObject
         if (unidad is { } u && !Enum.IsDefined(u))
             throw new DomainException("La unidad del bloqueo no es válida.");
 
-        // Fineract guarda la frecuencia cero como ausencia de bloqueo, y no admite una unidad sin frecuencia.
+        // La frecuencia cero equivale a ausencia de bloqueo, y no admite una unidad sin frecuencia.
         if (frecuencia is null or 0)
         {
             if (unidad is not null && frecuencia is null)
@@ -315,9 +312,8 @@ public sealed class TerminosAhorro : ValueObject
 }
 
 /// <summary>
-/// Seguimiento de inactividad del producto (<c>isDormancyTrackingActive</c>, <c>daysToInactive</c>,
-/// <c>daysToDormancy</c>, <c>daysToEscheat</c>). Fineract lo lee del producto en el momento de usarlo y no lo copia
-/// a las cuentas.
+/// Seguimiento de inactividad del producto (días a inactiva, a dormida y a abandono). Se lee del producto en el momento
+/// de usarlo y no se copia a las cuentas.
 /// </summary>
 public sealed class InactividadAhorro : ValueObject
 {

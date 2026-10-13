@@ -24,7 +24,7 @@ Un único lugar, `SICAFIN.Domain.Common.Redondeo` (`Redondeo.ADosDecimales`), co
 
 | Cálculo | Clase |
 | :--- | :--- |
-| Interés del período | `CalculadoraInteres.InteresPeriodo` |
+| Interés devengado cada día | `CuentaAhorro.Devengar` |
 | Comisión porcentual de un evento | `CargoCuentaAhorro.CalcularComisionPorEvento` |
 | Impuesto / retención | `TramoImpuesto.CalcularImpuesto` |
 | Cuota y tabla de amortización | `CalculadoraCredito` |

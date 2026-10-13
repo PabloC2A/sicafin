@@ -22,7 +22,7 @@ public enum EstadoCargoCuenta
 }
 
 /// <summary>
-/// Cobro o perdón de un cargo de la cuenta (equiv. m_savings_account_charge_paid_by): inmutable. El dinero del cobro
+/// Cobro o perdón de un cargo de la cuenta: inmutable. El dinero del cobro
 /// sale de la libreta de la cuenta; no hay medio de pago ni caja de por medio.
 /// </summary>
 public sealed class AbonoCargoCuenta : ValueObject
@@ -67,7 +67,7 @@ public sealed class AbonoCargoCuenta : ValueObject
 }
 
 /// <summary>
-/// Un cargo del catálogo asignado a una cuenta de ahorros (equiv. SavingsAccountCharge de Fineract). Guarda una foto
+/// Un cargo del catálogo asignado a una cuenta de ahorros. Guarda una foto
 /// de lo pactado al asignarlo (nombre, momento, cálculo, valor, calendario): si el catálogo cambia después, la cuenta
 /// conserva lo suyo. No es hijo de la cuenta: es su propio agregado (como CargoCliente), de modo que cargar las cuentas
 /// para el corte de interés no arrastra sus cargos.
@@ -112,11 +112,10 @@ public sealed class CargoCuentaAhorro : AgregadoRaiz
     private CargoCuentaAhorro() { }
 
     /// <summary>
-    /// Asigna un cargo a una cuenta (ensamblado de SavingsAccountCharge + validaciones de addCharge). Un cargo de fecha
-    /// específica exige su fecha y no puede ser anterior a la apertura de la cuenta; los recurrentes calculan su
-    /// primer vencimiento desde <paramref name="hoy"/> (Fineract lo calcula desde la apertura, y al asignar un cargo
-    /// mensual a una cuenta antigua cobraría de golpe todos los meses atrasados); los de activación, cierre y por
-    /// evento no tienen vencimiento.
+    /// Asigna un cargo a una cuenta. Un cargo de fecha específica exige su fecha y no puede ser anterior a la apertura de
+    /// la cuenta; los recurrentes calculan su primer vencimiento desde <paramref name="hoy"/> (calcularlo desde la
+    /// apertura haría que un cargo mensual asignado a una cuenta antigua cobrara de golpe todos los meses atrasados); los
+    /// de activación, cierre y por evento no tienen vencimiento.
     /// </summary>
     public static CargoCuentaAhorro Asignar(
         Guid cuentaId,
@@ -198,14 +197,14 @@ public sealed class CargoCuentaAhorro : AgregadoRaiz
 
     public bool EstaActivo => Estado == EstadoCargoCuenta.Activo;
 
-    /// <summary>¿Tiene algo por cobrar y ya llegó su fecha? (consulta de cargos vencidos de Fineract).</summary>
+    /// <summary>¿Tiene algo por cobrar y ya llegó su fecha?</summary>
     public bool EstaVencido(DateOnly hoy) =>
         EstaActivo && MontoPendiente > 0 && FechaVencimiento is { } vence && vence <= hoy;
 
     /// <summary>
     /// Comisión de un evento (retiro, falta de actividad): el valor fijo o el porcentaje de la base, redondeado al
-    /// centavo con <see cref="Redondeo"/>. Cero si el porcentaje redondea a cero: no se cobra (Fineract ignora la
-    /// comisión que no llega a la unidad mínima de la moneda).
+    /// centavo con <see cref="Redondeo"/>. Cero si el porcentaje redondea a cero: no se cobra (una comisión
+    /// que no llega a la unidad mínima de la moneda se ignora).
     /// </summary>
     public decimal CalcularComisionPorEvento(decimal baseMonto)
     {
@@ -258,7 +257,7 @@ public sealed class CargoCuentaAhorro : AgregadoRaiz
 
     /// <summary>
     /// Cobra (todo o parte de) lo pendiente. Si queda en cero, un cargo de una sola vez pasa a pagado y uno
-    /// recurrente avanza a su próximo vencimiento con el monto completo otra vez pendiente (Fineract: pay).
+    /// recurrente avanza a su próximo vencimiento con el monto completo otra vez pendiente.
     /// Los recurrentes no se cobran antes de su vencimiento: un cobro adelantado dejaría el cargo «sobrepagado» y no
     /// habría cómo devolverlo si después se da de baja.
     /// </summary>
@@ -278,7 +277,7 @@ public sealed class CargoCuentaAhorro : AgregadoRaiz
     }
 
     /// <summary>
-    /// Perdona lo pendiente del período (Fineract: waive). La comisión de retiro no se exonera: nace en el momento
+    /// Perdona lo pendiente del período. La comisión de retiro no se exonera: nace en el momento
     /// del retiro y no queda nada pendiente que perdonar.
     /// </summary>
     public void Exonerar(string motivo, DateOnly fecha, string usuarioId)
@@ -308,7 +307,7 @@ public sealed class CargoCuentaAhorro : AgregadoRaiz
     }
 
     /// <summary>
-    /// Da de baja un cargo recurrente (Fineract: inactivate): solo los recurrentes, y no si ya está vencido (hay que
+    /// Da de baja un cargo recurrente: solo los recurrentes, y no si ya está vencido (hay que
     /// cobrarlo o exonerarlo antes, para no dejar un cobro a medias).
     /// </summary>
     public void Inactivar(DateOnly fecha)
@@ -371,7 +370,7 @@ public sealed class CargoCuentaAhorro : AgregadoRaiz
         Siguiente(Momento, MesCobro, DiaCobro, Intervalo, vencimiento);
 
     /// <summary>
-    /// Primer vencimiento a partir de una fecha (getNextDueDateFrom de Fineract): anual y mensual parten del mes y
+    /// Primer vencimiento a partir de una fecha: anual y mensual parten del mes y
     /// día configurados y avanzan por períodos hasta alcanzar la fecha; el semanal avanza de a N semanas desde su
     /// fecha de ancla (si no hay ancla, el primer cobro es N semanas después de la fecha de partida).
     /// </summary>

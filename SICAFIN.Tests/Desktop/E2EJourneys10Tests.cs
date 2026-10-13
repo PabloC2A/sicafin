@@ -79,9 +79,28 @@ public sealed class E2EJourneys10Tests : E2EJourneyTest
         Exitoso(distribuidas, "DistribuirExcedentes");
         Assert.Equal(2, distribuidas.Valor);
 
+        // La declaración asienta el patrimonio de excedentes contra el pasivo por pagar, con su origen semántico.
+        var declaracion = await Db(mundo, db => db.AsientosContables.SingleAsync(a => a.Origen == "EXCEDENTE_DECLARACION"));
+        Assert.Contains(declaracion.Partidas, p => p.CuentaCodigo == "3.6.01.05" && p.Debe == 100m);
+        Assert.Contains(declaracion.Partidas, p => p.CuentaCodigo == "2.5.90.90.30" && p.Haber == 100m);
+
+        // Un ejercicio no se reparte dos veces: el segundo reparto pagaría de nuevo el mismo excedente.
+        var repetida = await Send(mundo, new DistribuirExcedentes(2025, 100m, usuario));
+        Assert.False(repetida.EsExitoso);
+        Assert.Contains("ya se distribuyeron", string.Join(" ", repetida.Errores.Select(e => e.Mensaje)));
+        Assert.Equal(1, await Db(mundo, db => db.AsientosContables.CountAsync(a => a.Origen == "EXCEDENTE_DECLARACION")));
+
         var pagado = await Send(mundo, new PagarDividendo(cuenta1, efectivoId, usuario, TurnoId: turnoId));
         Exitoso(pagado, "PagarDividendo");
         Assert.Equal(50m, pagado.Valor);
+
+        // El pago debita el pasivo y acredita los fondos del producto por el canal de pago.
+        var pago = await Db(mundo, db => db.AsientosContables.SingleAsync(a => a.Origen == "EXCEDENTE_PAGO"));
+        Assert.Contains(pago.Partidas, p => p.CuentaCodigo == "2.5.90.90.30" && p.Debe == 50m);
+        Assert.Contains(pago.Partidas, p => p.CuentaCodigo == "1.1.01.05.05" && p.Haber == 50m);
+
+        // El reparto de otro ejercicio sí se permite.
+        Exitoso(await Send(mundo, new DistribuirExcedentes(2026, 10m, usuario)), "DistribuirExcedentes 2026");
     }
 
     [Fact]

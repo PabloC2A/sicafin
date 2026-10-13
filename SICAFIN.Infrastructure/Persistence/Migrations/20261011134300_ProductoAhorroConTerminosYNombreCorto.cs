@@ -11,7 +11,7 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            // Fineract no tiene tramos de tasa por saldo en ahorro: se retiran (decision del 2026-10-11). Los productos
+            // El ahorro no tiene tramos de tasa por saldo: se retiran (decision del 2026-10-11). Los productos
             // conservan su tasa base, que es la que ya se copiaba a las cuentas sin tramo.
             migrationBuilder.DropTable(
                 name: "TramoTasaAhorro");
@@ -310,7 +310,7 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                 nullable: false,
                 defaultValue: 0m);
 
-            // Los productos existentes no tenian nombre corto, que Fineract exige y es unico: se les asigna P001,
+            // Los productos existentes no tenian nombre corto, que es obligatorio y unico: se les asigna P001,
             // P002... en el orden en que se crearon. Se pueden renombrar despues con ActualizarProductoAhorro.
             migrationBuilder.Sql(
                 "UPDATE ProductosAhorro SET NombreCorto = printf('P%03d', (" +

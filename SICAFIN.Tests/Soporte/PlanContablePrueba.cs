@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Desktop.Bootstrap;
 using SICAFIN.Domain.Catalogos;
 using SICAFIN.Domain.Contabilidad;
+using SICAFIN.Domain.Productos;
 using SICAFIN.Infrastructure.Persistence;
 
 namespace SICAFIN.Tests.Soporte;
@@ -84,27 +85,16 @@ public static class PlanContablePrueba
         ("4.4.02.05", "GASTO PROVISION MICROCREDITO", true),
     ];
 
-    private static readonly (string Operacion, string Debe, string Haber, string Descripcion)[] Mapeos =
+    /// <summary>
+    /// Cuenta de cada rol de aporte en el plan de prueba. Cada producto de aporte que crea una jornada recibe estos roles,
+    /// que es la configuración que haría el contador.
+    /// </summary>
+    public static readonly (RolContableAporte Rol, string CuentaCodigo)[] RolesAporte =
     [
-        ("DECE", "1.1.01.05.05", "3.1.03.05.05", "Depósito de certificados"),
-        ("NCCE", "1.1.01.05.05", "3.1.03.05.05", "Nota de crédito de certificados"),
-        ("INGR", "1.1.01.05.05", "5.4.90.05.05", "Cuota de ingreso"),
-        ("AHCE", "2.1.01.35.05", "3.1.03.05.05", "Traspaso ahorro a certificado"),
-        ("INCE", "4.1.01.15.05", "3.1.03.05.05", "Interés de certificados"),
-        ("DECR", "1.4.02.05", "1.1.01.05.05", "Desembolso de crédito"),
-        ("PCCR", "1.1.01.05.05", "1.4.02.05", "Pago de capital de crédito"),
-        ("INCR", "1.1.01.05.05", "5.1.04.20.05", "Interés cobrado de crédito"),
-        ("MOCR", "1.1.01.05.05", "5.1.04.20.05", "Mora cobrada de crédito"),
-        ("PGCA", "1.1.01.05.05", "5.4.90.05.05", "Pago de cargo de cliente"),
-        ("CGCR", "1.1.01.05.05", "5.4.90.05.10", "Cargo de crédito cobrado"),
-        ("SBCR", "1.1.01.05.05", "2.5.90.90.20", "Valor a favor del socio"),
-        ("PRCR", "4.4.02.05", "1.4.99.05", "Provisión de cartera"),
-        ("EXAP", "3.6.01.05", "2.5.90.90.30", "Excedentes por distribuir"),
-        ("PGEX", "2.5.90.90.30", "1.1.01.05.05", "Pago de excedentes"),
-        ("DVAP", "3.1.03.05.05", "1.1.01.05.05", "Devolución de aportes"),
+        (RolContableAporte.ReferenciaFondos, "1.1.01.05.05"),
+        (RolContableAporte.CapitalSocial, "3.1.03.05.05"),
     ];
 
-    /// <summary>Actividades financieras globales (equiv. FinancialActivityAccount). Hoy: la caja de ventanilla.</summary>
     /// <summary>
     /// Cuenta de cada rol de ahorro en el plan de prueba. Cada producto de ahorro que crea una jornada recibe estos roles,
     /// que es la configuración que haría el contador. Las cuentas de intereses siguen la estructura del catálogo de la SEPS.
@@ -120,10 +110,51 @@ public static class PlanContablePrueba
         (RolContableAhorro.ControlSobregiro, "1.4.02.05"),
     ];
 
+    /// <summary>
+    /// Cuenta de cada rol de crédito en el plan de prueba. Cada producto de crédito que crea una jornada recibe estos
+    /// roles, que es la configuración que haría el contador.
+    /// </summary>
+    public static readonly (RolContableCredito Rol, string CuentaCodigo)[] RolesCredito =
+    [
+        (RolContableCredito.ReferenciaFondos, "1.1.01.05.05"),
+        (RolContableCredito.CarteraDeCreditos, "1.4.02.05"),
+        (RolContableCredito.InteresSobreCreditos, "5.1.04.20.05"),
+        (RolContableCredito.InteresDeMora, "5.1.04.20.05"),
+        (RolContableCredito.IngresosPorComisiones, "5.4.90.05.10"),
+        (RolContableCredito.SobrepagoAFavorDelSocio, "2.5.90.90.20"),
+        (RolContableCredito.GastoPorProvision, "4.4.02.05"),
+        (RolContableCredito.ProvisionAcumulada, "1.4.99.05"),
+    ];
+
     private static readonly (ActividadFinanciera Actividad, string CuentaCodigo)[] ActividadesFinancieras =
     [
         (ActividadFinanciera.EfectivoVentanilla, "1.1.01.05.05"),
+        (ActividadFinanciera.FondoOrigen, "1.1.01.05.05"),
+        (ActividadFinanciera.DividendosPorPagar, "2.5.90.90.30"),
+        (ActividadFinanciera.ExcedentesPorDistribuir, "3.6.01.05"),
     ];
+
+    /// <summary>
+    /// Deja un producto de aporte creado directamente en la base como lo dejaría el contador: con los roles del plan de
+    /// prueba y habilitado. Se agrega al contexto; quien llama guarda los cambios.
+    /// </summary>
+    public static void HabilitarAporte(SicafinDbContext context, ProductoAporte producto)
+    {
+        foreach (var (rol, cuenta) in RolesAporte)
+            context.MapeosRolAporte.Add(MapeoRolAporte.Crear(producto.Id, rol, cuenta));
+        producto.Habilitar();
+    }
+
+    /// <summary>
+    /// Deja un producto de crédito creado directamente en la base como lo dejaría el contador: con los roles del plan de
+    /// prueba y habilitado. Se agrega al contexto; quien llama guarda los cambios.
+    /// </summary>
+    public static void HabilitarCredito(SicafinDbContext context, ProductoCredito producto)
+    {
+        foreach (var (rol, cuenta) in RolesCredito)
+            context.MapeosRolCredito.Add(MapeoRolCredito.Crear(producto.Id, rol, cuenta));
+        producto.Habilitar();
+    }
 
     /// <summary>Aplica el plan de prueba a un arranque recién hecho y devuelve el mismo resultado.</summary>
     public static BootstrapResult Con(BootstrapResult boot)
@@ -139,10 +170,6 @@ public static class PlanContablePrueba
         foreach (var (codigo, nombre, posteable) in Cuentas)
             if (!context.CuentasContables.Any(c => c.Codigo == codigo))
                 context.CuentasContables.Add(CuentaContable.Crear(codigo, nombre, posteable));
-
-        foreach (var (operacion, debe, haber, descripcion) in Mapeos)
-            if (!context.MapeosContables.Any(m => m.Operacion == operacion && m.ProductoId == MapeoContable.Global))
-                context.MapeosContables.Add(MapeoContable.Crear(MapeoContable.Global, operacion, debe, haber, descripcion));
 
         foreach (var (actividad, cuentaCodigo) in ActividadesFinancieras)
             if (!context.MapeosActividadFinanciera.Any(m => m.Actividad == actividad))

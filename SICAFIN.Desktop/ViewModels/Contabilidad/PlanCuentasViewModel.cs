@@ -21,8 +21,7 @@ using SICAFIN.Desktop.Services;
 namespace SICAFIN.Desktop.ViewModels.Contabilidad;
 
 /// <summary>
-/// Plan de cuentas SEPS y amarres contables: cuentas, mapeos
-/// producto/operación y mapeos de medios de pago.
+/// Plan de cuentas SEPS y amarres contables: cuentas y cuenta de cada medio de pago.
 /// </summary>
 public sealed partial class PlanCuentasViewModel : ViewModelBase
 {
@@ -34,7 +33,6 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
     private int _selectedTabIndex;
 
     public ObservableCollection<CuentaDto> Cuentas { get; } = [];
-    public ObservableCollection<MapeoContableDto> Mapeos { get; } = [];
     public ObservableCollection<MapeoMedioPagoDto> MapeosMedios { get; } = [];
     public ObservableCollection<MedioPagoDto> MediosPago { get; } = [];
 
@@ -57,13 +55,6 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
     [ObservableProperty] private string _nuevaCuentaNombre = string.Empty;
     [ObservableProperty] private bool _nuevaCuentaPosteable = true;
 
-    // ── Nuevo mapeo producto/operación ──
-    [ObservableProperty] private string _nuevoMapeoOperacion = string.Empty;
-    [ObservableProperty] private string? _nuevoMapeoProductoId;
-    [ObservableProperty] private string _nuevoMapeoDebe = string.Empty;
-    [ObservableProperty] private string _nuevoMapeoHaber = string.Empty;
-    [ObservableProperty] private string? _nuevoMapeoDescripcion;
-
     // ── Nuevo mapeo medio de pago ──
     [ObservableProperty] private Guid _nuevoMapeoMedioId;
     [ObservableProperty] private string _nuevoMapeoCuenta = string.Empty;
@@ -75,7 +66,6 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
         _sesion = sesion;
         _navigationStore = navigationStore;
         Cuentas.CollectionChanged += (_, _) => NotificarFiltroCuentas();
-        Mapeos.CollectionChanged += (_, _) => NotificarEstadosCatalogos();
         MapeosMedios.CollectionChanged += (_, _) => NotificarEstadosCatalogos();
         MediosPago.CollectionChanged += (_, _) => NotificarEstadosCatalogos();
         IniciarCarga(CargarTodoAsync, _navigationStore.MostrarErrorInesperado);
@@ -114,30 +104,6 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
         CrearCuentaCommand.NotifyCanExecuteChanged();
     }
 
-    partial void OnNuevoMapeoOperacionChanged(string value)
-    {
-        RevalidarSiTieneError(nameof(NuevoMapeoOperacion), ValidarMapeo);
-        CrearMapeoCommand.NotifyCanExecuteChanged();
-    }
-
-    partial void OnNuevoMapeoProductoIdChanged(string? value)
-    {
-        RevalidarSiTieneError(nameof(NuevoMapeoProductoId), ValidarMapeo);
-        CrearMapeoCommand.NotifyCanExecuteChanged();
-    }
-
-    partial void OnNuevoMapeoDebeChanged(string value)
-    {
-        RevalidarSiTieneError(nameof(NuevoMapeoDebe), ValidarMapeo);
-        CrearMapeoCommand.NotifyCanExecuteChanged();
-    }
-
-    partial void OnNuevoMapeoHaberChanged(string value)
-    {
-        RevalidarSiTieneError(nameof(NuevoMapeoHaber), ValidarMapeo);
-        CrearMapeoCommand.NotifyCanExecuteChanged();
-    }
-
     partial void OnNuevoMapeoMedioIdChanged(Guid value)
     {
         RevalidarSiTieneError(nameof(NuevoMapeoMedioId), ValidarMapeoMedio);
@@ -154,12 +120,6 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
         ObtenerError(nameof(NuevaCuentaCodigo)) is null
         && ObtenerError(nameof(NuevaCuentaNombre)) is null;
 
-    private bool PuedeCrearMapeo() =>
-        ObtenerError(nameof(NuevoMapeoOperacion)) is null
-        && ObtenerError(nameof(NuevoMapeoProductoId)) is null
-        && ObtenerError(nameof(NuevoMapeoDebe)) is null
-        && ObtenerError(nameof(NuevoMapeoHaber)) is null;
-
     private bool PuedeCrearMapeoMedio() =>
         ObtenerError(nameof(NuevoMapeoMedioId)) is null
         && ObtenerError(nameof(NuevoMapeoCuenta)) is null;
@@ -168,30 +128,6 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
     {
         bool valido = ValidarRequerido(NuevaCuentaCodigo, nameof(NuevaCuentaCodigo), "código");
         valido &= ValidarRequerido(NuevaCuentaNombre, nameof(NuevaCuentaNombre), "nombre");
-        return valido;
-    }
-
-    private bool ValidarMapeo()
-    {
-        bool valido = ValidarRequerido(NuevoMapeoOperacion, nameof(NuevoMapeoOperacion), "operación");
-        valido &= ValidarRequerido(NuevoMapeoDebe, nameof(NuevoMapeoDebe), "cuenta al debe");
-        valido &= ValidarRequerido(NuevoMapeoHaber, nameof(NuevoMapeoHaber), "cuenta al haber");
-        valido &= ValidarProductoIdMapeo();
-        return valido;
-    }
-
-    private bool ValidarProductoIdMapeo()
-    {
-        if (string.IsNullOrWhiteSpace(NuevoMapeoProductoId))
-        {
-            AsignarError(nameof(NuevoMapeoProductoId), null);
-            return true;
-        }
-
-        bool valido = Guid.TryParse(NuevoMapeoProductoId.Trim(), out _);
-        AsignarError(
-            nameof(NuevoMapeoProductoId),
-            valido ? null : "Código de tipo de cuenta inválido (vacío = aplica a todos).");
         return valido;
     }
 
@@ -271,46 +207,6 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
         }, _navigationStore.MostrarErrorInesperado);
     }
 
-    [RelayCommand(CanExecute = nameof(PuedeCrearMapeo))]
-    private async Task CrearMapeoAsync(CancellationToken ct)
-    {
-        if (!ValidarMapeo())
-        {
-            CrearMapeoCommand.NotifyCanExecuteChanged();
-            return;
-        }
-
-        // ValidarMapeo ya garantizó el formato; vacío = mapeo global.
-        Guid productoId = Guid.Empty;
-        if (!string.IsNullOrWhiteSpace(NuevoMapeoProductoId)
-            && !Guid.TryParse(NuevoMapeoProductoId.Trim(), out productoId))
-        {
-            productoId = Guid.Empty;
-        }
-
-        await EjecutarOperacionAsync(async () =>
-        {
-            var r = await _mediador.Send(new CrearMapeoContable(
-                productoId, NuevoMapeoOperacion.Trim(),
-                NuevoMapeoDebe.Trim(), NuevoMapeoHaber.Trim(),
-                string.IsNullOrWhiteSpace(NuevoMapeoDescripcion) ? null : NuevoMapeoDescripcion.Trim(),
-                UsuarioActual()), ct);
-            if (!r.EsExitoso)
-            {
-                _navigationStore.MostrarErrores(r.Errores);
-                return;
-            }
-
-            _navigationStore.MostrarExito($"Equivalencia {NuevoMapeoOperacion.Trim().ToUpperInvariant()} creada.");
-            NuevoMapeoOperacion = string.Empty;
-            NuevoMapeoProductoId = null;
-            NuevoMapeoDebe = string.Empty;
-            NuevoMapeoHaber = string.Empty;
-            NuevoMapeoDescripcion = null;
-            await CargarMapeosAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Creando equivalencia contable...");
-    }
-
     [RelayCommand(CanExecute = nameof(PuedeCrearMapeoMedio))]
     private async Task CrearMapeoMedioAsync(CancellationToken ct)
     {
@@ -341,7 +237,6 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
         await EjecutarOperacionAsync(async () =>
         {
             await CargarCuentasAsync(ct);
-            await CargarMapeosAsync(ct);
             await CargarMapeosMediosAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
@@ -349,10 +244,6 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
     private Task<bool> CargarCuentasAsync(CancellationToken ct) => CargarCatalogoAsync(
         Cuentas, () => _mediador.Send(new ListarPlanCuentas(false), ct),
         error => ErrorCuentas = error, "No se pudieron consultar las cuentas contables.", ct);
-
-    private Task<bool> CargarMapeosAsync(CancellationToken ct) => CargarCatalogoAsync(
-        Mapeos, () => _mediador.Send(new ListarMapeosContables(), ct),
-        error => ErrorEquivalencias = error, "No se pudieron consultar las equivalencias contables.", ct);
 
     private async Task CargarMapeosMediosAsync(CancellationToken ct)
     {

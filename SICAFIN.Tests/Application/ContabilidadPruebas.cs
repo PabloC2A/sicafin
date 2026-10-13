@@ -5,8 +5,7 @@ namespace SICAFIN.Tests.Application;
 
 /// <summary>
 /// Repositorios contables configurados como en producción para las pruebas que mueven dinero:
-/// período abierto para cualquier mes, mapeo global para cualquier operación y cuenta posteable y activa
-/// para cualquier código. La contabilización es estricta (sin asiento no hay movimiento), así que estas
+/// período abierto para cualquier mes y cuenta posteable y activa para cualquier código. La contabilización es estricta (sin asiento no hay movimiento), así que estas
 /// pruebas no pueden depender de repositorios sin configurar.
 /// </summary>
 internal static class ContabilidadPruebas
@@ -17,15 +16,6 @@ internal static class ContabilidadPruebas
         periodos.ObtenerAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(call => PeriodoContable.Crear((int)call[0]!, (int)call[1]!));
         return periodos;
-    }
-
-    public static IMapeoContableRepositorio Mapeos()
-    {
-        var mapeos = Substitute.For<IMapeoContableRepositorio>();
-        mapeos.ObtenerAsync(Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => MapeoContable.Crear(MapeoContable.Global,
-                (string)call[0]!, "1.1.01.05.05", "2.1.01.35.05"));
-        return mapeos;
     }
 
     /// <summary>
@@ -39,6 +29,32 @@ internal static class ContabilidadPruebas
             .Returns(call => MapeoRolProducto.Crear((Guid)call[0]!, (RolContableAhorro)call[1]!,
                 CuentaDePrueba((RolContableAhorro)call[1]!)));
         return roles;
+    }
+
+    /// <summary>
+    /// Roles de crédito completos para cualquier producto y canal: la configuración que haría el contador para un producto
+    /// nuevo. Las pruebas que quieren un producto sin roles usan <see cref="MapeosRolCredito"/> vacío.
+    /// </summary>
+    public static IMapeoRolCreditoRepositorio RolesDeCreditoCompletos()
+    {
+        var roles = Substitute.For<IMapeoRolCreditoRepositorio>();
+        roles.ObtenerAsync(Arg.Any<Guid>(), Arg.Any<RolContableCredito>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => MapeoRolCredito.Crear((Guid)call[0]!, (RolContableCredito)call[1]!,
+                SICAFIN.Tests.Soporte.PlanContablePrueba.RolesCredito
+                    .FirstOrDefault(r => r.Rol == (RolContableCredito)call[1]!).CuentaCodigo ?? "1.1.01.05.05"));
+        return roles;
+    }
+
+    /// <summary>Mapeos de rol de crédito configurados; cualquier combinación no listada no tiene cuenta (se rechaza).</summary>
+    public static IMapeoRolCreditoRepositorio MapeosRolCredito(params MapeoRolCredito[] existentes)
+    {
+        var mapeos = Substitute.For<IMapeoRolCreditoRepositorio>();
+        mapeos.ObtenerAsync(Arg.Any<Guid>(), Arg.Any<RolContableCredito>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => existentes.FirstOrDefault(m =>
+                m.ProductoCreditoId == (Guid)call[0]! &&
+                m.Rol == (RolContableCredito)call[1]! &&
+                m.MedioPagoId == (Guid)call[2]!));
+        return mapeos;
     }
 
     private static string CuentaDePrueba(RolContableAhorro rol) =>

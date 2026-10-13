@@ -5,7 +5,7 @@ using Permisos = SICAFIN.Domain.Seguridad.Permisos;
 namespace SICAFIN.Application.Productos.Comandos;
 
 /// <summary>
-/// Asocia un cargo de ahorros a un producto (m_savings_product_charge). Las cuentas que se abran desde ahora lo
+/// Asocia un cargo de ahorros a un producto. Las cuentas que se abran desde ahora lo
 /// toman; las que ya existen conservan lo suyo.
 /// </summary>
 [RequierePermiso(Permisos.CatalogosGestionar)]

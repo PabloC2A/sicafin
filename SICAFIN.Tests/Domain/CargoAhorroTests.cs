@@ -5,9 +5,8 @@ using SICAFIN.Domain.Productos;
 namespace SICAFIN.Tests.Domain;
 
 /// <summary>
-/// Catálogo de cargos frente a Fineract (ChargeDefinitionCommandFromApiJsonDeserializer y Charge): en ahorros el
-/// momento fija cuándo se cobra, el porcentaje solo vale para retiro y falta de actividad, y los recurrentes llevan
-/// calendario. Las asociaciones al producto siguen m_savings_product_charge.
+/// Catálogo de cargos: en ahorros el momento fija cuándo se cobra, el porcentaje solo vale para retiro y falta de actividad, y los recurrentes llevan
+/// calendario.
 /// </summary>
 public sealed class CargoAhorroTests
 {
@@ -81,7 +80,7 @@ public sealed class CargoAhorroTests
     [InlineData(MomentoCargo.Sobregiro)]
     public void Porcentaje_EnOtrosMomentosDeAhorro_SeRechaza(MomentoCargo momento)
     {
-        // Fineract: savings.charge.calculation.type.percentage.allowed.only.for.withdrawal.or.NoActivity
+        // El porcentaje solo se admite en el retiro y en la falta de actividad.
         var ex = Assert.Throws<DomainException>(() =>
             Cargo.Crear("Comisión", 2.5m, AplicaCargoA.Ahorro, momento,
                 mesCobro: 1, diaCobro: 1, intervalo: 1, tipoCalculo: TipoCalculoCargo.PorcentajeDelMonto));

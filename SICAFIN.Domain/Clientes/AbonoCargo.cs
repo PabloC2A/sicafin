@@ -3,8 +3,7 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Domain.Clientes;
 
 /// <summary>
-/// Comprobante del abono (equiv. m_client_transaction + rastro de
-/// m_client_charge_paid_by para un solo cargo). Inmutable: cuánto, cómo
+/// Comprobante del abono a un cargo. Inmutable: cuánto, cómo
 /// (medio de pago), por qué ventanilla (turno, si fue efectivo) y quién.
 /// </summary>
 public sealed class AbonoCargo : ValueObject

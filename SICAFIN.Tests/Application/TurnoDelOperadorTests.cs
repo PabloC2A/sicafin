@@ -56,11 +56,11 @@ public sealed class TurnoDelOperadorTests
         turnos.ObtenerPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(turno);
         var uow = Substitute.For<IUnitOfWork>();
         var handler = new PagarCargoHandler(
-            cargos, medios, turnos,
+            cargos, Substitute.For<ICargoRepositorio>(), medios, turnos,
             Substitute.For<IAsientoRepositorio>(),
             Substitute.For<ICuentaContableRepositorio>(),
             Substitute.For<IPeriodoRepositorio>(),
-            Substitute.For<IMapeoContableRepositorio>(),
+            Substitute.For<IMapeoActividadFinancieraRepositorio>(),
             uow, Substitute.For<IFechaOperativa>());
 
         var resultado = await handler.Handle(

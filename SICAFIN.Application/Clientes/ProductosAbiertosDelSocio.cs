@@ -6,13 +6,12 @@ using SICAFIN.Domain.Creditos;
 namespace SICAFIN.Application.Clientes;
 
 /// <summary>
-/// Lo que impide dar de baja a un socio (<c>closeClient</c> de Fineract): créditos abiertos, por aprobar o por
-/// desembolsar, créditos con saldo a favor sin devolver (<c>isOverpaid</c>) y cuentas de ahorro vigentes.
+/// Lo que impide dar de baja a un socio: créditos abiertos, por aprobar o por desembolsar, créditos con saldo a favor
+/// sin devolver y cuentas de ahorro vigentes.
 /// </summary>
 /// <remarks>
-/// Fineract nombra tres estados de ahorro (activa, pendiente de aprobación y aprobada) y los tres cuentan, igual que
-/// aquí (<see cref="CuentaAhorro.EstaVigente"/>). Los aportes cuentan igual que un ahorro: el plan los modela como
-/// cuenta de ahorros con términos y su saldo es del socio.
+/// Tres estados de ahorro cuentan (activa, pendiente de aprobación y aprobada: <see cref="CuentaAhorro.EstaVigente"/>).
+/// Los aportes cuentan igual que un ahorro: su saldo es del socio.
 /// </remarks>
 internal static class ProductosAbiertosDelSocio
 {

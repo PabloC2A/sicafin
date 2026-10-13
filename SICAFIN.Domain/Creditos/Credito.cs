@@ -3,9 +3,9 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Domain.Creditos;
 
 /// <summary>
-/// Traducción de m_loan (Loan): contrato de préstamo de un socio.
+/// Contrato de préstamo de un socio.
 /// Foto de tasa/monto/plazo al solicitar; la tabla francesa se genera al
-/// aprobar. El cobro de cuotas (PagarCuota + mora) es la siguiente fase.
+/// aprobar. El cobro de cuotas aplica el pago a la mora, los cargos, el interés y el capital, en ese orden.
 /// </summary>
 public sealed class Credito : AgregadoRaiz
 {
@@ -420,7 +420,7 @@ public sealed class Credito : AgregadoRaiz
     /// Imputación completa: mora → cargos → interés → capital vencido/corriente.
     /// Con permiteExcedente=true el sobrante queda como SaldoAFavor del socio
     /// (pasivo) y se registra Transaccion Sobrepago; si no, exceder lanza.
-    /// Devuelve desglose para contabilizar (PCCR/INCR/MOCR/CGCR).
+    /// Devuelve el desglose para contabilizar (capital, interés, mora y cargos).
     /// </summary>
     public (decimal ACapital, decimal AInteres, decimal AMora, decimal ACargo, decimal Sobrepago) AplicarPagoConCargos(
         decimal monto,
@@ -647,7 +647,7 @@ public sealed class Credito : AgregadoRaiz
     }
 
     /// <summary>
-    /// Anula el último pago (equiv. m_loan_transaction_relation): reabre las
+    /// Anula el último pago: reabre las
     /// cuotas en orden inverso y registra la reversión enlazada al pago
     /// (mismo monto + cargos). Si el último es Sobrepago, se devuelve el valor
     /// a favor. Solo el último movimiento es reversible; el desembolso nunca.
@@ -735,10 +735,10 @@ public sealed class Credito : AgregadoRaiz
     /// <summary>
     /// Ejecuta al garante solidario: descuenta de su aval e imputa el cobro
     /// a la deuda (mora → cargos → interés → capital); el remanente queda a
-    /// favor del socio. El handler mueve el efectivo y contabiliza.
+    /// favor del socio. El handler mueve el efectivo y contabiliza con el desglose devuelto.
     /// Patrón State: solo en créditos activos.
     /// </summary>
-    public (int Indice, decimal Monto) EjecutarGarante(int indice, decimal monto, string usuarioId, DateOnly fecha)
+    public EjecucionDeGarante EjecutarGarante(int indice, decimal monto, string usuarioId, DateOnly fecha)
     {
         if (Estado != EstadoCredito.Activo)
             throw new DomainException("Solo se ejecuta garante en créditos activos.");
@@ -776,7 +776,7 @@ public sealed class Credito : AgregadoRaiz
 
         ModificadoEn = DateTime.UtcNow;
         CerrarSiSaldado(fecha);
-        return (indice, monto);
+        return new EjecucionDeGarante(indice, monto, aCapital, aInteres, aMora, aCargo, sobrepago);
     }
 
     public void CambiarOficial(Guid? nuevoOficialId, string usuarioId)

@@ -19,8 +19,6 @@ public sealed class PlanCuentasViewModelTests
     {
         mediador.Send(Arg.Any<ListarPlanCuentas>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<CuentaDto>>.Exitoso([]));
-        mediador.Send(Arg.Any<ListarMapeosContables>(), Arg.Any<CancellationToken>())
-            .Returns(Resultado<IReadOnlyList<MapeoContableDto>>.Exitoso([]));
         mediador.Send(Arg.Any<ListarMapeosMediosPago>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<MapeoMedioPagoDto>>.Exitoso([]));
         mediador.Send(Arg.Any<ListarMediosPago>(), Arg.Any<CancellationToken>())
@@ -78,24 +76,4 @@ public sealed class PlanCuentasViewModelTests
         Assert.IsType<ConfirmationDialogViewModel>(navigationStore.CurrentModalViewModel);
     }
 
-    [Fact]
-    public async Task CrearMapeo_SinDatos_MuestraErroresInline()
-    {
-        var mediador = Substitute.For<IMediator>();
-        using var navigationStore = new NavigationStore();
-        var vm = CrearPlan(mediador, navigationStore);
-        vm.NuevoMapeoOperacion = string.Empty;
-
-        await vm.CrearMapeoCommand.ExecuteAsync(null);
-
-        Assert.Equal(
-            "Escriba operación.",
-            Assert.Single(vm.GetErrors("NuevoMapeoOperacion")));
-        Assert.Equal(
-            "Escriba cuenta al debe.",
-            Assert.Single(vm.GetErrors("NuevoMapeoDebe")));
-        Assert.Equal(
-            "Escriba cuenta al haber.",
-            Assert.Single(vm.GetErrors("NuevoMapeoHaber")));
-    }
 }

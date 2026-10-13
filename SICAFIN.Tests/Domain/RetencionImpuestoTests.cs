@@ -6,7 +6,7 @@ using SICAFIN.Domain.Productos;
 namespace SICAFIN.Tests.Domain;
 
 /// <summary>
-/// Retención de impuesto sobre el interés frente a Fineract: el producto tiene withHoldTax + taxGroup, la cuenta copia
+/// Retención de impuesto sobre el interés: el producto tiene la bandera de retención y su grupo, la cuenta copia
 /// ambos al abrirse y se puede apagar sola (ClientSavingsIntegrationTest.testSavingsAccount_WITH_WITHHOLD_TAX y
 /// ..._DISABLE_AT_ACCOUNT_LEVEL), un monto nulo o cero no retiene (SavingsAccountWithHoldTaxNullAmountTest) y la tarifa
 /// se cambia hacia adelante dejando historial (TaxComponent.update).
@@ -53,7 +53,7 @@ public sealed class RetencionImpuestoTests
     [Fact]
     public void Producto_SinRetencion_NoGuardaGrupoAunqueSeIndique()
     {
-        // Fineract: al no retener se borra el grupo del producto.
+        // Al no retener se borra el grupo del producto.
         var producto = ProductoAhorro.Crear("Vista", "VIST", TipoProductoAhorro.Vista, 2m,
             retieneImpuesto: false, grupoImpuestoId: Grupo);
 
@@ -64,7 +64,7 @@ public sealed class RetencionImpuestoTests
     [Fact]
     public void Producto_PorOmision_NoRetiene()
     {
-        // El dominio sigue a Fineract (withHoldTax = false); la política de retener por omisión es de la aplicación.
+        // El dominio no retiene por omisión; la política de retener por omisión es de la aplicación.
         var producto = ProductoAhorro.Crear("Vista", "VIST", TipoProductoAhorro.Vista, 2m);
 
         Assert.False(producto.RetieneImpuesto);
@@ -125,7 +125,7 @@ public sealed class RetencionImpuestoTests
     [Fact]
     public void Cuenta_SePuedeApagarYEncenderConservandoElGrupo()
     {
-        // Fineract: ..._DISABLE_AT_ACCOUNT_LEVEL apaga solo esa cuenta; el grupo del producto sigue ahí.
+        // Apagar la retención de una cuenta no toca al producto: el grupo del producto sigue ahí.
         var cuenta = Cuenta(retiene: true, grupo: Grupo);
 
         cuenta.ConfigurarRetencion(false);
@@ -139,7 +139,7 @@ public sealed class RetencionImpuestoTests
     [Fact]
     public void Cuenta_SinGrupo_NoPuedeEncenderLaRetencion()
     {
-        // Fineract: "not.supported.for.this.account" cuando se activa withHoldTax sin taxGroup.
+        // No se activa la retención de una cuenta sin grupo de impuesto.
         var cuenta = Cuenta(retiene: false, grupo: null);
 
         var ex = Assert.Throws<DomainException>(() => cuenta.ConfigurarRetencion(true));
@@ -163,7 +163,7 @@ public sealed class RetencionImpuestoTests
     // ---- Cálculo del impuesto ---------------------------------------------------
 
     [Theory]
-    [InlineData(12.50, 1, 0.12)]   // 0.125: el empate va al centavo par (HALF_EVEN de Fineract)
+    [InlineData(12.50, 1, 0.12)]   // 0.125: el empate va al centavo par
     [InlineData(13.50, 1, 0.14)]   // 0.135: el empate también va al par, aquí hacia arriba
     [InlineData(11.84, 2, 0.24)]   // 0.2368
     [InlineData(11.84, 10, 1.18)]  // 1.184
@@ -181,7 +181,7 @@ public sealed class RetencionImpuestoTests
     [InlineData(-5)]
     public void CalcularImpuesto_SinBasePositiva_NoRetiene(int baseImponible)
     {
-        // Fineract: monto nulo o cero no genera retención (SavingsAccountWithHoldTaxNullAmountTest).
+        // Un monto nulo o cero no genera retención.
         Assert.Equal(0m, TramoDe(10m).CalcularImpuesto(baseImponible));
     }
 
@@ -374,7 +374,7 @@ public sealed class RetencionImpuestoTests
     [Fact]
     public void ExigirUsable_RechazaUnGrupoSinTramos()
     {
-        // Fineract: "validation.msg.at.least.one.tax.component.required".
+        // Un grupo necesita al menos un tramo.
         var ex = Assert.Throws<DomainException>(() => GrupoImpuesto.Crear("VACIO").ExigirUsable());
 
         Assert.Contains("ningún tramo", ex.Message);

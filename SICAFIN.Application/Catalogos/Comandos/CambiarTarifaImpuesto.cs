@@ -5,7 +5,7 @@ using Permisos = SICAFIN.Domain.Seguridad.Permisos;
 namespace SICAFIN.Application.Catalogos.Comandos;
 
 /// <summary>
-/// Cambia la tarifa de un impuesto (equiv. actualizar un TaxComponent en Fineract): la vigente se cierra el día anterior
+/// Cambia la tarifa de un impuesto: la vigente se cierra el día anterior
 /// y la nueva rige desde <see cref="VigenteDesde"/>, que debe ser posterior a hoy porque las tarifas no se retroactivan.
 /// Las cuentas contables se heredan de la tarifa vigente salvo que se indiquen otras.
 /// </summary>

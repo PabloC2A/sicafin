@@ -3,7 +3,7 @@ using SICAFIN.Domain.Clientes;
 namespace SICAFIN.Tests.Domain;
 
 /// <summary>
-/// Cargos al cliente (m_client_charge): aplicar, pagar, exonerar, anular.
+/// Cargos al cliente: aplicar, pagar, exonerar, anular.
 /// </summary>
 public sealed class CargosClienteTests
 {

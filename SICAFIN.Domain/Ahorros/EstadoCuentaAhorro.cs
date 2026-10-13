@@ -1,7 +1,7 @@
 namespace SICAFIN.Domain.Ahorros;
 
 /// <summary>
-/// Estado de una cuenta de ahorro (<c>SavingsAccountStatusType</c> de Fineract). Una solicitud nace pendiente, pasa a
+/// Estado de una cuenta de ahorro. Una solicitud nace pendiente, pasa a
 /// aprobada y de ahí a activa; solo la cuenta activa admite operaciones. Rechazada, retirada por el solicitante y
 /// cerrada son finales: no vuelven a abrirse.
 /// </summary>

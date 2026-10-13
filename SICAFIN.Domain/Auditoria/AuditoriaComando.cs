@@ -3,8 +3,7 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Domain.Auditoria;
 
 /// <summary>
-/// Libro de auditoría (equiv. m_portfolio_command_source de Fineract, simplificado
-/// para caja de una sola instalación): quién hizo qué, con qué trama, desde dónde
+/// Libro de auditoría de una sola instalación: quién hizo qué, con qué trama, desde dónde
 /// y si resultó o falló. Solo-insert, sin edición.
 /// </summary>
 public sealed class AuditoriaComando : EntidadBase

@@ -4,7 +4,7 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Application.Contabilidad;
 
 /// <summary>
-/// Agencia de un asiento que registra una persona. Fineract exige la oficina en cada asiento manual; aquí es opcional
+/// Agencia de un asiento que registra una persona. Es opcional
 /// porque la caja opera con una sola oficina, la matriz, y las pantallas existentes no la envían.
 /// </summary>
 internal static class AgenciaDelAsiento

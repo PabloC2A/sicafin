@@ -16,7 +16,7 @@ namespace SICAFIN.Tests.Application;
 
 /// <summary>
 /// Configuración de la retención de impuesto: producto (alta y actualización), cuenta (encender o apagar) y cambio de
-/// tarifa del impuesto. Reglas de Fineract: si retiene el grupo es obligatorio y debe tener al menos un componente; si no
+/// tarifa del impuesto. Reglas: si retiene el grupo es obligatorio y debe tener al menos un componente; si no
 /// retiene se borra el grupo; una cuenta sin grupo no puede retener; la tarifa solo se cambia hacia adelante.
 /// </summary>
 public sealed class RetencionHandlersTests
@@ -144,7 +144,7 @@ public sealed class RetencionHandlersTests
     [Fact]
     public async Task Alta_GrupoSinTramos_Rechaza()
     {
-        // Fineract: un grupo necesita al menos un componente (validation.msg.at.least.one.tax.component.required).
+        // Un grupo necesita al menos un tramo.
         var vacio = GrupoImpuesto.Crear("VACIO");
         var (handler, _, _, creado) = HandlerAlta(Grupos(vacio));
 

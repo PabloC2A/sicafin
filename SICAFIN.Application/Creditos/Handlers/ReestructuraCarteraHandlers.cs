@@ -126,7 +126,7 @@ internal sealed class EjecutarGaranteHandler(
     IAsientoRepositorio asientos,
     ICuentaContableRepositorio cuentas,
     IPeriodoRepositorio periodos,
-    IMapeoContableRepositorio mapeos,
+    IMapeoRolCreditoRepositorio roles,
     ICierreContableRepositorio cierres,
     IUnitOfWork uow,
     IFechaOperativa fecha)
@@ -138,23 +138,38 @@ internal sealed class EjecutarGaranteHandler(
         if (credito is null) return DomainError.NotFound("Crédito", c.CreditoId);
         var van = await Ventanilla.ResolverAsync(medios, turnos, c.MedioPagoId, c.TurnoId, c.UsuarioId, ct);
         if (!van.EsExitoso) return Resultado<Guid>.Fallido(van.Errores);
-        var (_, turno) = van.Valor;
+        var (medio, turno) = van.Valor;
 
         try
         {
-            credito.EjecutarGarante(c.IndiceGarante, c.Monto, c.UsuarioId, fecha.Hoy);
+            var ejecucion = credito.EjecutarGarante(c.IndiceGarante, c.Monto, c.UsuarioId, fecha.Hoy);
             credito.EstablecerModificadoPor(c.UsuarioId.Trim());
             creditos.Actualizar(credito);
             turno?.RegistrarMovimiento(TipoMovimientoCaja.Entrada, c.Monto, c.UsuarioId.Trim(),
                 $"Ejecución garante {credito.NumeroCredito}", fechaValor: fecha.Hoy);
             if (turno is not null) turnos.Actualizar(turno);
 
-            var ok = await Contabilidad.Contabilizador.ContabilizarConCierreAsync(
-                asientos, cuentas, periodos, mapeos, cierres, credito.SucursalId,
-                credito.ProductoCreditoId, [new("CGCR", c.Monto)],
-                $"Ejecución garante {credito.NumeroCredito}", null,
-                c.UsuarioId.Trim(), credito.Id, "CGCR", fecha.Hoy, ct);
+            // El cobro se reparte como un pago: capital a cartera, interés, mora y cargos a su ingreso y el remanente a favor.
+            var contexto = new ContabilizadorDeCartera.Contexto(asientos, cuentas, periodos, roles, cierres);
+            var grupo = Guid.CreateVersion7();
+            var ok = await ContabilizadorDeCartera.AsentarAsync(
+                contexto, credito.SucursalId, credito.ProductoCreditoId, medio.Id,
+                ContabilizadorDeCartera.Cobro(ejecucion.ACapital, ejecucion.AInteres, ejecucion.AMora, ejecucion.ACargo),
+                $"Ejecución garante {credito.NumeroCredito}",
+                c.UsuarioId.Trim(), credito.Id, ContabilizadorDeCartera.OrigenEjecucionGarante, fecha.Hoy, ct,
+                grupoTransaccionId: grupo);
             if (!ok.EsExitoso) return Resultado<Guid>.Fallido(ok.Errores);
+
+            if (ejecucion.Sobrepago > 0)
+            {
+                var sobre = await ContabilizadorDeCartera.AsentarAsync(
+                    contexto, credito.SucursalId, credito.ProductoCreditoId, medio.Id,
+                    ContabilizadorDeCartera.Sobrepago(ejecucion.Sobrepago),
+                    $"Valor a favor {credito.NumeroCredito}",
+                    c.UsuarioId.Trim(), credito.Id, ContabilizadorDeCartera.OrigenSobrepago, fecha.Hoy, ct,
+                    grupoTransaccionId: grupo);
+                if (!sobre.EsExitoso) return Resultado<Guid>.Fallido(sobre.Errores);
+            }
 
             await uow.GuardarCambiosAsync(ct);
             return credito.Id;

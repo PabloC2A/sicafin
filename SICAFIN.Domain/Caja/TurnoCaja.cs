@@ -3,9 +3,7 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Domain.Caja;
 
 /// <summary>
-/// Turno de un cajero en una ventanilla (= asignación Cashier de Fineract,
-/// m_cashiers, simplificada a turno abierto/cerrado en vez de fechas de
-/// vigencia). El cajero abre con un fondo, opera entradas/salidas y cierra
+/// Turno de un cajero en una ventanilla (abierto o cerrado). El cajero abre con un fondo, opera entradas/salidas y cierra
 /// contando el físico: la diferencia (sobrante + / faltante -) queda
 /// registrada y auditada.
 /// </summary>

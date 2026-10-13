@@ -9,8 +9,7 @@ using SICAFIN.Domain.Contabilidad;
 namespace SICAFIN.Tests.Application;
 
 /// <summary>
-/// Cierre contable por agencia frente a GLClosure de Fineract: no admite fecha futura (createGLClosure) y solo el último
-/// cierre de la agencia se puede deshacer (deleteGLClosure). Un cierre mal puesto sin forma de deshacerlo bloquearía
+/// Cierre contable por agencia: no admite fecha futura y solo el último cierre de la agencia se puede deshacer. Un cierre mal puesto sin forma de deshacerlo bloquearía
 /// toda la contabilidad de la agencia.
 /// </summary>
 public sealed class CierreContableHandlersTests
@@ -73,7 +72,7 @@ public sealed class CierreContableHandlersTests
 
     [Theory]
     [InlineData(-1)] // anterior al último cierre
-    [InlineData(0)]  // misma fecha: Fineract lo rechaza como duplicado
+    [InlineData(0)]  // misma fecha: se rechaza como duplicado
     public async Task Registrar_NoRetrocedeNiRepiteElUltimoCierre(int diasRespectoAlUltimo)
     {
         var mundo = new Mundo();

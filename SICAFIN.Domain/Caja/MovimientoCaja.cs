@@ -3,7 +3,7 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Domain.Caja;
 
 /// <summary>
-/// Renglón de la cinta del turno (equiv. m_cashier_transactions).
+/// Renglón de la cinta del turno.
 /// Monto siempre positivo salvo Ajuste (firmado). Inmutable.
 /// </summary>
 public sealed class MovimientoCaja : ValueObject

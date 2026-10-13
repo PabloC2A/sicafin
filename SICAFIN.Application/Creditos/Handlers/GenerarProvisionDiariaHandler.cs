@@ -21,7 +21,7 @@ internal sealed class GenerarProvisionDiariaHandler(
     IAsientoRepositorio asientos,
     ICuentaContableRepositorio cuentas,
     IPeriodoRepositorio periodos,
-    IMapeoContableRepositorio mapeos,
+    IMapeoRolCreditoRepositorio roles,
     ICierreContableRepositorio cierres,
     IUnitOfWork unitOfWork,
     IFechaOperativa fecha,
@@ -111,12 +111,11 @@ internal sealed class GenerarProvisionDiariaHandler(
             await provisiones.AgregarAsync(provision, ct);
             creditos.Actualizar(credito);
 
-            var contabilizado = await Contabilizador.ContabilizarConCierreAsync(
-                asientos, cuentas, periodos, mapeos, cierres, credito.SucursalId,
-                credito.ProductoCreditoId,
-                [new("PRCR", Math.Abs(ajuste))],
+            var contabilizado = await ContabilizadorDeCartera.AsentarAsync(
+                new(asientos, cuentas, periodos, roles, cierres), credito.SucursalId, credito.ProductoCreditoId,
+                null, ContabilizadorDeCartera.Provision(Math.Abs(ajuste)),
                 $"Provisión {hoy:yyyy-MM-dd} {credito.NumeroCredito} {rangoCodigo}",
-                null, usuarioId, provision.Id, "PRCR", hoy, ct, invertir: ajuste < 0);
+                usuarioId, provision.Id, ContabilizadorDeCartera.OrigenProvision, hoy, ct, invertir: ajuste < 0);
             if (!contabilizado.EsExitoso)
                 return Resultado<int>.Fallido(contabilizado.Errores);
             if (contabilizado.Valor.HasValue)

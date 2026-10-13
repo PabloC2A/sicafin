@@ -4,14 +4,12 @@ using SICAFIN.Domain.Productos;
 namespace SICAFIN.Tests.Domain;
 
 /// <summary>
-/// Oráculo de Fineract para los roles y actividades contables de la fase 1. Cada valor sale del código fuente:
-/// - ids y tipo de cuenta de cada rol de ahorro: AccountingConstants.CashAccountsForSavings (líneas 267-278) y
-///   ProductToGLAccountMappingWritePlatformServiceImpl.saveSavingsBaseAccountMapping (líneas 250-307);
-/// - ids y tipo de cuenta de cada actividad: AccountingConstants.FinancialActivity (líneas 437-445);
-/// - tipos de contabilidad de un producto de ahorro: AccountingRuleType y SavingsProductDataValidator (accountingRule entre 1 y 3).
-/// Fineract exige UN solo tipo de cuenta por rol; si la lista de aquí cambia, se revisa contra esos archivos.
+/// Oráculo de identificadores de los roles y actividades contables: cada id y el tipo de cuenta que exige. Los valores
+/// son los del catálogo de referencia (ver <c>docs/04-referencia-fineract</c>); los comentarios de la derecha son el
+/// nombre del rol o actividad en esa referencia. Cada rol exige UN solo tipo de cuenta; si la lista de aquí cambia, se
+/// revisa contra esa referencia.
 /// </summary>
-public sealed class RolesContablesFineractTests
+public sealed class RolesContablesTests
 {
     public static TheoryData<RolContableAhorro, int, TipoCuenta> RolesDeAhorro => new()
     {
@@ -39,11 +37,20 @@ public sealed class RolesContablesFineractTests
         { ActividadFinanciera.BalanceInicialContra, 300, TipoCuenta.Patrimonio }, // OPENING_BALANCES_TRANSFER_CONTRA
     };
 
+    /// <summary>
+    /// Actividades que SICAFIN agrega y la referencia no tiene. La declaración de excedentes es allí un asiento manual; aquí el
+    /// reparto la asienta, y necesita la cuenta de patrimonio de la organización contra la que se declara.
+    /// </summary>
+    public static TheoryData<ActividadFinanciera, int, TipoCuenta> ActividadesPropias => new()
+    {
+        { ActividadFinanciera.ExcedentesPorDistribuir, 301, TipoCuenta.Patrimonio },
+    };
+
     [Theory]
     [MemberData(nameof(RolesDeAhorro))]
-    public void Rol_TieneElIdYUnSoloTipoDeCuentaDeFineract(RolContableAhorro rol, int idFineract, TipoCuenta tipo)
+    public void Rol_TieneElIdYUnSoloTipoDeCuenta(RolContableAhorro rol, int id, TipoCuenta tipo)
     {
-        Assert.Equal(idFineract, (int)rol);
+        Assert.Equal(id, (int)rol);
         Assert.Equal(tipo, Assert.Single(rol.TiposPermitidos()));
     }
 
@@ -57,16 +64,27 @@ public sealed class RolesContablesFineractTests
 
     [Theory]
     [MemberData(nameof(ActividadesFinancieras))]
-    public void Actividad_TieneElIdYUnSoloTipoDeCuentaDeFineract(ActividadFinanciera actividad, int idFineract, TipoCuenta tipo)
+    public void Actividad_TieneElIdYUnSoloTipoDeCuenta(ActividadFinanciera actividad, int id, TipoCuenta tipo)
     {
-        Assert.Equal(idFineract, (int)actividad);
+        Assert.Equal(id, (int)actividad);
         Assert.Equal(tipo, Assert.Single(actividad.TiposPermitidos()));
+    }
+
+    [Theory]
+    [MemberData(nameof(ActividadesPropias))]
+    public void ActividadPropia_TieneSuIdYUnSoloTipoDeCuenta_SinChocarConLasDeLaReferencia(
+        ActividadFinanciera actividad, int id, TipoCuenta tipo)
+    {
+        Assert.Equal(id, (int)actividad);
+        Assert.Equal(tipo, Assert.Single(actividad.TiposPermitidos()));
+        Assert.DoesNotContain(ActividadesFinancieras, fila => (int)fila[1] == id);
     }
 
     [Fact]
     public void ElOraculoDeActividades_CubreTodasLasActividadesDelEnum()
     {
-        var delOraculo = ActividadesFinancieras.Select(fila => (ActividadFinanciera)fila[0]).Order();
+        var delOraculo = ActividadesFinancieras.Concat(ActividadesPropias)
+            .Select(fila => (ActividadFinanciera)fila[0]).Order();
 
         Assert.Equal(Enum.GetValues<ActividadFinanciera>().Order(), delOraculo);
     }
@@ -74,7 +92,7 @@ public sealed class RolesContablesFineractTests
     [Fact]
     public void LosIdsDeRolesYActividadesNoSeSuperponen()
     {
-        // Fineract distingue una actividad de un rol solo por su id (FinancialActivity.fromInt(id) != null).
+        // Una actividad se distingue de un rol solo por su id: no pueden compartirlo.
         var roles = Enum.GetValues<RolContableAhorro>().Select(r => (int)r).ToHashSet();
         var actividades = Enum.GetValues<ActividadFinanciera>().Select(a => (int)a).ToHashSet();
 
@@ -82,9 +100,9 @@ public sealed class RolesContablesFineractTests
     }
 
     [Fact]
-    public void TipoDeContabilidad_AhorroSoloTieneLosValores1A3DeFineract()
+    public void TipoDeContabilidad_AhorroSoloTieneLosValores1A3()
     {
-        // NONE=1, CASH_BASED=2, ACCRUAL_PERIODIC=3. ACCRUAL_UPFRONT=4 no es válido para ahorro.
+        // Ninguna=1, Caja=2, DevengoPeriodico=3. El devengo inicial (4) no es válido para ahorro.
         int[] esperados = [1, 2, 3];
         Assert.Equal(esperados, Enum.GetValues<TipoContabilidadAhorro>().Select(v => (int)v).Order());
         Assert.Equal(1, (int)TipoContabilidadAhorro.Ninguna);
@@ -100,7 +118,7 @@ public sealed class RolesContablesFineractTests
     [InlineData("5.4.90.05.05", TipoCuenta.Ingresos)]
     public void ElTipoDeLaCuentaSeDerivaDelPrimerSegmentoDelPlanSeps(string codigo, TipoCuenta esperado)
     {
-        // Es lo que hace comparable el tipo de cuenta de SEPS con ASSET/LIABILITY/EQUITY/EXPENSE/INCOME de Fineract.
+        // Es lo que hace comparable el tipo de cuenta de la SEPS con activo, pasivo, patrimonio, gasto e ingreso.
         Assert.Equal(esperado, CuentaContable.Crear(codigo, "Cuenta", posteable: true).Tipo);
     }
 }

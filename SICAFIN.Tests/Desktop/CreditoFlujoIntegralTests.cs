@@ -45,6 +45,7 @@ public sealed class CreditoFlujoIntegralTests
             var caja = SICAFIN.Domain.Caja.Caja.Crear("QA integral", sucursalId);
             var personal = Personal.Crear("QA", "Cajero", "1710034065", "0999999999", sucursalId, false);
             db.ProductosCredito.Add(producto); db.Cajas.Add(caja); db.Personal.Add(personal);
+            PlanContablePrueba.HabilitarCredito(db, producto);
             var cajaAjena = SICAFIN.Domain.Caja.Caja.Crear("QA otro operador", sucursalId);
             db.Cajas.Add(cajaAjena);
             var turnoAjeno = TurnoCaja.Abrir(cajaAjena.Id, personal.Id, 500m, "otro-operador");

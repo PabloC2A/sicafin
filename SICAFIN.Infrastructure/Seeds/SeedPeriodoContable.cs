@@ -7,7 +7,7 @@ namespace SICAFIN.Infrastructure.Seeds;
 /// <summary>
 /// Período contable del mes en curso. Es la única semilla contable: el plan de cuentas, los mapeos por operación y por rol,
 /// las actividades financieras y las cuentas de los impuestos no tienen valores por defecto. Los configura el contador en
-/// cada instalación, como en Fineract. Idempotente.
+/// cada instalación. Idempotente.
 /// </summary>
 internal static class SeedPeriodoContable
 {

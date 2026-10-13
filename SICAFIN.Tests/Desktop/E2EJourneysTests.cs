@@ -161,6 +161,7 @@ public sealed class E2EJourneysTests : E2EJourneyTest
             var caja = SICAFIN.Domain.Caja.Caja.Crear("E2E", sucursalId);
             var personal = Personal.Crear("E2E", "Cajero", "1710034065", "0999999999", sucursalId, false);
             db.ProductosCredito.Add(producto);
+            SICAFIN.Tests.Soporte.PlanContablePrueba.HabilitarCredito(db, producto);
             db.Cajas.Add(caja);
             db.Personal.Add(personal);
             await db.SaveChangesAsync();

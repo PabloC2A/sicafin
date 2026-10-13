@@ -6,9 +6,9 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Tests.Domain;
 
 /// <summary>
-/// Cargo asignado a una cuenta de ahorros (SavingsAccountCharge de Fineract): foto del catálogo, vencimientos de los
-/// recurrentes (getNextDueDateFrom / calculateNextDueDate), cobro, exoneración (waive) e inactivación. Los montos de
-/// la comisión de retiro salen de SavingsAccountChargeRoundingTest (2,5 % de 615 → 15,375, etc.), llevados a USD.
+/// Cargo asignado a una cuenta de ahorros: foto del catálogo, vencimientos de los recurrentes, cobro, exoneración e
+/// inactivación. Los montos de la comisión de retiro son casos de redondeo conocidos (2,5 % de 615 → 15,375, etc.),
+/// llevados a USD.
 /// </summary>
 public sealed class CargoCuentaAhorroTests
 {
@@ -62,7 +62,7 @@ public sealed class CargoCuentaAhorroTests
     [InlineData(TipoCalculoCargo.PorcentajeDelMonto)]
     public void ComisionDeRetiro_NaceSinPendiente(TipoCalculoCargo calculo)
     {
-        // Fineract: un cargo de retiro o de inactividad nace con amountOutstanding = 0; se calcula al ocurrir el evento.
+        // Un cargo de retiro o de inactividad nace con el pendiente en cero; se calcula al ocurrir el evento.
         var asignado = Asignar(Catalogo(MomentoCargo.Retiro, 2.5m, calculo: calculo));
 
         Assert.Equal(0m, asignado.MontoPendiente);
@@ -286,7 +286,7 @@ public sealed class CargoCuentaAhorroTests
     [Fact]
     public void Exonerar_UnRecurrente_PerdonaSoloElPeriodo()
     {
-        // Fineract waive: amountWaived += outstanding, y para los recurrentes se reinicia y avanza el vencimiento.
+        // Exonerar suma lo pendiente a lo exonerado y, en los recurrentes, reinicia el cargo y avanza el vencimiento.
         var cargo = Mensual(new DateOnly(2026, 10, 9));
 
         cargo.Exonerar("Mes de gracia", new DateOnly(2026, 10, 15), "SUP");
@@ -314,7 +314,7 @@ public sealed class CargoCuentaAhorroTests
     [Fact]
     public void Exonerar_LaComisionDeRetiro_NoSePermite()
     {
-        // Fineract: transaction.invalid.waiver.of.withdrawal.fee.not.supported.
+        // La comisión de retiro no se exonera.
         var comision = Asignar(Catalogo(MomentoCargo.Retiro, 1m));
 
         var ex = Assert.Throws<DomainException>(() => comision.Exonerar("Motivo", Apertura, "SUP"));
@@ -350,7 +350,7 @@ public sealed class CargoCuentaAhorroTests
     [Fact]
     public void Inactivar_UnRecurrenteVencido_SeRechaza()
     {
-        // Fineract: inactivation.of.charge.not.allowed.when.charge.is.due
+        // No se inactiva un cargo que ya está vencido.
         var cargo = Mensual(new DateOnly(2026, 10, 9));
 
         var ex = Assert.Throws<DomainException>(() => cargo.Inactivar(new DateOnly(2026, 10, 16)));

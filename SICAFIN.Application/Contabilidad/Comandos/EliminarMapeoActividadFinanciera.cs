@@ -5,7 +5,7 @@ using Permisos = SICAFIN.Domain.Seguridad.Permisos;
 namespace SICAFIN.Application.Contabilidad.Comandos;
 
 /// <summary>
-/// Elimina la cuenta de una actividad financiera (Fineract también permite borrarla). Mientras no se
+/// Elimina la cuenta de una actividad financiera. Mientras no se
 /// vuelva a configurar, las operaciones que dependen de esa actividad se rechazan.
 /// </summary>
 [RequierePermiso(Permisos.ContabilidadRegistrar)]

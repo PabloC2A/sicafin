@@ -4,11 +4,12 @@ using SICAFIN.Domain.Contabilidad;
 namespace SICAFIN.Domain.Catalogos;
 
 /// <summary>
-/// Traducción de m_charge (Charge): definición del cargo base (ej. Inscripción $5, Multa inasistencia $2, comisión de
-/// retiro 1 %). Un cargo de ahorro sigue las reglas de Fineract: el momento fija cuándo se cobra, el porcentaje solo se
+/// Definición del cargo base (ej. Inscripción $5, Multa inasistencia $2, comisión de retiro 1 %). En un cargo de
+/// ahorro el momento fija cuándo se cobra, el porcentaje solo se
 /// admite en retiros y en falta de actividad, y los recurrentes (anual, mensual, semanal) llevan su calendario. El
-/// puente contable es MapeoContable (con la cuenta de ingreso propia del cargo, si la tiene) y la aplicación a clientes
-/// y a cuentas vive en CargoCliente y CargoCuentaAhorro, que guardan una foto de lo pactado.
+/// puente contable es la cuenta de ingreso propia del cargo, que se acredita al cobrarlo (si no la tiene, un cargo de
+/// ahorro usa el rol de ingresos del producto y uno de cliente no se puede cobrar), y la aplicación a clientes y a
+/// cuentas vive en CargoCliente y CargoCuentaAhorro, que guardan una foto de lo pactado.
 /// </summary>
 public sealed class Cargo : EntidadBase
 {
@@ -39,8 +40,8 @@ public sealed class Cargo : EntidadBase
     public int? Intervalo { get; private set; }
 
     /// <summary>
-    /// Cuenta de ingreso propia del cargo (Fineract: la cuenta del cargo prevalece sobre la del producto). Sin ella
-    /// el cargo se asienta en la cuenta de ingresos por defecto de la operación.
+    /// Cuenta de ingreso propia del cargo: prevalece sobre la del producto. Sin ella, un cargo de ahorro se asienta en
+    /// el rol de ingresos del producto y uno de cliente no se puede cobrar.
     /// </summary>
     public string? CuentaIngresoCodigo { get; private set; }
 
@@ -132,7 +133,7 @@ public sealed class Cargo : EntidadBase
     }
 
     /// <summary>
-    /// ¿Se puede asignar a un producto o a una cuenta de ahorro? Fineract: el cargo debe ser de ahorros y estar
+    /// ¿Se puede asignar a un producto o a una cuenta de ahorro? El cargo debe ser de ahorros y estar
     /// activo. Los momentos Inscripción y Mora son de clientes y créditos.
     /// </summary>
     public void ExigirAplicableAAhorro()
@@ -218,7 +219,7 @@ public sealed class Cargo : EntidadBase
         if (mes is not { } m || m is < 1 or > 12 || dia is not { } d || d < 1)
             throw new DomainException("El cargo exige el mes (1 a 12) y el día en que vence.");
 
-        // Año bisiesto: el 29 de febrero es una fecha de calendario válida (MonthDay de Fineract).
+        // Año bisiesto: el 29 de febrero es una fecha de calendario válida.
         if (d > DateTime.DaysInMonth(2024, m))
             throw new DomainException($"El mes {m} no tiene día {d}.");
     }

@@ -92,6 +92,7 @@ public sealed class E2EJourneys15Tests : E2EJourneyTest
             var caja = Caja.Crear("E2E", sucursalId);
             var personal = Personal.Crear("E2E", "Cajero", "1710034065", "0999999999", sucursalId, false);
             db.ProductosCredito.Add(prod);
+            SICAFIN.Tests.Soporte.PlanContablePrueba.HabilitarCredito(db, prod);
             db.Cajas.Add(caja);
             db.Personal.Add(personal);
             await db.SaveChangesAsync();
@@ -143,5 +144,77 @@ public sealed class E2EJourneys15Tests : E2EJourneyTest
         Exitoso(segunda, "GenerarProvisionDiaria (repetida)");
         Assert.Equal(0, segunda.Valor);
         Assert.Equal(1, await Db(mundo, db => db.ProvisionesCartera.CountAsync(p => p.CreditoId == creditoId)));
+    }
+
+    [Fact]
+    public async Task Journey_Provision_ProductoSinCuentaDeProvision_RechazaElLoteYNoDejaNada()
+    {
+        var mundo = await MundoLogueadoAsync("provision-sin-rol");
+        var usuario = mundo.Usuario;
+
+        Guid sucursalId = await Db(mundo, db => Task.FromResult(db.Sucursales.First().Id));
+        var socio = await Send(mundo, new RegistrarCliente("1101010104", "Cedula", "E2E", "Prov", sucursalId, usuario));
+        Exitoso(socio, "RegistrarCliente");
+        Exitoso(await Send(mundo, new AprobarCliente(socio.Valor, usuario)), "AprobarCliente");
+
+        Guid productoId, cajaId, personalId, efectivoId;
+        using (var scope = mundo.Boot.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SicafinDbContext>();
+            var prod = SICAFIN.Domain.Productos.ProductoCredito.Crear("E2E", 12m, 100m, 10000m, 24, 24m, false);
+            var caja = Caja.Crear("E2E", sucursalId);
+            var personal = Personal.Crear("E2E", "Cajero", "1710034065", "0999999999", sucursalId, false);
+            db.ProductosCredito.Add(prod);
+            SICAFIN.Tests.Soporte.PlanContablePrueba.HabilitarCredito(db, prod);
+            db.Cajas.Add(caja);
+            db.Personal.Add(personal);
+            await db.SaveChangesAsync();
+            productoId = prod.Id; cajaId = caja.Id; personalId = personal.Id;
+            efectivoId = db.MediosPago.First(m => m.EsEfectivo).Id;
+        }
+        var turno = await Send(mundo, new AbrirTurno(cajaId, personalId, 20000m, usuario));
+        Exitoso(turno, "AbrirTurno");
+        var solicitud = await Send(mundo, new SolicitarCredito(socio.Valor, productoId, 1200m, 12, usuario));
+        Exitoso(solicitud, "SolicitarCredito");
+        var creditoId = solicitud.Valor;
+        Exitoso(await Send(mundo, new AprobarCredito(creditoId, usuario)), "AprobarCredito");
+        Exitoso(await Send(mundo, new DesembolsarCredito(creditoId, efectivoId, usuario, turno.Valor)),
+            "DesembolsarCredito");
+
+        // El desembolso asienta con el origen semántico del flujo, no con un código de operación.
+        Assert.Equal("CREDITO_DESEMBOLSO", await Db(mundo, async db =>
+            (await db.AsientosContables.SingleAsync(a => a.OrigenId == creditoId)).Origen));
+
+        await Db(mundo, async db =>
+        {
+            await db.Database.ExecuteSqlRawAsync(
+                "UPDATE CuotaCredito SET Vencimiento = '2026-08-04' WHERE CreditoId = {0} AND Numero <= 3",
+                creditoId);
+            return 0;
+        });
+        var canasta = await Send(mundo, new CrearCanastaMora("E2E", "E2E Mora", 1, null, usuario));
+        Exitoso(canasta, "CrearCanastaMora");
+        Exitoso(await Send(mundo, new CrearRangoMora("E2EP", "De 31 a 90", 31, 90, 20m, canasta.Valor, usuario)),
+            "CrearRangoMora");
+        Exitoso(await Send(mundo, new CalificarMoraDiaria(usuario)), "CalificarMoraDiaria");
+        Guid rangoB1 = await Db(mundo, async db => (await db.RangosMora.SingleAsync(r => r.Codigo == "B1")).Id);
+        Exitoso(await Send(mundo, new ActualizarProvisionRango(rangoB1, 5m, usuario)), "ActualizarProvisionRango");
+
+        // El contador retira la cuenta de la provisión acumulada del producto.
+        await Db(mundo, async db =>
+        {
+            var rol = await db.MapeosRolCredito.SingleAsync(m =>
+                m.ProductoCreditoId == productoId && m.Rol == SICAFIN.Domain.Contabilidad.RolContableCredito.ProvisionAcumulada);
+            db.MapeosRolCredito.Remove(rol);
+            await db.SaveChangesAsync();
+            return 0;
+        });
+
+        var rechazada = await Send(mundo, new GenerarProvisionDiaria(usuario));
+
+        Assert.False(rechazada.EsExitoso);
+        Assert.Contains("provisión acumulada de cartera", string.Join(" ", rechazada.Errores.Select(e => e.Mensaje)));
+        Assert.Equal(0, await Db(mundo, db => db.ProvisionesCartera.CountAsync(p => p.CreditoId == creditoId)));
+        Assert.Equal(0m, await Db(mundo, async db => (await db.Creditos.SingleAsync(c => c.Id == creditoId)).ProvisionAcumulada));
     }
 }

@@ -4,10 +4,10 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Domain.Productos;
 
 /// <summary>
-/// Traducción de m_savings_product (SavingsProduct): catálogo de productos de ahorro. Tasa anual nominal en %; los
-/// demás términos (capitalización, abono, saldos mínimos, bloqueo, sobregiro, gravamen) viven en
-/// <see cref="Terminos"/> y son los que cada cuenta copia al abrirse. La retención de impuesto sobre el interés es
-/// withHoldTax + taxGroup, sin cargos por defecto (se ligan al operar).
+/// Catálogo de productos de ahorro. Tasa anual nominal en %; los demás términos (capitalización, abono, saldos
+/// mínimos, bloqueo, sobregiro, gravamen) viven en <see cref="Terminos"/> y son los que cada cuenta copia al abrirse.
+/// La retención de impuesto sobre el interés es una bandera más su grupo de impuesto, sin cargos por defecto (se ligan
+/// al operar).
 /// </summary>
 public sealed class ProductoAhorro : AgregadoRaiz
 {
@@ -17,7 +17,7 @@ public sealed class ProductoAhorro : AgregadoRaiz
 
     public string Nombre { get; private set; } = null!;
 
-    /// <summary>Hasta 4 caracteres, único y en mayúsculas (<c>short_name</c> de Fineract).</summary>
+    /// <summary>Hasta 4 caracteres, único y en mayúsculas.</summary>
     public string NombreCorto { get; private set; } = null!;
 
     public string? Descripcion { get; private set; }
@@ -32,7 +32,7 @@ public sealed class ProductoAhorro : AgregadoRaiz
     /// </summary>
     public TerminosAhorro Terminos { get; private set; } = TerminosAhorro.PorDefecto;
 
-    /// <summary>Seguimiento de inactividad; Fineract lo lee del producto en cada uso y no lo copia a las cuentas.</summary>
+    /// <summary>Seguimiento de inactividad; se lee del producto en cada uso y no se copia a las cuentas.</summary>
     public InactividadAhorro Inactividad { get; private set; } = InactividadAhorro.Ninguna;
 
     /// <summary>Depósito mínimo para abrir una cuenta; es un término del producto (<see cref="Terminos"/>).</summary>
@@ -50,7 +50,7 @@ public sealed class ProductoAhorro : AgregadoRaiz
     public bool Activo { get; private set; } = true;
 
     /// <summary>
-    /// Cargos que el producto cobra a sus cuentas (equiv. m_savings_product_charge). Cada cuenta toma una foto de ellos
+    /// Cargos que el producto cobra a sus cuentas. Cada cuenta toma una foto de ellos
     /// al abrirse; asociar o quitar un cargo aquí no toca las cuentas que ya existen.
     /// </summary>
     private readonly List<CargoDeProducto> _cargos = [];
@@ -95,7 +95,8 @@ public sealed class ProductoAhorro : AgregadoRaiz
             Inactividad = inactividadDelProducto,
             RetieneImpuesto = retieneImpuesto,
             GrupoImpuestoId = grupo,
-            Activo = true
+            // Nace sin habilitar: opera solo cuando tiene los roles contables que exige (HabilitarProductoAhorro).
+            Activo = false
         };
 
         producto.AgregarEvento(new Eventos.ProductoAhorroCreado(producto.Id, producto.Nombre, producto.Tipo));
@@ -159,8 +160,8 @@ public sealed class ProductoAhorro : AgregadoRaiz
 
     /// <summary>
     /// Asocia un cargo de ahorros al producto. El cargo debe estar activo y ser de ahorros; un producto no admite el
-    /// mismo cargo dos veces ni más de un cargo anual (Fineract lo rechaza al abrir la cuenta; aquí se rechaza antes,
-    /// para no dejar un producto con el que ninguna cuenta se pueda abrir).
+    /// mismo cargo dos veces ni más de un cargo anual (se rechaza aquí, y no al abrir la cuenta, para no dejar un
+    /// producto con el que ninguna cuenta se pueda abrir).
     /// </summary>
     /// <param name="cargo">El cargo a asociar.</param>
     /// <param name="yaAsociados">Las definiciones de los cargos que el producto ya tiene.</param>
@@ -200,10 +201,18 @@ public sealed class ProductoAhorro : AgregadoRaiz
         AgregarEvento(new Eventos.ProductoAhorroDesactivado(Id, Nombre, motivo?.Trim()));
     }
 
-    public void Reactivar()
+    /// <summary>
+    /// Habilita el producto para abrir cuentas. Quien llama comprueba antes que tenga todos los roles contables requeridos
+    /// (<see cref="SICAFIN.Domain.Contabilidad.RolContableAhorroExtensiones.Requeridos"/>): el dominio no los conoce.
+    /// </summary>
+    public void Habilitar()
     {
+        if (Activo)
+            return;
+
         Activo = true;
         ModificadoEn = DateTime.UtcNow;
+        AgregarEvento(new Eventos.ProductoAhorroHabilitado(Id, Nombre));
     }
 
     private static string NormalizarNombre(string nombre)
@@ -252,7 +261,7 @@ public sealed class ProductoAhorro : AgregadoRaiz
     }
 
     /// <summary>
-    /// Fineract: si retiene, el grupo es obligatorio; si no retiene, el producto no guarda grupo.
+    /// Si retiene, el grupo es obligatorio; si no retiene, el producto no guarda grupo.
     /// </summary>
     private static Guid? NormalizarRetencion(bool retieneImpuesto, Guid? grupoImpuestoId)
     {
@@ -266,8 +275,7 @@ public sealed class ProductoAhorro : AgregadoRaiz
     }
 
     /// <summary>
-    /// Un depósito (todo producto que no es de ahorro a la vista) sigue las reglas de <c>FixedDepositProduct</c> de
-    /// Fineract: tasa mayor a cero, sin los términos propios de la libreta y sin seguimiento de inactividad.
+    /// Un depósito (todo producto que no es de ahorro a la vista) exige: tasa mayor a cero, sin los términos propios de la libreta y sin seguimiento de inactividad.
     /// </summary>
     private static void ValidarDeposito(
         TipoProductoAhorro tipo, decimal tasa, TerminosAhorro terminos, InactividadAhorro inactividad)

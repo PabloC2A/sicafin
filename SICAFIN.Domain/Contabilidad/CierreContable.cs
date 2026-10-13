@@ -3,8 +3,7 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Domain.Contabilidad;
 
 /// <summary>
-/// Candado contable por agencia y fecha valor (equiv. GLClosure de Fineract:
-/// unique agencia+fecha). Impide contabilizar con fecha valor menor o igual
+/// Candado contable por agencia y fecha valor (única por agencia y fecha). Impide contabilizar con fecha valor menor o igual
 /// al último cierre de la agencia. La oficina única opera como 01 Matriz;
 /// el modelo ya deja puerta multi-agencia.
 /// </summary>

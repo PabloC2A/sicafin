@@ -13,14 +13,15 @@ namespace SICAFIN.Application.Aportes.Handlers;
 /// Reparto anual de excedentes (decisión de asamblea): prorratea por
 /// certificados vigentes con redondeo a centavo y el pico va a la cuenta con
 /// más certificados (determinista, sin perder centavos). Patrón Bulk con una
-/// sola unidad de trabajo + un asiento global EXAP.
+/// sola unidad de trabajo + un asiento global de declaración. El reparto de un ejercicio no se repite: un segundo
+/// reparto pagaría dos veces el mismo excedente.
 /// </summary>
 internal sealed class DistribuirExcedentesHandler(
     ICuentaAporteRepositorio cuentas,
     IAsientoRepositorio asientos,
     ICuentaContableRepositorio plan,
     IPeriodoRepositorio periodos,
-    IMapeoContableRepositorio mapeos,
+    IMapeoActividadFinancieraRepositorio actividades,
     ICierreContableRepositorio cierres,
     IUnitOfWork uow,
     IFechaOperativa fecha)
@@ -28,6 +29,10 @@ internal sealed class DistribuirExcedentesHandler(
 {
     public async Task<Resultado<int>> Handle(DistribuirExcedentes c, CancellationToken ct)
     {
+        if (await cuentas.ExisteDividendoDelEjercicioAsync(c.Ejercicio, ct))
+            return DomainError.BusinessRule(
+                $"Los excedentes del ejercicio {c.Ejercicio} ya se distribuyeron; un ejercicio no se reparte dos veces.");
+
         var activas = (await cuentas.ListarActivasAsync(ct))
             .Where(x => x.Certificados > 0).ToList();
         if (activas.Count == 0) return DomainError.BusinessRule("No hay cuentas con certificados.");
@@ -55,11 +60,9 @@ internal sealed class DistribuirExcedentesHandler(
         }
 
         var sucursal = activas[0].SucursalId;
-        var ok = await Contabilizador.ContabilizarConCierreAsync(
-            asientos, plan, periodos, mapeos, cierres, sucursal, null,
-            [new("EXAP", c.MontoTotal)],
-            $"Excedentes {c.Ejercicio}", null,
-            c.UsuarioId.Trim(), Guid.CreateVersion7(), "EXAP", fecha.Hoy, ct);
+        var ok = await ContabilizadorDeAportes.AsentarDeclaracionAsync(
+            asientos, plan, periodos, actividades, cierres, sucursal, c.MontoTotal,
+            $"Excedentes {c.Ejercicio}", c.UsuarioId.Trim(), Guid.CreateVersion7(), fecha.Hoy, ct);
         if (!ok.EsExitoso) return Resultado<int>.Fallido(ok.Errores);
 
         await uow.GuardarCambiosAsync(ct);
@@ -74,7 +77,8 @@ internal sealed class PagarDividendoHandler(
     IAsientoRepositorio asientos,
     ICuentaContableRepositorio plan,
     IPeriodoRepositorio periodos,
-    IMapeoContableRepositorio mapeos,
+    IMapeoRolAporteRepositorio roles,
+    IMapeoActividadFinancieraRepositorio actividades,
     ICierreContableRepositorio cierres,
     IUnitOfWork uow,
     IFechaOperativa fecha)
@@ -86,7 +90,7 @@ internal sealed class PagarDividendoHandler(
         if (cuenta is null) return DomainError.NotFound("Cuenta de aportes", c.CuentaId);
         var van = await Common.Ventanilla.ResolverAsync(medios, turnos, c.MedioPagoId, c.TurnoId, c.UsuarioId, ct);
         if (!van.EsExitoso) return Resultado<decimal>.Fallido(van.Errores);
-        var (_, turno) = van.Valor;
+        var (medio, turno) = van.Valor;
 
         try
         {
@@ -97,11 +101,11 @@ internal sealed class PagarDividendoHandler(
                 $"Excedente {cuenta.NumeroCuenta}", fechaValor: fecha.Hoy);
             if (turno is not null) turnos.Actualizar(turno);
 
-            var ok = await Contabilizador.ContabilizarConCierreAsync(
-                asientos, plan, periodos, mapeos, cierres, cuenta.SucursalId, null,
-                [new("PGEX", monto)],
-                $"Pago excedente {cuenta.NumeroCuenta}", null,
-                c.UsuarioId.Trim(), cuenta.Id, "PGEX", fecha.Hoy, ct);
+            var ok = await ContabilizadorDeAportes.AsentarPagoExcedenteAsync(
+                new(asientos, plan, periodos, roles, actividades, cierres), cuenta.SucursalId,
+                cuenta.ProductoAporteId, medio.Id, monto,
+                $"Pago excedente {cuenta.NumeroCuenta}",
+                c.UsuarioId.Trim(), cuenta.Id, fecha.Hoy, ct);
             if (!ok.EsExitoso) return Resultado<decimal>.Fallido(ok.Errores);
 
             await uow.GuardarCambiosAsync(ct);

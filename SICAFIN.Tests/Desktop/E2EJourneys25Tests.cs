@@ -13,6 +13,7 @@ using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.ViewModels.Seguridad;
 using SICAFIN.Domain.Common;
 using SICAFIN.Domain.Contabilidad;
+using SICAFIN.Tests.Soporte;
 using SICAFIN.Infrastructure.Persistence;
 
 namespace SICAFIN.Tests.Desktop;
@@ -51,15 +52,31 @@ public sealed class E2EJourneys25Tests : E2EJourneyTest
     {
         using var scope = mundo.Boot.Services.CreateScope();
         var sp = scope.ServiceProvider;
-        var r = await Contabilizador.ContabilizarPorRolesAsync(
+        var roles = sp.GetRequiredService<IMapeoRolProductoRepositorio>();
+        var actividades = sp.GetRequiredService<IMapeoActividadFinancieraRepositorio>();
+
+        async Task<Resultado<string>> Resolver(LadoContable lado) => lado.Actividad is { } actividad
+            ? await ResolvedorCuentaContable.ResolverActividadAsync(actividades, actividad, CancellationToken.None)
+            : await ResolvedorCuentaContable.ResolverRolAhorroAsync(
+                roles, productoId, lado.Rol!.Value, medioPagoId, CancellationToken.None);
+
+        var cuentaDebe = await Resolver(debe);
+        if (!cuentaDebe.EsExitoso)
+            return Resultado<int?>.Fallido(cuentaDebe.Errores);
+        var cuentaHaber = await Resolver(haber);
+        if (!cuentaHaber.EsExitoso)
+            return Resultado<int?>.Fallido(cuentaHaber.Errores);
+
+        var partida = invertir
+            ? (cuentaHaber.Valor, cuentaDebe.Valor, monto)
+            : (cuentaDebe.Valor, cuentaHaber.Valor, monto);
+        var r = await Contabilizador.ContabilizarPartidasAsync(
             sp.GetRequiredService<IAsientoRepositorio>(),
             sp.GetRequiredService<ICuentaContableRepositorio>(),
             sp.GetRequiredService<IPeriodoRepositorio>(),
-            sp.GetRequiredService<IMapeoRolProductoRepositorio>(),
-            sp.GetRequiredService<IMapeoActividadFinancieraRepositorio>(),
             sp.GetRequiredService<ICierreContableRepositorio>(),
-            sucursalId, productoId, medioPagoId, debe, haber, monto,
-            "Movimiento E2E", null, mundo.Usuario, Guid.CreateVersion7(), "DEAH", fecha, CancellationToken.None, invertir);
+            sucursalId, [partida],
+            "Movimiento E2E", mundo.Usuario, Guid.CreateVersion7(), "AHORRO_DEPOSITO", fecha, CancellationToken.None);
 
         if (r.EsExitoso && r.Valor is not null)
             await sp.GetRequiredService<IUnitOfWork>().GuardarCambiosAsync(CancellationToken.None);
@@ -162,9 +179,8 @@ public sealed class E2EJourneys25Tests : E2EJourneyTest
     }
 
     /// <summary>
-    /// El Contabilizador asienta por rol con los repositorios reales sobre la base cifrada. OJO: ninguna operación de
-    /// la aplicación asienta por rol todavía (depósitos y retiros siguen por DEAH/REAH hasta la fase 5): aquí se
-    /// ejercita el contabilizador interno directamente, así que es una prueba de unidad sobre la base real y no un
+    /// El Contabilizador asienta por rol con los repositorios reales sobre la base cifrada: aquí se ejercita la
+    /// resolución de roles y el asiento directamente, así que es una prueba de unidad sobre la base real y no un
     /// recorrido de usuario.
     /// </summary>
     [Fact]

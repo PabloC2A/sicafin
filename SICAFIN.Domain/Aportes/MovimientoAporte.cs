@@ -20,6 +20,9 @@ public sealed class MovimientoAporte : ValueObject
     public string? Referencia { get; private init; }
     public string? Banco { get; private init; }
 
+    /// <summary>Ejercicio al que pertenece un dividendo; nulo en los demás movimientos.</summary>
+    public int? Ejercicio { get; private init; }
+
     private MovimientoAporte() { }
 
     public MovimientoAporte(
@@ -31,7 +34,8 @@ public sealed class MovimientoAporte : ValueObject
         Guid? medioPagoId = null,
         string? referencia = null,
         string? banco = null,
-        DateOnly? fechaValor = null)
+        DateOnly? fechaValor = null,
+        int? ejercicio = null)
     {
         if (certificados <= 0)
             throw new DomainException("Los certificados deben ser mayores a cero.");
@@ -52,6 +56,7 @@ public sealed class MovimientoAporte : ValueObject
         MedioPagoId = medioPagoId == Guid.Empty ? null : medioPagoId;
         Referencia = string.IsNullOrWhiteSpace(referencia) ? null : referencia.Trim();
         Banco = string.IsNullOrWhiteSpace(banco) ? null : banco.Trim();
+        Ejercicio = ejercicio is > 0 ? ejercicio : null;
     }
 
     protected override IEnumerable<object?> ObtenerPropiedades()
@@ -66,5 +71,6 @@ public sealed class MovimientoAporte : ValueObject
         yield return MedioPagoId;
         yield return Referencia;
         yield return Banco;
+        yield return Ejercicio;
     }
 }

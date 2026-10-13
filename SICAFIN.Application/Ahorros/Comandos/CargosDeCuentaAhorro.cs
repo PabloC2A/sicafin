@@ -5,7 +5,7 @@ using Permisos = SICAFIN.Domain.Seguridad.Permisos;
 namespace SICAFIN.Application.Ahorros.Comandos;
 
 /// <summary>
-/// Asigna un cargo del catálogo a una cuenta de ahorros (addCharge de Fineract). Los valores que no se indican salen
+/// Asigna un cargo del catálogo a una cuenta de ahorros. Los valores que no se indican salen
 /// de la definición del cargo: <paramref name="Valor"/> es el monto (o porcentaje) y <paramref name="FechaVencimiento"/>
 /// es obligatoria para un cargo de fecha específica y es el ancla de uno semanal. Un <paramref name="Valor"/> distinto
 /// del catálogo equivale a un descuento y exige además el permiso de ContabilidadRegistrar, como exonerar.
@@ -34,7 +34,7 @@ public sealed record ExonerarCargoCuentaAhorro(Guid CargoCuentaId, string Motivo
 public sealed record InactivarCargoCuentaAhorro(Guid CargoCuentaId, string UsuarioId) : IComando<Guid>;
 
 /// <summary>
-/// Cobra los cargos de cuentas activas cuyo vencimiento llegó (job PayDueSavingsCharges de Fineract). Cada cargo es
+/// Cobra los cargos de cuentas activas cuyo vencimiento llegó. Cada cargo es
 /// independiente: el que no tiene saldo, o cuyo asiento se rechazaría, se cuenta como omitido y no frena a los demás.
 /// </summary>
 [RequierePermiso(Permisos.ContabilidadRegistrar)]

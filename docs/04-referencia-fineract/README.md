@@ -30,3 +30,6 @@ Apache Fineract provee un modelo maduro y probado internacionalmente para carter
 
 2. **[02. Análisis Comparativo: Fineract Client vs SICAFIN Cliente / Socio](file:///c:/Users/Pablo/Desktop/dev_sicafin/SICAFIN/docs/04-referencia-fineract/02-analisis-cliente-socio.md)**:
    Comparativa detallada de capacidades, identificadores legales con algoritmo de Cédula/RUC ecuatoriano, ciclo de vida con métodos verbo y auditoría de transiciones.
+
+3. **[05. Trazabilidad de reglas](05-trazabilidad-de-reglas.md)**:
+   Qué referencia tenía cada comentario del código y de las pruebas antes de retirarlas, para rastrear el origen de una regla o de un valor esperado.

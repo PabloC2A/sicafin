@@ -46,6 +46,7 @@ public sealed class E2EJourneys23Tests : E2EJourneyTest
             var caja = Caja.Crear("E2E", sucursalId);
             var personal = Personal.Crear("E2E", "Cajero", "1710034065", "0999999999", sucursalId, false);
             db.ProductosCredito.Add(prod);
+            SICAFIN.Tests.Soporte.PlanContablePrueba.HabilitarCredito(db, prod);
             db.Cajas.Add(caja);
             db.Personal.Add(personal);
             await db.SaveChangesAsync();
@@ -80,6 +81,7 @@ public sealed class E2EJourneys23Tests : E2EJourneyTest
         {
             var prod = SICAFIN.Domain.Productos.ProductoCredito.Crear("E2E", 12m, 100m, 10000m, 24, 24m, true);
             db.ProductosCredito.Add(prod);
+            SICAFIN.Tests.Soporte.PlanContablePrueba.HabilitarCredito(db, prod);
             await db.SaveChangesAsync();
             return prod.Id;
         });
@@ -142,11 +144,14 @@ public sealed class E2EJourneys23Tests : E2EJourneyTest
         {
             var prod = SICAFIN.Domain.Productos.ProductoCredito.Crear("E2E", 12m, 100m, 10000m, 24, 24m, false);
             db.ProductosCredito.Add(prod);
+            SICAFIN.Tests.Soporte.PlanContablePrueba.HabilitarCredito(db, prod);
             await db.SaveChangesAsync();
             return prod.Id;
         });
-        Exitoso(await Send(mundo, new CrearMapeoContable(productoId, "DESEMBOLSO", "7.9.01", "7.9.02", "E2E", usuario)),
-            "CrearMapeoContable");
+        // Una cuenta que es rol de un producto ya no se puede desactivar: la operación que la usa dejaría de asentarse.
+        var asignada = await Rejected(mundo.Boot,
+            () => Send(mundo, new DesactivarCuentaContable("1.4.02.05", usuario)), "asignada a un mapeo contable");
+        Assert.False(asignada.EsExitoso);
         Guid medioId = (await Send(mundo,
             new SICAFIN.Application.Catalogos.Comandos.CrearMedioPago("E2E Vale", false, usuario))).Valor;
         Exitoso(await Send(mundo, new CrearMapeoMedioPago(medioId, "7.9.01", usuario)), "CrearMapeoMedioPago");

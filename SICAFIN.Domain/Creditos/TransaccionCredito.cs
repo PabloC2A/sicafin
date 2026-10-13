@@ -3,8 +3,7 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Domain.Creditos;
 
 /// <summary>
-/// Renglón del estado de cuenta (equiv. m_loan_transaction): cada
-/// desembolso y cada pago de cuota, con su medio, turno y referencia.
+/// Renglón del estado de cuenta: cada desembolso y cada pago de cuota, con su medio, turno y referencia.
 /// Inmutable.
 /// </summary>
 public sealed class TransaccionCredito : ValueObject
@@ -37,8 +36,7 @@ public sealed class TransaccionCredito : ValueObject
     public string? Banco { get; private init; }
 
     /// <summary>
-    /// Desglose del pago (equiv. m_loan_transaction_repayment_schedule_mapping
-    /// a grano de transacción): cuánto fue a capital, interés, mora y cargos.
+    /// Desglose del pago: cuánto fue a capital, interés, mora y cargos.
     /// En Desembolso van en cero. Solo se fija por verbo validado.
     /// </summary>
     public decimal ACapital { get; private set; }

@@ -4,8 +4,7 @@ using SICAFIN.Domain.Productos;
 namespace SICAFIN.Tests.Domain;
 
 /// <summary>
-/// Términos de ahorro con las reglas de <c>SavingsProductDataValidator</c> y <c>SavingsProduct.update</c> de Fineract:
-/// cada regla con su caso válido y su caso inválido, y la normalización de lo que no aplica.
+/// Términos de ahorro: cada regla con su caso válido y su caso inválido, y la normalización de lo que no aplica.
 /// </summary>
 public sealed class TerminosAhorroTests
 {
@@ -62,7 +61,7 @@ public sealed class TerminosAhorroTests
     [Fact]
     public void CualquierCapitalizacionConCualquierAbono_Vale()
     {
-        // Fineract: el producto de ahorro no restringe la combinación; la cuenta solo exige un abono reconocido.
+        // El producto de ahorro no restringe la combinación; la cuenta solo exige un abono reconocido.
         foreach (var capitalizacion in Enum.GetValues<PeriodoCapitalizacion>())
             foreach (var abono in Enum.GetValues<PeriodoAbono>())
             {
@@ -101,7 +100,7 @@ public sealed class TerminosAhorroTests
     [Fact]
     public void ImporteNegativoSeRechazaAunqueElSobregiroEsteApagado()
     {
-        // Fineract valida el límite de sobregiro sin mirar si el sobregiro está permitido.
+        // El límite de sobregiro se valida aunque el sobregiro no esté permitido.
         Assert.Contains("no puede ser negativo",
             Mensaje(() => TerminosAhorro.Crear(permiteSobregiro: false, limiteSobregiro: -1m)));
     }
@@ -122,7 +121,7 @@ public sealed class TerminosAhorroTests
     }
 
     [Fact]
-    public void Bloqueo_FrecuenciaCero_QuitaElBloqueoComoEnFineract()
+    public void Bloqueo_FrecuenciaCero_QuitaElBloqueo()
     {
         var t = TerminosAhorro.Crear(bloqueoFrecuencia: 0, bloqueoUnidad: UnidadBloqueo.Anios);
 
@@ -175,7 +174,7 @@ public sealed class TerminosAhorroTests
     [InlineData(500, 800, true)]
     public void SobregiroNoPuedeSuperarElLimiteDeGravamen(double limiteSobregiro, double limiteGravamen, bool valido)
     {
-        // Fineract: Overdraft.limit.can.not.be.greater.than.lien.limit
+        // El límite de sobregiro no puede superar el de gravamen.
         TerminosAhorro Crear() => TerminosAhorro.Crear(
             permiteSobregiro: true, limiteSobregiro: (decimal)limiteSobregiro,
             permiteGravamen: true, limiteGravamen: (decimal)limiteGravamen);
@@ -293,9 +292,8 @@ public sealed class TerminosAhorroTests
 
     // ---- Depósito (plazo fijo o programado) -------------------------------------------------
 
-    // FixedDepositProduct.validateInterestPostingAndCompoundingPeriodTypes: para cada abono, las capitalizaciones que
-    // admite. El abono diario no figura: un depósito no lo admite.
-    private static readonly Dictionary<PeriodoAbono, PeriodoCapitalizacion[]> CombinacionesDeFineract = new()
+    // Para cada abono, las capitalizaciones que admite un depósito. El abono diario no figura: un depósito no lo admite.
+    private static readonly Dictionary<PeriodoAbono, PeriodoCapitalizacion[]> CombinacionesDeDeposito = new()
     {
         [PeriodoAbono.Mensual] = [PeriodoCapitalizacion.Diaria, PeriodoCapitalizacion.Mensual],
         [PeriodoAbono.Trimestral] =
@@ -365,7 +363,7 @@ public sealed class TerminosAhorroTests
             foreach (var capitalizacion in Enum.GetValues<PeriodoCapitalizacion>())
             {
                 var t = TerminosAhorro.Crear(capitalizacion: capitalizacion, abono: abono);
-                var admitida = CombinacionesDeFineract.TryGetValue(abono, out var validas)
+                var admitida = CombinacionesDeDeposito.TryGetValue(abono, out var validas)
                     && validas.Contains(capitalizacion);
 
                 if (admitida)

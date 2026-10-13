@@ -8,9 +8,9 @@ using SICAFIN.Domain.Contabilidad;
 namespace SICAFIN.Application.Contabilidad.Handlers;
 
 /// <summary>
-/// Asiento manual con las validaciones de <c>createJournalEntry</c> de Fineract, en su orden: fecha no futura, fecha
-/// posterior al último cierre de la agencia y, por cuenta, que no esté desactivada y admita asientos manuales. El
-/// período abierto y las cuentas de detalle son controles propios de SICAFIN, que también rigen a los automáticos.
+/// Asiento manual con sus validaciones, en este orden: fecha no futura, fecha posterior al último cierre de la agencia
+/// y, por cuenta, que no esté desactivada y admita asientos manuales. El período abierto y las cuentas de detalle
+/// también rigen a los asientos automáticos.
 /// </summary>
 internal sealed class RegistrarAsientoManualHandler(
     IAsientoRepositorio asientos,

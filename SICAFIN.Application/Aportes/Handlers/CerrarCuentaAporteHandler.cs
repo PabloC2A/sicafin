@@ -16,9 +16,11 @@ internal sealed class CerrarCuentaAporteHandler(
     IAsientoRepositorio asientos,
     ICuentaContableRepositorio planCuentas,
     IPeriodoRepositorio periodos,
-    IMapeoContableRepositorio mapeos,
+    IMapeoRolAporteRepositorio roles,
+    IMapeoActividadFinancieraRepositorio actividades,
     IUnitOfWork unitOfWork,
-    IFechaOperativa fecha)
+    IFechaOperativa fecha,
+    ICierreContableRepositorio? cierres = null)
     : IManejadorComando<CerrarCuentaAporte, Guid>
 {
     public async Task<Resultado<Guid>> Handle(CerrarCuentaAporte comando, CancellationToken ct)
@@ -30,7 +32,7 @@ internal sealed class CerrarCuentaAporteHandler(
         var ventanilla = await Ventanilla.ResolverAsync(medios, turnos, comando.MedioPagoId, comando.TurnoId, comando.UsuarioId, ct);
         if (!ventanilla.EsExitoso)
             return Resultado<Guid>.Fallido(ventanilla.Errores);
-        var (_, turno) = ventanilla.Valor;
+        var (medio, turno) = ventanilla.Valor;
 
         try
         {
@@ -45,11 +47,11 @@ internal sealed class CerrarCuentaAporteHandler(
                 if (turno is not null)
                     turnos.Actualizar(turno);
 
-                var contabilizado = await Contabilizador.ContabilizarAsync(
-                    asientos, planCuentas, periodos, mapeos, cuenta.ProductoAporteId,
-                    [new("DVAP", total)],
-                    $"Devolución aportes {cuenta.NumeroCuenta}", null,
-                    comando.UsuarioId.Trim(), cuenta.Id, "DVAP", fecha.Hoy, ct);
+                var contabilizado = await ContabilizadorDeAportes.AsentarDevolucionAsync(
+                    new(asientos, planCuentas, periodos, roles, actividades, cierres), cuenta.SucursalId,
+                    cuenta.ProductoAporteId, medio.Id, total,
+                    $"Devolución aportes {cuenta.NumeroCuenta}",
+                    comando.UsuarioId.Trim(), cuenta.Id, fecha.Hoy, ct);
                 if (!contabilizado.EsExitoso)
                     return Resultado<Guid>.Fallido(contabilizado.Errores);
             }
