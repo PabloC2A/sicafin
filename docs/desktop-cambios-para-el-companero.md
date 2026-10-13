@@ -145,6 +145,30 @@ Los orígenes de los asientos tienen ahora nombre de operación (`CREDITO_DESEMB
 `EXCEDENTE_PAGO`, `AHORRO_DEPOSITO`…). Si alguna pantalla o reporte filtra por el código anterior (`DECR`, `PCCR`, `DEAH`…),
 debe cambiarse.
 
+## 5 bis. Corregir un depósito o un retiro (subfase 5.4)
+
+Dos comandos nuevos, con el permiso `ahorros.corregir` (Administrador, Gerente y Cajero):
+
+| Comando | Para qué | Devuelve |
+| :--- | :--- | :--- |
+| `DeshacerMovimientoAhorro(CuentaId, MovimientoId, Motivo, UsuarioId)` | Deja el movimiento sin efecto con un renglón contrario y su asiento inverso | El id del movimiento de reverso |
+| `AjustarMovimientoAhorro(CuentaId, MovimientoId, NuevoMonto, Motivo, UsuarioId)` | Deshace y registra de nuevo con el monto correcto, en una sola operación | El id del movimiento nuevo |
+
+Lo que la pantalla debe saber:
+
+- **Dónde ofrecerlo:** en la fila de un depósito o retiro de la libreta, solo si `Tipo` es `Deposito` o `Retiro` y
+  `Reversado` es falso. El motivo es obligatorio.
+- **`MovimientoAhorroDto` trae dos campos nuevos al final:** `ReversaMovimientoId` (el movimiento que deshace un reverso) y
+  `Reversado` (el movimiento ya fue deshecho). Los tipos nuevos son `ReversoDeposito` y `ReversoRetiro`.
+- **Reglas que el servidor valida** (mostrar el mensaje tal cual): el turno donde se hizo el efectivo debe seguir abierto y
+  ser del mismo cajero; el interés no debe haber contado el movimiento (en la práctica, el mismo día antes del proceso
+  nocturno); un depósito no se deshace si su dinero ya se retiró; no se deshace dos veces; un retiro que cobró comisión
+  no se puede deshacer todavía; no aplica a depósitos a plazo.
+- **Si no se puede deshacer**, el mensaje ya dice qué hacer: una operación compensatoria (un depósito o un retiro nuevo).
+- **El efectivo** se corrige solo en el turno original; si ese turno está cerrado, no hay forma de corregirlo desde aquí.
+- La caja (`MovimientoCaja`) ahora lleva `OperacionId`, la misma del movimiento de la cuenta: sirve para el comprobante y
+  para mostrar a qué operación pertenece una entrada o salida de la cinta.
+
 ## 6. Qué falta del lado de Desktop
 
 1. Pantalla de roles por producto (ahorro, crédito y aporte), con selector de cuentas filtrado por clase y cuenta por canal
@@ -155,3 +179,4 @@ debe cambiarse.
 5. Aviso, en la portada o en el cierre del día, de productos sin habilitar o de cierre nocturno detenido.
 6. Quitar de las ayudas o textos de pantalla cualquier mención a «equivalencias de movimientos».
 7. Revisar que ningún reporte dependa de los códigos de operación anteriores.
+8. Acción «Deshacer» y «Corregir monto» en los movimientos de la libreta (sección 5 bis).

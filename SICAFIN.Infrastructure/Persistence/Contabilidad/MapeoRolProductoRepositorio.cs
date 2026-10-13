@@ -10,6 +10,10 @@ internal sealed class MapeoRolProductoRepositorio(SicafinDbContext context)
         await Set.FirstOrDefaultAsync(
             m => m.ProductoId == productoId && m.Rol == rol && m.MedioPagoId == medioPagoId, ct);
 
+    public async Task<string?> NombreDelProductoAsync(Guid productoId, CancellationToken ct = default) =>
+        await Contexto.ProductosAhorro.AsNoTracking()
+            .Where(p => p.Id == productoId).Select(p => p.Nombre).FirstOrDefaultAsync(ct);
+
     public async Task<MapeoRolProducto?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default) =>
         await Set.FirstOrDefaultAsync(m => m.Id == id, ct);
 

@@ -18,6 +18,9 @@ public static class Permisos
     /// <summary>Aprobar, rechazar o devolver a pendiente la solicitud de una cuenta de ahorro (quien controla lo pactado).</summary>
     public const string AhorrosAprobar = "ahorros.aprobar";
 
+    /// <summary>Deshacer o ajustar un depósito o retiro registrado por error (en el turno y el día en que se hizo).</summary>
+    public const string AhorrosCorregir = "ahorros.corregir";
+
     public const string CreditosSolicitar = "creditos.solicitar";
     public const string CreditosAprobar = "creditos.aprobar";
     public const string CreditosDesembolsar = "creditos.desembolsar";
@@ -38,7 +41,7 @@ public static class Permisos
     public static IReadOnlyList<string> Todos() =>
     [
         ClientesCrear, ClientesEditar, ClientesAprobar, ClientesCerrar, ClientesConsultar,
-        AhorrosOperar, AhorrosConsultar, AhorrosAprobar,
+        AhorrosOperar, AhorrosConsultar, AhorrosAprobar, AhorrosCorregir,
         CreditosSolicitar, CreditosAprobar, CreditosDesembolsar, CreditosConsultar,
         ContabilidadRegistrar, ContabilidadCerrar, ContabilidadConsultar,
         ReportesVer,

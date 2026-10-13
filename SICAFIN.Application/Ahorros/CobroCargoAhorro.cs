@@ -27,7 +27,8 @@ internal static class CobroCargoAhorro
     /// <summary>
     /// Cobra <paramref name="monto"/> por el cargo. Si el cargo es por evento (retiro) registra el cobro sin pendiente;
     /// si no, abona su pendiente. Lanza <see cref="DomainException"/> si la cuenta no tiene saldo o el cargo no admite
-    /// el cobro, antes de modificar nada.
+    /// el cobro, antes de modificar nada. Con <paramref name="operacionId"/> el cargo pertenece a la operación que lo
+    /// origina (la comisión de un retiro), y deshacer esa operación sabe que arrastra el cargo.
     /// </summary>
     public static async Task<Resultado<int?>> CobrarAsync(
         ContextoCobroCargo c,
@@ -37,7 +38,8 @@ internal static class CobroCargoAhorro
         string usuarioId,
         DateOnly fecha,
         CancellationToken ct,
-        Cargo? definicion = null)
+        Cargo? definicion = null,
+        Guid? operacionId = null)
     {
         // La definición del catálogo se puede pasar ya cargada (apertura de cuenta) para no consultarla otra vez.
         definicion ??= await c.Catalogo.ObtenerPorIdAsync(cargo.CargoId, ct);
@@ -45,7 +47,7 @@ internal static class CobroCargoAhorro
         // Primero lo que no depende del saldo (cargo vigente, pendiente, vencimiento) para que un cobro imposible falle
         // por su verdadero motivo; después la libreta (que valida el saldo) y por último el cargo: nada queda a medias.
         cargo.ExigirCobrable(monto, fecha);
-        var renglon = cuenta.AplicarCargo(monto, fecha, usuarioId, cargo.Nombre);
+        var renglon = cuenta.AplicarCargo(monto, fecha, usuarioId, cargo.Nombre, operacionId);
         if (cargo.Momento.EsPorEvento())
             cargo.RegistrarCobroPorEvento(monto, fecha, usuarioId);
         else

@@ -32,6 +32,12 @@ public sealed class MovimientoAhorro
     /// </summary>
     public Guid? OperacionId { get; private init; }
 
+    /// <summary>
+    /// Movimiento que este renglón deshace. Solo lo llevan los reversos; el movimiento original no cambia: que esté
+    /// reversado se sabe porque existe un renglón que lo referencia.
+    /// </summary>
+    public Guid? ReversaMovimientoId { get; private init; }
+
     public string UsuarioId { get; private init; } = null!;
     public Guid? TurnoId { get; private init; }
     public Guid? MedioPagoId { get; private init; }
@@ -53,7 +59,8 @@ public sealed class MovimientoAhorro
         Guid? medioPagoId,
         string? descripcion,
         string? referencia,
-        string? banco)
+        string? banco,
+        Guid? reversaMovimientoId = null)
     {
         Id = Guid.CreateVersion7();
         Tipo = tipo;
@@ -63,6 +70,7 @@ public sealed class MovimientoAhorro
         SaldoPosterior = saldoPosterior;
         MontoSobregiro = montoSobregiro;
         OperacionId = operacionId;
+        ReversaMovimientoId = reversaMovimientoId;
         UsuarioId = usuarioId;
         TurnoId = turnoId == Guid.Empty ? null : turnoId;
         MedioPagoId = medioPagoId == Guid.Empty ? null : medioPagoId;

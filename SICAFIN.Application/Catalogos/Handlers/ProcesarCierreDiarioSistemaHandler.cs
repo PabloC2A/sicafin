@@ -50,13 +50,15 @@ internal sealed class ProcesarCierreDiarioSistemaHandler(
             var interes = await mediador.Send(new EjecutarInteresMensual(usuarioId), ct);
             if (!interes.EsExitoso)
                 return await FalloAsync(bitacora, usuarioId,
-                    $"INTERES-AHORRO-MENSUAL falló: {string.Join(" ", interes.Errores.Select(e => e.Mensaje))}", ct);
+                    $"INTERES-AHORRO-MENSUAL falló: {string.Join(" ", interes.Errores.Select(e => e.Mensaje))}" +
+                    SugerenciaDeCuentaFaltante(interes.Errores), ct);
 
             // Cada noche: lleva la provisión de cada crédito a la base del día. Idempotente: correrla dos veces no duplica.
             var provision = await mediador.Send(new Creditos.Comandos.GenerarProvisionDiaria(usuarioId), ct);
             if (!provision.EsExitoso)
                 return await FalloAsync(bitacora, usuarioId,
-                    $"PROVISION-MENSUAL falló: {string.Join(" ", provision.Errores.Select(e => e.Mensaje))}", ct);
+                    $"PROVISION-MENSUAL falló: {string.Join(" ", provision.Errores.Select(e => e.Mensaje))}" +
+                    SugerenciaDeCuentaFaltante(provision.Errores), ct);
 
             var resumen = new ResumenCierreDiario(
                 fecha.Hoy, mora.Valor, true, interes.Valor,
@@ -76,6 +78,16 @@ internal sealed class ProcesarCierreDiarioSistemaHandler(
             return await FalloAsync(bitacora, usuarioId, ex.Message, ct);
         }
     }
+
+    /// <summary>
+    /// Si el paso falló porque a un producto le falta la cuenta de un rol, el cierre queda detenido hasta configurarla:
+    /// el mensaje lo dice y nombra dónde ver qué productos faltan. Sin esto el operador solo ve el rechazo.
+    /// </summary>
+    private static string SugerenciaDeCuentaFaltante(IEnumerable<DomainError> errores) =>
+        errores.Any(e => e.Mensaje.Contains("no tiene cuenta contable para el rol", StringComparison.Ordinal))
+            ? " El cierre quedó detenido en este paso: configure la cuenta que falta en el producto " +
+              "(consulta «productos pendientes de habilitar») y vuelva a ejecutarlo; lo ya procesado no se duplica."
+            : string.Empty;
 
     private async Task AvisarTurnosAbiertosAsync(string usuarioId, CancellationToken ct)
     {

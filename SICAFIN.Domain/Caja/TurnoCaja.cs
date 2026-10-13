@@ -89,14 +89,15 @@ public sealed class TurnoCaja : AgregadoRaiz
         decimal monto,
         string usuarioId,
         string? descripcion = null,
-        DateOnly? fechaValor = null)
+        DateOnly? fechaValor = null,
+        Guid? operacionId = null)
     {
         if (!EstaAbierto)
             throw new DomainException("El turno está cerrado; no admite movimientos.");
         if (tipo == TipoMovimientoCaja.Apertura)
             throw new DomainException("La apertura solo se registra al abrir el turno.");
 
-        var movimiento = new MovimientoCaja(tipo, monto, usuarioId, descripcion, fechaValor);
+        var movimiento = new MovimientoCaja(tipo, monto, usuarioId, descripcion, fechaValor, operacionId);
 
         if (SaldoSistema + movimiento.Efecto < 0)
             throw new DomainException(

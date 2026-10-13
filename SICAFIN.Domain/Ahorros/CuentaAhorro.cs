@@ -452,11 +452,67 @@ public sealed class CuentaAhorro : AgregadoRaiz
     /// <summary>
     /// Cobra mantenimiento o inactividad al ahorro. Como todo débito, respeta el piso.
     /// </summary>
-    public MovimientoAhorro AplicarCargo(decimal monto, DateOnly fecha, string usuarioId, string? concepto = null)
+    public MovimientoAhorro AplicarCargo(
+        decimal monto, DateOnly fecha, string usuarioId, string? concepto = null, Guid? operacionId = null)
     {
         ExigirActiva();
         ExigirImporte(monto, "El cargo");
-        return Registrar(TipoMovimientoAhorro.Cargo, monto, fecha, usuarioId, descripcion: concepto);
+        return Registrar(TipoMovimientoAhorro.Cargo, monto, fecha, usuarioId, descripcion: concepto,
+            operacionId: operacionId);
+    }
+
+    /// <summary>
+    /// ¿El movimiento ya fue deshecho? Se sabe porque existe un renglón del libro que lo referencia: el movimiento
+    /// original nunca se modifica.
+    /// </summary>
+    public bool EstaReversado(Guid movimientoId) => _movimientos.Any(m => m.ReversaMovimientoId == movimientoId);
+
+    /// <summary>
+    /// Comprueba que un movimiento se puede deshacer y lo devuelve. Un error de digitación se corrige el mismo día,
+    /// antes de que el interés lo cuente; después de eso se corrige con una operación compensatoria. Falla con el motivo.
+    /// </summary>
+    public MovimientoAhorro ExigirDeshacible(Guid movimientoId)
+    {
+        ExigirActiva();
+        if (EsPlazoFijo)
+            throw new DomainException("Un depósito a plazo no admite deshacer movimientos.");
+
+        var original = _movimientos.FirstOrDefault(m => m.Id == movimientoId)
+            ?? throw new DomainException("El movimiento no pertenece a esta cuenta.");
+        if (original.Tipo is not (TipoMovimientoAhorro.Deposito or TipoMovimientoAhorro.Retiro))
+            throw new DomainException("Solo se deshacen depósitos y retiros.");
+        if (EstaReversado(original.Id))
+            throw new DomainException("El movimiento ya fue deshecho.");
+        // El interés de un día usa los movimientos con fecha valor hasta ese día, y el devengo de una cuenta nueva arranca el
+        // día siguiente a la apertura: mientras no se haya devengado ningún día, nada ha contado el movimiento.
+        if (FechaUltimoDevengo > FechaApertura && original.FechaValor <= FechaUltimoDevengo)
+            throw new DomainException(
+                $"El movimiento del {original.FechaValor:yyyy-MM-dd} ya cuenta en el interés devengado hasta el " +
+                $"{FechaUltimoDevengo:yyyy-MM-dd}; corríjalo con una operación compensatoria.");
+        if (original.OperacionId is { } operacion
+            && _movimientos.Any(m => m.Id != original.Id && m.OperacionId == operacion))
+            throw new DomainException(
+                "La operación del movimiento cobró otros conceptos (comisiones); no se puede deshacer solo el principal.");
+
+        return original;
+    }
+
+    /// <summary>
+    /// Deshace un depósito o un retiro con un renglón nuevo de sentido contrario, en la fecha operativa: el libro no se
+    /// reescribe. Respeta lo mismo que cualquier débito: deshacer un depósito no puede dejar la cuenta bajo el piso.
+    /// </summary>
+    public MovimientoAhorro Deshacer(Guid movimientoId, DateOnly fecha, string usuarioId, string motivo)
+    {
+        var original = ExigirDeshacible(movimientoId);
+        if (string.IsNullOrWhiteSpace(motivo))
+            throw new DomainException("El motivo es obligatorio para deshacer un movimiento.");
+
+        var tipo = original.Tipo == TipoMovimientoAhorro.Deposito
+            ? TipoMovimientoAhorro.ReversoDeposito
+            : TipoMovimientoAhorro.ReversoRetiro;
+        return Registrar(tipo, original.Monto, fecha, usuarioId, original.TurnoId, original.MedioPagoId,
+            descripcion: motivo, referencia: original.Referencia, banco: original.Banco,
+            reversaMovimientoId: original.Id);
     }
 
     /// <summary>Retención SRI sobre el interés: descuenta con rastro y respeta el piso.</summary>
@@ -482,7 +538,8 @@ public sealed class CuentaAhorro : AgregadoRaiz
         string? descripcion = null,
         string? referencia = null,
         string? banco = null,
-        Guid? operacionId = null)
+        Guid? operacionId = null,
+        Guid? reversaMovimientoId = null)
     {
         ExigirUsuario(usuarioId);
         if (fecha < FechaApertura)
@@ -501,7 +558,8 @@ public sealed class CuentaAhorro : AgregadoRaiz
         var sobregiro = SobregiroDe(tipo, anterior, monto);
 
         var movimiento = new MovimientoAhorro(tipo, monto, fecha, posterior, sobregiro, usuarioId.Trim(),
-            operacionId ?? Guid.CreateVersion7(), turnoId, medioPagoId, descripcion, referencia, banco);
+            operacionId ?? Guid.CreateVersion7(), turnoId, medioPagoId, descripcion, referencia, banco,
+            reversaMovimientoId);
         _movimientos.Add(movimiento);
         Saldo = posterior;
         ModificadoEn = DateTime.UtcNow;
@@ -524,6 +582,7 @@ public sealed class CuentaAhorro : AgregadoRaiz
         {
             TipoMovimientoAhorro.Cargo => "el cargo",
             TipoMovimientoAhorro.Retencion => "la retención",
+            TipoMovimientoAhorro.ReversoDeposito => "deshacer el depósito",
             _ => "el retiro"
         };
         return $"Saldo insuficiente para {operacion} (disponible {Math.Max(SaldoDisponible, 0m):N2}).";

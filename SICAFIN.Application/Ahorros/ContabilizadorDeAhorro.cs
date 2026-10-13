@@ -37,6 +37,8 @@ internal static class ContabilizadorDeAhorro
         TipoMovimientoAhorro.Interes => "AHORRO_INTERES",
         TipoMovimientoAhorro.Cargo => "AHORRO_CARGO",
         TipoMovimientoAhorro.Retencion => "AHORRO_RETENCION",
+        TipoMovimientoAhorro.ReversoDeposito => "AHORRO_REVERSO_DEPOSITO",
+        TipoMovimientoAhorro.ReversoRetiro => "AHORRO_REVERSO_RETIRO",
         _ => throw new ArgumentOutOfRangeException(nameof(tipo), tipo, "Tipo de renglón sin origen contable.")
     };
 
@@ -154,6 +156,10 @@ internal static class ContabilizadorDeAhorro
         TipoMovimientoAhorro.Interes => (RolContableAhorro.InteresCausadoPorPagar, RolContableAhorro.Control),
         TipoMovimientoAhorro.Cargo => (RolContableAhorro.Control, RolContableAhorro.IngresosPorCargos),
         TipoMovimientoAhorro.Retencion => (RolContableAhorro.Control, null),
+        // Los reversos son el espejo del movimiento que deshacen: deshacer un depósito saca los fondos y deshacer un
+        // retiro los devuelve.
+        TipoMovimientoAhorro.ReversoDeposito => (RolContableAhorro.Control, RolContableAhorro.ReferenciaFondos),
+        TipoMovimientoAhorro.ReversoRetiro => (RolContableAhorro.ReferenciaFondos, RolContableAhorro.Control),
         _ => throw new ArgumentOutOfRangeException(nameof(tipo), tipo, "Tipo de renglón sin roles contables.")
     };
 

@@ -119,6 +119,28 @@ se guarda.
 - **Validación previa.** El cobro de cargos vencidos comprueba el asiento de cada cargo sin crearlo y omite el que se
   rechazaría, sin frenar el resto del lote.
 
+### Corregir un depósito o un retiro (subfase 5.4)
+
+`DeshacerMovimientoAhorro(CuentaId, MovimientoId, Motivo, UsuarioId)` y `AjustarMovimientoAhorro(CuentaId, MovimientoId,
+NuevoMonto, Motivo, UsuarioId)` corrigen un depósito o un retiro de ventanilla sin reescribir el libro:
+
+- **Un renglón de sentido contrario** (`ReversoDeposito` o `ReversoRetiro`), en la fecha operativa, que referencia al
+  original (`ReversaMovimientoId`). El original no cambia; que esté reversado se sabe porque algún renglón lo referencia.
+- **Asiento inverso** con origen `AHORRO_REVERSO_DEPOSITO` o `AHORRO_REVERSO_RETIRO`, por los mismos roles y el canal del
+  medio de pago original. Respeta el candado de cierre y el período de la fecha operativa.
+- **Efectivo en el mismo turno.** Si el movimiento fue en efectivo, el reverso mueve la caja del turno donde se hizo, que
+  debe seguir abierto y ser del mismo cajero. Un turno cerrado es inmutable: se corrige con una operación compensatoria. El
+  movimiento de caja lleva la `OperacionId` de su operación.
+- **El piso rige:** deshacer un depósito es un débito, y no puede dejar la cuenta bajo el piso si el dinero ya se retiró.
+- **Mientras el interés no lo haya contado.** El interés de un día usa los movimientos con fecha valor hasta ese día. Si
+  algún día posterior a la apertura ya se devengó y es igual o posterior a la fecha del movimiento, no se deshace: se corrige
+  con una operación compensatoria. Un error del mismo día, antes del proceso nocturno, siempre se puede corregir.
+- **No arrastra otros cobros.** Un retiro que cobró comisión comparte su operación con la comisión; no se deshace solo el
+  principal (queda pendiente deshacer también el cobro por evento).
+- Solo depósitos y retiros, no reversados, de una cuenta activa y que no sea un depósito a plazo. Un reverso no se deshace.
+- **Ajustar** deshace y registra de nuevo, en una sola operación, con el nuevo monto y el mismo medio: pasa por las
+  mismas reglas que un movimiento nuevo (piso, comisiones de retiro, caja y asiento). Si algo falla no queda nada a medias.
+
 ## 5. Cierre
 
 El cierre exige cuenta activa, fecha no anterior a la activación ni al último movimiento, y saldo cero. SICAFIN guarda la
@@ -129,6 +151,9 @@ impidiendo el cierre (fase 3).
 
 `ahorros.aprobar` es nuevo: aprobar, deshacer la aprobación y rechazar. Lo reciben el Administrador y el Gerente, también
 en las bases existentes (la migración lo agrega a esos dos roles una sola vez).
+
+`ahorros.corregir`: deshacer o ajustar un depósito o un retiro. Lo reciben el Administrador, el Gerente y el Cajero, porque
+el efectivo solo se corrige en el turno de quien lo registró; el Contador no. La migración lo agrega a esos tres roles.
 
 ## 7. Diferencias que se conservan
 
@@ -155,7 +180,7 @@ en las bases existentes (la migración lo agrega a esos dos roles una sola vez).
 
 ## 9. Pendiente
 
-Las subfases siguientes de la fase 5 (deshacer y ajustar, retención de fondos y bloqueos, transferencias,
-inactividad y abandono) se documentan aquí al implementarse. El libro de movimientos y los asientos están en la sección 4. Pendiente de 5.4: enlazar el movimiento de caja con la
-`OperacionId`, que es lo que permite reversarlo. Pendiente de la pantalla: `MapeoMedioPagoCuenta` (ver
-[pendientes de Desktop](../desktop-pendientes-fase5.md)).
+Las subfases siguientes de la fase 5 (retención de fondos y bloqueos, transferencias, inactividad y abandono) se
+documentan aquí al implementarse. Deshacer y ajustar (5.4) está en la sección 4. Queda de 5.4 deshacer también la
+comisión de un retiro (hoy ese retiro no se deshace) y el cobro de cargos. Pendiente de la pantalla:
+`MapeoMedioPagoCuenta` (ver [pendientes de Desktop](../desktop-pendientes-fase5.md)).

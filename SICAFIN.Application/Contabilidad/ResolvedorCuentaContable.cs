@@ -24,9 +24,15 @@ internal static class ResolvedorCuentaContable
         if (await BuscarRolAsync(roles, productoId, rol, medioPagoId, ct) is { } cuenta)
             return cuenta;
 
+        var nombre = await roles.NombreDelProductoAsync(productoId, ct);
         return DomainError.BusinessRule(
-            $"El producto no tiene cuenta contable para el rol «{rol.Nombre()}». Configúrela en el producto antes de operar.");
+            $"El producto{Producto(nombre)} no tiene cuenta contable para el rol «{rol.Nombre()}». " +
+            "Configúrela en el producto antes de operar.");
     }
+
+    /// <summary>« «Nombre»» para insertar tras «El producto», o nada si no se conoce el nombre.</summary>
+    private static string Producto(string? nombre) =>
+        string.IsNullOrWhiteSpace(nombre) ? string.Empty : $" «{nombre.Trim()}»";
 
     /// <summary>
     /// Cuenta de un rol de crédito del producto. Para los fondos, la del canal de pago si la hay; si no, la del producto
@@ -44,8 +50,9 @@ internal static class ResolvedorCuentaContable
         if (porDefecto is not null)
             return porDefecto.CuentaCodigo;
 
+        var nombre = await roles.NombreDelProductoAsync(productoCreditoId, ct);
         return DomainError.BusinessRule(
-            $"El producto de crédito no tiene cuenta contable para el rol «{rol.Nombre()}». " +
+            $"El producto de crédito{Producto(nombre)} no tiene cuenta contable para el rol «{rol.Nombre()}». " +
             "Configúrela en el producto antes de operar.");
     }
 
@@ -65,8 +72,9 @@ internal static class ResolvedorCuentaContable
         if (porDefecto is not null)
             return porDefecto.CuentaCodigo;
 
+        var nombre = await roles.NombreDelProductoAsync(productoAporteId, ct);
         return DomainError.BusinessRule(
-            $"El producto de aporte no tiene cuenta contable para el rol «{rol.Nombre()}». " +
+            $"El producto de aporte{Producto(nombre)} no tiene cuenta contable para el rol «{rol.Nombre()}». " +
             "Configúrela en el producto antes de operar.");
     }
 

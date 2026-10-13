@@ -5,16 +5,16 @@ namespace SICAFIN.Application.Ahorros;
 
 internal static class AhorrosMapper
 {
-    public static Dtos.MovimientoAhorroDto ADto(MovimientoAhorro m) => new(
+    public static Dtos.MovimientoAhorroDto ADto(MovimientoAhorro m, bool reversado = false) => new(
         m.Tipo.ToString(), m.Monto, m.Fecha, m.UsuarioId, m.TurnoId, m.MedioPagoId,
         m.Referencia, m.Banco, m.Descripcion,
-        m.FechaValor, m.SaldoPosterior, m.MontoSobregiro, m.OperacionId, m.Id);
+        m.FechaValor, m.SaldoPosterior, m.MontoSobregiro, m.OperacionId, m.Id, m.ReversaMovimientoId, reversado);
 
     public static Dtos.CuentaAhorroDto ADto(CuentaAhorro c) => new(
         c.Id, c.NumeroCuenta, c.ClienteId, c.ProductoAhorroId, c.SucursalId,
         c.TasaPactada, c.Saldo, c.Estado.ToString(), c.FechaApertura, c.FechaUltimoInteres,
         c.PlazoDias, c.FechaVencimiento,
-        c.Movimientos.Select(ADto).ToList().AsReadOnly(),
+        c.Movimientos.Select(m => ADto(m, c.EstaReversado(m.Id))).ToList().AsReadOnly(),
         c.RetieneImpuesto, c.GrupoImpuestoId,
         c.FechaSolicitud, c.FechaAprobacion, c.AprobadaPor, c.FechaCierre, c.MotivoCierre, c.BloqueadaHasta,
         TerminosAhorroMapper.ADto(c.Terminos), c.Terminos.SaldoMinimoApertura, c.SaldoDisponible);

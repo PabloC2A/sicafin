@@ -3111,6 +3111,9 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                                 .HasMaxLength(60)
                                 .HasColumnType("TEXT");
 
+                            b1.Property<Guid?>("ReversaMovimientoId")
+                                .HasColumnType("TEXT");
+
                             b1.Property<decimal>("SaldoPosterior")
                                 .HasPrecision(19, 2)
                                 .HasColumnType("TEXT");
@@ -3241,6 +3244,9 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                                 .HasColumnType("TEXT");
 
                             b1.Property<decimal>("Monto")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid?>("OperacionId")
                                 .HasColumnType("TEXT");
 
                             b1.Property<string>("Tipo")

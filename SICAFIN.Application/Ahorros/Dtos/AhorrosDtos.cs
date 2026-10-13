@@ -17,7 +17,9 @@ public sealed record MovimientoAhorroDto(
     decimal SaldoPosterior = 0m,
     decimal MontoSobregiro = 0m,
     Guid? OperacionId = null,
-    Guid Id = default);
+    Guid Id = default,
+    Guid? ReversaMovimientoId = null,
+    bool Reversado = false);
 
 public sealed record CuentaAhorroDto(
     Guid Id,

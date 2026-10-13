@@ -37,7 +37,7 @@ internal static class DepositoAhorro
         if (turno is not null)
         {
             turno.RegistrarMovimiento(TipoMovimientoCaja.Entrada, monto,
-                usuarioId, $"Depósito {cuenta.NumeroCuenta}", fechaValor: fecha);
+                usuarioId, $"Depósito {cuenta.NumeroCuenta}", fechaValor: fecha, operacionId: renglon.OperacionId);
             turnos.Actualizar(turno);
         }
 

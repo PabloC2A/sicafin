@@ -17,7 +17,7 @@ public static class SeedRoles
         [
             Permisos.ClientesCrear, Permisos.ClientesEditar, Permisos.ClientesAprobar,
             Permisos.ClientesCerrar, Permisos.ClientesConsultar,
-            Permisos.AhorrosOperar, Permisos.AhorrosConsultar, Permisos.AhorrosAprobar,
+            Permisos.AhorrosOperar, Permisos.AhorrosConsultar, Permisos.AhorrosAprobar, Permisos.AhorrosCorregir,
             Permisos.CreditosSolicitar, Permisos.CreditosAprobar,
             Permisos.CreditosDesembolsar, Permisos.CreditosConsultar,
             Permisos.ContabilidadRegistrar, Permisos.ContabilidadConsultar,
@@ -36,7 +36,7 @@ public static class SeedRoles
         ("Cajero", "Ventanilla: clientes, depósitos, retiros y cobros",
         [
             Permisos.ClientesCrear, Permisos.ClientesEditar, Permisos.ClientesConsultar,
-            Permisos.AhorrosOperar, Permisos.AhorrosConsultar,
+            Permisos.AhorrosOperar, Permisos.AhorrosConsultar, Permisos.AhorrosCorregir,
             Permisos.CreditosConsultar,
             Permisos.ReportesVer,
             Permisos.CatalogosConsultar

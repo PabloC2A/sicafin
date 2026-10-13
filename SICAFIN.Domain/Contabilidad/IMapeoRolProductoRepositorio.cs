@@ -9,6 +9,9 @@ public interface IMapeoRolProductoRepositorio
 
     Task<IReadOnlyList<MapeoRolProducto>> ListarPorProductoAsync(Guid productoId, CancellationToken ct = default);
 
+    /// <summary>Nombre del producto de ahorro, para que un rol faltante diga a qué producto le falta.</summary>
+    Task<string?> NombreDelProductoAsync(Guid productoId, CancellationToken ct = default);
+
     Task AgregarAsync(MapeoRolProducto mapeo, CancellationToken ct = default);
 
     void Actualizar(MapeoRolProducto mapeo);
