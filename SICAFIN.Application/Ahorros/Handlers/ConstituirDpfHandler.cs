@@ -22,7 +22,6 @@ internal sealed class ConstituirDpfHandler(
     IAsientoRepositorio asientos,
     ICuentaContableRepositorio planCuentas,
     IPeriodoRepositorio periodos,
-    IMapeoContableRepositorio mapeos,
     IMapeoRolProductoRepositorio roles,
     ICargoRepositorio catalogoCargos,
     ICargoCuentaAhorroRepositorio cargosCuenta,
@@ -93,7 +92,7 @@ internal sealed class ConstituirDpfHandler(
                 turnos.Actualizar(turno);
 
             var contabilizado = await ContabilizadorDeAhorro.AsentarAsync(
-                new(asientos, planCuentas, periodos, mapeos, roles, cierres), cuenta,
+                new(asientos, planCuentas, periodos, roles, cierres), cuenta,
                 ContabilizadorDeAhorro.DeMovimiento(renglon), medio.Id, comando.UsuarioId.Trim(),
                 $"DPF {cuenta.NumeroCuenta}", ct: ct);
             if (!contabilizado.EsExitoso)
@@ -101,7 +100,7 @@ internal sealed class ConstituirDpfHandler(
 
             // Los cargos del producto: la cuenta toma su foto y cobra los de activación contra el depósito.
             var contexto = new ContextoCobroCargo(
-                cuentas, cargosCuenta, catalogoCargos, asientos, planCuentas, periodos, mapeos, roles, cierres);
+                cuentas, cargosCuenta, catalogoCargos, asientos, planCuentas, periodos, roles, cierres);
             var cargosApertura = await CargosDeApertura.AplicarAsync(
                 contexto, producto, cuenta, comando.UsuarioId.Trim(), fecha.Hoy, ct);
             if (!cargosApertura.EsExitoso)

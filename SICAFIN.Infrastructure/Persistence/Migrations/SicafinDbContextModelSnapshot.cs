@@ -151,6 +151,9 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly>("FechaSolicitud")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateOnly>("FechaUltimoDevengo")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateOnly>("FechaUltimoInteres")
                         .HasColumnType("TEXT");
 
@@ -158,6 +161,10 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<Guid?>("GrupoImpuestoId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("InteresCausado")
+                        .HasPrecision(19, 6)
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("ModificadoEn")
@@ -2036,6 +2043,10 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ProductoCreditoId")
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal>("ProvisionAcumulada")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("RechazadoPor")
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
@@ -2237,6 +2248,10 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal>("Ajuste")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("Anio")
                         .HasColumnType("INTEGER");
 
@@ -2254,6 +2269,9 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("CreditoId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("Fecha")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("Mes")
@@ -2279,7 +2297,7 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Anio", "Mes", "CreditoId")
+                    b.HasIndex("Fecha", "CreditoId")
                         .IsUnique();
 
                     b.ToTable("ProvisionesCartera");

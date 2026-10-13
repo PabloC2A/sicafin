@@ -39,6 +39,9 @@ public static class PlanContablePrueba
         ("2.1.03.20", "DE 91 A 180 DIAS", false),
         ("2.1.03.20.05", "DE 91 A 180 DIAS", true),
         ("2.5", "CUENTAS POR PAGAR", false),
+        ("2.5.01", "INTERESES POR PAGAR", false),
+        ("2.5.01.90", "OTROS", false),
+        ("2.5.01.90.10", "INTERESES CAUSADOS POR PAGAR", true),
         ("2.5.05", "IMPUESTOS POR PAGAR", false),
         ("2.5.05.05", "IVA POR PAGAR SRI", true),
         ("2.5.05.10", "RETENCIONES EN LA FUENTE POR PAGAR", true),
@@ -83,15 +86,10 @@ public static class PlanContablePrueba
 
     private static readonly (string Operacion, string Debe, string Haber, string Descripcion)[] Mapeos =
     [
-        ("DEAH", "1.1.01.05.05", "2.1.01.35.05", "Depósito de ahorros"),
-        ("REAH", "2.1.01.35.05", "1.1.01.05.05", "Retiro de ahorros"),
-        ("NCAH", "1.1.01.05.05", "2.1.01.35.05", "Nota de crédito de ahorros"),
-        ("NDAH", "2.1.01.35.05", "5.4.90.05.05", "Nota de débito de ahorros"),
         ("DECE", "1.1.01.05.05", "3.1.03.05.05", "Depósito de certificados"),
         ("NCCE", "1.1.01.05.05", "3.1.03.05.05", "Nota de crédito de certificados"),
         ("INGR", "1.1.01.05.05", "5.4.90.05.05", "Cuota de ingreso"),
         ("AHCE", "2.1.01.35.05", "3.1.03.05.05", "Traspaso ahorro a certificado"),
-        ("INAH", "4.1.01.15.05", "2.1.01.35.05", "Interés de ahorros"),
         ("INCE", "4.1.01.15.05", "3.1.03.05.05", "Interés de certificados"),
         ("DECR", "1.4.02.05", "1.1.01.05.05", "Desembolso de crédito"),
         ("PCCR", "1.1.01.05.05", "1.4.02.05", "Pago de capital de crédito"),
@@ -101,13 +99,27 @@ public static class PlanContablePrueba
         ("CGCR", "1.1.01.05.05", "5.4.90.05.10", "Cargo de crédito cobrado"),
         ("SBCR", "1.1.01.05.05", "2.5.90.90.20", "Valor a favor del socio"),
         ("PRCR", "4.4.02.05", "1.4.99.05", "Provisión de cartera"),
-        ("RTAH", "2.1.01.35.05", "2.5.05.10", "Retención sobre interés de ahorros"),
         ("EXAP", "3.6.01.05", "2.5.90.90.30", "Excedentes por distribuir"),
         ("PGEX", "2.5.90.90.30", "1.1.01.05.05", "Pago de excedentes"),
         ("DVAP", "3.1.03.05.05", "1.1.01.05.05", "Devolución de aportes"),
     ];
 
     /// <summary>Actividades financieras globales (equiv. FinancialActivityAccount). Hoy: la caja de ventanilla.</summary>
+    /// <summary>
+    /// Cuenta de cada rol de ahorro en el plan de prueba. Cada producto de ahorro que crea una jornada recibe estos roles,
+    /// que es la configuración que haría el contador. Las cuentas de intereses siguen la estructura del catálogo de la SEPS.
+    /// </summary>
+    public static readonly (RolContableAhorro Rol, string CuentaCodigo)[] RolesAhorro =
+    [
+        (RolContableAhorro.ReferenciaFondos, "1.1.01.05.05"),
+        (RolContableAhorro.Control, "2.1.01.35.05"),
+        (RolContableAhorro.InteresSobreAhorros, "4.1.01.15.05"),
+        (RolContableAhorro.InteresCausadoPorPagar, "2.5.01.90.10"),
+        (RolContableAhorro.IngresosPorCargos, "5.4.90.05.05"),
+        (RolContableAhorro.IngresosPorPenalidades, "5.4.90.05.05"),
+        (RolContableAhorro.ControlSobregiro, "1.4.02.05"),
+    ];
+
     private static readonly (ActividadFinanciera Actividad, string CuentaCodigo)[] ActividadesFinancieras =
     [
         (ActividadFinanciera.EfectivoVentanilla, "1.1.01.05.05"),

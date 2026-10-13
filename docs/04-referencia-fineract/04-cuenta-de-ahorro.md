@@ -83,13 +83,17 @@ un piso: el saldo mínimo requerido si se exige, menos el límite de sobregiro s
 
 Cada renglón tiene dos lados y cada lado sale de su rol:
 
-- **Rol del producto.** Los roles de ahorro son fondos (referencia), control del ahorro, interés sobre ahorros, ingresos por
-  cargos y control de sobregiro. El producto tiene una cuenta por rol.
+- **Rol del producto.** Los roles de ahorro son fondos (referencia), control del ahorro, interés sobre ahorros, interés
+  causado por pagar, ingresos por cargos y control de sobregiro. El producto tiene una cuenta por rol.
 - **Canal de pago.** Solo el rol de fondos admite una cuenta por canal. Si el canal no tiene cuenta, se usa la del producto
   por defecto.
-- **Respaldo global.** Si el producto no tiene el rol, el lado cae al equivalente de su operación global (`DEAH`, `REAH`,
-  `INAH`, `NDAH`, `RTAH`). El control de sobregiro no tiene respaldo global: sin cuenta en el producto, el sobregiro se
-  rechaza.
+- **Sin respaldo.** Cada rol sale de la cuenta del producto. Si el producto no tiene el rol, el renglón se rechaza y el mensaje
+  nombra el rol que falta. No hay operaciones globales por tipo de movimiento: los códigos de operación del sistema anterior
+  no se usan en la contabilidad de ahorro.
+- **Origen del asiento.** Cada asiento se identifica por su tipo de movimiento: `AHORRO_DEPOSITO`, `AHORRO_RETIRO`,
+  `AHORRO_INTERES`, `AHORRO_CARGO`, `AHORRO_RETENCION` y `AHORRO_DEVENGO` para el devengo diario.
+- **Referencia de cuentas.** Las cuentas que encajan con cada rol según el catálogo de la SEPS están en
+  `docs/referencia-cuc-roles-de-ahorro.md`. El contador elige las cuentas; el código no trae ninguna.
 
 Sin cuenta para uno de los lados, el renglón se rechaza con el nombre del rol que falta y no deja asiento; la operación no
 se guarda.
@@ -98,7 +102,8 @@ se guarda.
 | :--- | :--- | :--- |
 | Depósito | Fondos (canal) | Control del ahorro |
 | Retiro | Control del ahorro | Fondos (canal) |
-| Interés | Interés sobre ahorros | Control del ahorro |
+| Devengo diario (cada noche) | Interés sobre ahorros | Interés causado por pagar |
+| Abono de interés | Interés causado por pagar | Control del ahorro |
 | Cargo | Control del ahorro | Ingresos por cargos, o la cuenta de ingreso del cargo si la tiene |
 | Retención de impuesto | Control del ahorro | Cuenta del tramo de impuesto |
 
@@ -138,8 +143,7 @@ en las bases existentes (la migración lo agrega a esos dos roles una sola vez).
 | Las operaciones corren a la fecha operativa: no hay fecha por transacción | La fecha del sistema es la que controla la caja y el cierre contable; retroceder la fecha operativa es una acción de administración |
 | El socio activo se exige al solicitar y al activar; la fecha de alta del socio no se compara con la de la solicitud | Sin fecha por operación esa comparación no puede fallar, y el socio activo ya la implica |
 | `FechaApertura` pasa a ser la fecha de activación (antes era la de apertura de una sola vez) | Para las cuentas existentes es el mismo día; evita dos fechas que decir iguales |
-| El producto sin el rol cae a la operación global de SICAFIN; sin ninguno, el renglón se rechaza | Permite configurar por producto solo lo que difiere del global, y nunca asienta sin cuenta |
-| El control de sobregiro no tiene respaldo global | Una cuenta de sobregiro por defecto mezclaría el sobregiro de productos distintos |
+| Sin respaldo: el producto debe tener cada rol que usa; si le falta, el renglón se rechaza | Cada producto refleja su propia cuenta contable en el catálogo de la SEPS; una cuenta común mezclaría las captaciones de productos distintos |
 
 ## 8. Fuera de alcance (con motivo)
 

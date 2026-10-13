@@ -59,6 +59,7 @@ public sealed class E2EJourneys7Tests : E2EJourneyTest
     {
         var mundo = await MundoLogueadoAsync("interes");
         var usuario = mundo.Usuario;
+        FijarFecha(mundo, new DateOnly(2026, 9, 3)); // la cuenta y su depósito se operan el 3 de septiembre
 
         var producto = await Send(mundo, new CrearProductoAhorro("E2E Vista", "Vista", 12m, usuario, NombreCorto: "T001"));
         Exitoso(producto, "CrearProductoAhorro");
@@ -72,22 +73,15 @@ public sealed class E2EJourneys7Tests : E2EJourneyTest
         Exitoso(cuenta, "AbrirCuentaAhorro");
 
         // Simula un mes de antigüedad para que el corte mensual la procese.
-        await Db(mundo, async db =>
-        {
-            var c = await db.CuentasAhorro.SingleAsync(x => x.Id == cuenta.Valor);
-            db.Entry(c).Property(x => x.FechaApertura).CurrentValue = new DateOnly(2026, 9, 3);
-            db.Entry(c).Property(x => x.FechaUltimoInteres).CurrentValue = new DateOnly(2026, 9, 3);
-            await db.SaveChangesAsync();
-            return 0;
-        });
+        FijarFecha(mundo, new DateOnly(2026, 10, 3));
 
-        var corridas = await Send(mundo, new EjecutarInteresMensual(30, usuario));
+        var corridas = await Send(mundo, new EjecutarInteresMensual(usuario));
         Exitoso(corridas, "EjecutarInteresMensual");
         Assert.Equal(1, corridas.Valor);
 
         var saldo = await Db(mundo, async db =>
             (await db.CuentasAhorro.SingleAsync(c => c.Id == cuenta.Valor)).Saldo);
-        Assert.Equal(1211.60m, saldo);
+        Assert.Equal(1210.44m, saldo);
     }
 
     [Fact]
@@ -96,6 +90,7 @@ public sealed class E2EJourneys7Tests : E2EJourneyTest
         // Invariante de dinero: el saldo de la cuenta es la suma firmada de sus movimientos persistidos.
         var mundo = await MundoLogueadoAsync("interes-libro");
         var usuario = mundo.Usuario;
+        FijarFecha(mundo, new DateOnly(2026, 9, 3));
 
         var producto = await Send(mundo, new CrearProductoAhorro("E2E Vista Libro", "Vista", 12m, usuario, NombreCorto: "T002"));
         Exitoso(producto, "CrearProductoAhorro");
@@ -108,16 +103,9 @@ public sealed class E2EJourneys7Tests : E2EJourneyTest
             DepositoInicial: 1200m, MedioPagoId: efectivoId, TurnoId: turnoId));
         Exitoso(cuenta, "AbrirCuentaAhorro");
 
-        await Db(mundo, async db =>
-        {
-            var c = await db.CuentasAhorro.SingleAsync(x => x.Id == cuenta.Valor);
-            db.Entry(c).Property(x => x.FechaApertura).CurrentValue = new DateOnly(2026, 9, 3);
-            db.Entry(c).Property(x => x.FechaUltimoInteres).CurrentValue = new DateOnly(2026, 9, 3);
-            await db.SaveChangesAsync();
-            return 0;
-        });
+        FijarFecha(mundo, new DateOnly(2026, 10, 3));
 
-        Exitoso(await Send(mundo, new EjecutarInteresMensual(30, usuario)), "EjecutarInteresMensual");
+        Exitoso(await Send(mundo, new EjecutarInteresMensual(usuario)), "EjecutarInteresMensual");
 
         var (saldo, movimientos) = await Db(mundo, async db =>
         {
@@ -132,7 +120,7 @@ public sealed class E2EJourneys7Tests : E2EJourneyTest
             or SICAFIN.Domain.Ahorros.TipoMovimientoAhorro.Retencion
             ? -m.Monto : m.Monto);
         Assert.Equal(saldo, suma);
-        Assert.Equal(1211.60m, saldo);
+        Assert.Equal(1210.44m, saldo);
     }
 
     [Fact]
@@ -141,6 +129,7 @@ public sealed class E2EJourneys7Tests : E2EJourneyTest
         // Si el lote no puede contabilizarse, ninguna cuenta queda con interés aplicado ni movimientos a medias.
         var mundo = await MundoLogueadoAsync("interes-rechazo");
         var usuario = mundo.Usuario;
+        FijarFecha(mundo, new DateOnly(2026, 9, 3));
 
         var producto = await Send(mundo, new CrearProductoAhorro("E2E Vista Rechazo", "Vista", 12m, usuario, NombreCorto: "T003"));
         Exitoso(producto, "CrearProductoAhorro");
@@ -154,20 +143,13 @@ public sealed class E2EJourneys7Tests : E2EJourneyTest
             DepositoInicial: 1200m, MedioPagoId: efectivoId, TurnoId: turnoId));
         Exitoso(cuenta, "AbrirCuentaAhorro");
 
-        await Db(mundo, async db =>
-        {
-            var c = await db.CuentasAhorro.SingleAsync(x => x.Id == cuenta.Valor);
-            db.Entry(c).Property(x => x.FechaApertura).CurrentValue = new DateOnly(2026, 9, 3);
-            db.Entry(c).Property(x => x.FechaUltimoInteres).CurrentValue = new DateOnly(2026, 9, 3);
-            await db.SaveChangesAsync();
-            return 0;
-        });
+        FijarFecha(mundo, new DateOnly(2026, 10, 3));
 
         // El corte del 3 de octubre queda bloqueado por el cierre contable: el lote no puede contabilizarse.
         Exitoso(await Send(mundo, new RegistrarCierreContable(sucursalId, new DateOnly(2026, 10, 3), usuario, "Cierre vigente")),
             "Cierre vigente");
         // Único cambio permitido: la bitácora del proceso registra el fallo. Todo lo demás queda igual.
-        await Rejected(mundo.Boot, () => Send(mundo, new EjecutarInteresMensual(30, usuario)),
+        await Rejected(mundo.Boot, () => Send(mundo, new EjecutarInteresMensual(usuario)),
             "bloqueada por el cierre contable", "EjecucionesProceso", "ProcesosProgramados");
 
         var (saldo, tipos, fechaInteres) = await Db(mundo, async db =>

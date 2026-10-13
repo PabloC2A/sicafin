@@ -16,7 +16,6 @@ internal sealed class LiquidarDpfHandler(
     IAsientoRepositorio asientos,
     ICuentaContableRepositorio planCuentas,
     IPeriodoRepositorio periodos,
-    IMapeoContableRepositorio mapeos,
     IMapeoRolProductoRepositorio roles,
     ICierreContableRepositorio cierres,
     ICargoCuentaAhorroRepositorio cargosCuenta,
@@ -56,32 +55,16 @@ internal sealed class LiquidarDpfHandler(
         try
         {
             var usuarioId = comando.UsuarioId.Trim();
-            var contexto = new ContabilizadorDeAhorro.Contexto(asientos, planCuentas, periodos, mapeos, roles, cierres);
+            var contexto = new ContabilizadorDeAhorro.Contexto(asientos, planCuentas, periodos, roles, cierres);
 
-            // Interés pendiente hasta hoy, con retención SRI.
-            var dias = hoy.DayNumber - cuenta.FechaUltimoInteres.DayNumber;
-            if (dias > 0)
-            {
-                var tramo = await new RetencionPorCuenta(impuestos).TramoAsync(cuenta, hoy, ct);
-                if (!tramo.EsExitoso)
-                    return Resultado<decimal>.Fallido(tramo.Errores);
+            // Interés causado hasta hoy, con retención SRI: se abona antes de liquidar el capital.
+            var tramo = await new RetencionPorCuenta(impuestos).TramoAsync(cuenta, hoy, ct);
+            if (!tramo.EsExitoso)
+                return Resultado<decimal>.Fallido(tramo.Errores);
 
-                try
-                {
-                    var capitalizacion = CapitalizadorInteres.Aplicar(cuenta, dias, tramo.Valor, hoy, usuarioId);
-                    cuentas.Actualizar(cuenta);
-
-                    var ok = await ContabilizadorDeAhorro.AsentarCapitalizacionAsync(
-                        contexto, cuenta, capitalizacion, tramo.Valor, usuarioId,
-                        $"Interés DPF {cuenta.NumeroCuenta}", $"Retención DPF {cuenta.NumeroCuenta}", ct);
-                    if (!ok.EsExitoso)
-                        return Resultado<decimal>.Fallido(ok.Errores);
-                }
-                catch (DomainException)
-                {
-                    // Sin interés por capitalizar: se liquida el capital.
-                }
-            }
+            var interes = await AbonoDeInteres.LiquidarHastaHoyAsync(contexto, cuenta, hoy, tramo.Valor, usuarioId, ct);
+            if (!interes.EsExitoso)
+                return Resultado<decimal>.Fallido(interes.Errores);
 
             var total = cuenta.Saldo;
             if (total <= 0)

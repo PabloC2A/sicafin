@@ -69,7 +69,7 @@ public sealed class CargosAhorroHandlersTests
         ICuentaAhorroRepositorio cuentas, ICargoCuentaAhorroRepositorio cargosCuenta, ICargoRepositorio catalogo,
         IAsientoRepositorio asientos) =>
         new(cuentas, cargosCuenta, catalogo, asientos, ContabilidadPruebas.Plan(), ContabilidadPruebas.Periodos(),
-            ContabilidadPruebas.Mapeos(), ContabilidadPruebas.MapeosRol(), Substitute.For<ICierreContableRepositorio>());
+            ContabilidadPruebas.RolesDeAhorroCompletos(), Substitute.For<ICierreContableRepositorio>());
 
     private static ProductoAhorro ProductoConCargos(params Cargo[] cargos)
     {
@@ -140,12 +140,13 @@ public sealed class CargosAhorroHandlersTests
         // La mensual queda con su primer vencimiento calculado desde hoy (20-nov): el 15 de diciembre.
         Assert.Equal(new DateOnly(2026, 12, 15), asignados.Single(c => c.Momento == MomentoCargo.Mensual).FechaVencimiento);
 
-        // Un solo asiento (la activación), balanceado y a la cuenta de ingreso propia del cargo.
+        // Un solo asiento (la activación), balanceado: debita el control de depósitos del socio y acredita la cuenta de ingreso
+        // propia del cargo.
         await asientos.Received(1).AgregarAsync(
             Arg.Is<AsientoContable>(a =>
                 a.EstaBalanceado
                 && a.Partidas.Any(p => p.CuentaCodigo == CuentaIngreso && p.Haber == 2.50m)
-                && a.Partidas.Any(p => p.CuentaCodigo == "1.1.01.05.05" && p.Debe == 2.50m)),
+                && a.Partidas.Any(p => p.CuentaCodigo == "2.1.01.35.05" && p.Debe == 2.50m)),
             Arg.Any<CancellationToken>());
     }
 
@@ -162,9 +163,11 @@ public sealed class CargosAhorroHandlersTests
             ProductoConCargos(activacion), cuenta, Usuario, Hoy, CancellationToken.None);
 
         Assert.True(r.EsExitoso, Mensajes(r));
-        // Mapeo de pruebas de NDAH: debe 1.1.01.05.05, haber 2.1.01.35.05.
+        // Sin cuenta de ingreso propia, acredita el rol de ingresos por cargos del producto y debita el control del socio.
         await asientos.Received(1).AgregarAsync(
-            Arg.Is<AsientoContable>(a => a.Partidas.Any(p => p.CuentaCodigo == "2.1.01.35.05" && p.Haber == 2m)),
+            Arg.Is<AsientoContable>(a =>
+                a.Partidas.Any(p => p.CuentaCodigo == "5.4.90.05.05" && p.Haber == 2m)
+                && a.Partidas.Any(p => p.CuentaCodigo == "2.1.01.35.05" && p.Debe == 2m)),
             Arg.Any<CancellationToken>());
     }
 
@@ -257,7 +260,7 @@ public sealed class CargosAhorroHandlersTests
         var uow = Uow();
         var handler = new RetirarAhorroHandler(
             cuentas, medios, turnos, asientos, ContabilidadPruebas.Plan(), ContabilidadPruebas.Periodos(),
-            ContabilidadPruebas.Mapeos(), ContabilidadPruebas.MapeosRol(), Definiciones(comisiones.Select(c => c.Definicion).ToArray()), cargos,
+            ContabilidadPruebas.RolesDeAhorroCompletos(), Definiciones(comisiones.Select(c => c.Definicion).ToArray()), cargos,
             cierres, uow, Fecha());
 
         return new MundoRetiro(cuenta, handler, asientos, uow, efectivo, turno, cargos);
@@ -304,7 +307,7 @@ public sealed class CargosAhorroHandlersTests
         // El retiro (REAH) y la comisión (NDAH) quedan asentados, cada uno balanceado; la comisión, a su cuenta de ingreso.
         await m.Asientos.Received(2).AgregarAsync(Arg.Is<AsientoContable>(a => a.EstaBalanceado), Arg.Any<CancellationToken>());
         await m.Asientos.Received(1).AgregarAsync(
-            Arg.Is<AsientoContable>(a => a.Origen == "NDAH" && a.Partidas.Any(p => p.CuentaCodigo == CuentaIngreso && p.Haber == 1.50m)),
+            Arg.Is<AsientoContable>(a => a.Origen == "AHORRO_CARGO" && a.Partidas.Any(p => p.CuentaCodigo == CuentaIngreso && p.Haber == 1.50m)),
             Arg.Any<CancellationToken>());
         await m.Uow.Received(1).GuardarCambiosAsync(Arg.Any<CancellationToken>());
     }
@@ -463,7 +466,7 @@ public sealed class CargosAhorroHandlersTests
         var r = await DepositoAhorro.AplicarAsync(
             cuenta, 10m, MedioPago.Crear("Transferencia", esEfectivo: false), null, null, null, Usuario,
             Substitute.For<ITurnoCajaRepositorio>(), asientos, ContabilidadPruebas.Plan(),
-            ContabilidadPruebas.Periodos(), ContabilidadPruebas.Mapeos(), ContabilidadPruebas.MapeosRol(), CierreHasta(Hoy), Hoy, CancellationToken.None);
+            ContabilidadPruebas.Periodos(), ContabilidadPruebas.RolesDeAhorroCompletos(), CierreHasta(Hoy), Hoy, CancellationToken.None);
 
         Assert.False(r.EsExitoso);
         Assert.Contains("bloqueada por el cierre contable", r.Errores[0].Mensaje);
@@ -541,7 +544,11 @@ public sealed class CargosAhorroHandlersTests
         cargos.ListarActivosAsync(cuenta.Id, Arg.Any<MomentoCargo?>(), Arg.Any<CancellationToken>())
             .Returns(vigentes.ToList());
         var uow = Uow();
-        return (new CerrarCuentaAhorroHandler(cuentas, cargos, uow, Fecha()), cuenta, uow);
+        var handler = new CerrarCuentaAhorroHandler(cuentas, cargos, Substitute.For<IGrupoImpuestoRepositorio>(),
+            ContabilidadPruebas.Asientos(), ContabilidadPruebas.Plan(), ContabilidadPruebas.Periodos(),
+            ContabilidadPruebas.RolesDeAhorroCompletos(), Substitute.For<ICierreContableRepositorio>(),
+            uow, Fecha());
+        return (handler, cuenta, uow);
     }
 
     [Fact]
@@ -654,7 +661,7 @@ public sealed class CargosAhorroHandlersTests
 
     private static MundoVencidos ArmarVencidos(
         IReadOnlyList<CargoCuentaAhorro> vencidos, IEnumerable<CuentaAhorro> cuentasDelLote, IEnumerable<Cargo> definiciones,
-        IMapeoContableRepositorio? mapeos = null, DateOnly? hoy = null, ICuentaContableRepositorio? plan = null,
+        IMapeoRolProductoRepositorio? roles = null, DateOnly? hoy = null, ICuentaContableRepositorio? plan = null,
         ICierreContableRepositorio? cierres = null)
     {
         var cuentas = Substitute.For<ICuentaAhorroRepositorio>();
@@ -668,7 +675,7 @@ public sealed class CargosAhorroHandlersTests
         var uow = Uow();
         var handler = new PagarCargosVencidosAhorroHandler(
             cargos, cuentas, Definiciones(definiciones.ToArray()), asientos, plan ?? ContabilidadPruebas.Plan(),
-            ContabilidadPruebas.Periodos(), mapeos ?? ContabilidadPruebas.Mapeos(), ContabilidadPruebas.MapeosRol(),
+            ContabilidadPruebas.Periodos(), roles ?? ContabilidadPruebas.RolesDeAhorroCompletos(),
             cierres ?? Substitute.For<ICierreContableRepositorio>(), uow, Fecha(hoy));
 
         return new MundoVencidos(handler, asientos, uow);
@@ -804,8 +811,8 @@ public sealed class CargosAhorroHandlersTests
         var cuenta = Cuenta(50m);
         var definicion = Catalogo(MomentoCargo.FechaEspecifica, 12m, "Seguro");
         var cargo = Puntual(cuenta, definicion, new DateOnly(2026, 11, 1));
-        var sinMapeo = Substitute.For<IMapeoContableRepositorio>();
-        var m = ArmarVencidos([cargo], [cuenta], [definicion], sinMapeo);
+        var sinRoles = ContabilidadPruebas.MapeosRol();
+        var m = ArmarVencidos([cargo], [cuenta], [definicion], sinRoles);
 
         var r = await m.Handler.Handle(new PagarCargosVencidosAhorro(Usuario), CancellationToken.None);
 

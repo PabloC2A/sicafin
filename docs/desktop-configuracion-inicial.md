@@ -22,7 +22,7 @@ Desktop.
 | Plan de cuentas, mapeos contables, actividades financieras, tramos | **No trae** |
 | Mapeo medio de pago → cuenta | **No trae** |
 | Servicios externos (correo, SMS, almacenamiento) | **No trae** |
-| Parámetros `TOLERANCIA`, `FECHA_CIERRE`, `OFICINA` del proceso | **No trae**: aparecen cuando se configuran |
+| Parámetros `TOLERANCIA` y `OFICINA` del proceso | **No trae**: aparecen cuando se configuran |
 
 ## 2. Qué configura el contador, en este orden
 
@@ -30,17 +30,19 @@ Desktop.
 | :--- | :--- | :--- | :--- |
 | 1 | Cuentas del plan | `CrearCuentaContable(Codigo, Nombre, Posteable, UsuarioId, PermiteAsientoManual)` | Existe (plan de cuentas) |
 | 2 | Cuenta de cada medio de pago | `CrearMapeoMedioPago(MedioPagoId, CuentaCodigo, UsuarioId)` | Existe (plan de cuentas) |
-| 3 | Mapeos por operación (DEAH, REAH, INAH, NDAH, RTAH, …) | `CrearMapeoContable(ProductoId, Operacion, CuentaDebeCodigo, CuentaHaberCodigo, Descripcion, UsuarioId)` | Existe |
+| 3 | Mapeos por operación de cargos, certificados y créditos. Las operaciones de ahorro no usan mapeos globales | `CrearMapeoContable(ProductoId, Operacion, CuentaDebeCodigo, CuentaHaberCodigo, Descripcion, UsuarioId)` | Existe |
 | 4 | Actividad financiera de ventanilla | `CrearMapeoActividadFinanciera(Actividad, CuentaCodigo, UsuarioId)` | **Falta** |
 | 5 | Mapeos por rol de cada producto | `CrearMapeoRolProducto(ProductoId, Rol, CuentaCodigo, MedioPagoId?, UsuarioId)` | **Falta** |
 | 6 | Grupos de impuesto y sus tramos (tarifa y cuentas) | `CrearGrupoImpuesto(Nombre, Descripcion, UsuarioId)` y `AgregarTramoImpuesto(GrupoId, Nombre, Porcentaje, VigenteDesde, VigenteHasta, CuentaDebeCodigo, CuentaHaberCodigo, UsuarioId)` | **Faltan** |
 | 7 | Nombre de la caja y días de gracia | `ActualizarConfiguracion` | Revisar |
-| 8 | Parámetros de proceso (tolerancia de mora, día de cierre, oficina) | `DefinirParametroProceso` | Revisar |
+| 8 | Parámetros de proceso (tolerancia de mora, oficina) | `DefinirParametroProceso` | Revisar |
 | 9 | Servicios externos, si la caja los usa | `CrearServicioExterno` y `DefinirPropiedadServicio` | Revisar |
 
 Roles de cada producto que usa el paso 5: `ReferenciaFondos` (puede tener una cuenta por canal de pago), `Control`,
-`InteresSobreAhorros`, `IngresosPorCargos` y `ControlSobregiro`. Este último no tiene respaldo global: un producto que
-permita sobregiro debe tenerlo.
+`InteresSobreAhorros` (gasto del devengo), `InteresCausadoPorPagar` (intereses causados por pagar), `IngresosPorCargos`,
+`IngresosPorPenalidades` y `ControlSobregiro`. Cada producto necesita sus roles: no hay cuentas de respaldo. Un producto que
+permita sobregiro debe tener el rol de sobregiro. La referencia de cuentas del catálogo de la SEPS está en
+`referencia-cuc-roles-de-ahorro.md`.
 
 ## 3. Qué bloquea una operación si falta
 
@@ -48,21 +50,27 @@ permita sobregiro debe tenerlo.
   crear nada.
 - **Paso 4:** hoy no bloquea. Ninguna operación de producción consulta la actividad de efectivo de ventanilla todavía; el
   paso queda listo para cuando se use.
-- **Sin paso 5:** el producto no tiene roles y el lado de cada asiento cae a la operación global (paso 3). Si esta
-  tampoco existe, el renglón se rechaza.
+- **Sin paso 5:** el producto no tiene el rol y el renglón se rechaza, nombrando el rol que falta. No hay respaldo global.
 - **Sin paso 6:** no hay IVA ni retención. Un producto que retiene no puede crearse con un grupo sin tramo.
 
 El mensaje de rechazo siempre nombra la cuenta o el rol que falta: «El producto no tiene cuenta para el rol '…' y no hay
-respaldo global. Configúrela antes de operar.»
+Configúrela antes de operar.»
 
 ## 4. Lo que hay que resolver en el primer arranque
 
 - **Clave del administrador:** en Production el arranque necesita `SICAFIN_ADMIN_KEY` o `--Admin:Password`. Una caja que
   instala la aplicación sin esa variable no puede arrancar. Propuesta: pantalla de primer arranque que pida la clave del
   administrador y la guarde con el mismo cifrador.
-- **Sin valores de la caja en el seed:** el nombre de la caja, los días de gracia, el día de cierre y los servicios
-  externos llegan vacíos. Mientras no se configuren, el sistema usa sus valores de respaldo: días de gracia 0, tolerancia 0,
-  y **día de cierre 30** (pendiente de decidir, ver el registro de decisiones).
+- **Sin valores de la caja en el seed:** el nombre de la caja, los días de gracia y los servicios externos llegan vacíos.
+  Mientras no se configuren, el sistema usa sus valores de respaldo: días de gracia 0 y tolerancia 0. El interés no depende de
+  ningún día configurado: cada producto fija su periodo de abono.
+- **Instalaciones existentes (migración de esta versión):** las operaciones de ahorro ya no usan los mapeos globales (DEAH,
+  REAH, INAH, NDAH, RTAH, DVAH). Cada producto de ahorro necesita sus roles (paso 5) antes de operar. Hasta configurarlos, sus
+  movimientos se rechazan nombrando el rol que falta, y el cierre nocturno se detiene en el interés, sin asentar nada. Es la
+  regla de «sin asiento no hay movimiento», no un error silencioso. Los mapeos globales antiguos quedan en la base sin uso
+  para ahorro; el contador decide si los retira.
+- **Provisión de cartera:** corre cada noche y ajusta la provisión acumulada de cada crédito a su base del día. Las provisiones
+  mensuales anteriores ya están en la acumulada, así que la primera corrida ajusta solo la diferencia.
 
 ## 5. Qué no hacer
 

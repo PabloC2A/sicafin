@@ -32,6 +32,7 @@ public sealed class E2EJourneys9Tests : E2EJourneyTest
     {
         var mundo = await MundoLogueadoAsync("liquidar-dpf");
         var usuario = mundo.Usuario;
+        FijarFecha(mundo, new DateOnly(2026, 6, 1)); // constitución el 1 de junio: vence el 30 de agosto (90 días)
 
         var producto = await Send(mundo, new CrearProductoAhorro("E2E PF", "PlazoFijo", 6m, usuario, PlazoMeses: 3, NombreCorto: "T001"));
         Exitoso(producto, "CrearProductoAhorro");
@@ -49,24 +50,17 @@ public sealed class E2EJourneys9Tests : E2EJourneyTest
         Assert.False(anticipada.EsExitoso);
 
         // Simula vencimiento y liquida: devuelve capital + interés.
-        await Db(mundo, async db =>
-        {
-            var c = await db.CuentasAhorro.SingleAsync(x => x.Id == cuenta.Valor);
-            db.Entry(c).Property(x => x.FechaApertura).CurrentValue = new DateOnly(2026, 6, 1);
-            db.Entry(c).Property(x => x.FechaUltimoInteres).CurrentValue = new DateOnly(2026, 6, 1);
-            db.Entry(c).Property(x => x.FechaVencimiento).CurrentValue = new DateOnly(2026, 8, 30);
-            await db.SaveChangesAsync();
-            return 0;
-        });
+        // Hoy es el 3 de octubre: el depósito venció el 30 de agosto y se liquida.
+        FijarFecha(mundo, new DateOnly(2026, 10, 3));
 
         var liquidacion = await Send(mundo, new LiquidarDpf(cuenta.Valor, efectivoId, turnoId, usuario));
         Exitoso(liquidacion, "LiquidarDpf");
-        // 124 días, 6% anual base 365: bruto 20.38, retención 2% = 0.41.
-        Assert.Equal(1019.97m, liquidacion.Valor);
+        // Del 2 de junio al 2 de octubre (hasta ayer): 123 días al 6 %, bruto 20.22; retención 2 % = 0.40; neto 1019.82.
+        Assert.Equal(1019.82m, liquidacion.Valor);
         var cerrada = await Db(mundo, db => db.CuentasAhorro.SingleAsync(c => c.Id == cuenta.Valor));
         Assert.Equal(0m, cerrada.Saldo);
         Assert.Equal(SICAFIN.Domain.Ahorros.EstadoCuentaAhorro.Cerrada, cerrada.Estado);
-        Assert.Equal(19980.03m, await Db(mundo, async db => (await db.TurnosCaja.SingleAsync(t => t.Id == turnoId)).SaldoSistema));
+        Assert.Equal(19980.18m, await Db(mundo, async db => (await db.TurnosCaja.SingleAsync(t => t.Id == turnoId)).SaldoSistema));
     }
 
     [Fact]

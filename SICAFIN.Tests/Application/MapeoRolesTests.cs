@@ -128,7 +128,7 @@ public sealed class MapeoRolesTests
 
         Assert.False(r.EsExitoso);
         Assert.Equal("BUSINESS_RULE", r.Errores[0].Codigo);
-        Assert.Contains("Control", r.Errores[0].Mensaje);
+        Assert.Contains("depósitos de socios", r.Errores[0].Mensaje);
     }
 
     [Fact]

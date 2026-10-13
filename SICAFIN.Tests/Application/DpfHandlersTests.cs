@@ -76,9 +76,8 @@ public sealed class DpfHandlersTests
         var asientos = ContabilidadPruebas.Asientos();
         var plan = ContabilidadPruebas.Plan();
         var periodos = ContabilidadPruebas.Periodos();
-        var mapeos = ContabilidadPruebas.Mapeos();
         return new ConstituirDpfHandler(m.Clientes, m.Productos, m.Sucursales, m.Secuencias,
-            m.Cuentas, m.Medios, turnos, asientos, plan, periodos, mapeos, ContabilidadPruebas.MapeosRol(),
+            m.Cuentas, m.Medios, turnos, asientos, plan, periodos, ContabilidadPruebas.RolesDeAhorroCompletos(),
             Substitute.For<ICargoRepositorio>(), Substitute.For<ICargoCuentaAhorroRepositorio>(),
             Substitute.For<ICierreContableRepositorio>(), Uow(), Fecha(hoy));
     }
@@ -138,8 +137,7 @@ public sealed class DpfHandlersTests
             ContabilidadPruebas.Asientos(),
             ContabilidadPruebas.Plan(),
             ContabilidadPruebas.Periodos(),
-            ContabilidadPruebas.Mapeos(),
-            ContabilidadPruebas.MapeosRol(),
+            ContabilidadPruebas.RolesDeAhorroCompletos(),
             Substitute.For<ICierreContableRepositorio>(),
             CargosDeLaCuenta(),
             Uow(), Fecha(new DateOnly(2026, 2, 1)));
@@ -171,8 +169,7 @@ public sealed class DpfHandlersTests
             ContabilidadPruebas.Asientos(),
             ContabilidadPruebas.Plan(),
             ContabilidadPruebas.Periodos(),
-            ContabilidadPruebas.Mapeos(),
-            ContabilidadPruebas.MapeosRol(),
+            ContabilidadPruebas.RolesDeAhorroCompletos(),
             cierres,
             CargosDeLaCuenta(),
             Uow(), Fecha(new DateOnly(2026, 2, 1)));
@@ -213,7 +210,7 @@ public sealed class DpfHandlersTests
             Substitute.For<SICAFIN.Domain.Caja.ITurnoCajaRepositorio>(),
             Substitute.For<IGrupoImpuestoRepositorio>(),
             ContabilidadPruebas.Asientos(), ContabilidadPruebas.Plan(), ContabilidadPruebas.Periodos(),
-            ContabilidadPruebas.Mapeos(), ContabilidadPruebas.MapeosRol(), Substitute.For<ICierreContableRepositorio>(),
+            ContabilidadPruebas.RolesDeAhorroCompletos(), Substitute.For<ICierreContableRepositorio>(),
             CargosDeLaCuenta(cargosDeLaCuenta), uow, Fecha(new DateOnly(2026, 2, 1)));
 
         return (handler, cuenta, uow);

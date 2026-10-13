@@ -362,14 +362,22 @@ public sealed class Fase6CoberturaTests
     }
 
     [Fact]
-    public void Ahorro_AplicarInteres_OkYCasosBorde()
+    public void Ahorro_Abonar_OkYCasosBorde()
     {
+        // 1000 × 2,5 % / 365 × 30 días = 2,05: el interés sale del devengo, no de un monto dado.
         var c = AbrirAhorro();
         c.Depositar(1000m, c.FechaApertura, "CAJERO1");
-        c.AplicarInteres(2.05m, new DateOnly(2026, 2, 1), "SISTEMA");
+        var corte = new DateOnly(2026, 1, 31);
+        c.Devengar(corte);
+        var abono = c.Abonar(corte, corte, "SISTEMA");
+        Assert.Equal(2.05m, abono!.Monto);
         Assert.Equal(1002.05m, c.Saldo);
-        Assert.Contains("El interés debe ser mayor a cero", Assert.Throws<DomainException>(() => c.AplicarInteres(0m, new DateOnly(2026, 3, 1), "SISTEMA")).Message);
-        Assert.Contains("El interés admite máximo", Assert.Throws<DomainException>(() => c.AplicarInteres(1.111m, new DateOnly(2026, 3, 1), "SISTEMA")).Message);
+
+        // Sin interés causado no hay abono, pero el corte avanza para no abonar el periodo otra vez.
+        var vacia = AbrirAhorro();
+        vacia.Devengar(corte);
+        Assert.Null(vacia.Abonar(corte, corte, "SISTEMA"));
+        Assert.Equal(corte, vacia.FechaUltimoInteres);
     }
 
     [Fact]
@@ -379,7 +387,7 @@ public sealed class Fase6CoberturaTests
         c.Cerrar(c.FechaApertura, "CAJERO1");
         Assert.Equal(EstadoCuentaAhorro.Cerrada, c.Estado);
         Assert.Contains("La cuenta está cerrada; no admite operaciones", Assert.Throws<DomainException>(() => c.Depositar(10m, c.FechaApertura, "CAJERO1")).Message);
-        Assert.Contains("La cuenta está cerrada; no admite operaciones", Assert.Throws<DomainException>(() => c.AplicarInteres(1m, new DateOnly(2026, 2, 1), "SISTEMA")).Message);
+        Assert.Contains("La cuenta está cerrada; no admite operaciones", Assert.Throws<DomainException>(() => c.Abonar(new DateOnly(2026, 2, 1), new DateOnly(2026, 2, 1), "SISTEMA")).Message);
         Assert.Contains("La cuenta está cerrada; no admite operaciones", Assert.Throws<DomainException>(() => c.AplicarCargo(1m, c.FechaApertura, "CAJERO1")).Message);
         Assert.Contains("La cuenta está cerrada; no admite operaciones", Assert.Throws<DomainException>(() => c.Cerrar(c.FechaApertura, "CAJERO1")).Message);
     }

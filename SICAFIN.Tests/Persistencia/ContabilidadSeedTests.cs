@@ -57,10 +57,10 @@ public sealed class ContabilidadSeedTests : IDisposable
         await InicializadorBaseDatos.InicializarAsync(_context, "admin123");
         PlanContablePrueba.Aplicar(_context);
 
-        var mapeo = await _context.MapeosContables.FirstOrDefaultAsync(m => m.Operacion == "DEAH");
+        var mapeo = await _context.MapeosContables.FirstOrDefaultAsync(m => m.Operacion == "INGR");
         Assert.NotNull(mapeo);
         Assert.Equal("1.1.01.05.05", mapeo.CuentaDebeCodigo);
-        Assert.Equal("2.1.01.35.05", mapeo.CuentaHaberCodigo);
+        Assert.Equal("5.4.90.05.05", mapeo.CuentaHaberCodigo);
 
         // Un mapeo que apunte a una cuenta inexistente, agrupadora o inactiva rechazaría la operación en caja.
         var usables = (await _context.CuentasContables.Where(c => c.Posteable && c.Activa)

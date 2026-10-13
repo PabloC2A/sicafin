@@ -4,14 +4,15 @@ using SICAFIN.Domain.Ahorros;
 using SICAFIN.Domain.Catalogos;
 using SICAFIN.Domain.Common;
 using SICAFIN.Domain.Contabilidad;
+using SICAFIN.Domain.Productos;
 
 namespace SICAFIN.Application.Ahorros.Handlers;
 
 /// <summary>
-/// Proceso INTERES-AHORRO-MENSUAL: recorre las libretas activas, capitaliza
-/// con retención SRI y contabiliza INAH/RTAH por cuenta. Las cuentas sin
-/// interés se omiten (no frenan el lote); todo queda en una sola unidad de
-/// trabajo con bitácora Ok/Fallo.
+/// Proceso INTERES-AHORRO-MENSUAL, corrido cada noche. Por cada cuenta con tasa: abona los periodos cuyo corte ya pasó (el
+/// abono se asienta el día siguiente al corte) y devenga los días hasta hoy sobre el saldo de cada día.
+/// Contabiliza el devengo contra intereses causados por pagar y el abono contra ese pasivo. Todo queda en una sola unidad
+/// de trabajo con bitácora Ok/Fallo: un error descarta el lote entero.
 /// </summary>
 internal sealed class EjecutarInteresMensualHandler(
     ICuentaAhorroRepositorio cuentas,
@@ -19,7 +20,6 @@ internal sealed class EjecutarInteresMensualHandler(
     IAsientoRepositorio asientos,
     ICuentaContableRepositorio plan,
     IPeriodoRepositorio periodos,
-    IMapeoContableRepositorio mapeos,
     IMapeoRolProductoRepositorio roles,
     ICierreContableRepositorio cierres,
     IUnitOfWork uow,
@@ -31,13 +31,11 @@ internal sealed class EjecutarInteresMensualHandler(
     public async Task<Resultado<int>> Handle(EjecutarInteresMensual c, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(c.UsuarioId)) return DomainError.Invalid("El usuario es obligatorio.");
-        if (c.Dias <= 0) return DomainError.Invalid("Los días deben ser mayores a cero.");
 
         Catalogos.BitacoraProceso.Apertura? bitacora = null;
         if (procesos is not null && ejecuciones is not null)
             bitacora = await Catalogos.BitacoraProceso.IniciarAsync(
-                procesos, ejecuciones, "INTERES-AHORRO-MENSUAL", c.UsuarioId.Trim(),
-                $"{{\"dias\":{c.Dias}}}", ct, uow);
+                procesos, ejecuciones, "INTERES-AHORRO-MENSUAL", c.UsuarioId.Trim(), null, ct, uow);
 
         try
         {
@@ -80,23 +78,23 @@ internal sealed class EjecutarInteresMensualHandler(
     private async Task<Resultado<int>> EjecutarAsync(EjecutarInteresMensual c, CancellationToken ct)
     {
         var retencion = new RetencionPorCuenta(impuestos);
-        var contexto = new ContabilizadorDeAhorro.Contexto(asientos, plan, periodos, mapeos, roles, cierres);
-        var corte = fecha.Hoy;
+        var contexto = new ContabilizadorDeAhorro.Contexto(asientos, plan, periodos, roles, cierres);
+        var hoy = fecha.Hoy;
+        var usuarioId = c.UsuarioId.Trim();
         var cuentasActivas = await cuentas.ListarActivasAsync(ct);
-        var procesadas = 0;
 
-        // Validación previa: cada cuenta retiene según su propia configuración y se resuelve antes de tocar ninguna.
-        // Si alguna no se puede resolver el lote se rechaza completo (no se aplica a medias, no se paga interés bruto),
-        // pero informando TODAS las cuentas a corregir y no solo la primera. Las cuentas sin interés no se validan.
+        // Validación previa: cada cuenta que puede tener interés que abonar (saldo o interés causado pendiente) resuelve su
+        // retención antes de tocar ninguna. Si alguna no se puede resolver el lote se rechaza completo (no se aplica a medias,
+        // no se paga interés bruto), pero informando TODAS las cuentas a corregir y no solo la primera.
         var tramos = new Dictionary<Guid, TramoImpuesto?>();
         var errores = new List<DomainError>();
         foreach (var cuenta in cuentasActivas)
         {
             ct.ThrowIfCancellationRequested();
-            if (!CapitalizadorInteres.GeneraInteres(cuenta, c.Dias))
+            if (cuenta.TasaPactada <= 0 || (cuenta.Saldo <= 0 && cuenta.InteresCausado <= 0))
                 continue;
 
-            var tramo = await retencion.TramoAsync(cuenta, corte, ct);
+            var tramo = await retencion.TramoAsync(cuenta, hoy, ct);
             if (tramo.EsExitoso)
                 tramos[cuenta.Id] = tramo.Valor;
             else
@@ -106,29 +104,53 @@ internal sealed class EjecutarInteresMensualHandler(
         if (errores.Count > 0)
             return Resultado<int>.Fallido(ResumirErrores(errores));
 
+        var procesadas = 0;
         foreach (var cuenta in cuentasActivas)
         {
             ct.ThrowIfCancellationRequested();
             if (!tramos.TryGetValue(cuenta.Id, out var tramo))
-                continue; // Sin interés en el período: no frena el lote.
+                continue; // Sin tasa: no hay interés que devengar ni abonar.
 
-            CapitalizadorInteres.Capitalizacion capitalizacion;
-            try
+            var movimiento = false;
+
+            // Periodos vencidos: el corte ya pasó, así que el abono cae en hoy o antes. Se devenga hasta el corte, se abona y
+            // se sigue con el siguiente periodo: si la app no corrió el día del abono, no se pierde ninguno.
+            while (true)
             {
-                capitalizacion = CapitalizadorInteres.Aplicar(cuenta, c.Dias, tramo, corte, c.UsuarioId);
+                var corte = PeriodosDeAbono.ProximoCorte(cuenta.Terminos.Abono, cuenta.FechaUltimoInteres, cuenta.FechaApertura);
+                if (corte >= hoy)
+                    break;
+
+                var devengoHastaCorte = cuenta.Devengar(corte);
+                var asientoDevengo = await ContabilizadorDeAhorro.AsentarDevengoAsync(
+                    contexto, cuenta, devengoHastaCorte, hoy, usuarioId, $"Devengo {cuenta.NumeroCuenta}", ct);
+                if (!asientoDevengo.EsExitoso)
+                    return Resultado<int>.Fallido(asientoDevengo.Errores);
+
+                var capitalizacion = CapitalizadorInteres.Abonar(cuenta, corte, hoy, tramo, usuarioId);
+                if (capitalizacion is not null)
+                {
+                    var asientoAbono = await ContabilizadorDeAhorro.AsentarCapitalizacionAsync(
+                        contexto, cuenta, capitalizacion, tramo, usuarioId,
+                        $"Interés {cuenta.NumeroCuenta}", $"Retención {cuenta.NumeroCuenta}", ct);
+                    if (!asientoAbono.EsExitoso)
+                        return Resultado<int>.Fallido(asientoAbono.Errores);
+                }
+
+                movimiento |= devengoHastaCorte > 0 || capitalizacion is not null;
             }
-            catch (DomainException)
-            {
-                continue; // Sin interés o corte repetido: no frena el lote.
-            }
+
+            // El devengo llega hasta ayer: el saldo de un día solo es final cuando el día cerró, así que la corrida de hoy
+            // devenga lo que ya cerró y no lo que aún pueden mover las operaciones de hoy.
+            var devengoHoy = cuenta.Devengar(hoy.AddDays(-1));
+            var asientoHoy = await ContabilizadorDeAhorro.AsentarDevengoAsync(
+                contexto, cuenta, devengoHoy, hoy, usuarioId, $"Devengo {cuenta.NumeroCuenta}", ct);
+            if (!asientoHoy.EsExitoso)
+                return Resultado<int>.Fallido(asientoHoy.Errores);
+
             cuentas.Actualizar(cuenta);
-
-            var ok = await ContabilizadorDeAhorro.AsentarCapitalizacionAsync(
-                contexto, cuenta, capitalizacion, tramo, c.UsuarioId,
-                $"Interés {cuenta.NumeroCuenta}", $"Retención {cuenta.NumeroCuenta}", ct);
-            if (!ok.EsExitoso) return Resultado<int>.Fallido(ok.Errores);
-
-            procesadas++;
+            if (movimiento || devengoHoy > 0)
+                procesadas++;
         }
 
         return procesadas;

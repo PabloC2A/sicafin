@@ -586,6 +586,27 @@ public sealed class Credito : AgregadoRaiz
         }
     }
 
+    /// <summary>
+    /// Provisión de cartera ya registrada en la contabilidad (cuenta acumulada). La provisión diaria la lleva al monto de
+    /// la base del día: el ajuste es la diferencia, así que correrla dos veces el mismo día no duplica nada.
+    /// </summary>
+    public decimal ProvisionAcumulada { get; private set; }
+
+    /// <summary>
+    /// Lleva la provisión acumulada a <paramref name="provisionObjetivo"/> y devuelve el ajuste que hay que contabilizar
+    /// (negativo si la provisión baja).
+    /// </summary>
+    public decimal AjustarProvisionA(decimal provisionObjetivo)
+    {
+        if (provisionObjetivo < 0)
+            throw new DomainException("La provisión no puede ser negativa.");
+
+        var ajuste = provisionObjetivo - ProvisionAcumulada;
+        ProvisionAcumulada = provisionObjetivo;
+        ModificadoEn = DateTime.UtcNow;
+        return ajuste;
+    }
+
     public decimal SaldoCapital =>
         Cuotas.Sum(c => c.Capital - c.CapitalPagado);
 

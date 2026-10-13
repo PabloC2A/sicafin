@@ -36,11 +36,10 @@ public sealed class InteresLoteDiasTests
             ContabilidadPruebas.Asientos(),
             ContabilidadPruebas.Plan(),
             ContabilidadPruebas.Periodos(),
-            ContabilidadPruebas.Mapeos(),
-            ContabilidadPruebas.MapeosRol(),
+            ContabilidadPruebas.RolesDeAhorroCompletos(),
             Substitute.For<ICierreContableRepositorio>(),
             uow, fecha);
-        var r = await handler.Handle(new EjecutarInteresMensual(30, "SISTEMA"), CancellationToken.None);
+        var r = await handler.Handle(new EjecutarInteresMensual("SISTEMA"), CancellationToken.None);
 
         Assert.True(r.EsExitoso, string.Join(" | ", r.Errores.Select(e => e.Mensaje)));
         var interes = cuenta.Movimientos.Single(m => m.Tipo == TipoMovimientoAhorro.Interes).Monto;

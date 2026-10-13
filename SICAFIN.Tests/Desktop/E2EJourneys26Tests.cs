@@ -91,20 +91,6 @@ public sealed class E2EJourneys26Tests : E2EJourneyTest
         return cuenta.Valor;
     }
 
-    /// <summary>Simula un mes de antigüedad para que el corte mensual procese la cuenta.</summary>
-    private static async Task AntiguarAsync(Mundo mundo, params Guid[] cuentas) =>
-        await Db(mundo, async db =>
-        {
-            foreach (var id in cuentas)
-            {
-                var c = await db.CuentasAhorro.SingleAsync(x => x.Id == id);
-                db.Entry(c).Property(x => x.FechaApertura).CurrentValue = new DateOnly(2026, 9, 3);
-                db.Entry(c).Property(x => x.FechaUltimoInteres).CurrentValue = new DateOnly(2026, 9, 3);
-            }
-            await db.SaveChangesAsync();
-            return 0;
-        });
-
     private static Task<CuentaAhorro> LeerAsync(Mundo mundo, Guid id) =>
         Db(mundo, db => db.CuentasAhorro.AsNoTracking().SingleAsync(c => c.Id == id));
 
@@ -121,6 +107,7 @@ public sealed class E2EJourneys26Tests : E2EJourneyTest
     public async Task Journey_Retencion_CadaCuentaRetieneSegunSuProductoYSuConfiguracion_PuntaAPunta()
     {
         var mundo = await MundoLogueadoAsync("por-cuenta");
+        FijarFecha(mundo, new DateOnly(2026, 9, 3)); // cuentas y depósitos operados el 3 de septiembre
         var usuario = mundo.Usuario;
 
         var renta = await GrupoPorNombreAsync(mundo, GrupoImpuesto.NombreRetencionRenta);
@@ -150,7 +137,7 @@ public sealed class E2EJourneys26Tests : E2EJourneyTest
         var a2 = await CuentaAsync(mundo, socio, pDiez, efectivo, turno);
         var a3 = await CuentaAsync(mundo, socio, pSin, efectivo, turno);
         var a4 = await CuentaAsync(mundo, socio, pDefecto.Valor, efectivo, turno);
-        await AntiguarAsync(mundo, a1, a2, a3, a4);
+        FijarFecha(mundo, new DateOnly(2026, 10, 3));
 
         // Cada cuenta copió la retención de su producto al abrirse.
         var c1 = await LeerAsync(mundo, a1);
@@ -171,25 +158,26 @@ public sealed class E2EJourneys26Tests : E2EJourneyTest
         // Una cuenta de un producto que no retiene no tiene grupo y no puede retener.
         await Rejected(mundo.Boot, () => Send(mundo, new ActualizarRetencionCuentaAhorro(a3, true, usuario)), "no retiene");
 
-        var corrida = await Send(mundo, new EjecutarInteresMensual(30, usuario));
+        var corrida = await Send(mundo, new EjecutarInteresMensual(usuario));
         Exitoso(corrida, "EjecutarInteresMensual");
         Assert.Equal(4, corrida.Valor);
 
-        // 1200 al 12 % por 30 días = 11,84 de interés. Retención: 2 % → 0,24; 10 % → 1,18; ninguna; ninguna.
+        // 1200 al 12 % del 4 al 30 de septiembre = 27 días = 10,65 de interés. Retención: 2 % → 0,21; 10 % → 1,06 (empate al
+        // par); ninguna; ninguna.
         var cuentas = new List<CuentaAhorro>();
         foreach (var id in new[] { a1, a2, a3, a4 })
             cuentas.Add(await LeerAsync(mundo, id));
-        Assert.Equal(1211.60m, cuentas[0].Saldo);
-        Assert.Equal(1210.66m, cuentas[1].Saldo);
-        Assert.Equal(1211.84m, cuentas[2].Saldo);
-        Assert.Equal(1211.84m, cuentas[3].Saldo);
+        Assert.Equal(1210.44m, cuentas[0].Saldo);
+        Assert.Equal(1209.59m, cuentas[1].Saldo);
+        Assert.Equal(1210.65m, cuentas[2].Saldo);
+        Assert.Equal(1210.65m, cuentas[3].Saldo);
         Assert.All(cuentas, AssertSaldoEsDepositosMasInteresMenosRetencion);
 
         // El libro: solo las dos cuentas que retuvieron tienen asiento de retención, y todo el libro cuadra.
         var asientos = await Db(mundo, db => db.AsientosContables.AsNoTracking().ToListAsync());
-        decimal[] retenciones = [0.24m, 1.18m];
-        Assert.Equal(retenciones, asientos.Where(a => a.Origen == "RTAH").Select(a => a.TotalDebe).Order());
-        Assert.Equal(4, asientos.Count(a => a.Origen == "INAH"));
+        decimal[] retenciones = [0.21m, 1.06m];
+        Assert.Equal(retenciones, asientos.Where(a => a.Origen == "AHORRO_RETENCION").Select(a => a.TotalDebe).Order());
+        Assert.Equal(4, asientos.Count(a => a.Origen == "AHORRO_INTERES"));
         Assert.All(asientos, a => Assert.True(a.EstaBalanceado));
         Assert.Equal(asientos.Sum(a => a.TotalDebe), asientos.Sum(a => a.TotalHaber));
     }
@@ -235,6 +223,7 @@ public sealed class E2EJourneys26Tests : E2EJourneyTest
     public async Task Journey_Retencion_CambioDeTarifaYCopiaDeLaConfiguracionEnCuentasNuevas_PuntaAPunta()
     {
         var mundo = await MundoLogueadoAsync("tarifa");
+        FijarFecha(mundo, new DateOnly(2026, 9, 3));
         var usuario = mundo.Usuario;
         var renta = await GrupoPorNombreAsync(mundo, GrupoImpuesto.NombreRetencionRenta);
 
@@ -268,10 +257,10 @@ public sealed class E2EJourneys26Tests : E2EJourneyTest
         Assert.True((await LeerAsync(mundo, despues)).RetieneImpuesto);
 
         // Con el interés del corte (2026-10-03, rige el 2 %): 1200 al 12 % por 30 días retiene 0,24 y solo a la cuenta nueva.
-        await AntiguarAsync(mundo, antes, despues);
-        Exitoso(await Send(mundo, new EjecutarInteresMensual(30, usuario)), "EjecutarInteresMensual");
-        Assert.Equal(1211.84m, (await LeerAsync(mundo, antes)).Saldo);
-        Assert.Equal(1211.60m, (await LeerAsync(mundo, despues)).Saldo);
+        FijarFecha(mundo, new DateOnly(2026, 10, 3));
+        Exitoso(await Send(mundo, new EjecutarInteresMensual(usuario)), "EjecutarInteresMensual");
+        Assert.Equal(1210.65m, (await LeerAsync(mundo, antes)).Saldo);
+        Assert.Equal(1210.44m, (await LeerAsync(mundo, despues)).Saldo);
     }
 
     [Fact]
@@ -340,6 +329,7 @@ public sealed class E2EJourneys26Tests : E2EJourneyTest
     public async Task Journey_Retencion_DepositoAPlazoCopiaYLiquidaConSuGrupo_PuntaAPunta()
     {
         var mundo = await MundoLogueadoAsync("dpf");
+        FijarFecha(mundo, new DateOnly(2026, 6, 1)); // constitución el 1 de junio: vence el 30 de agosto (90 días)
         var usuario = mundo.Usuario;
         var diez = await GrupoConTarifaAsync(mundo, "RETENCION_10", 10m);
 
@@ -357,23 +347,16 @@ public sealed class E2EJourneys26Tests : E2EJourneyTest
         Assert.True(constituido.RetieneImpuesto);
         Assert.Equal(diez, constituido.GrupoImpuestoId);
 
-        await Db(mundo, async db =>
-        {
-            var c = await db.CuentasAhorro.SingleAsync(x => x.Id == dpf.Valor);
-            db.Entry(c).Property(x => x.FechaApertura).CurrentValue = new DateOnly(2026, 6, 1);
-            db.Entry(c).Property(x => x.FechaUltimoInteres).CurrentValue = new DateOnly(2026, 6, 1);
-            db.Entry(c).Property(x => x.FechaVencimiento).CurrentValue = new DateOnly(2026, 8, 30);
-            await db.SaveChangesAsync();
-            return 0;
-        });
+        // Hoy es el 3 de octubre: el depósito venció el 30 de agosto.
+        FijarFecha(mundo, new DateOnly(2026, 10, 3));
 
         var liquidacion = await Send(mundo, new LiquidarDpf(dpf.Valor, efectivo, turno, usuario));
         Exitoso(liquidacion, "LiquidarDpf");
 
-        // 124 días al 6 %: bruto 20,38. Con el 10 % la retención es 2,04 (con el 2 % por omisión sería 0,41).
-        Assert.Equal(1018.34m, liquidacion.Valor);
+        // Del 2 de junio al 2 de octubre (hasta ayer): 123 días al 6 %, bruto 20,22. Con el 10 % la retención es 2,02.
+        Assert.Equal(1018.20m, liquidacion.Valor);
         var cerrada = await LeerAsync(mundo, dpf.Valor);
-        Assert.Equal(2.04m, Suma(cerrada, TipoMovimientoAhorro.Retencion));
-        Assert.Equal(20.38m, Suma(cerrada, TipoMovimientoAhorro.Interes));
+        Assert.Equal(2.02m, Suma(cerrada, TipoMovimientoAhorro.Retencion));
+        Assert.Equal(20.22m, Suma(cerrada, TipoMovimientoAhorro.Interes));
     }
 }

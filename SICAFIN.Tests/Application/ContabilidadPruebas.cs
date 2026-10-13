@@ -28,6 +28,22 @@ internal static class ContabilidadPruebas
         return mapeos;
     }
 
+    /// <summary>
+    /// Roles de ahorro completos para cualquier producto y canal: la configuración que haría el contador para un producto
+    /// nuevo. Las pruebas que quieren un producto sin roles usan <see cref="MapeosRol"/> vacío.
+    /// </summary>
+    public static IMapeoRolProductoRepositorio RolesDeAhorroCompletos()
+    {
+        var roles = Substitute.For<IMapeoRolProductoRepositorio>();
+        roles.ObtenerAsync(Arg.Any<Guid>(), Arg.Any<RolContableAhorro>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => MapeoRolProducto.Crear((Guid)call[0]!, (RolContableAhorro)call[1]!,
+                CuentaDePrueba((RolContableAhorro)call[1]!)));
+        return roles;
+    }
+
+    private static string CuentaDePrueba(RolContableAhorro rol) =>
+        SICAFIN.Tests.Soporte.PlanContablePrueba.RolesAhorro.FirstOrDefault(r => r.Rol == rol).CuentaCodigo ?? "1.1.01.05.05";
+
     /// <summary>Mapeos de rol configurados; cualquier combinación no listada no tiene cuenta (se rechaza).</summary>
     public static IMapeoRolProductoRepositorio MapeosRol(params MapeoRolProducto[] existentes)
     {

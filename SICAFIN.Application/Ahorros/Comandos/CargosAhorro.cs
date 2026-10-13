@@ -9,5 +9,5 @@ public sealed record AplicarCargoAhorro(Guid CuentaId, decimal Monto, string Usu
     : IComando<Guid>;
 
 [RequierePermiso(Permisos.ContabilidadRegistrar)]
-public sealed record CapitalizarInteresConRetencion(Guid CuentaId, int Dias, string UsuarioId)
+public sealed record CapitalizarInteresConRetencion(Guid CuentaId, string UsuarioId)
     : IComando<decimal>;

@@ -16,7 +16,6 @@ internal sealed class RetirarAhorroHandler(
     IAsientoRepositorio asientos,
     ICuentaContableRepositorio planCuentas,
     IPeriodoRepositorio periodos,
-    IMapeoContableRepositorio mapeos,
     IMapeoRolProductoRepositorio roles,
     ICargoRepositorio catalogoCargos,
     ICargoCuentaAhorroRepositorio cargosCuenta,
@@ -68,14 +67,14 @@ internal sealed class RetirarAhorroHandler(
             // Con el candado de cierre contable, como la comisión que se asienta en la misma operación: el día cerrado
             // rechaza el retiro completo y no solo cuando la cuenta tiene comisión.
             var contabilizado = await ContabilizadorDeAhorro.AsentarAsync(
-                new(asientos, planCuentas, periodos, mapeos, roles, cierres), cuenta,
+                new(asientos, planCuentas, periodos, roles, cierres), cuenta,
                 ContabilizadorDeAhorro.DeMovimiento(renglon), medio.Id, comando.UsuarioId.Trim(),
                 $"Retiro {cuenta.NumeroCuenta}", ct: ct);
             if (!contabilizado.EsExitoso)
                 return Resultado<Guid>.Fallido(contabilizado.Errores);
 
             var contexto = new ContextoCobroCargo(
-                cuentas, cargosCuenta, catalogoCargos, asientos, planCuentas, periodos, mapeos, roles, cierres);
+                cuentas, cargosCuenta, catalogoCargos, asientos, planCuentas, periodos, roles, cierres);
             foreach (var (cargo, monto) in comisiones)
             {
                 var cobro = await CobroCargoAhorro.CobrarAsync(

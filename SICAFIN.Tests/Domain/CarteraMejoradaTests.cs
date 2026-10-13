@@ -130,14 +130,14 @@ public sealed class CarteraMejoradaTests
     [Fact]
     public void ProvisionCartera_CalculaMonto()
     {
-        var p = ProvisionCartera.Crear(2026, 2, Guid.CreateVersion7(), "B1", 1000m, 5m);
+        var p = ProvisionCartera.Crear(new DateOnly(2026, 2, 28), Guid.CreateVersion7(), "B1", 1000m, 5m, 50m);
         Assert.Equal(50m, p.Monto);
     }
 
     [Fact]
     public void Provision_DobleAsiento_Lanza()
     {
-        var provision = ProvisionCartera.Crear(2026, 1, Guid.CreateVersion7(), "A1", 1000m, 1m);
+        var provision = ProvisionCartera.Crear(new DateOnly(2026, 1, 31), Guid.CreateVersion7(), "A1", 1000m, 1m, 10m);
         provision.MarcarAsiento(7);
         Assert.Throws<SICAFIN.Domain.Common.DomainException>(() => provision.MarcarAsiento(8));
     }

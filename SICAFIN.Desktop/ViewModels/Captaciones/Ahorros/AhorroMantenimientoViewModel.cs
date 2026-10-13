@@ -58,13 +58,6 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
         BuscarCommand.NotifyCanExecuteChanged();
     }
 
-    partial void OnDiasInteresChanged(int? value)
-    {
-        RevalidarSiTieneError(nameof(DiasInteres), ValidarDias);
-        CapitalizarCommand.NotifyCanExecuteChanged();
-        InteresMensualCommand.NotifyCanExecuteChanged();
-    }
-
     partial void OnMontoCargoChanged(decimal? value)
     {
         RevalidarSiTieneError(nameof(MontoCargo), ValidarMontoCargo);
@@ -73,23 +66,12 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
 
     private bool PuedeBuscar() => ObtenerError(nameof(BusquedaNumeroCuenta)) is null;
 
-    private bool PuedeCapitalizar() => ObtenerError(nameof(DiasInteres)) is null;
-
     private bool PuedeAplicarCargo() => ObtenerError(nameof(MontoCargo)) is null;
-
-    private bool PuedeInteresMensual() => ObtenerError(nameof(DiasInteres)) is null;
 
     private bool ValidarBusqueda()
     {
         bool valido = !string.IsNullOrWhiteSpace(BusquedaNumeroCuenta);
         AsignarError(nameof(BusquedaNumeroCuenta), valido ? null : TextosComunes.IngreseNumeroCuenta);
-        return valido;
-    }
-
-    private bool ValidarDias()
-    {
-        bool valido = ValidarEnteroPositivo(DiasInteres, nameof(DiasInteres), "número de días");
-        
         return valido;
     }
 
@@ -126,7 +108,7 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
         }, _navigationStore.MostrarErrorInesperado);
     }
 
-    [RelayCommand(CanExecute = nameof(PuedeCapitalizar))]
+    [RelayCommand]
     private async Task CapitalizarAsync(CancellationToken ct)
     {
         if (Cuenta is null)
@@ -135,39 +117,31 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
             return;
         }
 
-        if (!ValidarDias())
-        {
-            CapitalizarCommand.NotifyCanExecuteChanged();
-            return;
-        }
-
         var cuentaId = Cuenta.Id;
         var numero = Cuenta.NumeroCuenta;
-        var dias = DiasInteres ?? 0;
         _navigationStore.ShowConfirmation(
             title: "Confirmar capitalización",
-            message: $"¿Capitalizar el interés de {dias} días en la cuenta {numero}?",
+            message: "¿Capitalizar el interés causado hasta hoy en la cuenta " + numero + "?",
             confirmText: "Capitalizar interés",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarCapitalizacionManualAsync(cuentaId, dias, token)),
+            confirmCommand: new AsyncRelayCommand(async token => await EjecutarCapitalizacionManualAsync(cuentaId, token)),
             isDanger: false,
-            details: [("Cuenta:", numero), ("Días a liquidar:", dias.ToString(System.Globalization.CultureInfo.InvariantCulture))]);
+            details: [("Cuenta:", numero)]);
         await Task.CompletedTask;
     }
 
-    private async Task EjecutarCapitalizacionManualAsync(Guid cuentaId, int dias, CancellationToken ct)
+    private async Task EjecutarCapitalizacionManualAsync(Guid cuentaId, CancellationToken ct)
     {
         _navigationStore.CloseModal();
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new CapitalizarInteresConRetencion(
-                cuentaId, dias, _sesion.UsuarioId), ct);
+            var r = await _mediador.Send(new CapitalizarInteresConRetencion(cuentaId, _sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
-            _navigationStore.MostrarExito($"Interés neto capitalizado: $ {r.Valor:N2} ({dias} días).");
+            _navigationStore.MostrarExito($"Interés neto capitalizado: $ {r.Valor:N2}.");
             await RecargarCuentaAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
@@ -284,21 +258,14 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
             details: [("Nº Libreta:", numero), ("Saldo final:", "$ 0.00")]);
     }
 
-    [RelayCommand(CanExecute = nameof(PuedeInteresMensual))]
+    [RelayCommand]
     private void InteresMensual()
     {
-        if (!ValidarDias())
-        {
-            InteresMensualCommand.NotifyCanExecuteChanged();
-            return;
-        }
-
-        var dias = DiasInteres ?? 0;
         _navigationStore.ShowConfirmation(
             title: "Interés mensual masivo",
-            message: $"Se liquidará interés de {dias} días a TODAS las libretas activas.",
+            message: "Se devengará y abonará el interés de TODAS las libretas activas hasta hoy.",
             confirmText: "Ejecutar",
-            confirmCommand: new AsyncRelayCommand(async ct => await EjecutarInteresMensualAsync(dias, ct)),
+            confirmCommand: new AsyncRelayCommand(async ct => await EjecutarInteresMensualAsync(ct)),
             isDanger: true);
     }
 
@@ -325,13 +292,13 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
         }, _navigationStore.MostrarErrorInesperado);
     }
 
-    private async Task EjecutarInteresMensualAsync(int dias, CancellationToken ct)
+    private async Task EjecutarInteresMensualAsync(CancellationToken ct)
     {
         _navigationStore.CloseModal();
 
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new EjecutarInteresMensual(dias, _sesion.UsuarioId), ct);
+            var r = await _mediador.Send(new EjecutarInteresMensual(_sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);

@@ -15,7 +15,7 @@ public enum RolContableAhorro
     /// <summary>Pasivo con los socios: el saldo de sus cuentas.</summary>
     Control = 2,
 
-    /// <summary>Gasto por intereses pagados a los socios.</summary>
+    /// <summary>Gasto por intereses devengados a favor de los socios (410120 y subcuentas en el CUC).</summary>
     InteresSobreAhorros = 3,
 
     /// <summary>Ingreso por cargos aplicados a la cuenta.</summary>
@@ -23,6 +23,12 @@ public enum RolContableAhorro
 
     /// <summary>Ingreso por penalidades.</summary>
     IngresosPorPenalidades = 5,
+
+    /// <summary>
+    /// Pasivo por intereses causados y no abonados: se acredita con el devengo diario y se debita al abonar (250190 en el
+    /// CUC). Su identificador es 17.
+    /// </summary>
+    InteresCausadoPorPagar = 17,
 
     /// <summary>Pasivo por transferencias entre cuentas en tránsito.</summary>
     TransferenciasEnSuspenso = 10,
@@ -42,6 +48,23 @@ public enum RolContableAhorro
 
 public static class RolContableAhorroExtensiones
 {
+    /// <summary>Nombre del rol para quien configura el producto y para los mensajes de error.</summary>
+    public static string Nombre(this RolContableAhorro rol) => rol switch
+    {
+        RolContableAhorro.ReferenciaFondos => "fondos de ahorro (caja o bancos)",
+        RolContableAhorro.Control => "depósitos de socios",
+        RolContableAhorro.InteresSobreAhorros => "intereses sobre ahorros",
+        RolContableAhorro.InteresCausadoPorPagar => "intereses causados por pagar",
+        RolContableAhorro.IngresosPorCargos => "ingresos por cargos",
+        RolContableAhorro.IngresosPorPenalidades => "ingresos por penalidades",
+        RolContableAhorro.TransferenciasEnSuspenso => "transferencias en suspenso",
+        RolContableAhorro.ControlSobregiro => "sobregiros concedidos",
+        RolContableAhorro.IngresosPorInteres => "ingresos por intereses",
+        RolContableAhorro.PerdidasDadasDeBaja => "pérdidas por cuentas dadas de baja",
+        RolContableAhorro.PasivoPorEscheat => "pasivo por cuentas inactivas",
+        _ => rol.ToString()
+    };
+
     private static readonly FrozenSet<TipoCuenta> Activo = FrozenSet.Create(TipoCuenta.Activo);
     private static readonly FrozenSet<TipoCuenta> Pasivo = FrozenSet.Create(TipoCuenta.Pasivo);
     private static readonly FrozenSet<TipoCuenta> Gastos = FrozenSet.Create(TipoCuenta.Gastos);
@@ -56,6 +79,7 @@ public static class RolContableAhorroExtensiones
         RolContableAhorro.ReferenciaFondos => Activo,
         RolContableAhorro.Control => Pasivo,
         RolContableAhorro.InteresSobreAhorros => Gastos,
+        RolContableAhorro.InteresCausadoPorPagar => Pasivo,
         RolContableAhorro.IngresosPorCargos => Ingresos,
         RolContableAhorro.IngresosPorPenalidades => Ingresos,
         RolContableAhorro.TransferenciasEnSuspenso => Pasivo,

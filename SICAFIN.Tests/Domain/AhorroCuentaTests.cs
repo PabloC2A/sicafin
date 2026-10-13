@@ -64,12 +64,12 @@ public sealed class AhorroCuentaTests
     }
 
     [Fact]
-    public void AplicarInteres_CorteAnterior_Lanza()
+    public void Abonar_CorteAnterior_Lanza()
     {
         var cuenta = Abrir();
 
         Assert.Throws<SICAFIN.Domain.Common.DomainException>(() =>
-            cuenta.AplicarInteres(1m, new DateOnly(2026, 1, 1), "SISTEMA"));
+            cuenta.Abonar(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 1), "SISTEMA"));
     }
 
     [Fact]

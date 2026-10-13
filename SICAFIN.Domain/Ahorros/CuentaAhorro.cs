@@ -26,7 +26,17 @@ public sealed class CuentaAhorro : AgregadoRaiz
     /// </summary>
     public DateOnly FechaApertura { get; private set; }
 
+    /// <summary>Último día cuyo interés se abonó (corte del último abono).</summary>
     public DateOnly FechaUltimoInteres { get; private set; }
+
+    /// <summary>
+    /// Interés causado y no abonado (250190 en el CUC). Se acumula cada día con el
+    /// devengo y el abono lo pasa al saldo. Va sin redondear: lo que el redondeo deja de lado se conserva para el siguiente.
+    /// </summary>
+    public decimal InteresCausado { get; private set; }
+
+    /// <summary>Último día devengado: el devengo siguiente corre sobre los saldos de los días posteriores.</summary>
+    public DateOnly FechaUltimoDevengo { get; private set; }
 
     /// <summary>
     /// Solo DPF: plazo pactado en días y vencimiento calculado.
@@ -120,6 +130,7 @@ public sealed class CuentaAhorro : AgregadoRaiz
             FechaSolicitud = fechaSolicitud,
             FechaApertura = fechaSolicitud,
             FechaUltimoInteres = fechaSolicitud,
+            FechaUltimoDevengo = fechaSolicitud,
             PlazoDias = plazoDias,
             RetieneImpuesto = retieneImpuesto,
             GrupoImpuestoId = grupoImpuestoId == Guid.Empty ? null : grupoImpuestoId,
@@ -282,6 +293,7 @@ public sealed class CuentaAhorro : AgregadoRaiz
         Estado = EstadoCuentaAhorro.Activa;
         FechaApertura = fecha;
         FechaUltimoInteres = fecha;
+        FechaUltimoDevengo = fecha;
         FechaVencimiento = PlazoDias.HasValue ? fecha.AddDays(PlazoDias.Value) : null;
         BloqueadaHasta = Terminos.FinDelBloqueoDesde(fecha);
         ActivadaPor = usuarioId?.Trim();
@@ -377,18 +389,63 @@ public sealed class CuentaAhorro : AgregadoRaiz
     }
 
     /// <summary>
-    /// Capitaliza el interés calculado al corte (ver CalculadoraInteres). Su fecha valor es el corte, y el corte avanza: no
-    /// se capitaliza dos veces el mismo período.
+    /// Devenga el interés de los días posteriores al último devengado, hasta <paramref name="hasta"/>. Cada día cuenta
+    /// sobre el saldo que la cuenta tuvo al cierre de ese día (saldo diario). Devuelve lo que hay que asentar: la diferencia
+    /// de los importes redondeados, para que lo devengado y lo abonado cuadren al centavo. Si el día ya está devengado,
+    /// no hace nada y devuelve cero, así que volver a correr el mismo día no duplica el interés.
     /// </summary>
-    public MovimientoAhorro AplicarInteres(decimal monto, DateOnly fechaCorte, string usuarioId, Guid? operacionId = null)
+    public decimal Devengar(DateOnly hasta)
+    {
+        if (hasta <= FechaUltimoDevengo)
+            return 0m;
+        ExigirActiva();
+
+        var causadoAnterior = InteresCausado;
+        var diario = TasaPactada / (100m * Terminos.DiasDelAnio);
+        var movimientos = _movimientos.OrderBy(m => m.FechaValor).ToList();
+        var indice = 0;
+        var saldo = 0m;
+        var devengado = 0m;
+
+        // El saldo de cada día es la suma firmada de los movimientos con fecha valor hasta ese día. Un saldo en sobregiro no
+        // devenga: el interés solo corre sobre dinero del socio.
+        for (var dia = FechaUltimoDevengo; dia < hasta; )
+        {
+            dia = dia.AddDays(1);
+            while (indice < movimientos.Count && movimientos[indice].FechaValor <= dia)
+            {
+                var movimiento = movimientos[indice++];
+                saldo += movimiento.Tipo.EsCredito() ? movimiento.Monto : -movimiento.Monto;
+            }
+            if (saldo > 0)
+                devengado += saldo * diario;
+        }
+
+        InteresCausado = causadoAnterior + devengado;
+        FechaUltimoDevengo = hasta;
+        ModificadoEn = DateTime.UtcNow;
+        return Redondeo.ADosDecimales(InteresCausado) - Redondeo.ADosDecimales(causadoAnterior);
+    }
+
+    /// <summary>
+    /// Abona al saldo el interés causado hasta <paramref name="corte"/>. La fecha del abono es la de la corrida
+    /// (<paramref name="fechaAbono"/>) y no la del corte, porque el libro no admite fechas anteriores a su último movimiento.
+    /// Devuelve null si no hay interés que abonar; el corte avanza igual, así no se vuelve a abonar ese periodo.
+    /// </summary>
+    public MovimientoAhorro? Abonar(DateOnly corte, DateOnly fechaAbono, string usuarioId, Guid? operacionId = null)
     {
         ExigirActiva();
-        ExigirImporte(monto, "El interés");
-        if (fechaCorte <= FechaUltimoInteres)
+        if (corte <= FechaUltimoInteres)
             throw new DomainException("La fecha de corte debe ser posterior al último interés.");
+        if (corte > FechaUltimoDevengo)
+            throw new DomainException("El interés debe devengarse hasta el corte antes de abonarse.");
 
-        var movimiento = Registrar(TipoMovimientoAhorro.Interes, monto, fechaCorte, usuarioId, operacionId: operacionId);
-        FechaUltimoInteres = fechaCorte;
+        var monto = Redondeo.ADosDecimales(InteresCausado);
+        var movimiento = monto > 0
+            ? Registrar(TipoMovimientoAhorro.Interes, monto, fechaAbono, usuarioId, operacionId: operacionId)
+            : null;
+        InteresCausado -= monto;
+        FechaUltimoInteres = corte;
         return movimiento;
     }
 
@@ -513,6 +570,9 @@ public sealed class CuentaAhorro : AgregadoRaiz
                 $"La fecha de cierre no puede ser anterior al último movimiento de la cuenta ({ultimo:yyyy-MM-dd}).");
         if (Saldo != 0)
             throw new DomainException($"La cuenta tiene saldo ({Saldo:N2}); retírelo antes de cerrarla.");
+        if (Redondeo.ADosDecimales(InteresCausado) != 0)
+            throw new DomainException(
+                $"La cuenta tiene interés causado sin abonar ({Redondeo.ADosDecimales(InteresCausado):N2}); abónelo antes de cerrarla.");
 
         Estado = EstadoCuentaAhorro.Cerrada;
         FechaCierre = fecha;

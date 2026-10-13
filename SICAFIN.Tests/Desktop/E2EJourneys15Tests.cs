@@ -130,20 +130,18 @@ public sealed class E2EJourneys15Tests : E2EJourneyTest
         Exitoso(await Send(mundo, new ActualizarProvisionRango(rangoB1, 5m, usuario)),
             "ActualizarProvisionRango");
 
-        var provision = await Send(mundo, new GenerarProvisionMensual(2026, 10, usuario));
-        Exitoso(provision, "GenerarProvisionMensual");
+        var provision = await Send(mundo, new GenerarProvisionDiaria(usuario));
+        Exitoso(provision, "GenerarProvisionDiaria");
         Assert.Equal(1, provision.Valor);
         var guardada = await Db(mundo, db => db.ProvisionesCartera.SingleAsync(p => p.CreditoId == creditoId));
-        Assert.Equal(2026, guardada.Anio);
-        Assert.Equal(10, guardada.Mes);
         Assert.Equal("B1", guardada.RangoCodigo);
         Assert.Equal(60m, guardada.Monto);
-        // El rechazo se registra en la bitácora; provisiones y movimientos financieros se conservan.
-        var corridasAntes = await Db(mundo, db => db.EjecucionesProceso.CountAsync());
-        await Rejected(mundo.Boot, () => Send(mundo,
-            new GenerarProvisionMensual(2026, 10, usuario)), "ya fue generada", "ProcesosProgramados", "EjecucionesProceso");
-        Assert.Equal(corridasAntes + 1, await Db(mundo, db => db.EjecucionesProceso.CountAsync()));
-        Assert.True(await Db(mundo, db => db.EjecucionesProceso.AnyAsync(e =>
-            e.Estado == SICAFIN.Domain.Catalogos.EstadoEjecucion.Fallo && e.Error != null)));
+        Assert.Equal(60m, guardada.Ajuste);
+
+        // Correrla otra vez el mismo día no duplica nada: el ajuste sale de lo ya provisionado.
+        var segunda = await Send(mundo, new GenerarProvisionDiaria(usuario));
+        Exitoso(segunda, "GenerarProvisionDiaria (repetida)");
+        Assert.Equal(0, segunda.Valor);
+        Assert.Equal(1, await Db(mundo, db => db.ProvisionesCartera.CountAsync(p => p.CreditoId == creditoId)));
     }
 }

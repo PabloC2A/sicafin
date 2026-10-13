@@ -152,8 +152,7 @@ public sealed class RetencionPorCuentaTests
         fecha.Hoy.Returns(Corte);
 
         return new EjecutarInteresMensualHandler(cuentas, grupos, asientos,
-            ContabilidadPruebas.Plan(), ContabilidadPruebas.Periodos(), ContabilidadPruebas.Mapeos(),
-            ContabilidadPruebas.MapeosRol(),
+            ContabilidadPruebas.Plan(), ContabilidadPruebas.Periodos(), ContabilidadPruebas.RolesDeAhorroCompletos(),
             Substitute.For<ICierreContableRepositorio>(), uow, fecha);
     }
 
@@ -179,16 +178,17 @@ public sealed class RetencionPorCuentaTests
         var asientos = ContabilidadPruebas.Asientos();
         var handler = HandlerMensual([a, b, c, d], Grupos(dosPorCiento, diezPorCiento), asientos, Uow());
 
-        var r = await handler.Handle(new EjecutarInteresMensual(30, "SISTEMA"), CancellationToken.None);
+        var r = await handler.Handle(new EjecutarInteresMensual("SISTEMA"), CancellationToken.None);
 
         Assert.True(r.EsExitoso, string.Join(" | ", r.Errores.Select(e => e.Mensaje)));
         Assert.Equal(4, r.Valor);
 
-        // 1200 al 12 % por 30 días = 11,84 de interés bruto.
-        Assert.Equal(1200m + 11.84m - 0.24m, a.Saldo);   // 2 %  de 11,84 = 0,2368 → 0,24
-        Assert.Equal(1200m + 11.84m - 1.18m, b.Saldo);   // 10 % de 11,84 = 1,184  → 1,18
-        Assert.Equal(1200m + 11.84m, c.Saldo);           // su producto no retiene
-        Assert.Equal(1200m + 11.84m, d.Saldo);           // la cuenta quedó exonerada
+        // 1200 al 12 % desde el 3 de septiembre hasta el corte de septiembre (27 días): 10,65 de interés bruto. Son 27 y no
+        // 30 porque el lote corre el 3 de octubre y el abono del periodo de septiembre cierra el 30.
+        Assert.Equal(1200m + 10.65m - 0.21m, a.Saldo);   // 2 % de 10,65 = 0,213 → 0,21
+        Assert.Equal(1200m + 10.65m - 1.06m, b.Saldo);   // 10 % de 10,65 = 1,065 → 1,06 (empate: HALF_EVEN al par)
+        Assert.Equal(1200m + 10.65m, c.Saldo);           // su producto no retiene
+        Assert.Equal(1200m + 10.65m, d.Saldo);           // la cuenta quedó exonerada
 
         foreach (var cuenta in new[] { a, b, c, d })
             AssertSaldoEsDepositosMasInteresMenosRetencion(cuenta);
@@ -198,9 +198,9 @@ public sealed class RetencionPorCuentaTests
 
         // Solo las dos cuentas que retuvieron generan asiento de retención.
         await asientos.Received(2).AgregarAsync(
-            Arg.Is<AsientoContable>(x => x.Origen == "RTAH"), Arg.Any<CancellationToken>());
+            Arg.Is<AsientoContable>(x => x.Origen == "AHORRO_RETENCION"), Arg.Any<CancellationToken>());
         await asientos.Received(4).AgregarAsync(
-            Arg.Is<AsientoContable>(x => x.Origen == "INAH"), Arg.Any<CancellationToken>());
+            Arg.Is<AsientoContable>(x => x.Origen == "AHORRO_INTERES"), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -211,7 +211,7 @@ public sealed class RetencionPorCuentaTests
         var uow = Uow();
 
         var r = await HandlerMensual([sana, rota], Grupos(), ContabilidadPruebas.Asientos(), uow)
-            .Handle(new EjecutarInteresMensual(30, "SISTEMA"), CancellationToken.None);
+            .Handle(new EjecutarInteresMensual("SISTEMA"), CancellationToken.None);
 
         Assert.False(r.EsExitoso);
         Assert.Contains("ya no existe", r.Errores[0].Mensaje);
@@ -232,7 +232,7 @@ public sealed class RetencionPorCuentaTests
 
         var r = await HandlerMensual([sana, sinGrupo, conGrupoInactivo, sinTarifa],
                 Grupos(inactivo, futuro), ContabilidadPruebas.Asientos(), uow)
-            .Handle(new EjecutarInteresMensual(30, "SISTEMA"), CancellationToken.None);
+            .Handle(new EjecutarInteresMensual("SISTEMA"), CancellationToken.None);
 
         // El lote se rechaza completo, pero dice cuáles son las tres cuentas a corregir (no solo la primera).
         Assert.False(r.EsExitoso);
@@ -253,7 +253,7 @@ public sealed class RetencionPorCuentaTests
         var rotas = Enumerable.Range(1, 25).Select(n => Cuenta(n, true, Guid.CreateVersion7())).ToList();
 
         var r = await HandlerMensual(rotas, Grupos(), ContabilidadPruebas.Asientos(), Uow())
-            .Handle(new EjecutarInteresMensual(30, "SISTEMA"), CancellationToken.None);
+            .Handle(new EjecutarInteresMensual("SISTEMA"), CancellationToken.None);
 
         Assert.False(r.EsExitoso);
         Assert.Equal(21, r.Errores.Count); // 20 cuentas + el resumen del resto
@@ -268,11 +268,11 @@ public sealed class RetencionPorCuentaTests
         var sana = Cuenta(2, false, null);
 
         var r = await HandlerMensual([sinSaldo, sana], Grupos(), ContabilidadPruebas.Asientos(), Uow())
-            .Handle(new EjecutarInteresMensual(30, "SISTEMA"), CancellationToken.None);
+            .Handle(new EjecutarInteresMensual("SISTEMA"), CancellationToken.None);
 
         Assert.True(r.EsExitoso, string.Join(" | ", r.Errores.Select(e => e.Mensaje)));
         Assert.Equal(1, r.Valor);
-        Assert.Equal(1200m + 11.84m, sana.Saldo);
+        Assert.Equal(1200m + 10.65m, sana.Saldo);
         Assert.Equal(0m, sinSaldo.Saldo);
     }
 
@@ -283,12 +283,12 @@ public sealed class RetencionPorCuentaTests
         var asientos = ContabilidadPruebas.Asientos();
 
         var r = await HandlerMensual([cuenta], Grupos(), asientos, Uow())
-            .Handle(new EjecutarInteresMensual(30, "SISTEMA"), CancellationToken.None);
+            .Handle(new EjecutarInteresMensual("SISTEMA"), CancellationToken.None);
 
         Assert.True(r.EsExitoso);
         Assert.DoesNotContain(cuenta.Movimientos, m => m.Tipo == TipoMovimientoAhorro.Retencion);
         await asientos.DidNotReceive().AgregarAsync(
-            Arg.Is<AsientoContable>(x => x.Origen == "RTAH"), Arg.Any<CancellationToken>());
+            Arg.Is<AsientoContable>(x => x.Origen == "AHORRO_RETENCION"), Arg.Any<CancellationToken>());
     }
 
     // ---- Capitalización suelta y liquidación de plazo fijo ---------------------------------
@@ -305,15 +305,15 @@ public sealed class RetencionPorCuentaTests
         var fecha = Substitute.For<IFechaOperativa>();
         fecha.Hoy.Returns(Corte);
         var handler = new CapitalizarInteresConRetencionHandler(cuentas, Grupos(grupo), ContabilidadPruebas.Asientos(),
-            ContabilidadPruebas.Plan(), ContabilidadPruebas.Periodos(), ContabilidadPruebas.Mapeos(),
-            ContabilidadPruebas.MapeosRol(),
+            ContabilidadPruebas.Plan(), ContabilidadPruebas.Periodos(), ContabilidadPruebas.RolesDeAhorroCompletos(),
             Substitute.For<ICierreContableRepositorio>(), Uow(), fecha);
 
-        var neto1 = await handler.Handle(new CapitalizarInteresConRetencion(conRetencion.Id, 30, "T"), CancellationToken.None);
-        var neto2 = await handler.Handle(new CapitalizarInteresConRetencion(sinRetencion.Id, 30, "T"), CancellationToken.None);
+        var neto1 = await handler.Handle(new CapitalizarInteresConRetencion(conRetencion.Id, "T"), CancellationToken.None);
+        var neto2 = await handler.Handle(new CapitalizarInteresConRetencion(sinRetencion.Id, "T"), CancellationToken.None);
 
-        Assert.Equal(11.84m - 1.18m, neto1.Valor);
-        Assert.Equal(11.84m, neto2.Valor);
+        // Hasta ayer (29 días, 4 de septiembre al 2 de octubre): 11,44 de interés; el 10 % retiene 1,14.
+        Assert.Equal(11.44m - 1.14m, neto1.Valor);
+        Assert.Equal(11.44m, neto2.Valor);
     }
 
     [Fact]
@@ -336,15 +336,16 @@ public sealed class RetencionPorCuentaTests
         var handler = new LiquidarDpfHandler(cuentas, medios,
             Substitute.For<SICAFIN.Domain.Caja.ITurnoCajaRepositorio>(), Grupos(grupo),
             ContabilidadPruebas.Asientos(), ContabilidadPruebas.Plan(), ContabilidadPruebas.Periodos(),
-            ContabilidadPruebas.Mapeos(), ContabilidadPruebas.MapeosRol(), Substitute.For<ICierreContableRepositorio>(),
+            ContabilidadPruebas.RolesDeAhorroCompletos(), Substitute.For<ICierreContableRepositorio>(),
             Substitute.For<ICargoCuentaAhorroRepositorio>(), Uow(), fecha);
 
         var r = await handler.Handle(new LiquidarDpf(cuenta.Id, Guid.CreateVersion7(), null, "T"), CancellationToken.None);
 
         Assert.True(r.EsExitoso, string.Join(" | ", r.Errores.Select(e => e.Mensaje)));
-        // 396 días al 6 %: 1000 × 6 / 100 / 365 × 396 = 65,10; el 10 % retiene 6,51; se liquida 1058,59.
-        Assert.Equal(1058.59m, r.Valor);
-        Assert.Equal(6.51m, cuenta.Movimientos.Single(m => m.Tipo == TipoMovimientoAhorro.Retencion).Monto);
+        // 395 días al 6 % (del 1 de enero de 2025 al 31 de enero de 2026, hasta ayer): 1000 × 6 / 100 / 365 × 395 = 64,93;
+        // el 10 % retiene 6,49; se liquida 1000 + 64,93 − 6,49 = 1058,44.
+        Assert.Equal(1058.44m, r.Valor);
+        Assert.Equal(6.49m, cuenta.Movimientos.Single(m => m.Tipo == TipoMovimientoAhorro.Retencion).Monto);
     }
 
     [Fact]
@@ -358,21 +359,22 @@ public sealed class RetencionPorCuentaTests
         var fecha = Substitute.For<IFechaOperativa>();
         fecha.Hoy.Returns(Corte);
         var handler = new CapitalizarInteresConRetencionHandler(cuentas, Grupos(grupo), asientos,
-            ContabilidadPruebas.Plan(), ContabilidadPruebas.Periodos(), ContabilidadPruebas.Mapeos(),
-            ContabilidadPruebas.MapeosRol(),
+            ContabilidadPruebas.Plan(), ContabilidadPruebas.Periodos(), ContabilidadPruebas.RolesDeAhorroCompletos(),
             Substitute.For<ICierreContableRepositorio>(), Uow(), fecha);
 
-        var r = await handler.Handle(new CapitalizarInteresConRetencion(cuenta.Id, 30, "T"), CancellationToken.None);
+        var r = await handler.Handle(new CapitalizarInteresConRetencion(cuenta.Id, "T"), CancellationToken.None);
 
         Assert.True(r.EsExitoso, string.Join(" | ", r.Errores.Select(e => e.Mensaje)));
         await asientos.Received(1).AgregarAsync(
             Arg.Is<AsientoContable>(a => a.EstaBalanceado && a.Partidas.Any(p => p.CuentaCodigo == "2.5.05.10" && p.Haber > 0m)),
             Arg.Any<CancellationToken>());
 
-        // Interés y retención son una sola operación: los dos asientos comparten grupo de transacción.
+        // El devengo va aparte; el interés y su retención son una sola operación: los dos asientos comparten grupo.
         var grupos = asientos.ReceivedCalls()
             .Where(c => c.GetMethodInfo().Name == nameof(IAsientoRepositorio.AgregarAsync))
-            .Select(c => ((AsientoContable)c.GetArguments()[0]!).GrupoTransaccionId)
+            .Select(c => (AsientoContable)c.GetArguments()[0]!)
+            .Where(a => a.Origen is "AHORRO_INTERES" or "AHORRO_RETENCION")
+            .Select(a => a.GrupoTransaccionId)
             .ToList();
         Assert.Equal(2, grupos.Count);
         Assert.NotNull(grupos[0]);
@@ -394,11 +396,10 @@ public sealed class RetencionPorCuentaTests
         fecha.Hoy.Returns(Corte);
         var uow = Uow();
         var handler = new CapitalizarInteresConRetencionHandler(cuentas, Grupos(grupo), ContabilidadPruebas.Asientos(),
-            plan, ContabilidadPruebas.Periodos(), ContabilidadPruebas.Mapeos(),
-            ContabilidadPruebas.MapeosRol(),
+            plan, ContabilidadPruebas.Periodos(), ContabilidadPruebas.RolesDeAhorroCompletos(),
             Substitute.For<ICierreContableRepositorio>(), uow, fecha);
 
-        var r = await handler.Handle(new CapitalizarInteresConRetencion(cuenta.Id, 30, "T"), CancellationToken.None);
+        var r = await handler.Handle(new CapitalizarInteresConRetencion(cuenta.Id, "T"), CancellationToken.None);
 
         Assert.False(r.EsExitoso);
         await uow.DidNotReceive().GuardarCambiosAsync(Arg.Any<CancellationToken>());

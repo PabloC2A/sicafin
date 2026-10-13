@@ -14,7 +14,6 @@ internal sealed record ContextoCobroCargo(
     IAsientoRepositorio Asientos,
     ICuentaContableRepositorio Plan,
     IPeriodoRepositorio Periodos,
-    IMapeoContableRepositorio Mapeos,
     IMapeoRolProductoRepositorio Roles,
     ICierreContableRepositorio? Cierres);
 
@@ -25,9 +24,6 @@ internal sealed record ContextoCobroCargo(
 /// </summary>
 internal static class CobroCargoAhorro
 {
-    /// <summary>Operación contable del cargo de ahorros (nota de débito de ahorros).</summary>
-    public const string Operacion = "NDAH";
-
     /// <summary>
     /// Cobra <paramref name="monto"/> por el cargo. Si el cargo es por evento (retiro) registra el cobro sin pendiente;
     /// si no, abona su pendiente. Lanza <see cref="DomainException"/> si la cuenta no tiene saldo o el cargo no admite
@@ -67,7 +63,7 @@ internal static class CobroCargoAhorro
     }
 
     /// <summary>
-    /// Comprueba, sin mover nada, que el cobro se podría asentar: candado de cierre contable de la agencia, roles o mapeos,
+    /// Comprueba, sin mover nada, que el cobro se podría asentar: candado de cierre contable de la agencia, roles de ahorro del producto,
     /// período y cuentas (la de ingreso del cargo, si la tiene). Un lote la usa para omitir un cargo cuyo asiento se
     /// rechazaría en vez de abortar el cierre completo.
     /// </summary>
@@ -90,5 +86,5 @@ internal static class CobroCargoAhorro
     }
 
     private static ContabilizadorDeAhorro.Contexto Asiento(ContextoCobroCargo c) =>
-        new(c.Asientos, c.Plan, c.Periodos, c.Mapeos, c.Roles, c.Cierres);
+        new(c.Asientos, c.Plan, c.Periodos, c.Roles, c.Cierres);
 }

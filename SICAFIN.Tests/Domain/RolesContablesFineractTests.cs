@@ -25,6 +25,7 @@ public sealed class RolesContablesFineractTests
         { RolContableAhorro.IngresosPorInteres, 12, TipoCuenta.Ingresos },        // INCOME_FROM_INTEREST
         { RolContableAhorro.PerdidasDadasDeBaja, 13, TipoCuenta.Gastos },         // LOSSES_WRITTEN_OFF
         { RolContableAhorro.PasivoPorEscheat, 14, TipoCuenta.Pasivo },            // ESCHEAT_LIABILITY
+        { RolContableAhorro.InteresCausadoPorPagar, 17, TipoCuenta.Pasivo },      // INTEREST_PAYABLE (accrual)
     };
 
     public static TheoryData<ActividadFinanciera, int, TipoCuenta> ActividadesFinancieras => new()

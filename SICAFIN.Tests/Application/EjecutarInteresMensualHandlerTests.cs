@@ -52,10 +52,6 @@ public sealed class EjecutarInteresMensualHandlerTests
         var periodos = Substitute.For<IPeriodoRepositorio>();
         periodos.ObtenerAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(PeriodoContable.Crear(2026, 2));
-        var mapeos = Substitute.For<IMapeoContableRepositorio>();
-        mapeos.ObtenerAsync(Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => MapeoContable.Crear(MapeoContable.Global,
-                (string)call[0]!, "4.1.01.15.05", "2.1.01.35.05"));
         var cierres = Substitute.For<ICierreContableRepositorio>();
         var procesos = Substitute.For<IProcesoProgramadoRepositorio>();
         var proceso = ProcesoProgramado.Crear("INTERES-AHORRO-MENSUAL", "0 22 30 * *");
@@ -64,8 +60,8 @@ public sealed class EjecutarInteresMensualHandlerTests
         var ejecuciones = Substitute.For<IEjecucionProcesoRepositorio>();
 
         var handler = new EjecutarInteresMensualHandler(cuentas, impuestos, asientos, plan,
-            periodos, mapeos, ContabilidadPruebas.MapeosRol(), cierres, Uow(), Fecha(hoy), procesos, ejecuciones);
-        var r = await handler.Handle(new EjecutarInteresMensual(30, "SISTEMA"), CancellationToken.None);
+            periodos, ContabilidadPruebas.RolesDeAhorroCompletos(), cierres, Uow(), Fecha(hoy), procesos, ejecuciones);
+        var r = await handler.Handle(new EjecutarInteresMensual("SISTEMA"), CancellationToken.None);
 
         Assert.True(r.EsExitoso);
         Assert.Equal(1, r.Valor);

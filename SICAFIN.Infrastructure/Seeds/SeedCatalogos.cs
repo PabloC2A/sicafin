@@ -7,7 +7,7 @@ namespace SICAFIN.Infrastructure.Seeds;
 /// <summary>
 /// Seeds de Nivel 0: configuraciones, moneda, fondos, mora SEPS, calendario,
 /// procesos y medios de pago. Idempotente. Lo que depende de cada caja (nombre,
-/// días de gracia, día de cierre, servicios externos, cargos y tarifas) queda
+/// días de gracia, servicios externos, cargos y tarifas) queda
 /// vacío para que la caja lo configure: no hay valores por defecto de un cliente.
 /// </summary>
 internal static class SeedCatalogos
@@ -100,9 +100,9 @@ internal static class SeedCatalogos
         (string Nombre, string Cron, string Descripcion)[] procesos =
         [
             ("MORA-DIARIA", "0 22 * * *", "Califica peldaño A1–E por crédito cada noche"),
-            ("INTERES-AHORRO-MENSUAL", "0 22 * * *", "Capitaliza interés el día de cierre configurado (revisión diaria)"),
+            ("INTERES-AHORRO-MENSUAL", "0 22 * * *", "Devenga el interés cada noche y abona el de cada periodo vencido"),
             ("BALANCE-DIARIO", "0 23 * * *", "Deja cuadrado el balance cada noche"),
-            ("PROVISION-MENSUAL", "0 23 28 * *", "Provisión de cartera gasto vs. acumulada"),
+            ("PROVISION-MENSUAL", "0 23 * * *", "Provisión de cartera cada noche: ajusta la acumulada a la base del día"),
             ("CIERRE-DIARIO", "0 23 * * *", "Orquesta mora diaria + interés del día de cierre"),
         ];
         foreach (var (nombre, cron, descripcion) in procesos)
@@ -110,6 +110,12 @@ internal static class SeedCatalogos
             if (!await context.ProcesosProgramados.AnyAsync(p => p.Nombre == nombre, ct))
                 await context.ProcesosProgramados.AddAsync(ProcesoProgramado.Crear(nombre, cron, descripcion), ct);
         }
+
+        // Instalaciones con la provisión del seed anterior (día 28): pasa a corrida diaria. Solo cambia ese valor exacto; un
+        // cron que la caja haya ajustado se respeta.
+        var provisionLegada = await context.ProcesosProgramados.FirstOrDefaultAsync(
+            p => p.Nombre == "PROVISION-MENSUAL" && p.ExpresionCron == "0 23 28 * *", ct);
+        provisionLegada?.ActualizarCron("0 23 * * *");
         await context.SaveChangesAsync(ct);
 
         var mora = await context.ProcesosProgramados.FirstOrDefaultAsync(p => p.Nombre == "MORA-DIARIA", ct);
@@ -119,7 +125,7 @@ internal static class SeedCatalogos
                 mora.DefinirParametro("MONEDA", "USD", "Moneda del proceso");
         }
 
-        // Los parámetros que dependen de la caja (tolerancia de mora, día de cierre, oficina) no se crean: un valor vacío
+        // Los parámetros que dependen de la caja (tolerancia de mora y oficina) no se crean: un valor vacío
         // no es válido y el parámetro aparece cuando la caja lo configura.
 
         (string Nombre, bool EsEfectivo, int Orden, string Descripcion)[] medios =

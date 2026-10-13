@@ -5,9 +5,10 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Application.Ahorros;
 
 /// <summary>
-/// Capitalización con retención SRI (Strategy compartida entre el caso
-/// unitario y el masivo): calcula bruto base 365, retiene el tramo vigente
-/// y deja la cuenta con el neto. Pura coordinación de dominio, sin BD.
+/// Abono del interés con retención SRI (Strategy compartida por el lote nocturno, el cierre de la cuenta, la liquidación
+/// del DPF y la capitalización manual). El interés que se abona es el que la cuenta ya devengó día a día: el abono lo paga,
+/// no lo vuelve a calcular. La retención se calcula sobre ese bruto con el tramo vigente, y el interés y su retención
+/// comparten operación para que el asiento los una. Pura coordinación de dominio, sin BD.
 /// </summary>
 internal static class CapitalizadorInteres
 {
@@ -16,42 +17,28 @@ internal static class CapitalizadorInteres
         public decimal Neto => Bruto - Retencion;
     }
 
-    /// <summary>
-    /// ¿La cuenta generaría interés en el período? Las que no (sin saldo, sin tasa o redondeo a cero) no retienen nada
-    /// y no hace falta validar su configuración de retención para capitalizar el resto.
-    /// </summary>
-    public static bool GeneraInteres(CuentaAhorro cuenta, int dias) =>
-        dias > 0
-        && cuenta.Saldo > 0
-        && cuenta.TasaPactada > 0
-        && CalculadoraInteres.InteresPeriodo(cuenta.Saldo, cuenta.TasaPactada, dias) > 0;
-
-    public static Calculo Calcular(CuentaAhorro cuenta, int dias, TramoImpuesto? tramo)
-    {
-        if (dias <= 0)
-            throw new DomainException("Los días deben ser mayores a cero.");
-        var bruto = CalculadoraInteres.InteresPeriodo(cuenta.Saldo, cuenta.TasaPactada, dias);
-        if (bruto <= 0)
-            throw new DomainException("No hay interés por capitalizar.");
-        var retencion = tramo?.CalcularImpuesto(bruto) ?? 0m;
-        return new Calculo(bruto, retencion);
-    }
-
-    /// <summary>
-    /// Interés capitalizado y, si hay, su retención. Los dos renglones comparten operación y así el asiento los une.
-    /// </summary>
+    /// <summary>Interés abonado y, si hay, su retención. Los dos renglones comparten operación y así el asiento los une.</summary>
     public sealed record Capitalizacion(Calculo Calculo, MovimientoAhorro Interes, MovimientoAhorro? Retencion);
 
-    /// <summary>Capitaliza el interés del período y su retención en la libreta, con una sola operación.</summary>
-    public static Capitalizacion Aplicar(CuentaAhorro cuenta, int dias, TramoImpuesto? tramo, DateOnly corte, string usuarioId)
+    /// <summary>
+    /// Abona el interés causado hasta <paramref name="corte"/> y su retención, con la fecha de la corrida. Devuelve null si no
+    /// hay interés que abonar; el corte avanza de todos modos.
+    /// </summary>
+    public static Capitalizacion? Abonar(
+        CuentaAhorro cuenta, DateOnly corte, DateOnly fechaAbono, TramoImpuesto? tramo, string usuarioId)
     {
-        var calculo = Calcular(cuenta, dias, tramo);
+        var bruto = Redondeo.ADosDecimales(cuenta.InteresCausado);
+        var retencion = bruto > 0 ? tramo?.CalcularImpuesto(bruto) ?? 0m : 0m;
+
         var operacionId = Guid.CreateVersion7();
-        var interes = cuenta.AplicarInteres(calculo.Bruto, corte, usuarioId, operacionId);
-        var retencion = calculo.Retencion > 0
-            ? cuenta.AplicarRetencion(calculo.Retencion, corte, usuarioId, operacionId)
+        var interes = cuenta.Abonar(corte, fechaAbono, usuarioId, operacionId);
+        if (interes is null)
+            return null;
+
+        var movimientoRetencion = retencion > 0
+            ? cuenta.AplicarRetencion(retencion, fechaAbono, usuarioId, operacionId)
             : null;
         cuenta.EstablecerModificadoPor(usuarioId.Trim());
-        return new Capitalizacion(calculo, interes, retencion);
+        return new Capitalizacion(new Calculo(bruto, retencion), interes, movimientoRetencion);
     }
 }

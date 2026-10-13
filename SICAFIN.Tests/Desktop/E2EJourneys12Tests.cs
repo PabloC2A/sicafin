@@ -88,6 +88,7 @@ public sealed class E2EJourneys12Tests : E2EJourneyTest
     {
         var mundo = await MundoLogueadoAsync("capitalizar");
         var usuario = mundo.Usuario;
+        FijarFecha(mundo, new DateOnly(2026, 9, 3)); // la cuenta y su depósito se operan el 3 de septiembre
 
         var producto = await Send(mundo, new CrearProductoAhorro("E2E Vista", "Vista", 12m, usuario, NombreCorto: "T001"));
         Exitoso(producto, "CrearProductoAhorro");
@@ -114,20 +115,15 @@ public sealed class E2EJourneys12Tests : E2EJourneyTest
             DepositoInicial: 1200m, MedioPagoId: efectivoId, TurnoId: turno.Valor));
         Exitoso(cuenta, "AbrirCuentaAhorro");
 
-        await Db(mundo, async db =>
-        {
-            var c = await db.CuentasAhorro.SingleAsync(x => x.Id == cuenta.Valor);
-            db.Entry(c).Property(x => x.FechaApertura).CurrentValue = new DateOnly(2026, 9, 3);
-            db.Entry(c).Property(x => x.FechaUltimoInteres).CurrentValue = new DateOnly(2026, 9, 3);
-            await db.SaveChangesAsync();
-            return 0;
-        });
+        // Hoy es el 3 de octubre: el interés se liquida hasta ayer (2 de octubre).
+        FijarFecha(mundo, new DateOnly(2026, 10, 3));
 
-        var interes = await Send(mundo, new CapitalizarInteresConRetencion(cuenta.Valor, 30, usuario));
+        var interes = await Send(mundo, new CapitalizarInteresConRetencion(cuenta.Valor, usuario));
         Exitoso(interes, "CapitalizarInteresConRetencion");
-        Assert.Equal(11.60m, interes.Valor);
+        // Del 4 de septiembre al 2 de octubre: 29 días al 12 % = 11,44; el 2 % retiene 0,23; neto 11,21.
+        Assert.Equal(11.21m, interes.Valor);
 
-        Assert.Equal(1211.60m, await Db(mundo, async db =>
+        Assert.Equal(1211.21m, await Db(mundo, async db =>
             (await db.CuentasAhorro.SingleAsync(x => x.Id == cuenta.Valor)).Saldo));
     }
 }

@@ -1,13 +1,21 @@
 using SICAFIN.Application.Common;
 using SICAFIN.Application.Ahorros.Comandos;
 using SICAFIN.Domain.Ahorros;
+using SICAFIN.Domain.Catalogos;
 using SICAFIN.Domain.Common;
+using SICAFIN.Domain.Contabilidad;
 
 namespace SICAFIN.Application.Ahorros.Handlers;
 
 internal sealed class CerrarCuentaAhorroHandler(
     ICuentaAhorroRepositorio cuentas,
     ICargoCuentaAhorroRepositorio cargos,
+    IGrupoImpuestoRepositorio impuestos,
+    IAsientoRepositorio asientos,
+    ICuentaContableRepositorio planCuentas,
+    IPeriodoRepositorio periodos,
+    IMapeoRolProductoRepositorio roles,
+    ICierreContableRepositorio cierres,
     IUnitOfWork unitOfWork,
     IFechaOperativa fecha)
     : IManejadorComando<CerrarCuentaAhorro, Guid>
@@ -25,9 +33,25 @@ internal sealed class CerrarCuentaAhorroHandler(
 
         try
         {
-            cuenta.Cerrar(fecha.Hoy, comando.UsuarioId.Trim());
-            CargosAlCerrar.DarDeBaja(cargos, vigentes, fecha.Hoy, comando.UsuarioId.Trim());
-            cuenta.EstablecerModificadoPor(comando.UsuarioId.Trim());
+            var usuarioId = comando.UsuarioId.Trim();
+
+            // El interés causado hasta hoy se abona antes de cerrar: la cuenta cerrada no deja intereses en el pasivo.
+            if (cuenta.EstaActiva)
+            {
+                var tramo = await new RetencionPorCuenta(impuestos).TramoAsync(cuenta, fecha.Hoy, ct);
+                if (!tramo.EsExitoso)
+                    return Resultado<Guid>.Fallido(tramo.Errores);
+
+                var contexto = new ContabilizadorDeAhorro.Contexto(asientos, planCuentas, periodos, roles, cierres);
+                var liquidado = await AbonoDeInteres.LiquidarHastaHoyAsync(
+                    contexto, cuenta, fecha.Hoy, tramo.Valor, usuarioId, ct);
+                if (!liquidado.EsExitoso)
+                    return Resultado<Guid>.Fallido(liquidado.Errores);
+            }
+
+            cuenta.Cerrar(fecha.Hoy, usuarioId);
+            CargosAlCerrar.DarDeBaja(cargos, vigentes, fecha.Hoy, usuarioId);
+            cuenta.EstablecerModificadoPor(usuarioId);
             cuentas.Actualizar(cuenta);
             await unitOfWork.GuardarCambiosAsync(ct);
             return cuenta.Id;

@@ -16,7 +16,6 @@ public interface IPausaMoraRepositorio
 public interface IProvisionCarteraRepositorio
 {
     Task AgregarAsync(ProvisionCartera provision, CancellationToken ct = default);
-    Task<IReadOnlyList<ProvisionCartera>> ListarPeriodoAsync(int anio, int mes, CancellationToken ct = default);
 }
 
 public interface IDevengoInteresRepositorio

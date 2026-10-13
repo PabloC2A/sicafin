@@ -14,6 +14,7 @@ internal sealed class CreditoConfiguration : IEntityTypeConfiguration<Credito>
         b.Property(c => c.Estado).HasConversion<string>().HasMaxLength(20);
         b.Property(c => c.MontoSolicitado).HasPrecision(19, 2);
         b.Property(c => c.MontoAprobado).HasPrecision(19, 2);
+        b.Property(c => c.ProvisionAcumulada).HasPrecision(19, 2);
         b.Property(c => c.TasaAnual).HasPrecision(7, 2);
         b.Property(c => c.TasaMoraAnual).HasPrecision(7, 2);
         b.Property(c => c.AprobadoPor).HasMaxLength(100);

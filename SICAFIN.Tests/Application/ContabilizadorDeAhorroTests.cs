@@ -70,7 +70,7 @@ public sealed class ContabilizadorDeAhorroTests
         var r = await Asentar(asientos, roles, ContabilizadorDeAhorro.Previsto(TipoMovimientoAhorro.Retiro, 50m, 80m, Fecha));
 
         Assert.False(r.EsExitoso);
-        Assert.Contains("ControlSobregiro", MensajesDe(r));
+        Assert.Contains("sobregiros concedidos", MensajesDe(r));
         await asientos.DidNotReceive().AgregarAsync(Arg.Any<AsientoContable>(), Arg.Any<CancellationToken>());
     }
 
@@ -105,15 +105,14 @@ public sealed class ContabilizadorDeAhorroTests
     }
 
     [Fact]
-    public async Task CargoSinCuentaNiRespaldoGlobal_RechazaSinAsiento()
+    public async Task CargoSinRolDeIngresos_RechazaNombrandoElRolQueFalta()
     {
         var asientos = ContabilidadPruebas.Asientos();
-        var sinRespaldo = Substitute.For<IMapeoContableRepositorio>();
 
-        var r = await Asentar(asientos, RolesDeposito(), RenglonDe(TipoMovimientoAhorro.Cargo, 25m), mapeos: sinRespaldo);
+        var r = await Asentar(asientos, RolesDeposito(), RenglonDe(TipoMovimientoAhorro.Cargo, 25m));
 
         Assert.False(r.EsExitoso);
-        Assert.Contains("IngresosPorCargos", MensajesDe(r));
+        Assert.Contains("ingresos por cargos", MensajesDe(r));
         await asientos.DidNotReceive().AgregarAsync(Arg.Any<AsientoContable>(), Arg.Any<CancellationToken>());
     }
 
@@ -122,7 +121,7 @@ public sealed class ContabilizadorDeAhorroTests
     {
         var asientos = ContabilidadPruebas.Asientos();
 
-        var r = await Asentar(asientos, ContabilidadPruebas.MapeosRol(), RenglonDe(TipoMovimientoAhorro.Retencion, 10m));
+        var r = await Asentar(asientos, ContabilidadPruebas.RolesDeAhorroCompletos(), RenglonDe(TipoMovimientoAhorro.Retencion, 10m));
 
         Assert.False(r.EsExitoso);
         Assert.Contains("cuenta de impuesto", MensajesDe(r));
@@ -153,7 +152,7 @@ public sealed class ContabilizadorDeAhorroTests
     {
         var asientos = ContabilidadPruebas.Asientos();
         var roles = ContabilidadPruebas.MapeosRol(
-            MapeoRolProducto.Crear(Producto, RolContableAhorro.InteresSobreAhorros, "5.2.01.10.10"),
+            MapeoRolProducto.Crear(Producto, RolContableAhorro.InteresCausadoPorPagar, "2.5.01.90.10"),
             MapeoRolProducto.Crear(Producto, RolContableAhorro.Control, "2.1.01.35.05"));
         var operacion = Guid.CreateVersion7();
         var renglon = new ContabilizadorDeAhorro.Renglon(TipoMovimientoAhorro.Interes, 25m, 0m, Fecha, operacion);
@@ -165,7 +164,7 @@ public sealed class ContabilizadorDeAhorroTests
             Arg.Is<AsientoContable>(a =>
                 a.EstaBalanceado &&
                 a.GrupoTransaccionId == operacion &&
-                a.Partidas.Any(p => p.CuentaCodigo == "5.2.01.10.10" && p.Debe == 25m) &&
+                a.Partidas.Any(p => p.CuentaCodigo == "2.5.01.90.10" && p.Debe == 25m) &&
                 a.Partidas.Any(p => p.CuentaCodigo == "2.1.01.35.05" && p.Haber == 25m)),
             Arg.Any<CancellationToken>());
     }
@@ -221,22 +220,18 @@ public sealed class ContabilizadorDeAhorroTests
     }
 
     [Fact]
-    public async Task RolQueElProductoNoTiene_CaeAlLadoDeLaOperacionGlobal()
+    public async Task RolQueElProductoNoTiene_RechazaSinAsientoNiRespaldo()
     {
-        // Sin rol de control en el producto, el lado de control sale de la operación global del depósito (DEAH).
+        // Sin rol de control en el producto no hay cuenta de la que salir: no hay respaldo, la operación se rechaza.
         var asientos = ContabilidadPruebas.Asientos();
         var roles = ContabilidadPruebas.MapeosRol(
             MapeoRolProducto.Crear(Producto, RolContableAhorro.ReferenciaFondos, "1.1.01.05.05", Ventanilla));
 
         var r = await Asentar(asientos, roles, RenglonDe(TipoMovimientoAhorro.Deposito, 100m));
 
-        Assert.True(r.EsExitoso, MensajesDe(r));
-        await asientos.Received(1).AgregarAsync(
-            Arg.Is<AsientoContable>(a =>
-                a.EstaBalanceado &&
-                a.Partidas.Any(p => p.CuentaCodigo == "1.1.01.05.05" && p.Debe == 100m) &&
-                a.Partidas.Any(p => p.CuentaCodigo == "2.1.01.90.01" && p.Haber == 100m)),
-            Arg.Any<CancellationToken>());
+        Assert.False(r.EsExitoso);
+        Assert.Contains("depósitos de socios", MensajesDe(r));
+        await asientos.DidNotReceive().AgregarAsync(Arg.Any<AsientoContable>(), Arg.Any<CancellationToken>());
     }
 
     // ---- Helpers -------------------------------------------------------------
@@ -256,30 +251,6 @@ public sealed class ContabilizadorDeAhorroTests
             MapeoRolProducto.Crear(Producto, RolContableAhorro.Control, "2.1.01.35.05"),
             MapeoRolProducto.Crear(Producto, RolContableAhorro.IngresosPorCargos, cuentaIngresos));
 
-    /// <summary>Respaldo global por operación, con cuentas propias para distinguirlo de los roles del producto.</summary>
-    private static IMapeoContableRepositorio MapeosGlobales()
-    {
-        var mapeos = Substitute.For<IMapeoContableRepositorio>();
-        mapeos.ObtenerAsync(Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call =>
-            {
-                var operacion = (string)call[0]!;
-                var (debe, haber) = CuentasGlobales(operacion);
-                return MapeoContable.Crear(MapeoContable.Global, operacion, debe, haber);
-            });
-        return mapeos;
-    }
-
-    private static (string Debe, string Haber) CuentasGlobales(string operacion) => operacion switch
-    {
-        "DEAH" => ("1.1.01.90.01", "2.1.01.90.01"),
-        "REAH" => ("2.1.01.90.02", "1.1.01.90.02"),
-        "INAH" => ("5.2.01.90.03", "2.1.01.90.03"),
-        "NDAH" => ("2.1.01.90.04", "5.4.90.90.04"),
-        "RTAH" => ("2.1.01.90.05", "2.5.90.90.05"),
-        _ => throw new ArgumentOutOfRangeException(nameof(operacion), operacion, "Operación global no prevista en la prueba.")
-    };
-
     private static ICierreContableRepositorio CierreHasta(DateOnly fechaCierre)
     {
         var cierres = Substitute.For<ICierreContableRepositorio>();
@@ -293,13 +264,12 @@ public sealed class ContabilizadorDeAhorroTests
         IMapeoRolProductoRepositorio roles,
         ContabilizadorDeAhorro.Renglon renglon,
         string? cuentaCredito = null,
-        IMapeoContableRepositorio? mapeos = null,
         ICierreContableRepositorio? cierres = null,
         bool soloValidar = false)
     {
         var cuenta = CuentaAhorro.Abrir("AHO-01-000001", Guid.CreateVersion7(), Producto, Sucursal, 2m, new DateOnly(2026, 9, 1));
         var contexto = new ContabilizadorDeAhorro.Contexto(
-            asientos, ContabilidadPruebas.Plan(), ContabilidadPruebas.Periodos(), mapeos ?? MapeosGlobales(), roles, cierres);
+            asientos, ContabilidadPruebas.Plan(), ContabilidadPruebas.Periodos(), roles, cierres);
         return ContabilizadorDeAhorro.AsentarAsync(contexto, cuenta, renglon, Ventanilla, "T", "Movimiento de ahorros",
             cuentaCredito, soloValidar, CancellationToken.None);
     }

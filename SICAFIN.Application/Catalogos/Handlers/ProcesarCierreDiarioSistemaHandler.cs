@@ -39,28 +39,27 @@ internal sealed class ProcesarCierreDiarioSistemaHandler(
             await AvisarTurnosAbiertosAsync(usuarioId, ct);
 
             // Cargos de ahorros que vencieron (anual, mensual, semanal y de fecha específica): antes del interés, para
-            // que el corte del mes parta del saldo ya con los cargos cobrados. Los que no tienen saldo, o cuyo asiento se
+            // que el abono del periodo parta del saldo ya con los cargos cobrados. Los que no tienen saldo, o cuyo asiento se
             // rechazaría, se omiten y se cuentan: no frenan nada.
             var cargos = await mediador.Send(new PagarCargosVencidosAhorro(usuarioId), ct);
             if (!cargos.EsExitoso)
                 return await FalloAsync(bitacora, usuarioId,
                     $"CARGOS-AHORRO-VENCIDOS falló: {string.Join(" ", cargos.Errores.Select(e => e.Mensaje))}", ct);
 
-            var interesEjecutado = false;
-            var cuentasConInteres = 0;
-            if (await EsDiaDeCierreAsync(ct))            {
-                var interes = await mediador.Send(
-                    new EjecutarInteresMensual(fecha.Hoy.Day, usuarioId), ct);
-                if (!interes.EsExitoso)
-                    return await FalloAsync(bitacora, usuarioId,
-                        $"INTERES-AHORRO-MENSUAL falló: {string.Join(" ", interes.Errores.Select(e => e.Mensaje))}", ct);
+            // Cada noche: devenga el día de cada cuenta con interés y abona los periodos cuyo corte ya pasó.
+            var interes = await mediador.Send(new EjecutarInteresMensual(usuarioId), ct);
+            if (!interes.EsExitoso)
+                return await FalloAsync(bitacora, usuarioId,
+                    $"INTERES-AHORRO-MENSUAL falló: {string.Join(" ", interes.Errores.Select(e => e.Mensaje))}", ct);
 
-                interesEjecutado = true;
-                cuentasConInteres = interes.Valor;
-            }
+            // Cada noche: lleva la provisión de cada crédito a la base del día. Idempotente: correrla dos veces no duplica.
+            var provision = await mediador.Send(new Creditos.Comandos.GenerarProvisionDiaria(usuarioId), ct);
+            if (!provision.EsExitoso)
+                return await FalloAsync(bitacora, usuarioId,
+                    $"PROVISION-MENSUAL falló: {string.Join(" ", provision.Errores.Select(e => e.Mensaje))}", ct);
 
             var resumen = new ResumenCierreDiario(
-                fecha.Hoy, mora.Valor, interesEjecutado, cuentasConInteres,
+                fecha.Hoy, mora.Valor, true, interes.Valor,
                 cargos.Valor.Cobros, cargos.Valor.SinSaldo, cargos.Valor.Rechazados);
             if (bitacora is not null)
             {
@@ -108,25 +107,6 @@ internal sealed class ProcesarCierreDiarioSistemaHandler(
         }
 
         await unitOfWork.GuardarCambiosAsync(ct);
-    }
-
-    /// <summary>
-    /// El interés mensual corre una sola vez al mes: el día de cierre configurado (FECHA_CIERRE) o, si el mes es más
-    /// corto (febrero), su último día. Con «día mayor o igual» corría el 30 y otra vez el 31 (los meses de 31 días
-    /// capitalizaban dos veces) y en febrero nunca llegaba.
-    /// </summary>
-    private async Task<bool> EsDiaDeCierreAsync(CancellationToken ct)
-    {
-        var diaCierre = 30;
-        if (procesos is not null)
-        {
-            var proceso = await procesos.ObtenerPorNombreAsync("INTERES-AHORRO-MENSUAL", ct);
-            if (proceso is not null && int.TryParse(proceso.ValorParametro("FECHA_CIERRE"), out var leido))
-                diaCierre = leido;
-        }
-
-        var hoy = fecha.Hoy;
-        return hoy.Day == Math.Clamp(diaCierre, 1, DateTime.DaysInMonth(hoy.Year, hoy.Month));
     }
 
     private async Task<Resultado<ResumenCierreDiario>> FalloAsync(

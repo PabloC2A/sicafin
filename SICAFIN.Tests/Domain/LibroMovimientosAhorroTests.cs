@@ -17,6 +17,13 @@ public sealed class LibroMovimientosAhorroTests
         CuentaAhorro.Abrir("AHO-01-000001", Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(),
             2.5m, Activacion, terminos: terminos, usuarioId: "CAJERO1");
 
+    /// <summary>El interés sale del devengo real, como en el lote: devenga hasta el corte y abona lo causado.</summary>
+    private static MovimientoAhorro? Interes(CuentaAhorro cuenta, DateOnly corte)
+    {
+        cuenta.Devengar(corte);
+        return cuenta.Abonar(corte, corte, "SISTEMA");
+    }
+
     private static TerminosAhorro ConSobregiro(decimal limite) =>
         TerminosAhorro.Crear(permiteSobregiro: true, limiteSobregiro: limite);
 
@@ -31,17 +38,18 @@ public sealed class LibroMovimientosAhorroTests
         var cuenta = Activa();
 
         var deposito = cuenta.Depositar(100m, Activacion, "CAJERO1");
-        var interes = cuenta.AplicarInteres(5m, Activacion.AddDays(1), "SISTEMA");
+        // 100 × 2,5 % / 365 = 0,0068 al día: se abona 0,01 (el redondeo del día).
+        var interes = Interes(cuenta, Activacion.AddDays(1))!;
         var retiro = cuenta.Retirar(30m, Activacion.AddDays(1), "CAJERO1");
         var cargo = cuenta.AplicarCargo(2.50m, Activacion.AddDays(1), "CAJERO1", "Mantenimiento");
         var retencion = cuenta.AplicarRetencion(0.50m, Activacion.AddDays(1), "SISTEMA");
 
         Assert.Equal(100m, deposito.SaldoPosterior);
-        Assert.Equal(105m, interes.SaldoPosterior);
-        Assert.Equal(75m, retiro.SaldoPosterior);
-        Assert.Equal(72.50m, cargo.SaldoPosterior);
-        Assert.Equal(72m, retencion.SaldoPosterior);
-        Assert.Equal(72m, cuenta.Saldo);
+        Assert.Equal(100.01m, interes.SaldoPosterior);
+        Assert.Equal(70.01m, retiro.SaldoPosterior);
+        Assert.Equal(67.51m, cargo.SaldoPosterior);
+        Assert.Equal(67.01m, retencion.SaldoPosterior);
+        Assert.Equal(67.01m, cuenta.Saldo);
         Assert.Equal(cuenta.Saldo, cuenta.Movimientos[^1].SaldoPosterior);
         Assert.All(cuenta.Movimientos, m => Assert.Equal(0m, m.MontoSobregiro));
     }
@@ -79,15 +87,14 @@ public sealed class LibroMovimientosAhorroTests
     }
 
     [Fact]
-    public void Sobregiro_ElInteresRepagaElSobregiroAntesDeSumar()
+    public void Sobregiro_NoDevengaNiAbonaInteres()
     {
         var cuenta = Activa(ConSobregiro(500m));
         cuenta.Retirar(30m, Activacion, "CAJERO1");
 
-        var interes = cuenta.AplicarInteres(10m, Activacion.AddDays(1), "SISTEMA");
-
-        Assert.Equal(-20m, interes.SaldoPosterior);
-        Assert.Equal(10m, interes.MontoSobregiro);
+        Assert.Equal(0m, cuenta.Devengar(Activacion.AddDays(1)));
+        Assert.Null(cuenta.Abonar(Activacion.AddDays(1), Activacion.AddDays(1), "SISTEMA"));
+        Assert.Equal(-30m, cuenta.Saldo);
     }
 
     [Fact]
@@ -178,8 +185,6 @@ public sealed class LibroMovimientosAhorroTests
 
         Assert.Contains("anterior al último movimiento",
             Mensaje(() => cuenta.Depositar(10m, Activacion.AddDays(2), "CAJERO1")));
-        Assert.Contains("anterior al último movimiento",
-            Mensaje(() => cuenta.AplicarInteres(1m, Activacion.AddDays(2), "SISTEMA")));
 
         Assert.Single(cuenta.Movimientos);
         Assert.Equal(10m, cuenta.Saldo);
@@ -217,13 +222,13 @@ public sealed class LibroMovimientosAhorroTests
         var cuenta = Activa();
         cuenta.Depositar(100m, Activacion, "CAJERO1");
 
-        var interes = cuenta.AplicarInteres(2m, Activacion.AddDays(1), "SISTEMA");
+        var interes = Interes(cuenta, Activacion.AddDays(1))!;
 
         Assert.Equal(Activacion.AddDays(1), interes.FechaValor);
         Assert.Equal(Activacion.AddDays(1), cuenta.FechaUltimoInteres);
         Assert.Contains("posterior al último interés",
-            Mensaje(() => cuenta.AplicarInteres(2m, Activacion.AddDays(1), "SISTEMA")));
-        Assert.Equal(102m, cuenta.Saldo);
+            Mensaje(() => cuenta.Abonar(Activacion.AddDays(1), Activacion.AddDays(1), "SISTEMA")));
+        Assert.Equal(100m + interes.Monto, cuenta.Saldo);
     }
 
     [Fact]
@@ -324,8 +329,7 @@ public sealed class LibroMovimientosAhorroTests
                         esperado -= monto;
                         break;
                     default:
-                        cuenta.AplicarInteres(monto, fecha, "SISTEMA");
-                        esperado += monto;
+                        esperado += Interes(cuenta, fecha)?.Monto ?? 0m;
                         break;
                 }
             }

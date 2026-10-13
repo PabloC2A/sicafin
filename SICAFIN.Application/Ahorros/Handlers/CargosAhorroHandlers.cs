@@ -12,7 +12,6 @@ internal sealed class AplicarCargoAhorroHandler(
     IAsientoRepositorio asientos,
     ICuentaContableRepositorio plan,
     IPeriodoRepositorio periodos,
-    IMapeoContableRepositorio mapeos,
     IMapeoRolProductoRepositorio roles,
     ICierreContableRepositorio cierres,
     IUnitOfWork uow,
@@ -30,7 +29,7 @@ internal sealed class AplicarCargoAhorroHandler(
             cuentas.Actualizar(cuenta);
 
             var ok = await ContabilizadorDeAhorro.AsentarAsync(
-                new(asientos, plan, periodos, mapeos, roles, cierres), cuenta,
+                new(asientos, plan, periodos, roles, cierres), cuenta,
                 ContabilizadorDeAhorro.DeMovimiento(renglon), MapeoRolProducto.CanalPorDefecto,
                 c.UsuarioId.Trim(), $"Cargo ahorro {cuenta.NumeroCuenta}", ct: ct);
             if (!ok.EsExitoso) return Resultado<Guid>.Fallido(ok.Errores);
@@ -48,7 +47,6 @@ internal sealed class CapitalizarInteresConRetencionHandler(
     IAsientoRepositorio asientos,
     ICuentaContableRepositorio plan,
     IPeriodoRepositorio periodos,
-    IMapeoContableRepositorio mapeos,
     IMapeoRolProductoRepositorio roles,
     ICierreContableRepositorio cierres,
     IUnitOfWork uow,
@@ -58,27 +56,21 @@ internal sealed class CapitalizarInteresConRetencionHandler(
     public async Task<Resultado<decimal>> Handle(CapitalizarInteresConRetencion c, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(c.UsuarioId)) return DomainError.Invalid("El usuario es obligatorio.");
-        if (c.Dias <= 0) return DomainError.Invalid("Los días deben ser mayores a cero.");
         var cuenta = await cuentas.ObtenerPorIdAsync(c.CuentaId, ct);
         if (cuenta is null) return DomainError.NotFound("Cuenta de ahorros", c.CuentaId);
 
         try
         {
-            var corte = fecha.Hoy;
-            var tramo = await new RetencionPorCuenta(impuestos).TramoAsync(cuenta, corte, ct);
+            var tramo = await new RetencionPorCuenta(impuestos).TramoAsync(cuenta, fecha.Hoy, ct);
             if (!tramo.EsExitoso) return Resultado<decimal>.Fallido(tramo.Errores);
 
-            var capitalizacion = CapitalizadorInteres.Aplicar(cuenta, c.Dias, tramo.Valor, corte, c.UsuarioId);
+            var contexto = new ContabilizadorDeAhorro.Contexto(asientos, plan, periodos, roles, cierres);
+            var liquidado = await AbonoDeInteres.LiquidarHastaHoyAsync(contexto, cuenta, fecha.Hoy, tramo.Valor, c.UsuarioId, ct);
+            if (!liquidado.EsExitoso) return Resultado<decimal>.Fallido(liquidado.Errores);
+
             cuentas.Actualizar(cuenta);
-
-            var contexto = new ContabilizadorDeAhorro.Contexto(asientos, plan, periodos, mapeos, roles, cierres);
-            var ok = await ContabilizadorDeAhorro.AsentarCapitalizacionAsync(
-                contexto, cuenta, capitalizacion, tramo.Valor, c.UsuarioId,
-                $"Interés {cuenta.NumeroCuenta}", $"Retención {cuenta.NumeroCuenta}", ct);
-            if (!ok.EsExitoso) return Resultado<decimal>.Fallido(ok.Errores);
-
             await uow.GuardarCambiosAsync(ct);
-            return capitalizacion.Calculo.Neto;
+            return liquidado.Valor?.Calculo.Neto ?? 0m;
         }
         catch (DomainException ex) { return DomainError.BusinessRule(ex.Message); }
     }

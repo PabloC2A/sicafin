@@ -83,8 +83,7 @@ public sealed class OperacionesAtomicasTests
         var solicitudes = new SolicitudDeCuentaAhorro(clientes, productos, sucursales, secuencias, cuentas);
         var activacion = new ActivacionDeCuentaAhorro(
             cuentas, turnos, ContabilidadPruebas.Asientos(), ContabilidadPruebas.Plan(),
-            ContabilidadPruebas.Periodos(), ContabilidadPruebas.Mapeos(),
-            ContabilidadPruebas.MapeosRol(),
+            ContabilidadPruebas.Periodos(), ContabilidadPruebas.RolesDeAhorroCompletos(),
             Substitute.For<ICargoRepositorio>(), Substitute.For<ICargoCuentaAhorroRepositorio>(),
             Substitute.For<ICierreContableRepositorio>());
         var handler = new AbrirCuentaAhorroHandler(solicitudes, activacion, medios, turnos, uow, Fecha());

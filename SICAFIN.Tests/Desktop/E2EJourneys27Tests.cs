@@ -202,7 +202,7 @@ public sealed class E2EJourneys27Tests : E2EJourneyTest
         var asientos = await Db(mundo, db => db.AsientosContables.AsNoTracking()
             .Where(a => a.OrigenId == cuentaId).ToListAsync());
         Assert.All(asientos, a => Assert.True(a.EstaBalanceado, $"asiento {a.Numero} descuadrado"));
-        var asientosDeCargos = asientos.Where(a => a.Origen == "NDAH").ToList();
+        var asientosDeCargos = asientos.Where(a => a.Origen == "AHORRO_CARGO").ToList();
         Assert.Equal(5, asientosDeCargos.Count);
         Assert.Equal(5.90m, asientosDeCargos.Sum(a => a.Partidas.Sum(p => p.Debe)));
         Assert.Equal(5.90m, asientosDeCargos.Sum(a => a.Partidas.Sum(p => p.Haber)));

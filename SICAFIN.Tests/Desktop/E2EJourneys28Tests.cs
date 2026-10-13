@@ -114,11 +114,11 @@ public sealed class E2EJourneys28Tests : E2EJourneyTest
                 .OrderBy(x => x.Numero).First();
             return (a.Id, a.Origen);
         });
-        Assert.Equal("DEAH", origen);
+        Assert.Equal("AHORRO_DEPOSITO", origen);
 
         var rechazo = await Rejected(mundo.Boot, () => Send(mundo, new ReversarAsiento(id, "E2E corregir depósito", u)),
             "solo se reversan los asientos manuales");
-        Assert.Contains("DEAH", rechazo.Errores[0].Mensaje);
+        Assert.Contains("AHORRO_DEPOSITO", rechazo.Errores[0].Mensaje);
 
         // El rechazo no tocó el libro: el control contable de ahorros sigue igual a la suma de las libretas.
         var (libretas, control) = await Db(mundo, async db =>

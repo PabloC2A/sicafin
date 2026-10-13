@@ -49,8 +49,8 @@ public sealed class RedondeoTests
     [Fact]
     public void ProvisionDeCartera_RedondeaElEmpateAlPar()
     {
-        var par = ProvisionCartera.Crear(2026, 10, Guid.CreateVersion7(), "A1", 12.50m, 1m);
-        var impar = ProvisionCartera.Crear(2026, 10, Guid.CreateVersion7(), "A1", 13.50m, 1m);
+        var par = ProvisionCartera.Crear(new DateOnly(2026, 10, 31), Guid.CreateVersion7(), "A1", 12.50m, 1m, 0.12m);
+        var impar = ProvisionCartera.Crear(new DateOnly(2026, 10, 31), Guid.CreateVersion7(), "A1", 13.50m, 1m, 0.14m);
 
         Assert.Equal(0.12m, par.Monto);
         Assert.Equal(0.14m, impar.Monto);

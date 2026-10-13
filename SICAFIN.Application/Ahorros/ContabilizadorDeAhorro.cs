@@ -7,20 +7,21 @@ using SICAFIN.Domain.Contabilidad;
 namespace SICAFIN.Application.Ahorros;
 
 /// <summary>
-/// Asiento de un renglón del libro de ahorro. Cada tipo de renglón tiene dos lados y cada lado se resuelve por el rol del
-/// producto; si el producto no lo tiene, por el lado equivalente de la operación global. La parte de sobregiro del renglón
-/// se asienta contra el control de sobregiro, que no tiene respaldo global: sin su cuenta, el renglón se rechaza antes de
-/// mover dinero. La cuenta de un impuesto la trae el tramo, y la de ingreso de un cargo, el cargo; ambas prevalecen sobre
-/// el rol.
+/// Asiento de un renglón del libro de ahorro y del devengo diario. Cada lado sale del rol de ahorro del producto (y el canal
+/// de pago, para los fondos): no hay cuentas de respaldo. La parte de sobregiro del renglón se asienta contra el control de
+/// sobregiro. La cuenta de un impuesto la trae el tramo, y la de ingreso de un cargo, el cargo; ambas prevalecen sobre el
+/// rol. El interés se asienta en dos pasos: el devengo acredita el pasivo de intereses causados y el abono lo debita.
 /// </summary>
 internal static class ContabilizadorDeAhorro
 {
+    /// <summary>Origen del asiento del devengo diario.</summary>
+    public const string OrigenDevengo = "AHORRO_DEVENGO";
+
     /// <summary>Repositorios que necesita el asiento de un renglón.</summary>
     public sealed record Contexto(
         IAsientoRepositorio Asientos,
         ICuentaContableRepositorio Plan,
         IPeriodoRepositorio Periodos,
-        IMapeoContableRepositorio Mapeos,
         IMapeoRolProductoRepositorio Roles,
         ICierreContableRepositorio? Cierres);
 
@@ -28,15 +29,15 @@ internal static class ContabilizadorDeAhorro
     public sealed record Renglon(
         TipoMovimientoAhorro Tipo, decimal Monto, decimal Sobregiro, DateOnly Fecha, Guid OperacionId);
 
-    /// <summary>Operación global que respalda cada tipo de renglón; también es el origen con que se identifica el asiento.</summary>
-    public static string OperacionDe(TipoMovimientoAhorro tipo) => tipo switch
+    /// <summary>Origen con que el asiento se identifica en el libro contable, según el tipo de renglón.</summary>
+    public static string OrigenDe(TipoMovimientoAhorro tipo) => tipo switch
     {
-        TipoMovimientoAhorro.Deposito => "DEAH",
-        TipoMovimientoAhorro.Retiro => "REAH",
-        TipoMovimientoAhorro.Interes => "INAH",
-        TipoMovimientoAhorro.Cargo => "NDAH",
-        TipoMovimientoAhorro.Retencion => "RTAH",
-        _ => throw new ArgumentOutOfRangeException(nameof(tipo), tipo, "Tipo de renglón sin operación contable.")
+        TipoMovimientoAhorro.Deposito => "AHORRO_DEPOSITO",
+        TipoMovimientoAhorro.Retiro => "AHORRO_RETIRO",
+        TipoMovimientoAhorro.Interes => "AHORRO_INTERES",
+        TipoMovimientoAhorro.Cargo => "AHORRO_CARGO",
+        TipoMovimientoAhorro.Retencion => "AHORRO_RETENCION",
+        _ => throw new ArgumentOutOfRangeException(nameof(tipo), tipo, "Tipo de renglón sin origen contable.")
     };
 
     /// <summary>Renglón de un movimiento ya asentado en el libro.</summary>
@@ -67,13 +68,14 @@ internal static class ContabilizadorDeAhorro
         if (renglon.Tipo == TipoMovimientoAhorro.Retencion && string.IsNullOrWhiteSpace(cuentaCredito))
             return DomainError.Invalid("La retención necesita la cuenta de impuesto de su tramo.");
 
+        var (rolDebe, rolHaber) = RolesDe(renglon.Tipo);
+        var cuentaExplicita = renglon.Tipo is TipoMovimientoAhorro.Cargo or TipoMovimientoAhorro.Retencion ? cuentaCredito : null;
         var partidas = new List<(string Debe, string Haber, decimal Monto)>();
 
         var normal = renglon.Monto - renglon.Sobregiro;
         if (normal > 0)
         {
-            var (rolDebe, rolHaber) = RolesDe(renglon.Tipo);
-            var par = await ResolverParAsync(c, cuenta, medioPagoId, rolDebe, rolHaber, renglon.Tipo, cuentaCredito, ct);
+            var par = await ResolverParAsync(c, cuenta, medioPagoId, rolDebe, rolHaber, cuentaExplicita, ct);
             if (!par.EsExitoso)
                 return Resultado<int?>.Fallido(par.Errores);
             partidas.Add((par.Valor.Debe, par.Valor.Haber, normal));
@@ -81,10 +83,9 @@ internal static class ContabilizadorDeAhorro
 
         if (renglon.Sobregiro > 0)
         {
-            var (rolDebe, rolHaber) = RolesDe(renglon.Tipo);
             var par = await ResolverParAsync(c, cuenta, medioPagoId,
                 SustituirControl(rolDebe), rolHaber is null ? null : SustituirControl(rolHaber.Value),
-                renglon.Tipo, cuentaCredito, ct);
+                cuentaExplicita, ct);
             if (!par.EsExitoso)
                 return Resultado<int?>.Fallido(par.Errores);
             partidas.Add((par.Valor.Debe, par.Valor.Haber, renglon.Sobregiro));
@@ -92,12 +93,12 @@ internal static class ContabilizadorDeAhorro
 
         return await Contabilizador.ContabilizarPartidasAsync(
             c.Asientos, c.Plan, c.Periodos, c.Cierres, cuenta.SucursalId, partidas, detalle, usuarioId.Trim(),
-            cuenta.Id, OperacionDe(renglon.Tipo), renglon.Fecha, ct, renglon.OperacionId, soloValidar);
+            cuenta.Id, OrigenDe(renglon.Tipo), renglon.Fecha, ct, renglon.OperacionId, soloValidar);
     }
 
     /// <summary>
-    /// Asienta una capitalización: el interés por el canal por defecto y, si hay, su retención contra la cuenta del tramo.
-    /// Ambos asientos comparten grupo de transacción, que es la operación de la capitalización.
+    /// Asienta una capitalización: el interés abonado (contra intereses causados por pagar) y, si hay, su retención contra la
+    /// cuenta del tramo. Ambos asientos comparten grupo de transacción, que es la operación de la capitalización.
     /// </summary>
     public static async Task<Resultado<int?>> AsentarCapitalizacionAsync(
         Contexto c,
@@ -118,12 +119,39 @@ internal static class ContabilizadorDeAhorro
             usuarioId, detalleRetencion, cuentaCredito: tramo?.CuentaHaberCodigo, ct: ct);
     }
 
+    /// <summary>
+    /// Asienta el devengo de un día (o de varios, si el lote se atrasó): gasto por intereses contra intereses causados por
+    /// pagar. Es ajeno al saldo de la cuenta: el dinero no se mueve hasta el abono.
+    /// </summary>
+    public static async Task<Resultado<int?>> AsentarDevengoAsync(
+        Contexto c,
+        CuentaAhorro cuenta,
+        decimal monto,
+        DateOnly fecha,
+        string usuarioId,
+        string detalle,
+        CancellationToken ct)
+    {
+        if (monto <= 0)
+            return (int?)null;
+
+        var par = await ResolverParAsync(c, cuenta, MapeoRolProducto.CanalPorDefecto,
+            RolContableAhorro.InteresSobreAhorros, RolContableAhorro.InteresCausadoPorPagar, null, ct);
+        if (!par.EsExitoso)
+            return Resultado<int?>.Fallido(par.Errores);
+
+        return await Contabilizador.ContabilizarPartidasAsync(
+            c.Asientos, c.Plan, c.Periodos, c.Cierres, cuenta.SucursalId,
+            [(par.Valor.Debe, par.Valor.Haber, monto)], detalle, usuarioId.Trim(),
+            cuenta.Id, OrigenDevengo, fecha, ct);
+    }
+
     /// <summary>Roles de los dos lados del renglón normal (sin sobregiro).</summary>
     private static (RolContableAhorro Debe, RolContableAhorro? Haber) RolesDe(TipoMovimientoAhorro tipo) => tipo switch
     {
         TipoMovimientoAhorro.Deposito => (RolContableAhorro.ReferenciaFondos, RolContableAhorro.Control),
         TipoMovimientoAhorro.Retiro => (RolContableAhorro.Control, RolContableAhorro.ReferenciaFondos),
-        TipoMovimientoAhorro.Interes => (RolContableAhorro.InteresSobreAhorros, RolContableAhorro.Control),
+        TipoMovimientoAhorro.Interes => (RolContableAhorro.InteresCausadoPorPagar, RolContableAhorro.Control),
         TipoMovimientoAhorro.Cargo => (RolContableAhorro.Control, RolContableAhorro.IngresosPorCargos),
         TipoMovimientoAhorro.Retencion => (RolContableAhorro.Control, null),
         _ => throw new ArgumentOutOfRangeException(nameof(tipo), tipo, "Tipo de renglón sin roles contables.")
@@ -139,31 +167,25 @@ internal static class ContabilizadorDeAhorro
         Guid medioPagoId,
         RolContableAhorro rolDebe,
         RolContableAhorro? rolHaber,
-        TipoMovimientoAhorro tipo,
-        string? cuentaCredito,
+        string? cuentaExplicita,
         CancellationToken ct)
     {
-        var debe = await ResolvedorCuentaContable.ResolverConRespaldoAsync(
-            c.Roles, c.Mapeos, cuenta.ProductoAhorroId, rolDebe, medioPagoId, RespaldoDe(rolDebe, tipo), ladoDebe: true, ct);
+        var debe = await ResolvedorCuentaContable.ResolverRolAhorroAsync(
+            c.Roles, cuenta.ProductoAhorroId, rolDebe, medioPagoId, ct);
         if (!debe.EsExitoso)
             return Resultado<(string, string)>.Fallido(debe.Errores);
 
-        var cuentaExplicita = tipo is TipoMovimientoAhorro.Cargo or TipoMovimientoAhorro.Retencion ? cuentaCredito : null;
         if (cuentaExplicita is not null)
             return (debe.Valor, cuentaExplicita);
 
         if (rolHaber is not { } rol)
             return DomainError.Invalid("El renglón no tiene un lado de crédito contable.");
 
-        var haber = await ResolvedorCuentaContable.ResolverConRespaldoAsync(
-            c.Roles, c.Mapeos, cuenta.ProductoAhorroId, rol, medioPagoId, RespaldoDe(rol, tipo), ladoDebe: false, ct);
+        var haber = await ResolvedorCuentaContable.ResolverRolAhorroAsync(
+            c.Roles, cuenta.ProductoAhorroId, rol, medioPagoId, ct);
         if (!haber.EsExitoso)
             return Resultado<(string, string)>.Fallido(haber.Errores);
 
         return (debe.Valor, haber.Valor);
     }
-
-    /// <summary>El control de sobregiro no tiene respaldo en la operación global; el resto cae a la operación del renglón.</summary>
-    private static string? RespaldoDe(RolContableAhorro rol, TipoMovimientoAhorro tipo) =>
-        rol == RolContableAhorro.ControlSobregiro ? null : OperacionDe(tipo);
 }

@@ -9,11 +9,11 @@ using SICAFIN.Domain.Creditos;
 namespace SICAFIN.Application.Creditos.Handlers;
 
 /// <summary>
-/// Proceso PROVISION_MENSUAL: base en riesgo (saldo capital) × % del peldaño
-/// vigente → asiento gasto vs. acumulada (PRCR). Reversa el mes anterior con
-/// asiento espejo antes de provisionar (pérdida esperada SEPS).
+/// Proceso PROVISION-MENSUAL, corrido cada noche. Por cada crédito activo, o no activo con provisión acumulada, calcula la
+/// base en riesgo × % del peldaño del día y asienta solo la diferencia con lo ya provisionado (gasto contra acumulada, o al
+/// revés si baja). Como el ajuste sale de la provisión acumulada, correrlo dos veces el mismo día no duplica nada.
 /// </summary>
-internal sealed class GenerarProvisionMensualHandler(
+internal sealed class GenerarProvisionDiariaHandler(
     ICreditoRepositorio creditos,
     IEtiquetaMoraRepositorio etiquetas,
     IRangoMoraRepositorio rangos,
@@ -24,33 +24,33 @@ internal sealed class GenerarProvisionMensualHandler(
     IMapeoContableRepositorio mapeos,
     ICierreContableRepositorio cierres,
     IUnitOfWork unitOfWork,
+    IFechaOperativa fecha,
     IProcesoProgramadoRepositorio? procesos = null,
     IEjecucionProcesoRepositorio? ejecuciones = null,
     SICAFIN.Domain.Notificaciones.INotificacionRepositorio? buzon = null)
-    : IManejadorComando<GenerarProvisionMensual, int>
+    : IManejadorComando<GenerarProvisionDiaria, int>
 {
-
-    public async Task<Resultado<int>> Handle(GenerarProvisionMensual comando, CancellationToken ct)
+    public async Task<Resultado<int>> Handle(GenerarProvisionDiaria comando, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(comando.UsuarioId))
             return DomainError.Invalid("El usuario es obligatorio.");
 
+        var usuarioId = comando.UsuarioId.Trim();
         Catalogos.BitacoraProceso.Apertura? bitacora = null;
         if (procesos is not null && ejecuciones is not null)
             bitacora = await Catalogos.BitacoraProceso.IniciarAsync(
-                procesos, ejecuciones, "PROVISION-MENSUAL", comando.UsuarioId.Trim(),
-                $"{{\"anio\":{comando.Anio},\"mes\":{comando.Mes}}}", ct, unitOfWork);
+                procesos, ejecuciones, "PROVISION-MENSUAL", usuarioId, null, ct, unitOfWork);
 
         try
         {
-            var resultado = await ProvisionarAsync(comando, ct);
+            var resultado = await ProvisionarAsync(usuarioId, ct);
             if (!resultado.EsExitoso)
             {
-                // Regla de negocio (período duplicado, cuenta mala): queda en
-                // bitácora como fallo para auditoría y se devuelve el error.
+                // El lote no se aplica a medias: se descartan los ajustes y las provisiones ya tocadas antes de guardar el fallo.
+                unitOfWork.DescartarCambios();
                 if (bitacora is not null)
                 {
-                    Catalogos.BitacoraProceso.CerrarFallo(bitacora, comando.UsuarioId.Trim(),
+                    Catalogos.BitacoraProceso.CerrarFallo(bitacora, usuarioId,
                         string.Join(" ", resultado.Errores.Select(e => e.Mensaje)));
                     procesos!.Actualizar(bitacora.Proceso);
                     ejecuciones!.Actualizar(bitacora.Ejecucion);
@@ -60,7 +60,7 @@ internal sealed class GenerarProvisionMensualHandler(
             }
             if (bitacora is not null)
             {
-                Catalogos.BitacoraProceso.CerrarOk(bitacora, comando.UsuarioId.Trim());
+                Catalogos.BitacoraProceso.CerrarOk(bitacora, usuarioId);
                 procesos!.Actualizar(bitacora.Proceso);
                 ejecuciones!.Actualizar(bitacora.Ejecucion);
             }
@@ -69,7 +69,8 @@ internal sealed class GenerarProvisionMensualHandler(
         }
         catch (Exception ex) when (bitacora is not null)
         {
-            Catalogos.BitacoraProceso.CerrarFallo(bitacora, comando.UsuarioId.Trim(), ex.Message);
+            unitOfWork.DescartarCambios();
+            Catalogos.BitacoraProceso.CerrarFallo(bitacora, usuarioId, ex.Message);
             procesos!.Actualizar(bitacora.Proceso);
             ejecuciones!.Actualizar(bitacora.Ejecucion);
             await unitOfWork.GuardarCambiosAsync(ct);
@@ -77,54 +78,55 @@ internal sealed class GenerarProvisionMensualHandler(
         }
     }
 
-    private async Task<Resultado<int>> ProvisionarAsync(GenerarProvisionMensual comando, CancellationToken ct)
+    private async Task<Resultado<int>> ProvisionarAsync(string usuarioId, CancellationToken ct)
     {
-        var existentes = await provisiones.ListarPeriodoAsync(comando.Anio, comando.Mes, ct);
-        if (existentes.Count > 0)
-            return DomainError.Conflict($"La provisión {comando.Anio}-{comando.Mes:D2} ya fue generada.");
-
+        var hoy = fecha.Hoy;
         var activos = await creditos.ListarActivosAsync(ct);
+        var noActivos = await creditos.ListarConProvisionNoActivaAsync(ct);
         var rangosLista = await rangos.ListarAsync(ct);
         var generadas = 0;
 
-        foreach (var credito in activos)
+        foreach (var credito in activos.Concat(noActivos))
         {
+            ct.ThrowIfCancellationRequested();
             var etiqueta = await etiquetas.ObtenerPorCreditoAsync(credito.Id, ct);
             var codigo = etiqueta?.RangoCodigo ?? "A1";
             var rango = rangosLista.FirstOrDefault(r => r.Codigo == codigo)
                 ?? rangosLista.FirstOrDefault(r => r.Codigo == "A1");
-            if (rango is null || rango.ProvisionPorcentaje == 0)
+
+            // Un crédito que deja de estar activo no tiene base: su provisión acumulada se libera.
+            var baseRiesgo = credito.Estado == EstadoCredito.Activo ? Math.Max(credito.SaldoCapital, 0m) : 0m;
+            var porcentaje = rango?.ProvisionPorcentaje ?? 0m;
+            var objetivo = baseRiesgo > 0 && porcentaje > 0
+                ? Redondeo.ADosDecimales(baseRiesgo * porcentaje / 100m)
+                : 0m;
+
+            var ajuste = credito.AjustarProvisionA(objetivo);
+            if (ajuste == 0)
                 continue;
 
-            var @base = credito.SaldoCapital;
-            if (@base <= 0)
-                continue;
-
-            var provision = ProvisionCartera.Crear(
-                comando.Anio, comando.Mes, credito.Id, rango.Codigo, @base, rango.ProvisionPorcentaje);
-            if (provision.Monto <= 0)
-                continue;
-            provision.EstablecerCreadoPor(comando.UsuarioId.Trim());
+            var rangoCodigo = rango?.Codigo ?? codigo;
+            var provision = ProvisionCartera.Crear(hoy, credito.Id, rangoCodigo, baseRiesgo, porcentaje, ajuste);
+            provision.EstablecerCreadoPor(usuarioId);
             await provisiones.AgregarAsync(provision, ct);
+            creditos.Actualizar(credito);
 
             var contabilizado = await Contabilizador.ContabilizarConCierreAsync(
                 asientos, cuentas, periodos, mapeos, cierres, credito.SucursalId,
                 credito.ProductoCreditoId,
-                [new("PRCR", provision.Monto)],
-                $"Provisión {comando.Anio}-{comando.Mes:D2} {credito.NumeroCredito} {rango.Codigo}",
-                null, comando.UsuarioId.Trim(), provision.Id, "PRCR",
-                new DateOnly(comando.Anio, comando.Mes, DateTime.DaysInMonth(comando.Anio, comando.Mes)), ct);
+                [new("PRCR", Math.Abs(ajuste))],
+                $"Provisión {hoy:yyyy-MM-dd} {credito.NumeroCredito} {rangoCodigo}",
+                null, usuarioId, provision.Id, "PRCR", hoy, ct, invertir: ajuste < 0);
             if (!contabilizado.EsExitoso)
                 return Resultado<int>.Fallido(contabilizado.Errores);
             if (contabilizado.Valor.HasValue)
                 provision.MarcarAsiento(contabilizado.Valor.Value);
 
-            if (buzon is not null && !await buzon.ExistePendienteAsync(
+            if (objetivo > 0 && buzon is not null && !await buzon.ExistePendienteAsync(
                     credito.Id, SICAFIN.Domain.Notificaciones.TipoNotificacion.ProvisionGenerada, ct))
             {
-                var finMes = new DateOnly(comando.Anio, comando.Mes, DateTime.DaysInMonth(comando.Anio, comando.Mes));
                 await buzon.AgregarAsync(SICAFIN.Domain.Notificaciones.Notificacion.ProvisionGenerada(
-                    credito.SucursalId, credito.NumeroCredito, rango.Codigo, finMes, referenciaId: credito.Id), ct);
+                    credito.SucursalId, credito.NumeroCredito, rangoCodigo, hoy, referenciaId: credito.Id), ct);
             }
 
             generadas++;

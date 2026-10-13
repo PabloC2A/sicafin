@@ -24,7 +24,6 @@ internal sealed class ActivacionDeCuentaAhorro(
     IAsientoRepositorio asientos,
     ICuentaContableRepositorio plan,
     IPeriodoRepositorio periodos,
-    IMapeoContableRepositorio mapeos,
     IMapeoRolProductoRepositorio roles,
     ICargoRepositorio catalogoCargos,
     ICargoCuentaAhorroRepositorio cargosCuenta,
@@ -59,14 +58,14 @@ internal sealed class ActivacionDeCuentaAhorro(
         {
             var contabilizado = await DepositoAhorro.AplicarAsync(
                 cuenta, deposito.Monto, deposito.Medio, deposito.Turno, deposito.Referencia, deposito.Banco,
-                usuarioId, turnos, asientos, plan, periodos, mapeos, roles, cierres, hoy, ct);
+                usuarioId, turnos, asientos, plan, periodos, roles, cierres, hoy, ct);
             if (!contabilizado.EsExitoso)
                 return contabilizado;
         }
 
         // Los cargos del producto: la cuenta toma su foto y cobra los de activación contra el depósito.
         var contexto = new ContextoCobroCargo(
-            cuentas, cargosCuenta, catalogoCargos, asientos, plan, periodos, mapeos, roles, cierres);
+            cuentas, cargosCuenta, catalogoCargos, asientos, plan, periodos, roles, cierres);
         return await CargosDeApertura.AplicarAsync(contexto, producto, cuenta, usuarioId, hoy, ct);
     }
 }
