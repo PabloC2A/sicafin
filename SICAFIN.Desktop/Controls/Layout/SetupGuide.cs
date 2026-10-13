@@ -30,6 +30,12 @@ public sealed partial class SetupGuide : Grid
 
     public SetupGuide()
     {
+        // El control se crea antes de que el binding de AsistenteAbierto reciba
+        // su primer valor. Mantenerlo transparente evita mostrar durante un
+        // fotograma el overlay y la tarjeta todavía sin medir ni posicionar.
+        IsVisible = false;
+        Opacity = 0;
+        IsHitTestVisible = false;
         KeyboardNavigation.SetTabNavigation(this, KeyboardNavigationMode.Cycle);
         card.Bind(Border.BackgroundProperty, new DynamicResourceExtension("SurfaceColor"));
         card.Bind(Border.BorderBrushProperty, new DynamicResourceExtension("BorderColor"));
@@ -77,6 +83,8 @@ public sealed partial class SetupGuide : Grid
         if (change.Property != IsVisibleProperty || card is null) return;
         if (IsVisible)
         {
+            Opacity = 0;
+            IsHitTestVisible = false;
             previousFocus = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Control;
             step = -1;
             guideRoute = null;
@@ -84,6 +92,8 @@ public sealed partial class SetupGuide : Grid
         }
         else
         {
+            Opacity = 0;
+            IsHitTestVisible = false;
             var restore = previousFocus;
             previousFocus = null;
             Dispatcher.UIThread.Post(() =>
@@ -222,6 +232,8 @@ public sealed partial class SetupGuide : Grid
             ResolveTarget();
             positioningPending = false;
             Position();
+            Opacity = 1;
+            IsHitTestVisible = true;
             var buttons = (step < 0 ? content : footer).GetVisualDescendants().OfType<Button>();
             (step < 0 ? buttons.FirstOrDefault() : buttons.LastOrDefault())?.Focus();
         }, DispatcherPriority.Loaded);
