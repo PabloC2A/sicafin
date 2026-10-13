@@ -8,12 +8,13 @@ using SICAFIN.Domain.Contabilidad;
 namespace SICAFIN.Tests.Application;
 
 /// <summary>
-/// Reverso de asientos: solo asientos manuales, con la fecha del
-/// original y bloqueado por el cierre contable de esa fecha.
+/// Reverso de asientos: solo asientos manuales, asentados en la fecha operativa con la referencia al original y
+/// bloqueados por el cierre contable o el período de esa fecha operativa, no por los del asiento original.
 /// </summary>
 public sealed class ReversarAsientoHandlerTests
 {
     private static readonly DateOnly FechaDelAsiento = new(2025, 10, 10);
+    private static readonly DateOnly FechaOperativa = new(2025, 10, 20);
 
     private sealed class Entorno
     {
@@ -24,9 +25,12 @@ public sealed class ReversarAsientoHandlerTests
         public IUnitOfWork Uow { get; } = Substitute.For<IUnitOfWork>();
         public Sucursal Matriz { get; } = Sucursal.Crear("Matriz", "01");
 
+        public IFechaOperativa Fecha { get; } = Substitute.For<IFechaOperativa>();
+
         public Entorno(bool periodoAbierto = true)
         {
             Asientos.SiguienteNumeroAsync(Arg.Any<CancellationToken>()).Returns(2);
+            Fecha.Hoy.Returns(FechaOperativa);
 
             var periodo = PeriodoContable.Crear(2025, 10);
             if (!periodoAbierto)
@@ -37,7 +41,7 @@ public sealed class ReversarAsientoHandlerTests
             Uow.GuardarCambiosAsync(Arg.Any<CancellationToken>()).Returns(1);
         }
 
-        public ReversarAsientoHandler Handler() => new(Asientos, Periodos, Cierres, Sucursales, Uow);
+        public ReversarAsientoHandler Handler() => new(Asientos, Periodos, Cierres, Sucursales, Uow, Fecha);
 
         public AsientoContable Publicado(string origen = AsientoContable.OrigenManual, Guid? agencia = null)
         {
@@ -58,7 +62,7 @@ public sealed class ReversarAsientoHandlerTests
     private static ReversarAsiento Comando(AsientoContable asiento) => new(asiento.Id, "Error de digitación", "contador");
 
     [Fact]
-    public async Task Reversar_UnAsientoManual_ConservaLaFechaOriginal()
+    public async Task Reversar_UnAsientoManual_SeAsientaEnLaFechaOperativaConLaReferenciaDelOriginal()
     {
         var e = new Entorno();
         var asiento = e.Publicado(agencia: e.Matriz.Id);
@@ -68,8 +72,24 @@ public sealed class ReversarAsientoHandlerTests
         Assert.True(r.EsExitoso, string.Join(" | ", r.Errores.Select(x => x.Mensaje)));
         Assert.True(asiento.EsReversado);
         await e.Asientos.Received(1).AgregarAsync(
-            Arg.Is<AsientoContable>(a => a.EsReverso && a.Fecha == FechaDelAsiento && a.SucursalId == e.Matriz.Id),
+            Arg.Is<AsientoContable>(a => a.EsReverso && a.Fecha == FechaOperativa && a.AsientoOrigenId == asiento.Id
+                && a.SucursalId == e.Matriz.Id),
             Arg.Any<CancellationToken>());
+        Assert.Equal(FechaDelAsiento, asiento.Fecha);
+    }
+
+    [Fact]
+    public async Task Reversar_UnAsientoDeUnDiaYaCerrado_SeAceptaPorqueElReversoVaEnLaFechaOperativa()
+    {
+        // El cierre protege el libro de ese día: la corrección se asienta en el día abierto, no lo reabre.
+        var e = new Entorno();
+        var asiento = e.Publicado(agencia: e.Matriz.Id);
+        e.CerradoHasta(e.Matriz.Id, FechaDelAsiento.AddDays(3));
+
+        var r = await e.Handler().Handle(Comando(asiento), CancellationToken.None);
+
+        Assert.True(r.EsExitoso, string.Join(" | ", r.Errores.Select(x => x.Mensaje)));
+        Assert.True(asiento.EsReversado);
     }
 
     [Theory]
@@ -97,8 +117,8 @@ public sealed class ReversarAsientoHandlerTests
     {
         var e = new Entorno();
         var asiento = e.Publicado(agencia: e.Matriz.Id);
-        asiento.Reversar(2, "Primero");
-        e.CerradoHasta(e.Matriz.Id, FechaDelAsiento);
+        asiento.Reversar(2, "Primero", asiento.Fecha);
+        e.CerradoHasta(e.Matriz.Id, FechaOperativa);
 
         var r = await e.Handler().Handle(Comando(asiento), CancellationToken.None);
 
@@ -107,13 +127,13 @@ public sealed class ReversarAsientoHandlerTests
     }
 
     [Theory]
-    [InlineData(0)]  // el cierre es de la misma fecha del asiento: la fecha de cierre está incluida
+    [InlineData(0)]  // el cierre es de la fecha operativa: la fecha de cierre está incluida
     [InlineData(5)]  // el cierre es posterior
-    public async Task Reversar_ConUnCierreIgualOPosteriorALaFechaDelAsiento_SeRechaza(int diasDespuesDelAsiento)
+    public async Task Reversar_ConUnCierreIgualOPosteriorALaFechaOperativa_SeRechaza(int diasDespuesDeLaFechaOperativa)
     {
         var e = new Entorno();
         var asiento = e.Publicado(agencia: e.Matriz.Id);
-        e.CerradoHasta(e.Matriz.Id, FechaDelAsiento.AddDays(diasDespuesDelAsiento));
+        e.CerradoHasta(e.Matriz.Id, FechaOperativa.AddDays(diasDespuesDeLaFechaOperativa));
 
         var r = await e.Handler().Handle(Comando(asiento), CancellationToken.None);
 
@@ -124,11 +144,11 @@ public sealed class ReversarAsientoHandlerTests
     }
 
     [Fact]
-    public async Task Reversar_ConUnCierreAnteriorALaFechaDelAsiento_SeAcepta()
+    public async Task Reversar_ConUnCierreAnteriorALaFechaOperativa_SeAcepta()
     {
         var e = new Entorno();
         var asiento = e.Publicado(agencia: e.Matriz.Id);
-        e.CerradoHasta(e.Matriz.Id, FechaDelAsiento.AddDays(-1));
+        e.CerradoHasta(e.Matriz.Id, FechaOperativa.AddDays(-1));
 
         var r = await e.Handler().Handle(Comando(asiento), CancellationToken.None);
 
@@ -141,7 +161,7 @@ public sealed class ReversarAsientoHandlerTests
         // Los asientos anteriores al dato de agencia se registraron en la única oficina que había.
         var e = new Entorno();
         var antiguo = e.Publicado(agencia: null);
-        e.CerradoHasta(e.Matriz.Id, FechaDelAsiento);
+        e.CerradoHasta(e.Matriz.Id, FechaOperativa);
 
         var r = await e.Handler().Handle(Comando(antiguo), CancellationToken.None);
 
@@ -154,7 +174,7 @@ public sealed class ReversarAsientoHandlerTests
     {
         var e = new Entorno();
         var asiento = e.Publicado(agencia: e.Matriz.Id);
-        e.CerradoHasta(Guid.CreateVersion7(), FechaDelAsiento.AddDays(10));
+        e.CerradoHasta(Guid.CreateVersion7(), FechaOperativa.AddDays(10));
 
         var r = await e.Handler().Handle(Comando(asiento), CancellationToken.None);
 
@@ -162,7 +182,7 @@ public sealed class ReversarAsientoHandlerTests
     }
 
     [Fact]
-    public async Task Reversar_ConElPeriodoDelAsientoCerrado_SeRechaza()
+    public async Task Reversar_ConElPeriodoDeLaFechaOperativaCerrado_SeRechaza()
     {
         var e = new Entorno(periodoAbierto: false);
         var asiento = e.Publicado(agencia: e.Matriz.Id);
@@ -190,7 +210,7 @@ public sealed class ReversarAsientoHandlerTests
     {
         var e = new Entorno();
         var asiento = e.Publicado(agencia: e.Matriz.Id);
-        var reverso = asiento.Reversar(2, "Primero");
+        var reverso = asiento.Reversar(2, "Primero", asiento.Fecha);
         e.Asientos.ObtenerPorIdAsync(reverso.Id, Arg.Any<CancellationToken>()).Returns(reverso);
 
         var r = await e.Handler().Handle(

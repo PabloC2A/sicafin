@@ -307,7 +307,7 @@ public class AsientoHandlersTests
         var manual = Publicado(1, AsientoContable.OrigenManual);
         var deOperacion = Publicado(2, "DEAH");
         var reversado = Publicado(3, AsientoContable.OrigenManual);
-        reversado.Reversar(4, "Error de digitación");
+        reversado.Reversar(4, "Error de digitación", reversado.Fecha);
 
         var asientos = Substitute.For<IAsientoRepositorio>();
         asientos.ListarPublicadosAsync(Arg.Any<DateOnly>(), Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())

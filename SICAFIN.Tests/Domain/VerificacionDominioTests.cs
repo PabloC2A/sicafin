@@ -80,14 +80,14 @@ public sealed class VerificacionDominioTests
         a.AgregarPartida("2.1.01", 0m, 100m);
         a.Publicar();
 
-        var r1 = a.Reversar(2, "Corrección");
+        var r1 = a.Reversar(2, "Corrección", a.Fecha);
         Assert.True(a.EsReversado);
         Assert.Equal(r1.Id, a.AsientoReversoId);
 
-        var exDoble = Assert.Throws<DomainException>(() => a.Reversar(3, "Intento duplicado"));
+        var exDoble = Assert.Throws<DomainException>(() => a.Reversar(3, "Intento duplicado", a.Fecha));
         Assert.Contains("reversado", exDoble.Message, StringComparison.OrdinalIgnoreCase);
 
-        var r2 = r1.Reversar(4, "El reverso fue un error");
+        var r2 = r1.Reversar(4, "El reverso fue un error", r1.Fecha);
         Assert.True(r1.EsReversado);
         Assert.Equal(r1.Id, r2.AsientoOrigenId);
         Assert.Equal(100m, r2.Partidas.Single(p => p.CuentaCodigo == "1.1.01").Debe);

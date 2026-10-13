@@ -138,6 +138,7 @@ El enum `ActividadFinanciera` ya trae `TiposPermitidos()`; si la pantalla enumer
 | Repartir excedentes dos veces el mismo ejercicio | Se pagaba dos veces | Se rechaza («ya se distribuyeron») |
 | Compra y devolución de certificados, cobro de cargos de cliente | No respetaban el cierre contable de la agencia | Lo respetan |
 | Desactivar una cuenta contable usada por un rol de crédito o de aporte | Se permitía | Se rechaza («asignada a un mapeo contable») |
+| Reversar un asiento manual (`ReversarAsiento`) | El reverso conservaba la fecha del original y lo bloqueaba el cierre de ese día | El reverso se asienta en la **fecha operativa**, con referencia al original; solo lo bloquea el cierre o el período de hoy. Se puede corregir un asiento de un día cerrado. El texto de confirmación de «Anular» debe decir que se registrará hoy |
 | Cierre nocturno con un producto sin roles | No aplicaba | Se detiene en ese paso y queda en la bitácora; las partes que no dependen de roles ya corrieron |
 
 Los orígenes de los asientos tienen ahora nombre de operación (`CREDITO_DESEMBOLSO`, `CREDITO_PAGO`, `APORTE_COMPRA`,

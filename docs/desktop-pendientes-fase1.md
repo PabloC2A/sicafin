@@ -167,9 +167,9 @@ Archivo: `SICAFIN.Desktop/ViewModels/Contabilidad/PlanCuentasViewModel.cs`, lín
 Archivo: `SICAFIN.Desktop/ViewModels/Contabilidad/LibroDiarioViewModel.cs`, líneas 215-244 (`ReversarAsync`).
 
 - `LineaDiarioDto` trae `EsManual` y `EsReversado` (últimos parámetros, por omisión `true` y `false`). El botón «Anular» solo corresponde cuando `EsManual && !EsReversado`; el asiento de una operación se corrige deshaciendo la operación (llega con la fase 5).
-- El reverso queda con la **fecha del asiento original**, no con la de hoy. El texto de confirmación de la línea 233 puede decir «con la fecha del registro original».
+- **Actualización:** el reverso queda con la **fecha operativa** (hoy), no con la del asiento original, y referencia al original. Así se corrige un asiento de un día ya cerrado sin reabrir ese día. El texto de confirmación puede decir «se registrará hoy, con referencia al asiento original».
 - El reverso es a su vez un asiento manual sin reversar: se puede anular otra vez para volver a dejar vigente el original.
-- Rechazos (`BUSINESS_RULE`): asiento de una operación, asiento ya reversado, fecha del original bloqueada por un cierre contable o período del original no abierto.
+- Rechazos (`BUSINESS_RULE`): asiento de una operación, asiento ya reversado, fecha operativa bloqueada por un cierre contable o período de la fecha operativa no abierto. El cierre del día del asiento original ya no lo impide.
 
 ### 6.5 Cierre y retiro del socio
 

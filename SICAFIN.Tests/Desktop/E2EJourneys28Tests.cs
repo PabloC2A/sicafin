@@ -50,7 +50,7 @@ public sealed class E2EJourneys28Tests : E2EJourneyTest
             new RegistrarAsientoManual("Diario", Hoy.AddDays(1), "E2E futuro", null, u, Par("7.9.01", "7.9.02", 5m))),
             "no puede ser futura");
 
-        // El reverso conserva la fecha del original y el asiento no se reversa dos veces.
+        // El reverso se asienta en la fecha operativa, referencia al original, y el asiento no se reversa dos veces.
         var original = await IdDelAsientoAsync(mundo, manual.Valor);
         var reverso = await Send(mundo, new ReversarAsiento(original, "E2E error de digitación", u));
         Exitoso(reverso, "ReversarAsiento");
@@ -60,7 +60,8 @@ public sealed class E2EJourneys28Tests : E2EJourneyTest
             var r = await db.AsientosContables.SingleAsync(x => x.Numero == reverso.Valor);
             return (a.Fecha, r.Fecha, a.EsReversado, r.SucursalId);
         });
-        Assert.Equal(fechaOriginal, fechaReverso);
+        Assert.Equal(Hoy, fechaReverso);
+        Assert.Equal(Hoy, fechaOriginal);
         Assert.True(reversado);
         Assert.Equal(agencia, agenciaReverso);
         await Rejected(mundo.Boot, () => Send(mundo, new ReversarAsiento(original, "E2E otra vez", u)),
@@ -91,6 +92,48 @@ public sealed class E2EJourneys28Tests : E2EJourneyTest
         // Quitar el cierre devuelve la posibilidad de reversar.
         Exitoso(await Send(mundo, new EliminarCierreContable(cierre.Valor, u)), "EliminarCierreContable");
         Exitoso(await Send(mundo, new ReversarAsiento(idVigente, "E2E sin cierre", u)), "reverso sin cierre");
+    }
+
+    [Fact]
+    public async Task Journey_ReversoDeUnDiaCerrado_SeAsientaEnLaFechaOperativaYNoReescribeElLibroCerrado()
+    {
+        var mundo = await MundoLogueadoAsync("reverso-dia-cerrado");
+        var u = mundo.Usuario;
+        Guid agencia = await Db(mundo, db => Task.FromResult(db.Sucursales.First().Id));
+
+        Exitoso(await Send(mundo, new CrearCuentaContable("7", "E2E Clase", false, u)), "cuenta 7");
+        Exitoso(await Send(mundo, new CrearCuentaContable("7.9", "E2E Grupo", false, u)), "cuenta 7.9");
+        Exitoso(await Send(mundo, new CrearCuentaContable("7.9.01", "E2E Debe", true, u)), "cuenta 7.9.01");
+        Exitoso(await Send(mundo, new CrearCuentaContable("7.9.02", "E2E Haber", true, u)), "cuenta 7.9.02");
+
+        var manual = await Send(mundo,
+            new RegistrarAsientoManual("Diario", Hoy, "E2E del día que se cierra", null, u, Par("7.9.01", "7.9.02", 40m)));
+        Exitoso(manual, "asiento del día");
+        Exitoso(await Send(mundo, new RegistrarCierreContable(agencia, Hoy, u, "E2E cierre del día")), "cierre del día");
+
+        // Pasa el día: el error se detecta al siguiente, con el día anterior ya cerrado.
+        var siguiente = Hoy.AddDays(1);
+        FijarFecha(mundo, siguiente);
+
+        var id = await IdDelAsientoAsync(mundo, manual.Valor);
+        var reverso = await Send(mundo, new ReversarAsiento(id, "E2E corrección detectada al día siguiente", u));
+        Exitoso(reverso, "reverso de un día cerrado");
+
+        var (fechaOriginal, fechaReverso, origenId, reversado) = await Db(mundo, async db =>
+        {
+            var a = await db.AsientosContables.SingleAsync(x => x.Numero == manual.Valor);
+            var r = await db.AsientosContables.SingleAsync(x => x.Numero == reverso.Valor);
+            return (a.Fecha, r.Fecha, r.AsientoOrigenId, a.EsReversado);
+        });
+        Assert.Equal(Hoy, fechaOriginal);        // el libro cerrado no se reescribe
+        Assert.Equal(siguiente, fechaReverso);   // la corrección va en el día abierto
+        Assert.Equal(id, origenId);              // y referencia al asiento original
+        Assert.True(reversado);
+
+        // El neto de la cuenta queda en cero: el original y su reverso se anulan.
+        var neto = await Db(mundo, async db => (await db.AsientosContables.ToListAsync())
+            .SelectMany(a => a.Partidas).Where(p => p.CuentaCodigo == "7.9.01").Sum(p => p.Debe - p.Haber));
+        Assert.Equal(0m, neto);
     }
 
     [Fact]

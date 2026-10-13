@@ -119,22 +119,25 @@ public sealed class AsientoContable : AgregadoRaiz
     }
 
     /// <summary>
-    /// Crea el asiento de reverso (partidas invertidas) con la fecha del original: el reverso y el
-    /// asiento se anulan en el mismo día y el cierre contable que protege la fecha original protege también el reverso.
-    /// El nuevo asiento nace publicado y es manual, así que se puede reversar a su vez: es lo que permite deshacer un
-    /// reverso hecho por error.
+    /// Crea el asiento de reverso (partidas invertidas) en <paramref name="fecha"/>, la fecha operativa en que se
+    /// detecta y corrige el error: un libro cerrado no se reescribe, así que la corrección se asienta en el día
+    /// abierto y deja la referencia al asiento original. El nuevo asiento nace publicado y es manual, así que se
+    /// puede reversar a su vez: es lo que permite deshacer un reverso hecho por error.
     /// </summary>
-    public AsientoContable Reversar(int nuevoNumero, string motivo)
+    public AsientoContable Reversar(int nuevoNumero, string motivo, DateOnly fecha)
     {
         ExigirReversable();
 
         if (string.IsNullOrWhiteSpace(motivo))
             throw new DomainException("El motivo del reverso es obligatorio.");
 
+        if (fecha < Fecha)
+            throw new DomainException("El reverso no puede fecharse antes del asiento que corrige.");
+
         var reverso = Crear(
             nuevoNumero,
             Tipo,
-            Fecha,
+            fecha,
             $"Reverso asiento {Numero}: {motivo.Trim()}",
             Beneficiario,
             Origen,

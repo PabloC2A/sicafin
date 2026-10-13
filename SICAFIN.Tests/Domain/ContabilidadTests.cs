@@ -94,7 +94,7 @@ public class ContabilidadTests
         var asiento = AsientoBalanceado();
         asiento.Publicar();
 
-        var reverso = asiento.Reversar(2, "Error de digitación");
+        var reverso = asiento.Reversar(2, "Error de digitación", asiento.Fecha);
 
         Assert.True(reverso.EsReverso);
         Assert.Equal(asiento.Id, reverso.AsientoOrigenId);
@@ -108,14 +108,13 @@ public class ContabilidadTests
     {
         var asiento = AsientoBalanceado();
 
-        Assert.Contains("Solo se pueden reversar asientos publicados", Assert.Throws<DomainException>(() => asiento.Reversar(2, "X")).Message);
+        Assert.Contains("Solo se pueden reversar asientos publicados", Assert.Throws<DomainException>(() => asiento.Reversar(2, "X", asiento.Fecha)).Message);
     }
 
     [Fact]
-    public void Reversar_ConservaLaFechaYLaAgenciaDelOriginal()
+    public void Reversar_LlevaLaFechaOperativaYLaAgenciaYLaReferenciaDelOriginal()
     {
-        // El reverso lleva la fecha del asiento (no la de hoy) para que el cierre que protege esa fecha
-        // proteja también el reverso.
+        // Un libro cerrado no se reescribe: el reverso se asienta el día en que se corrige y referencia al original.
         var agencia = Guid.CreateVersion7();
         var asiento = AsientoContable.Crear(
             1, TipoAsiento.Diario, new DateOnly(2025, 10, 3), "Manual", sucursalId: agencia);
@@ -123,11 +122,26 @@ public class ContabilidadTests
         asiento.AgregarPartida("2.1.01.35.05", 0, 100);
         asiento.Publicar();
 
-        var reverso = asiento.Reversar(2, "Error de digitación");
+        var reverso = asiento.Reversar(2, "Error de digitación", new DateOnly(2025, 11, 12));
 
-        Assert.Equal(new DateOnly(2025, 10, 3), reverso.Fecha);
+        Assert.Equal(new DateOnly(2025, 11, 12), reverso.Fecha);
+        Assert.Equal(new DateOnly(2025, 10, 3), asiento.Fecha);
+        Assert.Equal(asiento.Id, reverso.AsientoOrigenId);
         Assert.Equal(agencia, reverso.SucursalId);
         Assert.True(reverso.EsManual);
+    }
+
+    [Fact]
+    public void Reversar_ConFechaAnteriorAlOriginal_Lanza()
+    {
+        var asiento = AsientoBalanceado();
+        asiento.Publicar();
+
+        var ex = Assert.Throws<DomainException>(() =>
+            asiento.Reversar(2, "Error", asiento.Fecha.AddDays(-1)));
+
+        Assert.Contains("no puede fecharse antes del asiento", ex.Message);
+        Assert.False(asiento.EsReversado);
     }
 
     [Fact]
@@ -140,7 +154,7 @@ public class ContabilidadTests
         asiento.AgregarPartida("2.1.01.35.05", 0, 100);
         asiento.Publicar();
 
-        var ex = Assert.Throws<DomainException>(() => asiento.Reversar(2, "Error"));
+        var ex = Assert.Throws<DomainException>(() => asiento.Reversar(2, "Error", asiento.Fecha));
 
         Assert.Contains("solo se reversan los asientos manuales", ex.Message);
         Assert.False(asiento.EsReversado);
@@ -151,9 +165,9 @@ public class ContabilidadTests
     {
         var asiento = AsientoBalanceado();
         asiento.Publicar();
-        asiento.Reversar(2, "Primero");
+        asiento.Reversar(2, "Primero", asiento.Fecha);
 
-        Assert.Contains("ya ha sido reversado", Assert.Throws<DomainException>(() => asiento.Reversar(3, "Segundo")).Message);
+        Assert.Contains("ya ha sido reversado", Assert.Throws<DomainException>(() => asiento.Reversar(3, "Segundo", asiento.Fecha)).Message);
     }
 
     [Fact]

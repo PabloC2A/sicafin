@@ -62,8 +62,8 @@ Fuente en Fineract: `JournalEntryWritePlatformServiceImpl` (`createJournalEntry`
 | 3 | La cuenta no está desactivada y admite asientos manuales | `GL_ACCOUNT_DISABLED`, `GL_ACCOUNT_MANUAL_ENTRIES_NOT_PERMITTED` | `CuentaContable.Activa` y `CuentaContable.PermiteAsientoManual` |
 | 4 | El asiento pertenece a una oficina | `officeId` obligatorio | `AsientoContable.SucursalId`; en el comando es opcional y, sin ella, se usa la matriz |
 | 5 | Solo se reversan los asientos manuales | `findUnReversedManualJournalEntriesByTransactionId` (`manualEntry = true`) | `AsientoContable.EsManual`; el de una operación se corrige deshaciendo la operación |
-| 6 | El reverso conserva la fecha del original | `revertJournalEntry` usa `journalEntry.getTransactionDate()` | `AsientoContable.Reversar` |
-| 7 | El reverso se bloquea si el cierre es igual o posterior a esa fecha | `ACCOUNTING_CLOSED` | `ReversarAsientoHandler` |
+| 6 | El reverso se asienta en la fecha operativa, con la referencia al original (**diferencia deliberada**: la referencia usa la fecha del original; aquí un libro cerrado no se reescribe) | `revertJournalEntry` usa `journalEntry.getTransactionDate()` | `AsientoContable.Reversar(…, fecha)` |
+| 7 | El reverso se bloquea si el cierre de la agencia es igual o posterior a la fecha operativa, o si el período de esa fecha no está abierto | `ACCOUNTING_CLOSED` (sobre la fecha del original) | `ReversarAsientoHandler` |
 | 8 | El reverso es un asiento manual sin reversar: se puede reversar a su vez | nace con `manualEntry = true` y `reversed = false` | `Reversar` no rechaza un asiento de reverso |
 
 Los asientos que ya existían y no tienen agencia se toman de la matriz, la única oficina que había. El libro diario informa `EsManual` y `EsReversado` en cada línea (el `manualEntry` y el `reversed` de Fineract) para que la vista sepa qué se puede anular.
