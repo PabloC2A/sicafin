@@ -17,11 +17,10 @@
 
 El mapeo roles/actividades reemplaza al mapeo de **medio de pago → cuenta** (`CrearMapeoMedioPago`), que ningún flujo de contabilización consultaba.
 
-> **Aviso para la pantalla de roles:** configurar un rol (o una actividad financiera) **todavía no gobierna ninguna
-> operación**. Depósitos, retiros, interés y cargos siguen asentando por código de operación (`DEAH`, `REAH`, `INAH`,
-> `NDAH`) con el mapeo global; el asiento por rol y por canal de pago llega con la fase 5. Hasta entonces la pantalla
-> debe decirlo (un texto bajo el título basta) para que nadie crea que cambiar la cuenta de fondos de un canal ya
-> cambia el asiento de un depósito.
+> **Estado actual (actualizado):** configurar un rol (o una actividad financiera) **sí gobierna** la operación: todo asiento
+> sale de los roles del producto (con la cuenta de fondos del canal de pago) y de las actividades. Los mapeos por código de
+> operación (`DEAH`, `REAH`, `INAH`, `NDAH`) ya no existen. Un producto sin sus roles no se habilita y no opera; ver
+> `desktop-configuracion-inicial.md` y `desktop-cambios-para-el-companero.md`.
 
 ## 2. Roles contables por producto
 
