@@ -12,7 +12,11 @@ public enum TipoMovimientoAhorro
     /// <summary>Deshace un depósito: es un débito que compensa el abono original.</summary>
     ReversoDeposito = 6,
     /// <summary>Deshace un retiro: es un crédito que compensa el débito original.</summary>
-    ReversoRetiro = 7
+    ReversoRetiro = 7,
+    /// <summary>Sale dinero de la cuenta hacia otra cuenta de ahorro (la transferencia, lado de la cuenta de origen).</summary>
+    TransferenciaSalida = 8,
+    /// <summary>Entra dinero a la cuenta desde otra cuenta de ahorro (la transferencia, lado de la cuenta de destino).</summary>
+    TransferenciaEntrada = 9
 }
 
 public static class TipoMovimientoAhorroExtensiones
@@ -23,9 +27,10 @@ public static class TipoMovimientoAhorroExtensiones
     /// </summary>
     public static bool EsCredito(this TipoMovimientoAhorro tipo) => tipo switch
     {
-        TipoMovimientoAhorro.Deposito or TipoMovimientoAhorro.Interes or TipoMovimientoAhorro.ReversoRetiro => true,
+        TipoMovimientoAhorro.Deposito or TipoMovimientoAhorro.Interes or TipoMovimientoAhorro.ReversoRetiro
+            or TipoMovimientoAhorro.TransferenciaEntrada => true,
         TipoMovimientoAhorro.Retiro or TipoMovimientoAhorro.Cargo or TipoMovimientoAhorro.Retencion
-            or TipoMovimientoAhorro.ReversoDeposito => false,
+            or TipoMovimientoAhorro.ReversoDeposito or TipoMovimientoAhorro.TransferenciaSalida => false,
         _ => throw new ArgumentOutOfRangeException(nameof(tipo), tipo, "Tipo de movimiento sin signo definido.")
     };
 }

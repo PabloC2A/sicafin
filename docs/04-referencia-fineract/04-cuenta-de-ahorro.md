@@ -167,6 +167,29 @@ es gravamen y su liberación.
 - Liberar una retención vigente la baja del total; se libera una sola vez. Cerrar se rechaza con fondos retenidos.
 - La fecha de una retención no puede ser anterior a la activación ni al último movimiento.
 
+### Transferencia entre cuentas de ahorro (subfase 5.6)
+
+La transferencia (`AccountTransfersWritePlatformServiceImpl.create`, de ahorro a ahorro) es un retiro de la cuenta de
+origen y un depósito en la de destino, en una sola operación y sin caja. SICAFIN la replica con dos movimientos nuevos del
+libro, `TransferenciaSalida` y `TransferenciaEntrada`, que comparten el identificador de la operación.
+
+- **Salida:** las reglas de un retiro: cuenta activa, piso, fondos retenidos, bloqueo de débitos y bloqueo de plazo (la
+  referencia también aplica el bloqueo de plazo a las transferencias). **Entrada:** las de un depósito: cuenta activa y
+  bloqueo de créditos.
+- **Un depósito a plazo no transfiere ni recibe** (la referencia rechaza el depósito y el retiro regulares de un depósito a
+  plazo).
+- **Comisión de retiro:** solo si el producto de la cuenta de origen la cobra en transferencias (`ComisionRetiroEnTransferencias`,
+  `withdrawalFeeForTransfers`). Se calcula antes de mover nada, el saldo disponible debe cubrir el monto y la comisión, y la
+  comisión pertenece a la misma operación.
+- **Asientos:** la salida debita el control de la cuenta de origen y acredita el pasivo de transferencias; la entrada
+  debita ese pasivo y acredita el control de la cuenta de destino (`LIABILITY_TRANSFER` de la referencia, actividad
+  financiera `PasivoTransferencia`). La parte que cae en sobregiro va contra el control de sobregiro, como en un retiro. El
+  pasivo de transferencias debe estar configurado: sin él la transferencia se rechaza nombrando la actividad.
+- Cada lado se asienta con el producto de su cuenta, así que una transferencia entre productos distintos usa los roles de
+  cada uno. Los dos asientos comparten grupo de transacción.
+- **No se deshace por un solo lado**: deshacer o ajustar rechaza los movimientos de transferencia; se corrige con otra
+  transferencia en sentido contrario.
+
 ### Cierre
 
 ## 6. Permisos
@@ -207,6 +230,6 @@ el efectivo solo se corrige en el turno de quien lo registró; el Contador no. L
 
 ## 9. Pendiente
 
-Las subfases siguientes de la fase 5 (transferencias, inactividad y abandono) se documentan aquí al implementarse. Deshacer y ajustar (5.4) está en la sección 4. Queda de 5.4 deshacer también la
+La subfase siguiente de la fase 5 (inactividad, dormancia y abandono) se documenta aquí al implementarse. Deshacer y ajustar (5.4) está en la sección 4. Queda de 5.4 deshacer también la
 comisión de un retiro (hoy ese retiro no se deshace) y el cobro de cargos. Pendiente de la pantalla:
 `MapeoMedioPagoCuenta` (ver [pendientes de Desktop](../desktop-pendientes-fase5.md)).

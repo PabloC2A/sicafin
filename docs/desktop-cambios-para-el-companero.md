@@ -213,6 +213,24 @@ Qué cambia para la pantalla:
 - El bloqueo frena la ventanilla; el interés, los cargos y el cierre nocturno siguen corriendo.
 - Cerrar una cuenta con fondos retenidos o bloqueada se rechaza con un mensaje que dice qué hacer.
 
+## 5 quinquies. Transferir entre cuentas de ahorro (subfase 5.6)
+
+| Comando | Para qué | Notas |
+|---|---|---|
+| `TransferirEntreCuentasAhorro(CuentaOrigenId, CuentaDestinoId, Monto, UsuarioId, Concepto = null)` | Pasa dinero de una libreta a otra sin caja | Permiso `ahorros.operar`. Devuelve el id de la operación (el mismo de los dos movimientos). Concepto opcional, hasta 200 caracteres |
+
+- **Requisito contable:** la actividad financiera **Pasivo de transferencias** (`PasivoTransferencia`) debe tener cuenta
+  (pantalla de actividades, ya listada en el punto 3 de lo que falta). Sin ella la transferencia se rechaza con un
+  mensaje que la nombra.
+- No usa caja, turno ni medio de pago: la pantalla pide solo origen, destino, monto y concepto.
+- Los movimientos nuevos llegan en `MovimientoAhorroDto.Tipo` como `TransferenciaSalida` y `TransferenciaEntrada`; el
+  concepto y la cuenta de la contraparte vienen en `Descripcion` («Transferencia a AHO-01-000123: …»). Hay que mostrarlos con
+  su nombre en la libreta; ningún tipo desconocido rompe la lista, pero se vería con el nombre técnico.
+- Una transferencia no se deshace ni se ajusta por un solo lado: la acción «Deshacer» debe ocultarse para estos tipos (el
+  backend ya lo rechaza con un mensaje).
+- Un depósito a plazo no transfiere ni recibe; una cuenta con bloqueo de débitos no puede ser origen y una con bloqueo de
+  créditos no puede ser destino.
+
 ## 6. Qué falta del lado de Desktop
 
 1. Pantalla de roles por producto (ahorro, crédito y aporte), con selector de cuentas filtrado por clase y cuenta por canal
@@ -226,3 +244,4 @@ Qué cambia para la pantalla:
 8. Acción «Deshacer» y «Corregir monto» en los movimientos de la libreta (sección 5 bis).
 9. Aviso de productos pendientes de habilitar y del cierre detenido (sección 5 ter).
 10. Acciones «Bloquear / Desbloquear» y «Retener / Liberar fondos» en la cuenta, con el permiso `ahorros.bloquear` (sección 5 quater).
+11. Pantalla «Transferir entre cuentas» y los nombres de los dos tipos de movimiento nuevos (sección 5 quinquies).

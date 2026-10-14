@@ -39,19 +39,9 @@ internal static class RetiroAhorro
         DateOnly fecha,
         CancellationToken ct)
     {
-        var comisiones = new List<(CargoCuentaAhorro Cargo, decimal Monto)>();
-        foreach (var cargo in await c.CargosCuenta.ListarActivosAsync(cuenta.Id, MomentoCargo.Retiro, ct))
-        {
-            var comision = cargo.CalcularComisionPorEvento(monto);
-            if (comision > 0)
-                comisiones.Add((cargo, comision));
-        }
-
-        var totalComisiones = comisiones.Sum(x => x.Monto);
-        if (totalComisiones > 0 && cuenta.SaldoDisponible < monto + totalComisiones)
-            return DomainError.BusinessRule(
-                $"El saldo disponible (${Math.Max(cuenta.SaldoDisponible, 0m):N2}) no cubre el retiro de " +
-                $"${monto:N2} más las comisiones de retiro (${totalComisiones:N2}).");
+        var comisiones = await ComisionesDeRetiro.CalcularAsync(c.CargosCuenta, cuenta, monto, "el retiro", ct);
+        if (!comisiones.EsExitoso)
+            return Resultado<MovimientoAhorro>.Fallido(comisiones.Errores);
 
         var renglon = cuenta.Retirar(monto, fecha, usuarioId, turno?.Id, medio.Id, referencia, banco);
         cuenta.EstablecerModificadoPor(usuarioId);
@@ -75,14 +65,63 @@ internal static class RetiroAhorro
 
         var contexto = new ContextoCobroCargo(
             c.Cuentas, c.CargosCuenta, c.Catalogo, c.Asientos, c.Plan, c.Periodos, c.Roles, c.Cierres);
+        var cobradas = await ComisionesDeRetiro.CobrarAsync(
+            contexto, cuenta, comisiones.Valor, usuarioId, fecha, renglon.OperacionId!.Value, ct);
+        if (!cobradas.EsExitoso)
+            return Resultado<MovimientoAhorro>.Fallido(cobradas.Errores);
+
+        return renglon;
+    }
+}
+
+/// <summary>
+/// Comisiones de retiro de la cuenta (cargos por evento de retiro). Se calculan antes de mover nada, porque el saldo
+/// disponible debe cubrir el monto y sus comisiones, y comparten la operación del movimiento que las origina. Las usan el
+/// retiro y la transferencia (cuando el producto cobra la comisión en transferencias).
+/// </summary>
+internal static class ComisionesDeRetiro
+{
+    public static async Task<Resultado<IReadOnlyList<(CargoCuentaAhorro Cargo, decimal Monto)>>> CalcularAsync(
+        ICargoCuentaAhorroRepositorio cargosCuenta,
+        CuentaAhorro cuenta,
+        decimal monto,
+        string operacion,
+        CancellationToken ct)
+    {
+        var comisiones = new List<(CargoCuentaAhorro Cargo, decimal Monto)>();
+        foreach (var cargo in await cargosCuenta.ListarActivosAsync(cuenta.Id, MomentoCargo.Retiro, ct))
+        {
+            var comision = cargo.CalcularComisionPorEvento(monto);
+            if (comision > 0)
+                comisiones.Add((cargo, comision));
+        }
+
+        var total = comisiones.Sum(x => x.Monto);
+        if (total > 0 && cuenta.SaldoDisponible < monto + total)
+            return DomainError.BusinessRule(
+                $"El saldo disponible (${Math.Max(cuenta.SaldoDisponible, 0m):N2}) no cubre {operacion} de " +
+                $"${monto:N2} más las comisiones de retiro (${total:N2}).");
+
+        return comisiones;
+    }
+
+    public static async Task<Resultado<int>> CobrarAsync(
+        ContextoCobroCargo contexto,
+        CuentaAhorro cuenta,
+        IReadOnlyList<(CargoCuentaAhorro Cargo, decimal Monto)> comisiones,
+        string usuarioId,
+        DateOnly fecha,
+        Guid operacionId,
+        CancellationToken ct)
+    {
         foreach (var (cargo, comision) in comisiones)
         {
             var cobro = await CobroCargoAhorro.CobrarAsync(
-                contexto, cuenta, cargo, comision, usuarioId, fecha, ct, operacionId: renglon.OperacionId);
+                contexto, cuenta, cargo, comision, usuarioId, fecha, ct, operacionId: operacionId);
             if (!cobro.EsExitoso)
-                return Resultado<MovimientoAhorro>.Fallido(cobro.Errores);
+                return Resultado<int>.Fallido(cobro.Errores);
         }
 
-        return renglon;
+        return comisiones.Count;
     }
 }

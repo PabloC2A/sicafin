@@ -405,14 +405,62 @@ public sealed class CuentaAhorro : AgregadoRaiz
     {
         ExigirActiva();
         ExigirImporte(monto, "El monto");
+        ExigirRetirable(fecha);
+
+        return Registrar(TipoMovimientoAhorro.Retiro, monto, fecha, usuarioId, turnoId, medioPagoId,
+            referencia: referencia, banco: banco);
+    }
+
+    /// <summary>
+    /// Que salga dinero de la cuenta: un depósito a plazo no se retira antes de su vencimiento y el bloqueo de plazo del
+    /// producto tampoco permite retiros antes de su fin.
+    /// </summary>
+    private void ExigirRetirable(DateOnly fecha)
+    {
         if (EsPlazoFijo && fecha < FechaVencimiento!.Value)
             throw new DomainException($"El depósito a plazo vence el {FechaVencimiento:dd/MM/yyyy}; no admite retiros anticipados.");
         if (BloqueadaHasta is { } bloqueadaHasta && fecha < bloqueadaHasta)
             throw new DomainException(
                 $"La cuenta no admite retiros hasta el {bloqueadaHasta:dd/MM/yyyy} (bloqueo de plazo del producto).");
+    }
 
-        return Registrar(TipoMovimientoAhorro.Retiro, monto, fecha, usuarioId, turnoId, medioPagoId,
-            referencia: referencia, banco: banco);
+    /// <summary>
+    /// Saca de esta cuenta el dinero de una transferencia a otra cuenta de ahorro. Sigue las reglas de un retiro (activa,
+    /// piso, fondos retenidos, bloqueo de débitos y de plazo) sin caja ni medio de pago. La operación une este movimiento
+    /// con el que recibe la otra cuenta, sus asientos y las comisiones de retiro. Un depósito a plazo no transfiere.
+    /// </summary>
+    public MovimientoAhorro TransferirSalida(
+        decimal monto, DateOnly fecha, string usuarioId, Guid operacionId, string? descripcion = null)
+    {
+        ExigirActiva();
+        ExigirImporte(monto, "El monto de la transferencia");
+        ExigirNoEsPlazoFijoParaTransferir();
+        ExigirRetirable(fecha);
+
+        return Registrar(TipoMovimientoAhorro.TransferenciaSalida, monto, fecha, usuarioId,
+            descripcion: descripcion, operacionId: operacionId);
+    }
+
+    /// <summary>
+    /// Recibe en esta cuenta el dinero de una transferencia de otra cuenta de ahorro. Sigue las reglas de un depósito
+    /// (activa, bloqueo de créditos); un depósito a plazo no recibe transferencias.
+    /// </summary>
+    public MovimientoAhorro RecibirTransferencia(
+        decimal monto, DateOnly fecha, string usuarioId, Guid operacionId, string? descripcion = null)
+    {
+        ExigirActiva();
+        ExigirImporte(monto, "El monto de la transferencia");
+        ExigirNoEsPlazoFijoParaTransferir();
+
+        return Registrar(TipoMovimientoAhorro.TransferenciaEntrada, monto, fecha, usuarioId,
+            descripcion: descripcion, operacionId: operacionId);
+    }
+
+    private void ExigirNoEsPlazoFijoParaTransferir()
+    {
+        if (EsPlazoFijo)
+            throw new DomainException(
+                $"La cuenta {NumeroCuenta} es un depósito a plazo: no admite transferencias.");
     }
 
     /// <summary>
@@ -506,6 +554,9 @@ public sealed class CuentaAhorro : AgregadoRaiz
 
         var original = _movimientos.FirstOrDefault(m => m.Id == movimientoId)
             ?? throw new DomainException("El movimiento no pertenece a esta cuenta.");
+        if (original.Tipo is TipoMovimientoAhorro.TransferenciaSalida or TipoMovimientoAhorro.TransferenciaEntrada)
+            throw new DomainException(
+                "Una transferencia no se deshace por un solo lado; haga otra transferencia en sentido contrario.");
         if (original.Tipo is not (TipoMovimientoAhorro.Deposito or TipoMovimientoAhorro.Retiro))
             throw new DomainException("Solo se deshacen depósitos y retiros.");
         if (EstaReversado(original.Id))
@@ -614,6 +665,7 @@ public sealed class CuentaAhorro : AgregadoRaiz
             TipoMovimientoAhorro.Cargo => "el cargo",
             TipoMovimientoAhorro.Retencion => "la retención",
             TipoMovimientoAhorro.ReversoDeposito => "deshacer el depósito",
+            TipoMovimientoAhorro.TransferenciaSalida => "la transferencia",
             _ => "el retiro"
         };
         var retenidos = FondosRetenidos > 0m ? $", fondos retenidos {FondosRetenidos:N2}" : string.Empty;
@@ -628,7 +680,8 @@ public sealed class CuentaAhorro : AgregadoRaiz
     private void ExigirSinBloqueo(TipoMovimientoAhorro tipo)
     {
         var esVentanilla = tipo is TipoMovimientoAhorro.Deposito or TipoMovimientoAhorro.Retiro
-            or TipoMovimientoAhorro.ReversoDeposito or TipoMovimientoAhorro.ReversoRetiro;
+            or TipoMovimientoAhorro.ReversoDeposito or TipoMovimientoAhorro.ReversoRetiro
+            or TipoMovimientoAhorro.TransferenciaSalida or TipoMovimientoAhorro.TransferenciaEntrada;
         if (!esVentanilla)
             return;
 
@@ -637,7 +690,7 @@ public sealed class CuentaAhorro : AgregadoRaiz
                 $"La cuenta {NumeroCuenta} tiene los créditos bloqueados ({MotivoBloqueoDeCreditos}); no admite abonos.");
         if (!tipo.EsCredito() && BloqueoDeDebitos)
             throw new DomainException(
-                $"La cuenta {NumeroCuenta} tiene los débitos bloqueados ({MotivoBloqueoDeDebitos}); no admite retiros.");
+                $"La cuenta {NumeroCuenta} tiene los débitos bloqueados ({MotivoBloqueoDeDebitos}); no admite retiros ni transferencias.");
     }
 
     /// <summary>Importe de un movimiento: positivo y con como máximo dos decimales (USD).</summary>

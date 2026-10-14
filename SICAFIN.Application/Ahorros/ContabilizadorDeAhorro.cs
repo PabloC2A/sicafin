@@ -39,6 +39,8 @@ internal static class ContabilizadorDeAhorro
         TipoMovimientoAhorro.Retencion => "AHORRO_RETENCION",
         TipoMovimientoAhorro.ReversoDeposito => "AHORRO_REVERSO_DEPOSITO",
         TipoMovimientoAhorro.ReversoRetiro => "AHORRO_REVERSO_RETIRO",
+        TipoMovimientoAhorro.TransferenciaSalida => "AHORRO_TRANSFERENCIA_SALIDA",
+        TipoMovimientoAhorro.TransferenciaEntrada => "AHORRO_TRANSFERENCIA_ENTRADA",
         _ => throw new ArgumentOutOfRangeException(nameof(tipo), tipo, "Tipo de renglón sin origen contable.")
     };
 
@@ -53,7 +55,8 @@ internal static class ContabilizadorDeAhorro
 
     /// <summary>
     /// Asienta el renglón. <paramref name="cuentaCredito"/> es la cuenta explícita del lado de crédito de un cargo (la de
-    /// ingreso del cargo, si la tiene) o de una retención (la del tramo, obligatoria). Con <paramref name="soloValidar"/>
+    /// ingreso del cargo, si la tiene) o de una retención (la del tramo, obligatoria). En una transferencia es la cuenta del
+    /// pasivo de transferencias: va al haber de la salida y al debe de la entrada. Con <paramref name="soloValidar"/>
     /// comprueba que el asiento se podría hacer sin crearlo.
     /// </summary>
     public static async Task<Resultado<int?>> AsentarAsync(
@@ -70,14 +73,22 @@ internal static class ContabilizadorDeAhorro
         if (renglon.Tipo == TipoMovimientoAhorro.Retencion && string.IsNullOrWhiteSpace(cuentaCredito))
             return DomainError.Invalid("La retención necesita la cuenta de impuesto de su tramo.");
 
+        var esTransferencia = renglon.Tipo is TipoMovimientoAhorro.TransferenciaSalida
+            or TipoMovimientoAhorro.TransferenciaEntrada;
+        if (esTransferencia && string.IsNullOrWhiteSpace(cuentaCredito))
+            return DomainError.Invalid("La transferencia necesita la cuenta del pasivo de transferencias.");
+
         var (rolDebe, rolHaber) = RolesDe(renglon.Tipo);
-        var cuentaExplicita = renglon.Tipo is TipoMovimientoAhorro.Cargo or TipoMovimientoAhorro.Retencion ? cuentaCredito : null;
+        var cuentaExplicita = renglon.Tipo is TipoMovimientoAhorro.Cargo or TipoMovimientoAhorro.Retencion
+            or TipoMovimientoAhorro.TransferenciaSalida ? cuentaCredito : null;
+        var cuentaDebeExplicita = renglon.Tipo == TipoMovimientoAhorro.TransferenciaEntrada ? cuentaCredito : null;
         var partidas = new List<(string Debe, string Haber, decimal Monto)>();
 
         var normal = renglon.Monto - renglon.Sobregiro;
         if (normal > 0)
         {
-            var par = await ResolverParAsync(c, cuenta, medioPagoId, rolDebe, rolHaber, cuentaExplicita, ct);
+            var par = await ResolverParAsync(
+                c, cuenta, medioPagoId, rolDebe, rolHaber, cuentaExplicita, cuentaDebeExplicita, ct);
             if (!par.EsExitoso)
                 return Resultado<int?>.Fallido(par.Errores);
             partidas.Add((par.Valor.Debe, par.Valor.Haber, normal));
@@ -86,8 +97,9 @@ internal static class ContabilizadorDeAhorro
         if (renglon.Sobregiro > 0)
         {
             var par = await ResolverParAsync(c, cuenta, medioPagoId,
-                SustituirControl(rolDebe), rolHaber is null ? null : SustituirControl(rolHaber.Value),
-                cuentaExplicita, ct);
+                rolDebe is null ? null : SustituirControl(rolDebe.Value),
+                rolHaber is null ? null : SustituirControl(rolHaber.Value),
+                cuentaExplicita, cuentaDebeExplicita, ct);
             if (!par.EsExitoso)
                 return Resultado<int?>.Fallido(par.Errores);
             partidas.Add((par.Valor.Debe, par.Valor.Haber, renglon.Sobregiro));
@@ -138,7 +150,7 @@ internal static class ContabilizadorDeAhorro
             return (int?)null;
 
         var par = await ResolverParAsync(c, cuenta, MapeoRolProducto.CanalPorDefecto,
-            RolContableAhorro.InteresSobreAhorros, RolContableAhorro.InteresCausadoPorPagar, null, ct);
+            RolContableAhorro.InteresSobreAhorros, RolContableAhorro.InteresCausadoPorPagar, null, null, ct);
         if (!par.EsExitoso)
             return Resultado<int?>.Fallido(par.Errores);
 
@@ -148,8 +160,11 @@ internal static class ContabilizadorDeAhorro
             cuenta.Id, OrigenDevengo, fecha, ct);
     }
 
-    /// <summary>Roles de los dos lados del renglón normal (sin sobregiro).</summary>
-    private static (RolContableAhorro Debe, RolContableAhorro? Haber) RolesDe(TipoMovimientoAhorro tipo) => tipo switch
+    /// <summary>
+    /// Roles de los dos lados del renglón normal (sin sobregiro). Un lado nulo es una cuenta explícita: el crédito de un
+    /// cargo, una retención o la salida de una transferencia, y el débito de la entrada de una transferencia.
+    /// </summary>
+    private static (RolContableAhorro? Debe, RolContableAhorro? Haber) RolesDe(TipoMovimientoAhorro tipo) => tipo switch
     {
         TipoMovimientoAhorro.Deposito => (RolContableAhorro.ReferenciaFondos, RolContableAhorro.Control),
         TipoMovimientoAhorro.Retiro => (RolContableAhorro.Control, RolContableAhorro.ReferenciaFondos),
@@ -160,6 +175,10 @@ internal static class ContabilizadorDeAhorro
         // retiro los devuelve.
         TipoMovimientoAhorro.ReversoDeposito => (RolContableAhorro.Control, RolContableAhorro.ReferenciaFondos),
         TipoMovimientoAhorro.ReversoRetiro => (RolContableAhorro.ReferenciaFondos, RolContableAhorro.Control),
+        // La transferencia no toca fondos: sale del control de la cuenta de origen hacia el pasivo de transferencias, y de
+        // ese pasivo entra al control de la cuenta de destino.
+        TipoMovimientoAhorro.TransferenciaSalida => (RolContableAhorro.Control, null),
+        TipoMovimientoAhorro.TransferenciaEntrada => (null, RolContableAhorro.Control),
         _ => throw new ArgumentOutOfRangeException(nameof(tipo), tipo, "Tipo de renglón sin roles contables.")
     };
 
@@ -171,18 +190,31 @@ internal static class ContabilizadorDeAhorro
         Contexto c,
         CuentaAhorro cuenta,
         Guid medioPagoId,
-        RolContableAhorro rolDebe,
+        RolContableAhorro? rolDebe,
         RolContableAhorro? rolHaber,
         string? cuentaExplicita,
+        string? cuentaDebeExplicita,
         CancellationToken ct)
     {
-        var debe = await ResolvedorCuentaContable.ResolverRolAhorroAsync(
-            c.Roles, cuenta.ProductoAhorroId, rolDebe, medioPagoId, ct);
-        if (!debe.EsExitoso)
-            return Resultado<(string, string)>.Fallido(debe.Errores);
+        string debeCuenta;
+        if (cuentaDebeExplicita is not null)
+        {
+            debeCuenta = cuentaDebeExplicita;
+        }
+        else
+        {
+            if (rolDebe is not { } rolD)
+                return DomainError.Invalid("El renglón no tiene un lado de débito contable.");
+
+            var debe = await ResolvedorCuentaContable.ResolverRolAhorroAsync(
+                c.Roles, cuenta.ProductoAhorroId, rolD, medioPagoId, ct);
+            if (!debe.EsExitoso)
+                return Resultado<(string, string)>.Fallido(debe.Errores);
+            debeCuenta = debe.Valor;
+        }
 
         if (cuentaExplicita is not null)
-            return (debe.Valor, cuentaExplicita);
+            return (debeCuenta, cuentaExplicita);
 
         if (rolHaber is not { } rol)
             return DomainError.Invalid("El renglón no tiene un lado de crédito contable.");
@@ -192,6 +224,6 @@ internal static class ContabilizadorDeAhorro
         if (!haber.EsExitoso)
             return Resultado<(string, string)>.Fallido(haber.Errores);
 
-        return (debe.Valor, haber.Valor);
+        return (debeCuenta, haber.Valor);
     }
 }
