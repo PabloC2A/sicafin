@@ -17,7 +17,12 @@ internal static class AhorrosMapper
         c.Movimientos.Select(m => ADto(m, c.EstaReversado(m.Id))).ToList().AsReadOnly(),
         c.RetieneImpuesto, c.GrupoImpuestoId,
         c.FechaSolicitud, c.FechaAprobacion, c.AprobadaPor, c.FechaCierre, c.MotivoCierre, c.BloqueadaHasta,
-        TerminosAhorroMapper.ADto(c.Terminos), c.Terminos.SaldoMinimoApertura, c.SaldoDisponible);
+        TerminosAhorroMapper.ADto(c.Terminos), c.Terminos.SaldoMinimoApertura, c.SaldoDisponible,
+        c.BloqueoDeCreditos, c.BloqueoDeDebitos, c.MotivoBloqueoDeCreditos, c.MotivoBloqueoDeDebitos,
+        c.FondosRetenidos,
+        c.Retenciones.Select(r => new Dtos.RetencionDeFondosDto(
+            r.Id, r.Monto, r.Motivo, r.Gravamen, r.Fecha, r.UsuarioId, r.FechaLiberacion, r.LiberadaPor, r.EstaVigente))
+            .ToList().AsReadOnly());
 
     public static Dtos.CargoCuentaAhorroDto ADto(CargoCuentaAhorro c) => new(
         c.Id, c.CuentaId, c.CargoId, c.Nombre, c.Momento.ToString(), c.TipoCalculo.ToString(), c.EsMulta,

@@ -121,6 +121,12 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly?>("BloqueadaHasta")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("BloqueoDeCreditos")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("BloqueoDeDebitos")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("CerradaPor")
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
@@ -171,6 +177,14 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("ModificadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("MotivoBloqueoDeCreditos")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("MotivoBloqueoDeDebitos")
+                        .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("MotivoCierre")
@@ -3150,7 +3164,54 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                                 .HasForeignKey("CuentaId");
                         });
 
+                    b.OwnsMany("SICAFIN.Domain.Ahorros.RetencionDeFondos", "Retenciones", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("CuentaId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<DateOnly>("Fecha")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<DateOnly?>("FechaLiberacion")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<bool>("Gravamen")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<string>("LiberadaPor")
+                                .HasMaxLength(100)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("Monto")
+                                .HasPrecision(19, 2)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Motivo")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("UsuarioId")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("TEXT");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("CuentaId");
+
+                            b1.ToTable("RetencionDeFondos");
+
+                            b1.WithOwner()
+                                .HasForeignKey("CuentaId");
+                        });
+
                     b.Navigation("Movimientos");
+
+                    b.Navigation("Retenciones");
 
                     b.Navigation("Terminos")
                         .IsRequired();

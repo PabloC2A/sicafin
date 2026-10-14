@@ -21,6 +21,21 @@ public sealed record MovimientoAhorroDto(
     Guid? ReversaMovimientoId = null,
     bool Reversado = false);
 
+/// <summary>
+/// Fondos de la cuenta que no se pueden retirar mientras la retención esté vigente (<paramref name="Vigente"/>). Con
+/// <paramref name="Gravamen"/> pudieron superar lo disponible.
+/// </summary>
+public sealed record RetencionDeFondosDto(
+    Guid Id,
+    decimal Monto,
+    string Motivo,
+    bool Gravamen,
+    DateOnly Fecha,
+    string UsuarioId,
+    DateOnly? FechaLiberacion,
+    string? LiberadaPor,
+    bool Vigente);
+
 public sealed record CuentaAhorroDto(
     Guid Id,
     string NumeroCuenta,
@@ -45,7 +60,13 @@ public sealed record CuentaAhorroDto(
     DateOnly? BloqueadaHasta = null,
     TerminosAhorroDto? Terminos = null,
     decimal SaldoMinimoApertura = 0m,
-    decimal SaldoDisponible = 0m)
+    decimal SaldoDisponible = 0m,
+    bool BloqueoDeCreditos = false,
+    bool BloqueoDeDebitos = false,
+    string? MotivoBloqueoDeCreditos = null,
+    string? MotivoBloqueoDeDebitos = null,
+    decimal FondosRetenidos = 0m,
+    IReadOnlyList<RetencionDeFondosDto>? Retenciones = null)
 {
     /// <summary>La libreta admite depósitos, retiros y mantenimiento.</summary>
     public bool EstaActiva => Estado == nameof(EstadoCuentaAhorro.Activa);

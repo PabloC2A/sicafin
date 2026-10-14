@@ -21,6 +21,9 @@ public static class Permisos
     /// <summary>Deshacer o ajustar un depósito o retiro registrado por error (en el turno y el día en que se hizo).</summary>
     public const string AhorrosCorregir = "ahorros.corregir";
 
+    /// <summary>Bloquear o desbloquear una cuenta de ahorro y retener o liberar sus fondos (medidas que frenan a la ventanilla).</summary>
+    public const string AhorrosBloquear = "ahorros.bloquear";
+
     public const string CreditosSolicitar = "creditos.solicitar";
     public const string CreditosAprobar = "creditos.aprobar";
     public const string CreditosDesembolsar = "creditos.desembolsar";
@@ -41,7 +44,7 @@ public static class Permisos
     public static IReadOnlyList<string> Todos() =>
     [
         ClientesCrear, ClientesEditar, ClientesAprobar, ClientesCerrar, ClientesConsultar,
-        AhorrosOperar, AhorrosConsultar, AhorrosAprobar, AhorrosCorregir,
+        AhorrosOperar, AhorrosConsultar, AhorrosAprobar, AhorrosCorregir, AhorrosBloquear,
         CreditosSolicitar, CreditosAprobar, CreditosDesembolsar, CreditosConsultar,
         ContabilidadRegistrar, ContabilidadCerrar, ContabilidadConsultar,
         ReportesVer,

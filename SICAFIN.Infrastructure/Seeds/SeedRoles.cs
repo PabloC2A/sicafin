@@ -18,6 +18,7 @@ public static class SeedRoles
             Permisos.ClientesCrear, Permisos.ClientesEditar, Permisos.ClientesAprobar,
             Permisos.ClientesCerrar, Permisos.ClientesConsultar,
             Permisos.AhorrosOperar, Permisos.AhorrosConsultar, Permisos.AhorrosAprobar, Permisos.AhorrosCorregir,
+            Permisos.AhorrosBloquear,
             Permisos.CreditosSolicitar, Permisos.CreditosAprobar,
             Permisos.CreditosDesembolsar, Permisos.CreditosConsultar,
             Permisos.ContabilidadRegistrar, Permisos.ContabilidadConsultar,

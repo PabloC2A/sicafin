@@ -18,4 +18,12 @@ public sealed class SeedRolesTests
     [InlineData("Contador", false)]
     public void ElPermisoSeConcedeSoloAQuienOperaLaVentanilla(string rol, bool concedido) =>
         Assert.Equal(concedido, PermisosDe(rol).Contains(Permisos.AhorrosCorregir));
+
+    [Theory]
+    [InlineData("Administrador", true)]
+    [InlineData("Gerente", true)]
+    [InlineData("Cajero", false)]
+    [InlineData("Contador", false)]
+    public void BloquearCuentasYRetenerFondos_LoHacenQuienesControlan_NoLaVentanilla(string rol, bool concedido) =>
+        Assert.Equal(concedido, PermisosDe(rol).Contains(Permisos.AhorrosBloquear));
 }

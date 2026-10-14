@@ -190,6 +190,29 @@ Lo que la pantalla debe saber:
 - **Multas:** un cargo marcado como multa exige su cuenta de ingreso, y esa cuenta debe ser de ingresos (clase 5): un cargo
   de cliente que no es multa sigue admitiendo una de pasivo. El formulario de cargos debe pedirla y filtrar por clase.
 
+## 5 quater. Bloquear una cuenta y retener fondos (subfase 5.5)
+
+Permiso nuevo: `ahorros.bloquear` (Administrador y Gerente; también en las bases existentes). El cajero no lo tiene.
+
+| Comando | Para qué | Notas |
+|---|---|---|
+| `BloquearCuentaAhorro(CuentaId, Alcance, Motivo, UsuarioId)` | Frena la ventanilla de la cuenta | `Alcance`: `Creditos`, `Debitos` o `Total`. Motivo obligatorio, hasta 100 caracteres. Falla si ese bloqueo ya está puesto |
+| `DesbloquearCuentaAhorro(CuentaId, Alcance, UsuarioId)` | Quita el bloqueo | Falla si ese bloqueo no existe (el total exige los dos) |
+| `RetenerFondosCuentaAhorro(CuentaId, Monto, Motivo, UsuarioId, ConGravamen = false)` | Reserva fondos | Devuelve el id de la retención. Sin gravamen no puede superar lo disponible; con gravamen la cuenta debe haberlo pactado y no supera el límite |
+| `LiberarFondosCuentaAhorro(CuentaId, RetencionId, UsuarioId)` | Libera la retención | Una retención se libera una sola vez |
+
+`CuentaAhorroDto` suma al final (con valores por defecto, no rompe constructores): `BloqueoDeCreditos`, `BloqueoDeDebitos`,
+`MotivoBloqueoDeCreditos`, `MotivoBloqueoDeDebitos`, `FondosRetenidos` y `Retenciones` (lista de `RetencionDeFondosDto` con
+`Id`, `Monto`, `Motivo`, `Gravamen`, `Fecha`, `UsuarioId`, `FechaLiberacion`, `LiberadaPor`, `Vigente`).
+
+Qué cambia para la pantalla:
+
+- `SaldoDisponible` ya descuenta los fondos retenidos y puede ser negativo con un gravamen: mostrarlo con `max(0, …)` si
+  se quiere, y mostrar `FondosRetenidos` aparte.
+- Un depósito, un retiro o un deshacer sobre una cuenta bloqueada responde con el motivo del bloqueo: mostrar el mensaje.
+- El bloqueo frena la ventanilla; el interés, los cargos y el cierre nocturno siguen corriendo.
+- Cerrar una cuenta con fondos retenidos o bloqueada se rechaza con un mensaje que dice qué hacer.
+
 ## 6. Qué falta del lado de Desktop
 
 1. Pantalla de roles por producto (ahorro, crédito y aporte), con selector de cuentas filtrado por clase y cuenta por canal
@@ -202,3 +225,4 @@ Lo que la pantalla debe saber:
 7. Revisar que ningún reporte dependa de los códigos de operación anteriores.
 8. Acción «Deshacer» y «Corregir monto» en los movimientos de la libreta (sección 5 bis).
 9. Aviso de productos pendientes de habilitar y del cierre detenido (sección 5 ter).
+10. Acciones «Bloquear / Desbloquear» y «Retener / Liberar fondos» en la cuenta, con el permiso `ahorros.bloquear` (sección 5 quater).

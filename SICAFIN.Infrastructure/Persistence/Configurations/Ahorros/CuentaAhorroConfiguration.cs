@@ -19,6 +19,8 @@ internal sealed class CuentaAhorroConfiguration : IEntityTypeConfiguration<Cuent
         builder.Property(c => c.ActivadaPor).HasMaxLength(100);
         builder.Property(c => c.CerradaPor).HasMaxLength(100);
         builder.Property(c => c.MotivoCierre).HasMaxLength(500);
+        builder.Property(c => c.MotivoBloqueoDeCreditos).HasMaxLength(CuentaAhorro.LongitudMaximaMotivo);
+        builder.Property(c => c.MotivoBloqueoDeDebitos).HasMaxLength(CuentaAhorro.LongitudMaximaMotivo);
         builder.HasIndex(c => c.ClienteId);
         builder.HasIndex(c => c.Estado);
         builder.OwnsOne(c => c.Terminos, TerminosAhorroMapeo.Terminos);
@@ -34,6 +36,16 @@ internal sealed class CuentaAhorroConfiguration : IEntityTypeConfiguration<Cuent
             m.Property(x => x.Descripcion).HasMaxLength(500);
             m.Property(x => x.Referencia).HasMaxLength(60);
             m.Property(x => x.Banco).HasMaxLength(100);
+        });
+        builder.OwnsMany(c => c.Retenciones, r =>
+        {
+            r.WithOwner().HasForeignKey("CuentaId");
+            r.HasKey(x => x.Id);
+            r.Property(x => x.Id).ValueGeneratedNever();
+            r.Property(x => x.Monto).HasPrecision(19, 2);
+            r.Property(x => x.Motivo).IsRequired().HasMaxLength(CuentaAhorro.LongitudMaximaMotivo);
+            r.Property(x => x.UsuarioId).IsRequired().HasMaxLength(100);
+            r.Property(x => x.LiberadaPor).HasMaxLength(100);
         });
     }
 }

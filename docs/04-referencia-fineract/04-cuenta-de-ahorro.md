@@ -141,13 +141,38 @@ NuevoMonto, Motivo, UsuarioId)` corrigen un depósito o un retiro de ventanilla 
 - **Ajustar** deshace y registra de nuevo, en una sola operación, con el nuevo monto y el mismo medio: pasa por las
   mismas reglas que un movimiento nuevo (piso, comisiones de retiro, caja y asiento). Si algo falla no queda nada a medias.
 
-## 5. Cierre
+### Bloqueos y retención de fondos (subfase 5.5)
 
-El cierre exige cuenta activa, fecha no anterior a la activación ni al último movimiento, y saldo cero. SICAFIN guarda la
-fecha, quién cerró y el motivo (`FechaCierre`, `CerradaPor`, `MotivoCierre`). Los cargos vencidos sin cobrar siguen
-impidiendo el cierre (fase 3).
+**Bloqueos** (`block`, `blockCredits` y `blockDebits` de la referencia). La cuenta activa se bloquea con un alcance:
+`Creditos`, `Debitos` o `Total` (los dos). La referencia los guarda como un solo sub-estado que mezcla bloqueo e
+inactividad; SICAFIN los guarda como dos marcas (`BloqueoDeCreditos`, `BloqueoDeDebitos`) con su motivo, y el bloqueo total
+es tener las dos. El motivo es obligatorio (hasta 100 caracteres).
+
+- Bloquear exige cuenta activa y que ese alcance no esté ya puesto; el total bloquea lo que falte y conserva el motivo del
+  bloqueo que ya había. Desbloquear exige que el bloqueo exista (el total, que existan los dos).
+- **Qué frenan:** solo la ventanilla. El bloqueo de créditos frena el depósito y el deshacer un retiro; el de débitos, el
+  retiro y el deshacer un depósito. El interés, los cargos y la retención de impuesto son del sistema y no se frenan: la
+  referencia tampoco los valida contra el bloqueo (solo `handleDeposit` y `handleWithdrawal`).
+- Cerrar la cuenta se rechaza con un bloqueo puesto.
+
+**Retención de fondos** (`holdAmount` y `releaseAmount`). Reserva una parte del saldo: no mueve el saldo ni asienta, baja lo
+disponible (`SaldoDisponible = Saldo - Piso - FondosRetenidos`). Cada retención lleva monto, motivo, quién y cuándo, si
+es gravamen y su liberación.
+
+- **Sin gravamen** no puede superar lo disponible. **Con gravamen** la cuenta debe haberlo pactado (término del producto,
+  fotografiado en la cuenta) y puede superar lo disponible, hasta el límite de gravamen.
+- Un retiro, un cargo o deshacer un depósito no pueden dejar el saldo debajo del piso más los fondos retenidos. La
+  retención de impuesto sobre el interés no cuenta los fondos retenidos: sale del interés recién abonado y un gravamen no
+  puede detener el abono de interés del lote.
+- Liberar una retención vigente la baja del total; se libera una sola vez. Cerrar se rechaza con fondos retenidos.
+- La fecha de una retención no puede ser anterior a la activación ni al último movimiento.
+
+### Cierre
 
 ## 6. Permisos
+
+`ahorros.bloquear`: bloquear y desbloquear una cuenta, retener y liberar fondos. Lo reciben el Administrador y el Gerente,
+también en las bases existentes; el Cajero y el Contador no.
 
 `ahorros.aprobar` es nuevo: aprobar, deshacer la aprobación y rechazar. Lo reciben el Administrador y el Gerente, también
 en las bases existentes (la migración lo agrega a esos dos roles una sola vez).
@@ -161,7 +186,9 @@ el efectivo solo se corrige en el turno de quien lo registró; el Contador no. L
 | :--- | :--- |
 | El libro se lee en orden de registro y toda operación se fecha en el día operativo; no hay saldos recalculados por una fecha valor anterior | El comportamiento de referencia recalcula los saldos diarios al retroceder una fecha. Sin fechas retroactivas hasta la fase 6, el orden de registro y el de fecha coinciden |
 | El piso se valida al asentar cada débito, no con todo el historial | Con fechas que no retroceden el resultado es el mismo. Deshacer un movimiento (subfase 5.4) revalida el historial, como la referencia |
-| La retención de fondos (holds) todavía no entra al piso | Llega con la retención de fondos (subfase 5.5), que en la referencia ajusta el mínimo con las retenciones vigentes |
+| El gravamen se limita por la suma de los gravámenes vigentes, no por cada retención | La referencia compara cada retención con el límite: con varias retenciones el total podría superarlo, que es justo lo que el límite quiere impedir |
+| Los bloqueos son dos marcas (créditos y débitos) y no un sub-estado que se mezcla con la inactividad | El comportamiento observable es el mismo y no se pierde información: un bloqueo no borra la inactividad |
+| Deshacer un depósito o un retiro respeta los bloqueos; la referencia no los valida al deshacer | Deshacer un depósito saca dinero de la cuenta: un bloqueo de débitos no puede esquivarse deshaciendo un depósito |
 | El motivo de rechazo y de retiro de la solicitud es obligatorio (la referencia lo deja opcional) | Es lo único que explica al socio y a la auditoría por qué no se abrió; misma regla que el motivo del reverso |
 | El depósito mínimo de apertura lo entrega el socio por ventanilla; la referencia lo acredita solo al activar | En una caja real el dinero entra con su turno y su asiento |
 | El producto es el techo del sobregiro y del gravamen de la cuenta | La validación de los valores de la cuenta contra el producto solo compara cuando el producto tiene límite |
@@ -180,7 +207,6 @@ el efectivo solo se corrige en el turno de quien lo registró; el Contador no. L
 
 ## 9. Pendiente
 
-Las subfases siguientes de la fase 5 (retención de fondos y bloqueos, transferencias, inactividad y abandono) se
-documentan aquí al implementarse. Deshacer y ajustar (5.4) está en la sección 4. Queda de 5.4 deshacer también la
+Las subfases siguientes de la fase 5 (transferencias, inactividad y abandono) se documentan aquí al implementarse. Deshacer y ajustar (5.4) está en la sección 4. Queda de 5.4 deshacer también la
 comisión de un retiro (hoy ese retiro no se deshace) y el cobro de cargos. Pendiente de la pantalla:
 `MapeoMedioPagoCuenta` (ver [pendientes de Desktop](../desktop-pendientes-fase5.md)).

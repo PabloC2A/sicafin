@@ -81,9 +81,33 @@ public sealed class CuentaAhorro : AgregadoRaiz
     /// </summary>
     public DateOnly? BloqueadaHasta { get; private set; }
 
+    /// <summary>No admite abonos de ventanilla (depósitos) mientras esté en verdadero.</summary>
+    public bool BloqueoDeCreditos { get; private set; }
+
+    /// <summary>No admite que salga dinero por ventanilla (retiros) mientras esté en verdadero.</summary>
+    public bool BloqueoDeDebitos { get; private set; }
+
+    public string? MotivoBloqueoDeCreditos { get; private set; }
+
+    public string? MotivoBloqueoDeDebitos { get; private set; }
+
     private readonly List<MovimientoAhorro> _movimientos = [];
 
     public IReadOnlyList<MovimientoAhorro> Movimientos => _movimientos.AsReadOnly();
+
+    private readonly List<RetencionDeFondos> _retenciones = [];
+
+    /// <summary>Todas las retenciones de fondos de la cuenta, vigentes y liberadas.</summary>
+    public IReadOnlyList<RetencionDeFondos> Retenciones => _retenciones.AsReadOnly();
+
+    /// <summary>Total de fondos retenidos vigentes: lo que no se puede retirar aunque haya saldo.</summary>
+    public decimal FondosRetenidos => _retenciones.Where(r => r.EstaVigente).Sum(r => r.Monto);
+
+    /// <summary>La cuenta tiene créditos y débitos bloqueados.</summary>
+    public bool EstaBloqueadaTotalmente => BloqueoDeCreditos && BloqueoDeDebitos;
+
+    /// <summary>La cuenta tiene algún bloqueo.</summary>
+    public bool TieneBloqueo => BloqueoDeCreditos || BloqueoDeDebitos;
 
     private CuentaAhorro() { }
 
@@ -208,8 +232,11 @@ public sealed class CuentaAhorro : AgregadoRaiz
         (Terminos.ExigeSaldoMinimo ? Terminos.SaldoMinimoRequerido : 0m)
         - (Terminos.PermiteSobregiro ? Terminos.LimiteSobregiro : 0m);
 
-    /// <summary>Lo que se puede retirar hoy: el saldo por encima del piso.</summary>
-    public decimal SaldoDisponible => Saldo - Piso;
+    /// <summary>
+    /// Lo que se puede retirar hoy: el saldo por encima del piso y de los fondos retenidos. Puede ser negativo si una
+    /// retención con gravamen supera lo que hay.
+    /// </summary>
+    public decimal SaldoDisponible => Saldo - Piso - FondosRetenidos;
 
     /// <summary>Fecha valor del movimiento más reciente. El libro no admite un movimiento con fecha anterior a ella.</summary>
     public DateOnly? FechaUltimoMovimiento =>
@@ -542,6 +569,7 @@ public sealed class CuentaAhorro : AgregadoRaiz
         Guid? reversaMovimientoId = null)
     {
         ExigirUsuario(usuarioId);
+        ExigirSinBloqueo(tipo);
         if (fecha < FechaApertura)
             throw new DomainException(
                 $"La fecha del movimiento no puede ser anterior a la activación de la cuenta ({FechaApertura:yyyy-MM-dd}).");
@@ -552,7 +580,10 @@ public sealed class CuentaAhorro : AgregadoRaiz
         var anterior = Saldo;
         var credito = tipo.EsCredito();
         var posterior = credito ? anterior + monto : anterior - monto;
-        if (!credito && posterior < Piso)
+        // La retención de impuesto es del sistema y sale del interés que se acaba de abonar: los fondos retenidos no la
+        // pueden frenar, o un gravamen detendría el abono de interés de todo el lote.
+        var piso = tipo == TipoMovimientoAhorro.Retencion ? Piso : Piso + FondosRetenidos;
+        if (!credito && posterior < piso)
             throw new DomainException(MensajeSaldoInsuficiente(tipo));
 
         var sobregiro = SobregiroDe(tipo, anterior, monto);
@@ -585,7 +616,28 @@ public sealed class CuentaAhorro : AgregadoRaiz
             TipoMovimientoAhorro.ReversoDeposito => "deshacer el depósito",
             _ => "el retiro"
         };
-        return $"Saldo insuficiente para {operacion} (disponible {Math.Max(SaldoDisponible, 0m):N2}).";
+        var retenidos = FondosRetenidos > 0m ? $", fondos retenidos {FondosRetenidos:N2}" : string.Empty;
+        return $"Saldo insuficiente para {operacion} (disponible {Math.Max(SaldoDisponible, 0m):N2}{retenidos}).";
+    }
+
+    /// <summary>
+    /// Un bloqueo frena las operaciones de ventanilla: los abonos (depósito y deshacer un retiro) con el bloqueo de créditos y
+    /// la salida de dinero (retiro y deshacer un depósito) con el de débitos. El interés, los cargos y la retención de
+    /// impuesto son del sistema y no se frenan.
+    /// </summary>
+    private void ExigirSinBloqueo(TipoMovimientoAhorro tipo)
+    {
+        var esVentanilla = tipo is TipoMovimientoAhorro.Deposito or TipoMovimientoAhorro.Retiro
+            or TipoMovimientoAhorro.ReversoDeposito or TipoMovimientoAhorro.ReversoRetiro;
+        if (!esVentanilla)
+            return;
+
+        if (tipo.EsCredito() && BloqueoDeCreditos)
+            throw new DomainException(
+                $"La cuenta {NumeroCuenta} tiene los créditos bloqueados ({MotivoBloqueoDeCreditos}); no admite abonos.");
+        if (!tipo.EsCredito() && BloqueoDeDebitos)
+            throw new DomainException(
+                $"La cuenta {NumeroCuenta} tiene los débitos bloqueados ({MotivoBloqueoDeDebitos}); no admite retiros.");
     }
 
     /// <summary>Importe de un movimiento: positivo y con como máximo dos decimales (USD).</summary>
@@ -595,6 +647,159 @@ public sealed class CuentaAhorro : AgregadoRaiz
             throw new DomainException($"{sujeto} debe ser mayor a cero.");
         if (Math.Round(monto, 2) != monto)
             throw new DomainException($"{sujeto} admite máximo 2 decimales (USD).");
+    }
+
+    /// <summary>Largo máximo del motivo de un bloqueo o de una retención de fondos.</summary>
+    public const int LongitudMaximaMotivo = 100;
+
+    /// <summary>
+    /// Bloquea la cuenta activa (<c>block</c>, <c>blockCredits</c> y <c>blockDebits</c>). Cada alcance exige que ese bloqueo
+    /// no esté ya puesto; el total bloquea lo que falte. El motivo es obligatorio.
+    /// </summary>
+    public void Bloquear(AlcanceDeBloqueo alcance, string motivo, string usuarioId)
+    {
+        ExigirActiva();
+        ExigirUsuario(usuarioId);
+        var razon = ExigirMotivo(motivo, "el bloqueo");
+        ExigirAlcance(alcance);
+
+        switch (alcance)
+        {
+            case AlcanceDeBloqueo.Creditos when BloqueoDeCreditos:
+                throw new DomainException($"La cuenta {NumeroCuenta} ya tiene los créditos bloqueados.");
+            case AlcanceDeBloqueo.Debitos when BloqueoDeDebitos:
+                throw new DomainException($"La cuenta {NumeroCuenta} ya tiene los débitos bloqueados.");
+            case AlcanceDeBloqueo.Total when EstaBloqueadaTotalmente:
+                throw new DomainException($"La cuenta {NumeroCuenta} ya está bloqueada totalmente.");
+        }
+
+        if (alcance is AlcanceDeBloqueo.Creditos or AlcanceDeBloqueo.Total && !BloqueoDeCreditos)
+        {
+            BloqueoDeCreditos = true;
+            MotivoBloqueoDeCreditos = razon;
+        }
+
+        if (alcance is AlcanceDeBloqueo.Debitos or AlcanceDeBloqueo.Total && !BloqueoDeDebitos)
+        {
+            BloqueoDeDebitos = true;
+            MotivoBloqueoDeDebitos = razon;
+        }
+
+        ModificadoEn = DateTime.UtcNow;
+        AgregarEvento(new Eventos.CuentaAhorroBloqueada(Id, NumeroCuenta, alcance, razon));
+    }
+
+    /// <summary>
+    /// Quita un bloqueo (<c>unblock</c>, <c>unblockCredits</c> y <c>unblockDebits</c>). Exige que ese bloqueo exista: el de
+    /// créditos, el de débitos o, para el total, los dos.
+    /// </summary>
+    public void Desbloquear(AlcanceDeBloqueo alcance, string usuarioId)
+    {
+        ExigirActiva();
+        ExigirUsuario(usuarioId);
+        ExigirAlcance(alcance);
+
+        switch (alcance)
+        {
+            case AlcanceDeBloqueo.Creditos when !BloqueoDeCreditos:
+                throw new DomainException($"La cuenta {NumeroCuenta} no tiene los créditos bloqueados.");
+            case AlcanceDeBloqueo.Debitos when !BloqueoDeDebitos:
+                throw new DomainException($"La cuenta {NumeroCuenta} no tiene los débitos bloqueados.");
+            case AlcanceDeBloqueo.Total when !EstaBloqueadaTotalmente:
+                throw new DomainException($"La cuenta {NumeroCuenta} no está bloqueada totalmente.");
+        }
+
+        if (alcance is AlcanceDeBloqueo.Creditos or AlcanceDeBloqueo.Total)
+        {
+            BloqueoDeCreditos = false;
+            MotivoBloqueoDeCreditos = null;
+        }
+
+        if (alcance is AlcanceDeBloqueo.Debitos or AlcanceDeBloqueo.Total)
+        {
+            BloqueoDeDebitos = false;
+            MotivoBloqueoDeDebitos = null;
+        }
+
+        ModificadoEn = DateTime.UtcNow;
+        AgregarEvento(new Eventos.CuentaAhorroDesbloqueada(Id, NumeroCuenta, alcance));
+    }
+
+    /// <summary>
+    /// Retiene fondos de la cuenta activa (<c>holdAmount</c>): no mueven el saldo, bajan lo disponible. Sin gravamen no
+    /// puede superar lo disponible; con gravamen la cuenta debe haberlo pactado y la suma de los gravámenes vigentes no
+    /// puede superar el límite pactado. La fecha no puede ser anterior a la activación ni al último movimiento.
+    /// </summary>
+    public RetencionDeFondos RetenerFondos(
+        decimal monto, string motivo, bool gravamen, DateOnly fecha, string usuarioId)
+    {
+        ExigirActiva();
+        ExigirUsuario(usuarioId);
+        ExigirImporte(monto, "El monto a retener");
+        var razon = ExigirMotivo(motivo, "la retención");
+        if (fecha < FechaApertura)
+            throw new DomainException(
+                $"La fecha de la retención no puede ser anterior a la activación de la cuenta ({FechaApertura:yyyy-MM-dd}).");
+        if (FechaUltimoMovimiento is { } ultimo && fecha < ultimo)
+            throw new DomainException(
+                $"La fecha de la retención no puede ser anterior al último movimiento de la cuenta ({ultimo:yyyy-MM-dd}).");
+
+        if (gravamen)
+        {
+            if (!Terminos.PermiteGravamen)
+                throw new DomainException("La cuenta no pactó gravamen: no admite retener fondos como gravamen.");
+            var gravado = _retenciones.Where(r => r.EstaVigente && r.Gravamen).Sum(r => r.Monto);
+            if (gravado + monto > Terminos.LimiteGravamen)
+                throw new DomainException(
+                    $"El gravamen supera el límite de la cuenta ({Terminos.LimiteGravamen:N2}); ya hay {gravado:N2} gravados.");
+        }
+        else if (monto > SaldoDisponible)
+        {
+            throw new DomainException(
+                $"El monto a retener ({monto:N2}) supera lo disponible ({Math.Max(SaldoDisponible, 0m):N2}).");
+        }
+
+        var retencion = new RetencionDeFondos(monto, razon, gravamen, fecha, usuarioId.Trim());
+        _retenciones.Add(retencion);
+        ModificadoEn = DateTime.UtcNow;
+        AgregarEvento(new Eventos.FondosDeCuentaRetenidos(Id, NumeroCuenta, retencion.Id, monto, gravamen));
+        return retencion;
+    }
+
+    /// <summary>Libera una retención vigente (<c>releaseAmount</c>); una retención se libera una sola vez.</summary>
+    public RetencionDeFondos LiberarFondos(Guid retencionId, DateOnly fecha, string usuarioId)
+    {
+        ExigirActiva();
+        ExigirUsuario(usuarioId);
+
+        var retencion = _retenciones.FirstOrDefault(r => r.Id == retencionId)
+            ?? throw new DomainException("La retención no pertenece a esta cuenta.");
+        if (!retencion.EstaVigente)
+            throw new DomainException("La retención ya fue liberada.");
+        if (fecha < retencion.Fecha)
+            throw new DomainException(
+                $"La fecha de la liberación no puede ser anterior a la de la retención ({retencion.Fecha:yyyy-MM-dd}).");
+
+        retencion.Liberar(fecha, usuarioId.Trim());
+        ModificadoEn = DateTime.UtcNow;
+        AgregarEvento(new Eventos.FondosDeCuentaLiberados(Id, NumeroCuenta, retencion.Id, retencion.Monto));
+        return retencion;
+    }
+
+    private static string ExigirMotivo(string motivo, string de)
+    {
+        if (string.IsNullOrWhiteSpace(motivo))
+            throw new DomainException($"El motivo de {de} es obligatorio.");
+        var limpio = motivo.Trim();
+        if (limpio.Length > LongitudMaximaMotivo)
+            throw new DomainException($"El motivo de {de} no puede superar {LongitudMaximaMotivo} caracteres.");
+        return limpio;
+    }
+
+    private static void ExigirAlcance(AlcanceDeBloqueo alcance)
+    {
+        if (!Enum.IsDefined(alcance))
+            throw new DomainException("El alcance del bloqueo no es válido.");
     }
 
     /// <summary>
@@ -629,6 +834,11 @@ public sealed class CuentaAhorro : AgregadoRaiz
                 $"La fecha de cierre no puede ser anterior al último movimiento de la cuenta ({ultimo:yyyy-MM-dd}).");
         if (Saldo != 0)
             throw new DomainException($"La cuenta tiene saldo ({Saldo:N2}); retírelo antes de cerrarla.");
+        if (FondosRetenidos > 0)
+            throw new DomainException(
+                $"La cuenta tiene fondos retenidos ({FondosRetenidos:N2}); libérelos antes de cerrarla.");
+        if (TieneBloqueo)
+            throw new DomainException("La cuenta está bloqueada; desbloquéela antes de cerrarla.");
         if (Redondeo.ADosDecimales(InteresCausado) != 0)
             throw new DomainException(
                 $"La cuenta tiene interés causado sin abonar ({Redondeo.ADosDecimales(InteresCausado):N2}); abónelo antes de cerrarla.");
