@@ -18,7 +18,8 @@ internal sealed class ActualizarCargoHandler(
         if (cargo is null)
             return DomainError.NotFound("Cargo", comando.CargoId);
 
-        var errorCuenta = await CuentaIngresoDelCargo.ValidarAsync(cuentas, comando.CuentaIngresoCodigo, ct);
+        var errorCuenta = await CuentaIngresoDelCargo.ValidarAsync(
+            cuentas, comando.CuentaIngresoCodigo, ct, soloIngresos: cargo.EsMulta);
         if (errorCuenta is not null)
             return errorCuenta;
 

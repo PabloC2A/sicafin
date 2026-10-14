@@ -5,10 +5,10 @@ using SICAFIN.Domain.Productos;
 namespace SICAFIN.Tests.Domain;
 
 /// <summary>
-/// Catálogo de cargos: en ahorros el momento fija cuándo se cobra, el porcentaje solo vale para retiro y falta de actividad, y los recurrentes llevan
+/// Catálogo de cargos: una multa exige su cuenta de ingreso; en ahorros el momento fija cuándo se cobra, el porcentaje solo vale para retiro y falta de actividad, y los recurrentes llevan
 /// calendario.
 /// </summary>
-public sealed class CargoAhorroTests
+public sealed class CargoTests
 {
     private static Cargo Fijo(MomentoCargo momento, string nombre = "Cargo", decimal monto = 2.50m,
         int? mes = null, int? dia = null, int? intervalo = null) =>
@@ -386,5 +386,36 @@ public sealed class CargoAhorroTests
         var ex = Assert.Throws<DomainException>(() => Producto().QuitarCargo(Guid.CreateVersion7()));
 
         Assert.Contains("no está asociado al producto", ex.Message);
+    }
+
+    // ---- Multa: su cobro es ingreso de la institución --------------------------------------
+
+    [Fact]
+    public void Multa_SinCuentaDeIngreso_Lanza()
+    {
+        var ex = Assert.Throws<DomainException>(() =>
+            Cargo.Crear("Multa", 2m, AplicaCargoA.Cliente, MomentoCargo.Manual, esMulta: true));
+
+        Assert.Contains("exige su cuenta de ingreso", ex.Message);
+    }
+
+    [Fact]
+    public void UnCargoQueNoEsMulta_NoExigeLaCuenta()
+    {
+        var cargo = Cargo.Crear("Inscripción", 5m, AplicaCargoA.Cliente, MomentoCargo.Inscripcion);
+
+        Assert.Null(cargo.CuentaIngresoCodigo);
+    }
+
+    [Fact]
+    public void Multa_NoSeLeBorraLaCuenta()
+    {
+        var multa = Cargo.Crear("Multa", 2m, AplicaCargoA.Cliente, MomentoCargo.Manual, esMulta: true,
+            cuentaIngresoCodigo: "5.4.90.05.10");
+
+        var ex = Assert.Throws<DomainException>(() => multa.Actualizar(3m, cuentaIngresoCodigo: ""));
+
+        Assert.Contains("no puede quedar sin su cuenta de ingreso", ex.Message);
+        Assert.Equal("5.4.90.05.10", multa.CuentaIngresoCodigo);
     }
 }

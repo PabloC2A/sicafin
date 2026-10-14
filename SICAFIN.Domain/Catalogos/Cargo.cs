@@ -66,6 +66,8 @@ public sealed class Cargo : EntidadBase
         ValidarMonto(monto, tipoCalculo);
         ValidarConfiguracion(aplicaA, momento, tipoCalculo);
         var (mes, dia, cada) = NormalizarCalendario(momento, mesCobro, diaCobro, intervalo);
+        if (esMulta && string.IsNullOrWhiteSpace(cuentaIngresoCodigo))
+            throw new DomainException("Una multa exige su cuenta de ingreso: el cobro es un ingreso de la institución.");
 
         return new Cargo
         {
@@ -116,7 +118,11 @@ public sealed class Cargo : EntidadBase
         if (descripcion is not null)
             Descripcion = string.IsNullOrWhiteSpace(descripcion) ? null : descripcion.Trim();
         if (cuentaIngresoCodigo is not null)
+        {
+            if (EsMulta && string.IsNullOrWhiteSpace(cuentaIngresoCodigo))
+                throw new DomainException("Una multa no puede quedar sin su cuenta de ingreso.");
             CuentaIngresoCodigo = NormalizarCuenta(cuentaIngresoCodigo);
+        }
         ModificadoEn = DateTime.UtcNow;
     }
 
