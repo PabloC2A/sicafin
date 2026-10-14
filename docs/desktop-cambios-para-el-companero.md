@@ -169,6 +169,27 @@ Lo que la pantalla debe saber:
 - La caja (`MovimientoCaja`) ahora lleva `OperacionId`, la misma del movimiento de la cuenta: sirve para el comprobante y
   para mostrar a qué operación pertenece una entrada o salida de la cinta.
 
+## 5 ter. Avisar los productos pendientes y el cierre detenido
+
+- **Consulta nueva:** `ListarProductosPendientesDeHabilitar` (permiso `catalogos.consultar`) devuelve, por cada producto de
+  ahorro, crédito y aporte que no está habilitado, un `ProductoPendienteDto(Tipo, ProductoId, Nombre, RolesFaltantes,
+  ListoParaHabilitar)`. `Tipo` es `Ahorro`, `Credito` o `Aporte`; `RolesFaltantes` trae los nombres en español de los roles
+  sin cuenta; `ListoParaHabilitar` es verdadero cuando solo falta pulsar «Habilitar». Con ella la portada o el cierre del día
+  pueden mostrar «Productos pendientes de habilitar» y llevar a la pantalla de roles del producto.
+- **Estado del producto (campo nuevo `Estado`):** los DTO `ProductoAhorroDto`, `ProductoCreditoDto` y `ProductoAporteDto`
+  suman al final `Estado` con tres valores: `SinHabilitar` (nace así, o el sistema lo dejó así al arrancar por no tener todos
+  sus roles), `Activo` y `Desactivado` (lo retiró una persona). `Activo` (bool) no cambia. La lista de pendientes solo incluye
+  `SinHabilitar`: un producto desactivado a propósito ya no aparece. El listado de productos puede usar `Estado` para
+  mostrar «Sin habilitar» en lugar de «Inactivo».
+- **Descartar un producto que nunca se habilitó:** `DesactivarProducto*` sobre un producto sin habilitar ahora lo deja
+  `Desactivado` (antes no hacía nada), y así sale del aviso. `Habilitar` lo vuelve a poner activo si tiene sus roles.
+- **Mensajes del cierre nocturno:** cuando un rol no tiene cuenta, el mensaje ahora nombra el producto y el rol («El
+  producto «Ahorro a la vista» no tiene cuenta contable para el rol «intereses causados por pagar»…»). Si el cierre se
+  detiene por eso, la bitácora (`CIERRE-DIARIO`) y el resultado agregan: «El cierre quedó detenido en este paso: configure
+  la cuenta que falta en el producto … y vuelva a ejecutarlo; lo ya procesado no se duplica». Mostrar el texto tal cual.
+- **Multas:** un cargo marcado como multa exige su cuenta de ingreso, y esa cuenta debe ser de ingresos (clase 5): un cargo
+  de cliente que no es multa sigue admitiendo una de pasivo. El formulario de cargos debe pedirla y filtrar por clase.
+
 ## 6. Qué falta del lado de Desktop
 
 1. Pantalla de roles por producto (ahorro, crédito y aporte), con selector de cuentas filtrado por clase y cuenta por canal
@@ -180,3 +201,4 @@ Lo que la pantalla debe saber:
 6. Quitar de las ayudas o textos de pantalla cualquier mención a «equivalencias de movimientos».
 7. Revisar que ningún reporte dependa de los códigos de operación anteriores.
 8. Acción «Deshacer» y «Corregir monto» en los movimientos de la libreta (sección 5 bis).
+9. Aviso de productos pendientes de habilitar y del cierre detenido (sección 5 ter).

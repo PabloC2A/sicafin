@@ -53,6 +53,22 @@ public sealed class HabilitacionDeProductosTests : IDisposable
     }
 
     [Fact]
+    public async Task ElQueDejaElSistemaQuedaPendiente_YElQueRetiroUnaPersonaQuedaDesactivado()
+    {
+        var porElSistema = Nuevo("Sin roles", "SRL2", activo: true);
+        var porUnaPersona = Nuevo("Retirado", "RET1", activo: true);
+        porUnaPersona.Desactivar("Fuera de vigencia");
+        await _context.SaveChangesAsync();
+
+        await HabilitacionDeProductos.ReconciliarAsync(_context);
+
+        var sistema = await _context.ProductosAhorro.AsNoTracking().SingleAsync(p => p.Id == porElSistema.Id);
+        var persona = await _context.ProductosAhorro.AsNoTracking().SingleAsync(p => p.Id == porUnaPersona.Id);
+        Assert.Equal(EstadoProducto.SinHabilitar, sistema.Estado);
+        Assert.Equal(EstadoProducto.Desactivado, persona.Estado);
+    }
+
+    [Fact]
     public async Task ActivoConRolesCompletos_SigueActivo()
     {
         var completo = Nuevo("Completo", "CMP1", activo: true, [.. RolContableAhorroExtensiones.Requeridos(false)]);

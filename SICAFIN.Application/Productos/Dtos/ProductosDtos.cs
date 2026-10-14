@@ -15,7 +15,8 @@ public sealed record ProductoAhorroDto(
     IReadOnlyList<Guid>? CargoIds = null,
     string NombreCorto = "",
     TerminosAhorroDto? Terminos = null,
-    InactividadAhorroDto? Inactividad = null);
+    InactividadAhorroDto? Inactividad = null,
+    string Estado = "");
 
 /// <summary>
 /// Términos del producto que la cuenta copia al abrirse. Al crear, un dato nulo toma el valor por defecto; al
@@ -65,7 +66,19 @@ public sealed record ProductoCreditoDto(
     int PlazoMaximoMeses,
     bool RequiereGarante,
     bool Activo,
-    int BaseMoraAnualDias);
+    int BaseMoraAnualDias,
+    string Estado = "");
+
+/// <summary>
+/// Un producto que todavía no opera: lo que le falta para habilitarse. <paramref name="Tipo"/> es Ahorro, Credito o Aporte;
+/// <paramref name="RolesFaltantes"/> son los nombres, en español, de los roles contables sin cuenta.
+/// </summary>
+public sealed record ProductoPendienteDto(
+    string Tipo,
+    Guid ProductoId,
+    string Nombre,
+    IReadOnlyList<string> RolesFaltantes,
+    bool ListoParaHabilitar);
 
 public sealed record ProductoAporteDto(
     Guid Id,
@@ -73,4 +86,5 @@ public sealed record ProductoAporteDto(
     string? Descripcion,
     decimal ValorNominal,
     int MinimoCertificados,
-    bool Activo);
+    bool Activo,
+    string Estado = "");

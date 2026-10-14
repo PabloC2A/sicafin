@@ -2606,6 +2606,9 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                     b.Property<string>("CreadoPor")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("DesactivadoPorUsuario")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Descripcion")
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
@@ -2677,6 +2680,9 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                     b.Property<string>("CreadoPor")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("DesactivadoPorUsuario")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Descripcion")
                         .HasMaxLength(200)
                         .HasColumnType("TEXT");
@@ -2730,6 +2736,9 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("CreadoPor")
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("DesactivadoPorUsuario")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Descripcion")
                         .HasMaxLength(200)

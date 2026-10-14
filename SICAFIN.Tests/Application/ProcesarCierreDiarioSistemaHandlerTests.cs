@@ -59,6 +59,52 @@ public sealed class ProcesarCierreDiarioSistemaHandlerTests
         await mediador.Received(1).Send(Arg.Any<GenerarProvisionDiaria>(), Arg.Any<CancellationToken>());
     }
 
+    [Theory]
+    [InlineData(true)]  // falla el interés de ahorros
+    [InlineData(false)] // falla la provisión de cartera
+    public async Task CierreDiario_SiFaltaLaCuentaDeUnRolDeUnProducto_ElMensajeNombraProductoYRolYDiceQueHacer(
+        bool fallaElInteres)
+    {
+        const string causa = "El producto «Ahorro a la vista» no tiene cuenta contable para el rol «intereses causados " +
+                             "por pagar». Configúrela en el producto antes de operar.";
+        var mediador = CierreSano();
+        var error = SICAFIN.Domain.Common.DomainError.BusinessRule(causa);
+        if (fallaElInteres)
+            mediador.Send(Arg.Any<EjecutarInteresMensual>(), Arg.Any<CancellationToken>())
+                .Returns(SICAFIN.Domain.Common.Resultado<int>.Fallido(error));
+        else
+            mediador.Send(Arg.Any<GenerarProvisionDiaria>(), Arg.Any<CancellationToken>())
+                .Returns(SICAFIN.Domain.Common.Resultado<int>.Fallido(error));
+
+        var handler = new ProcesarCierreDiarioSistemaHandler(mediador, Fecha(new DateOnly(2026, 1, 30)));
+        var r = await handler.Handle(new ProcesarCierreDiarioSistema("SISTEMA"), CancellationToken.None);
+
+        Assert.False(r.EsExitoso);
+        var mensaje = r.Errores[0].Mensaje;
+        Assert.Contains("«Ahorro a la vista»", mensaje);
+        Assert.Contains("intereses causados por pagar", mensaje);
+        Assert.Contains("El cierre quedó detenido en este paso", mensaje);
+        Assert.Contains("productos pendientes de habilitar", mensaje);
+        // Detenido en su paso: si falló el interés, la provisión no corre sobre una noche a medias.
+        if (fallaElInteres)
+            await mediador.DidNotReceive().Send(Arg.Any<GenerarProvisionDiaria>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task CierreDiario_ConUnFalloQueNoEsDeCuenta_NoAgregaLaSugerencia()
+    {
+        var mediador = CierreSano();
+        mediador.Send(Arg.Any<EjecutarInteresMensual>(), Arg.Any<CancellationToken>())
+            .Returns(SICAFIN.Domain.Common.Resultado<int>.Fallido(
+                SICAFIN.Domain.Common.DomainError.BusinessRule("La fecha está bloqueada por el cierre contable.")));
+
+        var handler = new ProcesarCierreDiarioSistemaHandler(mediador, Fecha(new DateOnly(2026, 1, 30)));
+        var r = await handler.Handle(new ProcesarCierreDiarioSistema("SISTEMA"), CancellationToken.None);
+
+        Assert.False(r.EsExitoso);
+        Assert.DoesNotContain("El cierre quedó detenido", r.Errores[0].Mensaje);
+    }
+
     [Fact]
     public async Task CierreDiario_OrdenMoraCargosInteresProvision()
     {

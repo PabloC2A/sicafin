@@ -43,7 +43,7 @@ internal static class HabilitacionDeProductos
             if (completos)
                 continue;
 
-            producto.Desactivar(Motivo);
+            producto.Desactivar(Motivo, porFaltaDeRoles: true);
             cambiado = true;
         }
 
@@ -72,7 +72,7 @@ internal static class HabilitacionDeProductos
             if (RolContableCreditoExtensiones.Requeridos.All(r => configurados?.Contains(r) == true))
                 continue;
 
-            producto.Desactivar(Motivo);
+            producto.Desactivar(Motivo, porFaltaDeRoles: true);
             cambiado = true;
         }
 
@@ -101,7 +101,7 @@ internal static class HabilitacionDeProductos
             if (RolContableAporteExtensiones.Requeridos.All(r => configurados?.Contains(r) == true))
                 continue;
 
-            producto.Desactivar(Motivo);
+            producto.Desactivar(Motivo, porFaltaDeRoles: true);
             cambiado = true;
         }
 

@@ -17,6 +17,18 @@ public sealed class ProductoAporte : AgregadoRaiz
     /// </summary>
     public bool Activo { get; private set; }
 
+    /// <summary>
+    /// Verdadero si una persona retiró el producto (<c>Desactivar</c>); falso si nunca se habilitó o si el sistema lo dejó sin
+    /// habilitar por falta de roles. Distingue «pendiente de habilitar» de «retirado a propósito».
+    /// </summary>
+    public bool DesactivadoPorUsuario { get; private set; }
+
+    /// <summary>Estado derivado: sin habilitar, activo o desactivado.</summary>
+    public EstadoProducto Estado =>
+        Activo ? EstadoProducto.Activo
+        : DesactivadoPorUsuario ? EstadoProducto.Desactivado
+        : EstadoProducto.SinHabilitar;
+
     private ProductoAporte() { }
 
     public static ProductoAporte Crear(
@@ -58,12 +70,18 @@ public sealed class ProductoAporte : AgregadoRaiz
         ModificadoEn = DateTime.UtcNow;
     }
 
-    public void Desactivar(string? motivo = null)
+    /// <summary>
+    /// Retira el producto. Lo hace una persona (queda <see cref="EstadoProducto.Desactivado"/>, también si aún no estaba
+    /// habilitado, para descartarlo) o el sistema por falta de roles (<paramref name="porFaltaDeRoles"/>: queda sin
+    /// habilitar, pendiente).
+    /// </summary>
+    public void Desactivar(string? motivo = null, bool porFaltaDeRoles = false)
     {
-        if (!Activo)
+        if (!Activo && (porFaltaDeRoles || DesactivadoPorUsuario))
             return;
 
         Activo = false;
+        DesactivadoPorUsuario = !porFaltaDeRoles;
         ModificadoEn = DateTime.UtcNow;
         AgregarEvento(new Eventos.ProductoAporteDesactivado(Id, Nombre, motivo?.Trim()));
     }
@@ -78,6 +96,7 @@ public sealed class ProductoAporte : AgregadoRaiz
             return;
 
         Activo = true;
+        DesactivadoPorUsuario = false;
         ModificadoEn = DateTime.UtcNow;
         AgregarEvento(new Eventos.ProductoAporteHabilitado(Id, Nombre));
     }
