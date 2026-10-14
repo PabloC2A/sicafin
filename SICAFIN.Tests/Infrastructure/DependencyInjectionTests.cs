@@ -7,7 +7,7 @@ using SICAFIN.Domain.Creditos;
 using SICAFIN.Domain.Seguridad;
 using SICAFIN.Infrastructure;
 
-namespace SICAFIN.Tests.Persistencia;
+namespace SICAFIN.Tests.Infrastructure;
 
 /// <summary>
 /// El contenedor debe resolver los puertos tras cada refactor de DI

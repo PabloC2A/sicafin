@@ -7,13 +7,54 @@ namespace SICAFIN.Tests.Persistencia;
 
 /// <summary>
 /// La migración del devengo diario y de la provisión diaria agrega el interés causado y la fecha de su último devengo a las
-/// cuentas, la provisión acumulada a los créditos y la fecha y el ajuste a las provisiones. Su relleno (provisiones mensuales
-/// previas datadas a fin de mes, acumulada igual a su suma) se ejecuta sobre una base con datos: aquí se comprueba que el
-/// esquema anterior migra sin errores y que el nuevo queda sin migraciones pendientes.
+/// cuentas, la provisión acumulada a los créditos y la fecha y el ajuste a las provisiones. Sobre una base con historia
+/// rellena: cada provisión mensual previa queda datada al fin de su mes con ajuste igual a su monto, la acumulada de cada
+/// crédito es la suma de sus provisiones y el devengo de cada cuenta arranca en su último abono.
 /// </summary>
 public sealed class MigracionDevengoYProvisionDiariaTests
 {
     private const string EsquemaAnterior = "20261012003857_LibroMovimientosAhorro";
+
+    private static readonly Guid ConProvisiones = Guid.Parse("00000000-0000-0000-0000-0000000000D1");
+    private static readonly Guid SinProvisiones = Guid.Parse("00000000-0000-0000-0000-0000000000D2");
+    private static readonly Guid Cuenta = Guid.Parse("00000000-0000-0000-0000-0000000000E1");
+
+    [Fact]
+    public async Task BaseConHistoria_RellenaFechasAjustesAcumuladaYDevengo()
+    {
+        await BaseMigrableTemporal.EjecutarAsync(async options =>
+        {
+            await using (var antes = new SicafinDbContext(options))
+            {
+                await antes.GetService<IMigrator>().MigrateAsync(EsquemaAnterior);
+                await BaseMigrableTemporal.InsertarAsync(antes, "Creditos", ("Id", ConProvisiones), ("NumeroCredito", "CRE-01-000001"));
+                await BaseMigrableTemporal.InsertarAsync(antes, "Creditos", ("Id", SinProvisiones), ("NumeroCredito", "CRE-01-000002"));
+                await Provision(antes, 2026, 2, "10.10"); // febrero de 2026 no es bisiesto: termina el 28
+                await Provision(antes, 2026, 3, "5.25");
+                await BaseMigrableTemporal.InsertarAsync(antes, "CuentasAhorro",
+                    ("Id", Cuenta), ("NumeroCuenta", "AHO-01-000001"), ("FechaApertura", "2026-01-10"), ("FechaUltimoInteres", "2026-03-31"));
+            }
+
+            await using var despues = new SicafinDbContext(options);
+            await despues.Database.MigrateAsync();
+
+            Assert.Equal(["2026-02-28|10.10", "2026-03-31|5.25"], await despues.Database.SqlQueryRaw<string>(
+                "SELECT Fecha || '|' || Ajuste AS Value FROM ProvisionesCartera ORDER BY Fecha").ToListAsync());
+            Assert.Equal("15.35", await Texto(despues, Acumulada, ConProvisiones));
+            Assert.Equal("0.0", await Texto(despues, Acumulada, SinProvisiones));
+            Assert.Equal("2026-03-31", await Texto(despues, UltimoDevengo, Cuenta));
+        });
+    }
+
+    private static Task Provision(SicafinDbContext contexto, int anio, int mes, string monto) =>
+        BaseMigrableTemporal.InsertarAsync(contexto, "ProvisionesCartera",
+            ("Id", Guid.CreateVersion7()), ("CreditoId", ConProvisiones), ("Anio", anio), ("Mes", mes), ("Monto", monto));
+
+    private const string Acumulada = "SELECT CAST(ProvisionAcumulada AS TEXT) AS Value FROM Creditos WHERE Id = {0}";
+    private const string UltimoDevengo = "SELECT FechaUltimoDevengo AS Value FROM CuentasAhorro WHERE Id = {0}";
+
+    private static Task<string> Texto(SicafinDbContext contexto, string consulta, Guid id) =>
+        contexto.Database.SqlQueryRaw<string>(consulta, id.ToString().ToUpperInvariant()).SingleAsync();
 
     [Fact]
     public async Task EsquemaAnterior_AlMigrar_AgregaLasColumnasNuevasSinPendientes()

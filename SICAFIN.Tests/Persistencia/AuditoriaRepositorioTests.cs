@@ -4,8 +4,9 @@ using SICAFIN.Domain.Clientes;
 using SICAFIN.Domain.Auditoria;
 using SICAFIN.Infrastructure.Persistence;
 using SICAFIN.Infrastructure.Auditoria;
-namespace SICAFIN.Tests.Application;
-public sealed class ActividadSocioTests
+namespace SICAFIN.Tests.Persistencia;
+/// <summary>Historial de actividad de un socio leído de la auditoría de comandos, sobre SQLite real.</summary>
+public sealed class AuditoriaRepositorioTests
 {
     [Fact]
     public async Task Sqlite_HistorialFiltraSocioYFechaYPaginaSinExponerTrama()

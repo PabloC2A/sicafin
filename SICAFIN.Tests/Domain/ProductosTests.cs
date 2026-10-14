@@ -1,3 +1,10 @@
+using SICAFIN.Domain.Creditos;
+using SICAFIN.Domain.Contabilidad;
+using SICAFIN.Domain.Common;
+using SICAFIN.Domain.Clientes;
+using SICAFIN.Domain.Catalogos;
+using SICAFIN.Domain.Caja;
+using SICAFIN.Domain.Ahorros;
 using SICAFIN.Domain.Productos;
 
 namespace SICAFIN.Tests.Domain;
@@ -277,5 +284,78 @@ public sealed class ProductosTests
             TipoProductoAhorro.Vista, 2m, terminos: TerminosAhorro.Crear(saldoMinimoApertura: 5.001m)));
         Assert.Throws<SICAFIN.Domain.Common.DomainException>(() => ProductoCredito.Crear("Consumo",
             18m, 100m, 5000m, 24, coberturaMinimaPorcentaje: 120.005m));
+    }
+
+    [Fact]
+    public void ProductoCredito_HabilitarYDesactivar_Ok()
+    {
+        var p = ProductoCredito.Crear("Ord", 18m, 100m, 5000m, 24);
+        Assert.False(p.Activo); // nace sin habilitar
+        p.Habilitar();
+        Assert.True(p.Activo);
+        p.Habilitar(); // idempotente
+        p.Desactivar("Fin de vigencia");
+        Assert.False(p.Activo);
+        p.Desactivar(); // idempotente
+        p.Habilitar();
+        Assert.True(p.Activo);
+    }
+
+    [Fact]
+    public void ProductoCredito_Crear_Validaciones_Lanza()
+    {
+        Assert.Contains("El nombre del producto es obligatorio", Assert.Throws<DomainException>(() => ProductoCredito.Crear("  ", 18m, 100m, 5000m, 24)).Message);
+        Assert.Contains("La tasa de interés debe estar entre", Assert.Throws<DomainException>(() => ProductoCredito.Crear("X", 101m, 100m, 5000m, 24)).Message);
+        Assert.Contains("La tasa de interés admite máximo", Assert.Throws<DomainException>(() => ProductoCredito.Crear("X", 18.111m, 100m, 5000m, 24)).Message);
+        Assert.Contains("La base anual de mora es", Assert.Throws<DomainException>(() => ProductoCredito.Crear("X", 18m, 100m, 5000m, 24, baseMoraAnualDias: 300)).Message);
+        Assert.Contains("El monto mínimo debe ser mayor a cero", Assert.Throws<DomainException>(() => ProductoCredito.Crear("X", 18m, 0m, 5000m, 24)).Message);
+        Assert.Contains("Los montos admiten máximo", Assert.Throws<DomainException>(() => ProductoCredito.Crear("X", 18m, 100.001m, 5000m, 24)).Message);
+        Assert.Contains("El plazo máximo debe ser mayor a cero meses", Assert.Throws<DomainException>(() => ProductoCredito.Crear("X", 18m, 100m, 5000m, 0)).Message);
+        Assert.Contains("La cobertura debe estar entre", Assert.Throws<DomainException>(() => ProductoCredito.Crear("X", 18m, 100m, 5000m, 24, coberturaMinimaPorcentaje: 600m)).Message);
+        Assert.Contains("La cobertura admite máximo", Assert.Throws<DomainException>(() => ProductoCredito.Crear("X", 18m, 100m, 5000m, 24, coberturaMinimaPorcentaje: 1.111m)).Message);
+    }
+
+    [Fact]
+    public void ProductoCredito_Actualizar_TasaMala_Lanza()
+    {
+        var p = ProductoCredito.Crear("Ord", 18m, 100m, 5000m, 24);
+        Assert.Contains("La tasa de interés debe estar entre", Assert.Throws<DomainException>(() => p.Actualizar(-1m, 100m, 5000m, 24)).Message);
+        Assert.Contains("La base anual de mora es", Assert.Throws<DomainException>(() => p.Actualizar(18m, 100m, 5000m, 24, baseMoraAnualDias: 300)).Message);
+    }
+
+    [Fact]
+    public void ProductoAhorro_ActualizarDesactivarHabilitar_Ok()
+    {
+        var p = ProductoAhorro.Crear("Vista", "VIST", TipoProductoAhorro.Vista, 2.5m);
+        p.ActualizarTasa(3m);
+        Assert.Equal(3m, p.TasaInteresAnual);
+        Assert.Contains("La tasa anual debe estar entre", Assert.Throws<DomainException>(() => p.ActualizarTasa(101m)).Message);
+        Assert.False(p.Activo); // nace sin habilitar
+        p.Habilitar();
+        Assert.True(p.Activo);
+        p.Desactivar("Fin");
+        Assert.False(p.Activo);
+        p.Desactivar();
+        p.Habilitar();
+        Assert.True(p.Activo);
+        Assert.Contains("El nombre del producto es obligatorio", Assert.Throws<DomainException>(() => ProductoAhorro.Crear("  ", "PROD", TipoProductoAhorro.Vista, 2m)).Message);
+        Assert.Contains("El saldo mínimo de apertura no puede ser negativo", Assert.Throws<DomainException>(() => ProductoAhorro.Crear("X", "X", TipoProductoAhorro.Vista, 2m, terminos: TerminosAhorro.Crear(saldoMinimoApertura: -1m))).Message);
+    }
+
+    [Fact]
+    public void ProductoAporte_ActualizarHabilitarDesactivar_Ok()
+    {
+        var p = ProductoAporte.Crear("Aporte", 10m);
+        Assert.False(p.Activo); // nace sin habilitar
+        p.ActualizarValor(12m);
+        Assert.Equal(12m, p.ValorNominal);
+        p.Habilitar();
+        Assert.True(p.Activo);
+        p.Habilitar(); // idempotente
+        p.Desactivar("Fin");
+        Assert.False(p.Activo);
+        p.Desactivar();
+        p.Habilitar();
+        Assert.True(p.Activo);
     }
 }

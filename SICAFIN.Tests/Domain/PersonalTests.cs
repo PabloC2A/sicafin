@@ -1,3 +1,7 @@
+using SICAFIN.Domain.Seguridad;
+using SICAFIN.Domain.Creditos;
+using SICAFIN.Domain.Common;
+using SICAFIN.Domain.Catalogos;
 using SICAFIN.Domain.Clientes;
 using SICAFIN.Domain.Personal;
 
@@ -107,5 +111,42 @@ public sealed class PersonalTests
 
         cliente.AsignarOficial(null);
         Assert.Null(cliente.OficialId);
+    }
+
+    private static Personal NuevoEmpleado() =>
+        Personal.Crear("Ana", "Torres", "1101010104", "0999999999", Guid.CreateVersion7(), true);
+
+    [Fact]
+    public void Personal_Crear_Validaciones_Lanza()
+    {
+        var suc = Guid.CreateVersion7();
+        Assert.Contains("Los nombres son obligatorios", Assert.Throws<DomainException>(() => Personal.Crear("  ", "Torres", "1101010104", "0999999999", suc, true)).Message);
+        Assert.Contains("Los apellidos son obligatorios", Assert.Throws<DomainException>(() => Personal.Crear("Ana", "  ", "1101010104", "0999999999", suc, true)).Message);
+        Assert.Contains("El celular es obligatorio", Assert.Throws<DomainException>(() => Personal.Crear("Ana", "Torres", "1101010104", "  ", suc, true)).Message);
+        Assert.Contains("La sucursal es obligatoria", Assert.Throws<DomainException>(() => Personal.Crear("Ana", "Torres", "1101010104", "0999999999", Guid.Empty, true)).Message);
+        Assert.Contains("El correo no tiene un formato válido", Assert.Throws<DomainException>(() => Personal.Crear("Ana", "Torres", "1101010104", "0999999999", suc, true, email: "sin-arroba")).Message);
+    }
+
+    [Fact]
+    public void Personal_EnlazarYDesenlazar_Ok()
+    {
+        var p = NuevoEmpleado();
+        var uid = Guid.CreateVersion7();
+        p.EnlazarUsuario(uid);
+        Assert.Equal(uid, p.UsuarioId);
+        p.DesenlazarUsuario();
+        Assert.Null(p.UsuarioId);
+        Assert.Contains("El usuario es obligatorio", Assert.Throws<DomainException>(() => p.EnlazarUsuario(Guid.Empty)).Message);
+    }
+
+    [Fact]
+    public void Personal_Reactivar_YDesactivarIdempotente()
+    {
+        var p = NuevoEmpleado();
+        p.Desactivar("Salida");
+        Assert.False(p.Activo);
+        p.Desactivar();
+        p.Reactivar();
+        Assert.True(p.Activo);
     }
 }

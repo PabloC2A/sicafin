@@ -5,7 +5,7 @@ using SICAFIN.Infrastructure.Persistence;
 
 namespace SICAFIN.Tests.Persistencia;
 
-public sealed class CreditoFlujoPersistenciaTests
+public sealed class CreditoRepositorioTests
 {
     [Fact]
     public async Task RecargarCredito_ConservaUltimoPagoYOrdenDelCronograma()

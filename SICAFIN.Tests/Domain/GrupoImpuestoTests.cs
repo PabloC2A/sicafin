@@ -3,7 +3,7 @@ using SICAFIN.Domain.Common;
 
 namespace SICAFIN.Tests.Domain;
 
-public sealed class ImpuestosTests
+public sealed class GrupoImpuestoTests
 {
     [Fact]
     public void GrupoImpuesto_TramoTraslapado_Lanza()

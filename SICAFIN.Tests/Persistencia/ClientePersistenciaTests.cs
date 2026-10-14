@@ -99,4 +99,24 @@ public sealed class ClientePersistenciaTests : IDisposable
 
         await Assert.ThrowsAsync<DbUpdateException>(() => _context.SaveChangesAsync());
     }
+
+    [Fact]
+    public async Task Sqlite_RegistroYEdicionPersistenSinDuplicarHijos()
+    {
+        using var cn = new SqliteConnection("DataSource=:memory:"); await cn.OpenAsync();
+        using var db = new SicafinDbContext(new DbContextOptionsBuilder<SicafinDbContext>().UseSqlite(cn).Options);
+        await db.Database.EnsureCreatedAsync();
+        var sucursal = Sucursal.Crear("Matriz", "01"); db.Sucursales.Add(sucursal);
+        var cliente = Cliente.Crear("CLI-01-000001", "1101010104", TipoDocumento.Cedula, "Juan", "Pérez", sucursal.Id,
+            new DateOnly(2026, 10, 5), "operador", new Direccion("Calle Uno", "12", "Loja", "Loja"));
+        db.Clientes.Add(cliente); await db.SaveChangesAsync(); db.ChangeTracker.Clear();
+        var repo = new ClienteRepositorio(db); var recargado = (await repo.ObtenerPorIdAsync(cliente.Id))!;
+        var dirId = recargado.Direcciones.Single().Id; var docId = recargado.Identificadores.Single().Id;
+        recargado.ActualizarDireccion(dirId, TipoDireccion.Domicilio, "Cuenca", "Azuay", "Calle Dos", null, null, null, null);
+        recargado.ActualizarIdentificador(docId, TipoDocumento.Cedula, "1701234567", null, null, null);
+        repo.Actualizar(recargado); await db.SaveChangesAsync(); db.ChangeTracker.Clear();
+        var final = (await repo.ObtenerPorIdAsync(cliente.Id))!;
+        Assert.Equal(dirId, final.Direcciones.Single().Id); Assert.Equal(docId, final.Identificadores.Single().Id);
+        Assert.Equal("1701234567", final.NumeroDocumento); Assert.Equal("Cuenca", final.Direccion?.Ciudad);
+    }
 }

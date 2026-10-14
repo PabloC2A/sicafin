@@ -45,6 +45,34 @@ internal static class ContabilidadPruebas
         return roles;
     }
 
+    /// <summary>
+    /// Producto de ahorro con todos los roles menos los indicados. Sirve para probar que una operación exige justamente el
+    /// rol que dice exigir: el doble permisivo de <see cref="RolesDeAhorroCompletos"/> contesta lo que se le pida.
+    /// </summary>
+    public static IMapeoRolProductoRepositorio RolesDeAhorroSin(params RolContableAhorro[] faltantes)
+    {
+        var roles = Substitute.For<IMapeoRolProductoRepositorio>();
+        roles.ObtenerAsync(Arg.Any<Guid>(), Arg.Any<RolContableAhorro>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => faltantes.Contains((RolContableAhorro)call[1]!)
+                ? null
+                : MapeoRolProducto.Crear((Guid)call[0]!, (RolContableAhorro)call[1]!,
+                    CuentaDePrueba((RolContableAhorro)call[1]!)));
+        return roles;
+    }
+
+    /// <summary>Producto de crédito con todos los roles menos los indicados (ver <see cref="RolesDeAhorroSin"/>).</summary>
+    public static IMapeoRolCreditoRepositorio RolesDeCreditoSin(params RolContableCredito[] faltantes)
+    {
+        var roles = Substitute.For<IMapeoRolCreditoRepositorio>();
+        roles.ObtenerAsync(Arg.Any<Guid>(), Arg.Any<RolContableCredito>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => faltantes.Contains((RolContableCredito)call[1]!)
+                ? null
+                : MapeoRolCredito.Crear((Guid)call[0]!, (RolContableCredito)call[1]!,
+                    SICAFIN.Tests.Soporte.PlanContablePrueba.RolesCredito
+                        .FirstOrDefault(r => r.Rol == (RolContableCredito)call[1]!).CuentaCodigo ?? "1.1.01.05.05"));
+        return roles;
+    }
+
     /// <summary>Mapeos de rol de crédito configurados; cualquier combinación no listada no tiene cuenta (se rechaza).</summary>
     public static IMapeoRolCreditoRepositorio MapeosRolCredito(params MapeoRolCredito[] existentes)
     {

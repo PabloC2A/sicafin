@@ -3,7 +3,7 @@ using SICAFIN.Domain.Common;
 
 namespace SICAFIN.Tests.Domain;
 
-public sealed class ServiciosExternosTests
+public sealed class ServicioExternoTests
 {
     [Fact]
     public void CrearServicioExterno_SinEndpoint_Lanza()

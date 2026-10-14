@@ -11,7 +11,7 @@ namespace SICAFIN.Tests.Application;
 /// <summary>
 /// La reversión devuelve el efectivo y deja el asiento espejo.
 /// </summary>
-public sealed class ReversarPagoCreditoTests
+public sealed class ReversarPagoCreditoHandlerTests
 {
     private const string UsuarioId = "GERENTE1";
 

@@ -2,7 +2,7 @@ using SICAFIN.Domain.Aportes;
 
 namespace SICAFIN.Tests.Domain;
 
-public sealed class AporteCuentaTests
+public sealed class CuentaAporteTests
 {
     private static readonly Guid ClienteId = Guid.CreateVersion7();
     private static readonly Guid ProductoId = Guid.CreateVersion7();

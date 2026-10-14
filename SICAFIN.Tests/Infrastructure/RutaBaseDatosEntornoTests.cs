@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using SICAFIN.Infrastructure;
 
-namespace SICAFIN.Tests.Persistencia;
+namespace SICAFIN.Tests.Infrastructure;
 
 [Collection("BootstrapLifecycle")]
 public sealed class RutaBaseDatosEntornoTests

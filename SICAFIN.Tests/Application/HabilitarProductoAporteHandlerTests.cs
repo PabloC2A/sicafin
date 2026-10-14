@@ -80,15 +80,4 @@ public sealed class HabilitarProductoAporteHandlerTests
         Assert.Equal("NOT_FOUND", r.Errores[0].Codigo);
     }
 
-    [Fact]
-    public void RolesDeAporte_ClaseDeCuentaYCanal()
-    {
-        Assert.Equal(TipoCuenta.Activo, Assert.Single(RolContableAporte.ReferenciaFondos.TiposPermitidos()));
-        Assert.Equal(TipoCuenta.Patrimonio, Assert.Single(RolContableAporte.CapitalSocial.TiposPermitidos()));
-        Assert.Contains("canal", Assert.Throws<DomainException>(() =>
-            MapeoRolAporte.Crear(Guid.CreateVersion7(), RolContableAporte.CapitalSocial, "3.1.03.05.05", Guid.CreateVersion7()))
-            .Message, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal(TipoCuenta.Patrimonio,
-            Assert.Single(ActividadFinanciera.ExcedentesPorDistribuir.TiposPermitidos()));
-    }
 }

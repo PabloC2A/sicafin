@@ -3,7 +3,7 @@ using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Clientes.Handlers;
 using SICAFIN.Domain.Clientes;
 namespace SICAFIN.Tests.Application;
-public sealed class DocumentoDisponibleTests
+public sealed class VerificarDocumentoDisponibleHandlerTests
 {
     [Theory]
     [InlineData(true)]

@@ -10,7 +10,7 @@ namespace SICAFIN.Tests.Application;
 /// Desactivar, reactivar y actualizar una cuenta contable: lo único que impide desactivar es
 /// que esté asignada a un mapeo; tener movimientos no lo impide.
 /// </summary>
-public sealed class DesactivarCuentaContableHandlerTests
+public sealed class CuentasContablesHandlersTests
 {
     private static ICuentaContableRepositorio CuentasCon(CuentaContable cuenta, bool asignadaAMapeo = false)
     {

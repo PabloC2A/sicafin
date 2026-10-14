@@ -133,10 +133,14 @@ public sealed class CuentaAhorroCicloDeVidaPersistenciaTests : IDisposable
     }
 
     [Fact]
-    public void ElNombreMasLargoDeEstado_CabeEnLaColumna()
+    public void ElNombreMasLargoDeEstado_CabeEnLaColumnaQueDeclaraElMapeo()
     {
+        using var contexto = Nuevo();
+        var columna = contexto.Model.FindEntityType(typeof(CuentaAhorro))!
+            .FindProperty(nameof(CuentaAhorro.Estado))!.GetMaxLength();
         var mas = Enum.GetNames<EstadoCuentaAhorro>().Max(n => n.Length);
 
-        Assert.True(mas <= 20, $"Un estado de {mas} caracteres no cabe en la columna Estado(20).");
+        Assert.NotNull(columna);
+        Assert.True(mas <= columna, $"Un estado de {mas} caracteres no cabe en la columna Estado({columna}).");
     }
 }

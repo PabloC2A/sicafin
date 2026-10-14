@@ -1,3 +1,11 @@
+using SICAFIN.Domain.Seguridad;
+using SICAFIN.Domain.Creditos;
+using SICAFIN.Domain.Contabilidad;
+using SICAFIN.Domain.Clientes;
+using SICAFIN.Domain.Caja;
+using SICAFIN.Domain.Aportes;
+using SICAFIN.Domain.Ahorros;
+using System.Reflection;
 using SICAFIN.Domain.Common;
 
 namespace SICAFIN.Tests.Domain;
@@ -52,5 +60,19 @@ public sealed class GeneradorNumeroCuentaTests
         Assert.Contains("El secuencial debe estar entre", Assert.Throws<DomainException>(() => GeneradorNumeroCuenta.Generar("AHO", "01", 0)).Message);
         Assert.Contains("El secuencial debe estar entre", Assert.Throws<DomainException>(() => GeneradorNumeroCuenta.Generar("AHO", "01", -1)).Message);
         Assert.Contains("El secuencial debe estar entre", Assert.Throws<DomainException>(() => GeneradorNumeroCuenta.Generar("AHO", "01", 1000000)).Message);
+    }
+
+    [Fact]
+    public void Generadores_SignosYEspacios_SonRechazados()
+    {
+        Assert.False(GeneradorNumeroCliente.EsValido("CLI-+1-+00001"));
+        Assert.False(GeneradorNumeroCliente.EsValido("CLI- 1-  0001"));
+        Assert.False(GeneradorNumeroCuenta.EsValido("AHO- 1-  0001", "AHO"));
+        Assert.False(GeneradorNumeroCuenta.EsValido("AHO-+1-+00001", "AHO"));
+
+        Assert.Contains("El código de sucursal debe ser", Assert.Throws<DomainException>(() => GeneradorNumeroCuenta.Generar("AHO", "0", 1)).Message);
+        Assert.Contains("El código de sucursal debe ser", Assert.Throws<DomainException>(() => GeneradorNumeroCuenta.Generar("AHO", "+1", 1)).Message);
+        Assert.Contains("El código de sucursal debe ser", Assert.Throws<DomainException>(() => GeneradorNumeroCliente.Generar("0", 1)).Message);
+        Assert.Contains("El código de sucursal debe ser", Assert.Throws<DomainException>(() => GeneradorNumeroCliente.Generar("+1", 1)).Message);
     }
 }

@@ -1,19 +1,15 @@
-using System.Text.RegularExpressions;
 using SICAFIN.Domain.Ahorros;
 using SICAFIN.Domain.Common;
 using SICAFIN.Domain.Creditos;
-using SICAFIN.Tests.Desktop;
 
 namespace SICAFIN.Tests.Domain;
 
 /// <summary>
 /// El redondeo del sistema es bancario (<c>MidpointRounding.ToEven</c>): el empate va al centavo par. Estas pruebas fijan el modo en
-/// cada cálculo que redondea y vigilan que nadie vuelva a elegir uno propio con <c>MidpointRounding</c>.
+/// cada cálculo que redondea. Que nadie elija un modo propio lo vigila <c>ModoDeRedondeoTests</c>.
 /// </summary>
 public sealed class RedondeoTests
 {
-    private static readonly string[] ProyectosDeNegocio = ["SICAFIN.Domain", "SICAFIN.Application", "SICAFIN.Infrastructure"];
-
     [Theory]
     [InlineData("0.125", "0.12")]   // empate: el 2 es par
     [InlineData("0.135", "0.14")]   // empate: el 3 es impar, sube al 4
@@ -46,25 +42,6 @@ public sealed class RedondeoTests
 
         Assert.Equal(0.12m, par.Monto);
         Assert.Equal(0.14m, impar.Monto);
-    }
-
-    [Fact]
-    public void ElCodigoDeNegocio_NoEligeUnModoDeRedondeoPropio()
-    {
-        var raiz = RepoRoot.Encontrar();
-        var patron = new Regex(@"\bMidpointRounding\b|\bMath\.Round\([^;]*,\s*\d+\s*,", RegexOptions.CultureInvariant);
-
-        var infractores = ProyectosDeNegocio
-            .SelectMany(p => Directory.GetFiles(Path.Combine(raiz, p), "*.cs", SearchOption.AllDirectories))
-            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                        && !f.Contains($"{Path.DirectorySeparatorChar}Migrations{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                        && Path.GetFileName(f) != "Redondeo.cs")
-            .SelectMany(f => File.ReadAllLines(f).Select((linea, i) => (Archivo: Path.GetFileName(f), Numero: i + 1, Linea: linea)))
-            .Where(x => patron.IsMatch(x.Linea))
-            .Select(x => $"{x.Archivo}:{x.Numero}: {x.Linea.Trim()}")
-            .ToList();
-
-        Assert.Empty(infractores);
     }
 
     private static decimal Decimal(string valor) =>
