@@ -38,7 +38,8 @@ internal static class HabilitacionDeProductos
         foreach (var producto in activos)
         {
             roles.TryGetValue(producto.Id, out var configurados);
-            var completos = RolContableAhorroExtensiones.Requeridos(producto.Terminos.PermiteSobregiro)
+            var completos = RolContableAhorroExtensiones.Requeridos(
+                producto.Terminos.PermiteSobregiro, producto.Inactividad.SeguimientoActivo)
                 .All(r => configurados?.Contains(r) == true);
             if (completos)
                 continue;

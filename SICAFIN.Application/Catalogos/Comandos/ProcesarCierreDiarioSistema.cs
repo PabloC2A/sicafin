@@ -14,11 +14,14 @@ public sealed record ResumenCierreDiario(
     int CuentasConInteres,
     int CargosCobrados = 0,
     int CargosSinSaldo = 0,
-    int CargosRechazados = 0);
+    int CargosRechazados = 0,
+    int CuentasInactivadas = 0,
+    int CuentasDormidas = 0,
+    int CuentasAbandonadas = 0);
 
 /// <summary>
 /// Cierre operativo de la noche (CIERRE-DIARIO): orquesta por pasos
-/// MORA-DIARIA → CARGOS-AHORRO-VENCIDOS → INTERES-AHORRO-MENSUAL → PROVISION-MENSUAL. Cada paso
+/// MORA-DIARIA → CARGOS-AHORRO-VENCIDOS → INACTIVIDAD-AHORRO → INTERES-AHORRO-MENSUAL → PROVISION-MENSUAL. Cada paso
 /// guarda su propia unidad de trabajo y bitácora; el cierre solo coordina.
 /// </summary>
 [RequierePermiso(Permisos.ContabilidadRegistrar)]

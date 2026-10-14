@@ -108,6 +108,7 @@ public static class PlanContablePrueba
         (RolContableAhorro.IngresosPorCargos, "5.4.90.05.05"),
         (RolContableAhorro.IngresosPorPenalidades, "5.4.90.05.05"),
         (RolContableAhorro.ControlSobregiro, "1.4.02.05"),
+        (RolContableAhorro.PasivoPorEscheat, "2.5.90.90.30"),
     ];
 
     /// <summary>

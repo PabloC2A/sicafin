@@ -1,6 +1,7 @@
 using SICAFIN.Application.Common;
 using SICAFIN.Application.Ahorros.Comandos;
 using SICAFIN.Domain.Ahorros;
+using SICAFIN.Domain.Caja;
 using SICAFIN.Domain.Catalogos;
 using SICAFIN.Domain.Common;
 using SICAFIN.Domain.Contabilidad;
@@ -17,7 +18,9 @@ internal sealed class CerrarCuentaAhorroHandler(
     IMapeoRolProductoRepositorio roles,
     ICierreContableRepositorio cierres,
     IUnitOfWork unitOfWork,
-    IFechaOperativa fecha)
+    IFechaOperativa fecha,
+    IMedioPagoRepositorio? medios = null,
+    ITurnoCajaRepositorio? turnos = null)
     : IManejadorComando<CerrarCuentaAhorro, Guid>
 {
     public async Task<Resultado<Guid>> Handle(CerrarCuentaAhorro comando, CancellationToken ct)
@@ -25,6 +28,21 @@ internal sealed class CerrarCuentaAhorroHandler(
         var cuenta = await cuentas.ObtenerPorIdAsync(comando.CuentaId, ct);
         if (cuenta is null)
             return DomainError.NotFound("Cuenta de ahorro", comando.CuentaId);
+
+        // El medio de pago y el turno se resuelven antes de mover nada, solo si se va a entregar el saldo.
+        MedioPago? medio = null;
+        TurnoCaja? turno = null;
+        if (comando.RetirarSaldo)
+        {
+            if (medios is null || turnos is null || comando.MedioPagoId is not { } medioPagoId)
+                return DomainError.Invalid("El medio de pago es obligatorio para entregar el saldo al cerrar la cuenta.");
+
+            var ventanilla = await Ventanilla.ResolverAsync(medios, turnos, medioPagoId, comando.TurnoId,
+                comando.UsuarioId, ct, comando.Referencia, comando.Banco);
+            if (!ventanilla.EsExitoso)
+                return Resultado<Guid>.Fallido(ventanilla.Errores);
+            (medio, turno) = ventanilla.Valor;
+        }
 
         // Los cargos vencidos sin cobrar se resuelven antes: una cuenta cerrada ya no entra al cobro de vencidos.
         var (vigentes, rechazo) = await CargosAlCerrar.RevisarAsync(cargos, cuenta, fecha.Hoy, ct);
@@ -47,6 +65,27 @@ internal sealed class CerrarCuentaAhorroHandler(
                     contexto, cuenta, fecha.Hoy, tramo.Valor, usuarioId, ct);
                 if (!liquidado.EsExitoso)
                     return Resultado<Guid>.Fallido(liquidado.Errores);
+            }
+
+            // Entregar el saldo: un retiro por todo lo que hay (con el interés ya abonado), con su caja y su asiento.
+            if (comando.RetirarSaldo && cuenta.Saldo > 0)
+            {
+                var retiro = cuenta.RetirarSaldoParaCerrar(
+                    fecha.Hoy, usuarioId, turno?.Id, medio!.Id, comando.Referencia, comando.Banco);
+                if (turno is not null)
+                {
+                    turno.RegistrarMovimiento(TipoMovimientoCaja.Salida, retiro.Monto, usuarioId,
+                        $"Retiro del saldo al cerrar {cuenta.NumeroCuenta}", fechaValor: fecha.Hoy,
+                        operacionId: retiro.OperacionId);
+                    turnos!.Actualizar(turno);
+                }
+
+                var entregado = await ContabilizadorDeAhorro.AsentarAsync(
+                    new(asientos, planCuentas, periodos, roles, cierres), cuenta,
+                    ContabilizadorDeAhorro.DeMovimiento(retiro), medio!.Id, usuarioId,
+                    $"Retiro del saldo al cerrar {cuenta.NumeroCuenta}", ct: ct);
+                if (!entregado.EsExitoso)
+                    return Resultado<Guid>.Fallido(entregado.Errores);
             }
 
             cuenta.Cerrar(fecha.Hoy, usuarioId);

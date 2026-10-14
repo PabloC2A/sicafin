@@ -39,6 +39,45 @@ public sealed class HabilitarProductoAhorroHandlerTests
         await uow.Received(1).GuardarCambiosAsync(Arg.Any<CancellationToken>());
     }
 
+    private static ProductoAhorro ProductoConSeguimiento() =>
+        ProductoAhorro.Crear("Vista", "VIST", TipoProductoAhorro.Vista, 2m,
+            inactividad: InactividadAhorro.Crear(true, 30, 60, 90));
+
+    [Fact]
+    public async Task ConSeguimientoDeInactividad_ExigeElPasivoPorCuentasInactivas()
+    {
+        var producto = ProductoConSeguimiento();
+        var (handler, uow) = Armar(producto, [.. RolContableAhorroExtensiones.Requeridos(false)]);
+
+        var r = await handler.Handle(new HabilitarProductoAhorro(producto.Id, "CONTADOR"), CancellationToken.None);
+
+        Assert.False(r.EsExitoso);
+        Assert.Contains("pasivo por cuentas inactivas", r.Errores[0].Mensaje);
+        Assert.False(producto.Activo);
+        await uow.DidNotReceive().GuardarCambiosAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ConSeguimientoDeInactividad_YSuPasivo_Habilita()
+    {
+        var producto = ProductoConSeguimiento();
+        var (handler, _) = Armar(producto,
+            [.. RolContableAhorroExtensiones.Requeridos(false, seguimientoDeInactividad: true)]);
+
+        var r = await handler.Handle(new HabilitarProductoAhorro(producto.Id, "CONTADOR"), CancellationToken.None);
+
+        Assert.True(r.EsExitoso);
+        Assert.True(producto.Activo);
+    }
+
+    [Fact]
+    public void SinSeguimiento_ElPasivoPorCuentasInactivasNoSeExige()
+    {
+        Assert.DoesNotContain(RolContableAhorro.PasivoPorEscheat, RolContableAhorroExtensiones.Requeridos(false));
+        Assert.Contains(RolContableAhorro.PasivoPorEscheat,
+            RolContableAhorroExtensiones.Requeridos(false, seguimientoDeInactividad: true));
+    }
+
     [Fact]
     public async Task SinRoles_RechazaListandoLosQueFaltan_SinHabilitarNiGuardar()
     {

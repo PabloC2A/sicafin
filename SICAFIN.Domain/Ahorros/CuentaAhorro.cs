@@ -81,6 +81,12 @@ public sealed class CuentaAhorro : AgregadoRaiz
     /// </summary>
     public DateOnly? BloqueadaHasta { get; private set; }
 
+    /// <summary>
+    /// Inactividad de la cuenta (inactiva, dormida, abandonada), según los días que el producto fija; independiente de los
+    /// bloqueos. Un depósito, un retiro o una transferencia la devuelven a normal.
+    /// </summary>
+    public ActividadDeCuenta Actividad { get; private set; } = ActividadDeCuenta.Normal;
+
     /// <summary>No admite abonos de ventanilla (depósitos) mientras esté en verdadero.</summary>
     public bool BloqueoDeCreditos { get; private set; }
 
@@ -102,6 +108,29 @@ public sealed class CuentaAhorro : AgregadoRaiz
 
     /// <summary>Total de fondos retenidos vigentes: lo que no se puede retirar aunque haya saldo.</summary>
     public decimal FondosRetenidos => _retenciones.Where(r => r.EstaVigente).Sum(r => r.Monto);
+
+    /// <summary>
+    /// Último día en que el socio movió dinero: el depósito, el retiro o la transferencia más reciente que no fue deshecho
+    /// (el interés, los cargos y los dividendos no cuentan); sin ninguno, el día de la activación. De ahí corren los días
+    /// de inactividad.
+    /// </summary>
+    public DateOnly FechaUltimaActividad
+    {
+        get
+        {
+            var reversados = _movimientos
+                .Where(m => m.ReversaMovimientoId is not null)
+                .Select(m => m.ReversaMovimientoId!.Value)
+                .ToHashSet();
+            var ultimo = _movimientos
+                .Where(m => m.Tipo is TipoMovimientoAhorro.Deposito or TipoMovimientoAhorro.Retiro
+                    or TipoMovimientoAhorro.TransferenciaSalida or TipoMovimientoAhorro.TransferenciaEntrada
+                    && m.ReversaMovimientoId is null && !reversados.Contains(m.Id))
+                .Select(m => (DateOnly?)m.FechaValor)
+                .Max();
+            return ultimo is { } fecha && fecha > FechaApertura ? fecha : FechaApertura;
+        }
+    }
 
     /// <summary>La cuenta tiene créditos y débitos bloqueados.</summary>
     public bool EstaBloqueadaTotalmente => BloqueoDeCreditos && BloqueoDeDebitos;
@@ -617,7 +646,8 @@ public sealed class CuentaAhorro : AgregadoRaiz
         string? referencia = null,
         string? banco = null,
         Guid? operacionId = null,
-        Guid? reversaMovimientoId = null)
+        Guid? reversaMovimientoId = null,
+        bool sinSaldoMinimo = false)
     {
         ExigirUsuario(usuarioId);
         ExigirSinBloqueo(tipo);
@@ -633,7 +663,11 @@ public sealed class CuentaAhorro : AgregadoRaiz
         var posterior = credito ? anterior + monto : anterior - monto;
         // La retención de impuesto es del sistema y sale del interés que se acaba de abonar: los fondos retenidos no la
         // pueden frenar, o un gravamen detendría el abono de interés de todo el lote.
-        var piso = tipo == TipoMovimientoAhorro.Retencion ? Piso : Piso + FondosRetenidos;
+        // Retirar todo el saldo (al cerrar o al abandonar) no se limita por el saldo mínimo requerido, sí por los fondos
+        // retenidos.
+        var piso = tipo == TipoMovimientoAhorro.Retencion
+            ? Piso
+            : (sinSaldoMinimo ? Math.Min(Piso, 0m) : Piso) + FondosRetenidos;
         if (!credito && posterior < piso)
             throw new DomainException(MensajeSaldoInsuficiente(tipo));
 
@@ -644,6 +678,10 @@ public sealed class CuentaAhorro : AgregadoRaiz
             reversaMovimientoId);
         _movimientos.Add(movimiento);
         Saldo = posterior;
+        if (tipo is TipoMovimientoAhorro.Deposito or TipoMovimientoAhorro.Retiro or TipoMovimientoAhorro.TransferenciaSalida
+            or TipoMovimientoAhorro.TransferenciaEntrada or TipoMovimientoAhorro.Dividendo
+            && Actividad is ActividadDeCuenta.Inactiva or ActividadDeCuenta.Dormida)
+            Actividad = ActividadDeCuenta.Normal;
         ModificadoEn = DateTime.UtcNow;
         return movimiento;
     }
@@ -681,7 +719,8 @@ public sealed class CuentaAhorro : AgregadoRaiz
     {
         var esVentanilla = tipo is TipoMovimientoAhorro.Deposito or TipoMovimientoAhorro.Retiro
             or TipoMovimientoAhorro.ReversoDeposito or TipoMovimientoAhorro.ReversoRetiro
-            or TipoMovimientoAhorro.TransferenciaSalida or TipoMovimientoAhorro.TransferenciaEntrada;
+            or TipoMovimientoAhorro.TransferenciaSalida or TipoMovimientoAhorro.TransferenciaEntrada
+            or TipoMovimientoAhorro.Dividendo;
         if (!esVentanilla)
             return;
 
@@ -869,6 +908,108 @@ public sealed class CuentaAhorro : AgregadoRaiz
 
         RetieneImpuesto = retieneImpuesto;
         ModificadoEn = DateTime.UtcNow;
+    }
+
+    /// <summary>
+    /// Pasa la cuenta a inactiva (<c>setSubStatusInactive</c>): la usa el proceso nocturno cuando el producto sigue la
+    /// inactividad y la cuenta superó los días sin movimiento. Solo una cuenta activa que está normal.
+    /// </summary>
+    public void MarcarInactiva()
+    {
+        ExigirActiva();
+        if (Actividad != ActividadDeCuenta.Normal)
+            throw new DomainException($"La cuenta {NumeroCuenta} ya no está en actividad normal; no puede pasar a inactiva.");
+
+        Actividad = ActividadDeCuenta.Inactiva;
+        ModificadoEn = DateTime.UtcNow;
+    }
+
+    /// <summary>Pasa la cuenta inactiva a dormida (<c>setSubStatusDormant</c>).</summary>
+    public void MarcarDormida()
+    {
+        ExigirActiva();
+        if (Actividad != ActividadDeCuenta.Inactiva)
+            throw new DomainException($"La cuenta {NumeroCuenta} no está inactiva; no puede pasar a dormida.");
+
+        Actividad = ActividadDeCuenta.Dormida;
+        ModificadoEn = DateTime.UtcNow;
+    }
+
+    /// <summary>
+    /// Abandona la cuenta dormida (<c>escheat</c>): su saldo pasa entero al pasivo por cuentas inactivas con un movimiento
+    /// <see cref="TipoMovimientoAhorro.Abandono"/> y la cuenta se cierra. El interés causado se abona antes (el proceso lo
+    /// hace); una cuenta con fondos retenidos o en sobregiro no se abandona. Devuelve el movimiento, o null si no tenía saldo.
+    /// </summary>
+    public MovimientoAhorro? Abandonar(DateOnly fecha, string usuarioId, Guid? operacionId = null)
+    {
+        ExigirActiva();
+        ExigirUsuario(usuarioId);
+        if (Actividad != ActividadDeCuenta.Dormida)
+            throw new DomainException($"La cuenta {NumeroCuenta} no está dormida; no puede abandonarse.");
+        if (FondosRetenidos > 0)
+            throw new DomainException(
+                $"La cuenta {NumeroCuenta} tiene fondos retenidos ({FondosRetenidos:N2}); no puede abandonarse.");
+        if (Saldo < 0)
+            throw new DomainException($"La cuenta {NumeroCuenta} está en sobregiro; no puede abandonarse.");
+        if (Redondeo.ADosDecimales(InteresCausado) != 0)
+            throw new DomainException(
+                $"La cuenta {NumeroCuenta} tiene interés causado sin abonar; abónelo antes de abandonarla.");
+
+        var movimiento = Saldo > 0
+            ? Registrar(TipoMovimientoAhorro.Abandono, Saldo, fecha, usuarioId, operacionId: operacionId,
+                descripcion: "Saldo de cuenta abandonada", sinSaldoMinimo: true)
+            : null;
+
+        Estado = EstadoCuentaAhorro.Cerrada;
+        Actividad = ActividadDeCuenta.Abandonada;
+        FechaCierre = fecha;
+        CerradaPor = usuarioId.Trim();
+        MotivoCierre = "Cuenta abandonada por inactividad";
+        ModificadoEn = DateTime.UtcNow;
+        AgregarEvento(new Eventos.CuentaAhorroCerrada(Id, NumeroCuenta));
+        return movimiento;
+    }
+
+    /// <summary>
+    /// Retira todo el saldo para cerrar la cuenta (<c>close</c> con <c>withdrawBalance</c>): un retiro de ventanilla por el
+    /// saldo entero, sin comisión de retiro y sin el saldo mínimo requerido. Respeta el bloqueo de débitos y de plazo; con
+    /// fondos retenidos o sin saldo positivo se rechaza.
+    /// </summary>
+    public MovimientoAhorro RetirarSaldoParaCerrar(
+        DateOnly fecha,
+        string usuarioId,
+        Guid? turnoId = null,
+        Guid? medioPagoId = null,
+        string? referencia = null,
+        string? banco = null)
+    {
+        ExigirActiva();
+        if (FondosRetenidos > 0)
+            throw new DomainException(
+                $"La cuenta tiene fondos retenidos ({FondosRetenidos:N2}); libérelos antes de cerrarla.");
+        if (Saldo <= 0)
+            throw new DomainException("La cuenta no tiene saldo que retirar.");
+        ExigirRetirable(fecha);
+
+        return Registrar(TipoMovimientoAhorro.Retiro, Saldo, fecha, usuarioId, turnoId, medioPagoId,
+            descripcion: "Retiro del saldo al cerrar la cuenta", referencia: referencia, banco: banco,
+            sinSaldoMinimo: true);
+    }
+
+    /// <summary>
+    /// Acredita el excedente de los aportes del socio (<c>DIVIDEND_PAYOUT</c>): un crédito sin caja. Respeta el bloqueo de
+    /// créditos y una cuenta inactiva o dormida vuelve a ser normal. Un depósito a plazo no recibe dividendos.
+    /// </summary>
+    public MovimientoAhorro AcreditarDividendo(
+        decimal monto, DateOnly fecha, string usuarioId, Guid operacionId, string? descripcion = null)
+    {
+        ExigirActiva();
+        ExigirImporte(monto, "El dividendo");
+        if (EsPlazoFijo)
+            throw new DomainException($"La cuenta {NumeroCuenta} es un depósito a plazo: no recibe dividendos.");
+
+        return Registrar(TipoMovimientoAhorro.Dividendo, monto, fecha, usuarioId,
+            descripcion: descripcion, operacionId: operacionId);
     }
 
     /// <summary>

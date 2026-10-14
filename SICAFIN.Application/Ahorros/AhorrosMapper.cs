@@ -22,7 +22,8 @@ internal static class AhorrosMapper
         c.FondosRetenidos,
         c.Retenciones.Select(r => new Dtos.RetencionDeFondosDto(
             r.Id, r.Monto, r.Motivo, r.Gravamen, r.Fecha, r.UsuarioId, r.FechaLiberacion, r.LiberadaPor, r.EstaVigente))
-            .ToList().AsReadOnly());
+            .ToList().AsReadOnly(),
+        c.Actividad.ToString(), c.FechaUltimaActividad);
 
     public static Dtos.CargoCuentaAhorroDto ADto(CargoCuentaAhorro c) => new(
         c.Id, c.CuentaId, c.CargoId, c.Nombre, c.Momento.ToString(), c.TipoCalculo.ToString(), c.EsMulta,

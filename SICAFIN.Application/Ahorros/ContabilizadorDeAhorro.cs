@@ -41,6 +41,8 @@ internal static class ContabilizadorDeAhorro
         TipoMovimientoAhorro.ReversoRetiro => "AHORRO_REVERSO_RETIRO",
         TipoMovimientoAhorro.TransferenciaSalida => "AHORRO_TRANSFERENCIA_SALIDA",
         TipoMovimientoAhorro.TransferenciaEntrada => "AHORRO_TRANSFERENCIA_ENTRADA",
+        TipoMovimientoAhorro.Abandono => "AHORRO_ABANDONO",
+        TipoMovimientoAhorro.Dividendo => "AHORRO_DIVIDENDO",
         _ => throw new ArgumentOutOfRangeException(nameof(tipo), tipo, "Tipo de renglón sin origen contable.")
     };
 
@@ -56,7 +58,8 @@ internal static class ContabilizadorDeAhorro
     /// <summary>
     /// Asienta el renglón. <paramref name="cuentaCredito"/> es la cuenta explícita del lado de crédito de un cargo (la de
     /// ingreso del cargo, si la tiene) o de una retención (la del tramo, obligatoria). En una transferencia es la cuenta del
-    /// pasivo de transferencias: va al haber de la salida y al debe de la entrada. Con <paramref name="soloValidar"/>
+    /// pasivo de transferencias: va al haber de la salida y al debe de la entrada; en un dividendo, la de dividendos por
+    /// pagar, al debe. Con <paramref name="soloValidar"/>
     /// comprueba que el asiento se podría hacer sin crearlo.
     /// </summary>
     public static async Task<Resultado<int?>> AsentarAsync(
@@ -77,11 +80,14 @@ internal static class ContabilizadorDeAhorro
             or TipoMovimientoAhorro.TransferenciaEntrada;
         if (esTransferencia && string.IsNullOrWhiteSpace(cuentaCredito))
             return DomainError.Invalid("La transferencia necesita la cuenta del pasivo de transferencias.");
+        if (renglon.Tipo == TipoMovimientoAhorro.Dividendo && string.IsNullOrWhiteSpace(cuentaCredito))
+            return DomainError.Invalid("El dividendo necesita la cuenta de dividendos por pagar.");
 
         var (rolDebe, rolHaber) = RolesDe(renglon.Tipo);
         var cuentaExplicita = renglon.Tipo is TipoMovimientoAhorro.Cargo or TipoMovimientoAhorro.Retencion
             or TipoMovimientoAhorro.TransferenciaSalida ? cuentaCredito : null;
-        var cuentaDebeExplicita = renglon.Tipo == TipoMovimientoAhorro.TransferenciaEntrada ? cuentaCredito : null;
+        var cuentaDebeExplicita = renglon.Tipo is TipoMovimientoAhorro.TransferenciaEntrada
+            or TipoMovimientoAhorro.Dividendo ? cuentaCredito : null;
         var partidas = new List<(string Debe, string Haber, decimal Monto)>();
 
         var normal = renglon.Monto - renglon.Sobregiro;
@@ -179,6 +185,10 @@ internal static class ContabilizadorDeAhorro
         // ese pasivo entra al control de la cuenta de destino.
         TipoMovimientoAhorro.TransferenciaSalida => (RolContableAhorro.Control, null),
         TipoMovimientoAhorro.TransferenciaEntrada => (null, RolContableAhorro.Control),
+        // El saldo de una cuenta abandonada pasa al pasivo por cuentas inactivas; el dividendo sale del pasivo de excedentes
+        // por pagar (cuenta explícita) y entra al control de la cuenta.
+        TipoMovimientoAhorro.Abandono => (RolContableAhorro.Control, RolContableAhorro.PasivoPorEscheat),
+        TipoMovimientoAhorro.Dividendo => (null, RolContableAhorro.Control),
         _ => throw new ArgumentOutOfRangeException(nameof(tipo), tipo, "Tipo de renglón sin roles contables.")
     };
 

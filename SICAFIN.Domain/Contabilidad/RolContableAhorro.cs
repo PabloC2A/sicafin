@@ -50,10 +50,13 @@ public static class RolContableAhorroExtensiones
 {
     /// <summary>
     /// Roles que un producto de ahorro debe tener para habilitarse: los que sus flujos usan siempre. El control de sobregiro
-    /// solo cuando el producto permite sobregiro. Los roles sin flujo (transferencias en suspenso, ingresos por penalidades,
-    /// pérdidas dadas de baja, escheat) no se exigen hasta que exista el flujo que los use.
+    /// solo cuando el producto permite sobregiro, y el pasivo por cuentas inactivas (escheat) solo cuando el producto sigue la
+    /// inactividad de sus cuentas, porque es la cuenta a la que pasa el saldo de una cuenta abandonada. Los roles sin flujo
+    /// (transferencias en suspenso, ingresos por penalidades, pérdidas dadas de baja) no se exigen hasta que exista el flujo
+    /// que los use.
     /// </summary>
-    public static IReadOnlyList<RolContableAhorro> Requeridos(bool permiteSobregiro)
+    public static IReadOnlyList<RolContableAhorro> Requeridos(
+        bool permiteSobregiro, bool seguimientoDeInactividad = false)
     {
         List<RolContableAhorro> roles =
         [
@@ -65,6 +68,8 @@ public static class RolContableAhorroExtensiones
         ];
         if (permiteSobregiro)
             roles.Add(RolContableAhorro.ControlSobregiro);
+        if (seguimientoDeInactividad)
+            roles.Add(RolContableAhorro.PasivoPorEscheat);
         return roles;
     }
 

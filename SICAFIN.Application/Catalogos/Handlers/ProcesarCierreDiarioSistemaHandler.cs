@@ -46,6 +46,14 @@ internal sealed class ProcesarCierreDiarioSistemaHandler(
                 return await FalloAsync(bitacora, usuarioId,
                     $"CARGOS-AHORRO-VENCIDOS falló: {string.Join(" ", cargos.Errores.Select(e => e.Mensaje))}", ct);
 
+            // Inactividad de las cuentas (inactiva, dormida, abandonada): antes del interés para que una cuenta que se
+            // abandona entregue su saldo con el interés ya abonado y no vuelva a devengar.
+            var actividad = await mediador.Send(new Ahorros.Comandos.ActualizarActividadDeCuentasAhorro(usuarioId), ct);
+            if (!actividad.EsExitoso)
+                return await FalloAsync(bitacora, usuarioId,
+                    $"INACTIVIDAD-AHORRO falló: {string.Join(" ", actividad.Errores.Select(e => e.Mensaje))}" +
+                    SugerenciaDeCuentaFaltante(actividad.Errores), ct);
+
             // Cada noche: devenga el día de cada cuenta con interés y abona los periodos cuyo corte ya pasó.
             var interes = await mediador.Send(new EjecutarInteresMensual(usuarioId), ct);
             if (!interes.EsExitoso)
@@ -62,7 +70,8 @@ internal sealed class ProcesarCierreDiarioSistemaHandler(
 
             var resumen = new ResumenCierreDiario(
                 fecha.Hoy, mora.Valor, true, interes.Valor,
-                cargos.Valor.Cobros, cargos.Valor.SinSaldo, cargos.Valor.Rechazados);
+                cargos.Valor.Cobros, cargos.Valor.SinSaldo, cargos.Valor.Rechazados,
+                actividad.Valor.Inactivadas, actividad.Valor.Dormidas, actividad.Valor.Abandonadas);
             if (bitacora is not null)
             {
                 BitacoraProceso.CerrarOk(bitacora, usuarioId);

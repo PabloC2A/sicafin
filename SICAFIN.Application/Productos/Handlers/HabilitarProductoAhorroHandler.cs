@@ -22,7 +22,8 @@ internal sealed class HabilitarProductoAhorroHandler(
             .Where(m => m.MedioPagoId == MapeoRolProducto.CanalPorDefecto)
             .Select(m => m.Rol)
             .ToHashSet();
-        var faltantes = RolContableAhorroExtensiones.Requeridos(producto.Terminos.PermiteSobregiro)
+        var faltantes = RolContableAhorroExtensiones.Requeridos(
+                producto.Terminos.PermiteSobregiro, producto.Inactividad.SeguimientoActivo)
             .Where(r => !configurados.Contains(r))
             .ToList();
         if (faltantes.Count > 0)

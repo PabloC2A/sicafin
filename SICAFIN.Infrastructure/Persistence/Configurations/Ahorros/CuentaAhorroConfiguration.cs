@@ -12,6 +12,7 @@ internal sealed class CuentaAhorroConfiguration : IEntityTypeConfiguration<Cuent
         builder.Property(c => c.NumeroCuenta).IsRequired().HasMaxLength(16);
         builder.HasIndex(c => c.NumeroCuenta).IsUnique();
         builder.Property(c => c.Estado).HasConversion<string>().HasMaxLength(20);
+        builder.Property(c => c.Actividad).HasConversion<string>().HasMaxLength(20);
         builder.Property(c => c.Saldo).HasPrecision(19, 2);
         builder.Property(c => c.TasaPactada).HasPrecision(7, 3);
         builder.Property(c => c.InteresCausado).HasPrecision(19, 6);

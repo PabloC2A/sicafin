@@ -67,6 +67,32 @@ public sealed class BloqueosYRetencionesPersistenciaTests : IDisposable
     }
 
     [Fact]
+    public async Task ActividadAbandonoYDividendo_SeGuardanYVuelven()
+    {
+        var cuenta = CuentaAhorro.Abrir("AHO-01-000603", Guid.CreateVersion7(), Guid.CreateVersion7(),
+            Guid.CreateVersion7(), 2m, Dia);
+        cuenta.Depositar(100m, Dia, "CAJERO1");
+        cuenta.AcreditarDividendo(5m, Dia, "GERENTE1", Guid.CreateVersion7());
+        cuenta.MarcarInactiva();
+        cuenta.MarcarDormida();
+        cuenta.Abandonar(Dia.AddDays(400), "SISTEMA");
+        await using (var escritura = new SicafinDbContext(_opciones))
+        {
+            escritura.CuentasAhorro.Add(cuenta);
+            await escritura.SaveChangesAsync();
+        }
+
+        await using var lectura = new SicafinDbContext(_opciones);
+        var leida = await lectura.CuentasAhorro.AsNoTracking().SingleAsync(c => c.Id == cuenta.Id);
+
+        Assert.Equal(ActividadDeCuenta.Abandonada, leida.Actividad);
+        Assert.Equal(EstadoCuentaAhorro.Cerrada, leida.Estado);
+        Assert.Contains(leida.Movimientos, m => m.Tipo == TipoMovimientoAhorro.Dividendo && m.Monto == 5m);
+        Assert.Contains(leida.Movimientos, m => m.Tipo == TipoMovimientoAhorro.Abandono && m.Monto == 105m);
+        Assert.Equal(0m, leida.Saldo);
+    }
+
+    [Fact]
     public async Task UnaRetencionLiberadaDespuesDeGuardada_SeActualizaEnLaMismaFila()
     {
         var cuenta = CuentaAhorro.Abrir("AHO-01-000602", Guid.CreateVersion7(), Guid.CreateVersion7(),

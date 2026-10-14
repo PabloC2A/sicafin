@@ -231,6 +231,27 @@ Qué cambia para la pantalla:
 - Un depósito a plazo no transfiere ni recibe; una cuenta con bloqueo de débitos no puede ser origen y una con bloqueo de
   créditos no puede ser destino.
 
+## 5 sexies. Inactividad, cierre entregando el saldo y dividendo a la libreta (subfase 5.7)
+
+**Inactividad.** Nuevo paso del cierre nocturno (INACTIVIDAD-AHORRO, entre los cargos vencidos y el interés). Cada producto
+ya guardaba su seguimiento de inactividad (`Inactividad`: días a inactiva, a dormida y a abandonada); ahora se hace cumplir.
+
+- `CuentaAhorroDto` suma al final `Actividad` (`Normal`, `Inactiva`, `Dormida`, `Abandonada`) y `FechaUltimaActividad`. Mostrar
+  la actividad junto al estado; una cuenta abandonada llega con `Estado = Cerrada`.
+- `ResumenCierreDiario` suma al final `CuentasInactivadas`, `CuentasDormidas` y `CuentasAbandonadas`.
+- Los movimientos nuevos `Abandono` y `Dividendo` llegan en `MovimientoAhorroDto.Tipo`; ninguno se deshace.
+- **Cambio de habilitación:** un producto que sigue la inactividad exige además el rol **pasivo por cuentas inactivas**
+  (`PasivoPorEscheat`). Un producto ya habilitado con seguimiento activo y sin ese rol queda sin habilitar al arrancar y
+  aparece en «productos pendientes de habilitar». La pantalla de roles debe ofrecer ese rol (tipo de cuenta: pasivo).
+
+**Cerrar entregando el saldo.** `CerrarCuentaAhorro` suma al final `RetirarSaldo`, `MedioPagoId`, `TurnoId`, `Referencia` y
+`Banco` (con sus valores por defecto: Desktop sigue compilando). Con `RetirarSaldo = true` el medio de pago es obligatorio, y
+si es efectivo, el turno. La pantalla de cierre puede mostrar «Entregar el saldo» y pedir el medio de pago.
+
+**Dividendo a la libreta.** `PagarDividendoACuentaAhorro(CuentaAporteId, CuentaAhorroId, UsuarioId)` (permiso
+`contabilidad.registrar`, como `PagarDividendo`). Devuelve el monto. La cuenta de ahorro debe ser del mismo socio; la actividad
+financiera **Dividendos por pagar** debe estar configurada.
+
 ## 6. Qué falta del lado de Desktop
 
 1. Pantalla de roles por producto (ahorro, crédito y aporte), con selector de cuentas filtrado por clase y cuenta por canal
@@ -245,3 +266,5 @@ Qué cambia para la pantalla:
 9. Aviso de productos pendientes de habilitar y del cierre detenido (sección 5 ter).
 10. Acciones «Bloquear / Desbloquear» y «Retener / Liberar fondos» en la cuenta, con el permiso `ahorros.bloquear` (sección 5 quater).
 11. Pantalla «Transferir entre cuentas» y los nombres de los dos tipos de movimiento nuevos (sección 5 quinquies).
+12. Mostrar la actividad de la cuenta, el rol «pasivo por cuentas inactivas», la opción «Entregar el saldo» al cerrar y la
+    acción «Pagar excedente a la libreta» (sección 5 sexies).

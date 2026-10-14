@@ -25,7 +25,8 @@ internal sealed class ListarProductosPendientesDeHabilitarHandler(
         {
             var configurados = (await rolesAhorro.ListarPorProductoAsync(producto.Id, ct))
                 .Where(m => m.MedioPagoId == MapeoRolProducto.CanalPorDefecto).Select(m => m.Rol).ToHashSet();
-            var faltantes = RolContableAhorroExtensiones.Requeridos(producto.Terminos.PermiteSobregiro)
+            var faltantes = RolContableAhorroExtensiones.Requeridos(
+                producto.Terminos.PermiteSobregiro, producto.Inactividad.SeguimientoActivo)
                 .Where(r => !configurados.Contains(r)).Select(r => r.Nombre()).ToList();
             pendientes.Add(Pendiente("Ahorro", producto.Id, producto.Nombre, faltantes));
         }

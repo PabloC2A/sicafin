@@ -16,7 +16,11 @@ public enum TipoMovimientoAhorro
     /// <summary>Sale dinero de la cuenta hacia otra cuenta de ahorro (la transferencia, lado de la cuenta de origen).</summary>
     TransferenciaSalida = 8,
     /// <summary>Entra dinero a la cuenta desde otra cuenta de ahorro (la transferencia, lado de la cuenta de destino).</summary>
-    TransferenciaEntrada = 9
+    TransferenciaEntrada = 9,
+    /// <summary>La cuenta abandonada entrega todo su saldo al pasivo por cuentas inactivas (escheat): es un débito.</summary>
+    Abandono = 10,
+    /// <summary>Excedente de los aportes del socio pagado a esta cuenta (<c>DIVIDEND_PAYOUT</c>): es un crédito.</summary>
+    Dividendo = 11
 }
 
 public static class TipoMovimientoAhorroExtensiones
@@ -28,9 +32,10 @@ public static class TipoMovimientoAhorroExtensiones
     public static bool EsCredito(this TipoMovimientoAhorro tipo) => tipo switch
     {
         TipoMovimientoAhorro.Deposito or TipoMovimientoAhorro.Interes or TipoMovimientoAhorro.ReversoRetiro
-            or TipoMovimientoAhorro.TransferenciaEntrada => true,
+            or TipoMovimientoAhorro.TransferenciaEntrada or TipoMovimientoAhorro.Dividendo => true,
         TipoMovimientoAhorro.Retiro or TipoMovimientoAhorro.Cargo or TipoMovimientoAhorro.Retencion
-            or TipoMovimientoAhorro.ReversoDeposito or TipoMovimientoAhorro.TransferenciaSalida => false,
+            or TipoMovimientoAhorro.ReversoDeposito or TipoMovimientoAhorro.TransferenciaSalida
+            or TipoMovimientoAhorro.Abandono => false,
         _ => throw new ArgumentOutOfRangeException(nameof(tipo), tipo, "Tipo de movimiento sin signo definido.")
     };
 }

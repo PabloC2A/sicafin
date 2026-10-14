@@ -66,7 +66,9 @@ public sealed record CuentaAhorroDto(
     string? MotivoBloqueoDeCreditos = null,
     string? MotivoBloqueoDeDebitos = null,
     decimal FondosRetenidos = 0m,
-    IReadOnlyList<RetencionDeFondosDto>? Retenciones = null)
+    IReadOnlyList<RetencionDeFondosDto>? Retenciones = null,
+    string Actividad = "Normal",
+    DateOnly FechaUltimaActividad = default)
 {
     /// <summary>La libreta admite depósitos, retiros y mantenimiento.</summary>
     public bool EstaActiva => Estado == nameof(EstadoCuentaAhorro.Activa);

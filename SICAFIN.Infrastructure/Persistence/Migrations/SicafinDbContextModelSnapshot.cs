@@ -114,6 +114,11 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Actividad")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("AprobadaPor")
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");

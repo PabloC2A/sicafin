@@ -190,6 +190,36 @@ libro, `TransferenciaSalida` y `TransferenciaEntrada`, que comparten el identifi
 - **No se deshace por un solo lado**: deshacer o ajustar rechaza los movimientos de transferencia; se corrige con otra
   transferencia en sentido contrario.
 
+### Inactividad, abandono, cierre con retiro de saldo y dividendo (subfase 5.7)
+
+**Inactividad** (`UpdateSavingsDormantAccountsTasklet`). El producto fija los días (inactiva < dormida < abandonada) y las
+cuentas los cuentan desde su última actividad: el depósito, el retiro o la transferencia más reciente que no fue
+deshecho; sin ninguno, la activación. El interés, los cargos y los dividendos no cuentan. El proceso corre cada noche en el
+cierre diario (paso INACTIVIDAD-AHORRO, antes del interés):
+
+- Normal → **inactiva** al cumplir los días del producto; se cobran los cargos «sin actividad» sobre el saldo (cada uno
+  independiente: el que no tiene saldo o cuyo asiento se rechazaría se omite).
+- Inactiva → **dormida** al cumplir los días de dormida.
+- Dormida → **abandonada** (`escheat`) al cumplir los días de abandono: se abona el interés causado, todo el saldo pasa al
+  pasivo por cuentas inactivas con un movimiento `Abandono` (débito al control, crédito al rol `PasivoPorEscheat`), los cargos
+  vigentes se dan de baja y la cuenta se cierra.
+- Un depósito, retiro, transferencia o dividendo devuelve una cuenta inactiva o dormida a normal. Cada paso se evalúa en orden
+  para cada cuenta: una cuenta atrasada puede pasar a abandonada en la misma corrida.
+- No se tocan las cuentas con bloqueo (la referencia las excluye porque su sub-estado ya no es «ninguno») ni los depósitos a
+  plazo. Una cuenta dormida con fondos retenidos o en sobregiro no se abandona: sigue dormida y el resumen la cuenta.
+- La actividad es independiente del bloqueo (la referencia las mezcla en un sub-estado).
+- **El rol `PasivoPorEscheat` es obligatorio** para habilitar un producto que sigue la inactividad, como la referencia
+  exige la cuenta de pasivo por abandono cuando la inactividad está activa.
+
+**Cerrar entregando el saldo** (`close` con `withdrawBalance`). `CerrarCuentaAhorro` con `RetirarSaldo`: abona el interés
+causado, retira todo el saldo por ventanilla (caja y asiento, sin comisión de retiro y sin el saldo mínimo requerido, como
+la referencia) y cierra en la misma operación. Con fondos retenidos o bloqueo se rechaza. Sin la opción, la cuenta debe
+estar en cero.
+
+**Dividendo a la libreta** (`DIVIDEND_PAYOUT`). `PagarDividendoACuentaAhorro` paga el excedente por pagar de una cuenta de
+aportes acreditándolo a una cuenta de ahorro **del mismo socio**: el pasivo de dividendos por pagar se debita y el control
+del ahorro se acredita (movimiento `Dividendo`), sin caja. Respeta el bloqueo de créditos y no se deshace.
+
 ### Cierre
 
 ## 6. Permisos
@@ -230,6 +260,7 @@ el efectivo solo se corrige en el turno de quien lo registró; el Contador no. L
 
 ## 9. Pendiente
 
-La subfase siguiente de la fase 5 (inactividad, dormancia y abandono) se documenta aquí al implementarse. Deshacer y ajustar (5.4) está en la sección 4. Queda de 5.4 deshacer también la
+Quedan de la fase 5 el interés de sobregiro y el recálculo por fechas anteriores (fase 6) y el cierre anticipado y el
+vencimiento del plazo fijo (fase 7). Deshacer y ajustar (5.4) está en la sección 4. Queda de 5.4 deshacer también la
 comisión de un retiro (hoy ese retiro no se deshace) y el cobro de cargos. Pendiente de la pantalla:
 `MapeoMedioPagoCuenta` (ver [pendientes de Desktop](../desktop-pendientes-fase5.md)).
