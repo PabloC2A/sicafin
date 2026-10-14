@@ -23,9 +23,11 @@ internal sealed class CuentaAhorroRepositorio(SicafinDbContext context) : Reposi
             .ToListAsync(ct);
 
     // Sin AsNoTracking: el lote muta las cuentas y guarda sus movimientos owned;
-    // desligadas, EF deja los movimientos nuevos sin persistir.
+    // desligadas, EF deja los movimientos nuevos sin persistir. Con movimientos:
+    // el devengo y el abono leen el libro, y sin Include calcularían sobre vacío.
     public async Task<IReadOnlyList<CuentaAhorro>> ListarActivasAsync(CancellationToken ct = default) =>
         await Set
+            .Include(c => c.Movimientos)
             .Where(c => c.Estado == EstadoCuentaAhorro.Activa)
             .ToListAsync(ct);
 

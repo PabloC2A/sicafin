@@ -89,7 +89,8 @@ internal sealed class ActualizarActividadDeCuentasAhorroHandler(
                     }
                     else
                     {
-                        var abandono = await AbandonarAsync(contexto, retencion, cuenta, usuario, hoy, ct);
+                        var abandono = await AbandonoDeCuentaAhorro.AbandonarAsync(
+                            contexto, retencion, cargosCuenta, cuenta, usuario, hoy, ct);
                         if (!abandono.EsExitoso)
                             return Resultado<ResumenActividadDeCuentas>.Fallido(abandono.Errores);
                         abandonadas++;
@@ -149,40 +150,5 @@ internal sealed class ActualizarActividadDeCuentasAhorroHandler(
         }
 
         return (cobrados, omitidos);
-    }
-
-    /// <summary>
-    /// Abandona la cuenta dormida: abona el interés causado hasta hoy, pasa el saldo al pasivo por cuentas inactivas, cierra
-    /// la cuenta y da de baja sus cargos vigentes. Es una sola secuencia dentro de la unidad de trabajo del lote.
-    /// </summary>
-    private async Task<Resultado<int>> AbandonarAsync(
-        ContabilizadorDeAhorro.Contexto contexto,
-        RetencionPorCuenta retencion,
-        CuentaAhorro cuenta,
-        string usuario,
-        DateOnly hoy,
-        CancellationToken ct)
-    {
-        var tramo = await retencion.TramoAsync(cuenta, hoy, ct);
-        if (!tramo.EsExitoso)
-            return Resultado<int>.Fallido(tramo.Errores);
-
-        var vigentes = await cargosCuenta.ListarActivosAsync(cuenta.Id, null, ct);
-        var liquidado = await AbonoDeInteres.LiquidarHastaHoyAsync(contexto, cuenta, hoy, tramo.Valor, usuario, ct);
-        if (!liquidado.EsExitoso)
-            return Resultado<int>.Fallido(liquidado.Errores);
-
-        var movimiento = cuenta.Abandonar(hoy, usuario);
-        if (movimiento is not null)
-        {
-            var asentado = await ContabilizadorDeAhorro.AsentarAsync(
-                contexto, cuenta, ContabilizadorDeAhorro.DeMovimiento(movimiento), MapeoRolProducto.CanalPorDefecto,
-                usuario, $"Abandono {cuenta.NumeroCuenta}", ct: ct);
-            if (!asentado.EsExitoso)
-                return Resultado<int>.Fallido(asentado.Errores);
-        }
-
-        CargosAlCerrar.DarDeBaja(cargosCuenta, vigentes, hoy, usuario);
-        return 1;
     }
 }

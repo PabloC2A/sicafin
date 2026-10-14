@@ -143,4 +143,31 @@ public sealed class CuentaAhorroCicloDeVidaPersistenciaTests : IDisposable
         Assert.NotNull(columna);
         Assert.True(mas <= columna, $"Un estado de {mas} caracteres no cabe en la columna Estado({columna}).");
     }
+
+    [Fact]
+    public async Task ListarActivas_TraeLosMovimientos_ParaQueElLotePuedaDevengar()
+    {
+        var cuenta = Solicitada();
+        await using (var escritura = Nuevo())
+        {
+            escritura.CuentasAhorro.Add(cuenta);
+            await escritura.SaveChangesAsync();
+        }
+
+        await using (var cambio = Nuevo())
+        {
+            var cargada = await cambio.CuentasAhorro.SingleAsync(c => c.Id == cuenta.Id);
+            cargada.Aprobar(Hoy.AddDays(1), "supervisor");
+            cargada.Activar(Hoy.AddDays(2), "cajero");
+            cargada.Depositar(1200m, Hoy.AddDays(2), "cajero");
+            await cambio.SaveChangesAsync();
+        }
+
+        await using var lectura = Nuevo();
+        var listadas = await new CuentaAhorroRepositorio(lectura).ListarActivasAsync();
+
+        var listada = Assert.Single(listadas, c => c.Id == cuenta.Id);
+        Assert.Single(listada.Movimientos);
+        Assert.True(listada.Devengar(Hoy.AddDays(30)) > 0);
+    }
 }
