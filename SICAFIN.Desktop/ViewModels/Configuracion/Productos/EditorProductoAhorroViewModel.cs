@@ -23,6 +23,7 @@ public sealed partial class EditorProductoAhorroViewModel : ViewModelBase
     private string _nombreCortoOriginal = string.Empty;
     private string? _descripcionOriginal;
     private decimal _saldoMinimoOriginal;
+    private bool _retieneImpuestoOriginal = true;
     private string _ultimaSugerenciaNombreCorto = string.Empty;
     private bool _actualizandoSugerenciaNombreCorto;
 
@@ -64,6 +65,9 @@ public sealed partial class EditorProductoAhorroViewModel : ViewModelBase
     [ObservableProperty]
     private int? _nuevoAhorroPlazoMeses;
 
+    [ObservableProperty]
+    private bool _nuevoAhorroRetieneImpuesto = true;
+
     public ObservableCollection<string> TiposAhorro { get; } = ["Vista", "Programado", "PlazoFijo"];
 
     public void PrepararNuevo()
@@ -75,6 +79,7 @@ public sealed partial class EditorProductoAhorroViewModel : ViewModelBase
         _nombreCortoOriginal = string.Empty;
         _descripcionOriginal = null;
         _saldoMinimoOriginal = 0m;
+        _retieneImpuestoOriginal = true;
         _ultimaSugerenciaNombreCorto = string.Empty;
         NuevoAhorroNombre = string.Empty;
         NuevoAhorroNombreCorto = string.Empty;
@@ -83,6 +88,7 @@ public sealed partial class EditorProductoAhorroViewModel : ViewModelBase
         NuevoAhorroTasaInteres = 3.50m;
         NuevoAhorroSaldoMinimo = 5.00m;
         NuevoAhorroPlazoMeses = null;
+        NuevoAhorroRetieneImpuesto = true;
         GuardarProductoAhorroCommand.NotifyCanExecuteChanged();
     }
 
@@ -98,6 +104,7 @@ public sealed partial class EditorProductoAhorroViewModel : ViewModelBase
         _nombreCortoOriginal = nombreCorto;
         _descripcionOriginal = item.Descripcion;
         _saldoMinimoOriginal = item.SaldoMinimoApertura;
+        _retieneImpuestoOriginal = item.RetieneImpuesto;
         _ultimaSugerenciaNombreCorto = nombreCorto;
         NuevoAhorroNombre = item.Nombre;
         NuevoAhorroNombreCorto = nombreCorto;
@@ -106,6 +113,7 @@ public sealed partial class EditorProductoAhorroViewModel : ViewModelBase
         NuevoAhorroTasaInteres = item.TasaInteresAnual;
         NuevoAhorroSaldoMinimo = item.SaldoMinimoApertura;
         NuevoAhorroPlazoMeses = item.PlazoMeses;
+        NuevoAhorroRetieneImpuesto = item.RetieneImpuesto;
         GuardarProductoAhorroCommand.NotifyCanExecuteChanged();
     }
 
@@ -251,6 +259,20 @@ public sealed partial class EditorProductoAhorroViewModel : ViewModelBase
                     return;
                 }
 
+                if (NuevoAhorroRetieneImpuesto != _retieneImpuestoOriginal)
+                {
+                    var retencion = await _mediador.Send(new ActualizarRetencionProductoAhorro(
+                        _ahorroIdEdicion,
+                        NuevoAhorroRetieneImpuesto,
+                        GrupoImpuestoId: null,
+                        UsuarioId: _sesion.UsuarioId), ct);
+                    if (!retencion.EsExitoso)
+                    {
+                        _navigationStore.MostrarErrores(retencion.Errores);
+                        return;
+                    }
+                }
+
                 _navigationStore.MostrarExito("Producto de ahorro actualizado exitosamente.");
             }
             else
@@ -263,6 +285,7 @@ public sealed partial class EditorProductoAhorroViewModel : ViewModelBase
                     SaldoMinimoApertura: NuevoAhorroSaldoMinimo ?? 0m,
                     PlazoMeses: NuevoAhorroPlazoMeses,
                     Descripcion: NuevoAhorroDescripcion?.Trim(),
+                    RetieneImpuesto: NuevoAhorroRetieneImpuesto,
                     NombreCorto: NuevoAhorroNombreCorto.Trim());
 
                 var r = await _mediador.Send(comando, ct);

@@ -13,6 +13,7 @@ using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Desktop.Presentation.Messages;
 using SICAFIN.Desktop.Services;
+using Permisos = SICAFIN.Domain.Seguridad.Permisos;
 
 namespace SICAFIN.Desktop.ViewModels.Captaciones.Ahorros;
 
@@ -45,6 +46,18 @@ public sealed partial class AhorroMantenimientoViewModel : MediosPagoBase
     private bool _retirarSaldoAlCerrar;
 
     public bool TieneCuenta => Cuenta != null;
+    public bool PuedeCambiarRetencion => Cuenta?.EstaActiva == true
+        && _sesion.Tiene(Permisos.ContabilidadRegistrar)
+        && (Cuenta.RetieneImpuesto || Cuenta.GrupoImpuestoId is not null);
+    public string EstadoRetencion => Cuenta?.RetieneImpuesto == true ? "Activa" : "No aplica";
+    public string AccionRetencion => Cuenta?.RetieneImpuesto == true ? "Exonerar retención" : "Activar retención";
+    public string AyudaRetencion => Cuenta is null
+        ? string.Empty
+        : Cuenta.RetieneImpuesto
+            ? "La retención se descontará de los próximos intereses abonados."
+            : Cuenta.GrupoImpuestoId is null
+                ? "No puede activarse porque la cuenta se abrió sin un grupo tributario."
+                : "Puede activarse para los próximos intereses abonados.";
 
     public AhorroMantenimientoViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
@@ -59,6 +72,11 @@ public sealed partial class AhorroMantenimientoViewModel : MediosPagoBase
         OnPropertyChanged(nameof(TieneCuenta));
         RetirarSaldoAlCerrar = false;
         OnPropertyChanged(nameof(MostrarMedioPagoCierre));
+        OnPropertyChanged(nameof(PuedeCambiarRetencion));
+        OnPropertyChanged(nameof(EstadoRetencion));
+        OnPropertyChanged(nameof(AccionRetencion));
+        OnPropertyChanged(nameof(AyudaRetencion));
+        CambiarRetencionCommand.NotifyCanExecuteChanged();
     }
 
     partial void OnRetirarSaldoAlCerrarChanged(bool value)
@@ -202,6 +220,46 @@ public sealed partial class AhorroMantenimientoViewModel : MediosPagoBase
             _navigationStore.MostrarExito("Interés al corte capitalizado (si el cálculo dio cero, no hubo cambios).");
             await RecargarCuentaAsync(ct);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Capitalizando interés al corte...");
+    }
+
+    [RelayCommand(CanExecute = nameof(PuedeCambiarRetencion))]
+    private void CambiarRetencion()
+    {
+        if (Cuenta is null || !PuedeCambiarRetencion)
+            return;
+
+        var aplicar = !Cuenta.RetieneImpuesto;
+        var cuentaId = Cuenta.Id;
+        var numero = Cuenta.NumeroCuenta;
+        _navigationStore.ShowConfirmation(
+            title: aplicar ? "Activar retención tributaria" : "Exonerar retención tributaria",
+            message: aplicar
+                ? $"La retención se aplicará a los próximos intereses abonados en la libreta {numero}."
+                : $"Los próximos intereses de la libreta {numero} se abonarán sin retención tributaria.",
+            confirmText: aplicar ? "Activar retención" : "Exonerar",
+            confirmCommand: new AsyncRelayCommand(token => EjecutarCambioRetencionAsync(cuentaId, aplicar, token)),
+            isDanger: !aplicar,
+            details: [("Libreta:", numero), ("Nuevo estado:", aplicar ? "Retiene impuesto" : "Exonerada")]);
+    }
+
+    private async Task EjecutarCambioRetencionAsync(Guid cuentaId, bool aplicar, CancellationToken ct)
+    {
+        _navigationStore.CloseModal();
+        await EjecutarOperacionAsync(async () =>
+        {
+            var resultado = await _mediador.Send(
+                new ActualizarRetencionCuentaAhorro(cuentaId, aplicar, _sesion.UsuarioId), ct);
+            if (!resultado.EsExitoso)
+            {
+                _navigationStore.MostrarErrores(resultado.Errores);
+                return;
+            }
+
+            _navigationStore.MostrarExito(aplicar
+                ? "Retención tributaria activada."
+                : "La cuenta quedó exonerada de retención tributaria.");
+            await RecargarCuentaAsync(ct);
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Actualizando retención tributaria...");
     }
 
     [RelayCommand(CanExecute = nameof(PuedeAplicarCargo))]

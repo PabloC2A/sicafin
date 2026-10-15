@@ -64,6 +64,26 @@
             </Border>
 
             <Border Classes="card" IsEnabled="{Binding !IsBusy}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Retención tributaria" Classes="card-heading" />
+                    <layout:AdaptiveFieldsGrid>
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Estado actual" Classes="field-caption" />
+                            <TextBlock Text="{Binding EstadoRetencion}" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding AyudaRetencion}" Classes="caption-text" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <Button AutomationProperties.Name="Cambiar retención tributaria"
+                                Classes="secondary-button"
+                                Content="{Binding AccionRetencion}"
+                                Command="{Binding CambiarRetencionCommand}"
+                                VerticalAlignment="Bottom"
+                                HorizontalAlignment="Left"
+                                ToolTip.Tip="Requiere permiso de registro contable" />
+                    </layout:AdaptiveFieldsGrid>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="card" IsEnabled="{Binding !IsBusy}">
                 <StackPanel Spacing="12">
                     <TextBlock Text="Aplicar cargo administrativo" Classes="card-heading" />
                     <layout:AdaptiveFieldsGrid>
