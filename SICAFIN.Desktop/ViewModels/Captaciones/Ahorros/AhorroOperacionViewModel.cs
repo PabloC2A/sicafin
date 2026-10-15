@@ -83,7 +83,7 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
     };
 
     public bool SaldoInsuficiente =>
-        !EsDeposito && Cuenta is not null && MontoOperacion is > 0 && MontoOperacion > Cuenta.Saldo;
+        !EsDeposito && Cuenta is not null && MontoOperacion is > 0 && MontoOperacion > Cuenta.SaldoDisponible;
 
     public string MedioPagoResumen => MedioPagoNombre ?? "Sin seleccionar";
 
@@ -220,9 +220,9 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
             return;
         }
 
-        if (!EsDeposito && Cuenta.Saldo < MontoOperacion)
+        if (!EsDeposito && Cuenta.SaldoDisponible < MontoOperacion)
         {
-            _navigationStore.MostrarError($"Saldo insuficiente. Disponible: $ {Cuenta.Saldo:N2}.");
+            _navigationStore.MostrarError($"Saldo insuficiente. Disponible: $ {Math.Max(Cuenta.SaldoDisponible, 0m):N2}.");
             return;
         }
 
@@ -293,6 +293,7 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
         {
             var usuarioId = _sesion.UsuarioId;
             var cuentaId = Cuenta!.Id;
+            var saldoAntes = Cuenta.Saldo;
             var turnoId = TurnoIdParaEfectivo(medio.EsEfectivo);
 
             if (EsDeposito)
@@ -328,9 +329,9 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
             var det = await _mediador.Send(new ObtenerCuentaAhorro(numeroCuenta), ct);
             if (det.EsExitoso)
             {
-                SaldoAnterior = det.Valor.Saldo + (EsDeposito ? -monto : monto);
+                SaldoAnterior = saldoAntes;
                 Cuenta = det.Valor;
-                UltimoMovimiento = det.Valor.Movimientos is { Count: > 0 } movimientos ? movimientos[^1] : null;
+                UltimoMovimiento = det.Valor.Movimientos?.FirstOrDefault(m => m.Id == IdUltimoMovimiento);
             }
 
             MostrarRecibo = true;

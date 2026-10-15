@@ -42,7 +42,7 @@
             <layout:AccountHeaderCard.ExtraInfo>
                 <StackPanel Spacing="4">
                     <TextBlock Text="Saldo disponible" Classes="field-caption"/>
-                    <TextBlock Text="{Binding Cuenta.Saldo, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}"/>
+                    <TextBlock Text="{Binding Cuenta.SaldoDisponible, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}"/>
                 </StackPanel>
             </layout:AccountHeaderCard.ExtraInfo>
         </layout:AccountHeaderCard>
@@ -172,8 +172,8 @@
                         <TextBlock Text="Resumen de la operación" Classes="card-heading" />
                         <layout:AdaptiveFieldsGrid>
                             <StackPanel Spacing="4">
-                                <TextBlock Text="Saldo actual" Classes="operation-label" />
-                                <TextBlock Text="{Binding Cuenta.Saldo, StringFormat={}$ {0:N2}, FallbackValue='—'}" Classes="operation-value" />
+                                <TextBlock Text="Disponible para retirar" Classes="operation-label" />
+                                <TextBlock Text="{Binding Cuenta.SaldoDisponible, StringFormat={}$ {0:N2}, FallbackValue='—'}" Classes="operation-value" />
                             </StackPanel>
                             <StackPanel Spacing="4">
                                 <TextBlock Text="Importe" Classes="operation-label" />
