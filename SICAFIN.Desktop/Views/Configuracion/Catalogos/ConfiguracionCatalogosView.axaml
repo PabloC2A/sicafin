@@ -17,6 +17,8 @@
 <Button AutomationProperties.Name="Nuevo feriado" Classes="primary-button" IsVisible="{Binding EsCalendario}" IsEnabled="{Binding !Ocupado}" Command="{Binding AbrirFeriadoCommand}"><primitives:IconLabel Icon="Plus" Text="Nuevo feriado" IconBrush="{DynamicResource PrimaryActionForegroundColor}" /></Button>
 <Button AutomationProperties.Name="Nuevo cargo" Classes="primary-button" IsVisible="{Binding EsCargos}" IsEnabled="{Binding !Ocupado}" Command="{Binding AbrirCargoCommand}"><primitives:IconLabel Icon="Plus" Text="Nuevo cargo" IconBrush="{DynamicResource PrimaryActionForegroundColor}" /></Button>
 <Button AutomationProperties.Name="Nuevo proceso programado" Classes="primary-button" IsVisible="{Binding EsProcesos}" IsEnabled="{Binding !Ocupado}" Command="{Binding AbrirProcesoCommand}"><primitives:IconLabel Icon="Plus" Text="Nuevo proceso" IconBrush="{DynamicResource PrimaryActionForegroundColor}" /></Button>
+<Button AutomationProperties.Name="Nueva canasta de mora" Classes="secondary-button" IsVisible="{Binding EsRiesgo}" IsEnabled="{Binding !Ocupado}" Command="{Binding AbrirCanastaCommand}" Content="Nueva canasta" Margin="0,0,8,0"/>
+<Button AutomationProperties.Name="Nuevo rango de atraso" Classes="primary-button" IsVisible="{Binding EsRiesgo}" IsEnabled="{Binding !Ocupado}" Command="{Binding AbrirRangoCommand}"><primitives:IconLabel Icon="Plus" Text="Nuevo rango" IconBrush="{DynamicResource PrimaryActionForegroundColor}" /></Button>
 </WrapPanel></layout:PageHeader.ExtraActions></layout:PageHeader>
         <StackPanel Spacing="8" IsVisible="{Binding HayErrorConsulta}">
             <TextBlock Text="{Binding ErrorConsulta}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding HayErrorConsulta}" />
@@ -162,23 +164,29 @@
                         <StackPanel Spacing="8">
                             <TextBlock Text="Tramos de atraso y provisión" Classes="section-subtitle" />
                             <tables:CrudTable>
-                                <tables:CrudTable.TableHeader><Grid ColumnDefinitions="90,*,130,120" ColumnSpacing="12">
+                                <tables:CrudTable.TableHeader><Grid ColumnDefinitions="90,*,130,120,70" ColumnSpacing="12">
                                         <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="entity-list-header" />
                                         <TextBlock Grid.Column="1" Text="RANGO" Classes="entity-list-header" />
                                         <TextBlock Grid.Column="2" Text="DÍAS" Classes="entity-list-header" />
                                         <TextBlock Grid.Column="3" Text="PROVISIÓN %" Classes="entity-list-header" HorizontalAlignment="Right" />
+                                        <TextBlock Grid.Column="4" Text="ACCIÓN" Classes="micro-header" HorizontalAlignment="Center" />
                                     </Grid></tables:CrudTable.TableHeader>
                                 <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding RangosMora}">
                                         <ListBox.ItemTemplate>
                                             <DataTemplate x:DataType="catalog:RangoMoraDto">
                                                 <Border Classes="data-row">
-                                                    <Grid ColumnDefinitions="90,*,130,120" ColumnSpacing="12">
+                                                    <Grid ColumnDefinitions="90,*,130,120,70" ColumnSpacing="12">
                                                         <TextBlock Grid.Column="0" Text="{Binding Codigo}" Classes="entity-mono" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
                                                         <TextBlock Grid.Column="1" Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" />
                                                         <TextBlock Grid.Column="2" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center">
                                                             <Run Text="{Binding DiasDesde}" /><Run Text=" - " /><Run Text="{Binding DiasHasta}" />
                                                         </TextBlock>
                                                         <TextBlock Grid.Column="3" Text="{Binding ProvisionPorcentaje, StringFormat={}{0:N2} %}" Classes="entity-mono" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                                                        <Button Grid.Column="4" AutomationProperties.Name="Editar provisión" Classes="row-action" HorizontalAlignment="Center"
+                                                                Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).EditarProvisionCommand}"
+                                                                CommandParameter="{Binding}" ToolTip.Tip="Actualizar provisión">
+                                                            <material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                                                        </Button>
                                                     </Grid>
                                                 </Border>
                                             </DataTemplate>

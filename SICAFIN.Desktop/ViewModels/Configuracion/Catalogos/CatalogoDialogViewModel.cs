@@ -12,6 +12,8 @@ public enum ModoDialogoCatalogo
     Cargo,
     Feriado,
     Proceso,
+    CanastaMora,
+    RangoMora,
 }
 
 /// <summary>
@@ -36,4 +38,6 @@ public sealed partial class CatalogoDialogViewModel : DialogContenedorBase<Confi
     public bool EsCargo => Es(ModoDialogoCatalogo.Cargo);
     public bool EsFeriado => Es(ModoDialogoCatalogo.Feriado);
     public bool EsProceso => Es(ModoDialogoCatalogo.Proceso);
+    public bool EsCanastaMora => Es(ModoDialogoCatalogo.CanastaMora);
+    public bool EsRangoMora => Es(ModoDialogoCatalogo.RangoMora);
 }

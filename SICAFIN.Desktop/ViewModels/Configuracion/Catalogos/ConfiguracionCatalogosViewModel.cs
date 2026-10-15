@@ -110,6 +110,18 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
     // ---- Canastas/Rangos de Mora ----
     public ObservableCollection<CanastaMoraDto> CanastasMora { get; } = [];
     public ObservableCollection<RangoMoraDto> RangosMora { get; } = [];
+    [ObservableProperty] private string _codigoCanasta = string.Empty;
+    [ObservableProperty] private string _nombreCanasta = string.Empty;
+    [ObservableProperty] private string? _descripcionCanasta;
+    [ObservableProperty] private decimal? _ordenCanasta;
+    [ObservableProperty] private string _codigoRango = string.Empty;
+    [ObservableProperty] private string _nombreRango = string.Empty;
+    [ObservableProperty] private decimal? _diasDesdeRango;
+    [ObservableProperty] private decimal? _diasHastaRango;
+    [ObservableProperty] private decimal? _provisionRango;
+    [ObservableProperty] private CanastaMoraDto? _canastaRangoSeleccionada;
+    [ObservableProperty] private bool _esEdicionProvision;
+    private Guid _rangoIdEdicion;
 
     // ---- Procesos Programados ----
     public ObservableCollection<ProcesoProgramadoDto> Procesos { get; } = [];

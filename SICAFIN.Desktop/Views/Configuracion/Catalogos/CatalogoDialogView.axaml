@@ -139,6 +139,33 @@
                     <CheckBox Content="Proceso activo" IsChecked="{Binding Padre.ProcesoActivo}" IsVisible="{Binding Padre.EsEdicionProceso}" />
                 </StackPanel>
 
+                <!-- Canasta de mora -->
+                <StackPanel Spacing="12" IsVisible="{Binding EsCanastaMora}">
+                    <dialogs:DialogFieldGrid>
+                        <StackPanel Grid.Column="0" Spacing="6"><TextBlock Text="Código *" Classes="form-label"/><TextBox AutomationProperties.Name="Código de canasta" Text="{Binding Padre.CodigoCanasta}" MaxLength="20"/></StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="6"><TextBlock Text="Orden *" Classes="form-label"/><NumericUpDown AutomationProperties.Name="Orden de canasta" Value="{Binding Padre.OrdenCanasta}" Minimum="0" Increment="1" FormatString="N0"/></StackPanel>
+                    </dialogs:DialogFieldGrid>
+                    <StackPanel Spacing="6"><TextBlock Text="Nombre *" Classes="form-label"/><TextBox AutomationProperties.Name="Nombre de canasta" Text="{Binding Padre.NombreCanasta}" MaxLength="100"/></StackPanel>
+                    <StackPanel Spacing="6"><TextBlock Text="Descripción" Classes="form-label"/><TextBox AutomationProperties.Name="Descripción de canasta" Text="{Binding Padre.DescripcionCanasta}" MaxLength="200" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64"/></StackPanel>
+                </StackPanel>
+
+                <!-- Rango de mora / provisión -->
+                <StackPanel Spacing="12" IsVisible="{Binding EsRangoMora}">
+                    <StackPanel Spacing="12" IsVisible="{Binding !Padre.EsEdicionProvision}">
+                        <dialogs:DialogFieldGrid>
+                            <StackPanel Grid.Column="0" Spacing="6"><TextBlock Text="Código *" Classes="form-label"/><TextBox AutomationProperties.Name="Código del rango" Text="{Binding Padre.CodigoRango}" MaxLength="20"/></StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="6"><TextBlock Text="Canasta *" Classes="form-label"/><ComboBox AutomationProperties.Name="Canasta del rango" ItemsSource="{Binding Padre.CanastasMora}" SelectedItem="{Binding Padre.CanastaRangoSeleccionada}"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Nombre}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox></StackPanel>
+                        </dialogs:DialogFieldGrid>
+                        <StackPanel Spacing="6"><TextBlock Text="Nombre *" Classes="form-label"/><TextBox AutomationProperties.Name="Nombre del rango" Text="{Binding Padre.NombreRango}" MaxLength="100"/></StackPanel>
+                        <dialogs:DialogFieldGrid>
+                            <StackPanel Grid.Column="0" Spacing="6"><TextBlock Text="Días desde" Classes="form-label"/><NumericUpDown AutomationProperties.Name="Días desde" Value="{Binding Padre.DiasDesdeRango}" Minimum="0" Increment="1" FormatString="N0"/></StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="6"><TextBlock Text="Días hasta" Classes="form-label"/><NumericUpDown AutomationProperties.Name="Días hasta" Value="{Binding Padre.DiasHastaRango}" Minimum="0" Increment="1" FormatString="N0"/></StackPanel>
+                        </dialogs:DialogFieldGrid>
+                    </StackPanel>
+                    <forms:AmountInput Label="Porcentaje de provisión" IsRequired="True" Symbol="%" Amount="{Binding Padre.ProvisionRango, Mode=TwoWay}"/>
+                    <TextBlock Text="Debe estar entre 0 % y 100 %." Classes="caption-text"/>
+                </StackPanel>
+
             </StackPanel>
         </dialogs:FormDialogShell.FormContent>
     </dialogs:FormDialogShell>
