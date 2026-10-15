@@ -2,8 +2,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Captaciones.Ahorros"
              xmlns:ahorro="using:SICAFIN.Application.Ahorros.Dtos"
+             xmlns:catalog="using:SICAFIN.Application.Catalogos.Dtos"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:controls="using:SICAFIN.Desktop.Controls"
+             xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              x:Class="SICAFIN.Desktop.Views.Captaciones.Ahorros.AhorroFichaView"
              x:DataType="vm:AhorroFichaViewModel">
@@ -143,6 +145,74 @@
                         </controls:StandardTable.Rows>
                     </controls:StandardTable>
                     </StackPanel>
+                    </TabItem>
+
+                    <TabItem>
+                        <TabItem.Header><primitives:IconLabel Icon="TagOutline" Text="{Binding CargosCuenta.Count, StringFormat={}Cargos ({0})}" Gap="8" /></TabItem.Header>
+                        <StackPanel Spacing="14" Margin="0,12,0,0">
+                            <Border Classes="card" IsVisible="{Binding PuedeAsignarCargosCuenta}">
+                                <StackPanel Spacing="10">
+                                    <TextBlock Text="Asignar cargo del catálogo" Classes="section-title" />
+                                    <TextBlock Text="El cargo se pacta únicamente para esta libreta. Los cargos de activación solo se aplican durante la apertura." Classes="caption-text" TextWrapping="Wrap" />
+                                    <Grid ColumnDefinitions="2*,1.2*,1.1*,Auto" ColumnSpacing="12">
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Text="Cargo *" Classes="form-label" />
+                                            <ComboBox AutomationProperties.Name="Cargo para la libreta" ItemsSource="{Binding CargosDisponiblesCuenta}" SelectedItem="{Binding CargoCuentaSeleccionado}" PlaceholderText="Seleccione un cargo">
+                                                <ComboBox.ItemTemplate><DataTemplate x:DataType="catalog:CargoDto"><StackPanel><TextBlock Text="{Binding Nombre}" /><TextBlock Text="{Binding Momento}" Classes="caption-text" /></StackPanel></DataTemplate></ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Spacing="0" IsVisible="{Binding RequiereFechaCargoCuenta}">
+                                            <forms:DateField Label="Fecha de vencimiento" IsRequired="True" SelectedDate="{Binding FechaVencimientoCargoCuenta, Mode=TwoWay}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="0" IsVisible="{Binding PuedePersonalizarValorCargo}">
+                                            <forms:AmountInput Label="{Binding EtiquetaValorCargoCuenta}" Symbol="{Binding SimboloValorCargoCuenta}" Watermark="Usar catálogo" Amount="{Binding ValorPersonalizadoCargoCuenta, Mode=TwoWay}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="3" AutomationProperties.Name="Asignar cargo a la libreta" Classes="primary-button" Content="Asignar" Command="{Binding AsignarCargoCuentaCommand}" VerticalAlignment="Bottom" />
+                                    </Grid>
+                                    <TextBlock Text="Cambiar el valor del catálogo requiere permiso de registro contable." Classes="field-help" IsVisible="{Binding PuedePersonalizarValorCargo}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="info-banner" IsVisible="{Binding PuedeConcederCargosCuenta}">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="Motivo para exonerar" Classes="form-label" />
+                                    <TextBox AutomationProperties.Name="Motivo de exoneración" Text="{Binding MotivoExoneracionCargo}" MaxLength="500" PlaceholderText="Obligatorio para usar Exonerar" />
+                                </StackPanel>
+                            </Border>
+
+                            <ItemsControl ItemsSource="{Binding CargosCuenta}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:CargoCuentaFila">
+                                        <Border Classes="data-row" Margin="0,0,0,6">
+                                            <Grid ColumnDefinitions="2*,1.2*,120,120,Auto" ColumnSpacing="12">
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Nombre}" Classes="entity-title" />
+                                                    <TextBlock Text="{Binding Momento}" Classes="caption-text" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Vencimiento, StringFormat={}Vence: {0:dd/MM/yyyy}, TargetNullValue='Sin vencimiento'}" Classes="caption-text" />
+                                                    <TextBlock Text="{Binding ValorTexto, StringFormat={}Valor: {0}}" Classes="caption-text" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="2" Text="{Binding Pendiente, StringFormat={}$ {0:N2}}" Classes="entity-mono" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                                <primitives:StatusBadge Grid.Column="3" Text="{Binding Estado}" Kind="{Binding EstadoKind}" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                                                <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                                    <Button AutomationProperties.Name="Cobrar cargo" Classes="primary-button" Content="Cobrar" IsVisible="{Binding PuedeCobrar}"
+                                                            IsEnabled="{Binding $parent[UserControl].((vm:AhorroFichaViewModel)DataContext).PuedeAsignarCargosCuenta}"
+                                                            Command="{Binding $parent[UserControl].((vm:AhorroFichaViewModel)DataContext).PagarCargoCuentaCommand}" CommandParameter="{Binding}" />
+                                                    <Button AutomationProperties.Name="Exonerar cargo" Classes="secondary-button" Content="Exonerar" IsVisible="{Binding PuedeExonerar}"
+                                                            IsEnabled="{Binding $parent[UserControl].((vm:AhorroFichaViewModel)DataContext).PuedeConcederCargosCuenta}"
+                                                            Command="{Binding $parent[UserControl].((vm:AhorroFichaViewModel)DataContext).ExonerarCargoCuentaCommand}" CommandParameter="{Binding}" />
+                                                    <Button AutomationProperties.Name="Dar de baja cargo recurrente" Classes="secondary-button" Content="Dar de baja" IsVisible="{Binding PuedeInactivar}"
+                                                            IsEnabled="{Binding $parent[UserControl].((vm:AhorroFichaViewModel)DataContext).PuedeConcederCargosCuenta}"
+                                                            Command="{Binding $parent[UserControl].((vm:AhorroFichaViewModel)DataContext).InactivarCargoCuentaCommand}" CommandParameter="{Binding}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <primitives:EmptyState Title="Sin cargos en la libreta" Message="Esta cuenta no tiene cargos pactados." ShowAction="False" IsVisible="{Binding !HayCargosCuenta}" />
+                        </StackPanel>
                     </TabItem>
 
                     <TabItem>

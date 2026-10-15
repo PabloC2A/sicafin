@@ -87,6 +87,8 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
         OnPropertyChanged(nameof(BadgeKind));
         OnPropertyChanged(nameof(PuedeOperar));
         OnPropertyChanged(nameof(PuedeLiquidarDpf));
+        OnPropertyChanged(nameof(PuedeAsignarCargosCuenta));
+        OnPropertyChanged(nameof(PuedeConcederCargosCuenta));
     }
 
     protected override void AlCambiarSocioTitular() => OnPropertyChanged(nameof(EncabezadoNombre));
@@ -332,6 +334,7 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
             }
 
             ProductoCuenta = ProductosAhorro.FirstOrDefault(p => p.Id == dto.ProductoAhorroId);
+            await CargarCargosCuentaAsync(dto.Id, ct);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
