@@ -4,11 +4,98 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Application.Catalogos.Comandos;
 using SICAFIN.Application.Catalogos.Consultas;
+using SICAFIN.Application.Catalogos.Dtos;
 
 namespace SICAFIN.Desktop.ViewModels.Configuracion.Catalogos;
 
 public sealed partial class ConfiguracionCatalogosViewModel
 {
+    partial void OnNombreProcesoChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(NombreProceso), ValidarProceso);
+        ConfirmarProcesoCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnExpresionCronProcesoChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(ExpresionCronProceso), ValidarProceso);
+        ConfirmarProcesoCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeConfirmarProceso() =>
+        ObtenerError(nameof(NombreProceso)) is null
+        && ObtenerError(nameof(ExpresionCronProceso)) is null;
+
+    private bool ValidarProceso()
+    {
+        var valido = ValidarRequerido(NombreProceso, nameof(NombreProceso), "nombre del proceso");
+        valido &= ValidarRequerido(ExpresionCronProceso, nameof(ExpresionCronProceso), "expresión de programación");
+        return valido;
+    }
+
+    [RelayCommand]
+    private void AbrirProceso()
+    {
+        EsEdicionProceso = false;
+        _procesoIdEdicion = Guid.Empty;
+        NombreProceso = string.Empty;
+        DescripcionProceso = null;
+        ExpresionCronProceso = string.Empty;
+        ProximaEjecucionProceso = null;
+        ProcesoActivo = true;
+        _dialogos.MostrarDialogoCatalogo(this, "Nuevo proceso programado",
+            "Defina cuándo debe ejecutarse el proceso automático.", ModoDialogoCatalogo.Proceso,
+            ConfirmarProcesoCommand, CancelarDialogoCommand, "Crear");
+    }
+
+    [RelayCommand]
+    private void EditarProceso(ProcesoProgramadoDto? proceso)
+    {
+        if (proceso is null) return;
+        EsEdicionProceso = true;
+        _procesoIdEdicion = proceso.Id;
+        NombreProceso = proceso.Nombre;
+        DescripcionProceso = proceso.Descripcion;
+        ExpresionCronProceso = proceso.ExpresionCron;
+        ProximaEjecucionProceso = proceso.ProximaEjecucion;
+        _horaProximaEjecucionProceso = proceso.ProximaEjecucion?.TimeOfDay ?? TimeSpan.Zero;
+        ProcesoActivo = proceso.Activo;
+        _dialogos.MostrarDialogoCatalogo(this, "Editar proceso programado",
+            "Actualice la programación, próxima ejecución o disponibilidad.", ModoDialogoCatalogo.Proceso,
+            ConfirmarProcesoCommand, CancelarDialogoCommand, "Guardar");
+    }
+
+    [RelayCommand(CanExecute = nameof(PuedeConfirmarProceso))]
+    private async Task ConfirmarProcesoAsync(CancellationToken ct)
+    {
+        if (!ValidarProceso())
+        {
+            ConfirmarProcesoCommand.NotifyCanExecuteChanged();
+            return;
+        }
+
+        await EjecutarOperacionAsync(async () =>
+        {
+            var proximaEjecucion = ProximaEjecucionProceso?.Date.Add(_horaProximaEjecucionProceso);
+            var r = EsEdicionProceso
+                ? await _mediador.Send(new ActualizarProcesoProgramado(_procesoIdEdicion,
+                    ExpresionCronProceso.Trim(), proximaEjecucion, ProcesoActivo, _sesion.UsuarioId), ct)
+                : await _mediador.Send(new CrearProcesoProgramado(NombreProceso.Trim(),
+                    ExpresionCronProceso.Trim(), DescripcionProceso?.Trim(), _sesion.UsuarioId), ct);
+            if (!r.EsExitoso)
+            {
+                _navigationStore.MostrarErrores(r.Errores);
+                return;
+            }
+
+            _navigationStore.CloseModal();
+            _navigationStore.MostrarExito(EsEdicionProceso
+                ? "Programación actualizada correctamente."
+                : "Proceso programado creado correctamente.");
+            await CargarProcesosAsync(ct);
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Guardando proceso programado...");
+    }
+
     [RelayCommand]
     private async Task CargarProcesosAsync(CancellationToken ct)
     {

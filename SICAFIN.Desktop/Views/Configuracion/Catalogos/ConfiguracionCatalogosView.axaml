@@ -16,6 +16,7 @@
 <Button AutomationProperties.Name="Nuevo medio" Classes="primary-button" IsVisible="{Binding EsMedios}" IsEnabled="{Binding !Ocupado}" Command="{Binding AbrirMedioCommand}"><primitives:IconLabel Icon="Plus" Text="Nuevo medio" IconBrush="{DynamicResource PrimaryActionForegroundColor}" /></Button>
 <Button AutomationProperties.Name="Nuevo feriado" Classes="primary-button" IsVisible="{Binding EsCalendario}" IsEnabled="{Binding !Ocupado}" Command="{Binding AbrirFeriadoCommand}"><primitives:IconLabel Icon="Plus" Text="Nuevo feriado" IconBrush="{DynamicResource PrimaryActionForegroundColor}" /></Button>
 <Button AutomationProperties.Name="Nuevo cargo" Classes="primary-button" IsVisible="{Binding EsCargos}" IsEnabled="{Binding !Ocupado}" Command="{Binding AbrirCargoCommand}"><primitives:IconLabel Icon="Plus" Text="Nuevo cargo" IconBrush="{DynamicResource PrimaryActionForegroundColor}" /></Button>
+<Button AutomationProperties.Name="Nuevo proceso programado" Classes="primary-button" IsVisible="{Binding EsProcesos}" IsEnabled="{Binding !Ocupado}" Command="{Binding AbrirProcesoCommand}"><primitives:IconLabel Icon="Plus" Text="Nuevo proceso" IconBrush="{DynamicResource PrimaryActionForegroundColor}" /></Button>
 </WrapPanel></layout:PageHeader.ExtraActions></layout:PageHeader>
         <StackPanel Spacing="8" IsVisible="{Binding HayErrorConsulta}">
             <TextBlock Text="{Binding ErrorConsulta}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding HayErrorConsulta}" />
@@ -196,11 +197,12 @@
                         </Button>
                         <controls:StandardTable x:Name="GuideTable" ContentMinWidth="960">
                             <controls:StandardTable.Header>
-                                <Grid ColumnDefinitions="*,220,150,110" ColumnSpacing="12">
+                                <Grid ColumnDefinitions="*,220,150,110,70" ColumnSpacing="12">
                                     <TextBlock Grid.Column="0" Text="PROCESO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="1" Text="CRON" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="2" Text="PRÓXIMA EJECUCIÓN" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="3" Text="ESTADO" Classes="entity-list-header" />
+                                    <TextBlock Grid.Column="4" Text="ACCIÓN" Classes="micro-header" HorizontalAlignment="Center" />
                                 </Grid>
                             </controls:StandardTable.Header>
                             <controls:StandardTable.Rows>
@@ -208,7 +210,7 @@
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="catalog:ProcesoProgramadoDto">
                                             <Border Classes="data-row">
-                                                <Grid ColumnDefinitions="*,220,150,110" ColumnSpacing="12">
+                                                <Grid ColumnDefinitions="*,220,150,110,70" ColumnSpacing="12">
                                                     <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
                                                         <TextBlock Text="{Binding Nombre}" Classes="entity-title" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" />
                                                         <TextBlock Text="{Binding Descripcion, FallbackValue=''}" Classes="caption-text" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Descripcion}" />
@@ -219,6 +221,11 @@
                                                         <primitives:StatusBadge Text="Activo" Kind="active" IsVisible="{Binding Activo}" />
                                                         <primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}" />
                                                     </StackPanel>
+                                                    <Button Grid.Column="4" AutomationProperties.Name="Editar proceso" Classes="row-action" HorizontalAlignment="Center"
+                                                            Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).EditarProcesoCommand}"
+                                                            CommandParameter="{Binding}" ToolTip.Tip="Editar programación">
+                                                        <material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                                                    </Button>
                                                 </Grid>
                                             </Border>
                                         </DataTemplate>

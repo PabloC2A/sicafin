@@ -113,6 +113,14 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
 
     // ---- Procesos Programados ----
     public ObservableCollection<ProcesoProgramadoDto> Procesos { get; } = [];
+    [ObservableProperty] private bool _esEdicionProceso;
+    private Guid _procesoIdEdicion;
+    [ObservableProperty] private string _nombreProceso = string.Empty;
+    [ObservableProperty] private string? _descripcionProceso;
+    [ObservableProperty] private string _expresionCronProceso = string.Empty;
+    [ObservableProperty] private DateTime? _proximaEjecucionProceso;
+    private TimeSpan _horaProximaEjecucionProceso;
+    [ObservableProperty] private bool _procesoActivo = true;
 
     [ObservableProperty]
     private string _searchText = string.Empty;

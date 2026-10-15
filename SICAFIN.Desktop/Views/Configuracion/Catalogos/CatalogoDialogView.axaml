@@ -116,6 +116,29 @@
                     </dialogs:DialogFieldGrid>
                 </StackPanel>
 
+                <!-- Proceso programado -->
+                <StackPanel Spacing="12" IsVisible="{Binding EsProceso}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Nombre *" Classes="form-label" />
+                        <TextBox AutomationProperties.Name="Nombre del proceso" Text="{Binding Padre.NombreProceso}" IsReadOnly="{Binding Padre.EsEdicionProceso}" PlaceholderText="Ej.: Cierre diario" />
+                    </StackPanel>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Programación CRON *" Classes="form-label" />
+                        <TextBox AutomationProperties.Name="Expresión CRON" Text="{Binding Padre.ExpresionCronProceso}" PlaceholderText="Ej.: 0 23 * * *" />
+                        <TextBlock Text="Minuto, hora, día del mes, mes y día de semana." Classes="caption-text" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel Spacing="6" IsVisible="{Binding Padre.EsEdicionProceso}">
+                        <TextBlock Text="Próxima ejecución" Classes="form-label" />
+                        <DatePicker AutomationProperties.Name="Próxima fecha de ejecución" SelectedDate="{Binding Padre.ProximaEjecucionProceso, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                        <TextBlock Text="La hora configurada en CRON se conserva para la ejecución." Classes="caption-text" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel Spacing="6" IsVisible="{Binding !Padre.EsEdicionProceso}">
+                        <TextBlock Text="Descripción" Classes="form-label" />
+                        <TextBox AutomationProperties.Name="Descripción del proceso" Text="{Binding Padre.DescripcionProceso}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" />
+                    </StackPanel>
+                    <CheckBox Content="Proceso activo" IsChecked="{Binding Padre.ProcesoActivo}" IsVisible="{Binding Padre.EsEdicionProceso}" />
+                </StackPanel>
+
             </StackPanel>
         </dialogs:FormDialogShell.FormContent>
     </dialogs:FormDialogShell>
