@@ -107,6 +107,11 @@
                         <TextBlock Text="{Binding Cuenta.TasaPactada, StringFormat={}Tasa pactada: {0:N2} %}" Classes="card-heading" TextWrapping="Wrap"/>
                         <TextBlock Text="{Binding Cuenta.FechaApertura, StringFormat={}Apertura: {0:dd/MM/yyyy}}" Classes="caption-text" TextWrapping="Wrap"/>
                     </StackPanel>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Saldo disponible" Classes="field-caption" />
+                        <TextBlock Text="{Binding Cuenta.SaldoDisponible, StringFormat={}$ {0:N2}}" Classes="card-heading" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Cuenta.FondosRetenidos, StringFormat={}Fondos retenidos: $ {0:N2}}" Classes="caption-text" TextWrapping="Wrap" />
+                    </StackPanel>
                 </layout:AdaptiveFieldsGrid>
             </Border>
 
@@ -173,6 +178,90 @@
                         </StackPanel>
                     </Border>
                     </StackPanel>
+                    </TabItem>
+
+                    <TabItem>
+                        <TabItem.Header><primitives:IconLabel Icon="LockOutline" Text="Control de fondos" Gap="8" /></TabItem.Header>
+                        <StackPanel Spacing="14" Margin="0,12,0,0">
+                            <Border Classes="warning-banner" IsVisible="{Binding HayAlgunBloqueo}">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="La libreta tiene operaciones bloqueadas" Classes="card-heading" />
+                                    <TextBlock Text="{Binding BloqueoCreditosTexto}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding BloqueoDebitosTexto}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+                            <Border Classes="info-banner" IsVisible="{Binding !HayAlgunBloqueo}">
+                                <TextBlock Text="Los depósitos y retiros de ventanilla están habilitados." TextWrapping="Wrap" />
+                            </Border>
+
+                            <Border Classes="card" IsVisible="{Binding PuedeGestionarFondos}" Padding="18">
+                                <StackPanel Spacing="12">
+                                    <TextBlock Text="Bloquear o restablecer operaciones" Classes="section-title" />
+                                    <TextBlock Text="El bloqueo afecta únicamente a la ventanilla; los cargos, intereses y procesos automáticos continúan." Classes="caption-text" TextWrapping="Wrap" />
+                                    <layout:AdaptiveFieldsGrid>
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Text="Operaciones *" Classes="form-label" />
+                                            <ComboBox AutomationProperties.Name="Operaciones que se bloquearán o habilitarán" ItemsSource="{Binding AlcancesBloqueo}" SelectedItem="{Binding AlcanceBloqueoSeleccionado}">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:AlcanceBloqueoOpcion">
+                                                        <StackPanel><TextBlock Text="{Binding Nombre}" /><TextBlock Text="{Binding Ayuda}" Classes="caption-text" /></StackPanel>
+                                                    </DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                        </StackPanel>
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Text="Motivo del bloqueo *" Classes="form-label" />
+                                            <TextBox AutomationProperties.Name="Motivo del bloqueo" Text="{Binding MotivoBloqueo, Mode=TwoWay}" MaxLength="100" PlaceholderText="Máximo 100 caracteres…" />
+                                            <TextBlock Text="El motivo solo se requiere al aplicar un bloqueo." Classes="field-help" />
+                                        </StackPanel>
+                                    </layout:AdaptiveFieldsGrid>
+                                    <WrapPanel Orientation="Horizontal">
+                                        <Button Margin="0,0,10,0" AutomationProperties.Name="Revisar bloqueo de operaciones" Classes="danger-button" Content="Revisar bloqueo" Command="{Binding BloquearCuentaCommand}" />
+                                        <Button AutomationProperties.Name="Revisar desbloqueo de operaciones" Classes="secondary-button" Content="Revisar desbloqueo" Command="{Binding DesbloquearCuentaCommand}" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="card" IsVisible="{Binding PuedeGestionarFondos}" Padding="18">
+                                <StackPanel Spacing="12">
+                                    <TextBlock Text="Registrar retención de fondos" Classes="section-title" />
+                                    <TextBlock Text="La retención disminuye lo disponible para retirar, pero no modifica el saldo contable de la libreta." Classes="caption-text" TextWrapping="Wrap" />
+                                    <layout:AdaptiveFieldsGrid>
+                                        <forms:AmountInput Label="Monto a retener" IsRequired="True" Symbol="$" Amount="{Binding MontoRetencion, Mode=TwoWay}" Watermark="0,00" HelpText="Debe ser mayor a cero y respetar el saldo disponible." />
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Text="Motivo de la retención *" Classes="form-label" />
+                                            <TextBox AutomationProperties.Name="Motivo de la retención" Text="{Binding MotivoRetencion, Mode=TwoWay}" MaxLength="100" PlaceholderText="Orden, respaldo o justificación…" />
+                                        </StackPanel>
+                                    </layout:AdaptiveFieldsGrid>
+                                    <CheckBox AutomationProperties.Name="Registrar como gravamen" Content="Registrar como gravamen" IsChecked="{Binding RetencionConGravamen}" IsVisible="{Binding PermiteGravamen}" />
+                                    <TextBlock IsVisible="{Binding PermiteGravamen}" Text="{Binding LimiteGravamen, StringFormat={}La cuenta admite gravámenes hasta $ {0:N2}.}" Classes="field-help" />
+                                    <Button AutomationProperties.Name="Revisar retención de fondos" Classes="primary-button" Content="Revisar retención" Command="{Binding RetenerFondosCommand}" HorizontalAlignment="Left" />
+                                </StackPanel>
+                            </Border>
+
+                            <StackPanel Spacing="10">
+                                <TextBlock Text="Historial de retenciones" Classes="section-title" />
+                                <TextBlock Text="{Binding RetencionesVigentes, StringFormat={}Retenciones vigentes: {0}}" Classes="caption-text" />
+                                <ItemsControl ItemsSource="{Binding RetencionesFondos}" IsVisible="{Binding HayRetencionesFondos}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:RetencionFondosFila">
+                                            <Border Classes="data-row" Margin="0,0,0,6">
+                                                <Grid ColumnDefinitions="130,130,*,120,Auto" ColumnSpacing="12">
+                                                    <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding TipoTexto}" Classes="entity-title" /><TextBlock Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy}}" Classes="caption-text" /></StackPanel>
+                                                    <TextBlock Grid.Column="1" Text="{Binding Monto, StringFormat={}$ {0:N2}}" Classes="entity-mono" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding Motivo}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                                    <primitives:StatusBadge Grid.Column="3" Text="{Binding EstadoTexto}" Kind="{Binding EstadoKind}" VerticalAlignment="Center" />
+                                                    <Button Grid.Column="4" AutomationProperties.Name="Revisar liberación de fondos" Classes="secondary-button" Content="Liberar" IsVisible="{Binding Vigente}"
+                                                            IsEnabled="{Binding $parent[UserControl].((vm:AhorroFichaViewModel)DataContext).PuedeGestionarFondos}"
+                                                            Command="{Binding $parent[UserControl].((vm:AhorroFichaViewModel)DataContext).LiberarFondosCommand}" CommandParameter="{Binding}" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <primitives:EmptyState IsVisible="{Binding !HayRetencionesFondos}" Title="Sin retenciones" Message="La libreta no registra fondos retenidos ni gravámenes." ShowAction="False" />
+                            </StackPanel>
+                        </StackPanel>
                     </TabItem>
 
                     <TabItem>

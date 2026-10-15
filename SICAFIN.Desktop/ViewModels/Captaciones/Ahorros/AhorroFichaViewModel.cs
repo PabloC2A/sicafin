@@ -88,6 +88,7 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
         OnPropertyChanged(nameof(PuedeOperar));
         OnPropertyChanged(nameof(PuedeLiquidarDpf));
         OnPropertyChanged(nameof(PuedeCorregirMovimientos));
+        CargarControlDeFondos(value);
         OnPropertyChanged(nameof(PuedeAsignarCargosCuenta));
         OnPropertyChanged(nameof(PuedeConcederCargosCuenta));
     }
