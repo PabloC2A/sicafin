@@ -27,37 +27,53 @@
 
         <TextBlock Text="{Binding BusyMessage}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding IsBusy}" />
 
-        <Expander Header="{Binding ResumenPendientes}" IsVisible="{Binding HayProductosPendientes}" IsExpanded="True">
-            <Border Classes="confirmation-banner">
-                <StackPanel Spacing="10">
-                    <TextBlock Text="Productos pendientes de habilitar" Classes="section-title" />
-                    <TextBlock Text="Configure las cuentas contables indicadas. Cuando no falte ningún rol podrá habilitar el producto desde su configuración contable." Classes="caption-text" TextWrapping="Wrap" />
-                    <ItemsControl ItemsSource="{Binding ProductosPendientes}">
+        <Expander Header="{Binding ResumenPendientes}" IsVisible="{Binding HayProductosPendientes}" IsExpanded="False" HorizontalAlignment="Stretch">
+            <Border Background="{DynamicResource SurfaceColor}" Padding="20,16" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,1,0,0">
+                <StackPanel Spacing="14">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Configuración contable pendiente" Classes="section-title" />
+                        <TextBlock Text="Complete las cuentas requeridas para habilitar estos productos. La operación permanece bloqueada hasta terminar la configuración." Classes="caption-text" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Border Classes="data-card">
+                    <ItemsControl ItemsSource="{Binding ProductosPendientesVisibles}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="dto:ProductoPendienteDto">
-                                <Border Classes="data-row" Margin="0,0,0,6">
-                                    <Grid ColumnDefinitions="110,*,2*,Auto" ColumnSpacing="12">
-                                        <primitives:StatusBadge Text="{Binding Tipo}" Kind="warning" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Nombre}" Classes="entity-title" VerticalAlignment="Center" />
-                                        <StackPanel Grid.Column="2" Spacing="3" VerticalAlignment="Center">
+                                <Border Classes="data-row">
+                                    <Grid ColumnDefinitions="150,*,2.2*,Auto" ColumnSpacing="20">
+                                        <StackPanel Spacing="4" VerticalAlignment="Center">
+                                            <TextBlock Text="TIPO" Classes="micro-header" />
+                                            <primitives:StatusBadge Text="{Binding Tipo}" Kind="warning" HorizontalAlignment="Left" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                                            <TextBlock Text="PRODUCTO" Classes="micro-header" />
+                                            <TextBlock Text="{Binding Nombre}" Classes="entity-title" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="4" VerticalAlignment="Center">
                                             <primitives:StatusBadge Text="Listo para habilitar" Kind="success" HorizontalAlignment="Left"
                                                                     IsVisible="{Binding ListoParaHabilitar}" />
                                             <StackPanel Spacing="3" IsVisible="{Binding !ListoParaHabilitar}">
-                                                <TextBlock Text="Cuentas pendientes:" Classes="micro-header" />
+                                                <TextBlock Text="CUENTAS CONTABLES PENDIENTES" Classes="micro-header" />
                                                 <ItemsControl ItemsSource="{Binding RolesFaltantes}">
                                                     <ItemsControl.ItemTemplate>
-                                                        <DataTemplate><TextBlock Text="{Binding}" Classes="caption-text" TextWrapping="Wrap" /></DataTemplate>
+                                                        <DataTemplate>
+                                                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                                                <TextBlock Text="•" Classes="caption-text" />
+                                                                <TextBlock Text="{Binding}" Classes="caption-text" TextWrapping="Wrap" />
+                                                            </StackPanel>
+                                                        </DataTemplate>
                                                     </ItemsControl.ItemTemplate>
                                                 </ItemsControl>
                                             </StackPanel>
                                         </StackPanel>
-                                        <Button Grid.Column="3" AutomationProperties.Name="Resolver configuración pendiente" Classes="primary-button" Content="Configurar"
+                                        <Button Grid.Column="3" AutomationProperties.Name="Resolver configuración pendiente" Classes="secondary-button" Content="Configurar cuentas"
+                                                VerticalAlignment="Center"
                                                 Command="{Binding $parent[UserControl].((vm:ProductosViewModel)DataContext).ResolverProductoPendienteCommand}" CommandParameter="{Binding}" />
                                     </Grid>
                                 </Border>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    </Border>
                 </StackPanel>
             </Border>
         </Expander>

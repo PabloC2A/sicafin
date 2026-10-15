@@ -38,6 +38,12 @@
 
         <!-- Botones de paginación -->
         <StackPanel x:Name="PageActions" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Margin="0,0,4,0">
+                <TextBlock Text="Página" Classes="caption-text" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding CurrentPage}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" VerticalAlignment="Center" />
+                <TextBlock Text="de" Classes="caption-text" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding TotalPages}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" VerticalAlignment="Center" />
+            </StackPanel>
             
             <!-- Botón Anterior -->
             <Button AutomationProperties.Name="Anterior" Classes="secondary-button"
@@ -58,9 +64,9 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="sys:Int32">
-                        <Button AutomationProperties.Name="{Binding}" MinWidth="34" MinHeight="34" Padding="8,6"
+                        <Button AutomationProperties.Name="{Binding}" MinWidth="36" MinHeight="36" Padding="8,6"
                                 HorizontalContentAlignment="Center"
-                                CornerRadius="8"
+                                CornerRadius="10"
                                 FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold"
                                 Cursor="Hand"
                                 Content="{Binding}"
@@ -74,13 +80,15 @@
                             </controls:PaginationControl.IsCurrent>
                             <Button.Styles>
                                 <Style Selector="Button">
-                                    <Setter Property="Background" Value="Transparent" />
+                                    <Setter Property="Background" Value="{DynamicResource SurfaceColor}" />
                                     <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
-                                    <Setter Property="BorderThickness" Value="0" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+                                    <Setter Property="BorderThickness" Value="1" />
                                 </Style>
                                 <Style Selector="Button.current">
                                     <Setter Property="Background" Value="{DynamicResource PrimaryActionColor}" />
                                     <Setter Property="Foreground" Value="{DynamicResource OnPrimaryColor}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionColor}" />
                                 </Style>
                                 <Style Selector="Button.current:pointerover /template/ ContentPresenter#PART_ContentPresenter,
                                                  Button.current:pressed /template/ ContentPresenter#PART_ContentPresenter">

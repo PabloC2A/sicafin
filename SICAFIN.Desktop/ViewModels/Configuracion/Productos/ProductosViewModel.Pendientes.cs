@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -11,10 +12,23 @@ namespace SICAFIN.Desktop.ViewModels.Configuracion.Productos;
 public sealed partial class ProductosViewModel
 {
     public ObservableCollection<ProductoPendienteDto> ProductosPendientes { get; } = [];
-    public bool HayProductosPendientes => ProductosPendientes.Count != 0;
-    public string ResumenPendientes => ProductosPendientes.Count == 1
+    public IEnumerable<ProductoPendienteDto> ProductosPendientesVisibles => ProductosPendientes.Where(p =>
+        (EsCredito && p.Tipo == "Credito") ||
+        (EsAhorro && p.Tipo == "Ahorro") ||
+        (EsAporte && p.Tipo == "Aporte"));
+    public int TotalPendientesVisibles => ProductosPendientesVisibles.Count();
+    public bool HayProductosPendientes => TotalPendientesVisibles != 0;
+    public string ResumenPendientes => TotalPendientesVisibles == 1
         ? "1 producto necesita configuración antes de operar."
-        : $"{ProductosPendientes.Count} productos necesitan configuración antes de operar.";
+        : $"{TotalPendientesVisibles} productos necesitan configuración antes de operar.";
+
+    private void NotificarPendientesVisibles()
+    {
+        OnPropertyChanged(nameof(ProductosPendientesVisibles));
+        OnPropertyChanged(nameof(TotalPendientesVisibles));
+        OnPropertyChanged(nameof(HayProductosPendientes));
+        OnPropertyChanged(nameof(ResumenPendientes));
+    }
 
     private async Task CargarPendientesAsync(CancellationToken ct)
     {
@@ -27,8 +41,7 @@ public sealed partial class ProductosViewModel
 
         ProductosPendientes.Clear();
         foreach (var pendiente in resultado.Valor) ProductosPendientes.Add(pendiente);
-        OnPropertyChanged(nameof(HayProductosPendientes));
-        OnPropertyChanged(nameof(ResumenPendientes));
+        NotificarPendientesVisibles();
     }
 
     private async Task CargarAhorroYPendientesAsync(CancellationToken ct)

@@ -69,6 +69,7 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
     ];
 
     public int CurrentPage => PaginaActual;
+    int IPaginable.TotalPages => TotalPaginas;
     public int ShowingFrom => TotalRegistros == 0 ? 0 : ((PaginaActual - 1) * TamanoPagina) + 1;
     public int ShowingTo => Math.Min(PaginaActual * TamanoPagina, TotalRegistros);
     public int TotalItems => TotalRegistros;
@@ -160,6 +161,7 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
 
     partial void OnTotalPaginasChanged(int value)
     {
+        OnPropertyChanged(nameof(IPaginable.TotalPages));
         OnPropertyChanged(nameof(PageNumbers));
     }
 

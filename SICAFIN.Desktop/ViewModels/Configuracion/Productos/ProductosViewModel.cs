@@ -57,6 +57,7 @@ public sealed partial class ProductosViewModel : ViewModelBase, IBusyState
     {
         OnPropertyChanged(nameof(EsCredito)); OnPropertyChanged(nameof(EsAhorro)); OnPropertyChanged(nameof(EsAporte));
         OnPropertyChanged(nameof(TituloListado)); OnPropertyChanged(nameof(BreadcrumbListado));
+        NotificarPendientesVisibles();
     }
     [RelayCommand]
     private void NavegarRuta(string text) => _navigationStore.SolicitarNavegacion(text == "Inicio" ? Rutas.Inicio : text == "Administración" ? Rutas.Administracion : Rutas.Productos);
