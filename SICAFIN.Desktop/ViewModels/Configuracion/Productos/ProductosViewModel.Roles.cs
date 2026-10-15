@@ -6,6 +6,7 @@ namespace SICAFIN.Desktop.ViewModels.Configuracion.Productos;
 public sealed partial class ProductosViewModel
 {
     public bool PuedeConfigurarContabilidad => _sesion.Tiene(Permisos.ContabilidadConsultar);
+    public bool PuedeGestionarCargos => _sesion.Tiene(Permisos.CatalogosGestionar);
 
     public void AbrirRolesAhorro(ProductoAhorroDto producto)
     {

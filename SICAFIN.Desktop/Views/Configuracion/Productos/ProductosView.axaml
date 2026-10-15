@@ -135,7 +135,7 @@
 <Border Classes="card" IsVisible="{Binding EsAhorro}" IsEnabled="{Binding !IsBusy}">
                     <StackPanel Spacing="12" Margin="0,8,0,0">
                     <tables:CrudTable x:Name="GuideSavingsProducts">
-                        <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,120,110,130,110,110" ColumnSpacing="12">
+                        <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,120,110,130,110,140" ColumnSpacing="12">
                                     <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="1" Text="TIPO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="2" Text="TASA" Classes="entity-list-header" HorizontalAlignment="Right" />
@@ -147,7 +147,7 @@
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="dto:ProductoAhorroDto">
                                             <Border Classes="data-row">
-                                                <Grid ColumnDefinitions="*,120,110,130,110,110" ColumnSpacing="12">
+                                                <Grid ColumnDefinitions="*,120,110,130,110,140" ColumnSpacing="12">
                                                     <TextBlock Grid.Column="0" Text="{Binding Nombre}" Classes="entity-title" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" />
                                                     <TextBlock Grid.Column="1" Text="{Binding Tipo}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="2" Text="{Binding TasaInteresAnual, StringFormat={}{0:N2} %}" Classes="entity-mono" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Right" />
@@ -157,6 +157,12 @@
                                                                                 Kind="{Binding Estado, Converter={x:Static converters:EstadoProductoConverter.Instancia}, ConverterParameter=kind}"
                                                                                 HorizontalAlignment="Left" VerticalAlignment="Center" />
                                                     <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Button AutomationProperties.Name="Configurar cargos del producto" Classes="row-action"
+                                                                Command="{Binding $parent[UserControl].((vm:ProductosViewModel)DataContext).ConfigurarCargosAhorroCommand}"
+                                                                CommandParameter="{Binding}" IsVisible="{Binding $parent[UserControl].((vm:ProductosViewModel)DataContext).PuedeGestionarCargos}"
+                                                                ToolTip.Tip="Configurar cargos que heredarán las cuentas">
+                                                            <material:MaterialIcon Kind="TagOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                                                        </Button>
                                                         <Button AutomationProperties.Name="Configurar cuentas contables" Classes="row-action"
                                                                 Command="{Binding $parent[UserControl].((vm:ProductosViewModel)DataContext).ConfigurarContabilidadAhorroCommand}"
                                                                 CommandParameter="{Binding}" IsVisible="{Binding $parent[UserControl].((vm:ProductosViewModel)DataContext).PuedeConfigurarContabilidad}"

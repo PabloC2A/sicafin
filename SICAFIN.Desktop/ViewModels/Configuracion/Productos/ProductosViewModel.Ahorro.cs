@@ -48,6 +48,14 @@ public sealed partial class ProductosViewModel
     [RelayCommand]
     public void ConfigurarContabilidadAhorro(ProductoAhorroDto item) => AbrirRolesAhorro(item);
 
+    [RelayCommand]
+    public void ConfigurarCargosAhorro(ProductoAhorroDto item)
+    {
+        if (item is null) return;
+        _navigationStore.ShowModal(new CargosProductoAhorroViewModel(
+            _mediador, _sesion, _navigationStore, item, CargarAhorroYPendientesAsync));
+    }
+
     // Compatibilidad con accesos existentes: toda la edición usa el formulario completo.
     [RelayCommand]
     public void EditarTasaAhorro(ProductoAhorroDto item) => EditarProductoAhorro(item);
