@@ -89,6 +89,7 @@ public sealed partial class EditorProductoAhorroViewModel : ViewModelBase
         NuevoAhorroSaldoMinimo = 5.00m;
         NuevoAhorroPlazoMeses = null;
         NuevoAhorroRetieneImpuesto = true;
+        PrepararTerminosNuevo();
         GuardarProductoAhorroCommand.NotifyCanExecuteChanged();
     }
 
@@ -114,6 +115,7 @@ public sealed partial class EditorProductoAhorroViewModel : ViewModelBase
         NuevoAhorroSaldoMinimo = item.SaldoMinimoApertura;
         NuevoAhorroPlazoMeses = item.PlazoMeses;
         NuevoAhorroRetieneImpuesto = item.RetieneImpuesto;
+        PrepararTerminosEdicion(item);
         GuardarProductoAhorroCommand.NotifyCanExecuteChanged();
     }
 
@@ -197,9 +199,12 @@ public sealed partial class EditorProductoAhorroViewModel : ViewModelBase
         }
 
         valido &= nombreCortoValido;
-        if (NuevoAhorroTasaInteres is null or < 0)
+        if (NuevoAhorroTasaInteres is null or < 0
+            || (!EsProductoVista && NuevoAhorroTasaInteres == 0))
         {
-            AsignarError(nameof(NuevoAhorroTasaInteres), "La tasa de interés no puede ser negativa.");
+            AsignarError(nameof(NuevoAhorroTasaInteres), EsProductoVista
+                ? "La tasa de interés no puede ser negativa."
+                : "Los productos programados y de plazo fijo requieren una tasa mayor a cero.");
             valido = false;
         }
         else
@@ -207,7 +212,7 @@ public sealed partial class EditorProductoAhorroViewModel : ViewModelBase
             AsignarError(nameof(NuevoAhorroTasaInteres), null);
         }
 
-        return valido;
+        return valido & ValidarTerminosAhorro();
     }
 
     [RelayCommand(CanExecute = nameof(PuedeGuardarProductoAhorro))]
@@ -241,8 +246,8 @@ public sealed partial class EditorProductoAhorroViewModel : ViewModelBase
                 bool soloCambioTasa = string.Equals(nombre, _nombreOriginal, StringComparison.Ordinal)
                     && string.Equals(nombreCorto, _nombreCortoOriginal, StringComparison.Ordinal)
                     && string.Equals(descripcion, _descripcionOriginal, StringComparison.Ordinal)
-                    && saldoMinimo == _saldoMinimoOriginal;
-
+                    && saldoMinimo == _saldoMinimoOriginal
+                    && TerminosSinCambios();
                 var r = soloCambioTasa
                     ? await _mediador.Send(new ActualizarTasaAhorro(_ahorroIdEdicion, tasaValor, _sesion.UsuarioId), ct)
                     : await _mediador.Send(new ActualizarProductoAhorro(
@@ -252,7 +257,9 @@ public sealed partial class EditorProductoAhorroViewModel : ViewModelBase
                         NombreCorto: nombreCorto,
                         Descripcion: descripcion,
                         TasaInteresAnual: tasaValor,
-                        SaldoMinimoApertura: saldoMinimo), ct);
+                        SaldoMinimoApertura: saldoMinimo,
+                        Terminos: CrearTerminos(),
+                        Inactividad: CrearInactividad()), ct);
                 if (!r.EsExitoso)
                 {
                     _navigationStore.MostrarErrores(r.Errores);
@@ -286,7 +293,9 @@ public sealed partial class EditorProductoAhorroViewModel : ViewModelBase
                     PlazoMeses: NuevoAhorroPlazoMeses,
                     Descripcion: NuevoAhorroDescripcion?.Trim(),
                     RetieneImpuesto: NuevoAhorroRetieneImpuesto,
-                    NombreCorto: NuevoAhorroNombreCorto.Trim());
+                    NombreCorto: NuevoAhorroNombreCorto.Trim(),
+                    Terminos: CrearTerminos(),
+                    Inactividad: CrearInactividad());
 
                 var r = await _mediador.Send(comando, ct);
                 if (!r.EsExitoso)
