@@ -7,6 +7,32 @@
              x:Class="SICAFIN.Desktop.Views.Creditos.Cartera.GarantesCarteraView"
              x:DataType="vm:GarantesCarteraPresenter">
     <StackPanel Spacing="12" Margin="0,8,0,0">
+        <Border Classes="data-card" IsVisible="{Binding PuedeGestionarGarantes}">
+            <StackPanel Spacing="14">
+                <TextBlock Text="Agregar garante a la solicitud" Classes="card-heading"/>
+                <TextBlock Text="Registre un socio activo o una persona externa antes de aprobar el crédito." Classes="caption-text" TextWrapping="Wrap"/>
+                <CheckBox Content="El garante es una persona externa" IsChecked="{Binding GaranteExterno}"/>
+                <StackPanel Spacing="8" IsVisible="{Binding !GaranteExterno}">
+                    <TextBlock Text="Socio garante *" Classes="form-label"/>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <TextBlock Text="{Binding SocioGaranteTexto}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                        <Button Grid.Column="1" AutomationProperties.Name="Buscar socio garante" Classes="secondary-button" Content="Buscar socio" Command="{Binding ElegirSocioGaranteCommand}"/>
+                    </Grid>
+                </StackPanel>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12" IsVisible="{Binding GaranteExterno}">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="Nombres completos *" Classes="form-label"/>
+                        <TextBox AutomationProperties.Name="Nombres del garante externo" Text="{Binding NombresGaranteExterno}" PlaceholderText="Nombres del garante"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="6">
+                        <TextBlock Text="Identificación *" Classes="form-label"/>
+                        <TextBox AutomationProperties.Name="Identificación del garante externo" Text="{Binding CedulaGaranteExterno}" PlaceholderText="Cédula o documento"/>
+                    </StackPanel>
+                </Grid>
+                <forms:AmountInput Label="Monto garantizado" IsRequired="True" Symbol="$" Amount="{Binding MontoNuevaGarantia, Mode=TwoWay}"/>
+                <Button AutomationProperties.Name="Revisar alta de garante" Classes="primary-button" Content="Revisar y agregar garante" Command="{Binding AgregarGaranteCommand}" HorizontalAlignment="Right"/>
+            </StackPanel>
+        </Border>
         <StackPanel Spacing="12" IsVisible="{Binding TieneGarantes}">
             <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
                 <StackPanel Grid.Column="0" Spacing="6">

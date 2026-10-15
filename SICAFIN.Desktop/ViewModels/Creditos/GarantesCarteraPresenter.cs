@@ -9,6 +9,9 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Application.Creditos.Comandos;
 using SICAFIN.Application.Creditos.Consultas;
+using SICAFIN.Application.Clientes.Dtos;
+using SICAFIN.Domain.Creditos;
+using SICAFIN.Domain.Seguridad;
 
 namespace SICAFIN.Desktop.ViewModels.Creditos;
 
@@ -17,11 +20,36 @@ namespace SICAFIN.Desktop.ViewModels.Creditos;
 /// </summary>
 public sealed partial class GarantesCarteraPresenter : AccionCarteraPresenter
 {
+    private readonly IDialogService _dialogos;
+
     public GarantesCarteraPresenter(IMediator mediador, SesionActual sesion,
-        NavigationStore navigationStore, IContextoAccionesCartera contexto)
+        NavigationStore navigationStore, IContextoAccionesCartera contexto, IDialogService dialogos)
         : base(mediador, sesion, navigationStore, contexto)
     {
+        _dialogos = dialogos;
     }
+
+    [ObservableProperty]
+    private bool _garanteExterno;
+
+    [ObservableProperty]
+    private ClienteDto? _socioGarante;
+
+    [ObservableProperty]
+    private string _nombresGaranteExterno = string.Empty;
+
+    [ObservableProperty]
+    private string _cedulaGaranteExterno = string.Empty;
+
+    [ObservableProperty]
+    private decimal? _montoNuevaGarantia;
+
+    public bool PuedeGestionarGarantes =>
+        Credito?.PuedeAprobarse == true && Sesion.Tiene(Permisos.CreditosSolicitar);
+
+    public string SocioGaranteTexto => SocioGarante is null
+        ? "Ningún socio seleccionado"
+        : $"{SocioGarante.NombreCompleto} · {SocioGarante.NumeroDocumento}";
 
     [ObservableProperty]
     private decimal? _montoEjecucionGarante;
@@ -39,6 +67,138 @@ public sealed partial class GarantesCarteraPresenter : AccionCarteraPresenter
     {
         RevalidarSiTieneError(nameof(IndiceGarante), ValidarIndiceGarante);
         EjecutarGaranteCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnGaranteExternoChanged(bool value)
+    {
+        LimpiarErroresAlta();
+        AgregarGaranteCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnSocioGaranteChanged(ClienteDto? value)
+    {
+        OnPropertyChanged(nameof(SocioGaranteTexto));
+        RevalidarSiTieneError(nameof(SocioGarante), ValidarAltaGarante);
+        AgregarGaranteCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnNombresGaranteExternoChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(NombresGaranteExterno), ValidarAltaGarante);
+        AgregarGaranteCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnCedulaGaranteExternoChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(CedulaGaranteExterno), ValidarAltaGarante);
+        AgregarGaranteCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnMontoNuevaGarantiaChanged(decimal? value)
+    {
+        RevalidarSiTieneError(nameof(MontoNuevaGarantia), ValidarAltaGarante);
+        AgregarGaranteCommand.NotifyCanExecuteChanged();
+    }
+
+    public override void NotificarCreditoActualizado()
+    {
+        base.NotificarCreditoActualizado();
+        OnPropertyChanged(nameof(PuedeGestionarGarantes));
+        AgregarGaranteCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeAgregarGarante() => PuedeGestionarGarantes;
+
+    [RelayCommand]
+    private void ElegirSocioGarante() => _dialogos.MostrarSelectorSocio(socio => SocioGarante = socio);
+
+    private bool ValidarAltaGarante()
+    {
+        var montoValido = MontoNuevaGarantia is > 0m;
+        AsignarError(nameof(MontoNuevaGarantia), montoValido ? null : "Ingrese un monto de garantía mayor a cero.");
+
+        if (GaranteExterno)
+        {
+            var nombresValidos = !string.IsNullOrWhiteSpace(NombresGaranteExterno);
+            var cedulaValida = !string.IsNullOrWhiteSpace(CedulaGaranteExterno);
+            AsignarError(nameof(NombresGaranteExterno), nombresValidos ? null : "Ingrese los nombres del garante externo.");
+            AsignarError(nameof(CedulaGaranteExterno), cedulaValida ? null : "Ingrese la identificación del garante externo.");
+            AsignarError(nameof(SocioGarante), null);
+            return montoValido && nombresValidos && cedulaValida;
+        }
+
+        var socioValido = SocioGarante is { EstaActivo: true } && SocioGarante.Id != Credito?.ClienteId;
+        AsignarError(nameof(SocioGarante), socioValido
+            ? null
+            : SocioGarante?.Id == Credito?.ClienteId
+                ? "El titular del crédito no puede ser su propio garante."
+                : "Seleccione un socio activo como garante.");
+        AsignarError(nameof(NombresGaranteExterno), null);
+        AsignarError(nameof(CedulaGaranteExterno), null);
+        return montoValido && socioValido;
+    }
+
+    private void LimpiarErroresAlta()
+    {
+        AsignarError(nameof(SocioGarante), null);
+        AsignarError(nameof(NombresGaranteExterno), null);
+        AsignarError(nameof(CedulaGaranteExterno), null);
+    }
+
+    [RelayCommand(CanExecute = nameof(PuedeAgregarGarante))]
+    private async Task AgregarGaranteAsync(CancellationToken ct)
+    {
+        if (Credito is null || !PuedeGestionarGarantes)
+        {
+            Navigation.MostrarError("Los garantes solo se modifican mientras el crédito está solicitado.");
+            return;
+        }
+
+        if (!ValidarAltaGarante())
+        {
+            AgregarGaranteCommand.NotifyCanExecuteChanged();
+            return;
+        }
+
+        var creditoId = Credito.Id;
+        var monto = MontoNuevaGarantia!.Value;
+        var nombre = GaranteExterno ? NombresGaranteExterno.Trim() : SocioGarante!.NombreCompleto;
+        Navigation.ShowConfirmation(
+            title: "Agregar garante",
+            message: $"¿Confirma agregar a {nombre} como garante por $ {monto:N2}?",
+            confirmText: "Agregar garante",
+            confirmCommand: new AsyncRelayCommand(token => EjecutarAltaGaranteAsync(creditoId, monto, token)),
+            isDanger: false,
+            details: [("Garante:", nombre), ("Cobertura:", $"$ {monto:N2}")]);
+        await Task.CompletedTask;
+    }
+
+    private async Task EjecutarAltaGaranteAsync(Guid creditoId, decimal monto, CancellationToken ct)
+    {
+        Navigation.CloseModal();
+        await EjecutarOperacionAsync(async () =>
+        {
+            var comando = GaranteExterno
+                ? new AgregarGarante(creditoId, Guid.Empty, monto, UsuarioActual(), TipoGarante.Externo,
+                    NombresGaranteExterno.Trim(), CedulaGaranteExterno.Trim())
+                : new AgregarGarante(creditoId, SocioGarante!.Id, monto, UsuarioActual());
+            var r = await Mediador.Send(comando, ct);
+            if (!r.EsExitoso)
+            {
+                Navigation.MostrarErrores(r.Errores);
+                return;
+            }
+
+            var recarga = await Mediador.Send(new ObtenerCredito(creditoId), ct);
+            if (recarga.EsExitoso)
+                Contexto.ActualizarCredito(recarga.Valor);
+
+            SocioGarante = null;
+            NombresGaranteExterno = string.Empty;
+            CedulaGaranteExterno = string.Empty;
+            MontoNuevaGarantia = null;
+            Navigation.MostrarExito("Garante agregado a la solicitud de crédito.");
+        }, Navigation.MostrarErrorInesperado, mensaje: "Agregando garante a la solicitud...");
     }
 
     private bool PuedeEjecutarGarante() =>
