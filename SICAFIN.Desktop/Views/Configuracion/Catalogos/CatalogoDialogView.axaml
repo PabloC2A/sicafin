@@ -1,6 +1,7 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Catalogos"
+             xmlns:accounting="using:SICAFIN.Application.Contabilidad.Dtos"
              xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              x:Class="SICAFIN.Desktop.Views.Configuracion.Catalogos.CatalogoDialogView"
@@ -37,18 +38,60 @@
                         <TextBox x:Name="campoNombreCargo" AutomationProperties.Name="Nombre" Text="{Binding Padre.NombreCargo}" PlaceholderText="Ej.: Costo por entrega del crédito" />
                     </StackPanel>
                     <StackPanel Spacing="0">
-                        <forms:AmountInput x:Name="montoInput" Label="Monto" IsRequired="True" Symbol="$" Amount="{Binding Padre.MontoCargo, Mode=TwoWay}" />
+                        <forms:AmountInput x:Name="montoInput" Label="{Binding Padre.EtiquetaMontoCargo}" IsRequired="True" Symbol="{Binding Padre.SimboloMontoCargo}" Amount="{Binding Padre.MontoCargo, Mode=TwoWay}" />
                     </StackPanel>
                     <dialogs:DialogFieldGrid>
                         <StackPanel Grid.Column="0" Spacing="6">
                             <TextBlock Text="Aplica a *" Classes="form-label" />
-                            <ComboBox AutomationProperties.Name="Aplica a" ItemsSource="{Binding Padre.AplicaCargoOpciones}" SelectedItem="{Binding Padre.AplicaCargoA}" HorizontalAlignment="Stretch" />
+                            <ComboBox AutomationProperties.Name="Aplica a" ItemsSource="{Binding Padre.AplicaCargoOpciones}" SelectedItem="{Binding Padre.AplicaCargoA}" HorizontalAlignment="Stretch" IsEnabled="{Binding Padre.PuedeEditarDefinicionCargo}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="6">
                             <TextBlock Text="Momento *" Classes="form-label" />
-                            <ComboBox AutomationProperties.Name="Momento" ItemsSource="{Binding Padre.MomentoCargoOpciones}" SelectedItem="{Binding Padre.MomentoCargo}" HorizontalAlignment="Stretch" />
+                            <ComboBox AutomationProperties.Name="Momento" ItemsSource="{Binding Padre.MomentoCargoOpciones}" SelectedItem="{Binding Padre.MomentoCargo}" HorizontalAlignment="Stretch" IsEnabled="{Binding Padre.PuedeEditarDefinicionCargo}" />
                         </StackPanel>
                     </dialogs:DialogFieldGrid>
+                    <StackPanel Spacing="6" IsVisible="{Binding Padre.MuestraTipoCalculoCargo}">
+                        <TextBlock Text="Tipo de cálculo *" Classes="form-label" />
+                        <ComboBox AutomationProperties.Name="Tipo de cálculo" ItemsSource="{Binding Padre.TipoCalculoCargoOpciones}"
+                                  SelectedItem="{Binding Padre.TipoCalculoCargo}" IsEnabled="{Binding Padre.PuedeEditarDefinicionCargo}" />
+                        <TextBlock Text="El porcentaje se calcula sobre el valor del retiro o del evento." Classes="caption-text" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <dialogs:DialogFieldGrid IsVisible="{Binding Padre.EsCargoAhorro}">
+                        <StackPanel Grid.Column="0" Spacing="6" IsVisible="{Binding Padre.MuestraMesCobroCargo}">
+                            <TextBlock Text="Mes de cobro *" Classes="form-label" />
+                            <NumericUpDown AutomationProperties.Name="Mes de cobro" Value="{Binding Padre.MesCobroCargo, Mode=TwoWay}" Minimum="1" Maximum="12" Increment="1" FormatString="N0" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="6" IsVisible="{Binding Padre.MuestraDiaCobroCargo}">
+                            <TextBlock Text="Día de cobro *" Classes="form-label" />
+                            <NumericUpDown AutomationProperties.Name="Día de cobro" Value="{Binding Padre.DiaCobroCargo, Mode=TwoWay}" Minimum="1" Maximum="31" Increment="1" FormatString="N0" />
+                        </StackPanel>
+                    </dialogs:DialogFieldGrid>
+                    <StackPanel Spacing="6" IsVisible="{Binding Padre.MuestraIntervaloCargo}">
+                        <TextBlock Text="Intervalo *" Classes="form-label" />
+                        <NumericUpDown AutomationProperties.Name="Intervalo" Value="{Binding Padre.IntervaloCargo, Mode=TwoWay}" Minimum="1" Maximum="520" Increment="1" FormatString="N0" />
+                        <TextBlock Text="Número de meses o semanas entre cobros." Classes="caption-text" />
+                    </StackPanel>
+                    <Border Classes="info-banner">
+                        <StackPanel Spacing="8">
+                            <CheckBox Content="Usar una cuenta contable específica para este cargo"
+                                      IsChecked="{Binding Padre.UsarCuentaIngresoCargo, Mode=TwoWay}" />
+                            <StackPanel Spacing="6" IsVisible="{Binding Padre.UsarCuentaIngresoCargo}">
+                                <TextBlock Text="Cuenta de ingreso *" Classes="form-label" />
+                                <ComboBox AutomationProperties.Name="Cuenta de ingreso" ItemsSource="{Binding Padre.CuentasIngresoCargoVisibles}"
+                                          SelectedItem="{Binding Padre.CuentaIngresoCargoSeleccionada}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="accounting:CuentaDto">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Text="{Binding Codigo}" Classes="entity-mono" />
+                                                <TextBlock Text="{Binding Nombre}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <TextBlock Text="Las multas solo permiten cuentas de ingresos. Los demás cargos también pueden usar una cuenta de pasivo." Classes="caption-text" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
                     <StackPanel Spacing="6">
                         <TextBlock Text="Descripción" Classes="form-label" />
                         <TextBox AutomationProperties.Name="Descripción" Text="{Binding Padre.DescripcionCargo}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />

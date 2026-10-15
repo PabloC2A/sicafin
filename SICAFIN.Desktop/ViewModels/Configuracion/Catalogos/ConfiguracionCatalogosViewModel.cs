@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.Input;
 using MediatR;
 using SICAFIN.Application.Catalogos.Dtos;
 using SICAFIN.Application.Common;
+using SICAFIN.Application.Contabilidad.Dtos;
 using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Presentation.Lifecycle;
@@ -76,8 +77,29 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
     [ObservableProperty] private string _aplicaCargoA = "Cliente";
     [ObservableProperty] private string _momentoCargo = "Manual";
     [ObservableProperty] private bool _esMultaCargo;
+    [ObservableProperty] private string _tipoCalculoCargo = "Fijo";
+    [ObservableProperty] private decimal? _mesCobroCargo;
+    [ObservableProperty] private decimal? _diaCobroCargo;
+    [ObservableProperty] private decimal? _intervaloCargo;
+    [ObservableProperty] private bool _usarCuentaIngresoCargo;
+    [ObservableProperty] private CuentaDto? _cuentaIngresoCargoSeleccionada;
+    public ObservableCollection<CuentaDto> CuentasIngresoCargo { get; } = [];
+    public IEnumerable<CuentaDto> CuentasIngresoCargoVisibles => EsMultaCargo
+        ? CuentasIngresoCargo.Where(c => c.Tipo == "Ingresos")
+        : CuentasIngresoCargo;
     public string[] AplicaCargoOpciones { get; } = ["Cliente", "Ahorro", "Credito"];
-    public string[] MomentoCargoOpciones { get; } = ["Inscripcion", "Manual", "Mora"];
+    public string[] MomentoCargoOpciones => AplicaCargoA == "Ahorro"
+        ? ["Manual", "ActivacionCuenta", "Retiro", "FechaEspecifica", "Anual", "Mensual", "Semanal", "CierreCuenta", "SinActividad", "Sobregiro"]
+        : ["Inscripcion", "Manual", "Mora"];
+    public string[] TipoCalculoCargoOpciones { get; } = ["Fijo", "PorcentajeDelMonto"];
+    public bool EsCargoAhorro => AplicaCargoA == "Ahorro";
+    public bool PuedeEditarDefinicionCargo => !EsEdicionCargo;
+    public bool MuestraTipoCalculoCargo => EsCargoAhorro && MomentoCargo is "Retiro" or "SinActividad";
+    public bool MuestraMesCobroCargo => EsCargoAhorro && MomentoCargo is "Anual" or "Mensual";
+    public bool MuestraDiaCobroCargo => EsCargoAhorro && MomentoCargo is "Anual" or "Mensual";
+    public bool MuestraIntervaloCargo => EsCargoAhorro && MomentoCargo is "Mensual" or "Semanal";
+    public string EtiquetaMontoCargo => TipoCalculoCargo == "PorcentajeDelMonto" ? "Porcentaje" : "Monto";
+    public string SimboloMontoCargo => TipoCalculoCargo == "PorcentajeDelMonto" ? "%" : "$";
 
     // ---- Feriados ----
     public ObservableCollection<FeriadoDto> Feriados { get; } = [];

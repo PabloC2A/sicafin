@@ -253,7 +253,10 @@
                                             <DataTemplate x:DataType="catalog:CargoDto">
                                                 <Border Classes="data-row">
                                                     <Grid ColumnDefinitions="*,110,120,130,110,110" ColumnSpacing="12">
-                                                        <TextBlock Grid.Column="0" Text="{Binding Nombre}" Classes="entity-title" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" />
+                                                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Nombre}" Classes="entity-title" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" />
+                                                            <TextBlock Text="{Binding CuentaIngresoCodigo, TargetNullValue='Cuenta contable del producto', FallbackValue='Cuenta contable del producto'}" Classes="caption-text" TextTrimming="CharacterEllipsis" />
+                                                        </StackPanel>
                                                         <TextBlock Grid.Column="1" Text="{Binding Monto, StringFormat={}$ {0:N2}}" Classes="entity-mono" VerticalAlignment="Center" HorizontalAlignment="Right" />
                                                         <TextBlock Grid.Column="2" Text="{Binding AplicaA}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                                                         <TextBlock Grid.Column="3" Text="{Binding Momento}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
