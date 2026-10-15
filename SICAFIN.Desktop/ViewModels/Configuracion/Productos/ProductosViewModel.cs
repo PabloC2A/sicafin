@@ -154,5 +154,6 @@ public sealed partial class ProductosViewModel : ViewModelBase, IBusyState
         await CargarProductosCreditoAsync(ct);
         await CargarProductosAhorroAsync(ct);
         await CargarProductosAporteAsync(ct);
+        await CargarPendientesAsync(ct);
     }
 }
