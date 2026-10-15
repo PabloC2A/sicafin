@@ -45,6 +45,7 @@
                                         <TextBox x:Name="campoNombre" AutomationProperties.Name="Nombre" Text="{Binding NuevaCuentaNombre}" PlaceholderText="Nombre de la cuenta" />
                                     </StackPanel>
                                     <CheckBox Content="Recibe movimientos" IsChecked="{Binding NuevaCuentaPosteable}" VerticalAlignment="Bottom" />
+                                    <CheckBox AutomationProperties.Name="Admite asientos manuales" Content="Admite asientos manuales" IsChecked="{Binding NuevaCuentaPermiteAsientoManual}" VerticalAlignment="Bottom" />
                                     <Button AutomationProperties.Name="Crear cuenta" HorizontalAlignment="Right"
                                             Classes="primary-button"
                                             Command="{Binding CrearCuentaCommand}"
@@ -99,6 +100,13 @@
                                                         </Button.IsEnabled>
                                                         <material:MaterialIcon Kind="ArchiveOffOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
                                                     </Button>
+                                                    <Button AutomationProperties.Name="Reactivar cuenta" Grid.Column="5" Classes="row-action"
+                                                            Command="{Binding $parent[UserControl].((vm:PlanCuentasViewModel)DataContext).ReactivarCuentaCommand}"
+                                                            CommandParameter="{Binding Codigo}" IsVisible="{Binding !Activa}"
+                                                            IsEnabled="{Binding $parent[UserControl].((vm:PlanCuentasViewModel)DataContext).PuedeEditarCuentas}"
+                                                            ToolTip.Tip="Reactivar cuenta" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <material:MaterialIcon Kind="Restore" Width="18" Height="18" Foreground="{DynamicResource SuccessColor}" />
+                                                    </Button>
                                                 </Grid>
                                             </Border>
                                         </DataTemplate>
@@ -122,6 +130,19 @@
                                 </StackPanel>
                             </layout:AdaptiveFieldsGrid>
                         </Border>
+                        <Expander Header="Editar cuenta seleccionada" IsVisible="{Binding CuentaSeleccionada, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            <Border Classes="card" IsEnabled="{Binding PuedeEditarCuentas}">
+                                <StackPanel Spacing="12">
+                                    <TextBlock Text="El código y la clase contable no pueden cambiarse. Estas modificaciones conservan todo el historial." Classes="caption-text" TextWrapping="Wrap" />
+                                    <layout:AdaptiveFieldsGrid>
+                                        <StackPanel Spacing="6"><TextBlock Text="Nombre *" Classes="form-label" /><TextBox AutomationProperties.Name="Nombre editado de cuenta" Text="{Binding EdicionNombre}" MaxLength="200" /></StackPanel>
+                                        <StackPanel Spacing="6"><TextBlock Text="Descripción" Classes="form-label" /><TextBox AutomationProperties.Name="Descripción editada de cuenta" Text="{Binding EdicionDescripcion}" MaxLength="500" /></StackPanel>
+                                        <CheckBox AutomationProperties.Name="Permitir asientos manuales en cuenta" Content="Admite asientos manuales" IsChecked="{Binding EdicionPermiteAsientoManual}" VerticalAlignment="Bottom" />
+                                        <Button AutomationProperties.Name="Guardar cambios de cuenta" Classes="primary-button" Content="Guardar cambios" Command="{Binding GuardarEdicionCuentaCommand}" VerticalAlignment="Bottom" />
+                                    </layout:AdaptiveFieldsGrid>
+                                </StackPanel>
+                            </Border>
+                        </Expander>
                         <primitives:EmptyState IsVisible="{Binding MostrarSinCuentas}"
                                                IconKind="BookOpenPageVariantOutline"
                                                Title="Sin cuentas"

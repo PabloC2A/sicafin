@@ -54,6 +54,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
     [ObservableProperty] private string _nuevaCuentaCodigo = string.Empty;
     [ObservableProperty] private string _nuevaCuentaNombre = string.Empty;
     [ObservableProperty] private bool _nuevaCuentaPosteable = true;
+    [ObservableProperty] private bool _nuevaCuentaPermiteAsientoManual = true;
 
     // ── Nuevo mapeo medio de pago ──
     [ObservableProperty] private Guid _nuevoMapeoMedioId;
@@ -161,7 +162,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
         {
             var r = await _mediador.Send(new CrearCuentaContable(
                 NuevaCuentaCodigo.Trim(), NuevaCuentaNombre.Trim(),
-                NuevaCuentaPosteable, UsuarioActual()), ct);
+                NuevaCuentaPosteable, UsuarioActual(), NuevaCuentaPermiteAsientoManual), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
@@ -181,7 +182,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
         var cod = codigo;
         _navigationStore.ConfirmarDesactivar(
             title: "Desactivar cuenta",
-            message: $"¿Confirma desactivar la cuenta {cod}? Solo se permite sin movimientos.",
+            message: $"¿Confirma desactivar la cuenta {cod}? Su historial se conservará; debe estar libre de asignaciones contables.",
             confirmCommand: new AsyncRelayCommand(async token => await EjecutarDesactivarCuentaAsync(cod, token)),
             details:
             [
