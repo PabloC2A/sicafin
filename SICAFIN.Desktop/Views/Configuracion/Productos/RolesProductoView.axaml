@@ -67,7 +67,7 @@
                     </Grid>
                 </Border>
 
-                <!-- Un grupo por clase de cuenta (Activos, Pasivos, Patrimonio, Ingresos...) -->
+                <!-- Un grupo por clase de cuenta: activos, pasivos, patrimonio e ingresos. -->
                 <ItemsControl ItemsSource="{Binding Grupos}" IsEnabled="{Binding PuedeEditar}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate><StackPanel Spacing="20" /></ItemsPanelTemplate>
