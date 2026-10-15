@@ -19,6 +19,12 @@ public sealed partial class EditorProductoAhorroViewModel : ViewModelBase
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
     private readonly Func<CancellationToken, Task> _alGuardar;
+    private string _nombreOriginal = string.Empty;
+    private string _nombreCortoOriginal = string.Empty;
+    private string? _descripcionOriginal;
+    private decimal _saldoMinimoOriginal;
+    private string _ultimaSugerenciaNombreCorto = string.Empty;
+    private bool _actualizandoSugerenciaNombreCorto;
 
     public EditorProductoAhorroViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, Func<CancellationToken, Task> alGuardar)
     {
@@ -41,6 +47,9 @@ public sealed partial class EditorProductoAhorroViewModel : ViewModelBase
     private string _nuevoAhorroNombre = string.Empty;
 
     [ObservableProperty]
+    private string _nuevoAhorroNombreCorto = string.Empty;
+
+    [ObservableProperty]
     private string? _nuevoAhorroDescripcion;
 
     [ObservableProperty]
@@ -55,14 +64,20 @@ public sealed partial class EditorProductoAhorroViewModel : ViewModelBase
     [ObservableProperty]
     private int? _nuevoAhorroPlazoMeses;
 
-    public ObservableCollection<string> TiposAhorro { get; } = ["Vista", "Programado", "PlazoFijo", "Infantil"];
+    public ObservableCollection<string> TiposAhorro { get; } = ["Vista", "Programado", "PlazoFijo"];
 
     public void PrepararNuevo()
     {
         LimpiarErrores();
         EsEdicionAhorro = false;
         _ahorroIdEdicion = Guid.Empty;
+        _nombreOriginal = string.Empty;
+        _nombreCortoOriginal = string.Empty;
+        _descripcionOriginal = null;
+        _saldoMinimoOriginal = 0m;
+        _ultimaSugerenciaNombreCorto = string.Empty;
         NuevoAhorroNombre = string.Empty;
+        NuevoAhorroNombreCorto = string.Empty;
         NuevoAhorroDescripcion = string.Empty;
         NuevoAhorroTipo = "Vista";
         NuevoAhorroTasaInteres = 3.50m;
@@ -76,7 +91,16 @@ public sealed partial class EditorProductoAhorroViewModel : ViewModelBase
         LimpiarErrores();
         EsEdicionAhorro = true;
         _ahorroIdEdicion = item.Id;
+        string nombreCorto = string.IsNullOrWhiteSpace(item.NombreCorto)
+            ? SugerirNombreCorto(item.Nombre)
+            : item.NombreCorto.Trim().ToUpperInvariant();
+        _nombreOriginal = item.Nombre;
+        _nombreCortoOriginal = nombreCorto;
+        _descripcionOriginal = item.Descripcion;
+        _saldoMinimoOriginal = item.SaldoMinimoApertura;
+        _ultimaSugerenciaNombreCorto = nombreCorto;
         NuevoAhorroNombre = item.Nombre;
+        NuevoAhorroNombreCorto = nombreCorto;
         NuevoAhorroDescripcion = item.Descripcion;
         NuevoAhorroTipo = item.Tipo;
         NuevoAhorroTasaInteres = item.TasaInteresAnual;
@@ -87,8 +111,57 @@ public sealed partial class EditorProductoAhorroViewModel : ViewModelBase
 
     partial void OnNuevoAhorroNombreChanged(string value)
     {
+        string sugerencia = SugerirNombreCorto(value);
+        if (string.IsNullOrWhiteSpace(NuevoAhorroNombreCorto)
+            || string.Equals(NuevoAhorroNombreCorto, _ultimaSugerenciaNombreCorto, StringComparison.Ordinal))
+        {
+            _actualizandoSugerenciaNombreCorto = true;
+            NuevoAhorroNombreCorto = sugerencia;
+            _actualizandoSugerenciaNombreCorto = false;
+        }
+
+        _ultimaSugerenciaNombreCorto = sugerencia;
         RevalidarSiTieneError(nameof(NuevoAhorroNombre), ValidarProductoAhorro);
         GuardarProductoAhorroCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnNuevoAhorroNombreCortoChanged(string value)
+    {
+        string normalizado = value.TrimStart().ToUpperInvariant();
+        if (!string.Equals(value, normalizado, StringComparison.Ordinal))
+        {
+            NuevoAhorroNombreCorto = normalizado;
+            return;
+        }
+
+        if (!_actualizandoSugerenciaNombreCorto)
+        {
+            _ultimaSugerenciaNombreCorto = normalizado;
+        }
+
+        RevalidarSiTieneError(nameof(NuevoAhorroNombreCorto), ValidarProductoAhorro);
+        GuardarProductoAhorroCommand.NotifyCanExecuteChanged();
+    }
+
+    private static string SugerirNombreCorto(string nombre)
+    {
+        Span<char> caracteres = stackalloc char[4];
+        int escritos = 0;
+        foreach (char caracter in nombre.Trim())
+        {
+            if (char.IsWhiteSpace(caracter))
+            {
+                continue;
+            }
+
+            caracteres[escritos++] = char.ToUpperInvariant(caracter);
+            if (escritos == caracteres.Length)
+            {
+                break;
+            }
+        }
+
+        return new string(caracteres[..escritos]);
     }
 
     partial void OnNuevoAhorroTasaInteresChanged(decimal? value)
@@ -99,11 +172,23 @@ public sealed partial class EditorProductoAhorroViewModel : ViewModelBase
 
     private bool PuedeGuardarProductoAhorro() =>
         ObtenerError(nameof(NuevoAhorroNombre)) is null
+        && ObtenerError(nameof(NuevoAhorroNombreCorto)) is null
         && ObtenerError(nameof(NuevoAhorroTasaInteres)) is null;
 
     private bool ValidarProductoAhorro()
     {
         bool valido = ValidarRequerido(NuevoAhorroNombre, nameof(NuevoAhorroNombre), "nombre");
+        bool nombreCortoValido = ValidarRequerido(
+            NuevoAhorroNombreCorto,
+            nameof(NuevoAhorroNombreCorto),
+            "nombre corto");
+        if (nombreCortoValido && NuevoAhorroNombreCorto.Trim().Length > 4)
+        {
+            AsignarError(nameof(NuevoAhorroNombreCorto), "El nombre corto admite hasta 4 caracteres.");
+            nombreCortoValido = false;
+        }
+
+        valido &= nombreCortoValido;
         if (NuevoAhorroTasaInteres is null or < 0)
         {
             AsignarError(nameof(NuevoAhorroTasaInteres), "La tasa de interés no puede ser negativa.");
@@ -139,26 +224,46 @@ public sealed partial class EditorProductoAhorroViewModel : ViewModelBase
 
             if (EsEdicionAhorro)
             {
-                var comando = new ActualizarTasaAhorro(_ahorroIdEdicion, tasaValor, _sesion.UsuarioId);
-                var r = await _mediador.Send(comando, ct);
+                string nombre = NuevoAhorroNombre.Trim();
+                string nombreCorto = NuevoAhorroNombreCorto.Trim();
+                string? descripcion = string.IsNullOrWhiteSpace(NuevoAhorroDescripcion)
+                    ? null
+                    : NuevoAhorroDescripcion.Trim();
+                decimal saldoMinimo = NuevoAhorroSaldoMinimo ?? 0m;
+                bool soloCambioTasa = string.Equals(nombre, _nombreOriginal, StringComparison.Ordinal)
+                    && string.Equals(nombreCorto, _nombreCortoOriginal, StringComparison.Ordinal)
+                    && string.Equals(descripcion, _descripcionOriginal, StringComparison.Ordinal)
+                    && saldoMinimo == _saldoMinimoOriginal;
+
+                var r = soloCambioTasa
+                    ? await _mediador.Send(new ActualizarTasaAhorro(_ahorroIdEdicion, tasaValor, _sesion.UsuarioId), ct)
+                    : await _mediador.Send(new ActualizarProductoAhorro(
+                        ProductoId: _ahorroIdEdicion,
+                        UsuarioId: _sesion.UsuarioId,
+                        Nombre: nombre,
+                        NombreCorto: nombreCorto,
+                        Descripcion: descripcion,
+                        TasaInteresAnual: tasaValor,
+                        SaldoMinimoApertura: saldoMinimo), ct);
                 if (!r.EsExitoso)
                 {
                     _navigationStore.MostrarErrores(r.Errores);
                     return;
                 }
 
-                _navigationStore.MostrarExito("Tasa de interés de ahorro actualizada exitosamente.");
+                _navigationStore.MostrarExito("Producto de ahorro actualizado exitosamente.");
             }
             else
             {
                 var comando = new CrearProductoAhorro(
-                    NuevoAhorroNombre.Trim(),
-                    NuevoAhorroTipo,
-                    tasaValor,
-                    _sesion.UsuarioId,
-                    NuevoAhorroSaldoMinimo ?? 0,
-                    NuevoAhorroPlazoMeses,
-                    NuevoAhorroDescripcion?.Trim());
+                    Nombre: NuevoAhorroNombre.Trim(),
+                    Tipo: NuevoAhorroTipo,
+                    TasaInteresAnual: tasaValor,
+                    UsuarioId: _sesion.UsuarioId,
+                    SaldoMinimoApertura: NuevoAhorroSaldoMinimo ?? 0m,
+                    PlazoMeses: NuevoAhorroPlazoMeses,
+                    Descripcion: NuevoAhorroDescripcion?.Trim(),
+                    NombreCorto: NuevoAhorroNombreCorto.Trim());
 
                 var r = await _mediador.Send(comando, ct);
                 if (!r.EsExitoso)

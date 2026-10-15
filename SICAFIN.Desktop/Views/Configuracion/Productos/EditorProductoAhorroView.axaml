@@ -6,14 +6,21 @@
              x:Class="SICAFIN.Desktop.Views.Configuracion.Productos.EditorProductoAhorroView"
              x:DataType="vm:EditorProductoAhorroViewModel">
     <StackPanel Spacing="12">
-        <StackPanel Spacing="6" ToolTip.Tip="Nombre que verá el socio en su libreta.">
-            <TextBlock Text="Nombre *" Classes="form-label" />
-            <TextBox x:Name="campoNombreAhorro" AutomationProperties.Name="Nombre" Text="{Binding NuevoAhorroNombre}" PlaceholderText="Ej: Ahorro a la vista" />
-        </StackPanel>
+        <dialogs:DialogFieldGrid>
+            <StackPanel Grid.Column="0" Spacing="6" ToolTip.Tip="Nombre que verá el socio en su libreta.">
+                <TextBlock Text="Nombre *" Classes="form-label" />
+                <TextBox x:Name="campoNombreAhorro" AutomationProperties.Name="Nombre" Text="{Binding NuevoAhorroNombre}" PlaceholderText="Ej: Ahorro a la vista" MaxLength="100" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="6" ToolTip.Tip="Código único de hasta 4 caracteres para identificar el producto.">
+                <TextBlock Text="Nombre corto *" Classes="form-label" />
+                <TextBox AutomationProperties.Name="Nombre corto" Text="{Binding NuevoAhorroNombreCorto}" PlaceholderText="Ej: AV01" MaxLength="4" />
+                <TextBlock Text="Máximo 4 caracteres; se guarda en mayúsculas." Classes="field-help" TextWrapping="Wrap" />
+            </StackPanel>
+        </dialogs:DialogFieldGrid>
         <dialogs:DialogFieldGrid>
             <StackPanel Grid.Column="0" Spacing="6" ToolTip.Tip="Vista: se retira cuando quiera. Plazo fijo: se retira al vencer.">
                 <TextBlock Text="Tipo *" Classes="form-label" />
-                <ComboBox AutomationProperties.Name="Tipo" ItemsSource="{Binding TiposAhorro}" SelectedItem="{Binding NuevoAhorroTipo}" HorizontalAlignment="Stretch" />
+                <ComboBox AutomationProperties.Name="Tipo" ItemsSource="{Binding TiposAhorro}" SelectedItem="{Binding NuevoAhorroTipo}" HorizontalAlignment="Stretch" IsEnabled="{Binding !EsEdicionAhorro}" />
             </StackPanel>
             <StackPanel Grid.Column="1" Spacing="0" ToolTip.Tip="Porcentaje anual que gana el socio por su ahorro.">
                 <forms:AmountInput x:Name="tasaAhorroInput" Label="Tasa interés anual" IsRequired="True" Symbol="%" Watermark="3.50" Amount="{Binding NuevoAhorroTasaInteres, Mode=TwoWay}" />
@@ -25,12 +32,15 @@
             </StackPanel>
             <StackPanel Grid.Column="1" Spacing="6" ToolTip.Tip="Meses que el dinero queda guardado. Vacío = sin plazo.">
                 <TextBlock Text="Plazo (meses)" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" />
-                <NumericUpDown AutomationProperties.Name="Plazo (meses)" Value="{Binding NuevoAhorroPlazoMeses, Mode=TwoWay}" Minimum="1" Maximum="360" Increment="1" FormatString="N0" PlaceholderText="Sin plazo" />
+                <NumericUpDown AutomationProperties.Name="Plazo (meses)" Value="{Binding NuevoAhorroPlazoMeses, Mode=TwoWay}" Minimum="1" Maximum="360" Increment="1" FormatString="N0" PlaceholderText="Sin plazo" IsEnabled="{Binding !EsEdicionAhorro}" />
             </StackPanel>
         </dialogs:DialogFieldGrid>
         <StackPanel Spacing="6" ToolTip.Tip="Detalle interno (opcional).">
             <TextBlock Text="Descripción" Classes="form-label" />
-            <TextBox AutomationProperties.Name="Descripción" Text="{Binding NuevoAhorroDescripcion}" />
+            <TextBox AutomationProperties.Name="Descripción" Text="{Binding NuevoAhorroDescripcion}" MaxLength="500" />
         </StackPanel>
+        <Border Classes="confirmation-banner" IsVisible="{Binding EsEdicionAhorro}">
+            <TextBlock Text="El tipo y el plazo forman parte del contrato original y no pueden cambiarse después de crear el producto. Los demás cambios solo se aplican a cuentas nuevas." TextWrapping="Wrap" Classes="caption-text" />
+        </Border>
     </StackPanel>
 </UserControl>

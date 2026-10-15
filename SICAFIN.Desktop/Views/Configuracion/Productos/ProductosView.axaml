@@ -7,6 +7,7 @@
              xmlns:controls="using:SICAFIN.Desktop.Controls"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:converters="using:SICAFIN.Desktop.Presentation.Converters"
              x:Class="SICAFIN.Desktop.Views.Configuracion.Productos.ProductosView"
              x:DataType="vm:ProductosViewModel">
 
@@ -55,10 +56,10 @@
                                                     <TextBlock Grid.Column="1" Text="{Binding TasaInteresAnual, StringFormat={}{0:N2} %}" Classes="entity-mono" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Right" />
                                                     <TextBlock Grid.Column="2" Text="{Binding MontoMaximo, StringFormat={}$ {0:N2}}" Classes="entity-mono" VerticalAlignment="Center" HorizontalAlignment="Right" />
                                                     <TextBlock Grid.Column="3" Text="{Binding PlazoMaximoMeses, StringFormat={}{0} meses}" Classes="entity-mono" VerticalAlignment="Center" HorizontalAlignment="Center" />
-                                                    <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <primitives:StatusBadge Text="Activo" Kind="active" IsVisible="{Binding Activo}" />
-                                                        <primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}" />
-                                                    </StackPanel>
+                                                    <primitives:StatusBadge Grid.Column="4"
+                                                                                Text="{Binding Estado, Converter={x:Static converters:EstadoProductoConverter.Instancia}}"
+                                                                                Kind="{Binding Estado, Converter={x:Static converters:EstadoProductoConverter.Instancia}, ConverterParameter=kind}"
+                                                                                HorizontalAlignment="Left" VerticalAlignment="Center" />
                                                     <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center">
                                                         <Button AutomationProperties.Name="Editar" Classes="row-action"
                                                                 Command="{Binding $parent[UserControl].((vm:ProductosViewModel)DataContext).EditarProductoCreditoCommand}"
@@ -110,15 +111,15 @@
                                                     <TextBlock Grid.Column="1" Text="{Binding Tipo}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="2" Text="{Binding TasaInteresAnual, StringFormat={}{0:N2} %}" Classes="entity-mono" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Right" />
                                                     <TextBlock Grid.Column="3" Text="{Binding SaldoMinimoApertura, StringFormat={}$ {0:N2}}" Classes="entity-mono" VerticalAlignment="Center" HorizontalAlignment="Right" />
-                                                    <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <primitives:StatusBadge Text="Activo" Kind="active" IsVisible="{Binding Activo}" />
-                                                        <primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}" />
-                                                    </StackPanel>
+                                                    <primitives:StatusBadge Grid.Column="4"
+                                                                                Text="{Binding Estado, Converter={x:Static converters:EstadoProductoConverter.Instancia}}"
+                                                                                Kind="{Binding Estado, Converter={x:Static converters:EstadoProductoConverter.Instancia}, ConverterParameter=kind}"
+                                                                                HorizontalAlignment="Left" VerticalAlignment="Center" />
                                                     <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                        <Button AutomationProperties.Name="Editar tasa" Classes="row-action"
-                                                                Command="{Binding $parent[UserControl].((vm:ProductosViewModel)DataContext).EditarTasaAhorroCommand}"
+                                                        <Button AutomationProperties.Name="Editar producto" Classes="row-action"
+                                                                Command="{Binding $parent[UserControl].((vm:ProductosViewModel)DataContext).EditarProductoAhorroCommand}"
                                                                 CommandParameter="{Binding}"
-                                                                ToolTip.Tip="Editar tasa">
+                                                                ToolTip.Tip="Editar producto">
                                                             <material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
                                                         </Button>
                                                         <Button AutomationProperties.Name="Desactivar" Classes="row-action"
@@ -163,10 +164,10 @@
                                                     <TextBlock Grid.Column="0" Text="{Binding Nombre}" Classes="entity-title" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" />
                                                     <TextBlock Grid.Column="1" Text="{Binding ValorNominal, StringFormat={}$ {0:N2}}" Classes="entity-mono" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Right" />
                                                     <TextBlock Grid.Column="2" Text="{Binding MinimoCertificados}" Classes="entity-mono" VerticalAlignment="Center" HorizontalAlignment="Right" />
-                                                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <primitives:StatusBadge Text="Activo" Kind="active" IsVisible="{Binding Activo}" />
-                                                        <primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}" />
-                                                    </StackPanel>
+                                                    <primitives:StatusBadge Grid.Column="3"
+                                                                                Text="{Binding Estado, Converter={x:Static converters:EstadoProductoConverter.Instancia}}"
+                                                                                Kind="{Binding Estado, Converter={x:Static converters:EstadoProductoConverter.Instancia}, ConverterParameter=kind}"
+                                                                                HorizontalAlignment="Left" VerticalAlignment="Center" />
                                                     <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center">
                                                         <Button AutomationProperties.Name="Editar valor" Classes="row-action"
                                                                 Command="{Binding $parent[UserControl].((vm:ProductosViewModel)DataContext).EditarValorAporteCommand}"
