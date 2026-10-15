@@ -14,7 +14,7 @@
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader x:Name="GuidePageHeader" Title="Cuentas contables"
                            Breadcrumb="Inicio › Contabilidad › Plan"
-                           Subtitle="Jerarquía de cuentas y cuenta de cada forma de pago"
+                           Subtitle="Jerarquía del plan y cuentas para actividades financieras"
                            PrimaryIconKind="Refresh" PrimaryActionText="Actualizar" PrimaryActionCommand="{Binding RefrescarCommand}" />
 
         <layout:DetailTabs SelectedTabIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
@@ -131,7 +131,7 @@
                     </StackPanel>
                 </TabItem>
 
-                <TabItem>
+                <TabItem IsVisible="False">
                     <TabItem.Header><primitives:IconLabel Icon="CashMultiple" Text="Formas de pago" Gap="8" /></TabItem.Header>
                     <StackPanel Spacing="12" Margin="0,8,0,0">
                         <TextBlock Text="{Binding ErrorMediosTexto}" IsVisible="{Binding HayErrorMedios}" Classes="caption-text" TextWrapping="Wrap" />
@@ -191,6 +191,45 @@
                             </controls:StandardTable.Rows>
                         </controls:StandardTable>
                         <primitives:EmptyState IsVisible="{Binding MostrarSinMapeosMedios}" Title="Sin cuentas asignadas" Message="No hay cuentas asignadas a medios de pago." IconKind="SwapHorizontal" />
+                    </StackPanel>
+                </TabItem>
+
+                <TabItem>
+                    <TabItem.Header><primitives:IconLabel Icon="SwapHorizontal" Text="Actividades financieras" Gap="8" /></TabItem.Header>
+                    <StackPanel Spacing="12" Margin="0,8,0,0">
+                        <TextBlock Text="Las actividades son cuentas de la organización que no pertenecen a un producto. Si se quita una asignación, las operaciones dependientes se detienen de forma segura." Classes="caption-text" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding ErrorActividades}" IsVisible="{Binding HayErrorActividades}" Classes="form-error" TextWrapping="Wrap" />
+                        <Border Classes="card" IsEnabled="{Binding PuedeEditarCuentas}">
+                            <StackPanel Spacing="12">
+                                <TextBlock Text="Asignar cuenta a una actividad" Classes="section-title" />
+                                <layout:AdaptiveFieldsGrid>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Actividad *" Classes="form-label" />
+                                        <ComboBox AutomationProperties.Name="Actividad financiera" ItemsSource="{Binding ActividadesDisponibles}" SelectedItem="{Binding ActividadSeleccionada}">
+                                            <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:ActividadFinancieraOpcion"><StackPanel><TextBlock Text="{Binding Nombre}" /><TextBlock Text="{Binding ClaseCuenta, StringFormat=Cuenta de {0}}" Classes="caption-text" /></StackPanel></DataTemplate></ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Cuenta compatible *" Classes="form-label" />
+                                        <ComboBox AutomationProperties.Name="Cuenta para actividad financiera" ItemsSource="{Binding CuentasActividadCompatibles}" SelectedItem="{Binding CuentaActividadSeleccionada}">
+                                            <ComboBox.ItemTemplate><DataTemplate x:DataType="cont:CuentaDto"><StackPanel><TextBlock Text="{Binding Codigo}" Classes="entity-mono" /><TextBlock Text="{Binding Nombre}" Classes="caption-text" /></StackPanel></DataTemplate></ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <Button AutomationProperties.Name="Guardar actividad financiera" Classes="primary-button" Content="Guardar asignación" Command="{Binding GuardarActividadCommand}" VerticalAlignment="Bottom" />
+                                </layout:AdaptiveFieldsGrid>
+                            </StackPanel>
+                        </Border>
+                        <ItemsControl ItemsSource="{Binding MapeosActividades}">
+                            <ItemsControl.ItemTemplate><DataTemplate x:DataType="cont:MapeoActividadFinancieraDto">
+                                <Border Classes="data-row" Margin="0,0,0,6"><Grid ColumnDefinitions="*,180,Auto,Auto" ColumnSpacing="10">
+                                    <TextBlock Text="{Binding Actividad, Converter={x:Static converters:ActividadFinancieraNombreConverter.Instancia}}" Classes="entity-title" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{Binding CuentaCodigo}" Classes="entity-mono" VerticalAlignment="Center" />
+                                    <Button Grid.Column="2" AutomationProperties.Name="Cambiar cuenta de actividad" Classes="secondary-button" Content="Cambiar" Command="{Binding $parent[UserControl].((vm:PlanCuentasViewModel)DataContext).EditarActividadCommand}" CommandParameter="{Binding}" />
+                                    <Button Grid.Column="3" AutomationProperties.Name="Quitar cuenta de actividad" Classes="danger-button" Content="Quitar" Command="{Binding $parent[UserControl].((vm:PlanCuentasViewModel)DataContext).EliminarActividadCommand}" CommandParameter="{Binding}" />
+                                </Grid></Border>
+                            </DataTemplate></ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <primitives:EmptyState IsVisible="{Binding MostrarSinActividades}" Title="Sin actividades configuradas" Message="Seleccione una actividad y una cuenta compatible." IconKind="SwapHorizontal" ShowAction="False" />
                     </StackPanel>
                 </TabItem>
 

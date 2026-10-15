@@ -12,7 +12,7 @@ public sealed partial class PlanCuentasViewModel
     public bool MostrarSinCuentas => !IsBusy && !HayErrorCuentas && PaginadorCuentas.Vacio;
     public bool MostrarSinMapeosMedios => !IsBusy && !HayErrorMedios && MapeosMedios.Count == 0;
     public bool MostrarSinMediosPago => !IsBusy && !HayErrorMedios && MediosPago.Count == 0;
-    public bool PuedeEditarCuentas => !IsBusy && !HayErrorCuentas;
+    public bool PuedeEditarCuentas => !IsBusy && !HayErrorCuentas && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.ContabilidadRegistrar);
     public bool PuedeEditarMedios => !IsBusy && !HayErrorMedios && MediosPago.Count > 0;
     protected override void OnPropertyChanged(PropertyChangedEventArgs e)
     {

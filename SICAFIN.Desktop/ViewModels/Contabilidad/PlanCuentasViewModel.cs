@@ -65,6 +65,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
+        PrepararActividades();
         Cuentas.CollectionChanged += (_, _) => NotificarFiltroCuentas();
         MapeosMedios.CollectionChanged += (_, _) => NotificarEstadosCatalogos();
         MediosPago.CollectionChanged += (_, _) => NotificarEstadosCatalogos();
@@ -238,6 +239,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
         {
             await CargarCuentasAsync(ct);
             await CargarMapeosMediosAsync(ct);
+            await CargarActividadesAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
 
