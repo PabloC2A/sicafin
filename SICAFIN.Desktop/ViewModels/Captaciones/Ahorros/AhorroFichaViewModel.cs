@@ -46,7 +46,7 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
     private int _selectedTabIndex;
 
     public ObservableCollection<CuentaAhorroDto> CuentasDelSocio { get; } = [];
-    public ObservableCollection<MovimientoAhorroDto> Movimientos { get; } = [];
+    public ObservableCollection<MovimientoAhorroFila> Movimientos { get; } = [];
     public ObservableCollection<ProductoAhorroDto> ProductosAhorro { get; } = [];
 
     public string EncabezadoNombre => SocioTitular?.NombreCompleto ?? (Cuenta is null ? string.Empty : $"Libreta {Cuenta.NumeroCuenta}");
@@ -87,6 +87,7 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
         OnPropertyChanged(nameof(BadgeKind));
         OnPropertyChanged(nameof(PuedeOperar));
         OnPropertyChanged(nameof(PuedeLiquidarDpf));
+        OnPropertyChanged(nameof(PuedeCorregirMovimientos));
         OnPropertyChanged(nameof(PuedeAsignarCargosCuenta));
         OnPropertyChanged(nameof(PuedeConcederCargosCuenta));
     }
@@ -306,11 +307,12 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
         ProductoCuenta = null;
         Cuenta = dto;
         BusquedaNumeroCuenta = dto.NumeroCuenta;
+        MovimientoSeleccionado = null;
 
         Movimientos.Clear();
         foreach (var mov in dto.Movimientos.OrderByDescending(m => m.Fecha))
         {
-            Movimientos.Add(mov);
+            Movimientos.Add(new MovimientoAhorroFila(mov));
         }
 
         try

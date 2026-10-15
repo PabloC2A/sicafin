@@ -116,27 +116,32 @@
                         <TabItem.Header><primitives:IconLabel Icon="Finance" Text="{Binding Movimientos.Count, StringFormat={}Movimientos ({0})}" Gap="8" /></TabItem.Header>
                     <StackPanel Spacing="12">
                     <primitives:EmptyState IsVisible="{Binding !HayMovimientos}" IconKind="Finance" Title="Sin movimientos registrados" Message="La cuenta consultada todavía no tiene movimientos." />
-                    <controls:StandardTable IsVisible="{Binding HayMovimientos}" Margin="0,8,0,0" MaxHeight="460" ContentMinWidth="950">
+                    <Border Classes="info-banner" IsVisible="{Binding PuedeCorregirMovimientos}">
+                        <TextBlock Text="Seleccione un depósito o retiro para deshacerlo o corregir su monto. La libreta conserva siempre el movimiento original y registra el contrario para auditoría." TextWrapping="Wrap" />
+                    </Border>
+                    <controls:StandardTable IsVisible="{Binding HayMovimientos}" Margin="0,8,0,0" MaxHeight="460" ContentMinWidth="1080">
                         <controls:StandardTable.Header>
-                            <Grid ColumnDefinitions="170,140,*,130,180" ColumnSpacing="12">
+                            <Grid ColumnDefinitions="155,155,*,125,125,160" ColumnSpacing="12">
                                 <TextBlock Grid.Column="0" Classes="entity-list-header" Text="FECHA" />
                                 <TextBlock Grid.Column="1" Classes="entity-list-header" Text="TIPO" />
                                 <TextBlock Grid.Column="2" Classes="entity-list-header" Text="DESCRIPCIÓN" />
                                 <TextBlock Grid.Column="3" Classes="entity-list-header" Text="MONTO" HorizontalAlignment="Right" />
-                                <TextBlock Grid.Column="4" Classes="entity-list-header" Text="REFERENCIA" />
+                                <TextBlock Grid.Column="4" Classes="entity-list-header" Text="SALDO" HorizontalAlignment="Right" />
+                                <TextBlock Grid.Column="5" Classes="entity-list-header" Text="REFERENCIA" />
                             </Grid>
                         </controls:StandardTable.Header>
                         <controls:StandardTable.Rows>
-                            <ListBox Classes="virtualized-table" ItemsSource="{Binding Movimientos}">
+                            <ListBox AutomationProperties.Name="Movimientos de la libreta" Classes="virtualized-table" ItemsSource="{Binding Movimientos}" SelectedItem="{Binding MovimientoSeleccionado, Mode=TwoWay}">
                                 <ListBox.ItemTemplate>
-                                    <DataTemplate x:DataType="ahorro:MovimientoAhorroDto">
+                                    <DataTemplate x:DataType="vm:MovimientoAhorroFila">
                                         <Border Classes="data-row">
-                                            <Grid ColumnDefinitions="170,140,*,130,180" ColumnSpacing="12">
+                                            <Grid ColumnDefinitions="155,155,*,125,125,160" ColumnSpacing="12">
                                                 <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy HH:mm}}" VerticalAlignment="Center" />
-                                                <TextBlock Grid.Column="1" Text="{Binding Tipo}" Classes="entity-tipo" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="1" Text="{Binding TipoTexto}" Classes="entity-tipo" VerticalAlignment="Center" TextWrapping="Wrap" />
                                                 <TextBlock Grid.Column="2" ToolTip.Tip="{Binding Descripcion}" Text="{Binding Descripcion, TargetNullValue='—', FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0" />
                                                 <TextBlock Grid.Column="3" Classes="entity-mono" Text="{Binding Monto, StringFormat={}$ {0:N2}}" FontWeight="SemiBold" TextAlignment="Right" VerticalAlignment="Center" />
-                                                <TextBlock Grid.Column="4" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Referencia}" Text="{Binding Referencia, TargetNullValue='—', FallbackValue='—'}" Classes="caption-text" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="4" Classes="entity-mono" Text="{Binding SaldoPosterior, StringFormat={}$ {0:N2}}" TextAlignment="Right" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="5" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Referencia}" Text="{Binding Referencia, TargetNullValue='—', FallbackValue='—'}" Classes="caption-text" VerticalAlignment="Center" />
                                             </Grid>
                                         </Border>
                                     </DataTemplate>
@@ -144,6 +149,29 @@
                             </ListBox>
                         </controls:StandardTable.Rows>
                     </controls:StandardTable>
+                    <Border Classes="card" IsVisible="{Binding MostrarCorreccion}" Padding="18">
+                        <StackPanel Spacing="12">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Corregir movimiento seleccionado" Classes="section-title" />
+                                <TextBlock Text="{Binding MovimientoSeleccionado.EstadoCorreccion}" Classes="caption-text" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <layout:AdaptiveFieldsGrid IsVisible="{Binding MovimientoAdmiteCorreccion}">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="Motivo de la corrección *" Classes="form-label" />
+                                    <TextBox AutomationProperties.Name="Motivo de la corrección" Text="{Binding MotivoCorreccion, Mode=TwoWay}" MaxLength="500" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" PlaceholderText="Explique por qué debe corregirse este movimiento…" />
+                                    <TextBlock Text="El motivo queda registrado en la auditoría y no puede quedar vacío." Classes="field-help" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <StackPanel Spacing="8">
+                                    <Button AutomationProperties.Name="Mostrar u ocultar corrección de monto" Classes="secondary-button" Content="{Binding TextoAlternarAjuste}" Command="{Binding AlternarAjusteMontoCommand}" HorizontalAlignment="Left" />
+                                    <forms:AmountInput IsVisible="{Binding MostrarAjusteMonto}" Label="Monto correcto" IsRequired="True" Symbol="$" Amount="{Binding NuevoMontoCorreccion, Mode=TwoWay}" Watermark="0,00" />
+                                </StackPanel>
+                            </layout:AdaptiveFieldsGrid>
+                            <WrapPanel IsVisible="{Binding MovimientoAdmiteCorreccion}" Orientation="Horizontal">
+                                <Button Margin="0,0,10,0" AutomationProperties.Name="Revisar deshacer movimiento" Classes="danger-button" Content="Revisar deshacer" Command="{Binding DeshacerMovimientoCommand}" />
+                                <Button AutomationProperties.Name="Revisar corrección del monto" Classes="primary-button" Content="Revisar nuevo monto" Command="{Binding AjustarMovimientoCommand}" IsVisible="{Binding MostrarAjusteMonto}" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
                     </StackPanel>
                     </TabItem>
 
