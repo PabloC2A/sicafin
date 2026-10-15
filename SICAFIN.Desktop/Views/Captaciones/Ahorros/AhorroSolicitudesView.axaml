@@ -1,0 +1,99 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Captaciones.Ahorros"
+             xmlns:cat="using:SICAFIN.Application.Catalogos.Dtos"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+             xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             x:Class="SICAFIN.Desktop.Views.Captaciones.Ahorros.AhorroSolicitudesView"
+             x:DataType="vm:AhorroSolicitudesViewModel">
+    <StackPanel Spacing="16" Margin="0,0,0,24">
+        <layout:PageHeader Title="Solicitudes de ahorro"
+                           Breadcrumb="Inicio › Captaciones › Solicitudes"
+                           Subtitle="Revisión, aprobación y activación de cuentas de ahorro">
+            <layout:PageHeader.ExtraActions>
+                <Button AutomationProperties.Name="Actualizar solicitudes" Classes="secondary-button" Content="Actualizar" Command="{Binding ActualizarCommand}" />
+            </layout:PageHeader.ExtraActions>
+        </layout:PageHeader>
+
+        <Border Classes="info-banner">
+            <TextBlock Text="Primero se revisa y aprueba la solicitud. Después un operador activa la cuenta y recibe el depósito inicial cuando corresponda." TextWrapping="Wrap" />
+        </Border>
+
+        <Border Classes="card" IsVisible="{Binding PuedeAprobar}">
+            <StackPanel Spacing="6">
+                <TextBlock Text="Motivo de decisión" Classes="form-label" />
+                <TextBox AutomationProperties.Name="Motivo de rechazo o retiro" Text="{Binding MotivoDecision}" MaxLength="500"
+                         PlaceholderText="Obligatorio para rechazar o retirar una solicitud" />
+            </StackPanel>
+        </Border>
+
+        <ItemsControl ItemsSource="{Binding Solicitudes}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:SolicitudAhorroFila">
+                    <Border Classes="data-row" Margin="0,0,0,8">
+                        <Grid ColumnDefinitions="1.5*,1.5*,120,140,Auto" ColumnSpacing="12">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Cuenta.NumeroCuenta}" Classes="entity-title" />
+                                <TextBlock Text="{Binding Cuenta.ClienteId, StringFormat={}Socio: {0}}" Classes="caption-text" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Producto}" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding Cuenta.FechaSolicitud, StringFormat={}Solicitada: {0:dd/MM/yyyy}}" Classes="caption-text" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="2" Text="{Binding Cuenta.SaldoMinimoApertura, StringFormat={}$ {0:N2}}" Classes="entity-mono" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            <primitives:StatusBadge Grid.Column="3" Text="{Binding Cuenta.Estado}" Kind="{Binding EstadoKind}" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                            <WrapPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button AutomationProperties.Name="Aprobar solicitud" Margin="0,0,6,4" Classes="success-button" Content="Aprobar" IsVisible="{Binding EstaPendiente}"
+                                        IsEnabled="{Binding $parent[UserControl].((vm:AhorroSolicitudesViewModel)DataContext).PuedeAprobar}"
+                                        Command="{Binding $parent[UserControl].((vm:AhorroSolicitudesViewModel)DataContext).AprobarCommand}" CommandParameter="{Binding}" />
+                                <Button AutomationProperties.Name="Rechazar solicitud" Margin="0,0,6,4" Classes="secondary-button" Content="Rechazar" IsVisible="{Binding EstaPendiente}"
+                                        IsEnabled="{Binding $parent[UserControl].((vm:AhorroSolicitudesViewModel)DataContext).PuedeAprobar}"
+                                        Command="{Binding $parent[UserControl].((vm:AhorroSolicitudesViewModel)DataContext).RechazarCommand}" CommandParameter="{Binding}" />
+                                <Button AutomationProperties.Name="Retirar solicitud" Margin="0,0,6,4" Classes="secondary-button" Content="Retirar" IsVisible="{Binding EstaPendiente}"
+                                        IsEnabled="{Binding $parent[UserControl].((vm:AhorroSolicitudesViewModel)DataContext).PuedeOperar}"
+                                        Command="{Binding $parent[UserControl].((vm:AhorroSolicitudesViewModel)DataContext).RetirarCommand}" CommandParameter="{Binding}" />
+                                <Button AutomationProperties.Name="Deshacer aprobación" Margin="0,0,6,4" Classes="secondary-button" Content="Volver a revisión" IsVisible="{Binding EstaAprobada}"
+                                        IsEnabled="{Binding $parent[UserControl].((vm:AhorroSolicitudesViewModel)DataContext).PuedeAprobar}"
+                                        Command="{Binding $parent[UserControl].((vm:AhorroSolicitudesViewModel)DataContext).DeshacerAprobacionCommand}" CommandParameter="{Binding}" />
+                                <Button AutomationProperties.Name="Preparar activación" Margin="0,0,0,4" Classes="primary-button" Content="Activar" IsVisible="{Binding EstaAprobada}"
+                                        IsEnabled="{Binding $parent[UserControl].((vm:AhorroSolicitudesViewModel)DataContext).PuedeOperar}"
+                                        Command="{Binding $parent[UserControl].((vm:AhorroSolicitudesViewModel)DataContext).PrepararActivacionCommand}" CommandParameter="{Binding}" />
+                            </WrapPanel>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <primitives:EmptyState Title="Sin solicitudes pendientes" Message="No hay cuentas esperando aprobación o activación." ShowAction="False" IsVisible="{Binding !HaySolicitudes}" />
+
+        <Border Classes="card" IsVisible="{Binding PreparandoActivacion}">
+            <StackPanel Spacing="14">
+                <TextBlock Text="Activar cuenta aprobada" Classes="section-title" />
+                <TextBlock Text="{Binding SolicitudSeleccionada.Cuenta.NumeroCuenta, StringFormat={}Cuenta {0}}" Classes="card-heading" />
+                <Grid ColumnDefinitions="1.2*,1.2*,1*" ColumnSpacing="12">
+                    <forms:AmountInput AutomationProperties.Name="Depósito inicial de activación" Label="{Binding EtiquetaDeposito}" Symbol="$" Amount="{Binding DepositoInicial, Mode=TwoWay}" />
+                    <StackPanel Grid.Column="1" Spacing="6">
+                        <TextBlock Text="Medio de pago" Classes="form-label" />
+                        <ComboBox AutomationProperties.Name="Medio de pago de activación" ItemsSource="{Binding MediosPago}" SelectedItem="{Binding MedioPagoSeleccionado}" PlaceholderText="No aplica sin depósito">
+                            <ComboBox.ItemTemplate><DataTemplate x:DataType="cat:MedioPagoDto"><TextBlock Text="{Binding Nombre}" /></DataTemplate></ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBlock Text="{Binding TurnoTexto}" Classes="field-help" IsVisible="{Binding MedioEsEfectivo}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Text="Referencia" Classes="form-label" />
+                        <TextBox AutomationProperties.Name="Referencia de activación" Text="{Binding Referencia}" MaxLength="100" />
+                    </StackPanel>
+                </Grid>
+                <StackPanel Spacing="6" IsVisible="{Binding !MedioEsEfectivo}">
+                    <TextBlock Text="Banco" Classes="form-label" />
+                    <TextBox AutomationProperties.Name="Banco de activación" Text="{Binding Banco}" MaxLength="100" />
+                </StackPanel>
+                <WrapPanel HorizontalAlignment="Right">
+                    <Button AutomationProperties.Name="Cancelar activación" Margin="0,0,8,0" Classes="secondary-button" Content="Cancelar" Command="{Binding CancelarActivacionCommand}" />
+                    <Button AutomationProperties.Name="Confirmar activación" Classes="primary-button" Content="Activar cuenta" Command="{Binding ActivarSolicitudCommand}" />
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

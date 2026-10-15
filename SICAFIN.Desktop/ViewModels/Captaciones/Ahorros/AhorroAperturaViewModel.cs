@@ -47,6 +47,9 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
     [ObservableProperty]
     private int? _plazoDias;
 
+    [ObservableProperty]
+    private bool _enviarAAprobacion;
+
     public ObservableCollection<ProductoAhorroDto> Productos { get; } = [];
 
     public ProductoAhorroDto? ProductoSeleccionado =>
@@ -59,6 +62,8 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
     public string DepositoResumen => DepositoInicial is > 0 ? $"$ {DepositoInicial.Value:N2}" : "Sin depósito inicial";
 
     public bool EsPlazoFijo => ProductoSeleccionado?.Tipo == "PlazoFijo";
+    public bool PuedeEnviarAAprobacion => !EsPlazoFijo;
+    public string TextoAccion => EnviarAAprobacion ? "Enviar solicitud" : "Abrir cuenta de ahorro";
 
     public int PlazoSugerido => (ProductoSeleccionado?.PlazoMeses ?? 0) * 30;
 
@@ -97,10 +102,12 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
         OnPropertyChanged(nameof(MinimoApertura));
         OnPropertyChanged(nameof(EtiquetaDeposito));
         OnPropertyChanged(nameof(EsPlazoFijo));
+        OnPropertyChanged(nameof(PuedeEnviarAAprobacion));
         OnPropertyChanged(nameof(PlazoSugerido));
         OnPropertyChanged(nameof(VencimientoTexto));
         if (EsPlazoFijo && PlazoDias is null && PlazoSugerido > 0)
             PlazoDias = PlazoSugerido;
+        if (EsPlazoFijo) EnviarAAprobacion = false;
         RevalidarSiTieneError(nameof(ProductoId), ValidarProducto);
         RevalidarSiTieneError(nameof(DepositoInicial), ValidarDeposito);
         if (EsPlazoFijo)
@@ -108,6 +115,13 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
             RevalidarSiTieneError(nameof(PlazoDias), ValidarPlazoDpf);
         }
 
+        RegistrarCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnEnviarAAprobacionChanged(bool value)
+    {
+        OnPropertyChanged(nameof(TextoAccion));
+        RevalidarSiTieneError(nameof(DepositoInicial), ValidarDeposito);
         RegistrarCommand.NotifyCanExecuteChanged();
     }
 
@@ -159,7 +173,7 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
 
         bool valido = ValidarSocio();
         valido &= ValidarProducto();
-        valido &= ValidarDeposito();
+        if (!EnviarAAprobacion) valido &= ValidarDeposito();
         if (EsPlazoFijo)
         {
             valido &= ValidarMontoDpf();
@@ -183,6 +197,12 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
 
     private bool ValidarDeposito()
     {
+        if (EnviarAAprobacion)
+        {
+            AsignarError(nameof(DepositoInicial), null);
+            return true;
+        }
+
         if (MinimoApertura > 0)
         {
             bool cumple = DepositoInicial is not null && DepositoInicial.Value >= MinimoApertura;
@@ -244,6 +264,21 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = _sesion.UsuarioId;
+            if (EnviarAAprobacion)
+            {
+                var solicitud = await _mediador.Send(new SolicitarCuentaAhorro(
+                    socio.Id, ProductoId, usuarioId), ct);
+                if (!solicitud.EsExitoso)
+                {
+                    _navigationStore.MostrarErrores(solicitud.Errores);
+                    return;
+                }
+
+                _navigationStore.MostrarExito("Solicitud enviada para revisión.", "Solicitud registrada");
+                _navigationStore.SolicitarNavegacion(Rutas.SolicitudesAhorro);
+                return;
+            }
+
             if (EsPlazoFijo)
             {
                 await RegistrarDpfAsync(usuarioId, ct);

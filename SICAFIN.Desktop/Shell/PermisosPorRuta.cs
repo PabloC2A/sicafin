@@ -32,6 +32,7 @@ public static class PermisosPorRuta
         [Rutas.PagosPlazoFijo] = Permisos.AhorrosConsultar,
         [Rutas.Aportes] = Permisos.AhorrosConsultar,
         [Rutas.AperturaAhorro] = Permisos.AhorrosOperar,
+        [Rutas.SolicitudesAhorro] = Permisos.AhorrosConsultar,
         [Rutas.DepositoAhorro] = Permisos.AhorrosOperar,
         [Rutas.RetiroAhorro] = Permisos.AhorrosOperar,
         [Rutas.MantenimientoAhorro] = Permisos.AhorrosOperar,
