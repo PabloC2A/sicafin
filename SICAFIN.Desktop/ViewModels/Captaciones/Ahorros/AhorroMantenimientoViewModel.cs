@@ -8,6 +8,7 @@ using MediatR;
 using SICAFIN.Application.Ahorros.Comandos;
 using SICAFIN.Application.Ahorros.Consultas;
 using SICAFIN.Application.Ahorros.Dtos;
+using SICAFIN.Application.Catalogos.Dtos;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Desktop.Presentation.Messages;
@@ -19,7 +20,7 @@ namespace SICAFIN.Desktop.ViewModels.Captaciones.Ahorros;
 /// Mantenimiento de libreta: capitalización de intereses, cargos,
 /// cierre e interés mensual masivo.
 /// </summary>
-public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
+public sealed partial class AhorroMantenimientoViewModel : MediosPagoBase
 {
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
@@ -40,6 +41,9 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
     [ObservableProperty]
     private string _conceptoCargo = "Gasto administrativo";
 
+    [ObservableProperty]
+    private bool _retirarSaldoAlCerrar;
+
     public bool TieneCuenta => Cuenta != null;
 
     public AhorroMantenimientoViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
@@ -50,7 +54,19 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
         _navigationStore = navigationStore;
     }
 
-    partial void OnCuentaChanged(CuentaAhorroDto? value) => OnPropertyChanged(nameof(TieneCuenta));
+    partial void OnCuentaChanged(CuentaAhorroDto? value)
+    {
+        OnPropertyChanged(nameof(TieneCuenta));
+        RetirarSaldoAlCerrar = false;
+        OnPropertyChanged(nameof(MostrarMedioPagoCierre));
+    }
+
+    partial void OnRetirarSaldoAlCerrarChanged(bool value)
+    {
+        OnPropertyChanged(nameof(MostrarMedioPagoCierre));
+    }
+
+    public bool MostrarMedioPagoCierre => RetirarSaldoAlCerrar && Cuenta?.Saldo != 0m;
 
     partial void OnBusquedaNumeroCuentaChanged(string value)
     {
@@ -105,6 +121,9 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
             }
 
             Cuenta = r.Valor;
+            if (MediosPago.Count == 0)
+                await CargarMediosPagoAsync(_mediador, ct);
+            await CargarTurnoAsync(_mediador, ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
 
@@ -242,20 +261,44 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
             return;
         }
 
-        if (Cuenta.Saldo > 0)
+        if (Cuenta.Saldo != 0m && !RetirarSaldoAlCerrar)
         {
-            _navigationStore.MostrarError($"Para cerrar, el saldo debe ser $ 0.00. Actual: $ {Cuenta.Saldo:N2}.");
+            _navigationStore.MostrarError($"Para cerrar sin entregar fondos, el saldo debe ser $ 0.00. Actual: $ {Cuenta.Saldo:N2}. También puede activar «Entregar el saldo».");
             return;
+        }
+
+        MedioPagoDto? medio = null;
+        if (RetirarSaldoAlCerrar)
+        {
+            medio = MediosPago.FirstOrDefault(m => m.Id == MedioPagoId);
+            if (medio is null || !ValidarMedioPago() || !ValidarReferencia())
+            {
+                _navigationStore.MostrarError("Elija y complete el medio con el que se entregará el saldo.");
+                return;
+            }
+
+            if (medio.EsEfectivo && TurnoActivo is null)
+            {
+                _navigationStore.MostrarError("La entrega en efectivo requiere un turno de caja abierto.");
+                return;
+            }
         }
 
         var numero = Cuenta.NumeroCuenta;
         _navigationStore.ShowConfirmation(
             title: "Cierre definitivo de libreta",
-            message: $"¿Confirma el cierre de la cuenta {numero}? Es irreversible.",
+            message: RetirarSaldoAlCerrar
+                ? $"¿Confirma entregar el saldo de la cuenta {numero} y cerrarla definitivamente?"
+                : $"¿Confirma el cierre de la cuenta {numero}? Es irreversible.",
             confirmText: "Cerrar libreta",
             confirmCommand: new AsyncRelayCommand(async ct => await EjecutarCierreAsync(ct)),
             isDanger: true,
-            details: [("Nº Libreta:", numero), ("Saldo final:", "$ 0.00")]);
+            details:
+            [
+                ("Nº Libreta:", numero),
+                ("Saldo a entregar:", RetirarSaldoAlCerrar ? $"$ {Cuenta.Saldo:N2}" : "$ 0.00"),
+                ("Medio de pago:", medio?.Nombre ?? "No aplica"),
+            ]);
     }
 
     [RelayCommand]
@@ -280,7 +323,15 @@ public sealed partial class AhorroMantenimientoViewModel : ViewModelBase
         await EjecutarOperacionAsync(async () =>
         {
             var numero = Cuenta.NumeroCuenta;
-            var r = await _mediador.Send(new CerrarCuentaAhorro(Cuenta.Id, _sesion.UsuarioId), ct);
+            var medio = MediosPago.FirstOrDefault(m => m.Id == MedioPagoId);
+            var r = await _mediador.Send(new CerrarCuentaAhorro(
+                Cuenta.Id,
+                _sesion.UsuarioId,
+                RetirarSaldoAlCerrar,
+                RetirarSaldoAlCerrar ? MedioPagoId : null,
+                RetirarSaldoAlCerrar && medio?.EsEfectivo == true ? TurnoActivo?.Id : null,
+                RetirarSaldoAlCerrar && !string.IsNullOrWhiteSpace(Referencia) ? Referencia.Trim() : null,
+                RetirarSaldoAlCerrar && !string.IsNullOrWhiteSpace(Banco) ? Banco.Trim() : null), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);

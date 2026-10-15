@@ -67,6 +67,11 @@
                             <TextBlock Text="PRODUCTO:" Classes="field-caption" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding ProductoCuenta.Nombre, TargetNullValue='—', FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                         </StackPanel>
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="ACTIVIDAD:" Classes="field-caption" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Cuenta.Actividad}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding FechaUltimaActividadTexto}" Classes="caption-text" />
+                        </StackPanel>
                     </layout:AdaptiveFieldsGrid>
                 </layout:AccountHeaderCard.ExtraInfo>
                 <layout:AccountHeaderCard.Actions>
@@ -367,6 +372,11 @@
                             <StackPanel Spacing="4">
                                 <TextBlock TextWrapping="Wrap" Text="ESTADO" Classes="micro-header" />
                                 <TextBlock TextWrapping="Wrap" Text="{Binding Cuenta.Estado}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" />
+                            </StackPanel>
+                            <StackPanel Spacing="4">
+                                <TextBlock TextWrapping="Wrap" Text="ACTIVIDAD" Classes="micro-header" />
+                                <TextBlock TextWrapping="Wrap" Text="{Binding Cuenta.Actividad}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" />
+                                <TextBlock TextWrapping="Wrap" Text="{Binding FechaUltimaActividadTexto}" Classes="caption-text" />
                             </StackPanel>
                         </layout:AdaptiveFieldsGrid>
                     </TabItem>

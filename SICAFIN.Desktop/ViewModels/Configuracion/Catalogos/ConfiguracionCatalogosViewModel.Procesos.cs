@@ -27,7 +27,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
     {
         _navigationStore.ShowConfirmation(
             "Ejecutar cierre de hoy",
-            "Actualiza los atrasos del día y, si toca cierre, los intereses del mes.",
+            "Actualiza atrasos y cargos, clasifica la inactividad de las libretas y, si corresponde, procesa los intereses del mes.",
             "Ejecutar",
             new AsyncRelayCommand(async ct => await EjecutarCierreAsync(ct)));
     }
@@ -48,8 +48,10 @@ public sealed partial class ConfiguracionCatalogosViewModel
             var interes = resumen.InteresEjecutado
                 ? $"Interés mensual: {resumen.CuentasConInteres} libretas."
                 : "Interés mensual: no es día de cierre.";
+            var actividad = $"Actividad de libretas: {resumen.CuentasInactivadas} inactivas, "
+                + $"{resumen.CuentasDormidas} dormidas y {resumen.CuentasAbandonadas} abandonadas.";
             _navigationStore.MostrarExito(
-                $"Mora calificada en {resumen.CalificadosMora} créditos. {interes}", "Cierre completado");
+                $"Mora calificada en {resumen.CalificadosMora} créditos. {actividad} {interes}", "Cierre completado");
             await CargarProcesosAsync(ct);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Ejecutando cierre diario...");
     }

@@ -69,6 +69,10 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
 
     public bool PuedeLiquidarDpf => Cuenta?.PuedeLiquidarseEl(_fecha.Hoy) == true;
 
+    public string FechaUltimaActividadTexto => Cuenta?.FechaUltimaActividad is { Year: > 1 } fecha
+        ? $"Última actividad: {fecha:dd/MM/yyyy}"
+        : "Sin fecha de actividad registrada";
+
     public AhorroFichaViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IFechaOperativa fecha, IDialogService dialogos)
     {
         BusyMessage = "Consultando libreta...";
@@ -87,6 +91,7 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
         OnPropertyChanged(nameof(BadgeKind));
         OnPropertyChanged(nameof(PuedeOperar));
         OnPropertyChanged(nameof(PuedeLiquidarDpf));
+        OnPropertyChanged(nameof(FechaUltimaActividadTexto));
         OnPropertyChanged(nameof(PuedeCorregirMovimientos));
         CargarControlDeFondos(value);
         OnPropertyChanged(nameof(PuedeAsignarCargosCuenta));

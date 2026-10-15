@@ -3,6 +3,7 @@
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Captaciones.Ahorros"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
+             xmlns:medio="using:SICAFIN.Application.Catalogos.Dtos"
              x:Class="SICAFIN.Desktop.Views.Captaciones.Ahorros.AhorroMantenimientoView"
              x:DataType="vm:AhorroMantenimientoViewModel">
 
@@ -34,6 +35,7 @@
                         <Run Text="Saldo $ " /><Run Text="{Binding Cuenta.Saldo, StringFormat={}{0:N2}}" FontWeight="SemiBold" />
                     </TextBlock>
                     <TextBlock Text="{Binding Cuenta.Estado}" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Cuenta.Actividad, StringFormat={}Actividad: {0}}" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
                 </StackPanel>
             </Border>
 
@@ -84,7 +86,24 @@
             <Border Classes="card" IsEnabled="{Binding !IsBusy}">
                 <StackPanel Spacing="12">
                     <TextBlock Text="Cerrar esta cuenta" Classes="card-heading" />
-                    <TextBlock Text="El cierre es definitivo, corresponde únicamente a la cuenta consultada y exige saldo cero." Classes="caption-text" TextWrapping="Wrap" />
+                    <TextBlock Text="El cierre es definitivo. Puede cerrar una libreta en cero o entregar todo su saldo como parte de la misma operación." Classes="caption-text" TextWrapping="Wrap" />
+                    <CheckBox AutomationProperties.Name="Entregar el saldo al cerrar" Content="Entregar el saldo al cerrar" IsChecked="{Binding RetirarSaldoAlCerrar}" />
+                    <layout:AdaptiveFieldsGrid IsVisible="{Binding MostrarMedioPagoCierre}">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Medio de pago de la entrega *" Classes="form-label" />
+                            <ComboBox AutomationProperties.Name="Medio de pago para entregar el saldo" ItemsSource="{Binding MediosPago}"
+                                      SelectedValue="{Binding MedioPagoId}" SelectedValueBinding="{Binding Id}" PlaceholderText="Elija la forma de pago">
+                                <ComboBox.ItemTemplate><DataTemplate x:DataType="medio:MedioPagoDto"><TextBlock Text="{Binding Nombre}" /></DataTemplate></ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <TextBlock Text="{Binding TurnoTexto}" Classes="field-help" />
+                        </StackPanel>
+                        <StackPanel Spacing="6" IsVisible="{Binding RequiereBancoYReferencia}">
+                            <TextBlock Text="Banco" Classes="form-label" />
+                            <TextBox AutomationProperties.Name="Banco para entregar el saldo" Text="{Binding Banco}" PlaceholderText="Banco emisor" />
+                            <TextBlock Text="Referencia / comprobante *" Classes="form-label" />
+                            <TextBox AutomationProperties.Name="Referencia para entregar el saldo" Text="{Binding Referencia}" PlaceholderText="Número de referencia" />
+                        </StackPanel>
+                    </layout:AdaptiveFieldsGrid>
                     <Button AutomationProperties.Name="Revisar cierre definitivo de la cuenta" AutomationProperties.HelpText="Abre una confirmación antes del cierre irreversible" Classes="danger-button" Command="{Binding CerrarCommand}" Content="Revisar cierre" HorizontalAlignment="Left" />
                 </StackPanel>
             </Border>
