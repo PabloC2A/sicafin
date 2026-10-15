@@ -178,6 +178,17 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
     }
 
     [RelayCommand]
+    private void Transferir()
+    {
+        if (Cuenta is null)
+            return;
+
+        _navigationStore.SolicitarNavegacion(
+            Rutas.TransferenciaAhorro,
+            new AhorroTransferenciaParams(Cuenta.NumeroCuenta));
+    }
+
+    [RelayCommand]
     private void IrMantenimiento()
     {
         if (Cuenta is null)

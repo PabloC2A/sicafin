@@ -19,6 +19,7 @@ public static class Rutas
     public const string Ahorros = nameof(Ahorros);
     public const string AperturaAhorro = nameof(AperturaAhorro);
     public const string SolicitudesAhorro = nameof(SolicitudesAhorro);
+    public const string TransferenciaAhorro = nameof(TransferenciaAhorro);
     public const string DepositoAhorro = nameof(DepositoAhorro);
     public const string RetiroAhorro = nameof(RetiroAhorro);
     public const string MantenimientoAhorro = nameof(MantenimientoAhorro);

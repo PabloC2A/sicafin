@@ -81,6 +81,11 @@
                                 IsVisible="{Binding PuedeOperar}">
                             <primitives:IconLabel Icon="CashMinus" Text="Retirar" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                         </Button>
+                        <Button Margin="0,0,10,8" AutomationProperties.Name="Transferir entre libretas" Classes="secondary-button"
+                                Command="{Binding TransferirCommand}"
+                                IsVisible="{Binding PuedeOperar}">
+                            <primitives:IconLabel Icon="BankTransfer" Text="Transferir" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
+                        </Button>
                         <Button Margin="0,0,10,8" AutomationProperties.Name="Cerrar plazo fijo" Classes="secondary-button"
                                 Command="{Binding LiquidarDpfCommand}"
                                 IsVisible="{Binding PuedeLiquidarDpf}"

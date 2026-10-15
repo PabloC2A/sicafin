@@ -34,6 +34,7 @@ public sealed partial class ShellNavigator
         _routeFactories[Rutas.Ahorros] = CrearAhorroFichaViewModel;
         _routeFactories[Rutas.AperturaAhorro] = CrearAhorroAperturaViewModel;
         _routeFactories[Rutas.SolicitudesAhorro] = () => _viewModelFactory.Crear<ViewModels.Captaciones.Ahorros.AhorroSolicitudesViewModel>();
+        _routeFactories[Rutas.TransferenciaAhorro] = CrearAhorroTransferenciaViewModel;
         _routeFactories[Rutas.DepositoAhorro] = () => CrearAhorroOperacionViewModel(true);
         _routeFactories[Rutas.RetiroAhorro] = () => CrearAhorroOperacionViewModel(false);
         _routeFactories[Rutas.MantenimientoAhorro] = CrearAhorroMantenimientoViewModel;
@@ -147,6 +148,7 @@ public sealed partial class ShellNavigator
         [Rutas.Ahorros] = Modulos.Captaciones,
         [Rutas.AperturaAhorro] = Modulos.Captaciones,
         [Rutas.SolicitudesAhorro] = Modulos.Captaciones,
+        [Rutas.TransferenciaAhorro] = Modulos.Captaciones,
         [Rutas.DepositoAhorro] = Modulos.Captaciones,
         [Rutas.RetiroAhorro] = Modulos.Captaciones,
         [Rutas.MantenimientoAhorro] = Modulos.Captaciones,
