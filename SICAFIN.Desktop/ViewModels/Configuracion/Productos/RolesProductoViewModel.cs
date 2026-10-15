@@ -93,8 +93,9 @@ public sealed partial class RolesProductoViewModel : ViewModelBase
 
     public bool AdmiteCanal => RolSeleccionado?.AdmiteCanal == true;
     public bool HayMapeos => Mapeos.Count != 0;
-    public bool PuedeEditar => _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.ContabilidadRegistrar);
-    public bool PuedeHabilitar => !EstaActivo && Roles.Where(r => r.Requerido)
+    public bool PuedeConfigurarCuentas => _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.ContabilidadRegistrar);
+    public bool PuedeGestionarProducto => _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.CatalogosGestionar);
+    public bool PuedeHabilitar => PuedeGestionarProducto && !EstaActivo && Roles.Where(r => r.Requerido)
         .All(r => Mapeos.Any(m => m.Rol == r.Codigo && m.MedioPagoId is null));
     public string ResumenConfiguracion => $"{Roles.Count(r => r.Requerido && Mapeos.Any(m => m.Rol == r.Codigo && m.MedioPagoId is null))}/{Roles.Count(r => r.Requerido)} roles obligatorios configurados";
     public double ProgresoConfiguracion
@@ -139,7 +140,10 @@ public sealed partial class RolesProductoViewModel : ViewModelBase
 
     partial void OnCuentaSeleccionadaChanged(CuentaDto? value) => GuardarMapeoCommand.NotifyCanExecuteChanged();
 
-    private bool PuedeGuardarMapeo() => RolSeleccionado is not null && CuentaSeleccionada is not null && MedioPagoSeleccionado is not null;
+    private bool PuedeGuardarMapeo() => PuedeConfigurarCuentas
+        && RolSeleccionado is not null
+        && CuentaSeleccionada is not null
+        && MedioPagoSeleccionado is not null;
 
     partial void OnMedioPagoSeleccionadoChanged(MedioPagoDto? value) => GuardarMapeoCommand.NotifyCanExecuteChanged();
 
@@ -199,7 +203,9 @@ public sealed partial class RolesProductoViewModel : ViewModelBase
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Habilitando producto...");
     }
 
-    [RelayCommand]
+    private bool PuedeGuardarTodo() => PuedeConfigurarCuentas;
+
+    [RelayCommand(CanExecute = nameof(PuedeGuardarTodo))]
     private async Task GuardarTodoAsync(CancellationToken ct)
     {
         var pendientes = Grupos.SelectMany(g => g.Filas).Where(f => f.Modificada).ToList();
