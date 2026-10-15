@@ -84,6 +84,25 @@
             </Border>
             <Border Classes="card" IsVisible="{Binding EsCalendario}">
 <StackPanel Spacing="12" Margin="0,8,0,0">
+                    <Border Classes="info-banner">
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="Calendario laboral semanal" Classes="section-subtitle"/>
+                            <TextBlock Text="Seleccione los días en que opera la institución. Los feriados activos se consideran no laborables aunque su día de semana esté marcado." Classes="caption-text" TextWrapping="Wrap"/>
+                            <WrapPanel>
+                                <CheckBox Content="Lunes" IsChecked="{Binding CalendarioLunes}" Margin="0,0,16,8"/>
+                                <CheckBox Content="Martes" IsChecked="{Binding CalendarioMartes}" Margin="0,0,16,8"/>
+                                <CheckBox Content="Miércoles" IsChecked="{Binding CalendarioMiercoles}" Margin="0,0,16,8"/>
+                                <CheckBox Content="Jueves" IsChecked="{Binding CalendarioJueves}" Margin="0,0,16,8"/>
+                                <CheckBox Content="Viernes" IsChecked="{Binding CalendarioViernes}" Margin="0,0,16,8"/>
+                                <CheckBox Content="Sábado" IsChecked="{Binding CalendarioSabado}" Margin="0,0,16,8"/>
+                                <CheckBox Content="Domingo" IsChecked="{Binding CalendarioDomingo}" Margin="0,0,0,8"/>
+                            </WrapPanel>
+                            <CheckBox Content="Trasladar vencimientos al siguiente día hábil" IsChecked="{Binding TrasladaVencimiento}"/>
+                            <TextBlock Text="Debe existir al menos un día laborable." Classes="form-error" IsVisible="{Binding !HayDiaLaborable}"/>
+                            <Button AutomationProperties.Name="Guardar calendario laboral" Classes="primary-button" Content="Revisar y guardar calendario" Command="{Binding GuardarCalendarioCommand}" HorizontalAlignment="Right"/>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Text="Feriados y días no laborables" Classes="section-subtitle"/>
                     <tables:CrudTable>
                         <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,130,130,110,110" ColumnSpacing="12">
                                     <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />

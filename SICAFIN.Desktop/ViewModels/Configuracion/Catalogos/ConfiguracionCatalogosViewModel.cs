@@ -106,6 +106,16 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
     [ObservableProperty] private string _nombreFeriado = string.Empty;
     [ObservableProperty] private DateTime? _fechaFeriadoDesde;
     [ObservableProperty] private DateTime? _fechaFeriadoHasta;
+    [ObservableProperty] private bool _calendarioLunes = true;
+    [ObservableProperty] private bool _calendarioMartes = true;
+    [ObservableProperty] private bool _calendarioMiercoles = true;
+    [ObservableProperty] private bool _calendarioJueves = true;
+    [ObservableProperty] private bool _calendarioViernes = true;
+    [ObservableProperty] private bool _calendarioSabado;
+    [ObservableProperty] private bool _calendarioDomingo;
+    [ObservableProperty] private bool _trasladaVencimiento = true;
+    public bool HayDiaLaborable => CalendarioLunes || CalendarioMartes || CalendarioMiercoles ||
+        CalendarioJueves || CalendarioViernes || CalendarioSabado || CalendarioDomingo;
 
     // ---- Canastas/Rangos de Mora ----
     public ObservableCollection<CanastaMoraDto> CanastasMora { get; } = [];
