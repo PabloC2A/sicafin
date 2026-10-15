@@ -46,6 +46,9 @@ public sealed partial class ProductosViewModel
     }
 
     [RelayCommand]
+    public void ConfigurarContabilidadAporte(ProductoAporteDto item) => AbrirRolesAporte(item);
+
+    [RelayCommand]
     public void DesactivarProductoAporte(Guid id)
     {
         _navigationStore.ConfirmarDesactivar("Desactivar producto", "El certificado de aporte quedará inactivo.", new AsyncRelayCommand(async ct => await EjecutarDesactivarAporteAsync(id, ct)));

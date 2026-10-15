@@ -1,0 +1,93 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Productos"
+             xmlns:dto="using:SICAFIN.Application.Contabilidad.Dtos"
+             xmlns:cat="using:SICAFIN.Application.Catalogos.Dtos"
+             xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             x:Class="SICAFIN.Desktop.Views.Configuracion.Productos.RolesProductoView"
+             x:DataType="vm:RolesProductoViewModel">
+    <dialogs:FormDialogShell Title="{Binding Titulo}" Subtitle="{Binding Subtitulo}"
+                             IsBusy="{Binding IsBusy}" BusyMessage="{Binding BusyMessage}"
+                             AcceptText="Cerrar" AcceptCommand="{Binding CerrarCommand}"
+                             CancelCommand="{Binding CerrarCommand}">
+        <dialogs:FormDialogShell.FormContent>
+            <StackPanel Spacing="16" MinWidth="720">
+                <Border Classes="confirmation-banner">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <StackPanel Spacing="3">
+                            <TextBlock Text="{Binding ResumenConfiguracion}" Classes="card-title" />
+                            <TextBlock Text="La cuenta por defecto de cada rol obligatorio es necesaria para habilitar." Classes="caption-text" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <Button Grid.Column="1" AutomationProperties.Name="Habilitar producto" Classes="success-button" Content="Habilitar producto"
+                                Command="{Binding HabilitarCommand}" IsVisible="{Binding !EstaActivo}" IsEnabled="{Binding PuedeEditar}" />
+                    </Grid>
+                </Border>
+
+                <ItemsControl ItemsSource="{Binding EstadoRoles}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:EstadoRolFila">
+                            <Border Classes="card" Margin="0,0,8,8" Padding="12" MinWidth="210">
+                                <StackPanel Spacing="5">
+                                    <TextBlock Text="{Binding Nombre}" Classes="entity-title" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding ClaseCuenta, StringFormat=Cuenta de {0}}" Classes="caption-text" />
+                                    <primitives:StatusBadge Text="{Binding Estado}" Kind="{Binding Kind}" HorizontalAlignment="Left" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Border Classes="card" IsEnabled="{Binding PuedeEditar}">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="Asignar cuenta" Classes="section-title" />
+                        <Grid ColumnDefinitions="1.25*,1.25*,1*" ColumnSpacing="12">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="Rol contable *" Classes="form-label" />
+                                <ComboBox AutomationProperties.Name="Rol contable" ItemsSource="{Binding Roles}" SelectedItem="{Binding RolSeleccionado}">
+                                    <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:RolContableOpcion"><TextBlock Text="{Binding Nombre}" /></DataTemplate></ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <TextBlock Text="{Binding RolSeleccionado.ClaseCuenta, StringFormat=Clase requerida: {0}}" Classes="field-help" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="6">
+                                <TextBlock Text="Cuenta compatible *" Classes="form-label" />
+                                <ComboBox AutomationProperties.Name="Cuenta contable compatible" ItemsSource="{Binding CuentasCompatibles}" SelectedItem="{Binding CuentaSeleccionada}">
+                                    <ComboBox.ItemTemplate><DataTemplate x:DataType="dto:CuentaDto"><StackPanel><TextBlock Text="{Binding Codigo}" Classes="entity-mono" /><TextBlock Text="{Binding Nombre}" Classes="caption-text" /></StackPanel></DataTemplate></ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding AdmiteCanal}">
+                                <TextBlock Text="Canal" Classes="form-label" />
+                                <ComboBox AutomationProperties.Name="Canal de pago" ItemsSource="{Binding MediosPago}" SelectedItem="{Binding MedioPagoSeleccionado}" PlaceholderText="Por defecto">
+                                    <ComboBox.ItemTemplate><DataTemplate x:DataType="cat:MedioPagoDto"><TextBlock Text="{Binding Nombre}" /></DataTemplate></ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <Button AutomationProperties.Name="Usar cuenta predeterminada" Content="Usar cuenta predeterminada" Classes="secondary-button" Command="{Binding UsarCuentaPredeterminadaCommand}" HorizontalAlignment="Left" />
+                                <TextBlock Text="Vacío usa la cuenta predeterminada." Classes="field-help" />
+                            </StackPanel>
+                        </Grid>
+                        <Button AutomationProperties.Name="Guardar asignación contable" Classes="primary-button" Content="Guardar asignación" Command="{Binding GuardarMapeoCommand}" HorizontalAlignment="Right" />
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Asignaciones actuales" Classes="section-title" />
+                    <ItemsControl ItemsSource="{Binding Mapeos}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:MapeoRolFila">
+                                <Border Classes="data-row" Margin="0,0,0,6">
+                                    <Grid ColumnDefinitions="2*,1.2*,1.2*,Auto" ColumnSpacing="12">
+                                        <StackPanel><TextBlock Text="{Binding NombreRol}" Classes="entity-title" /><TextBlock Text="Obligatorio" Classes="caption-text" IsVisible="{Binding Requerido}" /></StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{Binding CuentaCodigo}" Classes="entity-mono" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" Text="{Binding Canal}" Classes="caption-text" VerticalAlignment="Center" />
+                                        <Button Grid.Column="3" AutomationProperties.Name="Cambiar cuenta asignada" Classes="secondary-button" Content="Cambiar" Command="{Binding $parent[UserControl].((vm:RolesProductoViewModel)DataContext).EditarMapeoCommand}" CommandParameter="{Binding}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <primitives:EmptyState Title="Sin cuentas asignadas" Message="Seleccione un rol y una cuenta compatible para comenzar." ShowAction="False" IsVisible="{Binding !HayMapeos}" />
+                </StackPanel>
+            </StackPanel>
+        </dialogs:FormDialogShell.FormContent>
+    </dialogs:FormDialogShell>
+</UserControl>

@@ -1,0 +1,264 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using MediatR;
+using SICAFIN.Application.Catalogos.Consultas;
+using SICAFIN.Application.Catalogos.Dtos;
+using SICAFIN.Application.Contabilidad.Comandos;
+using SICAFIN.Application.Contabilidad.Consultas;
+using SICAFIN.Application.Contabilidad.Dtos;
+using SICAFIN.Application.Productos.Comandos;
+using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Presentation.Lifecycle;
+using SICAFIN.Desktop.Services;
+using SICAFIN.Domain.Contabilidad;
+
+namespace SICAFIN.Desktop.ViewModels.Configuracion.Productos;
+
+public enum TipoProductoContable { Ahorro, Credito, Aporte }
+
+public sealed record RolContableOpcion(
+    string Codigo, string Nombre, string ClaseCuenta, bool AdmiteCanal, bool Requerido);
+
+public sealed record MapeoRolFila(
+    Guid Id, string Rol, string NombreRol, string CuentaCodigo, string Canal, Guid? MedioPagoId, bool Requerido);
+
+public sealed record EstadoRolFila(string Nombre, string ClaseCuenta, string Estado, string Kind);
+
+/// <summary>Editor contable común para productos de ahorro, crédito y aporte.</summary>
+public sealed partial class RolesProductoViewModel : ViewModelBase
+{
+    private readonly IMediator _mediador;
+    private readonly SesionActual _sesion;
+    private readonly NavigationStore _navigationStore;
+    private readonly Func<CancellationToken, Task> _alCambiar;
+    private readonly TipoProductoContable _tipo;
+    private readonly Guid _productoId;
+
+    public string Titulo => $"Cuentas contables · {NombreProducto}";
+    public string Subtitulo => $"Producto de {_tipo.ToString().ToLowerInvariant()}. Las modificaciones solo afectan operaciones futuras.";
+    public string NombreProducto { get; }
+    public string EstadoProducto { get; private set; }
+    public bool EstaActivo => EstadoProducto == "Activo";
+
+    public ObservableCollection<RolContableOpcion> Roles { get; } = [];
+    public ObservableCollection<CuentaDto> Cuentas { get; } = [];
+    public ObservableCollection<CuentaDto> CuentasCompatibles { get; } = [];
+    public ObservableCollection<MedioPagoDto> MediosPago { get; } = [];
+    public ObservableCollection<MapeoRolFila> Mapeos { get; } = [];
+    public ObservableCollection<EstadoRolFila> EstadoRoles { get; } = [];
+
+    [ObservableProperty] private RolContableOpcion? _rolSeleccionado;
+    [ObservableProperty] private CuentaDto? _cuentaSeleccionada;
+    [ObservableProperty] private MedioPagoDto? _medioPagoSeleccionado;
+
+    public bool AdmiteCanal => RolSeleccionado?.AdmiteCanal == true;
+    public bool HayMapeos => Mapeos.Count != 0;
+    public bool PuedeEditar => _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.ContabilidadRegistrar);
+    public bool PuedeHabilitar => !EstaActivo && Roles.Where(r => r.Requerido)
+        .All(r => Mapeos.Any(m => m.Rol == r.Codigo && m.MedioPagoId is null));
+    public string ResumenConfiguracion => $"{Roles.Count(r => r.Requerido && Mapeos.Any(m => m.Rol == r.Codigo && m.MedioPagoId is null))}/{Roles.Count(r => r.Requerido)} roles obligatorios configurados";
+
+    public RolesProductoViewModel(
+        IMediator mediador, SesionActual sesion, NavigationStore navigationStore,
+        TipoProductoContable tipo, Guid productoId, string nombreProducto, string estadoProducto,
+        bool permiteSobregiro, bool sigueInactividad, Func<CancellationToken, Task> alCambiar)
+    {
+        _mediador = mediador;
+        _sesion = sesion;
+        _navigationStore = navigationStore;
+        _tipo = tipo;
+        _productoId = productoId;
+        _alCambiar = alCambiar;
+        NombreProducto = nombreProducto;
+        EstadoProducto = estadoProducto;
+        CrearOpcionesRoles(permiteSobregiro, sigueInactividad);
+        IniciarCarga(CargarAsync, ex => navigationStore.MostrarErrorInesperado(ex, "Error al cargar la configuración contable"));
+    }
+
+    partial void OnRolSeleccionadoChanged(RolContableOpcion? value)
+    {
+        MedioPagoSeleccionado = null;
+        CuentaSeleccionada = null;
+        CuentasCompatibles.Clear();
+        if (value is not null)
+            foreach (var cuenta in Cuentas.Where(c => c.Activa && c.Posteable && c.Tipo == value.ClaseCuenta))
+                CuentasCompatibles.Add(cuenta);
+        OnPropertyChanged(nameof(AdmiteCanal));
+        GuardarMapeoCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnCuentaSeleccionadaChanged(CuentaDto? value) => GuardarMapeoCommand.NotifyCanExecuteChanged();
+
+    private bool PuedeGuardarMapeo() => RolSeleccionado is not null && CuentaSeleccionada is not null;
+
+    [RelayCommand]
+    private void EditarMapeo(MapeoRolFila fila)
+    {
+        RolSeleccionado = Roles.FirstOrDefault(r => r.Codigo == fila.Rol);
+        MedioPagoSeleccionado = MediosPago.FirstOrDefault(m => m.Id == fila.MedioPagoId);
+        CuentaSeleccionada = CuentasCompatibles.FirstOrDefault(c => c.Codigo == fila.CuentaCodigo);
+    }
+
+    [RelayCommand(CanExecute = nameof(PuedeGuardarMapeo))]
+    private async Task GuardarMapeoAsync(CancellationToken ct)
+    {
+        if (RolSeleccionado is null || CuentaSeleccionada is null) return;
+        Guid? medioId = AdmiteCanal ? MedioPagoSeleccionado?.Id : null;
+        MapeoRolFila? existente = Mapeos.FirstOrDefault(m => m.Rol == RolSeleccionado.Codigo && m.MedioPagoId == medioId);
+
+        await EjecutarOperacionAsync(async () =>
+        {
+            var resultado = await EnviarMapeoAsync(existente?.Id, RolSeleccionado.Codigo, CuentaSeleccionada.Codigo, medioId, ct);
+            if (!resultado.EsExitoso)
+            {
+                _navigationStore.MostrarErrores(resultado.Errores);
+                return;
+            }
+
+            _navigationStore.MostrarExito(existente is null ? "Cuenta contable asignada." : "Cuenta contable actualizada.");
+            await CargarMapeosAsync(ct);
+            await _alCambiar(ct);
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Guardando cuenta contable...");
+    }
+
+    [RelayCommand(CanExecute = nameof(PuedeHabilitar))]
+    private async Task HabilitarAsync(CancellationToken ct)
+    {
+        await EjecutarOperacionAsync(async () =>
+        {
+            var resultado = _tipo switch
+            {
+                TipoProductoContable.Ahorro => await _mediador.Send(new HabilitarProductoAhorro(_productoId, _sesion.UsuarioId), ct),
+                TipoProductoContable.Credito => await _mediador.Send(new HabilitarProductoCredito(_productoId, _sesion.UsuarioId), ct),
+                _ => await _mediador.Send(new HabilitarProductoAporte(_productoId, _sesion.UsuarioId), ct),
+            };
+            if (!resultado.EsExitoso)
+            {
+                _navigationStore.MostrarErrores(resultado.Errores);
+                return;
+            }
+
+            EstadoProducto = "Activo";
+            OnPropertyChanged(nameof(EstaActivo));
+            OnPropertyChanged(nameof(PuedeHabilitar));
+            HabilitarCommand.NotifyCanExecuteChanged();
+            _navigationStore.MostrarExito($"{NombreProducto} quedó habilitado para operar.");
+            await _alCambiar(ct);
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Habilitando producto...");
+    }
+
+    [RelayCommand]
+    private void Cerrar() => _navigationStore.CloseModal();
+
+    [RelayCommand]
+    private void UsarCuentaPredeterminada() => MedioPagoSeleccionado = null;
+
+    private async Task CargarAsync(CancellationToken ct)
+    {
+        await EjecutarOperacionAsync(async () =>
+        {
+            var cuentas = await _mediador.Send(new ListarPlanCuentas(false), ct);
+            if (!cuentas.EsExitoso) { _navigationStore.MostrarErrores(cuentas.Errores); return; }
+            Cuentas.Clear();
+            foreach (var cuenta in cuentas.Valor) Cuentas.Add(cuenta);
+
+            var medios = await _mediador.Send(new ListarMediosPago(SoloActivos: true), ct);
+            if (!medios.EsExitoso) { _navigationStore.MostrarErrores(medios.Errores); return; }
+            MediosPago.Clear();
+            foreach (var medio in medios.Valor) MediosPago.Add(medio);
+            await CargarMapeosAsync(ct);
+            RolSeleccionado = Roles.FirstOrDefault(r => r.Requerido && !Mapeos.Any(m => m.Rol == r.Codigo && m.MedioPagoId is null))
+                ?? Roles.FirstOrDefault();
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Cargando roles y cuentas...");
+    }
+
+    private async Task CargarMapeosAsync(CancellationToken ct)
+    {
+        Mapeos.Clear();
+        if (_tipo == TipoProductoContable.Ahorro)
+        {
+            var r = await _mediador.Send(new ListarMapeosRolProducto(_productoId), ct);
+            if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return; }
+            foreach (var m in r.Valor) AgregarFila(m.Id, m.Rol, m.MedioPagoId, m.CuentaCodigo);
+        }
+        else if (_tipo == TipoProductoContable.Credito)
+        {
+            var r = await _mediador.Send(new ListarMapeosRolCredito(_productoId), ct);
+            if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return; }
+            foreach (var m in r.Valor) AgregarFila(m.Id, m.Rol, m.MedioPagoId, m.CuentaCodigo);
+        }
+        else
+        {
+            var r = await _mediador.Send(new ListarMapeosRolAporte(_productoId), ct);
+            if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return; }
+            foreach (var m in r.Valor) AgregarFila(m.Id, m.Rol, m.MedioPagoId, m.CuentaCodigo);
+        }
+        NotificarResumen();
+    }
+
+    private void AgregarFila(Guid id, string rol, Guid? medioId, string cuenta)
+    {
+        RolContableOpcion? opcion = Roles.FirstOrDefault(r => r.Codigo == rol);
+        string canal = medioId is null ? "Por defecto" : MediosPago.FirstOrDefault(m => m.Id == medioId)?.Nombre ?? "Canal no disponible";
+        Mapeos.Add(new(id, rol, opcion?.Nombre ?? rol, cuenta, canal, medioId, opcion?.Requerido == true));
+    }
+
+    private void NotificarResumen()
+    {
+        EstadoRoles.Clear();
+        foreach (var rol in Roles.Where(r => r.Requerido))
+        {
+            bool configurado = Mapeos.Any(m => m.Rol == rol.Codigo && m.MedioPagoId is null);
+            EstadoRoles.Add(new(rol.Nombre, rol.ClaseCuenta, configurado ? "Configurado" : "Falta cuenta", configurado ? "success" : "warning"));
+        }
+        OnPropertyChanged(nameof(HayMapeos));
+        OnPropertyChanged(nameof(ResumenConfiguracion));
+        OnPropertyChanged(nameof(PuedeHabilitar));
+        HabilitarCommand.NotifyCanExecuteChanged();
+    }
+
+    private async Task<SICAFIN.Domain.Common.Resultado<Guid>> EnviarMapeoAsync(
+        Guid? existenteId, string rol, string cuenta, Guid? medioId, CancellationToken ct)
+    {
+        if (_tipo == TipoProductoContable.Ahorro)
+            return existenteId is { } id
+                ? await _mediador.Send(new ActualizarMapeoRolProducto(id, cuenta, _sesion.UsuarioId), ct)
+                : await _mediador.Send(new CrearMapeoRolProducto(_productoId, Enum.Parse<RolContableAhorro>(rol), cuenta, medioId, _sesion.UsuarioId), ct);
+        if (_tipo == TipoProductoContable.Credito)
+            return existenteId is { } id
+                ? await _mediador.Send(new ActualizarMapeoRolCredito(id, cuenta, _sesion.UsuarioId), ct)
+                : await _mediador.Send(new CrearMapeoRolCredito(_productoId, Enum.Parse<RolContableCredito>(rol), cuenta, medioId, _sesion.UsuarioId), ct);
+        return existenteId is { } aporteId
+            ? await _mediador.Send(new ActualizarMapeoRolAporte(aporteId, cuenta, _sesion.UsuarioId), ct)
+            : await _mediador.Send(new CrearMapeoRolAporte(_productoId, Enum.Parse<RolContableAporte>(rol), cuenta, medioId, _sesion.UsuarioId), ct);
+    }
+
+    private void CrearOpcionesRoles(bool permiteSobregiro, bool sigueInactividad)
+    {
+        if (_tipo == TipoProductoContable.Ahorro)
+        {
+            var requeridos = RolContableAhorroExtensiones.Requeridos(permiteSobregiro, sigueInactividad).ToHashSet();
+            foreach (var rol in Enum.GetValues<RolContableAhorro>())
+                Roles.Add(new(rol.ToString(), rol.Nombre(), rol.TiposPermitidos().Single().ToString(),
+                    rol == RolContableAhorro.ReferenciaFondos, requeridos.Contains(rol)));
+        }
+        else if (_tipo == TipoProductoContable.Credito)
+        {
+            foreach (var rol in RolContableCreditoExtensiones.Requeridos)
+                Roles.Add(new(rol.ToString(), rol.Nombre(), rol.TiposPermitidos().Single().ToString(),
+                    rol == RolContableCredito.ReferenciaFondos, true));
+        }
+        else
+        {
+            foreach (var rol in RolContableAporteExtensiones.Requeridos)
+                Roles.Add(new(rol.ToString(), rol.Nombre(), rol.TiposPermitidos().Single().ToString(),
+                    rol == RolContableAporte.ReferenciaFondos, true));
+        }
+    }
+}

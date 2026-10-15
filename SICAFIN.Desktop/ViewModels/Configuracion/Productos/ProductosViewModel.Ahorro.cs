@@ -45,6 +45,9 @@ public sealed partial class ProductosViewModel
             ModoDialogoProducto.Ahorro, EditorAhorro.GuardarProductoAhorroCommand, EditorAhorro.CancelarDialogoCommand, "Guardar");
     }
 
+    [RelayCommand]
+    public void ConfigurarContabilidadAhorro(ProductoAhorroDto item) => AbrirRolesAhorro(item);
+
     // Compatibilidad con accesos existentes: toda la edición usa el formulario completo.
     [RelayCommand]
     public void EditarTasaAhorro(ProductoAhorroDto item) => EditarProductoAhorro(item);
