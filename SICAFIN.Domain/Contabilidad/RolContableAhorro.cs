@@ -76,7 +76,7 @@ public static class RolContableAhorroExtensiones
     /// <summary>Nombre del rol para quien configura el producto y para los mensajes de error.</summary>
     public static string Nombre(this RolContableAhorro rol) => rol switch
     {
-        RolContableAhorro.ReferenciaFondos => "fondos de ahorro (caja o bancos)",
+        RolContableAhorro.ReferenciaFondos => "fondos de ahorro",
         RolContableAhorro.Control => "depósitos de socios",
         RolContableAhorro.InteresSobreAhorros => "intereses sobre ahorros",
         RolContableAhorro.InteresCausadoPorPagar => "intereses causados por pagar",

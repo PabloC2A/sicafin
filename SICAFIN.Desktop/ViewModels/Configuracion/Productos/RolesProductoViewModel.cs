@@ -30,6 +30,36 @@ public sealed record MapeoRolFila(
 
 public sealed record EstadoRolFila(string Nombre, string ClaseCuenta, string Estado, string Kind);
 
+/// <summary>Un rol con su selector de cuenta (estilo Mifos: un campo por rol).</summary>
+public sealed partial class RolCuentaFila : ObservableObject
+{
+    public RolCuentaFila(RolContableOpcion rol, IReadOnlyList<CuentaDto> compatibles, MapeoRolFila? mapeo)
+    {
+        Rol = rol;
+        Compatibles = compatibles;
+        MapeoId = mapeo?.Id;
+        CuentaGuardada = mapeo?.CuentaCodigo;
+        _cuenta = compatibles.FirstOrDefault(c => c.Codigo == mapeo?.CuentaCodigo);
+    }
+
+    public RolContableOpcion Rol { get; }
+    public IReadOnlyList<CuentaDto> Compatibles { get; }
+    public Guid? MapeoId { get; }
+    public string? CuentaGuardada { get; }
+    public string Etiqueta => Rol.Nombre.Length == 0 ? "" : char.ToUpperInvariant(Rol.Nombre[0]) + Rol.Nombre[1..];
+    public bool Configurada => CuentaGuardada is not null;
+    public bool Pendiente => CuentaGuardada is null && Rol.Requerido;
+    public string Ayuda => Rol.Requerido ? $"Obligatorio · Cuenta de {Rol.ClaseCuenta.ToLowerInvariant()}" : $"Opcional · Cuenta de {Rol.ClaseCuenta.ToLowerInvariant()}";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Modificada))]
+    private CuentaDto? _cuenta;
+
+    public bool Modificada => Cuenta is not null && Cuenta.Codigo != CuentaGuardada;
+}
+
+public sealed record GrupoClaseCuenta(string Titulo, IReadOnlyList<RolCuentaFila> Filas);
+
 /// <summary>Editor contable común para productos de ahorro, crédito y aporte.</summary>
 public sealed partial class RolesProductoViewModel : ViewModelBase
 {
@@ -52,6 +82,10 @@ public sealed partial class RolesProductoViewModel : ViewModelBase
     public ObservableCollection<MedioPagoDto> MediosPago { get; } = [];
     public ObservableCollection<MapeoRolFila> Mapeos { get; } = [];
     public ObservableCollection<EstadoRolFila> EstadoRoles { get; } = [];
+    public ObservableCollection<GrupoClaseCuenta> Grupos { get; } = [];
+    public ObservableCollection<MapeoRolFila> MapeosPorCanal { get; } = [];
+    public bool HayMapeosPorCanal => MapeosPorCanal.Count != 0;
+    public bool HayRolesConCanal => Roles.Any(r => r.AdmiteCanal);
 
     [ObservableProperty] private RolContableOpcion? _rolSeleccionado;
     [ObservableProperty] private CuentaDto? _cuentaSeleccionada;
@@ -63,6 +97,16 @@ public sealed partial class RolesProductoViewModel : ViewModelBase
     public bool PuedeHabilitar => !EstaActivo && Roles.Where(r => r.Requerido)
         .All(r => Mapeos.Any(m => m.Rol == r.Codigo && m.MedioPagoId is null));
     public string ResumenConfiguracion => $"{Roles.Count(r => r.Requerido && Mapeos.Any(m => m.Rol == r.Codigo && m.MedioPagoId is null))}/{Roles.Count(r => r.Requerido)} roles obligatorios configurados";
+    public double ProgresoConfiguracion
+    {
+        get
+        {
+            int requeridos = Roles.Count(r => r.Requerido);
+            if (requeridos == 0) return 100;
+            int listos = Roles.Count(r => r.Requerido && Mapeos.Any(m => m.Rol == r.Codigo && m.MedioPagoId is null));
+            return 100.0 * listos / requeridos;
+        }
+    }
 
     public RolesProductoViewModel(
         IMediator mediador, SesionActual sesion, NavigationStore navigationStore,
@@ -95,7 +139,9 @@ public sealed partial class RolesProductoViewModel : ViewModelBase
 
     partial void OnCuentaSeleccionadaChanged(CuentaDto? value) => GuardarMapeoCommand.NotifyCanExecuteChanged();
 
-    private bool PuedeGuardarMapeo() => RolSeleccionado is not null && CuentaSeleccionada is not null;
+    private bool PuedeGuardarMapeo() => RolSeleccionado is not null && CuentaSeleccionada is not null && MedioPagoSeleccionado is not null;
+
+    partial void OnMedioPagoSeleccionadoChanged(MedioPagoDto? value) => GuardarMapeoCommand.NotifyCanExecuteChanged();
 
     [RelayCommand]
     private void EditarMapeo(MapeoRolFila fila)
@@ -154,7 +200,69 @@ public sealed partial class RolesProductoViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private async Task GuardarTodoAsync(CancellationToken ct)
+    {
+        var pendientes = Grupos.SelectMany(g => g.Filas).Where(f => f.Modificada).ToList();
+        if (pendientes.Count == 0)
+        {
+            _navigationStore.MostrarExito("No hay cambios por guardar.");
+            return;
+        }
+
+        await EjecutarOperacionAsync(async () =>
+        {
+            foreach (var fila in pendientes)
+            {
+                var resultado = await EnviarMapeoAsync(fila.MapeoId, fila.Rol.Codigo, fila.Cuenta!.Codigo, null, ct);
+                if (!resultado.EsExitoso)
+                {
+                    _navigationStore.MostrarErrores(resultado.Errores);
+                    await CargarMapeosAsync(ct);
+                    return;
+                }
+            }
+
+            _navigationStore.MostrarExito(pendientes.Count == 1
+                ? "Cuenta contable guardada."
+                : $"{pendientes.Count} cuentas contables guardadas.");
+            await CargarMapeosAsync(ct);
+            await _alCambiar(ct);
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Guardando cuentas contables...");
+    }
+
+    [RelayCommand]
     private void Cerrar() => _navigationStore.CloseModal();
+
+    private static readonly (string Clase, string Titulo)[] OrdenClases =
+    [
+        ("Activo", "Activos"),
+        ("Pasivo", "Pasivos"),
+        ("Patrimonio", "Patrimonio"),
+        ("Ingreso", "Ingresos"),
+        ("Gasto", "Gastos"),
+    ];
+
+    private void ConstruirGrupos()
+    {
+        Grupos.Clear();
+        var clases = Roles.Select(r => r.ClaseCuenta).Distinct().ToList();
+        var orden = OrdenClases.Where(o => clases.Contains(o.Clase))
+            .Concat(clases.Where(c => OrdenClases.All(o => o.Clase != c)).Select(c => (c, c)));
+        foreach (var (clase, titulo) in orden)
+        {
+            var compatibles = Cuentas.Where(c => c.Activa && c.Posteable && c.Tipo == clase).ToList();
+            var filas = Roles.Where(r => r.ClaseCuenta == clase)
+                .Select(r => new RolCuentaFila(r, compatibles,
+                    Mapeos.FirstOrDefault(m => m.Rol == r.Codigo && m.MedioPagoId is null)))
+                .ToList();
+            Grupos.Add(new GrupoClaseCuenta(titulo, filas));
+        }
+
+        MapeosPorCanal.Clear();
+        foreach (var m in Mapeos.Where(m => m.MedioPagoId is not null)) MapeosPorCanal.Add(m);
+        OnPropertyChanged(nameof(HayMapeosPorCanal));
+        OnPropertyChanged(nameof(HayRolesConCanal));
+    }
 
     [RelayCommand]
     private void UsarCuentaPredeterminada() => MedioPagoSeleccionado = null;
@@ -173,8 +281,7 @@ public sealed partial class RolesProductoViewModel : ViewModelBase
             MediosPago.Clear();
             foreach (var medio in medios.Valor) MediosPago.Add(medio);
             await CargarMapeosAsync(ct);
-            RolSeleccionado = Roles.FirstOrDefault(r => r.Requerido && !Mapeos.Any(m => m.Rol == r.Codigo && m.MedioPagoId is null))
-                ?? Roles.FirstOrDefault();
+            RolSeleccionado = Roles.FirstOrDefault(r => r.AdmiteCanal);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Cargando roles y cuentas...");
     }
 
@@ -211,6 +318,7 @@ public sealed partial class RolesProductoViewModel : ViewModelBase
 
     private void NotificarResumen()
     {
+        ConstruirGrupos();
         EstadoRoles.Clear();
         foreach (var rol in Roles.Where(r => r.Requerido))
         {
@@ -219,6 +327,7 @@ public sealed partial class RolesProductoViewModel : ViewModelBase
         }
         OnPropertyChanged(nameof(HayMapeos));
         OnPropertyChanged(nameof(ResumenConfiguracion));
+        OnPropertyChanged(nameof(ProgresoConfiguracion));
         OnPropertyChanged(nameof(PuedeHabilitar));
         HabilitarCommand.NotifyCanExecuteChanged();
     }

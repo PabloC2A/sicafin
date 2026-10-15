@@ -66,12 +66,10 @@
                         <StackPanel Spacing="6">
                             <TextBlock Text="Usuario" Classes="form-label"/>
                             <TextBox x:Name="UsuarioInput" AutomationProperties.Name="Usuario" Text="{Binding CodigoCajero, Mode=TwoWay}" PlaceholderText="Tu usuario" MinHeight="48"/>
-                            <TextBlock Text="Pulsa Enter para continuar a la contraseña." Classes="field-help" />
                         </StackPanel>
                         <StackPanel Spacing="6">
                             <TextBlock Text="Contraseña" Classes="form-label"/>
                             <forms:PasswordField x:Name="LoginPassword" Label="Contraseña" Text="{Binding Password, Mode=TwoWay}" IsRevealed="{Binding IsPasswordVisible, Mode=TwoWay}"/>
-                            <TextBlock Text="La contraseña distingue entre mayúsculas y minúsculas." Classes="field-help" />
                         </StackPanel>
                     </StackPanel>
                     <Border Classes="form-error-alert" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">

@@ -52,11 +52,16 @@ public sealed partial class ProductosViewModel : ViewModelBase, IBusyState
     public bool EsAhorro => SelectedTabIndex == 1;
     public bool EsAporte => SelectedTabIndex == 2;
     public string TituloListado => EsCredito ? "Productos de crédito" : EsAhorro ? "Productos de ahorro" : "Productos de aporte";
+    public string SubtituloListado => EsCredito
+        ? "Tasas, montos y plazos que se aplican al solicitar un crédito"
+        : EsAhorro
+            ? "Tasas y saldos mínimos que se aplican al abrir una cuenta de ahorro"
+            : "Valor y mínimo de certificados que se aplican al abrir una cuenta de aportes";
     public string BreadcrumbListado => "Inicio › Administración › Productos › " + (EsCredito ? "Créditos" : EsAhorro ? "Ahorros" : "Aportes");
     partial void OnSelectedTabIndexChanged(int value)
     {
         OnPropertyChanged(nameof(EsCredito)); OnPropertyChanged(nameof(EsAhorro)); OnPropertyChanged(nameof(EsAporte));
-        OnPropertyChanged(nameof(TituloListado)); OnPropertyChanged(nameof(BreadcrumbListado));
+        OnPropertyChanged(nameof(TituloListado)); OnPropertyChanged(nameof(SubtituloListado)); OnPropertyChanged(nameof(BreadcrumbListado));
         NotificarPendientesVisibles();
     }
     [RelayCommand]

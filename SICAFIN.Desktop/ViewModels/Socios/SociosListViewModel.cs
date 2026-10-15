@@ -86,9 +86,6 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
     public bool HayFiltrosAplicados => !string.IsNullOrWhiteSpace(_busquedaAplicada) || _estadoAplicado != "Todos";
     public bool HayCambiosSinAplicar => _consultaCargada &&
         (NormalizarBusqueda(Busqueda) != _busquedaAplicada || EstadoFiltro != _estadoAplicado);
-    public string ContextoResultados => !_consultaCargada ? "Consulte el padrón de socios."
-        : $"Resultados consultados · Estado: {_estadoAplicado}" +
-            (string.IsNullOrWhiteSpace(_busquedaAplicada) ? string.Empty : $" · Búsqueda: {_busquedaAplicada}");
     public string TituloVacio => HayFiltrosAplicados ? "Sin socios con estos filtros" : "No hay socios registrados";
     public string MensajeVacio => HayFiltrosAplicados
         ? "Pruebe otro nombre, documento o estado, o restablezca los filtros."
@@ -116,7 +113,6 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
         OnPropertyChanged(nameof(HayFiltros));
         OnPropertyChanged(nameof(HayFiltrosAplicados));
         OnPropertyChanged(nameof(HayCambiosSinAplicar));
-        OnPropertyChanged(nameof(ContextoResultados));
         OnPropertyChanged(nameof(TituloVacio));
         OnPropertyChanged(nameof(MensajeVacio));
     }

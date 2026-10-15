@@ -44,8 +44,6 @@
                        Classes="info-banner-text" />
         </Border>
 
-        <TextBlock Text="{Binding ContextoResultados}" Classes="caption-text" TextWrapping="Wrap" />
-
         <Border Classes="form-error-alert" IsVisible="{Binding ConsultaFallida}">
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                 <material:MaterialIcon Kind="AlertCircleOutline" Width="20" Height="20"

@@ -14,7 +14,7 @@
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader x:Name="GuidePageHeader" Title="{Binding TituloListado}"
                            Breadcrumb="{Binding BreadcrumbListado}" BreadcrumbCommand="{Binding NavegarRutaCommand}"
-                            Subtitle="Líneas de crédito, productos de ahorro y certificados de aporte" >
+                            Subtitle="{Binding SubtituloListado}" >
 <layout:PageHeader.ExtraActions><WrapPanel Orientation="Horizontal">
 <Button AutomationProperties.Name="Nueva línea de crédito" Classes="primary-button" IsVisible="{Binding EsCredito}" IsEnabled="{Binding !IsBusy}" Command="{Binding NuevoProductoCreditoCommand}"><primitives:IconLabel Icon="Plus" Text="Nueva línea de crédito" IconBrush="{DynamicResource PrimaryActionForegroundColor}" /></Button>
 <Button AutomationProperties.Name="Nuevo producto de ahorro" Classes="primary-button" IsVisible="{Binding EsAhorro}" IsEnabled="{Binding !IsBusy}" Command="{Binding NuevoProductoAhorroCommand}"><primitives:IconLabel Icon="Plus" Text="Nuevo producto de ahorro" IconBrush="{DynamicResource PrimaryActionForegroundColor}" /></Button>
@@ -27,7 +27,15 @@
 
         <TextBlock Text="{Binding BusyMessage}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding IsBusy}" />
 
-        <Expander Header="{Binding ResumenPendientes}" IsVisible="{Binding HayProductosPendientes}" IsExpanded="False" HorizontalAlignment="Stretch">
+        <Expander IsVisible="{Binding HayProductosPendientes}" IsExpanded="False" HorizontalAlignment="Stretch">
+            <Expander.Header>
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <material:MaterialIcon Kind="AlertCircleOutline" Width="20" Height="20"
+                                           Foreground="{DynamicResource WarningColor}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding ResumenPendientes}" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryColor}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                </StackPanel>
+            </Expander.Header>
             <Border Background="{DynamicResource SurfaceColor}" Padding="20,16" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,1,0,0">
                 <StackPanel Spacing="14">
                     <StackPanel Spacing="4">
@@ -78,14 +86,13 @@
             </Border>
         </Expander>
 
-        <TextBlock Classes="caption-text" Text="Las condiciones de cada producto se aplican al abrir cuentas o solicitar créditos." TextWrapping="Wrap" />
         <layout:FilterBar x:Name="GuideFilter" Mode="Automatic" SearchText="{Binding SearchText, Mode=TwoWay}"
                           SearchWatermark="Buscar por nombre o descripción…"
                           SearchCommand="{Binding AplicarFiltroCommand}"
                           ClearCommand="{Binding LimpiarFiltrosCommand}" />
 
 <Border Classes="card" IsVisible="{Binding EsCredito}" IsEnabled="{Binding !IsBusy}">
-                    <StackPanel Spacing="12" Margin="0,8,0,0">
+                    <StackPanel Spacing="12">
                     <tables:CrudTable x:Name="GuideCreditProducts">
                         <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,110,130,90,110,110" ColumnSpacing="12">
                                     <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
@@ -149,7 +156,7 @@
                     </StackPanel>
                 </Border>
 <Border Classes="card" IsVisible="{Binding EsAhorro}" IsEnabled="{Binding !IsBusy}">
-                    <StackPanel Spacing="12" Margin="0,8,0,0">
+                    <StackPanel Spacing="12">
                     <tables:CrudTable x:Name="GuideSavingsProducts">
                         <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,120,110,130,110,140" ColumnSpacing="12">
                                     <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
@@ -216,27 +223,27 @@
                     </StackPanel>
                 </Border>
 <Border Classes="card" IsVisible="{Binding EsAporte}" IsEnabled="{Binding !IsBusy}">
-                    <StackPanel Spacing="12" Margin="0,8,0,0">
+                    <StackPanel Spacing="12">
                     <tables:CrudTable x:Name="GuideShareProducts">
-                        <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,140,140,110,110" ColumnSpacing="12">
+                        <tables:CrudTable.TableHeader><Grid ColumnDefinitions="2*,*,*,*,*" ColumnSpacing="16">
                                     <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
-                                    <TextBlock Grid.Column="1" Text="VALOR NOMINAL" Classes="entity-list-header" HorizontalAlignment="Right" />
-                                    <TextBlock Grid.Column="2" Text="MÍN. CERTIFICADOS" Classes="entity-list-header" HorizontalAlignment="Right" />
-                                    <TextBlock Grid.Column="3" Text="ESTADO" Classes="entity-list-header" />
-                                    <TextBlock Grid.Column="4" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="VALOR NOMINAL" Classes="entity-list-header" HorizontalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Text="MÍN. CERTIFICADOS" Classes="entity-list-header" HorizontalAlignment="Center" />
+                                    <TextBlock Grid.Column="3" Text="ESTADO" Classes="entity-list-header" HorizontalAlignment="Center" />
+                                    <TextBlock Grid.Column="4" Text="ACCIONES" Classes="entity-list-header" HorizontalAlignment="Center" />
                                 </Grid></tables:CrudTable.TableHeader>
                         <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding PaginadorAporte.Elementos}">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="dto:ProductoAporteDto">
                                             <Border Classes="data-row">
-                                                <Grid ColumnDefinitions="*,140,140,110,110" ColumnSpacing="12">
+                                                <Grid ColumnDefinitions="2*,*,*,*,*" ColumnSpacing="16">
                                                     <TextBlock Grid.Column="0" Text="{Binding Nombre}" Classes="entity-title" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" />
-                                                    <TextBlock Grid.Column="1" Text="{Binding ValorNominal, StringFormat={}$ {0:N2}}" Classes="entity-mono" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Right" />
-                                                    <TextBlock Grid.Column="2" Text="{Binding MinimoCertificados}" Classes="entity-mono" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding ValorNominal, StringFormat={}$ {0:N2}}" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding MinimoCertificados}" VerticalAlignment="Center" HorizontalAlignment="Center" />
                                                     <primitives:StatusBadge Grid.Column="3"
                                                                                 Text="{Binding Estado, Converter={x:Static converters:EstadoProductoConverter.Instancia}}"
                                                                                 Kind="{Binding Estado, Converter={x:Static converters:EstadoProductoConverter.Instancia}, ConverterParameter=kind}"
-                                                                                HorizontalAlignment="Left" VerticalAlignment="Center" />
+                                                                                HorizontalAlignment="Center" VerticalAlignment="Center" />
                                                     <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center">
                                                         <Button AutomationProperties.Name="Configurar cuentas contables" Classes="row-action"
                                                                 Command="{Binding $parent[UserControl].((vm:ProductosViewModel)DataContext).ConfigurarContabilidadAporteCommand}"

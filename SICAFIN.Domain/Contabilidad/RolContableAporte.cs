@@ -24,8 +24,8 @@ public static class RolContableAporteExtensiones
     /// <summary>Nombre del rol para quien configura el producto y para los mensajes de error.</summary>
     public static string Nombre(this RolContableAporte rol) => rol switch
     {
-        RolContableAporte.ReferenciaFondos => "fondos de aportes (caja o bancos)",
-        RolContableAporte.CapitalSocial => "capital social (aportes de socios)",
+        RolContableAporte.ReferenciaFondos => "fondos de aportes",
+        RolContableAporte.CapitalSocial => "capital social",
         _ => rol.ToString()
     };
 

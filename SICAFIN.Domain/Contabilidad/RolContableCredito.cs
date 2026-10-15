@@ -44,7 +44,7 @@ public static class RolContableCreditoExtensiones
     /// <summary>Nombre del rol para quien configura el producto y para los mensajes de error.</summary>
     public static string Nombre(this RolContableCredito rol) => rol switch
     {
-        RolContableCredito.ReferenciaFondos => "fondos de crédito (caja o bancos)",
+        RolContableCredito.ReferenciaFondos => "fondos de crédito",
         RolContableCredito.CarteraDeCreditos => "cartera de créditos",
         RolContableCredito.InteresSobreCreditos => "intereses sobre créditos",
         RolContableCredito.InteresDeMora => "intereses de mora",
