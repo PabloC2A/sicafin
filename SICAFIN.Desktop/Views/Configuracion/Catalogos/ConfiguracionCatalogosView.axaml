@@ -34,7 +34,8 @@
         <layout:FilterBar x:Name="GuideFilter" Mode="Automatic" SearchText="{Binding SearchText, Mode=TwoWay}"
                           SearchWatermark="Buscar por nombre…"
                           SearchCommand="{Binding AplicarFiltroCommand}"
-                          ClearCommand="{Binding LimpiarFiltrosCommand}" />
+                          ClearCommand="{Binding LimpiarFiltrosCommand}"
+                          IsVisible="{Binding MuestraBusqueda}" />
 
         <StackPanel x:Name="GuideSections" Spacing="16" IsEnabled="{Binding !Ocupado}">
             <Border Classes="card" IsVisible="{Binding EsMedios}">

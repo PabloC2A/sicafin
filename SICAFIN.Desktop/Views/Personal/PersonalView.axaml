@@ -26,6 +26,7 @@
         <layout:FilterBar x:Name="GuideFilter" Mode="Automatic" SearchText="{Binding SearchText, Mode=TwoWay}"
                           SearchWatermark="Buscar por nombres, cédula, celular o sucursal…"
                           FilterHint="El texto filtra la lista cargada. Mostrar inactivos actualiza los datos."
+                          SearchCommand="{Binding AplicarFiltroCommand}"
                           ClearCommand="{Binding LimpiarFiltrosCommand}">
             <layout:FilterBar.Filters>
                 <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">

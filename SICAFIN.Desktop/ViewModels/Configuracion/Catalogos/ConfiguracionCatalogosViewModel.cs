@@ -36,6 +36,7 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
     public bool EsFinancieros => SelectedTabIndex == 5;
     public bool EsServicios => SelectedTabIndex == 6;
     public bool EsConfiguracionGeneral => SelectedTabIndex == 7;
+    public bool MuestraBusqueda => SelectedTabIndex is 0 or 1 or 3 or 4;
     public string TituloListado => SelectedTabIndex switch
     {
         1 => "Calendario y feriados", 2 => "Riesgo y atrasos",
@@ -57,6 +58,7 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
         OnPropertyChanged(nameof(EsFinancieros));
         OnPropertyChanged(nameof(EsServicios));
         OnPropertyChanged(nameof(EsConfiguracionGeneral));
+        OnPropertyChanged(nameof(MuestraBusqueda));
         OnPropertyChanged(nameof(TituloListado)); OnPropertyChanged(nameof(BreadcrumbListado)); OnPropertyChanged(nameof(DescripcionListado));
     }
     [RelayCommand]

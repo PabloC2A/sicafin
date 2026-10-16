@@ -7,7 +7,7 @@ namespace SICAFIN.Desktop.Controls.Forms;
 
 /// <summary>
 /// Caja de búsqueda reutilizable (equivale a shared/search-tool de Mifos).
-/// En modo explícito Enter o lupa ejecutan SearchCommand; el automático se delega al consumidor.
+/// Enter ejecuta SearchCommand en ambos modos; el filtrado automático mientras se escribe se delega al consumidor.
 /// Botón X limpia y ejecuta ClearCommand una sola vez
 /// (o SearchCommand como fallback para refrescar el listado).
 /// </summary>
