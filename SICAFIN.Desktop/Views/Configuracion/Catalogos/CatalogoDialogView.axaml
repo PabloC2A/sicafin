@@ -188,6 +188,34 @@
                     <TextBlock Text="Después de crear el grupo podrá agregar su tarifa y las cuentas contables correspondientes." Classes="caption-text" TextWrapping="Wrap"/>
                 </StackPanel>
 
+                <StackPanel Spacing="12" IsVisible="{Binding EsTarifaImpuesto}">
+                    <Border Classes="info-banner"><TextBlock Text="{Binding Padre.GrupoTarifaNombre, StringFormat='Grupo: {0}'}" Classes="info-banner-text"/></Border>
+                    <dialogs:DialogFieldGrid>
+                        <StackPanel Grid.Column="0" Spacing="6"><TextBlock Text="Nombre de la tarifa *" Classes="form-label"/><TextBox AutomationProperties.Name="Nombre de tarifa" Text="{Binding Padre.NombreTarifaImpuesto}" MaxLength="100"/></StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="0"><forms:AmountInput Label="Porcentaje" IsRequired="True" Symbol="%" Amount="{Binding Padre.PorcentajeTarifaImpuesto, Mode=TwoWay}"/></StackPanel>
+                    </dialogs:DialogFieldGrid>
+                    <dialogs:DialogFieldGrid>
+                        <StackPanel Grid.Column="0" Spacing="0"><forms:DateField Label="Vigente desde" IsRequired="True" SelectedDate="{Binding Padre.VigenteDesdeTarifa, Mode=TwoWay}"/></StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="0" IsVisible="{Binding !Padre.EsCambioTarifa}"><forms:DateField Label="Vigente hasta" SelectedDate="{Binding Padre.VigenteHastaTarifa, Mode=TwoWay}"/></StackPanel>
+                    </dialogs:DialogFieldGrid>
+                    <TextBlock Text="Los cambios de tarifa deben iniciar en una fecha futura; la tarifa actual se cerrará automáticamente el día anterior." Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Padre.EsCambioTarifa}"/>
+                    <dialogs:DialogFieldGrid>
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <TextBlock Text="Cuenta debe *" Classes="form-label"/>
+                            <ComboBox AutomationProperties.Name="Cuenta debe de la tarifa" ItemsSource="{Binding Padre.CuentasImpuesto}" SelectedItem="{Binding Padre.CuentaDebeTarifa}" PlaceholderText="Seleccione cuenta">
+                                <ComboBox.ItemTemplate><DataTemplate x:DataType="accounting:CuentaDto"><TextBlock><Run Text="{Binding Codigo}"/><Run Text=" · "/><Run Text="{Binding Nombre}"/></TextBlock></DataTemplate></ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="6">
+                            <TextBlock Text="Cuenta haber *" Classes="form-label"/>
+                            <ComboBox AutomationProperties.Name="Cuenta haber de la tarifa" ItemsSource="{Binding Padre.CuentasImpuesto}" SelectedItem="{Binding Padre.CuentaHaberTarifa}" PlaceholderText="Seleccione cuenta">
+                                <ComboBox.ItemTemplate><DataTemplate x:DataType="accounting:CuentaDto"><TextBlock><Run Text="{Binding Codigo}"/><Run Text=" · "/><Run Text="{Binding Nombre}"/></TextBlock></DataTemplate></ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+                    </dialogs:DialogFieldGrid>
+                    <TextBlock Text="En cambios posteriores puede conservar las cuentas mostradas o elegir otras." Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Padre.EsCambioTarifa}"/>
+                </StackPanel>
+
             </StackPanel>
         </dialogs:FormDialogShell.FormContent>
     </dialogs:FormDialogShell>

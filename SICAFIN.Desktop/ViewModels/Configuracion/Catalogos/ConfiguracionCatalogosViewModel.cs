@@ -161,6 +161,16 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
     [ObservableProperty] private string? _descripcionFondo;
     [ObservableProperty] private string _nombreGrupoImpuesto = string.Empty;
     [ObservableProperty] private string? _descripcionGrupoImpuesto;
+    public ObservableCollection<CuentaDto> CuentasImpuesto { get; } = [];
+    [ObservableProperty] private bool _esCambioTarifa;
+    [ObservableProperty] private string _nombreTarifaImpuesto = string.Empty;
+    [ObservableProperty] private decimal? _porcentajeTarifaImpuesto;
+    [ObservableProperty] private DateTime? _vigenteDesdeTarifa;
+    [ObservableProperty] private DateTime? _vigenteHastaTarifa;
+    [ObservableProperty] private CuentaDto? _cuentaDebeTarifa;
+    [ObservableProperty] private CuentaDto? _cuentaHaberTarifa;
+    [ObservableProperty] private string _grupoTarifaNombre = string.Empty;
+    private Guid _grupoTarifaId;
 
     [ObservableProperty]
     private string _searchText = string.Empty;

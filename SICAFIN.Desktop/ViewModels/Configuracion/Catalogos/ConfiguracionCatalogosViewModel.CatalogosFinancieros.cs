@@ -3,6 +3,8 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Application.Catalogos.Comandos;
 using SICAFIN.Application.Catalogos.Consultas;
+using SICAFIN.Application.Catalogos.Dtos;
+using SICAFIN.Application.Contabilidad.Consultas;
 
 namespace SICAFIN.Desktop.ViewModels.Configuracion.Catalogos;
 
@@ -19,6 +21,13 @@ public sealed partial class ConfiguracionCatalogosViewModel
                 _navigationStore, mensaje => ErrorConsulta = mensaje, ct);
             await CargaAdministracion.CargarAsync(GruposImpuestos, token => _mediador.Send(new ListarGruposImpuestos(), token),
                 _navigationStore, mensaje => ErrorConsulta = mensaje, ct);
+            var cuentas = await _mediador.Send(new ListarPlanCuentas(), ct);
+            if (cuentas.EsExitoso)
+            {
+                CuentasImpuesto.Clear();
+                foreach (var cuenta in cuentas.Valor.Where(c => c.Posteable && c.Activa))
+                    CuentasImpuesto.Add(cuenta);
+            }
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Cargando catálogos financieros...");
     }
 
@@ -113,5 +122,87 @@ public sealed partial class ConfiguracionCatalogosViewModel
             _navigationStore.MostrarExito("Grupo tributario creado correctamente.");
             await CargarCatalogosFinancierosAsync(ct);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Guardando grupo tributario...");
+    }
+
+    [RelayCommand]
+    private void GestionarTarifa(GrupoImpuestoDto? grupo)
+    {
+        if (grupo is null) return;
+        _grupoTarifaId = grupo.Id;
+        GrupoTarifaNombre = grupo.Nombre;
+        var vigente = grupo.Tramos
+            .Where(t => t.VigenteHasta is null || t.VigenteHasta >= DateOnly.FromDateTime(_fecha.Ahora.Date))
+            .OrderByDescending(t => t.VigenteDesde)
+            .FirstOrDefault();
+        EsCambioTarifa = vigente is not null;
+        NombreTarifaImpuesto = vigente?.Nombre ?? grupo.Nombre;
+        PorcentajeTarifaImpuesto = vigente?.Porcentaje;
+        VigenteDesdeTarifa = EsCambioTarifa ? _fecha.Ahora.Date.AddDays(1) : _fecha.Ahora.Date;
+        VigenteHastaTarifa = null;
+        CuentaDebeTarifa = CuentasImpuesto.FirstOrDefault(c => c.Codigo == vigente?.CuentaDebeCodigo);
+        CuentaHaberTarifa = CuentasImpuesto.FirstOrDefault(c => c.Codigo == vigente?.CuentaHaberCodigo);
+        _dialogos.MostrarDialogoCatalogo(this,
+            EsCambioTarifa ? "Programar cambio de tarifa" : "Registrar tarifa inicial",
+            $"Grupo tributario: {grupo.Nombre}", ModoDialogoCatalogo.TarifaImpuesto,
+            ConfirmarTarifaImpuestoCommand, CancelarDialogoCommand,
+            EsCambioTarifa ? "Programar cambio" : "Registrar tarifa");
+    }
+
+    [RelayCommand]
+    private async Task ConfirmarTarifaImpuestoAsync(CancellationToken ct)
+    {
+        var desde = VigenteDesdeTarifa?.Date;
+        var hasta = VigenteHastaTarifa?.Date;
+        var valido = _grupoTarifaId != Guid.Empty
+            && !string.IsNullOrWhiteSpace(NombreTarifaImpuesto)
+            && PorcentajeTarifaImpuesto is >= 0 and <= 100
+            && desde.HasValue
+            && (!EsCambioTarifa || desde > _fecha.Ahora.Date)
+            && (EsCambioTarifa || CuentaDebeTarifa is not null && CuentaHaberTarifa is not null)
+            && (!hasta.HasValue || hasta >= desde);
+        if (!valido)
+        {
+            _navigationStore.MostrarError(EsCambioTarifa && desde <= _fecha.Ahora.Date
+                ? "El cambio de tarifa debe iniciar en una fecha posterior a hoy."
+                : "Complete nombre, porcentaje, vigencia y cuentas contables. La fecha final no puede ser anterior a la inicial.");
+            return;
+        }
+
+        var grupoId = _grupoTarifaId;
+        var nombre = NombreTarifaImpuesto.Trim();
+        var porcentaje = PorcentajeTarifaImpuesto!.Value;
+        _navigationStore.ShowConfirmation(
+            EsCambioTarifa ? "Confirmar cambio de tarifa" : "Confirmar tarifa inicial",
+            $"Se registrará {porcentaje:N2} % para {GrupoTarifaNombre} desde {desde:dd/MM/yyyy}.",
+            EsCambioTarifa ? "Programar" : "Registrar",
+            new AsyncRelayCommand(token => EjecutarGuardarTarifaAsync(grupoId, nombre, porcentaje,
+                desde!.Value, hasta, token)),
+            details:
+            [
+                ("Cuenta debe:", CuentaDebeTarifa?.Codigo ?? "Se conserva"),
+                ("Cuenta haber:", CuentaHaberTarifa?.Codigo ?? "Se conserva")
+            ]);
+        await Task.CompletedTask;
+    }
+
+    private async Task EjecutarGuardarTarifaAsync(Guid grupoId, string nombre, decimal porcentaje,
+        DateTime desde, DateTime? hasta, CancellationToken ct)
+    {
+        _navigationStore.CloseModal();
+        await EjecutarOperacionAsync(async () =>
+        {
+            var r = EsCambioTarifa
+                ? await _mediador.Send(new CambiarTarifaImpuesto(grupoId, nombre, porcentaje,
+                    DateOnly.FromDateTime(desde), _sesion.UsuarioId,
+                    CuentaDebeTarifa?.Codigo, CuentaHaberTarifa?.Codigo), ct)
+                : await _mediador.Send(new AgregarTramoImpuesto(grupoId, nombre, porcentaje,
+                    DateOnly.FromDateTime(desde), hasta.HasValue ? DateOnly.FromDateTime(hasta.Value) : null,
+                    CuentaDebeTarifa!.Codigo, CuentaHaberTarifa!.Codigo, _sesion.UsuarioId), ct);
+            if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return; }
+            _navigationStore.MostrarExito(EsCambioTarifa
+                ? "Cambio de tarifa programado correctamente."
+                : "Tarifa inicial registrada correctamente.");
+            await CargarCatalogosFinancierosAsync(ct);
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Guardando tarifa tributaria...");
     }
 }

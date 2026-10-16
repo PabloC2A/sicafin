@@ -372,7 +372,13 @@
                             <ItemsControl.ItemTemplate><DataTemplate x:DataType="catalog:GrupoImpuestoDto">
                                 <Border Classes="data-card" Margin="0,0,0,10">
                                     <StackPanel Spacing="8">
-                                        <Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding Nombre}" Classes="entity-title"/><primitives:StatusBadge Grid.Column="1" Text="Activo" Kind="active" IsVisible="{Binding Activo}"/></Grid>
+                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                            <TextBlock Text="{Binding Nombre}" Classes="entity-title"/>
+                                            <primitives:StatusBadge Grid.Column="1" Text="Activo" Kind="active" IsVisible="{Binding Activo}"/>
+                                            <Button Grid.Column="2" AutomationProperties.Name="Gestionar tarifa tributaria" Classes="secondary-button" Content="Gestionar tarifa"
+                                                    Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).GestionarTarifaCommand}"
+                                                    CommandParameter="{Binding}"/>
+                                        </Grid>
                                         <TextBlock Text="{Binding Descripcion, TargetNullValue='Sin descripción'}" Classes="caption-text"/>
                                         <ItemsControl ItemsSource="{Binding Tramos}">
                                             <ItemsControl.ItemTemplate><DataTemplate x:DataType="catalog:TramoImpuestoDto">
