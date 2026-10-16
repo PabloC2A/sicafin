@@ -10,10 +10,31 @@ namespace SICAFIN.Desktop.Shell;
 /// Es la cara de presentación del RBAC: oculta del sidebar y bloquea la navegación a
 /// pantallas no autorizadas. La barrera real está en el pipeline
 /// (AutorizacionBehavior), que rechaza el comando aunque la UI fallara.
-/// Rutas ausentes (Inicio, portadas, CambiarClave) solo exigen sesión.
+/// Solo las rutas declaradas expresamente en <see cref="SoloSesion"/> omiten un
+/// permiso granular. Una ruta desconocida se deniega por defecto.
 /// </summary>
 public static class PermisosPorRuta
 {
+    private static readonly HashSet<string> SoloSesion = new(StringComparer.OrdinalIgnoreCase)
+    {
+        Rutas.Inicio,
+        Rutas.CambiarClave,
+        Rutas.MenuSocios,
+        Rutas.MenuPrestamos,
+        Rutas.MenuAhorros,
+        Rutas.MenuAportes,
+        Rutas.MenuDPF,
+        Rutas.MenuVentanilla,
+        Rutas.MenuProductos,
+        Rutas.MenuPuntosCaja,
+        Rutas.MenuCatalogos,
+        Rutas.Caja,
+        Rutas.Contabilidad,
+        Rutas.Administracion,
+        Rutas.Organizacion,
+        Rutas.Sistema,
+    };
+
     private static readonly Dictionary<string, string> Requeridos = new(StringComparer.OrdinalIgnoreCase)
     {
         // Socios
@@ -92,13 +113,15 @@ public static class PermisosPorRuta
         [Rutas.ConfiguracionGeneral] = Permisos.CatalogosGestionar,
     };
 
-    /// <summary>Permiso requerido por la ruta, o null si solo exige sesión.</summary>
+    /// <summary>Permiso requerido por la ruta, o null si no tiene permiso granular declarado.</summary>
     public static string? Requerido(string ruta)
         => Requeridos.TryGetValue(ruta, out var permiso) ? permiso : null;
 
     public static bool PuedeNavegar(string ruta, Func<string, bool> tienePermiso)
     {
         ArgumentNullException.ThrowIfNull(tienePermiso);
-        return Requerido(ruta) is not { } permiso || tienePermiso(permiso);
+        if (string.IsNullOrWhiteSpace(ruta)) return false;
+        if (Requerido(ruta) is { } permiso) return tienePermiso(permiso);
+        return SoloSesion.Contains(ruta);
     }
 }

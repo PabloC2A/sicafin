@@ -31,7 +31,12 @@ public sealed partial class SidebarViewModel : ObservableViewModel
         UserName = userName;
         UserRole = string.IsNullOrEmpty(userRole) ? "Usuario" : userRole;
         UserInitial = string.IsNullOrEmpty(userName) ? "?" : userName[..1].ToUpperInvariant();
-        PuedeConfigurar = puedeNavegar(Rutas.Administracion);
+        PuedeConfigurar = new[]
+        {
+            Rutas.UsuariosSistema, Rutas.RolesPermisos, Rutas.Personal,
+            Rutas.Productos, Rutas.Sucursales, Rutas.TerminalesCaja,
+            Rutas.ConfiguracionGeneral,
+        }.Any(puedeNavegar);
         VersionTexto = $"v{Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0"}";
 
         NavigationItem[] accesos =

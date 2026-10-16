@@ -63,6 +63,9 @@ public sealed partial class UsuariosViewModel : ViewModelBase
             u.Rol.Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase));
 
     public bool PuedeGestionar => UsuarioSeleccionado != null;
+    public bool PuedeGestionarRoles => !_sesion.Autenticado
+        || _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AdminRoles);
+    public bool PuedeAsignarRol => PuedeGestionar && PuedeGestionarRoles;
 
     public UsuariosViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
@@ -76,6 +79,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
     partial void OnUsuarioSeleccionadoChanged(UsuarioDto? value)
     {
         OnPropertyChanged(nameof(PuedeGestionar));
+        OnPropertyChanged(nameof(PuedeAsignarRol));
         if (value != null)
         {
             RolId = value.RolId;
@@ -104,6 +108,11 @@ public sealed partial class UsuariosViewModel : ViewModelBase
     [RelayCommand]
     private void AlternarFormulario()
     {
+        if (!PuedeGestionarRoles)
+        {
+            _navigationStore.MostrarAdvertencia("Necesita el permiso de roles para registrar usuarios y elegir su perfil de acceso.");
+            return;
+        }
         MostrarFormulario = !MostrarFormulario;
         if (!MostrarFormulario)
         {
@@ -275,6 +284,11 @@ public sealed partial class UsuariosViewModel : ViewModelBase
     [RelayCommand]
     private async Task AsignarRolAsync(CancellationToken ct)
     {
+        if (!PuedeGestionarRoles)
+        {
+            _navigationStore.MostrarError("No tiene permiso para asignar roles.", "Acceso restringido");
+            return;
+        }
         if (UsuarioSeleccionado is null)
         {
             _navigationStore.MostrarError("Elija un usuario.");
@@ -313,9 +327,16 @@ public sealed partial class UsuariosViewModel : ViewModelBase
                 return;
             }
 
-            await CargaAdministracion.CargarAsync(Roles,
-                token => _mediador.Send(new ListarRoles(), token), _navigationStore,
-                mensaje => ErrorConsulta = mensaje, ct);
+            if (PuedeGestionarRoles)
+            {
+                await CargaAdministracion.CargarAsync(Roles,
+                    token => _mediador.Send(new ListarRoles(), token), _navigationStore,
+                    mensaje => ErrorConsulta = mensaje, ct);
+            }
+            else
+            {
+                Roles.Clear();
+            }
         }, _navigationStore.MostrarErrorInesperado);
     }
 
