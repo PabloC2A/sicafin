@@ -87,6 +87,7 @@ public static class PermisosPorRuta
         [Rutas.CatalogosCalendario] = Permisos.CatalogosGestionar,
         [Rutas.CatalogosRiesgo] = Permisos.CatalogosGestionar,
         [Rutas.CatalogosProcesos] = Permisos.CatalogosGestionar,
+        [Rutas.CatalogosFinancieros] = Permisos.CatalogosGestionar,
     };
 
     /// <summary>Permiso requerido por la ruta, o null si solo exige sesión.</summary>

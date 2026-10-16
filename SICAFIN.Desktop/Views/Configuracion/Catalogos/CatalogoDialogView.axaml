@@ -166,6 +166,28 @@
                     <TextBlock Text="Debe estar entre 0 % y 100 %." Classes="caption-text"/>
                 </StackPanel>
 
+                <StackPanel Spacing="12" IsVisible="{Binding EsMoneda}">
+                    <dialogs:DialogFieldGrid>
+                        <StackPanel Grid.Column="0" Spacing="6"><TextBlock Text="Código ISO *" Classes="form-label"/><TextBox AutomationProperties.Name="Código de moneda" Text="{Binding Padre.CodigoMoneda}" MaxLength="3" PlaceholderText="USD"/></StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="6"><TextBlock Text="Nombre *" Classes="form-label"/><TextBox AutomationProperties.Name="Nombre de moneda" Text="{Binding Padre.NombreMoneda}"/></StackPanel>
+                    </dialogs:DialogFieldGrid>
+                    <dialogs:DialogFieldGrid>
+                        <StackPanel Grid.Column="0" Spacing="6"><TextBlock Text="Decimales *" Classes="form-label"/><NumericUpDown AutomationProperties.Name="Decimales de moneda" Value="{Binding Padre.DecimalesMoneda}" Minimum="0" Maximum="8" Increment="1" FormatString="N0"/></StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="6"><TextBlock Text="Múltiplo mínimo *" Classes="form-label"/><NumericUpDown AutomationProperties.Name="Múltiplo de moneda" Value="{Binding Padre.MultiploMoneda}" Minimum="0.00000001" Increment="0.01" FormatString="N8"/></StackPanel>
+                    </dialogs:DialogFieldGrid>
+                </StackPanel>
+
+                <StackPanel Spacing="12" IsVisible="{Binding EsFondo}">
+                    <StackPanel Spacing="6"><TextBlock Text="Nombre *" Classes="form-label"/><TextBox AutomationProperties.Name="Nombre del fondo" Text="{Binding Padre.NombreFondo}"/></StackPanel>
+                    <StackPanel Spacing="6"><TextBlock Text="Descripción" Classes="form-label"/><TextBox AutomationProperties.Name="Descripción del fondo" Text="{Binding Padre.DescripcionFondo}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64"/></StackPanel>
+                </StackPanel>
+
+                <StackPanel Spacing="12" IsVisible="{Binding EsGrupoImpuesto}">
+                    <StackPanel Spacing="6"><TextBlock Text="Nombre *" Classes="form-label"/><TextBox AutomationProperties.Name="Nombre del grupo tributario" Text="{Binding Padre.NombreGrupoImpuesto}"/></StackPanel>
+                    <StackPanel Spacing="6"><TextBlock Text="Descripción" Classes="form-label"/><TextBox AutomationProperties.Name="Descripción del grupo tributario" Text="{Binding Padre.DescripcionGrupoImpuesto}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64"/></StackPanel>
+                    <TextBlock Text="Después de crear el grupo podrá agregar su tarifa y las cuentas contables correspondientes." Classes="caption-text" TextWrapping="Wrap"/>
+                </StackPanel>
+
             </StackPanel>
         </dialogs:FormDialogShell.FormContent>
     </dialogs:FormDialogShell>

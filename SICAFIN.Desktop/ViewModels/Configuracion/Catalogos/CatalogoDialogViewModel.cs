@@ -14,6 +14,9 @@ public enum ModoDialogoCatalogo
     Proceso,
     CanastaMora,
     RangoMora,
+    Moneda,
+    Fondo,
+    GrupoImpuesto,
 }
 
 /// <summary>
@@ -40,4 +43,7 @@ public sealed partial class CatalogoDialogViewModel : DialogContenedorBase<Confi
     public bool EsProceso => Es(ModoDialogoCatalogo.Proceso);
     public bool EsCanastaMora => Es(ModoDialogoCatalogo.CanastaMora);
     public bool EsRangoMora => Es(ModoDialogoCatalogo.RangoMora);
+    public bool EsMoneda => Es(ModoDialogoCatalogo.Moneda);
+    public bool EsFondo => Es(ModoDialogoCatalogo.Fondo);
+    public bool EsGrupoImpuesto => Es(ModoDialogoCatalogo.GrupoImpuesto);
 }

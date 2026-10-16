@@ -19,6 +19,9 @@
 <Button AutomationProperties.Name="Nuevo proceso programado" Classes="primary-button" IsVisible="{Binding EsProcesos}" IsEnabled="{Binding !Ocupado}" Command="{Binding AbrirProcesoCommand}"><primitives:IconLabel Icon="Plus" Text="Nuevo proceso" IconBrush="{DynamicResource PrimaryActionForegroundColor}" /></Button>
 <Button AutomationProperties.Name="Nueva canasta de mora" Classes="secondary-button" IsVisible="{Binding EsRiesgo}" IsEnabled="{Binding !Ocupado}" Command="{Binding AbrirCanastaCommand}" Content="Nueva canasta" Margin="0,0,8,0"/>
 <Button AutomationProperties.Name="Nuevo rango de atraso" Classes="primary-button" IsVisible="{Binding EsRiesgo}" IsEnabled="{Binding !Ocupado}" Command="{Binding AbrirRangoCommand}"><primitives:IconLabel Icon="Plus" Text="Nuevo rango" IconBrush="{DynamicResource PrimaryActionForegroundColor}" /></Button>
+<Button AutomationProperties.Name="Nueva moneda" Classes="secondary-button" IsVisible="{Binding EsFinancieros}" IsEnabled="{Binding !Ocupado}" Command="{Binding AbrirMonedaCommand}" Content="Nueva moneda" Margin="0,0,8,0"/>
+<Button AutomationProperties.Name="Nuevo fondo" Classes="secondary-button" IsVisible="{Binding EsFinancieros}" IsEnabled="{Binding !Ocupado}" Command="{Binding AbrirFondoCommand}" Content="Nuevo fondo" Margin="0,0,8,0"/>
+<Button AutomationProperties.Name="Nuevo grupo tributario" Classes="primary-button" IsVisible="{Binding EsFinancieros}" IsEnabled="{Binding !Ocupado}" Command="{Binding AbrirGrupoImpuestoCommand}" Content="Nuevo grupo tributario"/>
 </WrapPanel></layout:PageHeader.ExtraActions></layout:PageHeader>
         <StackPanel Spacing="8" IsVisible="{Binding HayErrorConsulta}">
             <TextBlock Text="{Binding ErrorConsulta}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding HayErrorConsulta}" />
@@ -329,6 +332,65 @@
                             <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorCargos}" />
                         </StackPanel>
             </Border>
+            <StackPanel Spacing="16" IsVisible="{Binding EsFinancieros}">
+                <Border Classes="card">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="Monedas" Classes="section-subtitle"/>
+                        <ItemsControl ItemsSource="{Binding Monedas}">
+                            <ItemsControl.ItemTemplate><DataTemplate x:DataType="catalog:MonedaDto">
+                                <Border Classes="data-row"><Grid ColumnDefinitions="100,*,100,120" ColumnSpacing="12">
+                                    <TextBlock Text="{Binding Codigo}" Classes="entity-mono" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Nombre}"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding Decimales, StringFormat='{}{0} decimales'}" Classes="caption-text"/>
+                                    <primitives:StatusBadge Grid.Column="3" Text="Activa" Kind="active" IsVisible="{Binding Activa}"/>
+                                </Grid></Border>
+                            </DataTemplate></ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <primitives:EmptyState IsVisible="{Binding !HayMonedas}" Title="Sin monedas" Message="Registre la moneda operativa de la institución." ShowAction="False"/>
+                    </StackPanel>
+                </Border>
+                <Border Classes="card">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="Fondos institucionales" Classes="section-subtitle"/>
+                        <ItemsControl ItemsSource="{Binding Fondos}">
+                            <ItemsControl.ItemTemplate><DataTemplate x:DataType="catalog:FondoDto">
+                                <Border Classes="data-row"><Grid ColumnDefinitions="*,2*,120" ColumnSpacing="12">
+                                    <TextBlock Text="{Binding Nombre}" Classes="entity-title"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Descripcion, TargetNullValue='Sin descripción'}" Classes="caption-text" TextWrapping="Wrap"/>
+                                    <primitives:StatusBadge Grid.Column="2" Text="Activo" Kind="active" IsVisible="{Binding Activo}"/>
+                                </Grid></Border>
+                            </DataTemplate></ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <primitives:EmptyState IsVisible="{Binding !HayFondos}" Title="Sin fondos" Message="No existen fondos institucionales registrados." ShowAction="False"/>
+                    </StackPanel>
+                </Border>
+                <Border Classes="card">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="Grupos tributarios" Classes="section-subtitle"/>
+                        <TextBlock Text="Las tarifas vigentes se muestran dentro de cada grupo." Classes="caption-text"/>
+                        <ItemsControl ItemsSource="{Binding GruposImpuestos}">
+                            <ItemsControl.ItemTemplate><DataTemplate x:DataType="catalog:GrupoImpuestoDto">
+                                <Border Classes="data-card" Margin="0,0,0,10">
+                                    <StackPanel Spacing="8">
+                                        <Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding Nombre}" Classes="entity-title"/><primitives:StatusBadge Grid.Column="1" Text="Activo" Kind="active" IsVisible="{Binding Activo}"/></Grid>
+                                        <TextBlock Text="{Binding Descripcion, TargetNullValue='Sin descripción'}" Classes="caption-text"/>
+                                        <ItemsControl ItemsSource="{Binding Tramos}">
+                                            <ItemsControl.ItemTemplate><DataTemplate x:DataType="catalog:TramoImpuestoDto">
+                                                <Grid ColumnDefinitions="*,100,150" ColumnSpacing="12" Margin="0,4">
+                                                    <TextBlock Text="{Binding Nombre}"/>
+                                                    <TextBlock Grid.Column="1" Text="{Binding Porcentaje, StringFormat='{}{0:N2} %'}" Classes="entity-mono" HorizontalAlignment="Right"/>
+                                                    <TextBlock Grid.Column="2" Text="{Binding VigenteDesde, StringFormat='Desde {0:dd/MM/yyyy}'}" Classes="caption-text"/>
+                                                </Grid>
+                                            </DataTemplate></ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate></ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <primitives:EmptyState IsVisible="{Binding !HayGruposImpuestos}" Title="Sin grupos tributarios" Message="Cree un grupo para configurar retenciones e impuestos." ShowAction="False"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
         </StackPanel>
     </StackPanel>
 </UserControl>
