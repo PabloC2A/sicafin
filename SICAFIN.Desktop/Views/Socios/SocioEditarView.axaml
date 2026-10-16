@@ -45,11 +45,11 @@
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="12">
                     <StackPanel Grid.Column="0" Grid.Row="0" Spacing="6">
                         <TextBlock Text="Nombres *" Classes="form-label" />
-                        <TextBox x:Name="campoNombres" AutomationProperties.Name="Nombres" Text="{Binding Nombres}" />
+                        <TextBox x:Name="campoNombres" AutomationProperties.Name="Nombres" Text="{Binding Nombres}" MaxLength="{x:Static vm:LimitesEntradaSociosUi.Nombres}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Grid.Row="0" Spacing="6">
                         <TextBlock Text="Apellidos *" Classes="form-label" />
-                        <TextBox x:Name="campoApellidos" AutomationProperties.Name="Apellidos" Text="{Binding Apellidos}" />
+                        <TextBox x:Name="campoApellidos" AutomationProperties.Name="Apellidos" Text="{Binding Apellidos}" MaxLength="{x:Static vm:LimitesEntradaSociosUi.Nombres}" />
                     </StackPanel>
                     <StackPanel Grid.Column="0" Grid.Row="1" Spacing="6">
                         <TextBlock Text="Género" Classes="form-label" />
@@ -60,31 +60,31 @@
                     </StackPanel>
                     <StackPanel Grid.Column="0" Grid.Row="2" Spacing="6">
                         <TextBlock Text="Celular" Classes="form-label" />
-                        <TextBox AutomationProperties.Name="Celular" Text="{Binding Celular}" forms:EntradaTexto.SoloDigitos="True" forms:EntradaTexto.MaximoDigitos="10" />
+                    <TextBox AutomationProperties.Name="Celular" Text="{Binding Celular}" MaxLength="{x:Static vm:LimitesEntradaSociosUi.CelularEcuador}" forms:EntradaTexto.SoloDigitos="True" forms:EntradaTexto.MaximoDigitos="10" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Grid.Row="2" Spacing="6">
                         <TextBlock Text="Teléfono fijo" Classes="form-label" />
-                        <TextBox AutomationProperties.Name="Teléfono fijo" Text="{Binding Telefono}" forms:EntradaTexto.SoloDigitos="True" forms:EntradaTexto.MaximoDigitos="9" />
+                    <TextBox AutomationProperties.Name="Teléfono fijo" Text="{Binding Telefono}" MaxLength="{x:Static vm:LimitesEntradaSociosUi.TelefonoConvencionalEcuador}" forms:EntradaTexto.SoloDigitos="True" forms:EntradaTexto.MaximoDigitos="9" />
                     </StackPanel>
                     <StackPanel Grid.Column="0" Grid.Row="3" Spacing="6">
                         <TextBlock Text="Correo electrónico" Classes="form-label" />
-                        <TextBox AutomationProperties.Name="Correo electrónico" Text="{Binding Email}" />
+                    <TextBox AutomationProperties.Name="Correo electrónico" Text="{Binding Email}" MaxLength="{x:Static vm:LimitesEntradaSociosUi.Correo}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Grid.Row="3" Spacing="6">
                         <TextBlock Text="Ciudad / Cantón" Classes="form-label" />
-                        <TextBox AutomationProperties.Name="Ciudad / Cantón" Text="{Binding Ciudad}" />
+                    <TextBox AutomationProperties.Name="Ciudad / Cantón" Text="{Binding Ciudad}" MaxLength="{x:Static vm:LimitesEntradaSociosUi.CiudadProvincia}" />
                     </StackPanel>
                     <StackPanel Grid.Column="0" Grid.Row="4" Spacing="6">
                         <TextBlock Text="Provincia" Classes="form-label" />
-                        <TextBox AutomationProperties.Name="Provincia" Text="{Binding Provincia}" />
+                    <TextBox AutomationProperties.Name="Provincia" Text="{Binding Provincia}" MaxLength="{x:Static vm:LimitesEntradaSociosUi.CiudadProvincia}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Grid.Row="4" Spacing="6">
                         <TextBlock Text="Dirección / Calle" Classes="form-label" />
-                        <TextBox AutomationProperties.Name="Dirección / Calle" Text="{Binding Calle}" />
+                    <TextBox AutomationProperties.Name="Dirección / Calle" Text="{Binding Calle}" MaxLength="{x:Static vm:LimitesEntradaSociosUi.Calle}" />
                     </StackPanel>
                     <StackPanel Grid.Column="0" Grid.Row="5" Grid.ColumnSpan="2" Spacing="6">
                         <TextBlock Text="Observaciones" Classes="form-label" />
-                        <TextBox AutomationProperties.Name="Observaciones" Text="{Binding Observaciones}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
+                    <TextBox AutomationProperties.Name="Observaciones" Text="{Binding Observaciones}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" MaxLength="{x:Static vm:LimitesEntradaSociosUi.Observacion}" />
                     </StackPanel>
                 </Grid>
             </StackPanel>

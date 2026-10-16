@@ -27,35 +27,35 @@
                     <dialogs:DialogFieldGrid>
                         <StackPanel Grid.Column="0" Spacing="6">
                             <TextBlock Text="Ciudad *" Classes="form-label" />
-                            <TextBox AutomationProperties.Name="Ciudad" Text="{Binding Padre.DlgDirCiudad}" />
+                    <TextBox AutomationProperties.Name="Ciudad" Text="{Binding Padre.DlgDirCiudad}" MaxLength="{x:Static vm:LimitesEntradaSociosUi.CiudadProvincia}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="6">
                             <TextBlock Text="Provincia *" Classes="form-label" />
-                            <TextBox AutomationProperties.Name="Provincia" Text="{Binding Padre.DlgDirProvincia}" />
+                    <TextBox AutomationProperties.Name="Provincia" Text="{Binding Padre.DlgDirProvincia}" MaxLength="{x:Static vm:LimitesEntradaSociosUi.CiudadProvincia}" />
                         </StackPanel>
                     </dialogs:DialogFieldGrid>
                     <StackPanel Spacing="6">
                         <TextBlock Text="Calle" Classes="form-label" />
-                        <TextBox AutomationProperties.Name="Calle" Text="{Binding Padre.DlgDirCalle}" />
+                    <TextBox AutomationProperties.Name="Calle" Text="{Binding Padre.DlgDirCalle}" MaxLength="{x:Static vm:LimitesEntradaSociosUi.Calle}" />
                     </StackPanel>
                     <dialogs:DialogFieldGrid>
                         <StackPanel Grid.Column="0" Spacing="6">
                             <TextBlock Text="Recinto" Classes="form-label" />
-                            <TextBox AutomationProperties.Name="Recinto" Text="{Binding Padre.DlgDirRecinto}" />
+                    <TextBox AutomationProperties.Name="Recinto" Text="{Binding Padre.DlgDirRecinto}" MaxLength="{x:Static vm:LimitesEntradaSociosUi.Recinto}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="6">
                             <TextBlock Text="País" Classes="form-label" />
-                            <TextBox AutomationProperties.Name="País" Text="{Binding Padre.DlgDirPais}" />
+                    <TextBox AutomationProperties.Name="País" Text="{Binding Padre.DlgDirPais}" MaxLength="{x:Static vm:LimitesEntradaSociosUi.Pais}" />
                         </StackPanel>
                     </dialogs:DialogFieldGrid>
                     <dialogs:DialogFieldGrid>
                         <StackPanel Grid.Column="0" Spacing="6">
                             <TextBlock Text="Código postal" Classes="form-label" />
-                            <TextBox AutomationProperties.Name="Código postal" Text="{Binding Padre.DlgDirPostal}" />
+                    <TextBox AutomationProperties.Name="Código postal" Text="{Binding Padre.DlgDirPostal}" MaxLength="{x:Static vm:LimitesEntradaSociosUi.CodigoPostal}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="6">
                             <TextBlock Text="Observación" Classes="form-label" />
-                            <TextBox AutomationProperties.Name="Observación" Text="{Binding Padre.DlgDirObservacion}" />
+                    <TextBox AutomationProperties.Name="Observación" Text="{Binding Padre.DlgDirObservacion}" MaxLength="{x:Static vm:LimitesEntradaSociosUi.Observacion}" />
                         </StackPanel>
                     </dialogs:DialogFieldGrid>
                 </StackPanel>
@@ -65,11 +65,11 @@
                     <dialogs:DialogFieldGrid>
                         <StackPanel Grid.Column="0" Spacing="6">
                             <TextBlock Text="Nombres *" Classes="form-label" />
-                            <TextBox AutomationProperties.Name="Nombres" Text="{Binding Padre.DlgFamNombres}" />
+                    <TextBox AutomationProperties.Name="Nombres" Text="{Binding Padre.DlgFamNombres}" MaxLength="{x:Static vm:LimitesEntradaSociosUi.Nombres}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="6">
                             <TextBlock Text="Apellidos" Classes="form-label" />
-                            <TextBox AutomationProperties.Name="Apellidos" Text="{Binding Padre.DlgFamApellidos}" />
+                    <TextBox AutomationProperties.Name="Apellidos" Text="{Binding Padre.DlgFamApellidos}" MaxLength="{x:Static vm:LimitesEntradaSociosUi.Nombres}" />
                         </StackPanel>
                     </dialogs:DialogFieldGrid>
                     <dialogs:DialogFieldGrid>
@@ -79,7 +79,7 @@
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="6">
                             <TextBlock Text="Teléfono" Classes="form-label" />
-                            <TextBox AutomationProperties.Name="Teléfono" Text="{Binding Padre.DlgFamTelefono}" forms:EntradaTexto.SoloDigitos="True" forms:EntradaTexto.MaximoDigitos="10" />
+                    <TextBox AutomationProperties.Name="Teléfono" Text="{Binding Padre.DlgFamTelefono}" MaxLength="{x:Static vm:LimitesEntradaSociosUi.CelularEcuador}" forms:EntradaTexto.SoloDigitos="True" forms:EntradaTexto.MaximoDigitos="10" />
                         </StackPanel>
                     </dialogs:DialogFieldGrid>
                     <dialogs:DialogFieldGrid>
@@ -94,7 +94,7 @@
                     <dialogs:DialogFieldGrid>
                         <StackPanel Grid.Column="0" Spacing="6">
                             <TextBlock Text="Ocupación" Classes="form-label" />
-                            <TextBox AutomationProperties.Name="Ocupación" Text="{Binding Padre.DlgFamOcupacion}" />
+                    <TextBox AutomationProperties.Name="Ocupación" Text="{Binding Padre.DlgFamOcupacion}" MaxLength="{x:Static vm:LimitesEntradaSociosUi.Ocupacion}" />
                         </StackPanel>
                         <CheckBox Grid.Column="1"
                                   Content="Es dependiente"
@@ -112,12 +112,12 @@
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="6">
                             <TextBlock Text="Número *" Classes="form-label" />
-                            <TextBox AutomationProperties.Name="Número" Text="{Binding Padre.DlgIdNumero}" forms:EntradaTexto.SoloDigitos="True" forms:EntradaTexto.MaximoDigitos="13" />
+                    <TextBox AutomationProperties.Name="Número" Text="{Binding Padre.DlgIdNumero}" MaxLength="{x:Static vm:LimitesEntradaSociosUi.IdentificadorAdicional}" forms:EntradaTexto.SoloDigitos="True" forms:EntradaTexto.MaximoDigitos="13" />
                         </StackPanel>
                     </dialogs:DialogFieldGrid>
                     <StackPanel Spacing="6">
                         <TextBlock Text="Descripción" Classes="form-label" />
-                        <TextBox AutomationProperties.Name="Descripción" Text="{Binding Padre.DlgIdDescripcion}" />
+                    <TextBox AutomationProperties.Name="Descripción" Text="{Binding Padre.DlgIdDescripcion}" MaxLength="{x:Static vm:LimitesEntradaSociosUi.DescripcionIdentificador}" />
                     </StackPanel>
                     <dialogs:DialogFieldGrid>
                         <StackPanel Grid.Column="0" Spacing="6">
@@ -171,9 +171,9 @@
                     </StackPanel>
                     <StackPanel Spacing="6" IsVisible="{Binding Padre.CobroRequiereBancoYReferencia}">
                         <TextBlock Text="Referencia / comprobante *" Classes="form-label" />
-                        <TextBox AutomationProperties.Name="Referencia / comprobante" Text="{Binding Padre.DlgCobroReferencia}" />
+                        <TextBox AutomationProperties.Name="Referencia / comprobante" Text="{Binding Padre.DlgCobroReferencia}" MaxLength="{x:Static vm:LimitesEntradaSociosUi.Referencia}" />
                         <TextBlock Text="Banco" Classes="form-label" />
-                        <TextBox AutomationProperties.Name="Banco" Text="{Binding Padre.DlgCobroBanco}" />
+                        <TextBox AutomationProperties.Name="Banco" Text="{Binding Padre.DlgCobroBanco}" MaxLength="{x:Static vm:LimitesEntradaSociosUi.Banco}" />
                     </StackPanel>
                 </StackPanel>
 
@@ -197,7 +197,7 @@
                     </StackPanel>
                     <StackPanel Spacing="6">
                         <TextBlock Text="Motivo (auditoría) *" Classes="form-label" />
-                        <TextBox AutomationProperties.Name="Motivo (auditoría)" Text="{Binding Padre.DlgCobroMotivo}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" />
+                    <TextBox AutomationProperties.Name="Motivo (auditoría)" Text="{Binding Padre.DlgCobroMotivo}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" MaxLength="{x:Static vm:LimitesEntradaSociosUi.MotivoAuditoria}" />
                     </StackPanel>
                 </StackPanel>
 
@@ -207,7 +207,7 @@
                                Classes="caption-text" TextWrapping="Wrap" />
                     <StackPanel Spacing="6">
                         <TextBlock Text="Motivo *" Classes="form-label" />
-                        <TextBox AutomationProperties.Name="Motivo" Text="{Binding Padre.DlgCobroMotivo}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" />
+                    <TextBox AutomationProperties.Name="Motivo" Text="{Binding Padre.DlgCobroMotivo}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" MaxLength="{x:Static vm:LimitesEntradaSociosUi.MotivoAuditoria}" />
                     </StackPanel>
                 </StackPanel>
 

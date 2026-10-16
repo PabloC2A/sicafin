@@ -95,7 +95,7 @@
                     <Expander Header="Rechazar registro" HorizontalAlignment="Stretch">
                         <StackPanel Spacing="12">
                             <TextBlock Text="Motivo de rechazo" Classes="form-label" />
-                            <TextBox AutomationProperties.Name="Motivo de rechazo" Text="{Binding Motivo, Mode=TwoWay}" PlaceholderText="Explique el motivo del rechazo" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80" />
+                            <TextBox AutomationProperties.Name="Motivo de rechazo" Text="{Binding Motivo, Mode=TwoWay}" PlaceholderText="Explique el motivo del rechazo" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80" MaxLength="{x:Static vm:LimitesEntradaSociosUi.MotivoAuditoria}" />
                             <Button AutomationProperties.Name="Revisar rechazo del socio" Classes="danger-button" Command="{Binding RechazarCommand}" Content="Revisar rechazo" HorizontalAlignment="Right" />
                         </StackPanel>
                     </Expander>
