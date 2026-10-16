@@ -228,7 +228,7 @@
                         </Button>
                         <controls:StandardTable x:Name="GuideTable" ContentMinWidth="960">
                             <controls:StandardTable.Header>
-                                <Grid ColumnDefinitions="*,220,150,110,70" ColumnSpacing="12">
+                                <Grid ColumnDefinitions="*,220,150,110,110" ColumnSpacing="12">
                                     <TextBlock Grid.Column="0" Text="PROCESO" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="1" Text="CRON" Classes="entity-list-header" />
                                     <TextBlock Grid.Column="2" Text="PRÓXIMA EJECUCIÓN" Classes="entity-list-header" />
@@ -241,7 +241,7 @@
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="catalog:ProcesoProgramadoDto">
                                             <Border Classes="data-row">
-                                                <Grid ColumnDefinitions="*,220,150,110,70" ColumnSpacing="12">
+                                                <Grid ColumnDefinitions="*,220,150,110,110" ColumnSpacing="12">
                                                     <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
                                                         <TextBlock Text="{Binding Nombre}" Classes="entity-title" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" />
                                                         <TextBlock Text="{Binding Descripcion, FallbackValue=''}" Classes="caption-text" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Descripcion}" />
@@ -252,11 +252,10 @@
                                                         <primitives:StatusBadge Text="Activo" Kind="active" IsVisible="{Binding Activo}" />
                                                         <primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}" />
                                                     </StackPanel>
-                                                    <Button Grid.Column="4" AutomationProperties.Name="Editar proceso" Classes="row-action" HorizontalAlignment="Center"
-                                                            Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).EditarProcesoCommand}"
-                                                            CommandParameter="{Binding}" ToolTip.Tip="Editar programación">
-                                                        <material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
-                                                    </Button>
+                                                    <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+                                                        <Button AutomationProperties.Name="Gestionar parámetros del proceso" Classes="row-action" Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).AbrirParametrosProcesoCommand}" CommandParameter="{Binding}" ToolTip.Tip="Parámetros"><material:MaterialIcon Kind="TuneVariant" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}"/></Button>
+                                                        <Button AutomationProperties.Name="Editar proceso" Classes="row-action" Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).EditarProcesoCommand}" CommandParameter="{Binding}" ToolTip.Tip="Editar programación"><material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}"/></Button>
+                                                    </StackPanel>
                                                 </Grid>
                                             </Border>
                                         </DataTemplate>

@@ -192,6 +192,15 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
     [ObservableProperty] private string _servicioPropiedadNombre = string.Empty;
     private Guid _servicioPropiedadId;
 
+    // ---- Parámetros de procesos ----
+    public ObservableCollection<ParametroProcesoDto> ParametrosProcesoSeleccionado { get; } = [];
+    [ObservableProperty] private string _procesoParametroNombre = string.Empty;
+    [ObservableProperty] private string _nombreParametroProceso = string.Empty;
+    [ObservableProperty] private string _valorParametroProceso = string.Empty;
+    [ObservableProperty] private string? _descripcionParametroProceso;
+    [ObservableProperty] private bool _esEdicionParametroProceso;
+    private Guid _procesoParametroId;
+
     [ObservableProperty]
     private string _searchText = string.Empty;
 

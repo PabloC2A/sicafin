@@ -142,4 +142,82 @@ public sealed partial class ConfiguracionCatalogosViewModel
             await CargarProcesosAsync(ct);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Ejecutando cierre diario...");
     }
+
+    [RelayCommand]
+    private void AbrirParametrosProceso(ProcesoProgramadoDto? proceso)
+    {
+        if (proceso is null) return;
+        _procesoParametroId = proceso.Id;
+        ProcesoParametroNombre = proceso.Nombre;
+        ParametrosProcesoSeleccionado.Clear();
+        foreach (var parametro in proceso.Parametros) ParametrosProcesoSeleccionado.Add(parametro);
+        PrepararNuevoParametro();
+        _dialogos.MostrarDialogoCatalogo(this, "Parámetros del proceso",
+            $"Proceso: {proceso.Nombre}", ModoDialogoCatalogo.ParametroProceso,
+            ConfirmarParametroProcesoCommand, CancelarDialogoCommand, "Guardar parámetro");
+    }
+
+    [RelayCommand]
+    private void NuevoParametroProceso() => PrepararNuevoParametro();
+
+    private void PrepararNuevoParametro()
+    {
+        EsEdicionParametroProceso = false;
+        NombreParametroProceso = string.Empty;
+        ValorParametroProceso = string.Empty;
+        DescripcionParametroProceso = null;
+    }
+
+    [RelayCommand]
+    private void EditarParametroProceso(ParametroProcesoDto? parametro)
+    {
+        if (parametro is null) return;
+        EsEdicionParametroProceso = true;
+        NombreParametroProceso = parametro.Nombre;
+        ValorParametroProceso = parametro.Valor;
+        DescripcionParametroProceso = parametro.Descripcion;
+    }
+
+    [RelayCommand]
+    private async Task ConfirmarParametroProcesoAsync(CancellationToken ct)
+    {
+        if (_procesoParametroId == Guid.Empty || string.IsNullOrWhiteSpace(NombreParametroProceso) ||
+            string.IsNullOrWhiteSpace(ValorParametroProceso))
+        {
+            _navigationStore.MostrarError("Ingrese el nombre y el valor del parámetro.");
+            return;
+        }
+
+        await EjecutarOperacionAsync(async () =>
+        {
+            var r = await _mediador.Send(new DefinirParametroProceso(_procesoParametroId,
+                NombreParametroProceso.Trim(), ValorParametroProceso.Trim(), DescripcionParametroProceso?.Trim(),
+                _sesion.UsuarioId), ct);
+            if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return; }
+            _navigationStore.CloseModal();
+            _navigationStore.MostrarExito(EsEdicionParametroProceso ? "Parámetro actualizado." : "Parámetro agregado.");
+            await CargarProcesosAsync(ct);
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Guardando parámetro del proceso...");
+    }
+
+    [RelayCommand]
+    private void QuitarParametroProceso(ParametroProcesoDto? parametro)
+    {
+        if (parametro is null || _procesoParametroId == Guid.Empty) return;
+        _navigationStore.ShowConfirmation("Quitar parámetro",
+            $"¿Desea quitar el parámetro '{parametro.Nombre}' de {ProcesoParametroNombre}?", "Quitar",
+            new AsyncRelayCommand(ct => EjecutarQuitarParametroAsync(parametro.Nombre, ct)), isDanger: true);
+    }
+
+    private async Task EjecutarQuitarParametroAsync(string nombre, CancellationToken ct)
+    {
+        _navigationStore.CloseModal();
+        await EjecutarOperacionAsync(async () =>
+        {
+            var r = await _mediador.Send(new QuitarParametroProceso(_procesoParametroId, nombre, _sesion.UsuarioId), ct);
+            if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return; }
+            _navigationStore.MostrarExito("Parámetro eliminado.");
+            await CargarProcesosAsync(ct);
+        }, _navigationStore.MostrarErrorInesperado);
+    }
 }

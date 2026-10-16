@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Catalogos"
              xmlns:accounting="using:SICAFIN.Application.Contabilidad.Dtos"
+             xmlns:catalog="using:SICAFIN.Application.Catalogos.Dtos"
              xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              x:Class="SICAFIN.Desktop.Views.Configuracion.Catalogos.CatalogoDialogView"
@@ -230,6 +231,25 @@
                     <StackPanel Spacing="6"><TextBlock Text="Valor *" Classes="form-label"/><TextBox AutomationProperties.Name="Valor de propiedad" Text="{Binding Padre.ValorPropiedadServicio}" PasswordChar="{Binding Padre.MascaraPropiedadServicio}" MaxLength="500"/></StackPanel>
                     <CheckBox Content="Es un valor secreto" IsChecked="{Binding Padre.PropiedadServicioSecreta}"/>
                     <TextBlock Text="Los valores secretos se mostrarán enmascarados después de guardarlos." Classes="caption-text" TextWrapping="Wrap"/>
+                </StackPanel>
+
+                <StackPanel Spacing="12" IsVisible="{Binding EsParametroProceso}">
+                    <Border Classes="info-banner"><TextBlock Text="{Binding Padre.ProcesoParametroNombre, StringFormat='Proceso: {0}'}" Classes="info-banner-text"/></Border>
+                    <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Parámetros registrados" Classes="section-subtitle"/><Button Grid.Column="1" AutomationProperties.Name="Preparar nuevo parámetro" Classes="secondary-button" Content="Nuevo" Command="{Binding Padre.NuevoParametroProcesoCommand}"/></Grid>
+                    <ItemsControl ItemsSource="{Binding Padre.ParametrosProcesoSeleccionado}">
+                        <ItemsControl.ItemTemplate><DataTemplate x:DataType="catalog:ParametroProcesoDto">
+                            <Border Classes="data-row"><Grid ColumnDefinitions="150,*,Auto,Auto" ColumnSpacing="8">
+                                <TextBlock Text="{Binding Nombre}" Classes="entity-mono" FontWeight="SemiBold"/>
+                                <TextBlock Grid.Column="1" Text="{Binding Valor}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Valor}"/>
+                                <Button Grid.Column="2" AutomationProperties.Name="Editar parámetro" Classes="row-action" Command="{Binding $parent[UserControl].((vm:CatalogoDialogViewModel)DataContext).Padre.EditarParametroProcesoCommand}" CommandParameter="{Binding}"><TextBlock Text="Editar"/></Button>
+                                <Button Grid.Column="3" AutomationProperties.Name="Quitar parámetro" Classes="row-action" Command="{Binding $parent[UserControl].((vm:CatalogoDialogViewModel)DataContext).Padre.QuitarParametroProcesoCommand}" CommandParameter="{Binding}"><TextBlock Text="Quitar"/></Button>
+                            </Grid></Border>
+                        </DataTemplate></ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{Binding Padre.EsEdicionParametroProceso, StringFormat='Edición activa: {0}'}" Classes="caption-text" IsVisible="{Binding Padre.EsEdicionParametroProceso}"/>
+                    <StackPanel Spacing="6"><TextBlock Text="Nombre *" Classes="form-label"/><TextBox AutomationProperties.Name="Nombre del parámetro" Text="{Binding Padre.NombreParametroProceso}" IsReadOnly="{Binding Padre.EsEdicionParametroProceso}" MaxLength="100"/></StackPanel>
+                    <StackPanel Spacing="6"><TextBlock Text="Valor *" Classes="form-label"/><TextBox AutomationProperties.Name="Valor del parámetro" Text="{Binding Padre.ValorParametroProceso}" MaxLength="500"/></StackPanel>
+                    <StackPanel Spacing="6"><TextBlock Text="Descripción" Classes="form-label"/><TextBox AutomationProperties.Name="Descripción del parámetro" Text="{Binding Padre.DescripcionParametroProceso}" MaxLength="200"/></StackPanel>
                 </StackPanel>
 
             </StackPanel>
