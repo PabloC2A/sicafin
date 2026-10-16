@@ -52,6 +52,7 @@ public sealed partial class AhorroSolicitudesViewModel : TurnoCajaBase
     public bool HaySolicitudes => Solicitudes.Count != 0;
     public bool PuedeAprobar => _sesion.Tiene(Permisos.AhorrosAprobar);
     public bool PuedeOperar => _sesion.Tiene(Permisos.AhorrosOperar);
+    public bool PuedeDecidir => PuedeAprobar || PuedeOperar;
     public bool PreparandoActivacion => SolicitudSeleccionada?.EstaAprobada == true;
     public bool MedioEsEfectivo => MedioPagoSeleccionado?.EsEfectivo == true;
     public decimal MinimoActivacion => SolicitudSeleccionada?.Cuenta.SaldoMinimoApertura ?? 0m;
@@ -95,14 +96,30 @@ public sealed partial class AhorroSolicitudesViewModel : TurnoCajaBase
     private async Task AprobarAsync(SolicitudAhorroFila fila, CancellationToken ct)
     {
         if (!PuedeAprobar || fila is null || !fila.EstaPendiente) return;
-        await EjecutarCambioAsync(new AprobarCuentaAhorro(fila.Cuenta.Id, _sesion.UsuarioId), "Solicitud aprobada.", ct);
+        ConfirmarCambio(
+            "Aprobar solicitud de ahorro",
+            "Revise la cuenta antes de aprobarla. La activación y el depósito inicial se realizarán en un paso posterior.",
+            "Aprobar",
+            new AprobarCuentaAhorro(fila.Cuenta.Id, _sesion.UsuarioId),
+            "Solicitud aprobada.",
+            false,
+            fila);
+        await Task.CompletedTask;
     }
 
     [RelayCommand]
     private async Task DeshacerAprobacionAsync(SolicitudAhorroFila fila, CancellationToken ct)
     {
         if (!PuedeAprobar || fila is null || !fila.EstaAprobada) return;
-        await EjecutarCambioAsync(new DeshacerAprobacionCuentaAhorro(fila.Cuenta.Id, _sesion.UsuarioId), "La solicitud volvió a revisión.", ct);
+        ConfirmarCambio(
+            "Devolver solicitud a revisión",
+            "La cuenta dejará de estar aprobada y deberá revisarse nuevamente antes de activarla.",
+            "Volver a revisión",
+            new DeshacerAprobacionCuentaAhorro(fila.Cuenta.Id, _sesion.UsuarioId),
+            "La solicitud volvió a revisión.",
+            false,
+            fila);
+        await Task.CompletedTask;
     }
 
     [RelayCommand]
@@ -110,7 +127,17 @@ public sealed partial class AhorroSolicitudesViewModel : TurnoCajaBase
     {
         if (!PuedeAprobar || fila is null || !fila.EstaPendiente) return;
         if (!HayMotivo()) return;
-        await EjecutarCambioAsync(new RechazarCuentaAhorro(fila.Cuenta.Id, _sesion.UsuarioId, MotivoDecision.Trim()), "Solicitud rechazada.", ct);
+        string motivo = MotivoDecision.Trim();
+        ConfirmarCambio(
+            "Rechazar solicitud de ahorro",
+            "La solicitud será rechazada con el motivo indicado. Confirme que corresponde al expediente revisado.",
+            "Rechazar",
+            new RechazarCuentaAhorro(fila.Cuenta.Id, _sesion.UsuarioId, motivo),
+            "Solicitud rechazada.",
+            true,
+            fila,
+            ("Motivo:", motivo));
+        await Task.CompletedTask;
     }
 
     [RelayCommand]
@@ -118,7 +145,17 @@ public sealed partial class AhorroSolicitudesViewModel : TurnoCajaBase
     {
         if (!PuedeOperar || fila is null || !fila.EstaPendiente) return;
         if (!HayMotivo()) return;
-        await EjecutarCambioAsync(new RetirarSolicitudCuentaAhorro(fila.Cuenta.Id, _sesion.UsuarioId, MotivoDecision.Trim()), "Solicitud retirada.", ct);
+        string motivo = MotivoDecision.Trim();
+        ConfirmarCambio(
+            "Retirar solicitud de ahorro",
+            "La solicitud se retirará del proceso de aprobación. Confirme que el socio solicitó o autorizó este retiro.",
+            "Retirar",
+            new RetirarSolicitudCuentaAhorro(fila.Cuenta.Id, _sesion.UsuarioId, motivo),
+            "Solicitud retirada.",
+            true,
+            fila,
+            ("Motivo:", motivo));
+        await Task.CompletedTask;
     }
 
     [RelayCommand]
@@ -135,16 +172,49 @@ public sealed partial class AhorroSolicitudesViewModel : TurnoCajaBase
     private async Task ActivarSolicitudAsync(CancellationToken ct)
     {
         if (SolicitudSeleccionada is not { } fila) return;
+        decimal? deposito = DepositoInicial is > 0 ? DepositoInicial : null;
+        var medio = deposito.HasValue ? MedioPagoSeleccionado : null;
+        Guid? turnoId = deposito.HasValue && medio?.EsEfectivo == true ? TurnoActivo?.Id : null;
+        string? referencia = string.IsNullOrWhiteSpace(Referencia) ? null : Referencia.Trim();
+        string? banco = string.IsNullOrWhiteSpace(Banco) ? null : Banco.Trim();
+        var detalles = new[]
+        {
+            ("Cuenta:", fila.Cuenta.NumeroCuenta),
+            ("Producto:", fila.Producto),
+            ("Depósito inicial:", deposito.HasValue ? $"$ {deposito.Value:N2}" : "Sin depósito"),
+            ("Medio de pago:", medio?.Nombre ?? "No aplica"),
+        };
+
+        _navigationStore.ShowConfirmation(
+            "Activar cuenta de ahorro",
+            "La cuenta quedará habilitada para operar. Si existe depósito inicial, también se registrará el movimiento correspondiente.",
+            "Activar cuenta",
+            new AsyncRelayCommand(token => EjecutarActivacionAsync(
+                fila, deposito, medio?.Id, turnoId, referencia, banco, token)),
+            details: detalles);
+        await Task.CompletedTask;
+    }
+
+    private async Task EjecutarActivacionAsync(
+        SolicitudAhorroFila fila,
+        decimal? deposito,
+        Guid? medioPagoId,
+        Guid? turnoId,
+        string? referencia,
+        string? banco,
+        CancellationToken ct)
+    {
+        _navigationStore.CloseModal();
         await EjecutarOperacionAsync(async () =>
         {
             var resultado = await _mediador.Send(new ActivarCuentaAhorro(
                 fila.Cuenta.Id,
                 _sesion.UsuarioId,
-                DepositoInicial is > 0 ? DepositoInicial : null,
-                DepositoInicial is > 0 ? MedioPagoSeleccionado?.Id : null,
-                DepositoInicial is > 0 && MedioEsEfectivo ? TurnoActivo?.Id : null,
-                string.IsNullOrWhiteSpace(Referencia) ? null : Referencia.Trim(),
-                string.IsNullOrWhiteSpace(Banco) ? null : Banco.Trim()), ct);
+                deposito,
+                medioPagoId,
+                turnoId,
+                referencia,
+                banco), ct);
             if (!resultado.EsExitoso)
             {
                 _navigationStore.MostrarErrores(resultado.Errores);
@@ -164,6 +234,40 @@ public sealed partial class AhorroSolicitudesViewModel : TurnoCajaBase
         if (!string.IsNullOrWhiteSpace(MotivoDecision)) return true;
         _navigationStore.MostrarError("Ingrese el motivo de la decisión.");
         return false;
+    }
+
+    private void ConfirmarCambio<T>(
+        string titulo,
+        string mensaje,
+        string textoConfirmacion,
+        T comando,
+        string exito,
+        bool esPeligroso,
+        SolicitudAhorroFila fila,
+        params (string Label, string Value)[] detallesAdicionales)
+        where T : MediatR.IRequest<SICAFIN.Domain.Common.Resultado<Guid>>
+    {
+        var detalles = new[]
+        {
+            ("Cuenta:", fila.Cuenta.NumeroCuenta),
+            ("Producto:", fila.Producto),
+            ("Mínimo de apertura:", $"$ {fila.Cuenta.SaldoMinimoApertura:N2}"),
+        }.Concat(detallesAdicionales).ToArray();
+
+        _navigationStore.ShowConfirmation(
+            titulo,
+            mensaje,
+            textoConfirmacion,
+            new AsyncRelayCommand(token => EjecutarCambioConfirmadoAsync(comando, exito, token)),
+            esPeligroso,
+            detalles);
+    }
+
+    private async Task EjecutarCambioConfirmadoAsync<T>(T comando, string exito, CancellationToken ct)
+        where T : MediatR.IRequest<SICAFIN.Domain.Common.Resultado<Guid>>
+    {
+        _navigationStore.CloseModal();
+        await EjecutarCambioAsync(comando, exito, ct);
     }
 
     private async Task EjecutarCambioAsync<T>(T comando, string exito, CancellationToken ct) where T : MediatR.IRequest<SICAFIN.Domain.Common.Resultado<Guid>>

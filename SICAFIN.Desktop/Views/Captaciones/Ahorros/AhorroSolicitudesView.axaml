@@ -20,11 +20,12 @@
             <TextBlock Text="Primero se revisa y aprueba la solicitud. Después un operador activa la cuenta y recibe el depósito inicial cuando corresponda." TextWrapping="Wrap" />
         </Border>
 
-        <Border Classes="card" IsVisible="{Binding PuedeAprobar}">
+        <Border Classes="card" IsVisible="{Binding PuedeDecidir}">
             <StackPanel Spacing="6">
                 <TextBlock Text="Motivo de decisión" Classes="form-label" />
                 <TextBox AutomationProperties.Name="Motivo de rechazo o retiro" Text="{Binding MotivoDecision}" MaxLength="500"
                          PlaceholderText="Obligatorio para rechazar o retirar una solicitud" />
+                <TextBlock Text="Las decisiones se revisan en una confirmación antes de aplicarse." Classes="field-help" TextWrapping="Wrap" />
             </StackPanel>
         </Border>
 
@@ -47,10 +48,10 @@
                                 <Button AutomationProperties.Name="Aprobar solicitud" Margin="0,0,6,4" Classes="success-button" Content="Aprobar" IsVisible="{Binding EstaPendiente}"
                                         IsEnabled="{Binding $parent[UserControl].((vm:AhorroSolicitudesViewModel)DataContext).PuedeAprobar}"
                                         Command="{Binding $parent[UserControl].((vm:AhorroSolicitudesViewModel)DataContext).AprobarCommand}" CommandParameter="{Binding}" />
-                                <Button AutomationProperties.Name="Rechazar solicitud" Margin="0,0,6,4" Classes="secondary-button" Content="Rechazar" IsVisible="{Binding EstaPendiente}"
+                                <Button AutomationProperties.Name="Rechazar solicitud" Margin="0,0,6,4" Classes="danger-button" Content="Rechazar" IsVisible="{Binding EstaPendiente}"
                                         IsEnabled="{Binding $parent[UserControl].((vm:AhorroSolicitudesViewModel)DataContext).PuedeAprobar}"
                                         Command="{Binding $parent[UserControl].((vm:AhorroSolicitudesViewModel)DataContext).RechazarCommand}" CommandParameter="{Binding}" />
-                                <Button AutomationProperties.Name="Retirar solicitud" Margin="0,0,6,4" Classes="secondary-button" Content="Retirar" IsVisible="{Binding EstaPendiente}"
+                                <Button AutomationProperties.Name="Retirar solicitud" Margin="0,0,6,4" Classes="danger-button" Content="Retirar" IsVisible="{Binding EstaPendiente}"
                                         IsEnabled="{Binding $parent[UserControl].((vm:AhorroSolicitudesViewModel)DataContext).PuedeOperar}"
                                         Command="{Binding $parent[UserControl].((vm:AhorroSolicitudesViewModel)DataContext).RetirarCommand}" CommandParameter="{Binding}" />
                                 <Button AutomationProperties.Name="Deshacer aprobación" Margin="0,0,6,4" Classes="secondary-button" Content="Volver a revisión" IsVisible="{Binding EstaAprobada}"
