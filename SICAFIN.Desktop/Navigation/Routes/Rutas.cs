@@ -83,4 +83,5 @@ public static class Rutas
     public const string CatalogosRiesgo = nameof(CatalogosRiesgo);
     public const string CatalogosProcesos = nameof(CatalogosProcesos);
     public const string CatalogosFinancieros = nameof(CatalogosFinancieros);
+    public const string ServiciosExternos = nameof(ServiciosExternos);
 }

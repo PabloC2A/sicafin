@@ -25,7 +25,7 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
     private readonly IDialogService _dialogos;
     private readonly IFechaOperativa _fecha;
 
-    // Secciones: 0=Medios, 1=Calendario, 2=Riesgo, 3=Procesos, 4=Cargos, 5=Financieros
+    // Secciones: 0=Medios, 1=Calendario, 2=Riesgo, 3=Procesos, 4=Cargos, 5=Financieros, 6=Servicios
     [ObservableProperty] private int _selectedTabIndex;
 
     public bool EsMedios => SelectedTabIndex == 0;
@@ -34,10 +34,11 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
     public bool EsProcesos => SelectedTabIndex == 3;
     public bool EsCargos => SelectedTabIndex == 4;
     public bool EsFinancieros => SelectedTabIndex == 5;
+    public bool EsServicios => SelectedTabIndex == 6;
     public string TituloListado => SelectedTabIndex switch
     {
         1 => "Calendario y feriados", 2 => "Riesgo y atrasos",
-        3 => "Procesos automáticos", 4 => "Cargos", 5 => "Catálogos financieros", _ => "Formas de pago"
+        3 => "Procesos automáticos", 4 => "Cargos", 5 => "Catálogos financieros", 6 => "Servicios externos", _ => "Formas de pago"
     };
     public string BreadcrumbListado => "Inicio › Administración › " + (EsCargos ? "Productos" : "Sistema") + " › " + TituloListado;
     public string DescripcionListado => SelectedTabIndex switch
@@ -45,7 +46,7 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
         1 => "Feriados utilizados en el calendario operativo",
         2 => "Tramos de atraso y porcentajes de provisión",
         3 => "Procesos programados y próximas ejecuciones",
-        4 => "Cargos aplicables a socios, ahorros y créditos", 5 => "Monedas, fondos y grupos tributarios institucionales",
+        4 => "Cargos aplicables a socios, ahorros y créditos", 5 => "Monedas, fondos y grupos tributarios institucionales", 6 => "Conexiones con almacenamiento, mensajería y correo",
         _ => "Medios disponibles para registrar pagos"
     };
     partial void OnSelectedTabIndexChanged(int value)
@@ -53,6 +54,7 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
         OnPropertyChanged(nameof(EsMedios)); OnPropertyChanged(nameof(EsCalendario));
         OnPropertyChanged(nameof(EsRiesgo)); OnPropertyChanged(nameof(EsProcesos)); OnPropertyChanged(nameof(EsCargos));
         OnPropertyChanged(nameof(EsFinancieros));
+        OnPropertyChanged(nameof(EsServicios));
         OnPropertyChanged(nameof(TituloListado)); OnPropertyChanged(nameof(BreadcrumbListado)); OnPropertyChanged(nameof(DescripcionListado));
     }
     [RelayCommand]
@@ -172,6 +174,24 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
     [ObservableProperty] private string _grupoTarifaNombre = string.Empty;
     private Guid _grupoTarifaId;
 
+    // ---- Servicios externos ----
+    public ObservableCollection<ServicioExternoDto> ServiciosExternos { get; } = [];
+    public bool HayServiciosExternos => ServiciosExternos.Count > 0;
+    [ObservableProperty] private bool _esEdicionServicio;
+    private Guid _servicioIdEdicion;
+    [ObservableProperty] private string _nombreServicio = string.Empty;
+    [ObservableProperty] private string _tipoServicio = "Otro";
+    [ObservableProperty] private string _endpointServicio = string.Empty;
+    [ObservableProperty] private string? _parametrosServicio;
+    [ObservableProperty] private bool _servicioHabilitado = true;
+    public string[] TiposServicio { get; } = ["Almacenamiento", "Mensajeria", "Correo", "Otro"];
+    [ObservableProperty] private string _clavePropiedadServicio = string.Empty;
+    [ObservableProperty] private string _valorPropiedadServicio = string.Empty;
+    [ObservableProperty] private bool _propiedadServicioSecreta;
+    public char MascaraPropiedadServicio => PropiedadServicioSecreta ? '•' : '\0';
+    [ObservableProperty] private string _servicioPropiedadNombre = string.Empty;
+    private Guid _servicioPropiedadId;
+
     [ObservableProperty]
     private string _searchText = string.Empty;
 
@@ -225,6 +245,7 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
         Monedas.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HayMonedas));
         Fondos.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HayFondos));
         GruposImpuestos.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HayGruposImpuestos));
+        ServiciosExternos.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HayServiciosExternos));
         IniciarCarga(InicializarTodosAsync, _navigationStore.MostrarErrorInesperado);
     }
 
@@ -268,5 +289,6 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
         await CargarCanastasMoraAsync(ct);
         await CargarProcesosAsync(ct);
         await CargarCatalogosFinancierosAsync(ct);
+        await CargarServiciosExternosAsync(ct);
     }
 }

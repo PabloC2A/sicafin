@@ -216,6 +216,22 @@
                     <TextBlock Text="En cambios posteriores puede conservar las cuentas mostradas o elegir otras." Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Padre.EsCambioTarifa}"/>
                 </StackPanel>
 
+                <StackPanel Spacing="12" IsVisible="{Binding EsServicioExterno}">
+                    <StackPanel Spacing="6"><TextBlock Text="Nombre *" Classes="form-label"/><TextBox AutomationProperties.Name="Nombre del servicio" Text="{Binding Padre.NombreServicio}" IsReadOnly="{Binding Padre.EsEdicionServicio}" MaxLength="100"/></StackPanel>
+                    <StackPanel Spacing="6"><TextBlock Text="Tipo *" Classes="form-label"/><ComboBox AutomationProperties.Name="Tipo de servicio" ItemsSource="{Binding Padre.TiposServicio}" SelectedItem="{Binding Padre.TipoServicio}" IsEnabled="{Binding !Padre.EsEdicionServicio}"/></StackPanel>
+                    <StackPanel Spacing="6"><TextBlock Text="Endpoint *" Classes="form-label"/><TextBox AutomationProperties.Name="Endpoint del servicio" Text="{Binding Padre.EndpointServicio}" MaxLength="255" PlaceholderText="https://…"/></StackPanel>
+                    <StackPanel Spacing="6"><TextBlock Text="Parámetros generales" Classes="form-label"/><TextBox AutomationProperties.Name="Parámetros del servicio" Text="{Binding Padre.ParametrosServicio}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64"/><TextBlock Text="No coloque contraseñas aquí; use propiedades marcadas como secretas." Classes="caption-text" TextWrapping="Wrap"/></StackPanel>
+                    <CheckBox Content="Servicio habilitado" IsChecked="{Binding Padre.ServicioHabilitado}" IsVisible="{Binding Padre.EsEdicionServicio}"/>
+                </StackPanel>
+
+                <StackPanel Spacing="12" IsVisible="{Binding EsPropiedadServicio}">
+                    <Border Classes="info-banner"><TextBlock Text="{Binding Padre.ServicioPropiedadNombre, StringFormat='Servicio: {0}'}" Classes="info-banner-text"/></Border>
+                    <StackPanel Spacing="6"><TextBlock Text="Clave *" Classes="form-label"/><TextBox AutomationProperties.Name="Clave de propiedad" Text="{Binding Padre.ClavePropiedadServicio}" MaxLength="100" PlaceholderText="Ej.: API_KEY"/></StackPanel>
+                    <StackPanel Spacing="6"><TextBlock Text="Valor *" Classes="form-label"/><TextBox AutomationProperties.Name="Valor de propiedad" Text="{Binding Padre.ValorPropiedadServicio}" PasswordChar="{Binding Padre.MascaraPropiedadServicio}" MaxLength="500"/></StackPanel>
+                    <CheckBox Content="Es un valor secreto" IsChecked="{Binding Padre.PropiedadServicioSecreta}"/>
+                    <TextBlock Text="Los valores secretos se mostrarán enmascarados después de guardarlos." Classes="caption-text" TextWrapping="Wrap"/>
+                </StackPanel>
+
             </StackPanel>
         </dialogs:FormDialogShell.FormContent>
     </dialogs:FormDialogShell>

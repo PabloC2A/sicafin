@@ -18,6 +18,8 @@ public enum ModoDialogoCatalogo
     Fondo,
     GrupoImpuesto,
     TarifaImpuesto,
+    ServicioExterno,
+    PropiedadServicio,
 }
 
 /// <summary>
@@ -48,4 +50,6 @@ public sealed partial class CatalogoDialogViewModel : DialogContenedorBase<Confi
     public bool EsFondo => Es(ModoDialogoCatalogo.Fondo);
     public bool EsGrupoImpuesto => Es(ModoDialogoCatalogo.GrupoImpuesto);
     public bool EsTarifaImpuesto => Es(ModoDialogoCatalogo.TarifaImpuesto);
+    public bool EsServicioExterno => Es(ModoDialogoCatalogo.ServicioExterno);
+    public bool EsPropiedadServicio => Es(ModoDialogoCatalogo.PropiedadServicio);
 }

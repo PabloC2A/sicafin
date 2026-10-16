@@ -22,6 +22,7 @@
 <Button AutomationProperties.Name="Nueva moneda" Classes="secondary-button" IsVisible="{Binding EsFinancieros}" IsEnabled="{Binding !Ocupado}" Command="{Binding AbrirMonedaCommand}" Content="Nueva moneda" Margin="0,0,8,0"/>
 <Button AutomationProperties.Name="Nuevo fondo" Classes="secondary-button" IsVisible="{Binding EsFinancieros}" IsEnabled="{Binding !Ocupado}" Command="{Binding AbrirFondoCommand}" Content="Nuevo fondo" Margin="0,0,8,0"/>
 <Button AutomationProperties.Name="Nuevo grupo tributario" Classes="primary-button" IsVisible="{Binding EsFinancieros}" IsEnabled="{Binding !Ocupado}" Command="{Binding AbrirGrupoImpuestoCommand}" Content="Nuevo grupo tributario"/>
+<Button AutomationProperties.Name="Nuevo servicio externo" Classes="primary-button" IsVisible="{Binding EsServicios}" IsEnabled="{Binding !Ocupado}" Command="{Binding AbrirServicioCommand}"><primitives:IconLabel Icon="Plus" Text="Nuevo servicio" IconBrush="{DynamicResource PrimaryActionForegroundColor}"/></Button>
 </WrapPanel></layout:PageHeader.ExtraActions></layout:PageHeader>
         <StackPanel Spacing="8" IsVisible="{Binding HayErrorConsulta}">
             <TextBlock Text="{Binding ErrorConsulta}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding HayErrorConsulta}" />
@@ -396,6 +397,33 @@
                         <primitives:EmptyState IsVisible="{Binding !HayGruposImpuestos}" Title="Sin grupos tributarios" Message="Cree un grupo para configurar retenciones e impuestos." ShowAction="False"/>
                     </StackPanel>
                 </Border>
+            </StackPanel>
+            <StackPanel Spacing="12" IsVisible="{Binding EsServicios}">
+                <ItemsControl ItemsSource="{Binding ServiciosExternos}">
+                    <ItemsControl.ItemTemplate><DataTemplate x:DataType="catalog:ServicioExternoDto">
+                        <Border Classes="card" Margin="0,0,0,12">
+                            <StackPanel Spacing="12">
+                                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+                                    <StackPanel><TextBlock Text="{Binding Nombre}" Classes="entity-title"/><TextBlock Text="{Binding Tipo}" Classes="caption-text"/></StackPanel>
+                                    <primitives:StatusBadge Grid.Column="1" Text="Habilitado" Kind="active" IsVisible="{Binding Habilitado}"/>
+                                    <Button Grid.Column="2" AutomationProperties.Name="Agregar propiedad al servicio" Classes="secondary-button" Content="Nueva propiedad" Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).AbrirPropiedadServicioCommand}" CommandParameter="{Binding}"/>
+                                    <Button Grid.Column="3" AutomationProperties.Name="Editar servicio externo" Classes="secondary-button" Content="Editar" Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).EditarServicioCommand}" CommandParameter="{Binding}"/>
+                                </Grid>
+                                <Border Classes="info-banner"><TextBlock Text="{Binding Endpoint}" Classes="entity-mono" TextWrapping="Wrap"/></Border>
+                                <ItemsControl ItemsSource="{Binding Propiedades}">
+                                    <ItemsControl.ItemTemplate><DataTemplate x:DataType="catalog:PropiedadServicioDto">
+                                        <Border Classes="data-row"><Grid ColumnDefinitions="180,*,Auto" ColumnSpacing="12">
+                                            <TextBlock Text="{Binding Clave}" Classes="entity-mono" FontWeight="SemiBold"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Valor}" TextWrapping="Wrap"/>
+                                            <Button Grid.Column="2" AutomationProperties.Name="Quitar propiedad del servicio" Classes="row-action" ToolTip.Tip="Quitar propiedad" Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).QuitarPropiedadServicioCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="DeleteOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}"/></Button>
+                                        </Grid></Border>
+                                    </DataTemplate></ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate></ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <primitives:EmptyState IsVisible="{Binding !HayServiciosExternos}" Title="Sin servicios externos" Message="Registre una conexión para integraciones institucionales." ShowAction="False"/>
             </StackPanel>
         </StackPanel>
     </StackPanel>

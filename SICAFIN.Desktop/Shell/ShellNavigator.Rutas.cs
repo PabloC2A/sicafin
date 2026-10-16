@@ -124,6 +124,7 @@ public sealed partial class ShellNavigator
         _routeFactories[Rutas.CatalogosRiesgo] = () => ObtenerConfigCatalogosViewModel(2);
         _routeFactories[Rutas.CatalogosProcesos] = () => ObtenerConfigCatalogosViewModel(3);
         _routeFactories[Rutas.CatalogosFinancieros] = () => ObtenerConfigCatalogosViewModel(5);
+        _routeFactories[Rutas.ServiciosExternos] = () => ObtenerConfigCatalogosViewModel(6);
     }
 
     private static readonly Dictionary<string, string> ModulosPorRuta = new(StringComparer.OrdinalIgnoreCase)
@@ -204,5 +205,6 @@ public sealed partial class ShellNavigator
         [Rutas.CatalogosRiesgo] = Modulos.Admin,
         [Rutas.CatalogosProcesos] = Modulos.Admin,
         [Rutas.CatalogosFinancieros] = Modulos.Admin,
+        [Rutas.ServiciosExternos] = Modulos.Admin,
     };
 }
