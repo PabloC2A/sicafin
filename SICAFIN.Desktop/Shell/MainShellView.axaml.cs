@@ -2,11 +2,13 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using SICAFIN.Desktop.Views.Dialogs;
 using SICAFIN.Desktop.Controls.Dialogs;
+using SICAFIN.Desktop.Controls.Forms;
 
 namespace SICAFIN.Desktop.Shell;
 
@@ -18,10 +20,24 @@ public sealed partial class MainShellView : UserControl
     {
         InitializeComponent();
         AddHandler(KeyDownEvent, OnGlobalShortcut, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        AddHandler(PointerPressedEvent, OnActividadOperador, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        AddHandler(PointerWheelChangedEvent, OnActividadOperador, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         ActualThemeVariantChanged += (_, _) => (DataContext as MainShellViewModel)?.RefreshThemeColors();
         this.FindControl<Grid>("ModalOverlay")!.PropertyChanged += ModalChanged;
         this.FindControl<ContentControl>("ModalContent")!.PropertyChanged += ModalContentChanged;
         this.FindControl<ContentControl>("PageContent")!.PropertyChanged += PageContentChanged;
+        this.FindControl<Grid>("SessionLockOverlay")!.PropertyChanged += BloqueoSesionChanged;
+    }
+
+    private void OnActividadOperador(object? sender, RoutedEventArgs e) =>
+        (DataContext as MainShellViewModel)?.RegistrarActividadOperador();
+
+    private void BloqueoSesionChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property != IsVisibleProperty || sender is not Grid { IsVisible: true }) return;
+        Dispatcher.UIThread.Post(
+            () => this.FindControl<PasswordField>("SessionUnlockPassword")?.FocusInput(),
+            DispatcherPriority.Loaded);
     }
 
     private void PageContentChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
@@ -98,6 +114,8 @@ public sealed partial class MainShellView : UserControl
 
     private void OnGlobalShortcut(object? sender, KeyEventArgs e)
     {
+        (DataContext as MainShellViewModel)?.RegistrarActividadOperador();
+        if (DataContext is MainShellViewModel { SesionBloqueada: true }) return;
         // El campo de fecha puede conservar el foco al abrir el calendario.
         // En ese caso el popup no recibe Escape: cerrarlo antes del modal o los atajos.
         if (!e.Handled && e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None)

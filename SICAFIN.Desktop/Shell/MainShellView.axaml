@@ -4,6 +4,8 @@
               xmlns:controls="using:SICAFIN.Desktop.Controls.Navigation"
               xmlns:shell="using:SICAFIN.Desktop.Shell"
               xmlns:material="using:Material.Icons.Avalonia"
+              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
+              xmlns:security="using:SICAFIN.Desktop.ViewModels.Seguridad"
              x:DataType="shell:MainShellViewModel"
              x:Class="SICAFIN.Desktop.Shell.MainShellView"
              Background="{DynamicResource BackgroundColor}"
@@ -143,5 +145,70 @@
             </Grid>
         </Border>
         <layout:SetupGuide x:Name="SetupGuide" ZIndex="1300" IsVisible="{Binding AsistenteAbierto, Mode=TwoWay}" />
+
+        <!-- Aviso previo: no interrumpe la operación; cualquier interacción reinicia el contador. -->
+        <Border ZIndex="1400" IsVisible="{Binding MostrarAvisoInactividad}"
+                HorizontalAlignment="Center" VerticalAlignment="Top" Margin="24"
+                MaxWidth="620" Padding="16" CornerRadius="12"
+                Background="{DynamicResource WarningSurfaceColor}"
+                BorderBrush="{DynamicResource WarningColor}" BorderThickness="1"
+                BoxShadow="{DynamicResource CardShadow}">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                <material:MaterialIcon Kind="TimerAlertOutline" Width="24" Height="24"
+                                       Foreground="{DynamicResource WarningTextColor}" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" Spacing="2">
+                    <TextBlock Text="La sesión está por bloquearse" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryColor}" />
+                    <TextBlock Text="{Binding TiempoParaBloqueo, StringFormat='Se bloqueará por inactividad en {0}.'}"
+                               Foreground="{DynamicResource TextSecondaryColor}" TextWrapping="Wrap" />
+                </StackPanel>
+                <Button Grid.Column="2" Classes="secondary-button" Content="Continuar trabajando"
+                        Command="{Binding MantenerSesionCommand}" VerticalAlignment="Center" />
+            </Grid>
+        </Border>
+
+        <!-- Bloqueo de privacidad: cubre por completo socios, saldos, diálogos y notificaciones. -->
+        <Grid x:Name="SessionLockOverlay" ZIndex="2000" IsVisible="{Binding SesionBloqueada}"
+              Background="{DynamicResource PageSurfaceColor}"
+              KeyboardNavigation.TabNavigation="Cycle">
+            <Border Width="440" MaxWidth="440" Margin="24" Padding="32"
+                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Classes="card">
+                <StackPanel Spacing="20">
+                    <Border Width="56" Height="56" CornerRadius="28" HorizontalAlignment="Center"
+                            Background="{DynamicResource SecondarySurfaceColor}">
+                        <material:MaterialIcon Kind="LockOutline" Width="28" Height="28"
+                                               Foreground="{DynamicResource PrimaryColor}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Sesión bloqueada" Classes="dialog-title" TextAlignment="Center" />
+                        <TextBlock Text="La información financiera está oculta por inactividad."
+                                   Classes="dialog-message" TextAlignment="Center" />
+                        <TextBlock Text="{Binding UsuarioBloqueado, StringFormat='Usuario: {0}'}"
+                                   FontWeight="SemiBold" TextAlignment="Center"
+                                   Foreground="{DynamicResource TextPrimaryColor}" />
+                    </StackPanel>
+                    <StackPanel Spacing="6" IsEnabled="{Binding !DesbloqueandoSesion}">
+                        <TextBlock Text="Contraseña" Classes="form-label" />
+                        <forms:PasswordField x:Name="SessionUnlockPassword" Label="Contraseña para desbloquear"
+                                             Text="{Binding ClaveDesbloqueo, Mode=TwoWay}"
+                                             MaxLength="{x:Static security:PoliticaCredencialesUi.LongitudMaximaClave}"
+                                             Watermark="Escriba su contraseña" />
+                    </StackPanel>
+                    <Border Classes="form-error-alert"
+                            IsVisible="{Binding ErrorDesbloqueo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <TextBlock Text="{Binding ErrorDesbloqueo}" Classes="form-error-alert-text" />
+                    </Border>
+                    <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding DesbloqueandoSesion}" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <Button Grid.Column="0" Classes="secondary-button" Content="Cerrar sesión"
+                                Command="{Binding LogoutCommand}" />
+                        <Button Grid.Column="1" Classes="primary-button" Content="Desbloquear"
+                                Command="{Binding DesbloquearSesionCommand}" IsDefault="True" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Grid>
     </Grid>
 </UserControl>
