@@ -65,11 +65,14 @@
                     <StackPanel Spacing="18" IsEnabled="{Binding !IsBusy}">
                         <StackPanel Spacing="6">
                             <TextBlock Text="Usuario" Classes="form-label"/>
-                            <TextBox x:Name="UsuarioInput" AutomationProperties.Name="Usuario" Text="{Binding CodigoCajero, Mode=TwoWay}" PlaceholderText="Tu usuario" MinHeight="48"/>
+                            <TextBox x:Name="UsuarioInput" AutomationProperties.Name="Usuario" Text="{Binding CodigoCajero, Mode=TwoWay}"
+                                     PlaceholderText="Tu usuario" MaxLength="{x:Static vm:PoliticaCredencialesUi.LongitudMaximaCodigo}" MinHeight="48"/>
                         </StackPanel>
                         <StackPanel Spacing="6">
                             <TextBlock Text="Contraseña" Classes="form-label"/>
-                            <forms:PasswordField x:Name="LoginPassword" Label="Contraseña" Text="{Binding Password, Mode=TwoWay}" IsRevealed="{Binding IsPasswordVisible, Mode=TwoWay}"/>
+                            <forms:PasswordField x:Name="LoginPassword" Label="Contraseña" Text="{Binding Password, Mode=TwoWay}"
+                                                 MaxLength="{x:Static vm:PoliticaCredencialesUi.LongitudMaximaClave}"
+                                                 IsRevealed="{Binding IsPasswordVisible, Mode=TwoWay}"/>
                         </StackPanel>
                     </StackPanel>
                     <Border Classes="form-error-alert" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">

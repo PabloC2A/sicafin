@@ -1,4 +1,3 @@
-using System.Linq;
 using System.Threading.Tasks;
 using System.Threading;
 using System;
@@ -85,6 +84,20 @@ public sealed partial class LoginViewModel : ViewModelBase
             return;
         }
 
+        if (CodigoCajero.Trim().Length > PoliticaCredencialesUi.LongitudMaximaCodigo)
+        {
+            ErrorMessage = $"El usuario no puede superar {PoliticaCredencialesUi.LongitudMaximaCodigo} caracteres.";
+            LimpiarPassword();
+            return;
+        }
+
+        if (Password.Length > PoliticaCredencialesUi.LongitudMaximaClave)
+        {
+            ErrorMessage = $"La contraseña no puede superar {PoliticaCredencialesUi.LongitudMaximaClave} caracteres.";
+            LimpiarPassword();
+            return;
+        }
+
         await EjecutarOperacionAsync(async () =>
         {
             ErrorMessage = string.Empty;
@@ -92,18 +105,28 @@ public sealed partial class LoginViewModel : ViewModelBase
             var r = await _mediador.Send(new AutenticarUsuario(CodigoCajero.Trim(), Password), ct);
             if (!r.EsExitoso)
             {
-                _isResettingPassword = true;
-                Password = string.Empty; // Limpiar clave para reintentar
-                _isResettingPassword = false;
+                LimpiarPassword();
 
                 ErrorMessage = MensajesError.Unir(r.Errores);
                 return;
             }
 
-            Password = string.Empty;
+            LimpiarPassword();
             _sesion.Iniciar(r.Valor);
 
             LoginSucceeded?.Invoke(r.Valor);
-        }, ex => ErrorMessage = ErroresInesperados.Registrar(_logger, ex, "Inicio de sesión"), tragarCancelacion: false);
+        }, ex =>
+        {
+            LimpiarPassword();
+            ErrorMessage = ErroresInesperados.Registrar(_logger, ex, "Inicio de sesión");
+        }, tragarCancelacion: false);
+    }
+
+    private void LimpiarPassword()
+    {
+        _isResettingPassword = true;
+        Password = string.Empty;
+        IsPasswordVisible = false;
+        _isResettingPassword = false;
     }
 }

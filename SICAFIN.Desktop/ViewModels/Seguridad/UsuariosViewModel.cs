@@ -147,13 +147,28 @@ public sealed partial class UsuariosViewModel : ViewModelBase
     {
         bool valido = ValidarRequerido(Codigo, nameof(Codigo), "código");
         valido &= ValidarRequerido(Nombres, nameof(Nombres), "nombres");
+        if (Codigo.Trim().Length > PoliticaCredencialesUi.LongitudMaximaCodigo)
+        {
+            AsignarError(nameof(Codigo), $"El código no puede superar {PoliticaCredencialesUi.LongitudMaximaCodigo} caracteres.");
+            valido = false;
+        }
+        if (Nombres.Trim().Length > PoliticaCredencialesUi.LongitudMaximaNombres)
+        {
+            AsignarError(nameof(Nombres), $"Los nombres no pueden superar {PoliticaCredencialesUi.LongitudMaximaNombres} caracteres.");
+            valido = false;
+        }
         return valido;
     }
 
     private bool ValidarClave()
     {
-        bool valido = !string.IsNullOrWhiteSpace(Clave) && Clave.Length >= 6;
-        AsignarError(nameof(Clave), valido ? null : "La contraseña inicial debe tener mínimo 6 caracteres.");
+        bool valido = !string.IsNullOrWhiteSpace(Clave)
+            && Clave.Length >= PoliticaCredencialesUi.LongitudMinimaClave
+            && Clave.Length <= PoliticaCredencialesUi.LongitudMaximaClave;
+        string? error = Clave.Length > PoliticaCredencialesUi.LongitudMaximaClave
+            ? $"La contraseña inicial no puede superar {PoliticaCredencialesUi.LongitudMaximaClave} caracteres."
+            : valido ? null : $"La contraseña inicial debe tener mínimo {PoliticaCredencialesUi.LongitudMinimaClave} caracteres.";
+        AsignarError(nameof(Clave), error);
         return valido;
     }
 

@@ -121,9 +121,14 @@ public sealed partial class ClaveViewModel : ViewModelBase
     {
         bool valido = ValidarRequerido(ClaveActual, nameof(ClaveActual), "clave actual");
         valido &= ValidarRequerido(ClaveNueva, nameof(ClaveNueva), "clave nueva");
-        if (valido && ClaveNueva.Length < 6)
+        if (valido && ClaveNueva.Length < PoliticaCredencialesUi.LongitudMinimaClave)
         {
-            AsignarError(nameof(ClaveNueva), "La nueva clave debe tener mínimo 6 caracteres.");
+            AsignarError(nameof(ClaveNueva), $"La nueva clave debe tener mínimo {PoliticaCredencialesUi.LongitudMinimaClave} caracteres.");
+            valido = false;
+        }
+        else if (valido && ClaveNueva.Length > PoliticaCredencialesUi.LongitudMaximaClave)
+        {
+            AsignarError(nameof(ClaveNueva), $"La nueva clave no puede superar {PoliticaCredencialesUi.LongitudMaximaClave} caracteres.");
             valido = false;
         }
 

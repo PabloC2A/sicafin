@@ -5,6 +5,7 @@
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:controls="using:SICAFIN.Desktop.Controls"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Seguridad.UsuariosView"
              x:DataType="vm:UsuariosViewModel">
@@ -37,15 +38,19 @@
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14" RowDefinitions="Auto,Auto" RowSpacing="4">
                     <StackPanel Grid.Column="0" Grid.Row="0" Spacing="6">
                         <TextBlock Text="Código *" Classes="form-label" />
-                        <TextBox x:Name="campoCodigo" AutomationProperties.Name="Código" Text="{Binding Codigo}" PlaceholderText="Ej: jlopez" />
+                        <TextBox x:Name="campoCodigo" AutomationProperties.Name="Código" Text="{Binding Codigo}" PlaceholderText="Ej: jlopez"
+                                 MaxLength="{x:Static vm:PoliticaCredencialesUi.LongitudMaximaCodigo}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Grid.Row="0" Spacing="6">
                         <TextBlock Text="Nombres *" Classes="form-label" />
-                        <TextBox x:Name="campoNombres" AutomationProperties.Name="Nombres" Text="{Binding Nombres}" PlaceholderText="Ej: Juan López" />
+                        <TextBox x:Name="campoNombres" AutomationProperties.Name="Nombres" Text="{Binding Nombres}" PlaceholderText="Ej: Juan López"
+                                 MaxLength="{x:Static vm:PoliticaCredencialesUi.LongitudMaximaNombres}" />
                     </StackPanel>
                     <StackPanel Grid.Column="0" Grid.Row="1" Spacing="6">
                         <TextBlock Text="Clave inicial *" Classes="form-label" />
-                        <TextBox x:Name="campoClave" AutomationProperties.Name="Clave inicial" Text="{Binding Clave}" PasswordChar="•" PlaceholderText="Mínimo 6" />
+                        <forms:PasswordField x:Name="campoClave" Label="Clave inicial" Text="{Binding Clave, Mode=TwoWay}"
+                                             Watermark="Mínimo 6 caracteres"
+                                             MaxLength="{x:Static vm:PoliticaCredencialesUi.LongitudMaximaClave}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Grid.Row="1" Spacing="6">
                         <TextBlock Text="Rol *" Classes="form-label" />

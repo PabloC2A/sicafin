@@ -15,10 +15,12 @@ public sealed partial class PasswordField : UserControl
     public static readonly StyledProperty<string> LabelProperty = AvaloniaProperty.Register<PasswordField, string>(nameof(Label), "Contraseña");
     public static readonly StyledProperty<string> WatermarkProperty = AvaloniaProperty.Register<PasswordField, string>(nameof(Watermark), "Escribe tu contraseña");
     public static readonly StyledProperty<bool> IsRevealedProperty = AvaloniaProperty.Register<PasswordField, bool>(nameof(IsRevealed), defaultBindingMode: BindingMode.TwoWay);
+    public static readonly StyledProperty<int> MaxLengthProperty = AvaloniaProperty.Register<PasswordField, int>(nameof(MaxLength), 128);
     public string Text { get => GetValue(TextProperty); set => SetValue(TextProperty, value); }
     public string Label { get => GetValue(LabelProperty); set => SetValue(LabelProperty, value); }
     public string Watermark { get => GetValue(WatermarkProperty); set => SetValue(WatermarkProperty, value); }
     public bool IsRevealed { get => GetValue(IsRevealedProperty); set => SetValue(IsRevealedProperty, value); }
+    public int MaxLength { get => GetValue(MaxLengthProperty); set => SetValue(MaxLengthProperty, value); }
 
     public PasswordField()
     {
