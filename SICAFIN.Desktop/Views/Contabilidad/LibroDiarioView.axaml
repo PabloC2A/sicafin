@@ -102,7 +102,7 @@
                 <layout:AdaptiveFieldsGrid CollapseWidth="680" ColumnSpacing="12" RowSpacing="12">
                     <StackPanel Spacing="6">
                         <TextBlock Text="Motivo de la anulación *" Classes="form-label" />
-                        <TextBox x:Name="campoMotivo" AutomationProperties.Name="Motivo" Text="{Binding MotivoReverso}" PlaceholderText="Por qué se anula…" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
+                        <TextBox x:Name="campoMotivo" AutomationProperties.Name="Motivo" Text="{Binding MotivoReverso}" PlaceholderText="Por qué se anula…" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" MaxLength="200" />
                     </StackPanel>
                     <Button AutomationProperties.Name="Anular registro"
                             AutomationProperties.HelpText="Abre la revisión antes de crear el asiento contrario del registro seleccionado"

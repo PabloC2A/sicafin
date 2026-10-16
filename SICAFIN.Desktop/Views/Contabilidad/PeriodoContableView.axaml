@@ -70,7 +70,7 @@
                 </layout:AdaptiveFieldsGrid>
                 <StackPanel Spacing="6">
                     <TextBlock Text="Comentario" Classes="form-label" />
-                    <TextBox AutomationProperties.Name="Comentario" Text="{Binding ComentarioCierre}" PlaceholderText="Opcional…" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
+                    <TextBox AutomationProperties.Name="Comentario" Text="{Binding ComentarioCierre}" PlaceholderText="Opcional…" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" MaxLength="500" />
                 </StackPanel>
                 <WrapPanel Classes="form-actions form-actions-right" HorizontalAlignment="Right">
                     <Button IsEnabled="{Binding PuedeEditarSucursal}" AutomationProperties.Name="Registrar cierre contable" Classes="primary-button"

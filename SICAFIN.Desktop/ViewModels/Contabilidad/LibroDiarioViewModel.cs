@@ -138,8 +138,13 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
 
     private bool ValidarMotivo()
     {
-        bool valido = !string.IsNullOrWhiteSpace(MotivoReverso);
-        AsignarError(nameof(MotivoReverso), valido ? null : "Indique por qué se anula.");
+        bool valido = !string.IsNullOrWhiteSpace(MotivoReverso) && MotivoReverso.Trim().Length <= 200;
+        string? error = string.IsNullOrWhiteSpace(MotivoReverso)
+            ? "Indique por qué se anula."
+            : MotivoReverso.Trim().Length > 200
+                ? "El motivo no puede superar 200 caracteres."
+                : null;
+        AsignarError(nameof(MotivoReverso), error);
         return valido;
     }
 
@@ -215,7 +220,7 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
     [RelayCommand(CanExecute = nameof(PuedeReversar))]
     private async Task ReversarAsync(CancellationToken ct)
     {
-        if (Seleccionada?.AsientoId is not { } id)
+        if (Seleccionada is not { AsientoId: { } id } seleccion)
         {
             _navigationStore.MostrarError("Elija un registro para anular.");
             return;
@@ -228,16 +233,24 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
         }
 
         var motivo = MotivoReverso.Trim();
+        var lineasAsiento = Diario.Where(linea => linea.AsientoId == id).ToList();
+        decimal totalDebe = lineasAsiento.Count > 0 ? lineasAsiento.Sum(linea => linea.Debe) : seleccion.Debe;
+        decimal totalHaber = lineasAsiento.Count > 0 ? lineasAsiento.Sum(linea => linea.Haber) : seleccion.Haber;
+        string numero = seleccion.Numero.ToString(CultureInfo.InvariantCulture);
+        string detalle = seleccion.Detalle;
         _navigationStore.ShowConfirmation(
             title: "Anulación de registro",
-            message: $"¿Anular el registro N° {Seleccionada.Numero}? Se crea el movimiento contrario.",
+            message: $"¿Anular el registro N° {numero}? Se creará un asiento contrario por el registro completo.",
             confirmText: "Anular",
             confirmCommand: new AsyncRelayCommand(async token => await EjecutarReversoAsync(id, motivo, token)),
             isDanger: true,
             details:
             [
-                ("Registro N°:", Seleccionada.Numero.ToString(CultureInfo.InvariantCulture)),
-                ("Detalle:", Seleccionada.Detalle),
+                ("Registro N°:", numero),
+                ("Fecha:", seleccion.Fecha.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)),
+                ("Detalle:", detalle),
+                ("Total debe:", $"$ {totalDebe:N2}"),
+                ("Total haber:", $"$ {totalHaber:N2}"),
                 ("Motivo:", motivo),
             ]);
         await Task.CompletedTask;
