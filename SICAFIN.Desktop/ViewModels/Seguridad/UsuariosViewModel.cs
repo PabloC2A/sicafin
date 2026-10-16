@@ -63,6 +63,10 @@ public sealed partial class UsuariosViewModel : ViewModelBase
             u.Rol.Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase));
 
     public bool PuedeGestionar => UsuarioSeleccionado != null;
+    public bool EsUsuarioActual => UsuarioSeleccionado?.Id == _sesion.Id;
+    public bool PuedeBloquearSeleccionado => UsuarioSeleccionado is { Activo: true, Bloqueado: false } && !EsUsuarioActual;
+    public bool PuedeDesbloquearSeleccionado => UsuarioSeleccionado is { Activo: true, Bloqueado: true };
+    public bool PuedeDesactivarSeleccionado => UsuarioSeleccionado is { Activo: true } && !EsUsuarioActual;
     public bool PuedeGestionarRoles => !_sesion.Autenticado
         || _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AdminRoles);
     public bool PuedeAsignarRol => PuedeGestionar && PuedeGestionarRoles;
@@ -80,6 +84,10 @@ public sealed partial class UsuariosViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(PuedeGestionar));
         OnPropertyChanged(nameof(PuedeAsignarRol));
+        OnPropertyChanged(nameof(EsUsuarioActual));
+        OnPropertyChanged(nameof(PuedeBloquearSeleccionado));
+        OnPropertyChanged(nameof(PuedeDesbloquearSeleccionado));
+        OnPropertyChanged(nameof(PuedeDesactivarSeleccionado));
         if (value != null)
         {
             RolId = value.RolId;
@@ -227,19 +235,22 @@ public sealed partial class UsuariosViewModel : ViewModelBase
             return;
         }
 
-        await EjecutarOperacionAsync(async () =>
+        if (EsUsuarioActual)
         {
-            var usuarioId = _sesion.UsuarioId;
-            var r = await _mediador.Send(new BloquearUsuario(UsuarioSeleccionado.Id, usuarioId), ct);
-            if (!r.EsExitoso)
-            {
-                _navigationStore.MostrarErrores(r.Errores);
-                return;
-            }
+            _navigationStore.MostrarError("No puede bloquear su propia cuenta mientras mantiene una sesión abierta.");
+            return;
+        }
 
-            _navigationStore.MostrarExito($"Usuario {UsuarioSeleccionado.Codigo} bloqueado.");
-            await CargarAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado);
+        var usuario = UsuarioSeleccionado;
+        _navigationStore.ShowConfirmation(
+            "Bloquear acceso",
+            $"¿Bloquear temporalmente a {usuario.Codigo}? No podrá iniciar sesión hasta que otro administrador lo desbloquee.",
+            "Bloquear",
+            new AsyncRelayCommand(token => EjecutarBloqueoAsync(usuario.Id, usuario.Codigo, token)),
+            true,
+            ("Usuario:", usuario.Codigo),
+            ("Rol:", usuario.Rol));
+        await Task.CompletedTask;
     }
 
     [RelayCommand]
@@ -251,19 +262,14 @@ public sealed partial class UsuariosViewModel : ViewModelBase
             return;
         }
 
-        await EjecutarOperacionAsync(async () =>
-        {
-            var usuarioId = _sesion.UsuarioId;
-            var r = await _mediador.Send(new DesbloquearUsuario(UsuarioSeleccionado.Id, usuarioId), ct);
-            if (!r.EsExitoso)
-            {
-                _navigationStore.MostrarErrores(r.Errores);
-                return;
-            }
-
-            _navigationStore.MostrarExito($"Usuario {UsuarioSeleccionado.Codigo} desbloqueado.");
-            await CargarAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado);
+        var usuario = UsuarioSeleccionado;
+        _navigationStore.ShowConfirmation(
+            "Restablecer acceso",
+            $"¿Desbloquear a {usuario.Codigo}? Podrá volver a iniciar sesión inmediatamente.",
+            "Desbloquear",
+            new AsyncRelayCommand(token => EjecutarDesbloqueoAsync(usuario.Id, usuario.Codigo, token)),
+            details: [("Usuario:", usuario.Codigo), ("Rol:", usuario.Rol)]);
+        await Task.CompletedTask;
     }
 
     [RelayCommand]
@@ -272,6 +278,12 @@ public sealed partial class UsuariosViewModel : ViewModelBase
         if (UsuarioSeleccionado is null)
         {
             _navigationStore.MostrarError("Elija un usuario.");
+            return;
+        }
+
+        if (EsUsuarioActual)
+        {
+            _navigationStore.MostrarError("No puede desactivar su propia cuenta mientras mantiene una sesión abierta.");
             return;
         }
 
@@ -301,20 +313,26 @@ public sealed partial class UsuariosViewModel : ViewModelBase
             return;
         }
 
-        await EjecutarOperacionAsync(async () =>
+        var usuario = UsuarioSeleccionado;
+        var rol = Roles.FirstOrDefault(r => r.Id == RolId);
+        if (rol is null)
         {
-            var usuarioId = _sesion.UsuarioId;
-            var rol = Roles.FirstOrDefault(r => r.Id == RolId);
-            var r = await _mediador.Send(new AsignarRol(UsuarioSeleccionado.Id, RolId, usuarioId), ct);
-            if (!r.EsExitoso)
-            {
-                _navigationStore.MostrarErrores(r.Errores);
-                return;
-            }
+            _navigationStore.MostrarError("El rol seleccionado ya no está disponible. Actualice la pantalla.");
+            return;
+        }
+        if (usuario.RolId == rol.Id)
+        {
+            _navigationStore.MostrarAdvertencia($"{usuario.Codigo} ya tiene asignado el rol {rol.Nombre}.");
+            return;
+        }
 
-            _navigationStore.MostrarExito($"Rol {rol?.Nombre ?? "?"} asignado a {UsuarioSeleccionado.Codigo}.");
-            await CargarAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado);
+        _navigationStore.ShowConfirmation(
+            "Cambiar rol de acceso",
+            $"¿Cambiar el rol de {usuario.Codigo}? Sus permisos se actualizarán en su próxima validación de sesión.",
+            "Asignar rol",
+            new AsyncRelayCommand(token => EjecutarAsignacionRolAsync(usuario.Id, usuario.Codigo, rol.Id, rol.Nombre, token)),
+            details: [("Usuario:", usuario.Codigo), ("Rol actual:", usuario.Rol), ("Nuevo rol:", rol.Nombre)]);
+        await Task.CompletedTask;
     }
 
     private async Task CargarAsync(CancellationToken ct)
@@ -355,6 +373,54 @@ public sealed partial class UsuariosViewModel : ViewModelBase
             }
 
             _navigationStore.MostrarExito($"Usuario {codigo} desactivado.");
+            await CargarAsync(ct);
+        }, _navigationStore.MostrarErrorInesperado);
+    }
+
+    private async Task EjecutarBloqueoAsync(Guid id, string codigo, CancellationToken ct)
+    {
+        _navigationStore.CloseModal();
+        await EjecutarOperacionAsync(async () =>
+        {
+            var r = await _mediador.Send(new BloquearUsuario(id, _sesion.UsuarioId), ct);
+            if (!r.EsExitoso)
+            {
+                _navigationStore.MostrarErrores(r.Errores);
+                return;
+            }
+            _navigationStore.MostrarExito($"Usuario {codigo} bloqueado.");
+            await CargarAsync(ct);
+        }, _navigationStore.MostrarErrorInesperado);
+    }
+
+    private async Task EjecutarDesbloqueoAsync(Guid id, string codigo, CancellationToken ct)
+    {
+        _navigationStore.CloseModal();
+        await EjecutarOperacionAsync(async () =>
+        {
+            var r = await _mediador.Send(new DesbloquearUsuario(id, _sesion.UsuarioId), ct);
+            if (!r.EsExitoso)
+            {
+                _navigationStore.MostrarErrores(r.Errores);
+                return;
+            }
+            _navigationStore.MostrarExito($"Usuario {codigo} desbloqueado.");
+            await CargarAsync(ct);
+        }, _navigationStore.MostrarErrorInesperado);
+    }
+
+    private async Task EjecutarAsignacionRolAsync(Guid usuarioId, string codigo, Guid rolId, string rolNombre, CancellationToken ct)
+    {
+        _navigationStore.CloseModal();
+        await EjecutarOperacionAsync(async () =>
+        {
+            var r = await _mediador.Send(new AsignarRol(usuarioId, rolId, _sesion.UsuarioId), ct);
+            if (!r.EsExitoso)
+            {
+                _navigationStore.MostrarErrores(r.Errores);
+                return;
+            }
+            _navigationStore.MostrarExito($"Rol {rolNombre} asignado a {codigo}.");
             await CargarAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
     }

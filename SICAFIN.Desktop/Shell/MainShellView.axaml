@@ -162,7 +162,7 @@
                     <TextBlock Text="{Binding TiempoParaBloqueo, StringFormat='Se bloqueará por inactividad en {0}.'}"
                                Foreground="{DynamicResource TextSecondaryColor}" TextWrapping="Wrap" />
                 </StackPanel>
-                <Button Grid.Column="2" Classes="secondary-button" Content="Continuar trabajando"
+                <Button Grid.Column="2" AutomationProperties.Name="Continuar trabajando" Classes="secondary-button" Content="Continuar trabajando"
                         Command="{Binding MantenerSesionCommand}" VerticalAlignment="Center" />
             </Grid>
         </Border>
@@ -202,9 +202,9 @@
                     </Border>
                     <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding DesbloqueandoSesion}" />
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-                        <Button Grid.Column="0" Classes="secondary-button" Content="Cerrar sesión"
+                        <Button Grid.Column="0" AutomationProperties.Name="Cerrar sesión" Classes="secondary-button" Content="Cerrar sesión"
                                 Command="{Binding LogoutCommand}" />
-                        <Button Grid.Column="1" Classes="primary-button" Content="Desbloquear"
+                        <Button Grid.Column="1" AutomationProperties.Name="Desbloquear sesión" Classes="primary-button" Content="Desbloquear"
                                 Command="{Binding DesbloquearSesionCommand}" IsDefault="True" />
                     </Grid>
                 </StackPanel>

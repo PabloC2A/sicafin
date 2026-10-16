@@ -87,14 +87,14 @@
             <StackPanel Spacing="12">
                 <StackPanel Spacing="12">
                     <TextBlock Text="Cuentas registradas" Classes="card-heading" VerticalAlignment="Center" />
-                    <WrapPanel x:Name="GuideAccessActions" Orientation="Horizontal"><WrapPanel.IsEnabled><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PuedeGestionar"/><Binding Path="!Ocupado"/></MultiBinding></WrapPanel.IsEnabled>
-                        <Button AutomationProperties.Name="Bloquear" Classes="secondary-button" Margin="0,0,8,8" Command="{Binding BloquearCommand}" ToolTip.Tip="Bloquear temporalmente">
+                    <WrapPanel x:Name="GuideAccessActions" Orientation="Horizontal" IsEnabled="{Binding !Ocupado}">
+                        <Button AutomationProperties.Name="Bloquear" Classes="secondary-button" Margin="0,0,8,8" Command="{Binding BloquearCommand}" ToolTip.Tip="Bloquear temporalmente" IsVisible="{Binding PuedeBloquearSeleccionado}">
                             <primitives:IconLabel Icon="LockOutline" Text="Bloquear" IconSize="16" IsBold="False" />
                         </Button>
-                        <Button AutomationProperties.Name="Desbloquear" Classes="secondary-button" Margin="0,0,8,8" Command="{Binding DesbloquearCommand}" ToolTip.Tip="Desbloquear acceso">
+                        <Button AutomationProperties.Name="Desbloquear" Classes="secondary-button" Margin="0,0,8,8" Command="{Binding DesbloquearCommand}" ToolTip.Tip="Desbloquear acceso" IsVisible="{Binding PuedeDesbloquearSeleccionado}">
                             <primitives:IconLabel Icon="LockOpenOutline" Text="Desbloquear" IconSize="16" IsBold="False" />
                         </Button>
-                        <Button AutomationProperties.Name="Revisar desactivación del usuario" Classes="danger-button" Margin="0,0,8,8" Command="{Binding DesactivarCommand}" ToolTip.Tip="Revisar antes de dar de baja">
+                        <Button AutomationProperties.Name="Revisar desactivación del usuario" Classes="danger-button" Margin="0,0,8,8" Command="{Binding DesactivarCommand}" ToolTip.Tip="Revisar antes de dar de baja" IsVisible="{Binding PuedeDesactivarSeleccionado}">
                             <TextBlock Text="Revisar desactivación" VerticalAlignment="Center" />
                         </Button>
                     </WrapPanel>
@@ -147,6 +147,9 @@
         </primitives:EmptyState>
                 <controls:PaginationControl DataContext="{Binding PaginadorUsuarios}" />
                 <TextBlock Text="Seleccione una cuenta para bloquearla, desactivarla o cambiar su rol." Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding !PuedeGestionar}" />
+                <Border Classes="warning-banner" IsVisible="{Binding EsUsuarioActual}">
+                    <TextBlock Classes="warning-banner-text" Text="Esta es su cuenta actual. Por seguridad no puede bloquearla ni desactivarla desde esta sesión." TextWrapping="Wrap" />
+                </Border>
                 <StackPanel Spacing="8" IsVisible="{Binding PuedeAsignarRol}" IsEnabled="{Binding !Ocupado}">
                     <TextBlock Text="{Binding UsuarioSeleccionado.Nombres, StringFormat={}Cuenta seleccionada: {0}}" Classes="form-label" TextWrapping="Wrap" />
                     <TextBlock Text="Rol a asignar" Classes="form-label" />
