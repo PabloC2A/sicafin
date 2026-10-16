@@ -29,7 +29,7 @@
                         <TextBlock Text="Nueva contraseña *" Classes="form-label"/>
                         <forms:PasswordField x:Name="campoNueva" Label="Nueva contraseña" Text="{Binding ClaveNueva, Mode=TwoWay}" Watermark="Mínimo 6 caracteres"
                                              MaxLength="{x:Static vm:PoliticaCredencialesUi.LongitudMaximaClave}"/>
-                        <TextBlock Text="Utiliza al menos 6 caracteres. Combinar letras, números y símbolos ayuda a hacerla más fuerte." Classes="field-help" TextWrapping="Wrap"/>
+                        <TextBlock Text="Se permiten desde 6 caracteres; para mayor seguridad recomendamos 12 o más, combinando mayúsculas, minúsculas, números y símbolos." Classes="field-help" TextWrapping="Wrap"/>
                         <ProgressBar Minimum="0" Maximum="4" Value="{Binding NivelFuerza}" Height="4" Foreground="{DynamicResource SecondaryColor}"/>
                         <TextBlock Text="{Binding TextoFuerza}" Classes="caption-text" TextWrapping="Wrap"/>
                     </StackPanel>

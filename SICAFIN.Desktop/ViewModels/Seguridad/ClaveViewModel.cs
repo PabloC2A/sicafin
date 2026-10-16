@@ -44,28 +44,20 @@ public sealed partial class ClaveViewModel : ViewModelBase
                 return 0;
             }
 
-            var nivel = 1;
-            if (ClaveNueva.Length >= 8)
+            if (ClaveNueva.Length < 8)
             {
-                nivel++;
+                return 1;
             }
 
-            if (ClaveNueva.Any(char.IsLower) && ClaveNueva.Any(char.IsUpper))
-            {
-                nivel++;
-            }
-
-            if (ClaveNueva.Any(char.IsDigit))
-            {
-                nivel++;
-            }
-
-            if (ClaveNueva.Any(c => !char.IsLetterOrDigit(c)))
-            {
-                nivel++;
-            }
-
-            return Math.Min(nivel, 4);
+            var nivel = 2;
+            int variedades = 0;
+            if (ClaveNueva.Any(char.IsLower)) variedades++;
+            if (ClaveNueva.Any(char.IsUpper)) variedades++;
+            if (ClaveNueva.Any(char.IsDigit)) variedades++;
+            if (ClaveNueva.Any(c => !char.IsLetterOrDigit(c))) variedades++;
+            if (ClaveNueva.Length >= 12 && variedades >= 3) nivel++;
+            if (ClaveNueva.Length >= 14 && variedades == 4) nivel++;
+            return nivel;
         }
     }
 
@@ -129,6 +121,11 @@ public sealed partial class ClaveViewModel : ViewModelBase
         else if (valido && ClaveNueva.Length > PoliticaCredencialesUi.LongitudMaximaClave)
         {
             AsignarError(nameof(ClaveNueva), $"La nueva clave no puede superar {PoliticaCredencialesUi.LongitudMaximaClave} caracteres.");
+            valido = false;
+        }
+        else if (valido && string.Equals(ClaveActual, ClaveNueva, StringComparison.Ordinal))
+        {
+            AsignarError(nameof(ClaveNueva), "La nueva contraseña debe ser distinta de la actual.");
             valido = false;
         }
 
