@@ -27,8 +27,8 @@
                           SearchCommand="{Binding BuscarCommand}"
                           ClearCommand="{Binding LimpiarFiltrosCommand}"
                           ShowClearButton="{Binding HayFiltros}"
-                          ApplyText="Consultar"
-                          FilterHint="Escribe los criterios y pulsa Consultar para actualizar el padrón.">
+                          Mode="Automatic"
+                          FilterHint="Los resultados se actualizan al escribir o cambiar el estado. También puede pulsar Enter.">
             <layout:FilterBar.Filters>
                 <ComboBox AutomationProperties.Name="Filtrar por estado del socio"
                           ItemsSource="{Binding EstadosFiltro}"
@@ -39,17 +39,12 @@
             </layout:FilterBar.Filters>
         </layout:FilterBar>
 
-        <Border Classes="info-banner" IsVisible="{Binding HayCambiosSinAplicar}">
-            <TextBlock Text="Hay filtros sin aplicar. Pulsa Consultar para actualizar los resultados."
-                       Classes="info-banner-text" />
-        </Border>
-
         <Border Classes="form-error-alert" IsVisible="{Binding ConsultaFallida}">
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                 <material:MaterialIcon Kind="AlertCircleOutline" Width="20" Height="20"
                                        Foreground="{DynamicResource ErrorTextColor}" />
                 <TextBlock Grid.Column="1"
-                           Text="No se pudo actualizar el padrón. Los resultados anteriores se mantienen; vuelve a pulsar Consultar para reintentar."
+                           Text="No se pudo actualizar el padrón. Los resultados anteriores se mantienen; pulse Enter o Actualizar para reintentar."
                            Classes="form-error-alert-text" />
             </Grid>
         </Border>

@@ -78,6 +78,8 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
     private string? _busquedaAplicada;
     private string _estadoAplicado = "Todos";
     private bool _abriendoFicha;
+    private CancellationTokenSource? _filtroAutomaticoCts;
+    private bool _restableciendoFiltros;
 
     public bool MostrarVacio => !IsBusy && _consultaCargada && !_consultaFallida && TotalRegistros == 0;
     public bool MostrarResultados => !IsBusy && _consultaCargada && Socios.Count > 0;
@@ -121,6 +123,37 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
     {
         OnPropertyChanged(nameof(ContextoSeleccion));
         VerFichaCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnBusquedaChanged(string? value) => ProgramarFiltroAutomatico(350);
+
+    partial void OnEstadoFiltroChanged(string value) => ProgramarFiltroAutomatico(0);
+
+    private void ProgramarFiltroAutomatico(int demoraMilisegundos)
+    {
+        if (_restableciendoFiltros) return;
+        _filtroAutomaticoCts?.Cancel();
+        _filtroAutomaticoCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _filtroAutomaticoCts = cts;
+        _ = AplicarFiltroAutomaticoAsync(demoraMilisegundos, cts);
+    }
+
+    private async Task AplicarFiltroAutomaticoAsync(int demoraMilisegundos, CancellationTokenSource cts)
+    {
+        try
+        {
+            if (demoraMilisegundos > 0)
+                await Task.Delay(demoraMilisegundos, cts.Token);
+            while (IsBusy)
+                await Task.Delay(50, cts.Token);
+            if (!cts.IsCancellationRequested)
+                await CargarSociosAsync(1, cts.Token, aplicarFiltros: true);
+        }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested)
+        {
+            // Una entrada más reciente reemplazó esta búsqueda.
+        }
     }
 
     private bool PuedeVerFicha() => Seleccionado is not null && !IsBusy && !_abriendoFicha;
@@ -172,6 +205,7 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
     [RelayCommand]
     private async Task BuscarAsync(CancellationToken ct)
     {
+        _filtroAutomaticoCts?.Cancel();
         await CargarSociosAsync(1, ct, aplicarFiltros: true);
     }
 
@@ -179,8 +213,17 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
     private async Task LimpiarFiltrosAsync(CancellationToken ct)
     {
         if (IsBusy) return;
-        Busqueda = null;
-        EstadoFiltro = "Todos";
+        _filtroAutomaticoCts?.Cancel();
+        _restableciendoFiltros = true;
+        try
+        {
+            Busqueda = null;
+            EstadoFiltro = "Todos";
+        }
+        finally
+        {
+            _restableciendoFiltros = false;
+        }
         await CargarSociosAsync(1, ct, aplicarFiltros: true);
     }
 

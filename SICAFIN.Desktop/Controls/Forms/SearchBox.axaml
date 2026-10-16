@@ -7,7 +7,7 @@
         <TextBox x:Name="SearchInput"
                  Grid.Column="0"
                  AutomationProperties.Name="{Binding Watermark, RelativeSource={RelativeSource AncestorType=controls:SearchBox}}"
-                 AutomationProperties.HelpText="Escriba el texto de búsqueda. En búsqueda manual, presione Enter para consultar."
+                 AutomationProperties.HelpText="Escriba el texto de búsqueda. Presione Enter para buscar inmediatamente."
                  Text="{Binding SearchText, RelativeSource={RelativeSource AncestorType=controls:SearchBox}, Mode=TwoWay}"
                  PlaceholderText="{Binding Watermark, RelativeSource={RelativeSource AncestorType=controls:SearchBox}}">
             <TextBox.InnerLeftContent>

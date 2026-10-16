@@ -84,7 +84,7 @@ public sealed partial class SearchBox : UserControl
 
     private void OnInputKeyDown(object? sender, Avalonia.Input.KeyEventArgs e)
     {
-        if (Mode == SearchMode.Explicit && e.Key == Avalonia.Input.Key.Enter && SearchCommand?.CanExecute(SearchText) == true)
+        if (e.Key == Avalonia.Input.Key.Enter && SearchCommand?.CanExecute(SearchText) == true)
         {
             SearchCommand.Execute(SearchText);
             e.Handled = true;
