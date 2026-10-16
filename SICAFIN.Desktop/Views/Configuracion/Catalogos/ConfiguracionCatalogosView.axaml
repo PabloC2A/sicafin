@@ -424,6 +424,35 @@
                 </ItemsControl>
                 <primitives:EmptyState IsVisible="{Binding !HayServiciosExternos}" Title="Sin servicios externos" Message="Registre una conexión para integraciones institucionales." ShowAction="False"/>
             </StackPanel>
+            <StackPanel Spacing="12" IsVisible="{Binding EsConfiguracionGeneral}">
+                <Border Classes="info-banner">
+                    <TextBlock Text="Estos valores afectan reglas generales del sistema. Revise cada cambio antes de guardarlo." Classes="info-banner-text" TextWrapping="Wrap"/>
+                </Border>
+                <ItemsControl ItemsSource="{Binding ConfiguracionesGenerales}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ConfiguracionPresentacion">
+                            <Border Classes="card" Margin="0,0,0,10">
+                                <Grid ColumnDefinitions="2*,2*,Auto" ColumnSpacing="16">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="{Binding Nombre}" Classes="entity-title"/>
+                                        <TextBlock Text="{Binding Configuracion.Clave}" Classes="entity-mono"/>
+                                        <TextBlock Text="{Binding Configuracion.Descripcion}" Classes="caption-text" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                                        <TextBlock Text="Valor actual" Classes="caption-text"/>
+                                        <TextBlock Text="{Binding ValorVisible}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="2" AutomationProperties.Name="Editar configuración general" Classes="secondary-button" Content="Editar"
+                                            VerticalAlignment="Center"
+                                            Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).EditarConfiguracionCommand}"
+                                            CommandParameter="{Binding}"/>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <primitives:EmptyState IsVisible="{Binding !HayConfiguracionesGenerales}" Title="Sin configuraciones" Message="No se encontraron parámetros generales disponibles." ShowAction="False"/>
+            </StackPanel>
         </StackPanel>
     </StackPanel>
 </UserControl>

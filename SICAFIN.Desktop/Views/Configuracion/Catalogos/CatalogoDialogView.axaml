@@ -252,6 +252,25 @@
                     <StackPanel Spacing="6"><TextBlock Text="Descripción" Classes="form-label"/><TextBox AutomationProperties.Name="Descripción del parámetro" Text="{Binding Padre.DescripcionParametroProceso}" MaxLength="200"/></StackPanel>
                 </StackPanel>
 
+                <StackPanel Spacing="12" IsVisible="{Binding EsConfiguracionGeneral}">
+                    <Border Classes="info-banner">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="{Binding Padre.NombreConfiguracion}" Classes="entity-title"/>
+                            <TextBlock Text="{Binding Padre.ClaveConfiguracion}" Classes="entity-mono"/>
+                        </StackPanel>
+                    </Border>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Valor *" Classes="form-label"/>
+                        <TextBox AutomationProperties.Name="Valor de configuración" Text="{Binding Padre.ValorConfiguracion}" MaxLength="500"/>
+                        <TextBlock Text="Número entero entre 0 y 365." Classes="caption-text" IsVisible="{Binding Padre.ConfiguracionEsDiasGracia}"/>
+                        <TextBlock Text="Formato MM-DD; por ejemplo, 01-01." Classes="caption-text" IsVisible="{Binding Padre.ConfiguracionEsInicioFiscal}"/>
+                    </StackPanel>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Descripción" Classes="form-label"/>
+                        <TextBox AutomationProperties.Name="Descripción de configuración" Text="{Binding Padre.DescripcionConfiguracion}" MaxLength="200" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64"/>
+                    </StackPanel>
+                </StackPanel>
+
             </StackPanel>
         </dialogs:FormDialogShell.FormContent>
     </dialogs:FormDialogShell>

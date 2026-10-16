@@ -21,6 +21,7 @@ public enum ModoDialogoCatalogo
     ServicioExterno,
     PropiedadServicio,
     ParametroProceso,
+    ConfiguracionGeneral,
 }
 
 /// <summary>
@@ -54,4 +55,5 @@ public sealed partial class CatalogoDialogViewModel : DialogContenedorBase<Confi
     public bool EsServicioExterno => Es(ModoDialogoCatalogo.ServicioExterno);
     public bool EsPropiedadServicio => Es(ModoDialogoCatalogo.PropiedadServicio);
     public bool EsParametroProceso => Es(ModoDialogoCatalogo.ParametroProceso);
+    public bool EsConfiguracionGeneral => Es(ModoDialogoCatalogo.ConfiguracionGeneral);
 }
