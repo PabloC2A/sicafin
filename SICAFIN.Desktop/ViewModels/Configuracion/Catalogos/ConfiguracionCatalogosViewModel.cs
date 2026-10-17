@@ -303,7 +303,11 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    public void CancelarDialogo() => _navigationStore.CloseModal();
+    public void CancelarDialogo()
+    {
+        LimpiarPropiedadServicioSensible();
+        _navigationStore.CloseModal();
+    }
 
     private async Task InicializarTodosAsync(CancellationToken ct)
     {

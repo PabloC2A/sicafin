@@ -103,10 +103,20 @@ public sealed partial class ConfiguracionCatalogosViewModel
                 ClavePropiedadServicio.Trim(), ValorPropiedadServicio.Trim(), PropiedadServicioSecreta,
                 _sesion.UsuarioId), ct);
             if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return; }
+            LimpiarPropiedadServicioSensible();
             _navigationStore.CloseModal();
             _navigationStore.MostrarExito("Propiedad guardada correctamente.");
             await CargarServiciosExternosAsync(ct);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Guardando propiedad del servicio...");
+    }
+
+    private void LimpiarPropiedadServicioSensible()
+    {
+        ValorPropiedadServicio = string.Empty;
+        ClavePropiedadServicio = string.Empty;
+        PropiedadServicioSecreta = false;
+        ServicioPropiedadNombre = string.Empty;
+        _servicioPropiedadId = Guid.Empty;
     }
 
     [RelayCommand]
