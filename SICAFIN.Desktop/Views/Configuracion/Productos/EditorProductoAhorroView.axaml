@@ -3,17 +3,18 @@
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Productos"
              xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
+             xmlns:validation="using:SICAFIN.Desktop.Presentation.Validation"
              x:Class="SICAFIN.Desktop.Views.Configuracion.Productos.EditorProductoAhorroView"
              x:DataType="vm:EditorProductoAhorroViewModel">
     <StackPanel Spacing="12">
         <dialogs:DialogFieldGrid>
             <StackPanel Grid.Column="0" Spacing="6" ToolTip.Tip="Nombre que verá el socio en su libreta.">
                 <TextBlock Text="Nombre *" Classes="form-label" />
-                <TextBox x:Name="campoNombreAhorro" AutomationProperties.Name="Nombre" Text="{Binding NuevoAhorroNombre}" PlaceholderText="Ej: Ahorro a la vista" MaxLength="100" />
+                <TextBox x:Name="campoNombreAhorro" AutomationProperties.Name="Nombre" Text="{Binding NuevoAhorroNombre}" PlaceholderText="Ej: Ahorro a la vista" MaxLength="{x:Static validation:LimitesEntradaProductosUi.Nombre}" />
             </StackPanel>
             <StackPanel Grid.Column="1" Spacing="6" ToolTip.Tip="Código único de hasta 4 caracteres para identificar el producto.">
                 <TextBlock Text="Nombre corto *" Classes="form-label" />
-                <TextBox AutomationProperties.Name="Nombre corto" Text="{Binding NuevoAhorroNombreCorto}" PlaceholderText="Ej: AV01" MaxLength="4" />
+                <TextBox AutomationProperties.Name="Nombre corto" Text="{Binding NuevoAhorroNombreCorto}" PlaceholderText="Ej: AV01" MaxLength="{x:Static validation:LimitesEntradaProductosUi.NombreCortoAhorro}" />
                 <TextBlock Text="Máximo 4 caracteres; se guarda en mayúsculas." Classes="field-help" TextWrapping="Wrap" />
             </StackPanel>
         </dialogs:DialogFieldGrid>
@@ -37,7 +38,7 @@
         </dialogs:DialogFieldGrid>
         <StackPanel Spacing="6" ToolTip.Tip="Detalle interno (opcional).">
             <TextBlock Text="Descripción" Classes="form-label" />
-            <TextBox AutomationProperties.Name="Descripción" Text="{Binding NuevoAhorroDescripcion}" MaxLength="500" />
+            <TextBox AutomationProperties.Name="Descripción" Text="{Binding NuevoAhorroDescripcion}" MaxLength="{x:Static validation:LimitesEntradaProductosUi.DescripcionAhorro}" />
         </StackPanel>
 
         <Expander Header="Cálculo y abono de intereses" IsExpanded="False">
