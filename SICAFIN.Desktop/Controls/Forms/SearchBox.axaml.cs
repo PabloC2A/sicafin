@@ -2,6 +2,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using SICAFIN.Desktop.Presentation.Validation;
 
 namespace SICAFIN.Desktop.Controls.Forms;
 
@@ -18,6 +19,9 @@ public sealed partial class SearchBox : UserControl
 
     public static readonly StyledProperty<string> WatermarkProperty =
         AvaloniaProperty.Register<SearchBox, string>(nameof(Watermark), "Buscar...");
+
+    public static readonly StyledProperty<int> MaxLengthProperty =
+        AvaloniaProperty.Register<SearchBox, int>(nameof(MaxLength), LimitesEntradaBusquedaUi.TextoLibre);
 
     public static readonly StyledProperty<ICommand?> SearchCommandProperty =
         AvaloniaProperty.Register<SearchBox, ICommand?>(nameof(SearchCommand));
@@ -42,6 +46,12 @@ public sealed partial class SearchBox : UserControl
     {
         get => GetValue(WatermarkProperty);
         set => SetValue(WatermarkProperty, value);
+    }
+
+    public int MaxLength
+    {
+        get => GetValue(MaxLengthProperty);
+        set => SetValue(MaxLengthProperty, value);
     }
 
     public ICommand? SearchCommand

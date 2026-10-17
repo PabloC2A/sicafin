@@ -1,6 +1,7 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Dialogs" xmlns:dto="using:SICAFIN.Application.Clientes.Dtos"
              xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs" xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives" xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:validation="using:SICAFIN.Desktop.Presentation.Validation"
              x:Class="SICAFIN.Desktop.Views.Dialogs.SocioSelectorDialogView" x:DataType="vm:SocioSelectorDialogViewModel"
              x:Name="root" MaxWidth="760" MaxHeight="620">
     <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto" Margin="24" RowSpacing="14">
@@ -12,7 +13,8 @@
         <StackPanel Grid.Row="2" Spacing="8">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                 <TextBox x:Name="SearchInput" AutomationProperties.Name="Buscar socio por nombre, número o documento"
-                         Text="{Binding SearchText, Mode=TwoWay}" PlaceholderText="Nombre, número de socio o documento" MinHeight="44">
+                         Text="{Binding SearchText, Mode=TwoWay}" PlaceholderText="Nombre, número de socio o documento" MinHeight="44"
+                         MaxLength="{x:Static validation:LimitesEntradaBusquedaUi.TextoLibre}">
                     <TextBox.InnerLeftContent><material:MaterialIcon Kind="Magnify" Width="18" Height="18" Margin="12,0,4,0" Foreground="{DynamicResource TextSecondaryColor}" /></TextBox.InnerLeftContent>
                     <TextBox.InnerRightContent><Button x:Name="ClearSearchButton" Classes="icon-button" IsVisible="{Binding SearchText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" AutomationProperties.Name="Limpiar búsqueda de socio" ToolTip.Tip="Limpiar búsqueda" Click="ClearSearchClicked" MinHeight="32" MinWidth="32" Padding="4" Margin="0,0,6,0"><material:MaterialIcon Kind="Close" Width="16" Height="16"/></Button></TextBox.InnerRightContent>
                 </TextBox>

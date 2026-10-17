@@ -9,6 +9,7 @@
                  AutomationProperties.Name="{Binding Watermark, RelativeSource={RelativeSource AncestorType=controls:SearchBox}}"
                  AutomationProperties.HelpText="Escriba el texto de búsqueda. Presione Enter para buscar inmediatamente."
                  Text="{Binding SearchText, RelativeSource={RelativeSource AncestorType=controls:SearchBox}, Mode=TwoWay}"
+                 MaxLength="{Binding MaxLength, RelativeSource={RelativeSource AncestorType=controls:SearchBox}}"
                  PlaceholderText="{Binding Watermark, RelativeSource={RelativeSource AncestorType=controls:SearchBox}}">
             <TextBox.InnerLeftContent>
                 <material:MaterialIcon Kind="Magnify" Width="18" Height="18" Foreground="{DynamicResource TextSecondaryColor}" Margin="10,0,0,0" />

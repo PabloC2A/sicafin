@@ -5,6 +5,7 @@
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:validation="using:SICAFIN.Desktop.Presentation.Validation"
              x:Class="SICAFIN.Desktop.Views.Seguridad.RolesView"
              x:DataType="vm:RolesViewModel">
 
@@ -38,7 +39,7 @@
                 <Border Classes="card" Padding="20" IsVisible="{Binding !MostrarFormulario}">
                     <StackPanel Spacing="8">
                         <TextBlock Text="Perfiles registrados" Classes="card-heading"/>
-                        <TextBox x:Name="GuideRoleSearch" Text="{Binding BusquedaRoles, Mode=TwoWay}" PlaceholderText="Buscar rol por nombre o descripción" AutomationProperties.Name="Buscar roles"/>
+                        <TextBox x:Name="GuideRoleSearch" Text="{Binding BusquedaRoles, Mode=TwoWay}" PlaceholderText="Buscar rol por nombre o descripción" AutomationProperties.Name="Buscar roles" MaxLength="{x:Static validation:LimitesEntradaBusquedaUi.TextoLibre}"/>
                         <TextBlock Text="Seleccione un perfil para consultar sus permisos." Classes="caption-text" TextWrapping="Wrap"/>
                         <ListBox Classes="virtualized-table" ItemsSource="{Binding RolesVisibles}"
                                  SelectedItem="{Binding RolSeleccionado}"
@@ -91,7 +92,7 @@
                         <TextBlock Text="{Binding RolSeleccionado.Nombre, TargetNullValue='Detalle del rol', FallbackValue='Detalle del rol'}" Classes="card-heading"
                                    IsVisible="{Binding !MostrarFormulario}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding RolSeleccionado.Nombre}" />
                         <TextBlock Text="{Binding RolSeleccionado.Descripcion}" TextWrapping="Wrap" Classes="caption-text" IsVisible="{Binding !MostrarFormulario}"/>
-                        <TextBox x:Name="GuidePermissionSearch" Text="{Binding BusquedaPermisos, Mode=TwoWay}" PlaceholderText="Buscar permiso o módulo" AutomationProperties.Name="Buscar permisos"/>
+                        <TextBox x:Name="GuidePermissionSearch" Text="{Binding BusquedaPermisos, Mode=TwoWay}" PlaceholderText="Buscar permiso o módulo" AutomationProperties.Name="Buscar permisos" MaxLength="{x:Static validation:LimitesEntradaBusquedaUi.TextoLibre}"/>
                         <TextBlock Text="{Binding ResumenSeleccion}" Classes="card-heading" IsVisible="{Binding MostrarFormulario}"/>
                         <TextBlock Text="Marque los permisos antes de guardar." Classes="caption-text"
                                    IsVisible="{Binding MostrarFormulario}" />
