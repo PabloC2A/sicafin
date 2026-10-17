@@ -4,6 +4,7 @@
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             xmlns:validation="using:SICAFIN.Desktop.Presentation.Validation"
              x:Class="SICAFIN.Desktop.Views.Captaciones.Ahorros.AhorroTransferenciaView"
              x:DataType="vm:AhorroTransferenciaViewModel">
 
@@ -24,7 +25,7 @@
                 <StackPanel Spacing="10">
                     <TextBlock Text="1. Libreta de origen" Classes="section-title" />
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                        <TextBox AutomationProperties.Name="Número de libreta de origen" Text="{Binding NumeroCuentaOrigen}" PlaceholderText="AHO-01-000001">
+                        <TextBox AutomationProperties.Name="Número de libreta de origen" Text="{Binding NumeroCuentaOrigen}" PlaceholderText="AHO-01-000001" MaxLength="{x:Static validation:LimitesEntradaOperativaUi.NumeroCuenta}">
                             <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding BuscarOrigenCommand}" /></TextBox.KeyBindings>
                         </TextBox>
                         <Button Grid.Column="1" AutomationProperties.Name="Consultar libreta de origen" Classes="secondary-button" Content="Consultar" Command="{Binding BuscarOrigenCommand}" />
@@ -44,7 +45,7 @@
                 <StackPanel Spacing="10">
                     <TextBlock Text="2. Libreta de destino" Classes="section-title" />
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                        <TextBox AutomationProperties.Name="Número de libreta de destino" Text="{Binding NumeroCuentaDestino}" PlaceholderText="AHO-01-000002">
+                        <TextBox AutomationProperties.Name="Número de libreta de destino" Text="{Binding NumeroCuentaDestino}" PlaceholderText="AHO-01-000002" MaxLength="{x:Static validation:LimitesEntradaOperativaUi.NumeroCuenta}">
                             <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding BuscarDestinoCommand}" /></TextBox.KeyBindings>
                         </TextBox>
                         <Button Grid.Column="1" AutomationProperties.Name="Consultar libreta de destino" Classes="secondary-button" Content="Consultar" Command="{Binding BuscarDestinoCommand}" />

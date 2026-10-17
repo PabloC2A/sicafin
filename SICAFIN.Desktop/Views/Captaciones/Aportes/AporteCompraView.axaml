@@ -5,6 +5,7 @@
              xmlns:medio="using:SICAFIN.Application.Catalogos.Dtos"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
+             xmlns:validation="using:SICAFIN.Desktop.Presentation.Validation"
              x:Class="SICAFIN.Desktop.Views.Captaciones.Aportes.AporteCompraView"
              x:DataType="vm:AporteCompraViewModel">
 
@@ -114,11 +115,11 @@
                 <layout:AdaptiveFieldsGrid IsVisible="{Binding RequiereBancoYReferencia}">
                     <StackPanel Spacing="6">
                         <TextBlock Text="Banco" Classes="form-label" />
-                        <TextBox AutomationProperties.Name="Banco" Text="{Binding Banco}" PlaceholderText="Banco emisor" />
+                        <TextBox AutomationProperties.Name="Banco" Text="{Binding Banco}" PlaceholderText="Banco emisor" MaxLength="{x:Static validation:LimitesEntradaOperativaUi.Banco}" />
                     </StackPanel>
                     <StackPanel Spacing="6">
                         <TextBlock Text="Referencia / comprobante *" Classes="form-label" />
-                        <TextBox x:Name="campoReferencia" AutomationProperties.Name="Referencia / comprobante" Text="{Binding Referencia}" PlaceholderText="Número de referencia" />
+                        <TextBox x:Name="campoReferencia" AutomationProperties.Name="Referencia / comprobante" Text="{Binding Referencia}" PlaceholderText="Número de referencia" MaxLength="{x:Static validation:LimitesEntradaOperativaUi.Referencia}" />
                     </StackPanel>
                 </layout:AdaptiveFieldsGrid>
 

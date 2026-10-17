@@ -5,6 +5,7 @@
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:controls="using:SICAFIN.Desktop.Controls"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             xmlns:validation="using:SICAFIN.Desktop.Presentation.Validation"
              x:Class="SICAFIN.Desktop.Views.Captaciones.Aportes.AporteFichaView"
              x:DataType="vm:AporteFichaViewModel">
 
@@ -19,7 +20,8 @@
                 <TextBox x:Name="campoBusqueda" AutomationProperties.Name="Cuenta:" Grid.Column="1" Grid.Row="0"
                          Text="{Binding BusquedaNumeroCuenta, Mode=TwoWay}"
                          PlaceholderText="Ingrese número de cuenta (ej.: APO-01-000001)…"
-                         MinHeight="40"  HorizontalAlignment="Stretch"/>
+                         MinHeight="40" HorizontalAlignment="Stretch"
+                         MaxLength="{x:Static validation:LimitesEntradaOperativaUi.NumeroCuenta}"/>
                 <Button AutomationProperties.Name="Buscar por socio" Grid.Column="2"
                         Classes="secondary-button"
                         Command="{Binding AbrirSelectorSocioCommand}"

@@ -3,6 +3,7 @@
              xmlns:accounting="using:SICAFIN.Desktop.Controls.Accounting"
              xmlns:controls="using:SICAFIN.Desktop.Controls"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             xmlns:validation="using:SICAFIN.Desktop.Presentation.Validation"
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Controls.Accounting.JournalEntryTable"
              x:DataType="accounting:JournalEntryTable">
@@ -25,16 +26,19 @@
                                 <Grid ColumnDefinitions="44,170,*,154,154,54" RowDefinitions="Auto,Auto" RowSpacing="6">
                                     <TextBlock Text="{Binding Numero}" Classes="entity-mono" VerticalAlignment="Center" HorizontalAlignment="Center" />
                                     <TextBox Grid.Column="1" Classes="entry-code" AutomationProperties.Name="{Binding Numero, StringFormat='Código de cuenta de la línea {0}'}"
-                                             Text="{Binding AccountCode, Mode=TwoWay}" PlaceholderText="Código de cuenta" Margin="0,0,8,0" FontFamily="{DynamicResource CodeFontFamily}" Padding="8,6" VerticalAlignment="Center" />
+                                             Text="{Binding AccountCode, Mode=TwoWay}" PlaceholderText="Código de cuenta" Margin="0,0,8,0" FontFamily="{DynamicResource CodeFontFamily}" Padding="8,6" VerticalAlignment="Center"
+                                             MaxLength="{x:Static validation:LimitesEntradaOperativaUi.CodigoCuentaContable}" />
                                     <TextBox Grid.Column="2" AutomationProperties.Name="{Binding Numero, StringFormat='Nombre de cuenta de la línea {0}'}"
                                              Text="{Binding AccountName}" IsReadOnly="True" IsTabStop="False" Margin="0,0,8,0"
                                              PlaceholderText="Sin nombre disponible" ToolTip.Tip="{Binding AccountName}" Padding="8,6" VerticalAlignment="Center" />
                                     <TextBox Grid.Column="3" Classes="entry-debit" AutomationProperties.Name="{Binding Numero, StringFormat='Debe de la línea {0}'}"
                                              Text="{Binding DebitText, Mode=TwoWay}" PlaceholderText="{Binding MontoPlaceholder}" Margin="0,0,8,0"
-                                             FontFamily="{DynamicResource CodeFontFamily}" Padding="8,6" VerticalAlignment="Center" TextAlignment="Right" />
+                                             FontFamily="{DynamicResource CodeFontFamily}" Padding="8,6" VerticalAlignment="Center" TextAlignment="Right"
+                                             MaxLength="{x:Static validation:LimitesEntradaOperativaUi.ImporteTexto}" />
                                     <TextBox Grid.Column="4" Classes="entry-credit" AutomationProperties.Name="{Binding Numero, StringFormat='Haber de la línea {0}'}"
                                              Text="{Binding CreditText, Mode=TwoWay}" PlaceholderText="{Binding MontoPlaceholder}" Margin="0,0,8,0"
-                                             FontFamily="{DynamicResource CodeFontFamily}" Padding="8,6" VerticalAlignment="Center" TextAlignment="Right" />
+                                             FontFamily="{DynamicResource CodeFontFamily}" Padding="8,6" VerticalAlignment="Center" TextAlignment="Right"
+                                             MaxLength="{x:Static validation:LimitesEntradaOperativaUi.ImporteTexto}" />
                                     <Button Grid.Column="5" AutomationProperties.Name="{Binding Numero, StringFormat='Quitar línea {0}'}" Classes="row-action"
                                             Command="{Binding $parent[accounting:JournalEntryTable].RemoveLineCommand}" CommandParameter="{Binding}"
                                             ToolTip.Tip="Quitar línea" HorizontalAlignment="Center" VerticalAlignment="Center">

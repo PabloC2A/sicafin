@@ -6,6 +6,7 @@
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:validation="using:SICAFIN.Desktop.Presentation.Validation"
              x:Class="SICAFIN.Desktop.Views.Captaciones.Ahorros.AhorroOperacionView"
              x:DataType="vm:AhorroOperacionViewModel">
 
@@ -21,7 +22,8 @@
                 <TextBlock Text="Seleccione la cuenta" Classes="card-heading" />
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <TextBox AutomationProperties.Name="Número de cuenta" PlaceholderText="Número de cuenta"
-                             Text="{Binding NumeroCuentaBusqueda}">
+                             Text="{Binding NumeroCuentaBusqueda}"
+                             MaxLength="{x:Static validation:LimitesEntradaOperativaUi.NumeroCuenta}">
                         <TextBox.KeyBindings>
                             <KeyBinding Gesture="Enter" Command="{Binding BuscarCuentaCommand}" />
                         </TextBox.KeyBindings>
@@ -155,11 +157,13 @@
                 <layout:AdaptiveFieldsGrid IsVisible="{Binding RequiereBancoYReferencia}">
                     <StackPanel Spacing="6">
                         <TextBlock Text="Banco" Classes="form-label" />
-                        <TextBox AutomationProperties.Name="Banco" Text="{Binding Banco}" PlaceholderText="Banco emisor" />
+                        <TextBox AutomationProperties.Name="Banco" Text="{Binding Banco}" PlaceholderText="Banco emisor"
+                                 MaxLength="{x:Static validation:LimitesEntradaOperativaUi.Banco}" />
                     </StackPanel>
                     <StackPanel Spacing="6">
                         <TextBlock Text="Referencia / comprobante *" Classes="form-label" />
-                        <TextBox x:Name="campoReferencia" AutomationProperties.Name="Referencia / comprobante" Text="{Binding Referencia}" PlaceholderText="Número de referencia" />
+                        <TextBox x:Name="campoReferencia" AutomationProperties.Name="Referencia / comprobante" Text="{Binding Referencia}" PlaceholderText="Número de referencia"
+                                 MaxLength="{x:Static validation:LimitesEntradaOperativaUi.Referencia}" />
                     </StackPanel>
                 </layout:AdaptiveFieldsGrid>
 

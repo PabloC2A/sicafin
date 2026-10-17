@@ -7,6 +7,7 @@
              xmlns:controls="using:SICAFIN.Desktop.Controls"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             xmlns:validation="using:SICAFIN.Desktop.Presentation.Validation"
              x:Class="SICAFIN.Desktop.Views.Captaciones.Ahorros.AhorroFichaView"
              x:DataType="vm:AhorroFichaViewModel">
 
@@ -21,7 +22,8 @@
                 <TextBox x:Name="campoBusqueda" AutomationProperties.Name="Libreta:" Grid.Column="1" Grid.Row="0"
                          Text="{Binding BusquedaNumeroCuenta, Mode=TwoWay}"
                          PlaceholderText="Ingrese número de libreta (ej.: AHO-01-000001)…"
-                         MinHeight="40"  HorizontalAlignment="Stretch"/>
+                         MinHeight="40" HorizontalAlignment="Stretch"
+                         MaxLength="{x:Static validation:LimitesEntradaOperativaUi.NumeroCuenta}"/>
                 <Button AutomationProperties.Name="Buscar por socio" Grid.Column="2"
                         Classes="secondary-button"
                         Command="{Binding AbrirSelectorSocioCommand}"

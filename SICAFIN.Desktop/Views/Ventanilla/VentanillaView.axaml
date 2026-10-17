@@ -7,6 +7,7 @@
               xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:validation="using:SICAFIN.Desktop.Presentation.Validation"
              x:Class="SICAFIN.Desktop.Views.Ventanilla.VentanillaView"
              x:DataType="vm:VentanillaViewModel">
 
@@ -96,7 +97,7 @@
                     </layout:AdaptiveFieldsGrid>
                     <StackPanel Spacing="6">
                         <TextBlock Text="{Binding DescripcionEtiqueta}" Classes="form-label" />
-                        <TextBox x:Name="campoDescripcion" AutomationProperties.Name="Descripción" Text="{Binding DescripcionMovimiento}" PlaceholderText="Motivo del movimiento" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" />
+                        <TextBox x:Name="campoDescripcion" AutomationProperties.Name="Descripción" Text="{Binding DescripcionMovimiento}" PlaceholderText="Motivo del movimiento" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" MaxLength="{x:Static validation:LimitesEntradaOperativaUi.DescripcionMovimiento}" />
                     </StackPanel>
                     <Border Classes="operation-summary">
                         <StackPanel Spacing="10">

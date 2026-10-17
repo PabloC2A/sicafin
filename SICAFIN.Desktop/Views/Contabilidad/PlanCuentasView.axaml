@@ -7,6 +7,7 @@
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:controls="using:SICAFIN.Desktop.Controls"
              xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:validation="using:SICAFIN.Desktop.Presentation.Validation"
              x:Class="SICAFIN.Desktop.Views.Contabilidad.PlanCuentasView"
              x:DataType="vm:PlanCuentasViewModel"
              xmlns:converters="using:SICAFIN.Desktop.Presentation.Converters">
@@ -38,11 +39,11 @@
                                 <layout:AdaptiveFieldsGrid>
                                     <StackPanel Spacing="6">
                                         <TextBlock TextWrapping="Wrap" Text="Código *" Classes="form-label" />
-                                        <TextBox x:Name="campoCodigo" AutomationProperties.Name="Código" Text="{Binding NuevaCuentaCodigo}" PlaceholderText="2.1.01.35.05" />
+                                        <TextBox x:Name="campoCodigo" AutomationProperties.Name="Código" Text="{Binding NuevaCuentaCodigo}" PlaceholderText="2.1.01.35.05" MaxLength="{x:Static validation:LimitesEntradaOperativaUi.CodigoCuentaContable}" />
                                     </StackPanel>
                                     <StackPanel Spacing="6">
                                         <TextBlock TextWrapping="Wrap" Text="Nombre *" Classes="form-label" />
-                                        <TextBox x:Name="campoNombre" AutomationProperties.Name="Nombre" Text="{Binding NuevaCuentaNombre}" PlaceholderText="Nombre de la cuenta" />
+                                        <TextBox x:Name="campoNombre" AutomationProperties.Name="Nombre" Text="{Binding NuevaCuentaNombre}" PlaceholderText="Nombre de la cuenta" MaxLength="{x:Static validation:LimitesEntradaOperativaUi.NombreCuentaContable}" />
                                     </StackPanel>
                                     <CheckBox Content="Recibe movimientos" IsChecked="{Binding NuevaCuentaPosteable}" VerticalAlignment="Bottom" />
                                     <CheckBox AutomationProperties.Name="Admite asientos manuales" Content="Admite asientos manuales" IsChecked="{Binding NuevaCuentaPermiteAsientoManual}" VerticalAlignment="Bottom" />
@@ -135,7 +136,7 @@
                                 <StackPanel Spacing="12">
                                     <TextBlock Text="El código y la clase contable no pueden cambiarse. Estas modificaciones conservan todo el historial." Classes="caption-text" TextWrapping="Wrap" />
                                     <layout:AdaptiveFieldsGrid>
-                                        <StackPanel Spacing="6"><TextBlock Text="Nombre *" Classes="form-label" /><TextBox AutomationProperties.Name="Nombre editado de cuenta" Text="{Binding EdicionNombre}" MaxLength="200" /></StackPanel>
+                                        <StackPanel Spacing="6"><TextBlock Text="Nombre *" Classes="form-label" /><TextBox AutomationProperties.Name="Nombre editado de cuenta" Text="{Binding EdicionNombre}" MaxLength="{x:Static validation:LimitesEntradaOperativaUi.NombreCuentaContable}" /></StackPanel>
                                         <StackPanel Spacing="6"><TextBlock Text="Descripción" Classes="form-label" /><TextBox AutomationProperties.Name="Descripción editada de cuenta" Text="{Binding EdicionDescripcion}" MaxLength="500" /></StackPanel>
                                         <CheckBox AutomationProperties.Name="Permitir asientos manuales en cuenta" Content="Admite asientos manuales" IsChecked="{Binding EdicionPermiteAsientoManual}" VerticalAlignment="Bottom" />
                                         <Button AutomationProperties.Name="Guardar cambios de cuenta" Classes="primary-button" Content="Guardar cambios" Command="{Binding GuardarEdicionCuentaCommand}" VerticalAlignment="Bottom" />
@@ -179,7 +180,7 @@
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Spacing="6">
                                         <TextBlock TextWrapping="Wrap" Text="Cuenta contable *" Classes="form-label" />
-                                        <TextBox x:Name="campoCuenta" AutomationProperties.Name="Cuenta contable" Text="{Binding NuevoMapeoCuenta}" PlaceholderText="1.1.01.01" />
+                                        <TextBox x:Name="campoCuenta" AutomationProperties.Name="Cuenta contable" Text="{Binding NuevoMapeoCuenta}" PlaceholderText="1.1.01.01" MaxLength="{x:Static validation:LimitesEntradaOperativaUi.CodigoCuentaContable}" />
                                     </StackPanel>
                                     <Button AutomationProperties.Name="Asignar" Grid.Column="2"
                                             Classes="primary-button"

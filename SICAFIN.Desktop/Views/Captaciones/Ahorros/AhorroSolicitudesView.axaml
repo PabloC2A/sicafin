@@ -5,6 +5,7 @@
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             xmlns:validation="using:SICAFIN.Desktop.Presentation.Validation"
              x:Class="SICAFIN.Desktop.Views.Captaciones.Ahorros.AhorroSolicitudesView"
              x:DataType="vm:AhorroSolicitudesViewModel">
     <StackPanel Spacing="16" Margin="0,0,0,24">
@@ -83,12 +84,12 @@
                     </StackPanel>
                     <StackPanel Grid.Column="2" Spacing="6">
                         <TextBlock Text="Referencia" Classes="form-label" />
-                        <TextBox AutomationProperties.Name="Referencia de activación" Text="{Binding Referencia}" MaxLength="100" />
+                        <TextBox AutomationProperties.Name="Referencia de activación" Text="{Binding Referencia}" MaxLength="{x:Static validation:LimitesEntradaOperativaUi.Referencia}" />
                     </StackPanel>
                 </Grid>
                 <StackPanel Spacing="6" IsVisible="{Binding !MedioEsEfectivo}">
                     <TextBlock Text="Banco" Classes="form-label" />
-                    <TextBox AutomationProperties.Name="Banco de activación" Text="{Binding Banco}" MaxLength="100" />
+                    <TextBox AutomationProperties.Name="Banco de activación" Text="{Binding Banco}" MaxLength="{x:Static validation:LimitesEntradaOperativaUi.Banco}" />
                 </StackPanel>
                 <WrapPanel HorizontalAlignment="Right">
                     <Button AutomationProperties.Name="Cancelar activación" Margin="0,0,8,0" Classes="secondary-button" Content="Cancelar" Command="{Binding CancelarActivacionCommand}" />

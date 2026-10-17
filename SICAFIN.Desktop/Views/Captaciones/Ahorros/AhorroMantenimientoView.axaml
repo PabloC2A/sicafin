@@ -4,6 +4,7 @@
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              xmlns:medio="using:SICAFIN.Application.Catalogos.Dtos"
+             xmlns:validation="using:SICAFIN.Desktop.Presentation.Validation"
              x:Class="SICAFIN.Desktop.Views.Captaciones.Ahorros.AhorroMantenimientoView"
              x:DataType="vm:AhorroMantenimientoViewModel">
 
@@ -18,7 +19,8 @@
                 <TextBox x:Name="campoBusqueda" AutomationProperties.Name="Número de cuenta" Grid.Column="1" Grid.Row="0"
                          Text="{Binding BusquedaNumeroCuenta, Mode=TwoWay}"
                          PlaceholderText="Ingrese número de cuenta…"
-                         MinHeight="40"  HorizontalAlignment="Stretch"/>
+                         MinHeight="40" HorizontalAlignment="Stretch"
+                         MaxLength="{x:Static validation:LimitesEntradaOperativaUi.NumeroCuenta}"/>
                 <Button AutomationProperties.Name="Consultar" Grid.Column="2" Grid.Row="0"
                         Classes="primary-button"
                         Command="{Binding BuscarCommand}"
@@ -92,7 +94,8 @@
                         </StackPanel>
                         <StackPanel Spacing="6">
                             <TextBlock Text="Concepto" Classes="form-label" />
-                            <TextBox AutomationProperties.Name="Concepto" Text="{Binding ConceptoCargo}" MinHeight="42" />
+                            <TextBox AutomationProperties.Name="Concepto" Text="{Binding ConceptoCargo}" MinHeight="42"
+                                     MaxLength="{x:Static validation:LimitesEntradaOperativaUi.DescripcionMovimiento}" />
                         </StackPanel>
                         <Button AutomationProperties.Name="Revisar cargo"
                                 Classes="secondary-button"
@@ -119,9 +122,11 @@
                         </StackPanel>
                         <StackPanel Spacing="6" IsVisible="{Binding RequiereBancoYReferencia}">
                             <TextBlock Text="Banco" Classes="form-label" />
-                            <TextBox AutomationProperties.Name="Banco para entregar el saldo" Text="{Binding Banco}" PlaceholderText="Banco emisor" />
+                            <TextBox AutomationProperties.Name="Banco para entregar el saldo" Text="{Binding Banco}" PlaceholderText="Banco emisor"
+                                     MaxLength="{x:Static validation:LimitesEntradaOperativaUi.Banco}" />
                             <TextBlock Text="Referencia / comprobante *" Classes="form-label" />
-                            <TextBox AutomationProperties.Name="Referencia para entregar el saldo" Text="{Binding Referencia}" PlaceholderText="Número de referencia" />
+                            <TextBox AutomationProperties.Name="Referencia para entregar el saldo" Text="{Binding Referencia}" PlaceholderText="Número de referencia"
+                                     MaxLength="{x:Static validation:LimitesEntradaOperativaUi.Referencia}" />
                         </StackPanel>
                     </layout:AdaptiveFieldsGrid>
                     <Button AutomationProperties.Name="Revisar cierre definitivo de la cuenta" AutomationProperties.HelpText="Abre una confirmación antes del cierre irreversible" Classes="danger-button" Command="{Binding CerrarCommand}" Content="Revisar cierre" HorizontalAlignment="Left" />
