@@ -6,6 +6,7 @@
               xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
               xmlns:controls="using:SICAFIN.Desktop.Controls"
               xmlns:material="using:Material.Icons.Avalonia"
+              xmlns:validation="using:SICAFIN.Desktop.Presentation.Validation"
              x:Class="SICAFIN.Desktop.Views.Configuracion.Cajas.ConfiguracionCajasView"
              x:DataType="vm:ConfiguracionCajasViewModel">
     <StackPanel Spacing="16">
@@ -35,7 +36,8 @@
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="16" RowDefinitions="Auto,Auto" RowSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6" ToolTip.Tip="Nombre que verá el cajero al abrir su turno.">
                         <TextBlock Text="Nombre del equipo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" />
-                        <TextBox AutomationProperties.Name="Nombre del equipo" Text="{Binding NombreNuevaCaja}" PlaceholderText="Ej: Caja 1 — Planta Baja" MinHeight="40" />
+                        <TextBox AutomationProperties.Name="Nombre del equipo" Text="{Binding NombreNuevaCaja}" PlaceholderText="Ej: Caja 1 — Planta Baja" MinHeight="40"
+                                 MaxLength="{x:Static validation:LimitesEntradaAdministrativaUi.NombreCaja}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6" ToolTip.Tip="Sucursal donde opera este equipo.">
                         <TextBlock Text="Sucursal *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" />
@@ -47,7 +49,8 @@
                     </StackPanel>
                     <StackPanel Grid.Column="0" Grid.Row="1" Grid.ColumnSpan="2" Spacing="6" ToolTip.Tip="Detalle interno (opcional).">
                         <TextBlock Text="Descripción (Opcional)" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" />
-                        <TextBox AutomationProperties.Name="Descripción (Opcional)" Text="{Binding DescripcionNuevaCaja}" PlaceholderText="Ej.: Ventanilla principal…" MinHeight="40" />
+                        <TextBox AutomationProperties.Name="Descripción (Opcional)" Text="{Binding DescripcionNuevaCaja}" PlaceholderText="Ej.: Ventanilla principal…" MinHeight="40"
+                                 MaxLength="{x:Static validation:LimitesEntradaAdministrativaUi.DescripcionCaja}" />
                     </StackPanel>
                 </Grid>
                 <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">

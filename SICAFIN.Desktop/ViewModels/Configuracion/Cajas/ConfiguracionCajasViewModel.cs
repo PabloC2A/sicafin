@@ -143,7 +143,11 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase
         if (SucursalId == Guid.Empty) { Error = "Elija la sucursal del equipo."; return; }
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new CrearCaja(NombreNuevaCaja, SucursalId, _sesion.UsuarioId, DescripcionNuevaCaja), ct);
+            var r = await _mediador.Send(new CrearCaja(
+                NombreNuevaCaja.Trim(),
+                SucursalId,
+                _sesion.UsuarioId,
+                string.IsNullOrWhiteSpace(DescripcionNuevaCaja) ? null : DescripcionNuevaCaja.Trim()), ct);
             if (!r.EsExitoso) { Error = MensajesError.Unir(r.Errores); return; }
             Aviso = $"Equipo registrado correctamente.";
             MostrarFormulario = false;
