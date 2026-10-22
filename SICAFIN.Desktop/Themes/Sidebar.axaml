@@ -1,0 +1,85 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Alcance local de Sidebar: no altera menús de otras pantallas. -->
+    <Style Selector="Button.sidebar-brand">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}"/>
+        <Setter Property="Margin" Value="8,16,8,12"/>
+        <Setter Property="Padding" Value="8"/>
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    </Style>
+    <Style Selector="Button.sidebar-brand.collapsed">
+        <Setter Property="Margin" Value="8"/>
+    </Style>
+    <Style Selector="StackPanel.sidebar-section">
+        <Setter Property="Margin" Value="0,10,0,4"/>
+    </Style>
+    <Style Selector="StackPanel.sidebar-section.collapsed">
+        <Setter Property="Margin" Value="0"/>
+    </Style>
+    <Style Selector="TextBlock.sidebar-brand-title">
+        <Setter Property="FontSize" Value="{DynamicResource SectionTitleFontSize}"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Foreground" Value="{DynamicResource SidebarForegroundColor}"/>
+    </Style>
+    <Style Selector="TextBlock.sidebar-caption">
+        <Setter Property="FontSize" Value="{DynamicResource CaptionTextFontSize}"/>
+        <Setter Property="Foreground" Value="{DynamicResource SidebarSubtextColor}"/>
+    </Style>
+    <Style Selector="Button.sidebar-shortcut">
+        <Setter Property="Width" Value="44"/>
+        <Setter Property="Height" Value="42"/>
+        <Setter Property="MinHeight" Value="42"/>
+        <Setter Property="MinWidth" Value="0"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource SidebarSeparatorColor}"/>
+        <Setter Property="Background" Value="{DynamicResource MutedSurfaceColor}"/>
+        <Setter Property="Foreground" Value="{DynamicResource SidebarForegroundColor}"/>
+        <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.sidebar-shortcut.selected">
+        <Setter Property="BorderBrush" Value="{DynamicResource SidebarAccentColor}"/>
+        <Setter Property="Background" Value="{DynamicResource SelectionSurfaceColor}"/>
+    </Style>
+    <Style Selector="Button.sidebar-shortcut.selected /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SelectionSurfaceColor}"/>
+        <Setter Property="Foreground" Value="{DynamicResource SidebarForegroundColor}"/>
+    </Style>
+    <Style Selector="Button.sidebar-item">
+        <Setter Property="Margin" Value="8,2"/>
+        <Setter Property="Padding" Value="12,10"/>
+        <Setter Property="MinHeight" Value="44"/>
+        <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}"/>
+    </Style>
+    <Style Selector="Button.sidebar-item.collapsed">
+        <Setter Property="Margin" Value="8,0"/>
+        <Setter Property="Padding" Value="12,10"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.sidebar-item.selected">
+        <Setter Property="Background" Value="{DynamicResource SelectionSurfaceColor}"/>
+        <Setter Property="Foreground" Value="{DynamicResource SidebarForegroundColor}"/>
+    </Style>
+    <Style Selector="Button.sidebar-item.selected /template/ ContentPresenter#PART_ContentPresenter,
+                     Button.sidebar-item.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SelectionSurfaceColor}"/>
+        <Setter Property="Foreground" Value="{DynamicResource SidebarForegroundColor}"/>
+    </Style>
+    <Style Selector="Button.sidebar-logout">
+        <Setter Property="Background" Value="{DynamicResource ErrorSurfaceColor}"/>
+        <Setter Property="Foreground" Value="{DynamicResource ErrorColor}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}"/>
+        <Setter Property="Padding" Value="8,10"/>
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.sidebar-logout:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ErrorAlertSurfaceColor}"/>
+        <Setter Property="Foreground" Value="{DynamicResource ErrorTextColor}"/>
+    </Style>
+</Styles>

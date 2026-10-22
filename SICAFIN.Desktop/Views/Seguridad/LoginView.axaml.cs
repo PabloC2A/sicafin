@@ -22,6 +22,7 @@ public sealed partial class LoginView : UserControl
         var layout = this.FindControl<Grid>("LoginLayout")!;
         layout.ColumnDefinitions = new ColumnDefinitions(compacto ? "*" : "*,*");
         this.FindControl<Border>("BrandPanel")!.IsVisible = !compacto;
+        this.FindControl<StackPanel>("CompactBrand")!.IsVisible = compacto;
         Grid.SetColumn(this.FindControl<ScrollViewer>("FormPanel")!, compacto ? 0 : 1);
         var formulario = this.FindControl<Border>("LoginForm")!;
         formulario.Padding = new Thickness(Bounds.Width < 480 ? 20 : 32);

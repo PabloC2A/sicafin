@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System;
 using Avalonia;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Material.Icons;
@@ -21,6 +22,7 @@ namespace SICAFIN.Desktop.Navigation.ViewModels;
 /// </summary>
 public sealed partial class SidebarViewModel : ObservableViewModel
 {
+    private int _solicitudNavegacion;
     public event Action<string>? ItemSelected;
     public event Action? LogoutRequested;
 
@@ -141,6 +143,7 @@ public sealed partial class SidebarViewModel : ObservableViewModel
 
     public void SelectItem(string routeKey)
     {
+        _solicitudNavegacion++;
         DeselectAllAndSelect(FlatItems.OfType<NavigationItem>(), routeKey);
         DeselectAllAndSelect(AccesosRapidos, routeKey);
     }
@@ -172,13 +175,30 @@ public sealed partial class SidebarViewModel : ObservableViewModel
         if (clickedItem is null && !string.Equals(routeKey, Rutas.Administracion, StringComparison.OrdinalIgnoreCase))
             return;
 
+        // Reabrir la entrada activa recreaba la vista y repetía sus consultas.
+        if (clickedItem is { IsSelected: true }) return;
+
         SelectItem(routeKey);
-        ItemSelected?.Invoke(routeKey);
+        var solicitud = _solicitudNavegacion;
+        if (Avalonia.Application.Current is not null && Dispatcher.UIThread.CheckAccess())
+        {
+            // Permite pintar la selección antes de construir la pantalla destino.
+            // Los clics rápidos conservan únicamente el último destino solicitado.
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (solicitud == _solicitudNavegacion) ItemSelected?.Invoke(routeKey);
+            }, DispatcherPriority.Background);
+        }
+        else
+        {
+            ItemSelected?.Invoke(routeKey);
+        }
     }
 
     [RelayCommand]
     private void Logout()
     {
+        _solicitudNavegacion++;
         LogoutRequested?.Invoke();
     }
 }

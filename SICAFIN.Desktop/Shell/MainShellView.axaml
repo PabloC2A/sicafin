@@ -201,10 +201,14 @@
                         <TextBlock Text="{Binding ErrorDesbloqueo}" Classes="form-error-alert-text" />
                     </Border>
                     <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding DesbloqueandoSesion}" />
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-                        <Button Grid.Column="0" AutomationProperties.Name="Cerrar sesión" Classes="secondary-button" Content="Cerrar sesión"
+                    <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="12" HorizontalAlignment="Center">
+                        <Button Grid.Column="0" MinWidth="144"
+                                AutomationProperties.Name="Cerrar sesión"
+                                Classes="secondary-button" Content="Cerrar sesión"
                                 Command="{Binding LogoutCommand}" />
-                        <Button Grid.Column="1" AutomationProperties.Name="Desbloquear sesión" Classes="primary-button" Content="Desbloquear"
+                        <Button Grid.Column="1" MinWidth="144"
+                                AutomationProperties.Name="Desbloquear sesión"
+                                Classes="primary-button" Content="Desbloquear"
                                 Command="{Binding DesbloquearSesionCommand}" IsDefault="True" />
                     </Grid>
                 </StackPanel>
