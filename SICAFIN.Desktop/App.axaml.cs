@@ -52,7 +52,7 @@ public sealed partial class App : AvaloniaApplication
                 MinHeight = 700,
                 WindowStartupLocation = WindowStartupLocation.CenterScreen,
                 Title = "SICAFIN",
-                Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://SICAFIN.Desktop/Assets/Logos/Sicafin.ico")))
+                Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://SICAFIN.Desktop/Assets/Logos/SicafinIcono.ico")))
             };
 
             // RootNavigator es dueño de LoginScope + SessionScope y se
