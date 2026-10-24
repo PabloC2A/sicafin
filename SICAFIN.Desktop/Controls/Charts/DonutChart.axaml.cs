@@ -53,6 +53,17 @@ public sealed partial class DonutChart : UserControl
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        if (change.Property == BoundsProperty && this.FindControl<Grid>("DistributionGrid") is { } layout)
+        {
+            var narrow = Bounds.Width < 380;
+            layout.ColumnDefinitions = new ColumnDefinitions(narrow ? "*" : "Auto,*");
+            layout.RowDefinitions = new RowDefinitions(narrow ? "Auto,Auto" : "Auto");
+            if (this.FindControl<ItemsControl>("Legend") is { } legend)
+            {
+                Grid.SetColumn(legend, narrow ? 0 : 1);
+                Grid.SetRow(legend, narrow ? 1 : 0);
+            }
+        }
         if (change.Property == SegmentosProperty)
         {
             Reconstruir();
@@ -108,8 +119,8 @@ public sealed partial class DonutChart : UserControl
             {
                 var circulo = new Ellipse
                 {
-                    Width = radio * 2,
-                    Height = radio * 2,
+                    Width = Diametro,
+                    Height = Diametro,
                     Stroke = pincel,
                     StrokeThickness = Grosor,
                 };

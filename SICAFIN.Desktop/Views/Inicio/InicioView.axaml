@@ -25,83 +25,96 @@
         <Style Selector="views|InicioView Border#FlujoChart"><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.Row" Value="2"/><Setter Property="Grid.ColumnSpan" Value="2"/></Style>
         <Style Selector="views|InicioView:narrow Border#FlujoChart"><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.Row" Value="3"/><Setter Property="Grid.ColumnSpan" Value="1"/></Style>
         <Style Selector="views|InicioView:compact UniformGrid#KpiGrid"><Setter Property="Columns" Value="1" /></Style>
-        <Style Selector="views|InicioView cards|KpiCard Border.kpi-card"><Setter Property="CornerRadius" Value="12"/><Setter Property="Padding" Value="18"/><Setter Property="MinWidth" Value="0"/></Style>
+        <Style Selector="views|InicioView cards|KpiCard Border.kpi-card"><Setter Property="CornerRadius" Value="12"/><Setter Property="Padding" Value="18,16"/><Setter Property="MinWidth" Value="0"/></Style>
         <Style Selector="views|InicioView cards|KpiCard TextBlock.kpi-label"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="LetterSpacing" Value="0"/></Style>
+        <Style Selector="views|InicioView cards|KpiCard TextBlock.kpi-value"><Setter Property="FontFamily" Value="{DynamicResource AppFontFamily}"/><Setter Property="FontSize" Value="28"/></Style>
+        <Style Selector="views|InicioView cards|KpiCard TextBlock.kpi-label"><Setter Property="FontWeight" Value="Medium"/></Style>
+        <Style Selector="views|InicioView Border.data-card"><Setter Property="CornerRadius" Value="12"/></Style>
         <Style Selector="views|InicioView Button#RefrescarInicio"><Setter Property="Grid.Column" Value="1"/></Style>
         <Style Selector="views|InicioView:compact Button#RefrescarInicio"><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.Row" Value="1"/><Setter Property="HorizontalAlignment" Value="Left"/><Setter Property="Margin" Value="0,12,0,0"/></Style>
     </UserControl.Styles>
 
-    <StackPanel Spacing="24" Margin="0,0,0,24">
-        <Border Background="{DynamicResource BrandSurfaceColor}" CornerRadius="16" Padding="24">
+    <StackPanel Spacing="20" Margin="0,0,0,24">
+        <Border Background="{DynamicResource SurfaceColor}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1" CornerRadius="12" Padding="24,20">
             <Grid x:Name="WelcomeGrid" ColumnDefinitions="*,Auto" RowDefinitions="Auto" ColumnSpacing="20">
                 <StackPanel Spacing="8">
-                    <TextBlock Text="INICIO · RESUMEN OPERATIVO" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource OnPrimaryMutedColor}" />
-                    <TextBlock Text="{Binding Saludo}" FontSize="{DynamicResource HeroFontSize}" FontWeight="Bold" Foreground="{DynamicResource OnPrimaryColor}" TextWrapping="Wrap"/>
-                    <TextBlock Foreground="{DynamicResource OnPrimaryMutedColor}" TextWrapping="Wrap"><Run Text="{Binding RolUsuario}"/><Run Text=" · "/><Run Text="{Binding FechaActual}"/></TextBlock>
+                    <TextBlock Text="Resumen de tu caja" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryColor}"/>
+                    <TextBlock Text="{Binding Saludo}" FontSize="{DynamicResource HeroFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryColor}" TextWrapping="Wrap"/>
+                    <TextBlock Foreground="{DynamicResource TextSecondaryColor}" TextWrapping="Wrap"><Run Text="{Binding RolUsuario}"/><Run Text=" · "/><Run Text="{Binding FechaActual}"/></TextBlock>
                     <WrapPanel Margin="0,8,0,0" IsVisible="{Binding !HayErrorConsulta}">
                         <primitives:StatusBadge Margin="0,0,8,4" Text="{Binding TurnoTexto}" Kind="{Binding TurnoBadgeKind}"/>
                         <primitives:StatusBadge Margin="0,0,8,4" Text="{Binding MoraTexto}" Kind="{Binding MoraBadgeKind}"/>
                     </WrapPanel>
                 </StackPanel>
-                <Button x:Name="RefrescarInicio" AutomationProperties.Name="Actualizar inicio" Classes="secondary-button" Command="{Binding RecargarCommand}" VerticalAlignment="Center"><primitives:IconLabel Icon="Refresh" Text="Actualizar"/></Button>
+                <Button x:Name="RefrescarInicio" AutomationProperties.Name="Actualizar inicio" Classes="secondary-button"
+                        IsEnabled="{Binding !IsBusy}" Command="{Binding RecargarCommand}" VerticalAlignment="Center">
+                    <primitives:IconLabel Icon="Refresh" Text="Actualizar"/>
+                </Button>
             </Grid>
         </Border>
         <Border Classes="toolbar-card">
             <StackPanel Spacing="12">
                 <layout:AdaptiveFieldsGrid MaxColumns="3" CollapseWidth="720" ColumnSpacing="16" RowSpacing="12">
-                    <StackPanel Spacing="6"><TextBlock Text="Período" Classes="form-label" /><ComboBox AutomationProperties.Name="Período" ItemsSource="{Binding PresetsFiltro}" SelectedItem="{Binding PresetSeleccionado}" HorizontalAlignment="Stretch" /></StackPanel>
-                    <StackPanel Spacing="6"><TextBlock Text="Desde" Classes="form-label" /><CalendarDatePicker AutomationProperties.Name="Desde" SelectedDate="{Binding Desde, Mode=TwoWay}" DisplayDateEnd="{Binding Hasta}" PlaceholderText="dd/mm/aaaa" HorizontalAlignment="Stretch" /></StackPanel>
-                    <StackPanel Spacing="6"><TextBlock Text="Hasta" Classes="form-label" /><CalendarDatePicker AutomationProperties.Name="Hasta" SelectedDate="{Binding Hasta, Mode=TwoWay}" DisplayDateStart="{Binding Desde}" PlaceholderText="dd/mm/aaaa" HorizontalAlignment="Stretch" /></StackPanel>
+                    <StackPanel Spacing="6"><TextBlock Text="Período" Classes="form-label"/>
+                        <ComboBox AutomationProperties.Name="Período" ItemsSource="{Binding PresetsFiltro}" SelectedItem="{Binding PresetSeleccionado}" HorizontalAlignment="Stretch"/>
+                    </StackPanel>
+                    <StackPanel Spacing="6"><TextBlock Text="Desde" Classes="form-label"/>
+                        <CalendarDatePicker AutomationProperties.Name="Desde" SelectedDate="{Binding Desde, Mode=TwoWay}" DisplayDateEnd="{Binding Hasta}" PlaceholderText="dd/mm/aaaa" HorizontalAlignment="Stretch"/>
+                    </StackPanel>
+                    <StackPanel Spacing="6"><TextBlock Text="Hasta" Classes="form-label"/>
+                        <CalendarDatePicker AutomationProperties.Name="Hasta" SelectedDate="{Binding Hasta, Mode=TwoWay}" DisplayDateStart="{Binding Desde}" PlaceholderText="dd/mm/aaaa" HorizontalAlignment="Stretch"/>
+                    </StackPanel>
                 </layout:AdaptiveFieldsGrid>
-                <TextBlock Text="Altas y tendencias usan el período seleccionado. Estados y mora muestran la situación actual. El flujo usa los movimientos de caja consultados de los últimos 365 días." Classes="field-help" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding ErrorConsulta}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding HayErrorConsulta}" />
+                <TextBlock Text="El período filtra altas y flujo. Socios y mora muestran la situación actual." Classes="field-help" TextWrapping="Wrap"
+                           ToolTip.Tip="El flujo de caja está disponible para los últimos 365 días."/>
+                <TextBlock Text="{Binding ErrorConsulta}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding HayErrorConsulta}"/>
             </StackPanel>
         </Border>
 
         <TextBlock Text="Indicadores de operación" Classes="section-title"/>        <!-- Indicadores -->
-        <UniformGrid x:Name="KpiGrid" HorizontalAlignment="Stretch" IsVisible="{Binding !HayErrorConsulta}">
+        <UniformGrid x:Name="KpiGrid" HorizontalAlignment="Stretch"><UniformGrid.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="!IsBusy"/><Binding Path="!HayErrorConsulta"/></MultiBinding></UniformGrid.IsVisible>
             <cards:KpiCard Margin="0,0,12,12"
                            IconKind="AccountGroupOutline"
-                           Etiqueta="SOCIOS ACTIVOS"
+                           Etiqueta="Socios activos"
                            Valor="{Binding SociosActivos}"
                            TendenciaTexto="{Binding SociosActivosTendencia}"
                            TendenciaKind="{Binding SociosActivosTendenciaKind}" />
             <cards:KpiCard Margin="0,0,12,12"
                            IconKind="AccountPlusOutline"
-                           Etiqueta="ALTAS EN EL PERÍODO"
+                           Etiqueta="Altas en el período"
                            Valor="{Binding AltasPeriodo}"
                            TendenciaTexto="{Binding AltasTendencia}"
                            TendenciaKind="{Binding AltasTendenciaKind}" />
             <cards:KpiCard Margin="0,0,12,12"
                            IconKind="AccountClockOutline"
-                           Etiqueta="SOLICITUDES PENDIENTES"
+                           Etiqueta="Socios pendientes"
                            Valor="{Binding Pendientes}"
                            TendenciaTexto="{Binding PendientesTendencia}"
                            TendenciaKind="{Binding PendientesTendenciaKind}" />
             <cards:KpiCard Margin="0,0,12,12"
                            IconKind="AlertOutline"
-                           Etiqueta="CARTERA EN RIESGO"
+                           Etiqueta="Deuda de créditos en mora"
                            Valor="{Binding CarteraRiesgo}"
                            Subtexto="{Binding CarteraRiesgoSub}"
                            Acento="{DynamicResource ErrorColor}" />
             <cards:KpiCard Margin="0,0,12,12"
                            IconKind="Finance"
-                           Etiqueta="CRÉDITOS EN MORA"
+                           Etiqueta="Créditos en mora"
                            Valor="{Binding CreditosMora}"
                            Subtexto="{Binding CreditosMoraSub}" />
             <cards:KpiCard Margin="0,0,12,12"
                            IconKind="CalendarAlertOutline"
-                           Etiqueta="DÍAS MORA PROMEDIO"
+                           Etiqueta="Promedio de atraso"
                            Valor="{Binding DiasMoraProm}"
                            Subtexto="{Binding DiasMoraPromSub}" />
             <cards:KpiCard Margin="0,0,12,12"
                            IconKind="AccountAlertOutline"
-                           Etiqueta="SOCIOS EN MORA"
+                           Etiqueta="Socios en mora"
                            Valor="{Binding SociosEnMora}"
                            Subtexto="{Binding SociosEnMoraSub}"
                            Acento="{DynamicResource WarningColor}" />
             <cards:KpiCard Margin="0,0,12,12" IconKind="CashRegister"
-                           Etiqueta="TURNO"
+                           Etiqueta="Turno de caja"
                            Valor="{Binding TurnoKpi}"
                            Subtexto="{Binding TurnoKpiDetalle}" />
         </UniformGrid>
@@ -109,68 +122,70 @@
         <!-- Tablero -->
         <TextBlock Text="Tendencias y distribución"
                    Classes="section-title" />
-        <Border Classes="data-card" Padding="18,14" IsVisible="{Binding IsBusy}">
+        <Border Classes="data-card" Padding="20" IsVisible="{Binding IsBusy}">
             <StackPanel Spacing="8">
                 <primitives:SkeletonBlock Alto="20" Ancho="220" />
                 <primitives:SkeletonBlock Alto="200" />
             </StackPanel>
         </Border>
         <Grid x:Name="ChartsGrid" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="16" RowSpacing="16" ><Grid.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="!IsBusy"/><Binding Path="!HayErrorConsulta"/></MultiBinding></Grid.IsVisible>
-            <Border x:Name="SociosChart" Classes="data-card" Padding="18,14">
+            <Border x:Name="SociosChart" Classes="data-card" Padding="20">
                 <StackPanel Spacing="8">
-                    <TextBlock Text="Socios por estado" Classes="card-title" />
+                    <TextBlock Text="Composición de socios" Classes="card-title" />
+                    <TextBlock Text="Estado actual de todos los socios registrados." Classes="caption-text" TextWrapping="Wrap"/>
                     <charts:DonutChart Segmentos="{Binding SegmentosSocios}"
                                         TextoCentro="{Binding TotalSociosTablero}"
-                                        SubCentro="socios" />
+                                        SubCentro="socios" AutomationProperties.Name="Distribución actual de socios por estado" />
                 </StackPanel>
             </Border>
-            <Border x:Name="MoraChart" Classes="data-card" Padding="18,14">
+            <Border x:Name="MoraChart" Classes="data-card" Padding="20">
                 <StackPanel Spacing="8">
-                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <TextBlock Text="Deuda por tramo de atraso" Classes="card-title" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding TotalMoraTablero}"
-                                   FontSize="{DynamicResource DenseTextFontSize}"
-                                   FontWeight="Bold"
-                                   Foreground="{DynamicResource ErrorColor}"
-                                   VerticalAlignment="Center" />
-                    </StackPanel>
-                    <TextBlock Text="Total adeudado ($), agrupado por días de mora. Situación actual." Classes="caption-text" TextWrapping="Wrap"/>
-                    <charts:BarChart TextoVacio="No hay créditos con atraso en la consulta." Items="{Binding BarrasMora}"
-                                     Maximo="{Binding MaxMora}" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Atraso de créditos" Classes="card-title"/>
+                            <TextBlock Text="Deuda total de créditos con mora" Classes="caption-text" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="{Binding TotalMoraTablero}" FontSize="{DynamicResource KpiFontSize}" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryColor}" VerticalAlignment="Top"/>
+                    </Grid>
+                    <charts:BarChart AutomationProperties.Name="Deuda por días reales de atraso" TextoVacio="No hay créditos con atraso." Items="{Binding BarrasMora}" Maximo="{Binding MaxMora}"/>
+                    <TextBlock Text="Cada barra muestra su parte del total. Incluye cuotas pendientes y cargos del crédito; no equivale al importe vencido."
+                               Classes="caption-text" TextWrapping="Wrap"/>
                 </StackPanel>
             </Border>
-            <Border x:Name="AltasChart" Classes="data-card" Padding="18,14">
+            <Border x:Name="AltasChart" Classes="data-card" Padding="20">
                 <StackPanel Spacing="8">
                     <TextBlock Text="Altas de socios" Classes="card-title" />
+                    <TextBlock Text="Socios registrados en el período seleccionado. Agrupación semanal o mensual según el intervalo." Classes="caption-text" TextWrapping="Wrap"/>
                     <charts:LineChart Puntos="{Binding PuntosAltas}"
                                       Maximo="{Binding MaxAltas}"
-                                      Ancho="900" />
+                                      Ancho="900" Alto="220" AutomationProperties.Name="Altas de socios en el período" />
                 </StackPanel>
             </Border>
-            <Border x:Name="FlujoChart" Classes="data-card" Padding="18,14"
+            <Border x:Name="FlujoChart" Classes="data-card" Padding="20"
                     IsVisible="{Binding TieneFlujo}">
                 <StackPanel Spacing="14">
                     <StackPanel Spacing="3">
                         <TextBlock Text="Flujo diario" Classes="card-title" />
-                        <TextBlock Text="Entradas y salidas netas por día. Los días sin movimiento no muestran barra."
+                        <TextBlock Text="Saldo neto de movimientos por día. Sobre cero: entradas netas. Bajo cero: salidas netas."
                                    Classes="caption-text" TextWrapping="Wrap" />
                     </StackPanel>
                     <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
                         <Border Grid.Column="0" Classes="subtle-card" Padding="12,9">
                             <StackPanel Spacing="2">
-                                <TextBlock Text="INGRESOS" Classes="overline-text" />
+                                <TextBlock Text="Entradas" Classes="overline-text" />
                                 <TextBlock Text="{Binding FlujoIngresos}" Classes="entity-title" Foreground="{DynamicResource SuccessColor}" />
                             </StackPanel>
                         </Border>
                         <Border Grid.Column="1" Classes="subtle-card" Padding="12,9">
                             <StackPanel Spacing="2">
-                                <TextBlock Text="EGRESOS" Classes="overline-text" />
+                                <TextBlock Text="Salidas" Classes="overline-text" />
                                 <TextBlock Text="{Binding FlujoEgresos}" Classes="entity-title" Foreground="{DynamicResource ErrorColor}" />
                             </StackPanel>
                         </Border>
                         <Border Grid.Column="2" Classes="subtle-card" Padding="12,9">
                             <StackPanel Spacing="2">
-                                <TextBlock Text="RESULTADO NETO" Classes="overline-text" />
+                                <TextBlock Text="Flujo neto" Classes="overline-text" />
                                 <TextBlock Text="{Binding FlujoNeto}" Classes="entity-title" />
                             </StackPanel>
                         </Border>

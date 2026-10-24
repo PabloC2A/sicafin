@@ -8,4 +8,7 @@ public sealed record DatoGrafico(
     string Etiqueta,
     double Valor,
     string TextoValor,
-    string ColorHex);
+    string ColorHex)
+{
+    public string? Detalle { get; init; }
+}

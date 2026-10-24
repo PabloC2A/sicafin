@@ -21,7 +21,6 @@ public sealed partial class LoginViewModel : ViewModelBase
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly ILogger<LoginViewModel> _logger;
-
     [ObservableProperty]
     private string _codigoCajero = string.Empty;
 
@@ -34,7 +33,7 @@ public sealed partial class LoginViewModel : ViewModelBase
     [ObservableProperty]
     private bool _isPasswordVisible;
 
-    // Diseño Avalonia (previewer): sin contenedor. Runtime usa el ctor de 2 args (DI).
+    // Diseño Avalonia (previewer): sin contenedor. Runtime usa el constructor con servicios (DI).
     public LoginViewModel()
     {
         _mediador = null!;

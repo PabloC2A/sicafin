@@ -2,15 +2,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:charts="using:SICAFIN.Desktop.Controls.Charts"
              x:Class="SICAFIN.Desktop.Controls.Charts.LineChart">
-    <!-- Línea de tendencia del tablero (Mifos: line wide): área + línea +
-         puntos + rejilla. La geometría se construye en code-behind
-         (matemática de vista, sin lógica de negocio). -->
-    <!-- La geometría se dibuja a ancho fijo en code-behind; el Viewbox
-         la escala al ancho real de la tarjeta (angosto o ancho). -->
-    <Viewbox Stretch="Uniform" HorizontalAlignment="Stretch" VerticalAlignment="Top">
-    <Canvas x:Name="Lienzo"
-            Width="{Binding Ancho, RelativeSource={RelativeSource AncestorType=charts:LineChart}}"
+    <!-- El lienzo conserva el tamaño de texto al adaptar su ancho al espacio real. -->
+    <Canvas x:Name="Lienzo" HorizontalAlignment="Stretch"
             Height="{Binding Alto, RelativeSource={RelativeSource AncestorType=charts:LineChart}}"
-            Background="Transparent" />
-    </Viewbox>
+            Background="Transparent" ClipToBounds="True" />
 </UserControl>

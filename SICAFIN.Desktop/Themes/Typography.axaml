@@ -1,6 +1,7 @@
-﻿<Styles xmlns="https://github.com/avaloniaui"
+<Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Styles.Resources>
+        <x:Double x:Key="LoginSloganFontSize">11</x:Double>
         <x:Double x:Key="OperationTitleFontSize">24</x:Double>
         <x:Double x:Key="NotificationCountFontSize">10</x:Double>
         <x:Double x:Key="PageTitleFontSize">28</x:Double>

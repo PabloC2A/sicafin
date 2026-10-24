@@ -3,86 +3,107 @@
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Seguridad"
              xmlns:material="using:Material.Icons.Avalonia"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
+             xmlns:decoration="using:SICAFIN.Desktop.Controls.Decorations"
              x:DataType="vm:LoginViewModel" x:Class="SICAFIN.Desktop.Views.Seguridad.LoginView">
     <UserControl.Styles>
         <StyleInclude Source="avares://SICAFIN.Desktop/Themes/Login.axaml"/>
     </UserControl.Styles>
-    <Grid x:Name="LoginLayout" ColumnDefinitions="*,*" Background="{DynamicResource PageSurfaceColor}">
-        <Border x:Name="BrandPanel" Padding="{DynamicResource Space32}">
-            <Border.Background>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                    <GradientStop Offset="0" Color="{DynamicResource BrandGradientStart}"/>
-                    <GradientStop Offset="1" Color="{DynamicResource BrandGradientEnd}"/>
-                </LinearGradientBrush>
-            </Border.Background>
-            <Grid RowDefinitions="*,Auto" RowSpacing="{DynamicResource SpacingXl}">
-                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                    <StackPanel MaxWidth="420" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                Spacing="{DynamicResource SpacingXl}">
-                        <Grid Width="280" Height="280" HorizontalAlignment="Center">
-                            <Ellipse Stroke="{DynamicResource SecondaryColor}" StrokeThickness="1" Opacity="0.25"/>
-                            <Ellipse Width="236" Height="236" Fill="{DynamicResource OnPrimaryHoverColor}"
-                                     HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            <Image Source="/Assets/Logos/sicafinSidebar.png" Width="170" Height="194" Stretch="Uniform"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Grid>
-                        <StackPanel Spacing="{DynamicResource SpacingMd}">
-                            <TextBlock Text="SICAFIN" Classes="login-brand-name" TextAlignment="Center"/>
-                            <TextBlock Text="Sistema contable financiero" Classes="login-brand-heading"/>
-                            <TextBlock Text="Para cajas de ahorro" Classes="login-brand-description"/>
+    <ThemeVariantScope RequestedThemeVariant="Light">
+        <Grid>
+            <decoration:LoginBackground/>
+            <ScrollViewer x:Name="LoginPageScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled">
+            <Grid x:Name="LoginLayout" ColumnDefinitions="*,*" RowDefinitions="*">
+                <Border x:Name="BrandPanel" Padding="40,32,24,24">
+                    <Grid RowDefinitions="*,Auto" RowSpacing="20">
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                            <Viewbox x:Name="BrandPresentation" Width="560" Height="560" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <StackPanel Width="440" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="18">
+                                <Grid Width="228" Height="228" HorizontalAlignment="Center">
+                                    <Ellipse Fill="{DynamicResource LoginHaloSurface}" Stroke="{DynamicResource LoginHaloBorder}" StrokeThickness="1"/>
+                                    <Ellipse Width="198" Height="198" Fill="{DynamicResource LoginHaloInner}" Stroke="{DynamicResource LoginHaloInnerBorder}" StrokeThickness="1"
+                                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Image Source="/Assets/Logos/sicafinSidebar.png" Width="150" Height="172" Stretch="Uniform"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Grid>
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="SICAFIN" Classes="login-brand-name"/>
+                                    <TextBlock Text="Sistema contable financiero" Classes="login-brand-heading"/>
+                                    <TextBlock Text="Para cajas de ahorro" Classes="login-brand-description"/>
+                                </StackPanel>
+                                <Border Width="58" Height="4" CornerRadius="2" HorizontalAlignment="Center" Margin="0,2,0,6">
+                                    <Border.Background><DynamicResource ResourceKey="LoginAccent"/></Border.Background>
+                                </Border>
+                                <UniformGrid Columns="4" MaxWidth="400" HorizontalAlignment="Stretch">
+                                    <StackPanel Spacing="8"><material:MaterialIcon Kind="AccountGroupOutline" Width="26" Height="26" Foreground="{DynamicResource PrimaryColor}" HorizontalAlignment="Center"/><TextBlock Text="Socios" Classes="login-module"/></StackPanel>
+                                    <StackPanel Spacing="8"><material:MaterialIcon Kind="PiggyBankOutline" Width="26" Height="26" Foreground="{DynamicResource PrimaryColor}" HorizontalAlignment="Center"/><TextBlock Text="Ahorros" Classes="login-module"/></StackPanel>
+                                    <StackPanel Spacing="8"><material:MaterialIcon Kind="DatabaseOutline" Width="26" Height="26" Foreground="{DynamicResource PrimaryColor}" HorizontalAlignment="Center"/><TextBlock Text="Créditos" Classes="login-module"/></StackPanel>
+                                    <StackPanel Spacing="8"><material:MaterialIcon Kind="ChartTimelineVariant" Width="26" Height="26" Foreground="{DynamicResource PrimaryColor}" HorizontalAlignment="Center"/><TextBlock Text="Contabilidad" Classes="login-module"/></StackPanel>
+                                </UniformGrid>
+                            </StackPanel>
+                            </Viewbox>
+                        </ScrollViewer>
+                        <StackPanel x:Name="BrandSlogan" Grid.Row="1" Spacing="12" HorizontalAlignment="Left" Margin="0,0,0,4">
+                            <TextBlock Text="COOPERANDO HOY&#10;POR UN MEJOR MAÑANA" FontSize="{DynamicResource LoginSloganFontSize}" LetterSpacing="2" Foreground="White" TextWrapping="Wrap" MaxWidth="280"/>
+                            <Border Width="34" Height="3" CornerRadius="2" Background="{DynamicResource LoginSloganAccent}" HorizontalAlignment="Left"/>
                         </StackPanel>
-                    </StackPanel>
+                    </Grid>
+                </Border>
+                <ScrollViewer x:Name="FormPanel" Grid.Column="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Margin="0,0,96,0">
+                    <Border x:Name="LoginForm" MaxWidth="480" Padding="32" Margin="24" VerticalAlignment="Center" Classes="login-form">
+                        <StackPanel Spacing="18">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Iniciar sesión" Classes="login-title"/>
+                                <TextBlock Text="Ingresa tus credenciales asignadas para acceder al sistema." Classes="login-description"/>
+                            </StackPanel>
+                            <StackPanel Spacing="16" IsEnabled="{Binding !IsBusy}">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="Usuario" Classes="form-label"/>
+                                    <TextBox x:Name="UsuarioInput" AutomationProperties.Name="Usuario" Text="{Binding CodigoCajero, Mode=TwoWay}"
+                                             PlaceholderText="Tu usuario" MaxLength="{x:Static vm:PoliticaCredencialesUi.LongitudMaximaCodigo}" MinHeight="48">
+                                        <TextBox.InnerLeftContent><material:MaterialIcon Kind="AccountOutline" Width="21" Height="21" Foreground="{DynamicResource LoginMuted}" Margin="12,0,8,0"/></TextBox.InnerLeftContent>
+                                    </TextBox>
+                                </StackPanel>
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="Contraseña" Classes="form-label"/>
+                                    <forms:PasswordField x:Name="LoginPassword" Label="Contraseña" Text="{Binding Password, Mode=TwoWay}"
+                                                         MaxLength="{x:Static vm:PoliticaCredencialesUi.LongitudMaximaClave}" IsRevealed="{Binding IsPasswordVisible, Mode=TwoWay}">
+                                        <forms:PasswordField.Styles>
+                                            <Style Selector="TextBox#PasswordInput">
+                                                <Setter Property="InnerLeftContent"><Template><material:MaterialIcon Kind="LockOutline" Width="20" Height="20" Foreground="{DynamicResource LoginMuted}" Margin="12,0,8,0"/></Template></Setter>
+                                            </Style>
+                                        </forms:PasswordField.Styles>
+                                    </forms:PasswordField>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <Border Classes="form-error-alert" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" AutomationProperties.LiveSetting="Assertive">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                    <material:MaterialIcon Kind="AlertCircleOutline" Width="20" Height="20" Foreground="{DynamicResource ErrorTextColor}" VerticalAlignment="Top"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding ErrorMessage}" Classes="form-error-alert-text" TextWrapping="Wrap"/>
+                                </Grid>
+                            </Border>
+                            <StackPanel Spacing="8" IsVisible="{Binding IsBusy}" AutomationProperties.LiveSetting="Polite">
+                                <ProgressBar IsIndeterminate="True" Height="3" Foreground="{DynamicResource SecondaryColor}"/>
+                                <TextBlock Text="Comprobando acceso…" Classes="caption-text"/>
+                            </StackPanel>
+                            <Button AutomationProperties.Name="Entrar al sistema" Classes="primary-button login-submit" Command="{Binding LoginCommand}" IsEnabled="{Binding !IsBusy}">
+                                <StackPanel Orientation="Horizontal" Spacing="10"><material:MaterialIcon Kind="Login" Width="21" Height="21" Foreground="White"/><TextBlock Text="Entrar al sistema" FontWeight="SemiBold" FontSize="{DynamicResource CardTitleFontSize}"/></StackPanel>
+                            </Button>
+                            <Border BorderBrush="{DynamicResource LoginDivider}" BorderThickness="0,1,0,0" Padding="0,18,0,0">
+                                <Border Background="{DynamicResource LoginTrustSurface}" BorderBrush="{DynamicResource LoginTrustBorder}" BorderThickness="1" CornerRadius="14" Padding="14">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                        <Border Width="44" Height="44" CornerRadius="22" Background="{DynamicResource LoginTrustIconSurface}" VerticalAlignment="Center">
+                                            <material:MaterialIcon Kind="ShieldCheckOutline" Width="25" Height="25" Foreground="{DynamicResource PrimaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <TextBlock Grid.Column="1" Text="Seguridad y confianza para tu caja de ahorro" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Medium" Foreground="{DynamicResource LoginInk}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </Border>
+                            </Border>
+                        </StackPanel>
+                    </Border>
                 </ScrollViewer>
-                <TextBlock Grid.Row="1" Text="Socios · Ahorros · Créditos · Contabilidad"
-                           Classes="login-brand-footer"/>
             </Grid>
-        </Border>
-        <ScrollViewer x:Name="FormPanel" Grid.Column="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-            <Border x:Name="LoginForm" MaxWidth="460" Padding="32" Margin="24" VerticalAlignment="Center"
-                    Classes="login-form">
-                <StackPanel Spacing="{DynamicResource SpacingXl}">
-                    <StackPanel x:Name="CompactBrand" IsVisible="False" Orientation="Horizontal" Spacing="{DynamicResource SpacingMd}">
-                        <Image Source="/Assets/Logos/sicafinSidebar.png" Width="36" Height="42" Stretch="Uniform"/>
-                        <TextBlock Text="SICAFIN" Classes="login-compact-brand" VerticalAlignment="Center"/>
-                    </StackPanel>
-                    <StackPanel Spacing="{DynamicResource SpacingSm}">
-                        <TextBlock Text="Iniciar sesión" Classes="login-title"/>
-                        <TextBlock Text="Ingresa tus credenciales asignadas para acceder al sistema." Classes="login-description"/>
-                    </StackPanel>
-                    <StackPanel Spacing="{DynamicResource SpacingLg}" IsEnabled="{Binding !IsBusy}">
-                        <StackPanel Spacing="{DynamicResource SpacingSm}">
-                            <TextBlock Text="Usuario" Classes="form-label"/>
-                            <TextBox x:Name="UsuarioInput" AutomationProperties.Name="Usuario" Text="{Binding CodigoCajero, Mode=TwoWay}"
-                                     PlaceholderText="Tu usuario" MaxLength="{x:Static vm:PoliticaCredencialesUi.LongitudMaximaCodigo}" MinHeight="48"/>
-                        </StackPanel>
-                        <StackPanel Spacing="{DynamicResource SpacingSm}">
-                            <TextBlock Text="Contraseña" Classes="form-label"/>
-                            <forms:PasswordField x:Name="LoginPassword" Label="Contraseña" Text="{Binding Password, Mode=TwoWay}"
-                                                 MaxLength="{x:Static vm:PoliticaCredencialesUi.LongitudMaximaClave}"
-                                                 IsRevealed="{Binding IsPasswordVisible, Mode=TwoWay}"/>
-                        </StackPanel>
-                    </StackPanel>
-                    <Border Classes="form-error-alert" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                            <material:MaterialIcon Kind="AlertCircleOutline" Width="20" Height="20" Foreground="{DynamicResource ErrorTextColor}" VerticalAlignment="Top"/>
-                            <TextBlock Grid.Column="1" Text="{Binding ErrorMessage}" Classes="form-error-alert-text" TextWrapping="Wrap"/>
-                        </Grid>
-                    </Border>
-                    <StackPanel Spacing="{DynamicResource SpacingSm}" IsVisible="{Binding IsBusy}" AutomationProperties.LiveSetting="Polite">
-                        <ProgressBar IsIndeterminate="True" Height="3" Foreground="{DynamicResource SecondaryColor}"/>
-                        <TextBlock Text="Comprobando acceso…" Classes="caption-text"/>
-                    </StackPanel>
-                    <Button AutomationProperties.Name="Entrar al sistema" Classes="primary-button login-submit" Command="{Binding LoginCommand}" IsEnabled="{Binding !IsBusy}">
-                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpacingSm}">
-                            <material:MaterialIcon Kind="Login" Width="18" Height="18" Foreground="{DynamicResource PrimaryActionForegroundColor}" />
-                            <TextBlock Text="Entrar al sistema" FontWeight="SemiBold" />
-                        </StackPanel>
-                    </Button>
-                    <Border BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,1,0,0" Padding="0,16,0,0">
-                        <TextBlock Text="SICAFIN · Sistema de cajas de ahorro" Classes="micro-text" TextWrapping="Wrap"/>
-                    </Border>
-                </StackPanel>
-            </Border>
-        </ScrollViewer>
-    </Grid>
+            </ScrollViewer>
+        </Grid>
+    </ThemeVariantScope>
 </UserControl>

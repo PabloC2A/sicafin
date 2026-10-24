@@ -1,55 +1,53 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- Incluido únicamente por LoginView; conserva los temas compartidos. -->
+    <!-- Recursos exclusivos del login. La escena usa su propia superficie clara. -->
+
     <Style Selector="TextBlock.login-brand-name">
-        <Setter Property="FontSize" Value="{DynamicResource MarcaFontSize}"/>
-        <Setter Property="FontWeight" Value="Bold"/>
-        <Setter Property="Foreground" Value="{DynamicResource OnPrimaryColor}"/>
+        <Setter Property="FontSize" Value="44"/><Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Foreground" Value="{StaticResource LoginInk}"/>
+        <Setter Property="TextAlignment" Value="Center"/>
     </Style>
     <Style Selector="TextBlock.login-brand-heading">
-        <Setter Property="FontSize" Value="{DynamicResource SectionTitleFontSize}"/>
-        <Setter Property="FontWeight" Value="Medium"/>
-        <Setter Property="TextAlignment" Value="Center"/>
-        <Setter Property="Foreground" Value="{DynamicResource OnPrimaryColor}"/>
-        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="FontSize" Value="22"/><Setter Property="FontWeight" Value="Medium"/>
+        <Setter Property="Foreground" Value="{StaticResource LoginInk}"/>
+        <Setter Property="TextAlignment" Value="Center"/><Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
     <Style Selector="TextBlock.login-brand-description">
+        <Setter Property="FontSize" Value="15"/><Setter Property="Foreground" Value="{StaticResource LoginMuted}"/>
         <Setter Property="TextAlignment" Value="Center"/>
-        <Setter Property="FontSize" Value="{DynamicResource BodyTextFontSize}"/>
-        <Setter Property="Foreground" Value="{DynamicResource OnPrimaryStrongColor}"/>
-        <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
-    <Style Selector="TextBlock.login-brand-footer">
+    <Style Selector="TextBlock.login-module">
+        <Setter Property="FontSize" Value="13"/><Setter Property="Foreground" Value="{StaticResource LoginInk}"/>
         <Setter Property="TextAlignment" Value="Center"/>
-        <Setter Property="FontSize" Value="{DynamicResource CaptionTextFontSize}"/>
-        <Setter Property="Foreground" Value="{DynamicResource OnPrimaryStrongColor}"/>
-        <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
     <Style Selector="Border.login-form">
-        <Setter Property="Background" Value="{DynamicResource SurfaceColor}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="{DynamicResource LargeCornerRadius}"/>
-    </Style>
-    <Style Selector="TextBlock.login-compact-brand">
-        <Setter Property="FontSize" Value="{DynamicResource SectionTitleFontSize}"/>
-        <Setter Property="FontWeight" Value="Bold"/>
-        <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}"/>
+        <Setter Property="Background" Value="{StaticResource LoginGlass}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource LoginGlassOutline}"/><Setter Property="BorderThickness" Value="1.5"/>
+        <Setter Property="CornerRadius" Value="22"/>
+        <Setter Property="BoxShadow" Value="{DynamicResource LoginGlassShadow}"/>
     </Style>
     <Style Selector="TextBlock.login-title">
-        <Setter Property="FontSize" Value="{DynamicResource PageTitleFontSize}"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}"/>
-        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="FontSize" Value="30"/><Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Foreground" Value="{StaticResource LoginInk}"/><Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
     <Style Selector="TextBlock.login-description">
-        <Setter Property="FontSize" Value="{DynamicResource BodyTextFontSize}"/>
-        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}"/>
+        <Setter Property="FontSize" Value="14"/><Setter Property="Foreground" Value="{StaticResource LoginMuted}"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
+    <Style Selector="TextBlock.form-label">
+        <Setter Property="Foreground" Value="{StaticResource LoginInk}"/><Setter Property="FontSize" Value="14"/>
+    </Style>
+    <Style Selector="TextBox">
+        <Setter Property="Background" Value="{StaticResource LoginField}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource LoginBorder}"/>
+        <Setter Property="Foreground" Value="{StaticResource LoginInk}"/>
+        <Setter Property="CornerRadius" Value="12"/><Setter Property="MinHeight" Value="48"/>
+    </Style>
     <Style Selector="Button.login-submit">
-        <Setter Property="MinHeight" Value="48"/>
+        <Setter Property="Background" Value="{StaticResource LoginAction}"/>
+        <Setter Property="MinHeight" Value="50"/><Setter Property="CornerRadius" Value="12"/>
         <Setter Property="HorizontalAlignment" Value="Stretch"/>
         <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        <Setter Property="FontSize" Value="16"/>
     </Style>
 </Styles>

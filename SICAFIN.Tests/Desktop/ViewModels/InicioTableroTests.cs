@@ -139,8 +139,8 @@ public sealed class InicioTableroTests
         var vm = CrearTablero(Substitute.For<IMediator>(), fecha, nav, [],
             [FilaMora("100+", 500m) with { DiasMora = 130 }, FilaMora("31-60", 200m) with { DiasMora = 40 }, FilaMora("1-30", 150m) with { DiasMora = 15 }]);
         await vm.CargaActual;
-        Assert.Equal("1-30|31-60|100+", string.Join("|", vm.BarrasMora.Select(b => b.Etiqueta)));
-        Assert.Equal("$850", vm.TotalMoraTablero);
+        Assert.Equal("1–7 días|8–30 días|31–60 días|61–90 días|Más de 90 días", string.Join("|", vm.BarrasMora.Select(b => b.Etiqueta)));
+        Assert.Equal("$850.00", vm.TotalMoraTablero);
     }
     [Fact]
     public async Task Cargar_Tablero_AgrupaSociosPorEstadoYMoraPorTramo()
@@ -161,7 +161,7 @@ public sealed class InicioTableroTests
                 new ListaPaginada<ClienteDto>(socios, 3, 1, 12, 1)));
         mediador.Send(Arg.Any<ListarCarteraVencida>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<FilaCarteraDto>>.Exitoso(
-                [FilaMora("1-30", 100m), FilaMora("1-30", 50m), FilaMora("31-60", 200m)]));
+                [FilaMora("1-30", 100m), FilaMora("1-30", 50m), FilaMora("31-60", 200m) with { DiasMora = 40 }]));
         mediador.Send(Arg.Any<ListarMovimientosCaja>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<MovimientoCajaDto>>.Exitoso([]));
         using var navigationStore = new NavigationStore();
@@ -173,12 +173,12 @@ public sealed class InicioTableroTests
         Assert.Equal(2, vm.SegmentosSocios[0].Valor);
         Assert.Equal("3", vm.TotalSociosTablero);
 
-        Assert.Equal(2, vm.BarrasMora.Length);
-        Assert.Equal("1-30", vm.BarrasMora[0].Etiqueta);
-        Assert.Equal(150, vm.BarrasMora[0].Valor);
-        Assert.Equal("$150", vm.BarrasMora[0].TextoValor);
-        Assert.Equal(200, vm.MaxMora);
-        Assert.Equal("$350", vm.TotalMoraTablero);
+        Assert.Equal(5, vm.BarrasMora.Length);
+        Assert.Equal("8–30 días", vm.BarrasMora[1].Etiqueta);
+        Assert.Equal(150, vm.BarrasMora[1].Valor);
+        Assert.Equal("$150.00", vm.BarrasMora[1].TextoValor);
+        Assert.Equal(350, vm.MaxMora);
+        Assert.Equal("$350.00", vm.TotalMoraTablero);
     }
 
     [Fact]
@@ -201,13 +201,14 @@ public sealed class InicioTableroTests
         vm.PresetSeleccionado = "Últimos 30 días";
 
         Assert.Equal("3", vm.SociosActivos);
+        Assert.Equal("Altas activas: 1", vm.SociosActivosTendencia);
         Assert.Equal("2", vm.AltasPeriodo);
         Assert.Equal("+100% vs anterior", vm.AltasTendencia);
         Assert.Equal("buena", vm.AltasTendenciaKind);
         Assert.Equal("1", vm.Pendientes);
         Assert.Equal("+1 nuevos", vm.PendientesTendencia);
         Assert.Equal("mala", vm.PendientesTendenciaKind);
-        Assert.Equal("$0", vm.CarteraRiesgo);
+        Assert.Equal("$0.00", vm.CarteraRiesgo);
         Assert.Equal("—", vm.DiasMoraProm);
         Assert.Equal("0.0 %", vm.SociosEnMora);
     }
@@ -260,9 +261,9 @@ public sealed class InicioTableroTests
         Assert.Equal("01/07", vm.PuntosFlujo[0].Etiqueta);
         Assert.Equal(150, vm.PuntosFlujo[71].Valor);
         Assert.Equal(-50, vm.PuntosFlujo[73].Valor);
-        Assert.Equal("$250", vm.FlujoIngresos);
-        Assert.Equal("$150", vm.FlujoEgresos);
-        Assert.Equal("$100", vm.FlujoNeto);
+        Assert.Equal("$250.00", vm.FlujoIngresos);
+        Assert.Equal("$150.00", vm.FlujoEgresos);
+        Assert.Equal("$100.00", vm.FlujoNeto);
         Assert.True(vm.TieneFlujo);
     }
 
@@ -312,6 +313,108 @@ public sealed class InicioTableroTests
         Assert.Contains(vm.Alertas, a => a.Titulo == "$200 en tramo 31-60");
         Assert.Contains(vm.Alertas, a => a.Titulo == "Turno de caja cerrado");
         Assert.All(vm.Alertas, a => Assert.NotNull(a.Accion));
+    }
+
+    [Fact]
+    public async Task Padron_MasDeCienSocios_ConsultaTodasLasPaginasDelBackend()
+    {
+        var mediador = Substitute.For<IMediator>();
+        var fecha = Substitute.For<IFechaOperativa>();
+        fecha.Hoy.Returns(new DateOnly(2026, 10, 4));
+        using var nav = new NavigationStore();
+        var vm = CrearTablero(mediador, fecha, nav, [], []);
+        await vm.CargaActual;
+        var socios = Enumerable.Range(0, 205).Select(i => Cliente($"Socio {i}", "Activo")).ToArray();
+        mediador.Send(Arg.Any<ListarClientes>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            var q = call.Arg<ListarClientes>();
+            return Resultado<ListaPaginada<ClienteDto>>.Exitoso(new(
+                socios.Skip((q.Pagina - 1) * 100).Take(100).ToArray(), 205, q.Pagina, 100, 3));
+        });
+        await vm.RecargarCommand.ExecuteAsync(null);
+        Assert.Equal("205", vm.TotalSociosTablero);
+        Assert.Equal("205", vm.SociosActivos);
+        Assert.Equal(205, vm.SegmentosSocios.Sum(s => s.Valor));
+        await mediador.Received(1).Send(Arg.Is<ListarClientes>(q => q.Pagina == 3 && q.TamanoPagina == 100), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Padron_FallaPaginaIntermedia_ConservaDatosCompletosPreviosYAvisa()
+    {
+        var mediador = Substitute.For<IMediator>();
+        var fecha = Substitute.For<IFechaOperativa>();
+        fecha.Hoy.Returns(new DateOnly(2026, 10, 4));
+        using var nav = new NavigationStore();
+        var vm = CrearTablero(mediador, fecha, nav, [Cliente("Ana", "Activo")], []);
+        await vm.CargaActual;
+        mediador.Send(Arg.Any<ListarClientes>(), Arg.Any<CancellationToken>()).Returns(call =>
+            call.Arg<ListarClientes>().Pagina == 1
+                ? Resultado<ListaPaginada<ClienteDto>>.Exitoso(new([Cliente("Luis", "Pendiente")], 205, 1, 100, 3))
+                : Resultado<ListaPaginada<ClienteDto>>.Fallido(new DomainError("FALLO", "No disponible")));
+        await vm.RecargarCommand.ExecuteAsync(null);
+        Assert.Equal("1", vm.TotalSociosTablero);
+        Assert.Equal("Activo", vm.SegmentosSocios.Single().Etiqueta);
+        Assert.True(vm.HayErrorConsulta);
+    }
+
+    [Fact]
+    public async Task AltasMensuales_RespetaLasFechasLimiteDelPeriodo()
+    {
+        var fecha = Substitute.For<IFechaOperativa>();
+        fecha.Hoy.Returns(new DateOnly(2026, 10, 4));
+        using var nav = new NavigationStore();
+        var vm = CrearTablero(Substitute.For<IMediator>(), fecha, nav,
+            [Cliente("Antes", "Activo", new(2026, 1, 1)), Cliente("Dentro", "Activo", new(2026, 3, 1)),
+             Cliente("Despues", "Activo", new(2026, 7, 31))], []);
+        await vm.CargaActual;
+        vm.Desde = new DateTime(2026, 1, 15);
+        vm.Hasta = new DateTime(2026, 7, 15);
+        Assert.Equal("1", vm.AltasPeriodo);
+        Assert.Equal(1, vm.PuntosAltas.Sum(p => p.Valor));
+    }
+
+    [Fact]
+    public async Task Composicion_ColorDeEstadoEsEstable_YTramosUsanDiasAunqueFalteEtiqueta()
+    {
+        var fecha = Substitute.For<IFechaOperativa>();
+        fecha.Hoy.Returns(new DateOnly(2026, 10, 4));
+        using var nav = new NavigationStore();
+        var vm = CrearTablero(Substitute.For<IMediator>(), fecha, nav,
+            [Cliente("Ana", "Activo"), Cliente("Luis", "Pendiente"), Cliente("Eva", "Pendiente")], [FilaMora("—", 200m)]);
+        await vm.CargaActual;
+        Assert.Equal("#2E8B57", vm.SegmentosSocios.Single(s => s.Etiqueta == "Activo").ColorHex);
+        Assert.Equal("8–30 días", vm.BarrasMora.Single(b => b.Valor > 0).Etiqueta);
+        Assert.Equal("1 crédito · 100.0 %", vm.BarrasMora.Single(b => b.Valor > 0).Detalle);
+    }
+
+    [Fact]
+    public async Task Flujo_ConCentavos_LosTotalesVisiblesCuadran()
+    {
+        var fecha = Substitute.For<IFechaOperativa>();
+        var hoy = new DateOnly(2026, 10, 4);
+        fecha.Hoy.Returns(hoy);
+        using var nav = new NavigationStore();
+        var vm = CrearTablero(Substitute.For<IMediator>(), fecha, nav, [], [],
+            [Movimiento(hoy, 0, 18213.51m), Movimiento(hoy, 8833.49m, 0)]);
+        await vm.CargaActual;
+        Assert.Equal("$18,213.51", vm.FlujoIngresos);
+        Assert.Equal("$8,833.49", vm.FlujoEgresos);
+        Assert.Equal("$9,380.02", vm.FlujoNeto);
+    }
+
+    [Fact]
+    public async Task Mora_LimitesDeTramos_NoPierdeNiDuplicaCreditos()
+    {
+        var fecha = Substitute.For<IFechaOperativa>();
+        fecha.Hoy.Returns(new DateOnly(2026, 10, 4));
+        using var nav = new NavigationStore();
+        int[] dias = [1, 7, 8, 30, 31, 60, 61, 90, 91, 150];
+        var vm = CrearTablero(Substitute.For<IMediator>(), fecha, nav, [],
+            dias.Select(d => FilaMora("—", 10.25m) with { DiasMora = d }).ToArray());
+        await vm.CargaActual;
+        Assert.All(vm.BarrasMora, b => Assert.Equal(20.5, b.Valor));
+        Assert.Equal(102.5, vm.BarrasMora.Sum(b => b.Valor));
+        Assert.Equal("$102.50", vm.TotalMoraTablero);
     }
 
     private static readonly string[] UnElemento = ["x"];

@@ -1,3 +1,4 @@
+using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -11,7 +12,11 @@ public sealed partial class LoginView : UserControl
     public LoginView()
     {
         InitializeComponent();
-        Loaded += (_, _) => this.FindControl<TextBox>("UsuarioInput")?.Focus();
+        Loaded += (_, _) =>
+        {
+            AdaptarAncho();
+            if (Bounds.Width >= 900) this.FindControl<TextBox>("UsuarioInput")?.Focus();
+        };
         SizeChanged += (_, _) => AdaptarAncho();
         AddHandler(KeyDownEvent, AlPresionarTecla, RoutingStrategies.Bubble);
     }
@@ -21,12 +26,28 @@ public sealed partial class LoginView : UserControl
         var compacto = Bounds.Width < 900;
         var layout = this.FindControl<Grid>("LoginLayout")!;
         layout.ColumnDefinitions = new ColumnDefinitions(compacto ? "*" : "*,*");
-        this.FindControl<Border>("BrandPanel")!.IsVisible = !compacto;
-        this.FindControl<StackPanel>("CompactBrand")!.IsVisible = compacto;
-        Grid.SetColumn(this.FindControl<ScrollViewer>("FormPanel")!, compacto ? 0 : 1);
+        layout.RowDefinitions = new RowDefinitions(compacto ? "Auto,Auto" : "*");
+        var marcaPanel = this.FindControl<Border>("BrandPanel")!;
+        marcaPanel.IsVisible = true;
+        marcaPanel.Padding = compacto ? new Thickness(24, 24, 24, 0) : new Thickness(40, 32, 24, 24);
+        this.FindControl<StackPanel>("BrandSlogan")!.IsVisible = !compacto;
+        var marca = this.FindControl<Viewbox>("BrandPresentation")!;
+        marca.Width = compacto ? Math.Max(200, Bounds.Width - 48) : Math.Clamp((Bounds.Width / 2) - 80, 360, 640);
+        marca.Height = compacto ? Math.Clamp(Bounds.Width * 0.65, 280, 420) : Math.Max(320, Bounds.Height - 160);
+        var panelFormulario = this.FindControl<ScrollViewer>("FormPanel")!;
+        Grid.SetColumn(panelFormulario, compacto ? 0 : 1);
+        Grid.SetRow(panelFormulario, compacto ? 1 : 0);
         var formulario = this.FindControl<Border>("LoginForm")!;
         formulario.Padding = new Thickness(Bounds.Width < 480 ? 20 : 32);
         formulario.Margin = new Thickness(Bounds.Width < 480 ? 16 : 24);
+        panelFormulario.Margin = new Thickness(0, 0,
+            compacto ? 0 : Bounds.Width >= 1450 ? 140 : Bounds.Width >= 1200 ? 96 : 20, 0);
+        panelFormulario.VerticalScrollBarVisibility = compacto
+            ? Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled
+            : Avalonia.Controls.Primitives.ScrollBarVisibility.Auto;
+        this.FindControl<ScrollViewer>("LoginPageScroll")!.VerticalScrollBarVisibility = compacto
+            ? Avalonia.Controls.Primitives.ScrollBarVisibility.Auto
+            : Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled;
     }
 
     private void AlPresionarTecla(object? sender, KeyEventArgs e)

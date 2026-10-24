@@ -134,14 +134,30 @@
         <Setter Property="BorderBrush" Value="{DynamicResource FocusBorderColor}" />
     </Style>
 
-    <Style Selector="NumericUpDown:focus">
+    <!-- Un único borde pertenece al spinner. El TextBox nativo de edición
+         no debe heredar los bordes/foco de los TextBox de formularios. -->
+    <Style Selector="NumericUpDown:focus-within">
         <Setter Property="BorderBrush" Value="{DynamicResource FocusBorderColor}" />
-        <Setter Property="BorderThickness" Value="2" />
     </Style>
-
+    <Style Selector="TextBox.numeric-editor, TextBox.numeric-editor:focus, TextBox.numeric-editor:pointerover, TextBox.numeric-editor:error">
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="CornerRadius" Value="0"/>
+        <Setter Property="Margin" Value="0"/>
+        <Setter Property="FocusAdorner" Value="{x:Null}"/>
+    </Style>
+    <Style Selector="TextBox.numeric-editor /template/ Border#PART_BorderElement, TextBox.numeric-editor:focus /template/ Border#PART_BorderElement, TextBox.numeric-editor:pointerover /template/ Border#PART_BorderElement">
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="CornerRadius" Value="0"/>
+    </Style>
+    <Style Selector="ButtonSpinner#PART_Spinner /template/ Border">
+        <Setter Property="ClipToBounds" Value="True"/>
+    </Style>
     <Style Selector="NumericUpDown:error">
         <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor}" />
-        <Setter Property="BorderThickness" Value="2" />
     </Style>
 
     <Style Selector="CheckBox">

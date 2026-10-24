@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System;
@@ -79,7 +79,7 @@ public static class GeometriaLinea
         }
 
         var bajo = Math.Min(minimo, 0);
-        var techo = Math.Max(maximo, bajo + 1e-9);
+        var techo = Math.Max(maximo, bajo == 0 ? 1 : 0);
         var valores = puntos.Select(p => p.Valor).ToList();
         var coordenadas = Mapear(valores, bajo, techo, ancho, alto);
         var lineaBase = MargenSuperior + ((alto - MargenSuperior - MargenInferior) * (1 - ((0 - bajo) / (techo - bajo))));
@@ -87,10 +87,14 @@ public static class GeometriaLinea
         var pincelLinea = PincelTema.Resolver("PrimaryColor", "#1B4965");
         var pincelArea = PincelTema.Resolver("ChartAreaColor", "#2E5DC1B9");
 
-        foreach (var fraccion in new[] { 0.0, 0.5, 1.0 })
+        var niveles = new[] { bajo, (bajo + techo) / 2, techo, 0 }.Distinct().Order().ToArray();
+        // En un flujo con entradas y salidas, cero es la referencia de las barras.
+        // Si queda demasiado cerca del punto medio, conservar cero y los extremos.
+        if (esFlujoFinanciero && bajo < 0 && techo > 0) niveles = [bajo, 0, techo];
+        foreach (var nivel in niveles)
         {
-            var y = MargenSuperior + ((alto - MargenSuperior - MargenInferior) * (1 - fraccion));
-            var esCero = Math.Abs((bajo + ((techo - bajo) * fraccion))) < 1e-9;
+            var y = MargenSuperior + ((alto - MargenSuperior - MargenInferior) * (1 - (nivel - bajo) / (techo - bajo)));
+            var esCero = Math.Abs(nivel) < 1e-9;
             lienzo.Children.Add(new Line
             {
                 StartPoint = new Point(MargenIzquierdo, y),
@@ -100,7 +104,7 @@ public static class GeometriaLinea
             });
             var etiqueta = new TextBlock
             {
-                Text = $"{prefijoY}{(bajo + ((techo - bajo) * fraccion)).ToString("N0", CultureInfo.InvariantCulture)}",
+                Text = $"{prefijoY}{nivel.ToString(Math.Abs(nivel % 1) > 1e-9 ? "N1" : "N0", CultureInfo.InvariantCulture)}",
                 FontSize = 11,
                 Foreground = PincelTema.Resolver("TextSecondaryColor", "#5E7480"),
             };
@@ -184,7 +188,8 @@ public static class GeometriaLinea
 
             var esUltima = i == puntos.Count - 1;
             if (string.IsNullOrWhiteSpace(punto.Etiqueta)
-                || (!esUltima && coordenada.X - ultimaEtiquetaX < 90))
+                || coordenada.X - ultimaEtiquetaX < 72
+                || (!esUltima && coordenadas[^1].X - coordenada.X < 72))
             {
                 continue;
             }
@@ -195,9 +200,9 @@ public static class GeometriaLinea
                 FontSize = 11,
                 Foreground = PincelTema.Resolver("TextSecondaryColor", "#5E7480"),
             };
-            texto.Width = 48;
+            texto.Width = 56;
             texto.TextAlignment = TextAlignment.Center;
-            Canvas.SetLeft(texto, Math.Clamp(coordenada.X - 24, MargenIzquierdo - 24, ancho - MargenDerecho - 24));
+            Canvas.SetLeft(texto, Math.Clamp(coordenada.X - 28, MargenIzquierdo - 28, Math.Max(MargenIzquierdo - 28, ancho - MargenDerecho - 28)));
             Canvas.SetTop(texto, alto - 20);
             lienzo.Children.Add(texto);
             ultimaEtiquetaX = coordenada.X;

@@ -1,7 +1,36 @@
-﻿<Styles xmlns="https://github.com/avaloniaui"
+<Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Styles.Resources>
         <ResourceDictionary>
+            <!-- Paleta luminosa del login. Claves propias: no alteran los temas de los módulos. -->
+            <SolidColorBrush x:Key="LoginInk" Color="#123042"/>
+            <SolidColorBrush x:Key="LoginMuted" Color="#48657A"/>
+            <SolidColorBrush x:Key="LoginField" Color="#EBFFFFFF"/>
+            <SolidColorBrush x:Key="LoginBorder" Color="#BDD5E2"/>
+            <SolidColorBrush x:Key="LoginGlassOutline" Color="#F5FFFFFF"/>
+            <SolidColorBrush x:Key="LoginHaloSurface" Color="#55FFFFFF"/>
+            <SolidColorBrush x:Key="LoginHaloBorder" Color="#70FFFFFF"/>
+            <SolidColorBrush x:Key="LoginHaloInner" Color="#A6FFFFFF"/>
+            <SolidColorBrush x:Key="LoginHaloInnerBorder" Color="#80E2F4FC"/>
+            <SolidColorBrush x:Key="LoginSloganAccent" Color="#9BE8CB"/>
+            <SolidColorBrush x:Key="LoginDivider" Color="#90BDD5E2"/>
+            <SolidColorBrush x:Key="LoginTrustSurface" Color="#62FFFFFF"/>
+            <SolidColorBrush x:Key="LoginTrustBorder" Color="#E6FFFFFF"/>
+            <SolidColorBrush x:Key="LoginTrustIconSurface" Color="#BDEFE5"/>
+            <SolidColorBrush x:Key="LoginSceneBase" Color="#EAF7FC"/>
+            <LinearGradientBrush x:Key="LoginGlass" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Offset="0" Color="#EFFFFFFF"/><GradientStop Offset="0.6" Color="#DAF5FBFF"/><GradientStop Offset="1" Color="#D9E1F6F3"/>
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="LoginAction" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Offset="0" Color="#147E9D"/><GradientStop Offset="1" Color="#1B4965"/>
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="LoginAccent" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Offset="0" Color="#1596B4"/><GradientStop Offset="1" Color="#82DDA7"/>
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="LoginSceneVeil" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Offset="0" Color="#26FFFFFF"/><GradientStop Offset="0.5" Color="#0DFFFFFF"/><GradientStop Offset="1" Color="#00FFFFFF"/>
+            </LinearGradientBrush>
+            <BoxShadows x:Key="LoginGlassShadow">0 18 56 0 #221B4965</BoxShadows>
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Light">
         <SolidColorBrush x:Key="PrimaryColor" Color="#1B4965" />

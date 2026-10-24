@@ -62,6 +62,8 @@ public sealed partial class InicioViewModel : ViewModelBase
     [ObservableProperty]
     private int _creditosEnMora;
 
+    public bool UsaPeriodoPersonalizado => PresetSeleccionado == "Personalizado";
+
     public string[] PresetsFiltro { get; } =
     [
         "Últimos 30 días",
@@ -223,6 +225,8 @@ public sealed partial class InicioViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(TurnoTexto));
         OnPropertyChanged(nameof(TurnoBadgeKind));
+        OnPropertyChanged(nameof(TurnoKpi));
+        OnPropertyChanged(nameof(TurnoKpiDetalle));
     }
     partial void OnCreditosEnMoraChanged(int value)
     {
@@ -253,6 +257,7 @@ public sealed partial class InicioViewModel : ViewModelBase
 
     partial void OnPresetSeleccionadoChanged(string value)
     {
+        OnPropertyChanged(nameof(UsaPeriodoPersonalizado));
         if (_sincronizandoPeriodo)
         {
             return;
@@ -316,16 +321,25 @@ public sealed partial class InicioViewModel : ViewModelBase
             else ErrorConsulta = "No se pudo actualizar la mora. Los datos mostrados pueden corresponder a la consulta anterior.";
             CreditosEnMora = _filasMora.Count;
 
-            var socios = await _mediador.Send(new ListarClientes(TamanoPagina: 1), ct);
+            // El backend limita cada página a 100. Publicar solo cuando el padrón
+            // completo esté disponible evita mostrar totales parciales como definitivos.
+            var socios = await _mediador.Send(new ListarClientes(TamanoPagina: 100), ct);
             if (socios.EsExitoso)
             {
-                if (socios.Valor.Total == 0) _todosSocios = [];
-                else
+                var acumulados = new List<ClienteDto>(socios.Valor.Items);
+                var completo = true;
+                for (var pagina = 2; pagina <= socios.Valor.TotalPaginas; pagina++)
                 {
-                    var completo = await _mediador.Send(new ListarClientes(TamanoPagina: socios.Valor.Total), ct);
-                    if (completo.EsExitoso) _todosSocios = completo.Valor.Items;
-                    else ErrorConsulta = "No se pudo actualizar el padrón de socios. Intente actualizar de nuevo.";
+                    var siguiente = await _mediador.Send(new ListarClientes(Pagina: pagina, TamanoPagina: 100), ct);
+                    if (!siguiente.EsExitoso)
+                    {
+                        completo = false;
+                        break;
+                    }
+                    acumulados.AddRange(siguiente.Valor.Items);
                 }
+                if (completo) _todosSocios = acumulados;
+                else ErrorConsulta = "No se pudo actualizar el padrón completo de socios. Intente actualizar de nuevo.";
             }
             else ErrorConsulta = "No se pudo actualizar el padrón de socios. Intente actualizar de nuevo.";
 

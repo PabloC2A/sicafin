@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls;
 
@@ -90,7 +90,12 @@ public sealed partial class LineChart : UserControl
         if (change.Property == PuntosProperty
             || change.Property == MaximoProperty
             || change.Property == MinimoProperty
-            || change.Property == EsFlujoFinancieroProperty)
+            || change.Property == EsFlujoFinancieroProperty
+            || change.Property == BoundsProperty
+            || change.Property == AltoProperty
+            || change.Property == AnchoProperty
+            || change.Property == PrefijoYProperty
+            || change.Property == TextoVacioProperty)
         {
             Dibujar();
         }
@@ -107,7 +112,7 @@ public sealed partial class LineChart : UserControl
         Puntos,
         Minimo,
         Maximo,
-        Ancho,
+        Bounds.Width > 0 ? Bounds.Width : Ancho,
         Alto,
         PrefijoY,
         TextoVacio,
