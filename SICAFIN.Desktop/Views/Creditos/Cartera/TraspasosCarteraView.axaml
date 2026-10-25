@@ -1,12 +1,26 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:personal="using:SICAFIN.Application.Personal.Dtos"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Creditos"
              x:Class="SICAFIN.Desktop.Views.Creditos.Cartera.TraspasosCarteraView"
              x:DataType="vm:GestionCarteraPresenter">
+    <UserControl.Styles>
+        <Style Selector="TextBox:not(.numeric-editor), ComboBox, NumericUpDown, CalendarDatePicker">
+            <Setter Property="Height" Value="48" />
+            <Setter Property="MinHeight" Value="48" />
+        </Style>
+        <Style Selector="TextBox:not(.numeric-editor)">
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.primary-button, Button.secondary-button, Button.caution-button, Button.danger-button">
+            <Setter Property="MinHeight" Value="48" />
+            <Setter Property="Height" Value="48" />
+        </Style>
+    </UserControl.Styles>
     <StackPanel Spacing="12" Margin="0,8,0,0">
         <TextBlock TextWrapping="Wrap" Text="Mueve todos los créditos activos del oficial origen al destino." Classes="caption-text" />
-        <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="12">
+        <layout:AdaptiveFieldsGrid CollapseWidth="720" ColumnSpacing="16" RowSpacing="16">
             <StackPanel Grid.Column="0" Spacing="6">
                 <TextBlock TextWrapping="Wrap" Text="Oficial origen *" Classes="form-label" />
                 <ComboBox x:Name="campoOrigen" AutomationProperties.Name="Oficial origen" ItemsSource="{Binding Oficiales}"
@@ -37,13 +51,13 @@
             </StackPanel>
             <StackPanel Grid.Column="2" Spacing="6">
                 <TextBlock TextWrapping="Wrap" Text="Motivo *" Classes="form-label" />
-                <TextBox x:Name="campoMotivoTraspaso" AutomationProperties.Name="Motivo" Text="{Binding MotivoReasignacionCartera}" PlaceholderText="Motivo del traspaso…" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
+                <TextBox x:Name="campoMotivoTraspaso" AutomationProperties.Name="Motivo" Text="{Binding MotivoReasignacionCartera}" PlaceholderText="Motivo del traspaso…" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" VerticalContentAlignment="Center" />
             </StackPanel>
             <Button AutomationProperties.Name="Revisar traspaso de cartera" Grid.Column="3"
                     Classes="danger-button"
                     Command="{Binding ReasignarCarteraCommand}"
                     VerticalAlignment="Bottom"
                     Content="Revisar traspaso" />
-        </Grid>
+        </layout:AdaptiveFieldsGrid>
     </StackPanel>
 </UserControl>

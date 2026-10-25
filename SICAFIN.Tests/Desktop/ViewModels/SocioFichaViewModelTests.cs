@@ -19,6 +19,28 @@ namespace SICAFIN.Tests.Desktop.ViewModels;
 
 public sealed class SocioFichaViewModelTests
 {
+    [Theory]
+    [InlineData("depositar", 1, true)]
+    [InlineData("retirar", 1, false)]
+    [InlineData("depositar", 2, true)]
+    public void MenuOperarAhorro_AbreOperacionSinElegirUnaLibretaArbitraria(string accion, int cantidad, bool deposito)
+    {
+        using var nav = new NavigationStore();
+        var vm = CrearViewModel(Substitute.For<IMediator>(), nav);
+        vm.Detalle = Cliente(estado: "Activo");
+        for (var i = 0; i < cantidad; i++)
+            vm.CuentasAhorro.Add(new CuentaAhorroDto(Guid.NewGuid(), "AHO-01-00000" + i, vm.Detalle.Id,
+                Guid.NewGuid(), Guid.NewGuid(), 4, 1000, "Activa", new DateOnly(2026, 1, 1),
+                new DateOnly(2026, 1, 1), null, null, []));
+        string? ruta = null; object? parametro = null;
+        nav.NavegacionSolicitada += (r, p) => { ruta = r; parametro = p; };
+        vm.OperarAhorroCommand.Execute(accion);
+        Assert.Equal(deposito ? SICAFIN.Desktop.Navigation.Routes.Rutas.DepositoAhorro : SICAFIN.Desktop.Navigation.Routes.Rutas.RetiroAhorro, ruta);
+        var operacion = Assert.IsType<SICAFIN.Desktop.ViewModels.Captaciones.Ahorros.AhorroOperacionParams>(parametro);
+        Assert.Equal(deposito, operacion.EsDeposito);
+        Assert.Equal(cantidad == 1 ? vm.CuentasAhorro[0].NumeroCuenta : string.Empty, operacion.NumeroCuenta);
+    }
+
     private static ClienteDto Cliente(
         Guid? id = null,
         string estado = "Pendiente",

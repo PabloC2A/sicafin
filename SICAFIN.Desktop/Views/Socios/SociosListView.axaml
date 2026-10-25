@@ -13,8 +13,8 @@
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Socios"
-                           Breadcrumb="Inicio › Socios › Padrón"
                            Subtitle="Busca por nombre o documento y abre la ficha completa del socio."
+                           Breadcrumb="Inicio › Socios › Padrón"
                            PrimaryActionText="Registrar socio"
                            PrimaryActionCommand="{Binding NuevoSocioCommand}"
                            SecondaryActionText="Actualizar"
@@ -60,8 +60,6 @@
             </StackPanel>
         </Border>
 
-        <TextBlock Text="Selecciona una fila y pulsa Enter, o haz doble clic, para abrir la ficha. El orden se aplica a la página actual."
-                   Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding MostrarResultados}" />
         <controls:StandardTable IsVisible="{Binding MostrarResultados}" ContentMinWidth="920">
             <controls:StandardTable.Header>
                 <!-- Espeja las columnas de EntityListRow: 44 avatar, * nombre, columnas fijas, 138 pill -->

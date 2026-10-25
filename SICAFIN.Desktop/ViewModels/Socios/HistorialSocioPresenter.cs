@@ -1,5 +1,7 @@
 ﻿using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Windows.Input;
+using SICAFIN.Desktop.Presentation.Pagination;
 using System.Text.RegularExpressions;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -10,7 +12,7 @@ using SICAFIN.Desktop.Navigation.Services;
 namespace SICAFIN.Desktop.ViewModels.Socios;
 
 /// <summary>Estado, consulta, filtros y paginación de la pestaña de actividad de un socio.</summary>
-public sealed partial class HistorialSocioPresenter : ObservableObject
+public sealed partial class HistorialSocioPresenter : ObservableObject, IPaginable
 {
     private readonly IMediator _mediador;
     private readonly NavigationStore _navigationStore;
@@ -33,6 +35,33 @@ public sealed partial class HistorialSocioPresenter : ObservableObject
     public bool HayHistorialAnterior => !_cargandoHistorial && _paginaHistorial > 1;
     public bool HayHistorialSiguiente => !_cargandoHistorial && _paginaHistorial * 8 < _totalHistorial;
     public string ResumenPaginaHistorial => $"Página {_paginaHistorial} · {_totalHistorial} registros";
+
+    public int CurrentPage => _paginaHistorial;
+    public int TotalPages => Math.Max(1, (int)Math.Ceiling(_totalHistorial / 8d));
+    public int TotalItems => _totalHistorial;
+    public int ShowingFrom => ActividadSocio.Count == 0 ? 0 : (_paginaHistorial - 1) * 8 + 1;
+    public int ShowingTo => ActividadSocio.Count == 0 ? 0 : Math.Min(_totalHistorial, ShowingFrom + ActividadSocio.Count - 1);
+    public IEnumerable<int> PageNumbers
+    {
+        get
+        {
+            var fin = Math.Min(TotalPages, Math.Max(CurrentPage + 2, 5));
+            return Enumerable.Range(Math.Max(1, fin - 4), Math.Min(fin, 5));
+        }
+    }
+    ICommand IPaginable.PreviousPageCommand => HistorialAnteriorCommand;
+    ICommand IPaginable.NextPageCommand => HistorialSiguienteCommand;
+    ICommand IPaginable.GoToPageCommand => IrAPaginaCommand;
+
+    [RelayCommand(CanExecute = nameof(PuedeIrAPagina))]
+    private async Task IrAPaginaAsync(int pagina)
+    {
+        if (!PuedeIrAPagina(pagina)) return;
+        _paginaHistorial = pagina;
+        await CargarHistorialAsync();
+    }
+
+    private bool PuedeIrAPagina(int pagina) => !_cargandoHistorial && !_verTodoHistorial && pagina >= 1 && pagina <= TotalPages;
 
     public HistorialSocioPresenter(IMediator mediador, NavigationStore navegacion,
         Func<Guid?> socioActual, Func<CancellationToken> tokenVida)
@@ -69,7 +98,7 @@ public sealed partial class HistorialSocioPresenter : ObservableObject
         await ConsultarHistorialAsync();
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(HayHistorialAnterior))]
     private async Task HistorialAnteriorAsync()
     {
         if (!HayHistorialAnterior) return;
@@ -77,7 +106,7 @@ public sealed partial class HistorialSocioPresenter : ObservableObject
         await CargarHistorialAsync();
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(HayHistorialSiguiente))]
     private async Task HistorialSiguienteAsync()
     {
         if (!HayHistorialSiguiente) return;
@@ -158,5 +187,10 @@ public sealed partial class HistorialSocioPresenter : ObservableObject
         OnPropertyChanged(nameof(HayHistorialAnterior));
         OnPropertyChanged(nameof(HayHistorialSiguiente));
         OnPropertyChanged(nameof(ResumenPaginaHistorial));
+        foreach (var nombre in new[] { nameof(CurrentPage), nameof(TotalPages), nameof(TotalItems), nameof(ShowingFrom), nameof(ShowingTo), nameof(PageNumbers) })
+            OnPropertyChanged(nombre);
+        HistorialAnteriorCommand.NotifyCanExecuteChanged();
+        HistorialSiguienteCommand.NotifyCanExecuteChanged();
+        IrAPaginaCommand.NotifyCanExecuteChanged();
     }
 }

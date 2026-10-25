@@ -29,19 +29,19 @@ public sealed partial class LoginView : UserControl
         layout.RowDefinitions = new RowDefinitions(compacto ? "Auto,Auto" : "*");
         var marcaPanel = this.FindControl<Border>("BrandPanel")!;
         marcaPanel.IsVisible = true;
-        marcaPanel.Padding = compacto ? new Thickness(24, 24, 24, 0) : new Thickness(40, 32, 24, 24);
+        marcaPanel.Padding = compacto ? new Thickness(24, 24, 24, 0) : new Thickness(40, 48, 24, 32);
         this.FindControl<StackPanel>("BrandSlogan")!.IsVisible = !compacto;
         var marca = this.FindControl<Viewbox>("BrandPresentation")!;
         marca.Width = compacto ? Math.Max(200, Bounds.Width - 48) : Math.Clamp((Bounds.Width / 2) - 80, 360, 640);
-        marca.Height = compacto ? Math.Clamp(Bounds.Width * 0.65, 280, 420) : Math.Max(320, Bounds.Height - 160);
+        marca.Height = compacto ? Math.Clamp(Bounds.Width * 0.65, 280, 420) : Math.Clamp(Bounds.Height - 200, 320, 660);
         var panelFormulario = this.FindControl<ScrollViewer>("FormPanel")!;
         Grid.SetColumn(panelFormulario, compacto ? 0 : 1);
         Grid.SetRow(panelFormulario, compacto ? 1 : 0);
         var formulario = this.FindControl<Border>("LoginForm")!;
-        formulario.Padding = new Thickness(Bounds.Width < 480 ? 20 : 32);
+        formulario.Padding = new Thickness(Bounds.Width < 480 ? 20 : Bounds.Width < 1100 ? 28 : 36);
         formulario.Margin = new Thickness(Bounds.Width < 480 ? 16 : 24);
         panelFormulario.Margin = new Thickness(0, 0,
-            compacto ? 0 : Bounds.Width >= 1450 ? 140 : Bounds.Width >= 1200 ? 96 : 20, 0);
+            compacto ? 0 : Math.Clamp(Bounds.Width * 0.07, 20, 140), 0);
         panelFormulario.VerticalScrollBarVisibility = compacto
             ? Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled
             : Avalonia.Controls.Primitives.ScrollBarVisibility.Auto;

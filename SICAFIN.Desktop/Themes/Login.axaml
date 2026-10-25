@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:forms="using:SICAFIN.Desktop.Controls.Forms">
     <!-- Recursos exclusivos del login. La escena usa su propia superficie clara. -->
 
     <Style Selector="TextBlock.login-brand-name">
@@ -27,27 +28,41 @@
         <Setter Property="BoxShadow" Value="{DynamicResource LoginGlassShadow}"/>
     </Style>
     <Style Selector="TextBlock.login-title">
-        <Setter Property="FontSize" Value="30"/><Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="FontSize" Value="32"/><Setter Property="FontWeight" Value="Bold"/>
         <Setter Property="Foreground" Value="{StaticResource LoginInk}"/><Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
     <Style Selector="TextBlock.login-description">
-        <Setter Property="FontSize" Value="14"/><Setter Property="Foreground" Value="{StaticResource LoginMuted}"/>
+        <Setter Property="FontSize" Value="16"/><Setter Property="Foreground" Value="{StaticResource LoginMuted}"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
     <Style Selector="TextBlock.form-label">
-        <Setter Property="Foreground" Value="{StaticResource LoginInk}"/><Setter Property="FontSize" Value="14"/>
+        <Setter Property="Foreground" Value="{StaticResource LoginInk}"/><Setter Property="FontSize" Value="16"/>
     </Style>
     <Style Selector="TextBox">
         <Setter Property="Background" Value="{StaticResource LoginField}"/>
         <Setter Property="BorderBrush" Value="{StaticResource LoginBorder}"/>
         <Setter Property="Foreground" Value="{StaticResource LoginInk}"/>
-        <Setter Property="CornerRadius" Value="12"/><Setter Property="MinHeight" Value="48"/>
+        <Setter Property="CornerRadius" Value="12"/><Setter Property="MinHeight" Value="54"/>
+        <Setter Property="FontSize" Value="16"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
     </Style>
     <Style Selector="Button.login-submit">
         <Setter Property="Background" Value="{StaticResource LoginAction}"/>
-        <Setter Property="MinHeight" Value="50"/><Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="MinHeight" Value="54"/><Setter Property="CornerRadius" Value="12"/>
         <Setter Property="HorizontalAlignment" Value="Stretch"/>
         <Setter Property="HorizontalContentAlignment" Value="Center"/>
         <Setter Property="FontSize" Value="16"/>
+    </Style>
+    <Style Selector="forms|PasswordField Button#RevealButton">
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Margin" Value="0,0,6,0"/>
+    </Style>
+    <Style Selector="TextBlock.login-trust-title">
+        <Setter Property="FontSize" Value="16"/><Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{StaticResource LoginInk}"/><Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style Selector="TextBlock.login-trust-description">
+        <Setter Property="FontSize" Value="14"/><Setter Property="Foreground" Value="{StaticResource LoginInk}"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
 </Styles>

@@ -12,9 +12,9 @@
         <layout:PageHeader Title="Transferir entre libretas"
                            Breadcrumb="Inicio › Captaciones › Transferencias"
                            Subtitle="Mueva fondos entre dos cuentas de ahorro sin utilizar caja ni medio de pago."
-                           PrimaryIconKind="ArrowLeft"
-                           PrimaryActionText="Volver a la cuenta"
-                           PrimaryActionCommand="{Binding VolverAlOrigenCommand}" />
+                           ShowSecondaryAction="True" SecondaryIconKind="ArrowLeft"
+                           SecondaryActionText="Volver a la cuenta"
+                           SecondaryActionCommand="{Binding VolverAlOrigenCommand}" />
 
         <Border Classes="info-banner">
             <TextBlock Text="La transferencia se registra completa: sale de la libreta de origen y entra en la de destino con el mismo identificador. No se corrige un solo lado por separado." TextWrapping="Wrap" />
@@ -23,19 +23,23 @@
         <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="14" IsEnabled="{Binding !IsBusy}">
             <Border Classes="card" Grid.Column="0">
                 <StackPanel Spacing="10">
-                    <TextBlock Text="1. Libreta de origen" Classes="section-title" />
+                    <TextBlock Text="1. Libreta de origen" Classes="card-heading" />
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                         <TextBox AutomationProperties.Name="Número de libreta de origen" Text="{Binding NumeroCuentaOrigen}" PlaceholderText="AHO-01-000001" MaxLength="{x:Static validation:LimitesEntradaOperativaUi.NumeroCuenta}">
                             <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding BuscarOrigenCommand}" /></TextBox.KeyBindings>
                         </TextBox>
-                        <Button Grid.Column="1" AutomationProperties.Name="Consultar libreta de origen" Classes="secondary-button" Content="Consultar" Command="{Binding BuscarOrigenCommand}" />
+                        <Button Grid.Column="1" AutomationProperties.Name="Consultar libreta de origen" Classes="primary-button" Content="Consultar" Command="{Binding BuscarOrigenCommand}" />
                     </Grid>
-                    <StackPanel Spacing="4" IsVisible="{Binding TieneOrigen}">
+                    <layout:AdaptiveFieldsGrid CollapseWidth="520" IsVisible="{Binding TieneOrigen}" RowSpacing="12">
+                        <StackPanel Spacing="4">
                         <TextBlock Text="{Binding CuentaOrigen.NumeroCuenta}" Classes="entity-title" />
                         <TextBlock Text="{Binding CuentaOrigen.Estado, StringFormat={}Estado: {0}}" Classes="caption-text" />
+                        </StackPanel>
+                        <StackPanel Spacing="4">
                         <TextBlock Text="{Binding CuentaOrigen.SaldoDisponible, StringFormat={}Disponible: $ {0:N2}}" Classes="card-heading" />
                         <TextBlock Text="{Binding CuentaOrigen.FondosRetenidos, StringFormat={}Retenido: $ {0:N2}}" Classes="caption-text" />
-                    </StackPanel>
+                        </StackPanel>
+                    </layout:AdaptiveFieldsGrid>
                 </StackPanel>
             </Border>
 
@@ -43,19 +47,23 @@
 
             <Border Classes="card" Grid.Column="2">
                 <StackPanel Spacing="10">
-                    <TextBlock Text="2. Libreta de destino" Classes="section-title" />
+                    <TextBlock Text="2. Libreta de destino" Classes="card-heading" />
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                         <TextBox AutomationProperties.Name="Número de libreta de destino" Text="{Binding NumeroCuentaDestino}" PlaceholderText="AHO-01-000002" MaxLength="{x:Static validation:LimitesEntradaOperativaUi.NumeroCuenta}">
                             <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding BuscarDestinoCommand}" /></TextBox.KeyBindings>
                         </TextBox>
-                        <Button Grid.Column="1" AutomationProperties.Name="Consultar libreta de destino" Classes="secondary-button" Content="Consultar" Command="{Binding BuscarDestinoCommand}" />
+                        <Button Grid.Column="1" AutomationProperties.Name="Consultar libreta de destino" Classes="primary-button" Content="Consultar" Command="{Binding BuscarDestinoCommand}" />
                     </Grid>
-                    <StackPanel Spacing="4" IsVisible="{Binding TieneDestino}">
+                    <layout:AdaptiveFieldsGrid CollapseWidth="520" IsVisible="{Binding TieneDestino}" RowSpacing="12">
+                        <StackPanel Spacing="4">
                         <TextBlock Text="{Binding CuentaDestino.NumeroCuenta}" Classes="entity-title" />
                         <TextBlock Text="{Binding CuentaDestino.Estado, StringFormat={}Estado: {0}}" Classes="caption-text" />
+                        </StackPanel>
+                        <StackPanel Spacing="4">
                         <TextBlock Text="{Binding CuentaDestino.Saldo, StringFormat={}Saldo actual: $ {0:N2}}" Classes="card-heading" />
                         <TextBlock Text="Los fondos ingresarán directamente en esta libreta." Classes="caption-text" TextWrapping="Wrap" />
-                    </StackPanel>
+                        </StackPanel>
+                    </layout:AdaptiveFieldsGrid>
                 </StackPanel>
             </Border>
         </Grid>
@@ -69,10 +77,10 @@
         <Border Classes="warning-banner" IsVisible="{Binding DestinoEsDpf}">
             <TextBlock Text="Un depósito a plazo fijo no puede recibir transferencias." Classes="warning-banner-text" />
         </Border>
-        <Border Classes="warning-banner" IsVisible="{Binding CuentaOrigen.BloqueoDeDebitos}">
+        <Border Classes="warning-banner" IsVisible="{Binding CuentaOrigen.BloqueoDeDebitos, FallbackValue=False, TargetNullValue=False}">
             <TextBlock Text="{Binding CuentaOrigen.MotivoBloqueoDeDebitos, StringFormat={}La libreta de origen tiene bloqueadas las salidas: {0}}" Classes="warning-banner-text" TextWrapping="Wrap" />
         </Border>
-        <Border Classes="warning-banner" IsVisible="{Binding CuentaDestino.BloqueoDeCreditos}">
+        <Border Classes="warning-banner" IsVisible="{Binding CuentaDestino.BloqueoDeCreditos, FallbackValue=False, TargetNullValue=False}">
             <TextBlock Text="{Binding CuentaDestino.MotivoBloqueoDeCreditos, StringFormat={}La libreta de destino tiene bloqueadas las entradas: {0}}" Classes="warning-banner-text" TextWrapping="Wrap" />
         </Border>
 

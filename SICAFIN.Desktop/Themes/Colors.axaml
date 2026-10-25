@@ -8,8 +8,8 @@
             <SolidColorBrush x:Key="LoginField" Color="#EBFFFFFF"/>
             <SolidColorBrush x:Key="LoginBorder" Color="#BDD5E2"/>
             <SolidColorBrush x:Key="LoginGlassOutline" Color="#F5FFFFFF"/>
-            <SolidColorBrush x:Key="LoginHaloSurface" Color="#55FFFFFF"/>
-            <SolidColorBrush x:Key="LoginHaloBorder" Color="#70FFFFFF"/>
+            <SolidColorBrush x:Key="LoginHaloSurface" Color="#99E4F5FF"/>
+            <SolidColorBrush x:Key="LoginHaloBorder" Color="#B3E0F4FE"/>
             <SolidColorBrush x:Key="LoginHaloInner" Color="#A6FFFFFF"/>
             <SolidColorBrush x:Key="LoginHaloInnerBorder" Color="#80E2F4FC"/>
             <SolidColorBrush x:Key="LoginSloganAccent" Color="#9BE8CB"/>
@@ -19,7 +19,7 @@
             <SolidColorBrush x:Key="LoginTrustIconSurface" Color="#BDEFE5"/>
             <SolidColorBrush x:Key="LoginSceneBase" Color="#EAF7FC"/>
             <LinearGradientBrush x:Key="LoginGlass" StartPoint="0,0" EndPoint="1,1">
-                <GradientStop Offset="0" Color="#EFFFFFFF"/><GradientStop Offset="0.6" Color="#DAF5FBFF"/><GradientStop Offset="1" Color="#D9E1F6F3"/>
+                <GradientStop Offset="0" Color="#F0FFFFFF"/><GradientStop Offset="0.6" Color="#E6EFF9FF"/><GradientStop Offset="1" Color="#E3E8F8F5"/>
             </LinearGradientBrush>
             <LinearGradientBrush x:Key="LoginAction" StartPoint="0,0" EndPoint="1,1">
                 <GradientStop Offset="0" Color="#147E9D"/><GradientStop Offset="1" Color="#1B4965"/>

@@ -6,6 +6,19 @@
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Creditos"
              x:Class="SICAFIN.Desktop.Views.Creditos.Cartera.GarantesCarteraView"
              x:DataType="vm:GarantesCarteraPresenter">
+    <UserControl.Styles>
+        <Style Selector="TextBox:not(.numeric-editor), ComboBox, NumericUpDown, CalendarDatePicker">
+            <Setter Property="Height" Value="48" />
+            <Setter Property="MinHeight" Value="48" />
+        </Style>
+        <Style Selector="TextBox:not(.numeric-editor)">
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.primary-button, Button.secondary-button, Button.caution-button, Button.danger-button">
+            <Setter Property="MinHeight" Value="48" />
+            <Setter Property="Height" Value="48" />
+        </Style>
+    </UserControl.Styles>
     <StackPanel Spacing="12" Margin="0,8,0,0">
         <Border Classes="data-card" IsVisible="{Binding PuedeGestionarGarantes}">
             <StackPanel Spacing="14">

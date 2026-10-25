@@ -9,6 +9,12 @@
              x:Class="SICAFIN.Desktop.Views.Captaciones.Aportes.AporteFichaView"
              x:DataType="vm:AporteFichaViewModel">
 
+    <UserControl.Styles>
+        <Style Selector="Button.aporte-action">
+            <Setter Property="Width" Value="256" />
+            <Setter Property="MinHeight" Value="44" />
+        </Style>
+    </UserControl.Styles>
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Certificados de aportación"
                            Breadcrumb="Inicio › Captaciones › Aportes"
@@ -50,45 +56,59 @@
                                ActionCommand="{Binding AbrirSelectorSocioCommand}" />
 
         <StackPanel Spacing="16" IsVisible="{Binding Cuenta, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <layout:AccountHeaderCard DisplayName="{Binding EncabezadoNombre}"
-                                      AccountCode="{Binding Cuenta.NumeroCuenta}"
-                                      AccountCodeLabel="N° Cuenta"
-                                      DocumentInfo="{Binding EncabezadoInfo}"
-                                      Initials="{Binding Iniciales}"
-                                       BadgeText="{Binding Cuenta.Estado}"
-                                       BadgeKind="{Binding BadgeKind}">
-                <layout:AccountHeaderCard.ExtraInfo>
-                    <layout:AdaptiveFieldsGrid>
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="TITULAR:" Classes="field-caption" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding SocioTitular.NombreCompleto, TargetNullValue='—', FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        </StackPanel>
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="PRODUCTO:" Classes="field-caption" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding ProductoCuenta.Nombre, TargetNullValue='—', FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </layout:AdaptiveFieldsGrid>
-                </layout:AccountHeaderCard.ExtraInfo>
-                <layout:AccountHeaderCard.Actions>
+            <Border Classes="card">
+                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="16">
+                    <Border Width="64" Height="64" CornerRadius="12" Background="{DynamicResource EntityAvatarBrush}" VerticalAlignment="Top">
+                        <TextBlock Text="{Binding Iniciales}" FontSize="{DynamicResource PageTitleFontSize}" FontWeight="Bold"
+                                   Foreground="{DynamicResource OnPrimaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Spacing="16">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                            <TextBlock Text="{Binding EncabezadoNombre}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" TextWrapping="Wrap" />
+                            <primitives:StatusBadge Grid.Column="1" Text="{Binding Cuenta.Estado}" Kind="{Binding BadgeKind}" VerticalAlignment="Top" />
+                        </Grid>
+                        <layout:AdaptiveFieldsGrid RowSpacing="16">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="N° Cuenta" Classes="field-caption" />
+                                <TextBlock Text="{Binding Cuenta.NumeroCuenta}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Producto" Classes="field-caption" />
+                                <TextBlock Text="{Binding ProductoCuenta.Nombre, TargetNullValue='—', FallbackValue='—'}" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Titular" Classes="field-caption" />
+                                <TextBlock Text="{Binding SocioTitular.NombreCompleto, TargetNullValue='—', FallbackValue='—'}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Certificados" Classes="field-caption" />
+                                <TextBlock Text="{Binding Cuenta.Certificados, StringFormat={}{0} certificados}" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </layout:AdaptiveFieldsGrid>
+                    </StackPanel>
+                    <Panel Grid.Row="1" Grid.ColumnSpan="2" HorizontalAlignment="Right">
+
                     <WrapPanel Orientation="Horizontal">
-                        <Button Margin="0,0,10,8" AutomationProperties.Name="Comprar" Classes="primary-button"
+                        <Button Margin="0,0,10,8" AutomationProperties.Name="Comprar" Classes="primary-button aporte-action"
                                 Command="{Binding ComprarCommand}"
                                 IsVisible="{Binding PuedeOperar}">
                             <primitives:IconLabel Icon="CashPlus" Text="Comprar certificados" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
                         </Button>
-                        <Button Margin="0,0,10,8" AutomationProperties.Name="Ajustes" Classes="secondary-button"
+                        <Button Margin="0,0,10,8" AutomationProperties.Name="Ajustes" Classes="secondary-button aporte-action"
                                 Command="{Binding IrCierreCommand}"
                                 ToolTip.Tip="Liquidación y cierre">
                             <primitives:IconLabel Icon="CogOutline" Text="Ajustes" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                         </Button>
-                        <Button Margin="0,0,10,8" AutomationProperties.Name="Ganancias" Classes="secondary-button"
+                        <Button Margin="0,0,10,8" AutomationProperties.Name="Ganancias" Classes="secondary-button aporte-action"
                                 Command="{Binding IrExcedentesCommand}"
                                 ToolTip.Tip="Excedentes y dividendos">
                             <primitives:IconLabel Icon="PercentOutline" Text="Excedentes y dividendos" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                         </Button>
                     </WrapPanel>
-                </layout:AccountHeaderCard.Actions>
-            </layout:AccountHeaderCard>
+
+                    </Panel>
+                </Grid>
+            </Border>
 
             <Border Classes="card" Padding="24">
                 <layout:AdaptiveFieldsGrid>
@@ -179,33 +199,29 @@
 
                     <TabItem>
                         <TabItem.Header><primitives:IconLabel Icon="CertificateOutline" Text="Cuentas del socio" Gap="8" /></TabItem.Header>
-                    <Border Classes="data-card" Margin="0,8,0,0">
-                        <ItemsControl ItemsSource="{Binding CuentasDelSocio}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="aporte:CuentaAporteDto">
-                                    <Border Classes="data-row">
-                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding NumeroCuenta}" Classes="entity-title" />
-                                                <TextBlock Classes="caption-text">
-                                                    <Run Text="{Binding Certificados}" /><Run Text=" cert. · Total $ " /><Run Text="{Binding Total, StringFormat={}{0:N2}}" /><Run Text=" · " /><Run Text="{Binding Estado}" />
-                                                </TextBlock>
-                                            </StackPanel>
-                                            <Button AutomationProperties.Name="Ver" Grid.Column="1"
-                                                    Classes="secondary-button"
-                                                    Command="{Binding $parent[UserControl].((vm:AporteFichaViewModel)DataContext).SeleccionarCuentaCommand}"
-                                                    CommandParameter="{Binding}"
-                                                    Padding="10,6"
-                                                    VerticalAlignment="Center"
-                                                    ToolTip.Tip="Ver esta cuenta">
-                                                <TextBlock Text="Ver" FontWeight="SemiBold" />
-                                            </Button>
+                    <ItemsControl ItemsSource="{Binding CuentasDelSocio}" Margin="0,8,0,0">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="aporte:CuentaAporteDto">
+                                <Border Classes="card" Width="300" MinHeight="200" Padding="16" Margin="0,0,16,16">
+                                    <StackPanel Spacing="16">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                            <TextBlock Text="{Binding NumeroCuenta}" Classes="entity-title" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                            <primitives:StatusBadge Grid.Column="1" Text="{Binding Estado}" Kind="{Binding Estado}" />
                                         </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </Border>
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="Capital social" Classes="field-caption" />
+                                            <TextBlock Text="{Binding Total, StringFormat={}$ {0:N2}}" Classes="card-heading" />
+                                            <TextBlock Text="{Binding Certificados, StringFormat={}{0} certificados}" Classes="caption-text" />
+                                        </StackPanel>
+                                        <Button AutomationProperties.Name="Ver cuenta de aportes" Classes="secondary-button" HorizontalAlignment="Stretch" MinHeight="44"
+                                                Command="{Binding $parent[UserControl].((vm:AporteFichaViewModel)DataContext).SeleccionarCuentaCommand}"
+                                                CommandParameter="{Binding}" Content="Ver cuenta" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                     </TabItem>
                 </layout:DetailTabs.Tabs>
             </layout:DetailTabs>

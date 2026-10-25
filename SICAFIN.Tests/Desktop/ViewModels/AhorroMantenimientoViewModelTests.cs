@@ -14,6 +14,33 @@ namespace SICAFIN.Tests.Desktop.ViewModels;
 public sealed class AhorroMantenimientoViewModelTests
 {
     [Fact]
+    public void VolverALibreta_ConservaNumeroDeCuenta()
+    {
+        using var nav = new NavigationStore();
+        var vm = CrearMantenimiento(Substitute.For<IMediator>(), nav);
+        vm.Cuenta = Cuenta();
+        string? ruta = null;
+        object? parametro = null;
+        nav.NavegacionSolicitada += (r, p) => { ruta = r; parametro = p; };
+        vm.VolverALibretaCommand.Execute(null);
+        Assert.Equal(SICAFIN.Desktop.Navigation.Routes.Rutas.Ahorros, ruta);
+        Assert.Equal(vm.Cuenta.NumeroCuenta, parametro);
+    }
+
+    [Fact]
+    public void BuscarOtroSocio_AbreSelectorSinModificarLaCuenta()
+    {
+        using var nav = new NavigationStore();
+        var dialogos = Substitute.For<IDialogService>();
+        var vm = new AhorroMantenimientoViewModel(Substitute.For<IMediator>(), new SesionActual(), nav, dialogos)
+        { Cuenta = Cuenta() };
+        var anterior = vm.Cuenta;
+        vm.BuscarOtroSocioCommand.Execute(null);
+        dialogos.Received(1).MostrarSelectorSocio(Arg.Any<Action<SICAFIN.Application.Clientes.Dtos.ClienteDto>>(), null);
+        Assert.Same(anterior, vm.Cuenta);
+    }
+
+    [Fact]
     public void InteresMensual_NoDependeDeDias_SiempreConfirma()
     {
         // El interés ya no corre por días: cada cuenta devenga y abona según su propio periodo. El campo de días no bloquea.

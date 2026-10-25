@@ -10,6 +10,7 @@ using SICAFIN.Application.Ahorros.Consultas;
 using SICAFIN.Application.Ahorros.Dtos;
 using SICAFIN.Application.Catalogos.Dtos;
 using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Desktop.Presentation.Messages;
 using SICAFIN.Desktop.Services;
@@ -26,6 +27,7 @@ public sealed partial class AhorroMantenimientoViewModel : MediosPagoBase
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
+    private readonly IDialogService _dialogos;
 
     [ObservableProperty]
     private string _busquedaNumeroCuenta = string.Empty;
@@ -59,13 +61,29 @@ public sealed partial class AhorroMantenimientoViewModel : MediosPagoBase
                 ? "No puede activarse porque la cuenta se abrió sin un grupo tributario."
                 : "Puede activarse para los próximos intereses abonados.";
 
-    public AhorroMantenimientoViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
+    public AhorroMantenimientoViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IDialogService? dialogos = null)
     {
         BusyMessage = "Procesando...";
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
+        _dialogos = dialogos ?? new DialogService(mediador, navigationStore);
     }
+
+    [RelayCommand]
+    private void VolverALibreta() => _navigationStore.IrAAhorros(Cuenta?.NumeroCuenta);
+
+    [RelayCommand]
+    private void BuscarOtroSocio() => _dialogos.MostrarSelectorSocio(socio =>
+        IniciarCarga(async ct =>
+        {
+            var resultado = await _mediador.Send(new ListarCuentasAhorro(socio.Id), ct);
+            if (!resultado.EsExitoso) { _navigationStore.MostrarErrores(resultado.Errores); return; }
+            var primera = resultado.Valor.FirstOrDefault(c => c.EstaActiva) ?? (resultado.Valor.Count > 0 ? resultado.Valor[0] : null);
+            if (primera is null) { _navigationStore.MostrarError("El socio seleccionado no posee libretas de ahorro registradas."); return; }
+            BusquedaNumeroCuenta = primera.NumeroCuenta;
+            await BuscarAsync(ct);
+        }, _navigationStore.MostrarErrorInesperado));
 
     partial void OnCuentaChanged(CuentaAhorroDto? value)
     {

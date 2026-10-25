@@ -79,7 +79,7 @@ public sealed partial class StandardTable : UserControl
         double minimum = 32 + System.Math.Max(0, grid.ColumnDefinitions.Count - 1) * grid.ColumnSpacing;
         foreach (var column in grid.ColumnDefinitions)
             minimum += System.Math.Max(column.MinWidth,
-                column.Width.IsAbsolute ? column.Width.Value : column.Width.IsAuto ? 120 : 220);
+                column.Width.IsAbsolute ? column.Width.Value : 0);
         SetCurrentValue(ContentMinWidthProperty, System.Math.Max(ContentMinWidth, minimum));
     }
 

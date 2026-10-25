@@ -6,6 +6,19 @@
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Creditos"
              x:Class="SICAFIN.Desktop.Views.Creditos.Cartera.OficialesCarteraView"
              x:DataType="vm:GestionCarteraPresenter">
+    <UserControl.Styles>
+        <Style Selector="TextBox:not(.numeric-editor), ComboBox, NumericUpDown, CalendarDatePicker">
+            <Setter Property="Height" Value="48" />
+            <Setter Property="MinHeight" Value="48" />
+        </Style>
+        <Style Selector="TextBox:not(.numeric-editor)">
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.primary-button, Button.secondary-button, Button.caution-button, Button.danger-button">
+            <Setter Property="MinHeight" Value="48" />
+            <Setter Property="Height" Value="48" />
+        </Style>
+    </UserControl.Styles>
     <StackPanel Spacing="12" Margin="0,8,0,0">
         <StackPanel Spacing="12" IsVisible="{Binding PuedeReestructurar}">
             <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
@@ -25,7 +38,7 @@
                 </StackPanel>
                 <StackPanel Grid.Column="1" Spacing="6">
                     <TextBlock TextWrapping="Wrap" Text="Motivo *" Classes="form-label" />
-                    <TextBox x:Name="campoMotivoReasignacion" AutomationProperties.Name="Motivo" Text="{Binding MotivoReasignacion}" PlaceholderText="Motivo del cambio…" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
+                    <TextBox x:Name="campoMotivoReasignacion" AutomationProperties.Name="Motivo" Text="{Binding MotivoReasignacion}" PlaceholderText="Motivo del cambio…" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" VerticalContentAlignment="Center" />
                 </StackPanel>
                 <Button AutomationProperties.Name="Reasignar" Grid.Column="2"
                         Classes="primary-button"

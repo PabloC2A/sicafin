@@ -10,31 +10,63 @@
              x:Class="SICAFIN.Desktop.Views.Captaciones.Ahorros.AhorroOperacionView"
              x:DataType="vm:AhorroOperacionViewModel">
 
-    <StackPanel Spacing="16" Margin="0,0,0,24">
+    <UserControl.Styles>
+        <!-- Variantes locales: conservar los componentes y temas del sistema. -->
+        <Style Selector="Button.operation-action">
+            <Setter Property="Width" Value="200" />
+            <Setter Property="MinHeight" Value="44" />
+        </Style>
+        <Style Selector="Button.amount-preset">
+            <Setter Property="MinHeight" Value="44" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="RadioButton.operation-choice">
+            <Setter Property="MinHeight" Value="56" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="16,12" />
+            <Setter Property="Background" Value="{DynamicResource SurfaceColor}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}" />
+        </Style>
+        <Style Selector="RadioButton.operation-choice /template/ Grid > Grid">
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="RadioButton.operation-choice /template/ Border#RootBorder">
+            <Setter Property="Padding" Value="12,0" />
+        </Style>
+        <Style Selector="RadioButton.operation-choice:checked">
+            <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor}" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="16" Margin="0,0,0,24" HorizontalAlignment="Stretch">
         <layout:PageHeader Title="{Binding Titulo}"
-                           Breadcrumb="Inicio › Captaciones › Operación"
+                           Breadcrumb="Inicio › Captaciones › Depósitos y retiros"
                            Subtitle="Indique el importe y el medio de pago. Revise los datos antes de confirmar."
-                           PrimaryIconKind="ArrowLeft" PrimaryActionText="Volver a la cuenta"
-                           PrimaryActionCommand="{Binding VolverCommand}" />
+                           ShowSecondaryAction="True"
+                           SecondaryIconKind="ArrowLeft" SecondaryActionText="Volver a la cuenta"
+                           SecondaryActionCommand="{Binding VolverCommand}" />
 
         <Border Classes="card" IsEnabled="{Binding !IsBusy}">
             <StackPanel Spacing="8">
-                <TextBlock Text="Seleccione la cuenta" Classes="card-heading" />
+                <TextBlock Text="Cuenta de la operación" Classes="card-heading" />
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                    <TextBox AutomationProperties.Name="Número de cuenta" PlaceholderText="Número de cuenta"
+                    <TextBox AutomationProperties.Name="Número de cuenta" PlaceholderText="Ingrese el número de cuenta"
                              Text="{Binding NumeroCuentaBusqueda}"
                              MaxLength="{x:Static validation:LimitesEntradaOperativaUi.NumeroCuenta}">
                         <TextBox.KeyBindings>
                             <KeyBinding Gesture="Enter" Command="{Binding BuscarCuentaCommand}" />
                         </TextBox.KeyBindings>
                     </TextBox>
-                    <Button Grid.Column="1" AutomationProperties.Name="Consultar cuenta" Classes="secondary-button"
-                            Content="Consultar" Command="{Binding BuscarCuentaCommand}" />
+                    <Button Grid.Column="1" AutomationProperties.Name="Consultar cuenta" Classes="primary-button operation-action"
+                            Content="Consultar cuenta" Command="{Binding BuscarCuentaCommand}" />
                 </Grid>
             </StackPanel>
         </Border>
 
-        <layout:AccountHeaderCard IsVisible="{Binding TieneCuenta}" DisplayName="Cuenta de ahorros"
+        <layout:AccountHeaderCard Compact="True" IsVisible="{Binding TieneCuenta}" DisplayName="Cuenta de ahorros"
                                   AccountCode="{Binding Cuenta.NumeroCuenta}"
                                   AccountCodeLabel="N° Cuenta"
                                   DocumentInfo="{Binding TurnoTexto}"
@@ -68,7 +100,7 @@
                     <TextBlock TextWrapping="Wrap" Grid.Column="1" Grid.Row="1" Text="{Binding UltimoMovimiento.Monto, StringFormat={}$ {0:N2}, FallbackValue='—'}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource SuccessColor}" />
                     <TextBlock Grid.Column="0" Grid.Row="2" Text="Saldo anterior:" Classes="dense-label" />
                     <TextBlock TextWrapping="Wrap" Grid.Column="1" Grid.Row="2" Text="{Binding SaldoAnterior, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" />
-                    <TextBlock Grid.Column="0" Grid.Row="3" Text="Saldo actual:" Classes="dense-label" />
+                    <TextBlock Grid.Column="0" Grid.Row="3" Text="Saldo total actual:" Classes="dense-label" />
                     <TextBlock TextWrapping="Wrap" Grid.Column="1" Grid.Row="3" Text="{Binding Cuenta.Saldo, StringFormat={}$ {0:N2}, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
                     <TextBlock Grid.Column="0" Grid.Row="4" Text="Medio:" Classes="dense-label" />
                     <TextBlock TextWrapping="Wrap" Grid.Column="1" Grid.Row="4" Text="{Binding MedioPagoNombre, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" />
@@ -80,10 +112,10 @@
             </layout:ReciboOperacion.Detalle>
             <layout:ReciboOperacion.Acciones>
                 <WrapPanel Classes="form-actions form-actions-right" HorizontalAlignment="Right">
-                    <Button Margin="0,0,10,8" AutomationProperties.Name="Volver a la cuenta" Classes="secondary-button"
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Volver a la cuenta" Classes="secondary-button operation-action"
                             Content="Volver a la cuenta"
                             Command="{Binding VolverCommand}" />
-                    <Button Margin="0,0,10,8" AutomationProperties.Name="Nueva operación" Classes="primary-button"
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Nueva operación" Classes="primary-button operation-action"
                             Command="{Binding NuevaOperacionCommand}">
                         <primitives:IconLabel Icon="CashPlus" Text="Nueva operación" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
                     </Button>
@@ -92,10 +124,10 @@
         </layout:ReciboOperacion>
 
         <Border Classes="card" IsVisible="{Binding MostrarFormulario}" IsEnabled="{Binding !IsBusy}">
-            <StackPanel Spacing="10">
+            <StackPanel Spacing="12">
                 <TextBlock Text="1. Tipo de operación" Classes="card-heading" />
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-                    <RadioButton Grid.Column="0" GroupName="TipoOperacion" AutomationProperties.Name="Depositar"
+                <layout:AdaptiveFieldsGrid ColumnSpacing="12" RowSpacing="12" CollapseWidth="480">
+                    <RadioButton Classes="operation-choice" GroupName="TipoOperacion" AutomationProperties.Name="Depositar"
                                  IsChecked="{Binding EsDeposito, Mode=OneWay}"
                                  Command="{Binding ElegirDepositoCommand}"
                                  MinHeight="56" VerticalContentAlignment="Center">
@@ -104,7 +136,7 @@
                             <TextBlock Text="Depositar" FontWeight="SemiBold" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
-                    <RadioButton Grid.Column="1" GroupName="TipoOperacion" AutomationProperties.Name="Retirar"
+                    <RadioButton Classes="operation-choice" GroupName="TipoOperacion" AutomationProperties.Name="Retirar"
                                  IsChecked="{Binding !EsDeposito, Mode=OneWay}"
                                  Command="{Binding ElegirRetiroCommand}"
                                  MinHeight="56" VerticalContentAlignment="Center">
@@ -113,28 +145,29 @@
                             <TextBlock Text="Retirar" FontWeight="SemiBold" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
-                </Grid>
+                </layout:AdaptiveFieldsGrid>
             </StackPanel>
         </Border>
 
         <Border Classes="card" IsVisible="{Binding MostrarFormulario}" IsEnabled="{Binding !IsBusy}">
             <StackPanel Spacing="20">
-                <TextBlock Text="2. Importe y medio de pago" Classes="card-heading"/>
+                <TextBlock Text="2. Datos del movimiento" Classes="card-heading"/>
                 <layout:AdaptiveFieldsGrid>
-                    <StackPanel Spacing="4">
+                    <StackPanel Spacing="8">
                         <forms:AmountInput x:Name="montoInput" Label="{Binding EtiquetaImporte}" IsRequired="True"
                                            Symbol="$"
                                            Amount="{Binding MontoOperacion, Mode=TwoWay}" />
-                        <WrapPanel Orientation="Horizontal">
-                            <Button AutomationProperties.Name="Monto 20" Classes="secondary-button" Margin="0,0,8,0"
+                        <UniformGrid Columns="4" Rows="1">
+                            <Button AutomationProperties.Name="Monto 20" Classes="secondary-button amount-preset" Margin="4,0"
                                     Command="{Binding PonerMontoCommand}" CommandParameter="20" Content="$ 20" />
-                            <Button AutomationProperties.Name="Monto 50" Classes="secondary-button" Margin="0,0,8,0"
+                            <Button AutomationProperties.Name="Monto 50" Classes="secondary-button amount-preset" Margin="4,0"
                                     Command="{Binding PonerMontoCommand}" CommandParameter="50" Content="$ 50" />
-                            <Button AutomationProperties.Name="Monto 100" Classes="secondary-button" Margin="0,0,8,0"
+                            <Button AutomationProperties.Name="Monto 100" Classes="secondary-button amount-preset" Margin="4,0"
                                     Command="{Binding PonerMontoCommand}" CommandParameter="100" Content="$ 100" />
-                            <Button AutomationProperties.Name="Monto 200" Classes="secondary-button" Margin="0,0,0,0"
+                            <Button AutomationProperties.Name="Monto 200" Classes="secondary-button amount-preset" Margin="4,0"
                                     Command="{Binding PonerMontoCommand}" CommandParameter="200" Content="$ 200" />
-                        </WrapPanel>
+                        </UniformGrid>
+                        <TextBlock Text="Los atajos reemplazan el importe. Puede escribir otro valor." Classes="caption-text" TextWrapping="Wrap" />
                     </StackPanel>
                     <StackPanel Spacing="6">
                         <TextBlock Text="Medio de pago *" Classes="form-label" />
@@ -173,10 +206,10 @@
 
                 <Border Classes="operation-summary">
                     <StackPanel Spacing="12">
-                        <TextBlock Text="Resumen de la operación" Classes="card-heading" />
+                        <TextBlock Text="3. Revise antes de continuar" Classes="card-heading" />
                         <layout:AdaptiveFieldsGrid>
                             <StackPanel Spacing="4">
-                                <TextBlock Text="Disponible para retirar" Classes="operation-label" />
+                                <TextBlock Text="Saldo disponible actual" Classes="operation-label" />
                                 <TextBlock Text="{Binding Cuenta.SaldoDisponible, StringFormat={}$ {0:N2}, FallbackValue='—'}" Classes="operation-value" />
                             </StackPanel>
                             <StackPanel Spacing="4">
@@ -184,7 +217,7 @@
                                 <TextBlock Text="{Binding MontoOperacion, StringFormat={}$ {0:N2}, TargetNullValue='—', FallbackValue='—'}" Classes="operation-value" Foreground="{DynamicResource PrimaryColor}" />
                             </StackPanel>
                             <StackPanel Spacing="4">
-                                <TextBlock Text="Saldo resultante" Classes="operation-label" />
+                                <TextBlock Text="Saldo total estimado" Classes="operation-label" />
                                 <TextBlock Text="{Binding SaldoResultante, StringFormat={}$ {0:N2}, TargetNullValue='—', FallbackValue='—'}" Classes="operation-value" />
                             </StackPanel>
                             <StackPanel Spacing="4">
@@ -193,19 +226,24 @@
                                 <TextBlock Text="{Binding TurnoTexto}" Classes="caption-text" TextWrapping="Wrap" />
                             </StackPanel>
                         </layout:AdaptiveFieldsGrid>
+                        <TextBlock Text="Vista previa del saldo total. Los fondos retenidos pueden reducir el disponible para retirar."
+                                   Classes="caption-text" TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
 
+                <TextBlock Text="Al continuar verá una confirmación. Revise la cuenta, el importe y el medio de pago antes de autorizar."
+                           Classes="caption-text" TextWrapping="Wrap" />
+
                 <WrapPanel Classes="form-actions form-actions-right" Margin="0,2,0,0" HorizontalAlignment="Right">
-                    <Button Margin="0,0,10,8" AutomationProperties.Name="Cancelar" Classes="secondary-button"
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Cancelar" Classes="secondary-button operation-action"
                             Content="Cancelar"
                             Command="{Binding VolverCommand}" />
-                    <Button Margin="0,0,10,8" AutomationProperties.Name="Revisar depósito" Classes="primary-button"
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Revisar depósito" Classes="primary-button operation-action"
                             IsVisible="{Binding EsDeposito}"
                             Command="{Binding ConfirmarCommand}">
                         <primitives:IconLabel Icon="CashPlus" Text="Revisar depósito" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
                     </Button>
-                    <Button Margin="0,0,10,8" AutomationProperties.Name="Revisar retiro" Classes="caution-button"
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Revisar retiro" Classes="caution-button operation-action"
                             IsVisible="{Binding !EsDeposito}"
                             Command="{Binding ConfirmarCommand}">
                         <primitives:IconLabel Icon="CashMinus" Text="Revisar retiro" IconSize="16" IconBrush="{DynamicResource WarningTextColor}" />

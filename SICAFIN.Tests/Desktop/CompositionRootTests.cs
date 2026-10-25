@@ -1,4 +1,15 @@
 using System;
+using MediatR;
+using NSubstitute;
+using SICAFIN.Application.Ahorros.Consultas;
+using SICAFIN.Application.Ahorros.Dtos;
+using SICAFIN.Desktop.Navigation.Routes;
+using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Navigation.ViewModels;
+using SICAFIN.Desktop.Shell;
+using SICAFIN.Desktop.ViewModels.Captaciones.Ahorros;
+using SICAFIN.Desktop.Views.Captaciones.Ahorros;
+using SICAFIN.Domain.Common;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
@@ -197,6 +208,49 @@ public sealed class CompositionRootTests
         finally
         {
             EliminarDirTemporal(dirLogs);
+        }
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task TransferirDesdeLibreta_ResuelvePantallaEnContenedorRealYCargaOrigen()
+    {
+        var dir = CrearDirTemporal();
+        try
+        {
+            await HeadlessAvalonia.EjecutarAsync(async () =>
+            {
+                var cuenta = new CuentaAhorroDto(Guid.NewGuid(), "AHO-01-000012", Guid.NewGuid(),
+                    Guid.NewGuid(), Guid.NewGuid(), 4, 1009, "Activa", new DateOnly(2026, 1, 1),
+                    new DateOnly(2026, 1, 1), null, null, [], SaldoDisponible: 1009);
+                var mediator = Substitute.For<IMediator>();
+                mediator.Send(Arg.Any<ObtenerCuentaAhorro>(), Arg.Any<CancellationToken>())
+                    .Returns(Resultado<CuentaAhorroDto>.Exitoso(cuenta));
+                using var bootstrap = Bootstrapper.Iniciar(["--environment", "Development"], dir,
+                    services => services.AddSingleton(mediator), rutaDbOverride: Path.Combine(dir, "transferencia.db"));
+                using var scope = bootstrap.Services.CreateScope();
+                var store = scope.ServiceProvider.GetRequiredService<NavigationStore>();
+                var factory = scope.ServiceProvider.GetRequiredService<IViewModelFactory>();
+                var navegador = new ShellNavigator(store, new SidebarViewModel("test", "Usuario", _ => true),
+                    factory, "test", "Usuario", _ => true);
+                store.NavegacionSolicitada += (ruta, parametro) => Assert.True(navegador.NavegarA(ruta, parametro, out _));
+                var ficha = factory.Crear<AhorroFichaViewModel>();
+                ficha.Cuenta = cuenta;
+                ficha.TransferirCommand.Execute(null);
+                var destino = Assert.IsType<AhorroTransferenciaViewModel>(store.CurrentViewModel);
+                await destino.CargaActual;
+                Assert.Equal(cuenta.NumeroCuenta, destino.NumeroCuentaOrigen);
+                Assert.Equal(cuenta, destino.CuentaOrigen);
+                Assert.False(destino.MostrarRecibo);
+                Assert.IsType<AhorroTransferenciaView>(new ViewLocator().Build(destino));
+                await mediator.DidNotReceive().Send(
+                    Arg.Any<SICAFIN.Application.Ahorros.Comandos.TransferirEntreCuentasAhorro>(),
+                    Arg.Any<CancellationToken>());
+            });
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            EliminarDirTemporal(dir);
         }
     }
 
