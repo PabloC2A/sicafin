@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.ComponentModel;
 using SICAFIN.Application.Catalogos.Comandos;
 using SICAFIN.Application.Catalogos.Consultas;
 using SICAFIN.Application.Catalogos.Dtos;
@@ -12,6 +13,11 @@ public sealed record ConfiguracionPresentacion(ConfiguracionDto Configuracion, s
 
 public sealed partial class ConfiguracionCatalogosViewModel
 {
+    [ObservableProperty] private string _valorOriginalConfiguracion = string.Empty;
+    [ObservableProperty] private string? _errorConfiguracion;
+
+    partial void OnValorConfiguracionChanged(string value) => ErrorConfiguracion = null;
+
     [RelayCommand]
     private async Task CargarConfiguracionesGeneralesAsync(CancellationToken ct)
     {
@@ -32,6 +38,8 @@ public sealed partial class ConfiguracionCatalogosViewModel
     private void EditarConfiguracion(ConfiguracionPresentacion? item)
     {
         if (item is null) return;
+        ErrorConfiguracion = null;
+        ValorOriginalConfiguracion = item.ValorVisible;
         ClaveConfiguracion = item.Configuracion.Clave;
         NombreConfiguracion = item.Nombre;
         ValorConfiguracion = item.Configuracion.Valor;
@@ -46,21 +54,22 @@ public sealed partial class ConfiguracionCatalogosViewModel
     [RelayCommand]
     private async Task ConfirmarConfiguracionAsync(CancellationToken ct)
     {
+        ErrorConfiguracion = null;
         var valor = ValorConfiguracion.Trim();
         if (string.IsNullOrWhiteSpace(valor))
         {
-            _navigationStore.MostrarError("Ingrese un valor para la configuración.");
+            ErrorConfiguracion = "Ingrese un valor para la configuración.";
             return;
         }
         if (ConfiguracionEsDiasGracia && (!int.TryParse(valor, out var dias) || dias < 0 || dias > 365))
         {
-            _navigationStore.MostrarError("Los días de gracia deben ser un número entero entre 0 y 365.");
+            ErrorConfiguracion = "Los días de gracia deben ser un número entero entre 0 y 365.";
             return;
         }
         if (ConfiguracionEsInicioFiscal && !DateTime.TryParseExact(valor, "MM-dd", CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out _))
         {
-            _navigationStore.MostrarError("Use el formato MM-DD para el inicio del año fiscal, por ejemplo 01-01.");
+            ErrorConfiguracion = "Use el formato MM-DD para el inicio del año fiscal, por ejemplo 01-01.";
             return;
         }
 

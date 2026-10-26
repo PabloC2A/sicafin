@@ -195,7 +195,7 @@
                                                     </Grid>
                                                     <StackPanel Grid.Row="1" Spacing="4">
                                                         <TextBlock Text="Saldo de la libreta" Classes="caption-text" />
-                                                        <TextBlock Text="{Binding Saldo, StringFormat={}${0:N2}}" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{Binding Saldo, StringFormat={}${0:N2}}" FontSize="{DynamicResource KpiFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" TextWrapping="Wrap" />
                                                     </StackPanel>
                                                     <Button AutomationProperties.Name="Ver libreta" Grid.Row="2"
                                                             HorizontalAlignment="Right"

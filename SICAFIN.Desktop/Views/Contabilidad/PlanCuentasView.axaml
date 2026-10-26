@@ -12,6 +12,13 @@
              x:DataType="vm:PlanCuentasViewModel"
              xmlns:converters="using:SICAFIN.Desktop.Presentation.Converters">
 
+    <UserControl.Styles>
+        <Style Selector="Border.card"><Setter Property="Padding" Value="24" /></Style>
+        <Style Selector="ComboBox"><Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="MinHeight" Value="44" /><Setter Property="HorizontalContentAlignment" Value="Stretch" /></Style>
+        <Style Selector="TextBox:not(.numeric-editor)"><Setter Property="MinHeight" Value="44" /><Setter Property="VerticalContentAlignment" Value="Center" /></Style>
+        <Style Selector="TextBlock.section-title, TextBlock.section-subtitle"><Setter Property="FontSize" Value="{DynamicResource CardTitleFontSize}" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
+    </UserControl.Styles>
+
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader x:Name="GuidePageHeader" Title="Cuentas contables"
                            Breadcrumb="Inicio › Contabilidad › Plan"
@@ -224,21 +231,21 @@
                         <Border Classes="card" IsEnabled="{Binding PuedeEditarCuentas}">
                             <StackPanel Spacing="12">
                                 <TextBlock Text="Asignar cuenta a una actividad" Classes="section-title" />
-                                <layout:AdaptiveFieldsGrid>
+                                <layout:AdaptiveFieldsGrid MaxColumns="2" CollapseWidth="760" ColumnSpacing="20" RowSpacing="16">
                                     <StackPanel Spacing="6">
                                         <TextBlock Text="Actividad *" Classes="form-label" />
-                                        <ComboBox AutomationProperties.Name="Actividad financiera" ItemsSource="{Binding ActividadesDisponibles}" SelectedItem="{Binding ActividadSeleccionada}">
+                                        <ComboBox AutomationProperties.Name="Actividad financiera" PlaceholderText="Seleccione una actividad" ItemsSource="{Binding ActividadesDisponibles}" SelectedItem="{Binding ActividadSeleccionada}">
                                             <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:ActividadFinancieraOpcion"><StackPanel><TextBlock Text="{Binding Nombre}" /><TextBlock Text="{Binding ClaseCuenta, StringFormat=Cuenta de {0}}" Classes="caption-text" /></StackPanel></DataTemplate></ComboBox.ItemTemplate>
                                         </ComboBox>
                                     </StackPanel>
                                     <StackPanel Spacing="6">
                                         <TextBlock Text="Cuenta compatible *" Classes="form-label" />
-                                        <ComboBox AutomationProperties.Name="Cuenta para actividad financiera" ItemsSource="{Binding CuentasActividadCompatibles}" SelectedItem="{Binding CuentaActividadSeleccionada}">
+                                        <ComboBox AutomationProperties.Name="Cuenta para actividad financiera" PlaceholderText="Seleccione una cuenta compatible" ItemsSource="{Binding CuentasActividadCompatibles}" SelectedItem="{Binding CuentaActividadSeleccionada}">
                                             <ComboBox.ItemTemplate><DataTemplate x:DataType="cont:CuentaDto"><StackPanel><TextBlock Text="{Binding Codigo}" Classes="entity-mono" /><TextBlock Text="{Binding Nombre}" Classes="caption-text" /></StackPanel></DataTemplate></ComboBox.ItemTemplate>
                                         </ComboBox>
                                     </StackPanel>
-                                    <Button AutomationProperties.Name="Guardar actividad financiera" Classes="primary-button" Content="Guardar asignación" Command="{Binding GuardarActividadCommand}" VerticalAlignment="Bottom" />
                                 </layout:AdaptiveFieldsGrid>
+                                <Button AutomationProperties.Name="Guardar actividad financiera" Classes="primary-button" Content="Guardar asignación" Command="{Binding GuardarActividadCommand}" HorizontalAlignment="Right" MinWidth="180" />
                             </StackPanel>
                         </Border>
                         <ItemsControl ItemsSource="{Binding MapeosActividades}">

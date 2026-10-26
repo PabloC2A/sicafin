@@ -1,4 +1,5 @@
 using System.Windows.Input;
+using SICAFIN.Desktop.Controls.Dialogs;
 using SICAFIN.Desktop.ViewModels.Dialogs;
 
 namespace SICAFIN.Desktop.ViewModels.Configuracion.Catalogos;
@@ -28,7 +29,7 @@ public enum ModoDialogoCatalogo
 /// Contenedor de los formularios de catálogos (medio de pago, cargo, feriado).
 /// La vista muestra un <c>FormDialogShell</c> según <see cref="ModoDialogoCatalogo"/>.
 /// </summary>
-public sealed partial class CatalogoDialogViewModel : DialogContenedorBase<ConfiguracionCatalogosViewModel, ModoDialogoCatalogo>
+public sealed partial class CatalogoDialogViewModel : DialogContenedorBase<ConfiguracionCatalogosViewModel, ModoDialogoCatalogo>, IDrawerDialog
 {
     public CatalogoDialogViewModel(
         ConfiguracionCatalogosViewModel padre,
@@ -41,6 +42,11 @@ public sealed partial class CatalogoDialogViewModel : DialogContenedorBase<Confi
         : base(padre, titulo, subtitulo, modo, confirmarCommand, cancelarCommand, textoAceptar)
     {
     }
+
+    public bool UseDrawer => Modo is ModoDialogoCatalogo.Cargo
+        or ModoDialogoCatalogo.TarifaImpuesto
+        or ModoDialogoCatalogo.ParametroProceso
+        || (EsRangoMora && !Padre.EsEdicionProvision);
 
     public bool EsMedio => Es(ModoDialogoCatalogo.Medio);
     public bool EsCargo => Es(ModoDialogoCatalogo.Cargo);

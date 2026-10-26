@@ -1,0 +1,65 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Catalogos"
+             xmlns:dto="using:SICAFIN.Application.Catalogos.Dtos"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+             xmlns:controls="using:SICAFIN.Desktop.Controls"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             x:Class="SICAFIN.Desktop.Views.Configuracion.Catalogos.RiesgoCatalogosView"
+             x:DataType="vm:ConfiguracionCatalogosViewModel">
+    <StackPanel Spacing="20">
+        <Border Classes="card" Padding="24">
+            <StackPanel Spacing="16">
+                <layout:AdaptiveFieldsGrid MaxColumns="2" CollapseWidth="720" ColumnSpacing="16" RowSpacing="12">
+                    <StackPanel Spacing="6"><TextBlock Text="Canastas de mora" Classes="card-heading" /><TextBlock Text="Agrupan los rangos de atraso según la clasificación institucional." Classes="caption-text" TextWrapping="Wrap" /></StackPanel>
+                    <Button Content="Nueva canasta" AutomationProperties.Name="Nueva canasta de mora" Classes="primary-button" Command="{Binding AbrirCanastaCommand}" HorizontalAlignment="Right" VerticalAlignment="Center" MinHeight="44" />
+                </layout:AdaptiveFieldsGrid>
+                <controls:StandardTable x:Name="CanastasTable" ContentMinWidth="400" IsVisible="{Binding HayCanastasMora}">
+                    <controls:StandardTable.Header><Grid ColumnDefinitions="100,*,80" ColumnSpacing="16">
+                        <TextBlock Text="CÓDIGO" Classes="entity-list-header" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="CANASTA" Classes="entity-list-header" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="ORDEN" Classes="entity-list-header" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    </Grid></controls:StandardTable.Header>
+                    <controls:StandardTable.Rows><ListBox Classes="virtualized-table" ItemsSource="{Binding CanastasMora}"><ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="dto:CanastaMoraDto"><Border Classes="data-row"><Grid ColumnDefinitions="100,*,80" ColumnSpacing="16" MinHeight="44">
+                            <TextBlock Text="{Binding Codigo}" Classes="entity-mono" VerticalAlignment="Center" TextWrapping="Wrap" />
+                            <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center"><TextBlock Text="{Binding Nombre}" Classes="entity-title" TextWrapping="Wrap" /><TextBlock Text="{Binding Descripcion}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Descripcion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" /></StackPanel>
+                            <TextBlock Grid.Column="2" Text="{Binding Orden}" Classes="entity-mono" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        </Grid></Border></DataTemplate>
+                    </ListBox.ItemTemplate></ListBox></controls:StandardTable.Rows>
+                </controls:StandardTable>
+                <primitives:EmptyState Title="Sin canastas de mora" Message="Cree una canasta para después asociar sus rangos de atraso." ShowAction="False" IsVisible="{Binding !HayCanastasMora}" />
+            </StackPanel>
+        </Border>
+        <Border Classes="card" Padding="24">
+            <StackPanel Spacing="16">
+                <layout:AdaptiveFieldsGrid MaxColumns="2" CollapseWidth="720" ColumnSpacing="16" RowSpacing="12">
+                    <StackPanel Spacing="6"><TextBlock Text="Rangos de atraso y provisión" Classes="card-heading" /><TextBlock Text="Consulte los límites en días y el porcentaje asignado a cada rango." Classes="caption-text" TextWrapping="Wrap" /></StackPanel>
+                    <Button Content="Nuevo rango" AutomationProperties.Name="Nuevo rango de atraso" Classes="primary-button" Command="{Binding AbrirRangoCommand}" HorizontalAlignment="Right" VerticalAlignment="Center" MinHeight="44" />
+                </layout:AdaptiveFieldsGrid>
+                <controls:StandardTable x:Name="RangosTable" ContentMinWidth="560" IsVisible="{Binding HayRangosMora}">
+                    <controls:StandardTable.Header><Grid ColumnDefinitions="90,*,130,110,110" ColumnSpacing="16">
+                        <TextBlock Text="CÓDIGO" Classes="entity-list-header" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="RANGO" Classes="entity-list-header" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="DÍAS DE ATRASO" Classes="entity-list-header" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="3" Text="PROVISIÓN" Classes="entity-list-header" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="4" Text="ACCIÓN" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Grid></controls:StandardTable.Header>
+                    <controls:StandardTable.Rows><ListBox Classes="virtualized-table" ItemsSource="{Binding RangosMora}"><ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="dto:RangoMoraDto"><Border Classes="data-row"><Grid ColumnDefinitions="90,*,130,110,110" ColumnSpacing="16" MinHeight="44">
+                            <TextBlock Text="{Binding Codigo}" Classes="entity-mono" VerticalAlignment="Center" TextWrapping="Wrap" />
+                            <TextBlock Grid.Column="1" Text="{Binding Nombre}" Classes="entity-title" VerticalAlignment="Center" TextWrapping="Wrap" />
+                            <StackPanel Grid.Column="2" Spacing="4" VerticalAlignment="Center">
+                                <TextBlock Classes="caption-text"><Run Text="Desde: " /><Run Text="{Binding DiasDesde, TargetNullValue='Sin mínimo'}" /></TextBlock>
+                                <TextBlock Classes="caption-text"><Run Text="Hasta: " /><Run Text="{Binding DiasHasta, TargetNullValue='Sin límite'}" /></TextBlock>
+                            </StackPanel>
+                            <TextBlock Grid.Column="3" Text="{Binding ProvisionPorcentaje, StringFormat='{}{0:N2} %'}" Classes="entity-mono" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            <Button Grid.Column="4" Content="Editar" Classes="secondary-button" MinHeight="40" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="Editar provisión"
+                                    Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).EditarProvisionCommand}" CommandParameter="{Binding}" ToolTip.Tip="Cambiar el porcentaje de provisión" />
+                        </Grid></Border></DataTemplate>
+                    </ListBox.ItemTemplate></ListBox></controls:StandardTable.Rows>
+                </controls:StandardTable>
+                <primitives:EmptyState Title="Sin rangos de atraso" Message="Defina los límites en días y la provisión con el botón Nuevo rango." ShowAction="False" IsVisible="{Binding !HayRangosMora}" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Catalogos"
+             xmlns:dto="using:SICAFIN.Application.Catalogos.Dtos"
+             xmlns:controls="using:SICAFIN.Desktop.Controls"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Views.Configuracion.Catalogos.ProcesosCatalogosView"
+             x:DataType="vm:ConfiguracionCatalogosViewModel">
+    <Border Classes="card" Padding="24">
+        <StackPanel Spacing="16">
+            <StackPanel Spacing="6"><TextBlock Text="Procesos registrados" Classes="card-heading"/><TextBlock Text="Consulte su programación, próximas ejecuciones y parámetros. Las acciones de cada fila pertenecen al proceso indicado." Classes="caption-text" TextWrapping="Wrap"/></StackPanel>
+            <controls:StandardTable x:Name="GuideTable" ContentMinWidth="640" IsVisible="{Binding !PaginadorProcesos.Vacio}">
+                <controls:StandardTable.Header><Grid ColumnDefinitions="*,120,140,96,96" ColumnSpacing="16">
+                    <TextBlock Text="PROCESO" Classes="entity-list-header" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Text="PROGRAMACIÓN" Classes="entity-list-header" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="2" Text="EJECUCIONES" Classes="entity-list-header" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="3" Text="ESTADO" Classes="entity-list-header" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="4" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid></controls:StandardTable.Header>
+                <controls:StandardTable.Rows><ListBox Classes="virtualized-table" ItemsSource="{Binding PaginadorProcesos.Elementos}"><ListBox.ItemTemplate><DataTemplate x:DataType="dto:ProcesoProgramadoDto">
+                    <Border Classes="data-row"><Grid ColumnDefinitions="*,120,140,96,96" ColumnSpacing="16" MinHeight="48">
+                        <StackPanel Spacing="4" VerticalAlignment="Center"><TextBlock Text="{Binding Nombre}" Classes="entity-title" TextWrapping="Wrap"/><TextBlock Text="{Binding Descripcion}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Descripcion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/></StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center"><TextBlock Text="{Binding ExpresionCron}" Classes="entity-mono" TextWrapping="Wrap"/><TextBlock Text="Expresión CRON" Classes="caption-text"/></StackPanel>
+                        <StackPanel Grid.Column="2" Spacing="4" VerticalAlignment="Center">
+                            <TextBlock Text="Próxima" Classes="caption-text"/><TextBlock Text="{Binding ProximaEjecucion, StringFormat='{}{0:dd/MM/yyyy HH:mm}', TargetNullValue='Sin fecha programada'}" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding UltimaEjecucion, StringFormat='Última: {0:dd/MM/yyyy HH:mm}', TargetNullValue='Sin ejecuciones previas'}" Classes="caption-text" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="3" VerticalAlignment="Center"><primitives:StatusBadge Text="Activo" Kind="active" IsVisible="{Binding Activo}"/><primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}"/></StackPanel>
+                        <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Button Classes="row-action" Width="40" Height="40" AutomationProperties.Name="Gestionar parámetros del proceso" ToolTip.Tip="Gestionar parámetros" Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).AbrirParametrosProcesoCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="TuneVariant" Width="18" Height="18"/></Button>
+                            <Button Classes="row-action" Width="40" Height="40" AutomationProperties.Name="Editar proceso" ToolTip.Tip="Editar programación" Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).EditarProcesoCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="PencilOutline" Width="18" Height="18"/></Button>
+                        </StackPanel>
+                    </Grid></Border>
+                </DataTemplate></ListBox.ItemTemplate></ListBox></controls:StandardTable.Rows>
+            </controls:StandardTable>
+            <primitives:EmptyState Title="Sin procesos para mostrar" Message="Revise la búsqueda o registre un proceso con el botón Nuevo proceso." IconKind="CogOutline" ShowAction="False">
+                <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PaginadorProcesos.Vacio"/><Binding Path="!Ocupado"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
+            </primitives:EmptyState>
+            <controls:PaginationControl DataContext="{Binding PaginadorProcesos}" IsVisible="{Binding !Vacio}" HorizontalAlignment="Stretch"/>
+        </StackPanel>
+    </Border>
+</UserControl>

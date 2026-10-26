@@ -194,7 +194,7 @@ public sealed partial class FormDialogShell : UserControl
     {
         // Reserve space for the modal header, title, feedback and actions.
         if (_host is not null && this.FindControl<ScrollViewer>("FormScroll") is { } scroll)
-            scroll.MaxHeight = System.Math.Clamp(_host.ClientSize.Height - 280, 80, 520);
+            scroll.MaxHeight = System.Math.Clamp(_host.ClientSize.Height - 280, 80, Classes.Contains("drawer-form") ? double.MaxValue : 520);
     }
 
     private void ObserveCommand()

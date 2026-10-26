@@ -1,0 +1,73 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Catalogos"
+             xmlns:dto="using:SICAFIN.Application.Catalogos.Dtos"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+             xmlns:controls="using:SICAFIN.Desktop.Controls"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             x:Class="SICAFIN.Desktop.Views.Configuracion.Catalogos.FinancierosCatalogosView"
+             x:DataType="vm:ConfiguracionCatalogosViewModel">
+    <TabControl x:Name="FinancialTabs">
+<TabItem Header="Monedas"><Border Classes="card" Padding="24"><StackPanel Spacing="16">
+<layout:AdaptiveFieldsGrid MaxColumns="2" CollapseWidth="720" ColumnSpacing="16" RowSpacing="12">
+<StackPanel Spacing="6"><TextBlock Text="Monedas" Classes="card-heading"/><TextBlock Text="Código, precisión decimal y múltiplo utilizado para el redondeo." Classes="caption-text" TextWrapping="Wrap"/></StackPanel>
+<Button Content="Nueva moneda" AutomationProperties.Name="Nueva moneda" Classes="primary-button" Command="{Binding AbrirMonedaCommand}" HorizontalAlignment="Right" VerticalAlignment="Center" MinHeight="44"/>
+</layout:AdaptiveFieldsGrid>
+<controls:StandardTable x:Name="MonedasTable" ContentMinWidth="560" IsVisible="{Binding HayMonedas}">
+<controls:StandardTable.Header><Grid ColumnDefinitions="80,*,90,130,100" ColumnSpacing="16">
+<TextBlock Text="CÓDIGO" Classes="entity-list-header" VerticalAlignment="Center"/><TextBlock Grid.Column="1" Text="MONEDA" Classes="entity-list-header" VerticalAlignment="Center"/>
+<TextBlock Grid.Column="2" Text="DECIMALES" Classes="entity-list-header" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+<TextBlock Grid.Column="3" Text="MÚLTIPLO" Classes="entity-list-header" HorizontalAlignment="Right" VerticalAlignment="Center"/><TextBlock Grid.Column="4" Text="ESTADO" Classes="entity-list-header" VerticalAlignment="Center"/>
+</Grid></controls:StandardTable.Header>
+<controls:StandardTable.Rows><ListBox Classes="virtualized-table" ItemsSource="{Binding Monedas}"><ListBox.ItemTemplate><DataTemplate x:DataType="dto:MonedaDto">
+<Border Classes="data-row"><Grid ColumnDefinitions="80,*,90,130,100" ColumnSpacing="16" MinHeight="44">
+<TextBlock Text="{Binding Codigo}" Classes="entity-mono" VerticalAlignment="Center"/><TextBlock Grid.Column="1" Text="{Binding Nombre}" Classes="entity-title" TextWrapping="Wrap" VerticalAlignment="Center"/>
+<TextBlock Grid.Column="2" Text="{Binding Decimales}" Classes="entity-mono" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+<TextBlock Grid.Column="3" Text="{Binding Multiplo, StringFormat='{}{0:N8}'}" Classes="entity-mono" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+<StackPanel Grid.Column="4" VerticalAlignment="Center"><primitives:StatusBadge Text="Activa" Kind="active" IsVisible="{Binding Activa}"/><primitives:StatusBadge Text="Inactiva" Kind="cancelled" IsVisible="{Binding !Activa}"/></StackPanel>
+</Grid></Border></DataTemplate></ListBox.ItemTemplate></ListBox></controls:StandardTable.Rows>
+</controls:StandardTable>
+<primitives:EmptyState Title="Sin monedas" Message="Registre la moneda operativa con el botón Nueva moneda." ShowAction="False" IsVisible="{Binding !HayMonedas}"/>
+</StackPanel></Border></TabItem>
+<TabItem Header="Fondos institucionales"><Border Classes="card" Padding="24"><StackPanel Spacing="16">
+<layout:AdaptiveFieldsGrid MaxColumns="2" CollapseWidth="720" ColumnSpacing="16" RowSpacing="12">
+<StackPanel Spacing="6"><TextBlock Text="Fondos institucionales" Classes="card-heading"/><TextBlock Text="Consulte el nombre, la finalidad y el estado de cada fondo." Classes="caption-text" TextWrapping="Wrap"/></StackPanel>
+<Button Content="Nuevo fondo" AutomationProperties.Name="Nuevo fondo" Classes="primary-button" Command="{Binding AbrirFondoCommand}" HorizontalAlignment="Right" VerticalAlignment="Center" MinHeight="44"/>
+</layout:AdaptiveFieldsGrid>
+<controls:StandardTable x:Name="FondosTable" ContentMinWidth="440" IsVisible="{Binding HayFondos}">
+<controls:StandardTable.Header><Grid ColumnDefinitions="*,2*,100" ColumnSpacing="16"><TextBlock Text="FONDO" Classes="entity-list-header"/><TextBlock Grid.Column="1" Text="DESCRIPCIÓN" Classes="entity-list-header"/><TextBlock Grid.Column="2" Text="ESTADO" Classes="entity-list-header"/></Grid></controls:StandardTable.Header>
+<controls:StandardTable.Rows><ListBox Classes="virtualized-table" ItemsSource="{Binding Fondos}"><ListBox.ItemTemplate><DataTemplate x:DataType="dto:FondoDto">
+<Border Classes="data-row"><Grid ColumnDefinitions="*,2*,100" ColumnSpacing="16" MinHeight="44">
+<TextBlock Text="{Binding Nombre}" Classes="entity-title" TextWrapping="Wrap" VerticalAlignment="Center"/><TextBlock Grid.Column="1" Text="{Binding Descripcion, TargetNullValue='Sin descripción'}" Classes="caption-text" TextWrapping="Wrap" VerticalAlignment="Center"/>
+<StackPanel Grid.Column="2" VerticalAlignment="Center"><primitives:StatusBadge Text="Activo" Kind="active" IsVisible="{Binding Activo}"/><primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}"/></StackPanel>
+</Grid></Border></DataTemplate></ListBox.ItemTemplate></ListBox></controls:StandardTable.Rows>
+</controls:StandardTable>
+<primitives:EmptyState Title="Sin fondos" Message="Registre un fondo institucional con el botón Nuevo fondo." ShowAction="False" IsVisible="{Binding !HayFondos}"/>
+</StackPanel></Border></TabItem>
+<TabItem Header="Grupos tributarios"><Border Classes="card" Padding="24"><StackPanel Spacing="16">
+<layout:AdaptiveFieldsGrid MaxColumns="2" CollapseWidth="720" ColumnSpacing="16" RowSpacing="12">
+<StackPanel Spacing="6"><TextBlock Text="Grupos tributarios" Classes="card-heading"/><TextBlock Text="Tarifas registradas por grupo, con sus fechas y cuentas contables." Classes="caption-text" TextWrapping="Wrap"/></StackPanel>
+<Button Content="Nuevo grupo tributario" AutomationProperties.Name="Nuevo grupo tributario" Classes="primary-button" Command="{Binding AbrirGrupoImpuestoCommand}" HorizontalAlignment="Right" VerticalAlignment="Center" MinHeight="44"/>
+</layout:AdaptiveFieldsGrid>
+<ItemsControl ItemsSource="{Binding GruposImpuestos}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="dto:GrupoImpuestoDto">
+<Border Classes="data-card" Padding="16" Margin="0,0,0,16"><StackPanel Spacing="16">
+<Grid ColumnDefinitions="*,Auto" ColumnSpacing="16"><StackPanel Spacing="6"><TextBlock Text="{Binding Nombre}" Classes="entity-title" TextWrapping="Wrap"/><TextBlock Text="{Binding Descripcion, TargetNullValue='Sin descripción'}" Classes="caption-text" TextWrapping="Wrap"/></StackPanel>
+<StackPanel Grid.Column="1" VerticalAlignment="Top"><primitives:StatusBadge Text="Activo" Kind="active" IsVisible="{Binding Activo}"/><primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}"/></StackPanel></Grid>
+<ItemsControl ItemsSource="{Binding Tramos}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="dto:TramoImpuestoDto">
+<Border Background="{DynamicResource MutedSurfaceColor}" CornerRadius="10" Padding="16" Margin="0,0,0,8">
+<StackPanel Spacing="12">
+<Grid ColumnDefinitions="*,Auto" ColumnSpacing="12"><TextBlock Text="{Binding Nombre}" Classes="entity-title" TextWrapping="Wrap"/><TextBlock Grid.Column="1" Text="{Binding Porcentaje, StringFormat='{}{0:N2} %'}" Classes="entity-mono" FontWeight="SemiBold" VerticalAlignment="Center"/></Grid>
+<layout:AdaptiveFieldsGrid MaxColumns="2" CollapseWidth="440" ColumnSpacing="16" RowSpacing="12">
+<StackPanel Spacing="4"><TextBlock Text="Vigente desde" Classes="caption-text"/><TextBlock Text="{Binding VigenteDesde, StringFormat='{}{0:dd/MM/yyyy}'}"/></StackPanel>
+<StackPanel Spacing="4"><TextBlock Text="Vigente hasta" Classes="caption-text"/><TextBlock Text="{Binding VigenteHasta, StringFormat='{}{0:dd/MM/yyyy}', TargetNullValue='Sin fecha final'}"/></StackPanel>
+<StackPanel Spacing="4"><TextBlock Text="Cuenta debe" Classes="caption-text"/><TextBlock Text="{Binding CuentaDebeCodigo}" Classes="entity-mono" TextWrapping="Wrap"/></StackPanel>
+<StackPanel Spacing="4"><TextBlock Text="Cuenta haber" Classes="caption-text"/><TextBlock Text="{Binding CuentaHaberCodigo}" Classes="entity-mono" TextWrapping="Wrap"/></StackPanel>
+</layout:AdaptiveFieldsGrid>
+</StackPanel></Border>
+</DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+<Button Content="Gestionar tarifa" Classes="secondary-button" HorizontalAlignment="Right" MinHeight="44" AutomationProperties.Name="Gestionar tarifa tributaria"
+Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).GestionarTarifaCommand}" CommandParameter="{Binding}"/>
+</StackPanel></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+<primitives:EmptyState Title="Sin grupos tributarios" Message="Cree un grupo para registrar sus tarifas y cuentas contables." ShowAction="False" IsVisible="{Binding !HayGruposImpuestos}"/>
+</StackPanel></Border></TabItem>
+</TabControl>
+</UserControl>

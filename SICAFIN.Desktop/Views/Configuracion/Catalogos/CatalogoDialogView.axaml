@@ -4,12 +4,18 @@
              xmlns:accounting="using:SICAFIN.Application.Contabilidad.Dtos"
              xmlns:catalog="using:SICAFIN.Application.Catalogos.Dtos"
              xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs"
+             xmlns:material="using:Material.Icons.Avalonia"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              xmlns:validation="using:SICAFIN.Desktop.Presentation.Validation"
              x:Class="SICAFIN.Desktop.Views.Configuracion.Catalogos.CatalogoDialogView"
              x:DataType="vm:CatalogoDialogViewModel">
 
-    <dialogs:FormDialogShell Title="{Binding Titulo}"
+    <UserControl.Styles>
+        <Style Selector="ComboBox"><Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="MinHeight" Value="44" /></Style>
+        <Style Selector="TextBox:not(.numeric-editor)"><Setter Property="MinHeight" Value="44" /><Setter Property="VerticalContentAlignment" Value="Center" /></Style>
+    </UserControl.Styles>
+
+    <dialogs:FormDialogShell Classes.drawer-form="{Binding UseDrawer}" VerticalAlignment="Stretch" Title="{Binding Titulo}"
                              Subtitle="{Binding Subtitulo}"
                              IsBusy="{Binding Padre.Ocupado}"
                              BusyMessage="{Binding Padre.BusyMessage}"
@@ -20,17 +26,22 @@
             <StackPanel Spacing="18">
 
                 <!-- Medio de pago -->
-                <StackPanel Spacing="12" IsVisible="{Binding EsMedio}">
+                <StackPanel Spacing="20" IsVisible="{Binding EsMedio}">
+                    <TextBlock Text="Datos de la forma de pago" Classes="card-heading" />
                     <StackPanel Spacing="6">
                         <TextBlock Text="Nombre *" Classes="form-label" />
-                        <TextBox x:Name="campoNombreMedio" AutomationProperties.Name="Nombre" Text="{Binding Padre.NombreMedioPago}" PlaceholderText="Ej: Efectivo ventanilla" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.NombreMedioPago}" />
+                        <TextBox x:Name="campoNombreMedio" AutomationProperties.Name="Nombre de la forma de pago" Text="{Binding Padre.NombreMedioPago}" PlaceholderText="Ej.: Transferencia bancaria" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.NombreMedioPago}" />
                     </StackPanel>
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Descripción" Classes="form-label" />
-                        <TextBox AutomationProperties.Name="Descripción" Text="{Binding Padre.DescripcionMedioPago}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.Descripcion}" />
+                        <TextBlock Text="Descripción (opcional)" Classes="form-label" />
+                        <TextBox AutomationProperties.Name="Descripción de la forma de pago" Text="{Binding Padre.DescripcionMedioPago}" PlaceholderText="Indique cuándo se utiliza este medio" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="88" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.Descripcion}" />
                     </StackPanel>
-                    <CheckBox Content="Es efectivo (pasa por ventanilla)"
-                              IsChecked="{Binding Padre.EsEfectivo, Mode=TwoWay}" />
+                    <Border Classes="info-banner" Padding="16">
+                        <StackPanel Spacing="8">
+                            <CheckBox Content="Es efectivo" IsChecked="{Binding Padre.EsEfectivo, Mode=TwoWay}" />
+                            <TextBlock Text="Marque esta opción si el dinero se recibe o entrega en efectivo por ventanilla." Classes="caption-text" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
 
                 <!-- Cargo -->
@@ -130,91 +141,94 @@
                         <TextBlock Text="Minuto, hora, día del mes, mes y día de semana." Classes="caption-text" TextWrapping="Wrap" />
                     </StackPanel>
                     <StackPanel Spacing="6" IsVisible="{Binding Padre.EsEdicionProceso}">
-                        <TextBlock Text="Próxima ejecución" Classes="form-label" />
-                        <DatePicker AutomationProperties.Name="Próxima fecha de ejecución" SelectedDate="{Binding Padre.ProximaEjecucionProceso, Mode=TwoWay}" HorizontalAlignment="Stretch" />
-                        <TextBlock Text="La hora configurada en CRON se conserva para la ejecución." Classes="caption-text" TextWrapping="Wrap" />
+                        <forms:DateField Label="Próxima ejecución" SelectedDate="{Binding Padre.ProximaEjecucionProceso, Mode=TwoWay}" />
+                        <TextBlock Text="Al cambiar la fecha se conserva la hora de la próxima ejecución registrada." Classes="caption-text" TextWrapping="Wrap" />
                     </StackPanel>
                     <StackPanel Spacing="6" IsVisible="{Binding !Padre.EsEdicionProceso}">
-                        <TextBlock Text="Descripción" Classes="form-label" />
-                        <TextBox AutomationProperties.Name="Descripción del proceso" Text="{Binding Padre.DescripcionProceso}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.Descripcion}" />
+                        <TextBlock Text="Descripción (opcional)" Classes="form-label" />
+                        <TextBox AutomationProperties.Name="Descripción del proceso" Text="{Binding Padre.DescripcionProceso}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="88" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.Descripcion}" />
                     </StackPanel>
                     <CheckBox Content="Proceso activo" IsChecked="{Binding Padre.ProcesoActivo}" IsVisible="{Binding Padre.EsEdicionProceso}" />
                 </StackPanel>
 
                 <!-- Canasta de mora -->
-                <StackPanel Spacing="12" IsVisible="{Binding EsCanastaMora}">
+                <StackPanel Spacing="16" IsVisible="{Binding EsCanastaMora}">
                     <dialogs:DialogFieldGrid>
-                        <StackPanel Grid.Column="0" Spacing="6"><TextBlock Text="Código *" Classes="form-label"/><TextBox AutomationProperties.Name="Código de canasta" Text="{Binding Padre.CodigoCanasta}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.CodigoCanasta}"/></StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="6"><TextBlock Text="Orden *" Classes="form-label"/><NumericUpDown AutomationProperties.Name="Orden de canasta" Value="{Binding Padre.OrdenCanasta}" Minimum="0" Increment="1" FormatString="N0"/></StackPanel>
+                        <StackPanel Grid.Column="0" Spacing="6"><TextBlock Text="Código *" Classes="form-label"/><TextBox AutomationProperties.Name="Código de canasta" PlaceholderText="Ej.: CAN-01" Text="{Binding Padre.CodigoCanasta}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.CodigoCanasta}"/></StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="6"><TextBlock Text="Orden *" Classes="form-label"/><forms:AccessibleNumericUpDown AutomationProperties.Name="Orden de canasta" Value="{Binding Padre.OrdenCanasta}" Minimum="0" Maximum="2147483647" Increment="1" FormatString="0" MinHeight="44"/></StackPanel>
                     </dialogs:DialogFieldGrid>
-                    <StackPanel Spacing="6"><TextBlock Text="Nombre *" Classes="form-label"/><TextBox AutomationProperties.Name="Nombre de canasta" Text="{Binding Padre.NombreCanasta}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.NombreCanasta}"/></StackPanel>
-                    <StackPanel Spacing="6"><TextBlock Text="Descripción" Classes="form-label"/><TextBox AutomationProperties.Name="Descripción de canasta" Text="{Binding Padre.DescripcionCanasta}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.Descripcion}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64"/></StackPanel>
+                    <StackPanel Spacing="6"><TextBlock Text="Nombre *" Classes="form-label"/><TextBox AutomationProperties.Name="Nombre de canasta" PlaceholderText="Nombre de la clasificación" Text="{Binding Padre.NombreCanasta}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.NombreCanasta}"/></StackPanel>
+                    <StackPanel Spacing="6"><TextBlock Text="Descripción (opcional)" Classes="form-label"/><TextBox AutomationProperties.Name="Descripción de canasta" Text="{Binding Padre.DescripcionCanasta}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.Descripcion}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64"/></StackPanel>
                 </StackPanel>
 
                 <!-- Rango de mora / provisión -->
-                <StackPanel Spacing="12" IsVisible="{Binding EsRangoMora}">
+                <StackPanel Spacing="16" IsVisible="{Binding EsRangoMora}">
+                    <Border Classes="info-banner" Padding="16" IsVisible="{Binding Padre.EsEdicionProvision}">
+                        <StackPanel Spacing="6"><TextBlock Text="{Binding Padre.CodigoRango}" Classes="entity-mono" /><TextBlock Text="{Binding Padre.NombreRango}" Classes="entity-title" TextWrapping="Wrap" /></StackPanel>
+                    </Border>
                     <StackPanel Spacing="12" IsVisible="{Binding !Padre.EsEdicionProvision}">
                         <dialogs:DialogFieldGrid>
-                            <StackPanel Grid.Column="0" Spacing="6"><TextBlock Text="Código *" Classes="form-label"/><TextBox AutomationProperties.Name="Código del rango" Text="{Binding Padre.CodigoRango}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.CodigoRango}"/></StackPanel>
-                            <StackPanel Grid.Column="1" Spacing="6"><TextBlock Text="Canasta *" Classes="form-label"/><ComboBox AutomationProperties.Name="Canasta del rango" ItemsSource="{Binding Padre.CanastasMora}" SelectedItem="{Binding Padre.CanastaRangoSeleccionada}"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Nombre}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox></StackPanel>
+                            <StackPanel Grid.Column="0" Spacing="6"><TextBlock Text="Código *" Classes="form-label"/><TextBox AutomationProperties.Name="Código del rango" PlaceholderText="Ej.: RAN-01" Text="{Binding Padre.CodigoRango}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.CodigoRango}"/></StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="6"><TextBlock Text="Canasta *" Classes="form-label"/><ComboBox AutomationProperties.Name="Canasta del rango" PlaceholderText="Seleccione una canasta" ItemsSource="{Binding Padre.CanastasMora}" SelectedItem="{Binding Padre.CanastaRangoSeleccionada}"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Nombre}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox></StackPanel>
                         </dialogs:DialogFieldGrid>
-                        <StackPanel Spacing="6"><TextBlock Text="Nombre *" Classes="form-label"/><TextBox AutomationProperties.Name="Nombre del rango" Text="{Binding Padre.NombreRango}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.NombreRango}"/></StackPanel>
+                        <StackPanel Spacing="6"><TextBlock Text="Nombre *" Classes="form-label"/><TextBox AutomationProperties.Name="Nombre del rango" PlaceholderText="Ej.: De 31 a 60 días" Text="{Binding Padre.NombreRango}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.NombreRango}"/></StackPanel>
                         <dialogs:DialogFieldGrid>
-                            <StackPanel Grid.Column="0" Spacing="6"><TextBlock Text="Días desde" Classes="form-label"/><NumericUpDown AutomationProperties.Name="Días desde" Value="{Binding Padre.DiasDesdeRango}" Minimum="0" Increment="1" FormatString="N0"/></StackPanel>
-                            <StackPanel Grid.Column="1" Spacing="6"><TextBlock Text="Días hasta" Classes="form-label"/><NumericUpDown AutomationProperties.Name="Días hasta" Value="{Binding Padre.DiasHastaRango}" Minimum="0" Increment="1" FormatString="N0"/></StackPanel>
+                            <StackPanel Grid.Column="0" Spacing="6"><TextBlock Text="Días desde" Classes="form-label"/><forms:AccessibleNumericUpDown AutomationProperties.Name="Días desde" PlaceholderText="Sin mínimo" Value="{Binding Padre.DiasDesdeRango}" Minimum="0" Maximum="2147483647" Increment="1" FormatString="0" MinHeight="44"/></StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="6"><TextBlock Text="Días hasta" Classes="form-label"/><forms:AccessibleNumericUpDown AutomationProperties.Name="Días hasta" PlaceholderText="Sin límite" Value="{Binding Padre.DiasHastaRango}" Minimum="0" Maximum="2147483647" Increment="1" FormatString="0" MinHeight="44"/></StackPanel>
                         </dialogs:DialogFieldGrid>
                     </StackPanel>
-                    <forms:AmountInput Label="Porcentaje de provisión" IsRequired="True" Symbol="%" Amount="{Binding Padre.ProvisionRango, Mode=TwoWay}"/>
+                    <TextBlock Text="Los límites en días son opcionales. Déjelos vacíos si el rango no tiene mínimo o máximo." Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding !Padre.EsEdicionProvision}" />
+                    <forms:AmountInput Minimum="0" Maximum="100" Label="Porcentaje de provisión" IsRequired="True" Symbol="%" Amount="{Binding Padre.ProvisionRango, Mode=TwoWay}"/>
                     <TextBlock Text="Debe estar entre 0 % y 100 %." Classes="caption-text"/>
                 </StackPanel>
 
                 <StackPanel Spacing="12" IsVisible="{Binding EsMoneda}">
                     <dialogs:DialogFieldGrid>
-                        <StackPanel Grid.Column="0" Spacing="6"><TextBlock Text="Código ISO *" Classes="form-label"/><TextBox AutomationProperties.Name="Código de moneda" Text="{Binding Padre.CodigoMoneda}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.CodigoMoneda}" PlaceholderText="USD"/></StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="6"><TextBlock Text="Nombre *" Classes="form-label"/><TextBox AutomationProperties.Name="Nombre de moneda" Text="{Binding Padre.NombreMoneda}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.NombreMoneda}"/></StackPanel>
+                        <StackPanel Grid.Column="0" Spacing="6"><TextBlock Text="Código ISO *" Classes="form-label"/><TextBox AutomationProperties.Name="Código de moneda" PlaceholderText="Ej.: USD" Text="{Binding Padre.CodigoMoneda}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.CodigoMoneda}"/></StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="6"><TextBlock Text="Nombre *" Classes="form-label"/><TextBox AutomationProperties.Name="Nombre de moneda" PlaceholderText="Nombre de la moneda" Text="{Binding Padre.NombreMoneda}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.NombreMoneda}"/></StackPanel>
                     </dialogs:DialogFieldGrid>
                     <dialogs:DialogFieldGrid>
-                        <StackPanel Grid.Column="0" Spacing="6"><TextBlock Text="Decimales *" Classes="form-label"/><NumericUpDown AutomationProperties.Name="Decimales de moneda" Value="{Binding Padre.DecimalesMoneda}" Minimum="0" Maximum="8" Increment="1" FormatString="N0"/></StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="6"><TextBlock Text="Múltiplo mínimo *" Classes="form-label"/><NumericUpDown AutomationProperties.Name="Múltiplo de moneda" Value="{Binding Padre.MultiploMoneda}" Minimum="0.00000001" Increment="0.01" FormatString="N8"/></StackPanel>
+                        <StackPanel Grid.Column="0" Spacing="6"><TextBlock Text="Decimales (0 a 8) *" Classes="form-label"/><forms:AccessibleNumericUpDown AutomationProperties.Name="Decimales de moneda" Value="{Binding Padre.DecimalesMoneda}" Minimum="0" Maximum="8" Increment="1" FormatString="0" MinHeight="44"/></StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="6"><TextBlock Text="Múltiplo de redondeo *" Classes="form-label"/><forms:AccessibleNumericUpDown AutomationProperties.Name="Múltiplo de moneda" Value="{Binding Padre.MultiploMoneda}" Minimum="0.00000001" Increment="0.01" FormatString="N8" MinHeight="44"/></StackPanel>
                     </dialogs:DialogFieldGrid>
                 </StackPanel>
 
                 <StackPanel Spacing="12" IsVisible="{Binding EsFondo}">
                     <StackPanel Spacing="6"><TextBlock Text="Nombre *" Classes="form-label"/><TextBox AutomationProperties.Name="Nombre del fondo" Text="{Binding Padre.NombreFondo}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.NombreFondo}"/></StackPanel>
-                    <StackPanel Spacing="6"><TextBlock Text="Descripción" Classes="form-label"/><TextBox AutomationProperties.Name="Descripción del fondo" Text="{Binding Padre.DescripcionFondo}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.Descripcion}"/></StackPanel>
+                    <StackPanel Spacing="6"><TextBlock Text="Descripción (opcional)" Classes="form-label"/><TextBox AutomationProperties.Name="Descripción del fondo" Text="{Binding Padre.DescripcionFondo}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="88" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.Descripcion}"/></StackPanel>
                 </StackPanel>
 
                 <StackPanel Spacing="12" IsVisible="{Binding EsGrupoImpuesto}">
                     <StackPanel Spacing="6"><TextBlock Text="Nombre *" Classes="form-label"/><TextBox AutomationProperties.Name="Nombre del grupo tributario" Text="{Binding Padre.NombreGrupoImpuesto}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.NombreGrupoImpuesto}"/></StackPanel>
-                    <StackPanel Spacing="6"><TextBlock Text="Descripción" Classes="form-label"/><TextBox AutomationProperties.Name="Descripción del grupo tributario" Text="{Binding Padre.DescripcionGrupoImpuesto}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.Descripcion}"/></StackPanel>
+                    <StackPanel Spacing="6"><TextBlock Text="Descripción (opcional)" Classes="form-label"/><TextBox AutomationProperties.Name="Descripción del grupo tributario" Text="{Binding Padre.DescripcionGrupoImpuesto}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="88" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.Descripcion}"/></StackPanel>
                     <TextBlock Text="Después de crear el grupo podrá agregar su tarifa y las cuentas contables correspondientes." Classes="caption-text" TextWrapping="Wrap"/>
                 </StackPanel>
 
-                <StackPanel Spacing="12" IsVisible="{Binding EsTarifaImpuesto}">
-                    <Border Classes="info-banner"><TextBlock Text="{Binding Padre.GrupoTarifaNombre, StringFormat='Grupo: {0}'}" Classes="info-banner-text"/></Border>
+                <StackPanel Spacing="16" IsVisible="{Binding EsTarifaImpuesto}">
+                    <Border Classes="info-banner" Padding="16"><TextBlock TextWrapping="Wrap" Text="{Binding Padre.GrupoTarifaNombre, StringFormat='Grupo: {0}'}" Classes="info-banner-text"/></Border>
                     <dialogs:DialogFieldGrid>
                         <StackPanel Grid.Column="0" Spacing="6"><TextBlock Text="Nombre de la tarifa *" Classes="form-label"/><TextBox AutomationProperties.Name="Nombre de tarifa" Text="{Binding Padre.NombreTarifaImpuesto}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.NombreTarifaImpuesto}"/></StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="0"><forms:AmountInput Label="Porcentaje" IsRequired="True" Symbol="%" Amount="{Binding Padre.PorcentajeTarifaImpuesto, Mode=TwoWay}"/></StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="0"><forms:AmountInput Minimum="0" Maximum="100" Label="Porcentaje" IsRequired="True" Symbol="%" Amount="{Binding Padre.PorcentajeTarifaImpuesto, Mode=TwoWay}"/></StackPanel>
                     </dialogs:DialogFieldGrid>
                     <dialogs:DialogFieldGrid>
                         <StackPanel Grid.Column="0" Spacing="0"><forms:DateField Label="Vigente desde" IsRequired="True" SelectedDate="{Binding Padre.VigenteDesdeTarifa, Mode=TwoWay}"/></StackPanel>
                         <StackPanel Grid.Column="1" Spacing="0" IsVisible="{Binding !Padre.EsCambioTarifa}"><forms:DateField Label="Vigente hasta" SelectedDate="{Binding Padre.VigenteHastaTarifa, Mode=TwoWay}"/></StackPanel>
                     </dialogs:DialogFieldGrid>
                     <TextBlock Text="Los cambios de tarifa deben iniciar en una fecha futura; la tarifa actual se cerrará automáticamente el día anterior." Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Padre.EsCambioTarifa}"/>
-                    <dialogs:DialogFieldGrid>
-                        <StackPanel Grid.Column="0" Spacing="6">
+                    <StackPanel Spacing="16">
+                        <StackPanel Spacing="6">
                             <TextBlock Text="Cuenta debe *" Classes="form-label"/>
                             <ComboBox AutomationProperties.Name="Cuenta debe de la tarifa" ItemsSource="{Binding Padre.CuentasImpuesto}" SelectedItem="{Binding Padre.CuentaDebeTarifa}" PlaceholderText="Seleccione cuenta">
-                                <ComboBox.ItemTemplate><DataTemplate x:DataType="accounting:CuentaDto"><TextBlock><Run Text="{Binding Codigo}"/><Run Text=" · "/><Run Text="{Binding Nombre}"/></TextBlock></DataTemplate></ComboBox.ItemTemplate>
+                                <ComboBox.ItemTemplate><DataTemplate x:DataType="accounting:CuentaDto"><StackPanel Spacing="4"><TextBlock Text="{Binding Codigo}" Classes="entity-mono"/><TextBlock Text="{Binding Nombre}" Classes="caption-text" TextWrapping="Wrap"/></StackPanel></DataTemplate></ComboBox.ItemTemplate>
                             </ComboBox>
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="6">
+                        <StackPanel Spacing="6">
                             <TextBlock Text="Cuenta haber *" Classes="form-label"/>
                             <ComboBox AutomationProperties.Name="Cuenta haber de la tarifa" ItemsSource="{Binding Padre.CuentasImpuesto}" SelectedItem="{Binding Padre.CuentaHaberTarifa}" PlaceholderText="Seleccione cuenta">
-                                <ComboBox.ItemTemplate><DataTemplate x:DataType="accounting:CuentaDto"><TextBlock><Run Text="{Binding Codigo}"/><Run Text=" · "/><Run Text="{Binding Nombre}"/></TextBlock></DataTemplate></ComboBox.ItemTemplate>
+                                <ComboBox.ItemTemplate><DataTemplate x:DataType="accounting:CuentaDto"><StackPanel Spacing="4"><TextBlock Text="{Binding Codigo}" Classes="entity-mono"/><TextBlock Text="{Binding Nombre}" Classes="caption-text" TextWrapping="Wrap"/></StackPanel></DataTemplate></ComboBox.ItemTemplate>
                             </ComboBox>
                         </StackPanel>
-                    </dialogs:DialogFieldGrid>
+                    </StackPanel>
                     <TextBlock Text="En cambios posteriores puede conservar las cuentas mostradas o elegir otras." Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Padre.EsCambioTarifa}"/>
                 </StackPanel>
 
@@ -222,53 +236,64 @@
                     <StackPanel Spacing="6"><TextBlock Text="Nombre *" Classes="form-label"/><TextBox AutomationProperties.Name="Nombre del servicio" Text="{Binding Padre.NombreServicio}" IsReadOnly="{Binding Padre.EsEdicionServicio}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.NombreServicio}"/></StackPanel>
                     <StackPanel Spacing="6"><TextBlock Text="Tipo *" Classes="form-label"/><ComboBox AutomationProperties.Name="Tipo de servicio" ItemsSource="{Binding Padre.TiposServicio}" SelectedItem="{Binding Padre.TipoServicio}" IsEnabled="{Binding !Padre.EsEdicionServicio}"/></StackPanel>
                     <StackPanel Spacing="6"><TextBlock Text="Endpoint *" Classes="form-label"/><TextBox AutomationProperties.Name="Endpoint del servicio" Text="{Binding Padre.EndpointServicio}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.EndpointServicio}" PlaceholderText="https://…"/></StackPanel>
-                    <StackPanel Spacing="6"><TextBlock Text="Parámetros generales" Classes="form-label"/><TextBox AutomationProperties.Name="Parámetros del servicio" Text="{Binding Padre.ParametrosServicio}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.Valor}"/><TextBlock Text="No coloque contraseñas aquí; use propiedades marcadas como secretas." Classes="caption-text" TextWrapping="Wrap"/></StackPanel>
+                    <StackPanel Spacing="6"><TextBlock Text="Parámetros generales" Classes="form-label"/><TextBox AutomationProperties.Name="Parámetros del servicio" Text="{Binding Padre.ParametrosServicio}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="88" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.Valor}"/><TextBlock Text="No coloque contraseñas aquí; use propiedades marcadas como secretas." Classes="caption-text" TextWrapping="Wrap"/></StackPanel>
                     <CheckBox Content="Servicio habilitado" IsChecked="{Binding Padre.ServicioHabilitado}" IsVisible="{Binding Padre.EsEdicionServicio}"/>
                 </StackPanel>
 
                 <StackPanel Spacing="12" IsVisible="{Binding EsPropiedadServicio}">
-                    <Border Classes="info-banner"><TextBlock Text="{Binding Padre.ServicioPropiedadNombre, StringFormat='Servicio: {0}'}" Classes="info-banner-text"/></Border>
+                    <Border Classes="info-banner" Padding="16"><TextBlock Text="{Binding Padre.ServicioPropiedadNombre, StringFormat='Servicio: {0}'}" TextWrapping="Wrap" Classes="info-banner-text"/></Border>
                     <StackPanel Spacing="6"><TextBlock Text="Clave *" Classes="form-label"/><TextBox AutomationProperties.Name="Clave de propiedad" Text="{Binding Padre.ClavePropiedadServicio}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.ClavePropiedadServicio}" PlaceholderText="Ej.: API_KEY"/></StackPanel>
                     <StackPanel Spacing="6"><TextBlock Text="Valor *" Classes="form-label"/><TextBox AutomationProperties.Name="Valor de propiedad" Text="{Binding Padre.ValorPropiedadServicio}" PasswordChar="{Binding Padre.MascaraPropiedadServicio}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.Valor}"/></StackPanel>
                     <CheckBox Content="Es un valor secreto" IsChecked="{Binding Padre.PropiedadServicioSecreta}"/>
                     <TextBlock Text="Los valores secretos se mostrarán enmascarados después de guardarlos." Classes="caption-text" TextWrapping="Wrap"/>
                 </StackPanel>
 
-                <StackPanel Spacing="12" IsVisible="{Binding EsParametroProceso}">
-                    <Border Classes="info-banner"><TextBlock Text="{Binding Padre.ProcesoParametroNombre, StringFormat='Proceso: {0}'}" Classes="info-banner-text"/></Border>
-                    <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Parámetros registrados" Classes="section-subtitle"/><Button Grid.Column="1" AutomationProperties.Name="Preparar nuevo parámetro" Classes="secondary-button" Content="Nuevo" Command="{Binding Padre.NuevoParametroProcesoCommand}"/></Grid>
+                <StackPanel Spacing="16" IsVisible="{Binding EsParametroProceso}">
+                    <Border Classes="info-banner" Padding="16"><TextBlock Text="{Binding Padre.ProcesoParametroNombre, StringFormat='Proceso: {0}'}" Classes="info-banner-text" TextWrapping="Wrap" /></Border>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <TextBlock Text="{Binding Padre.ParametrosProcesoSeleccionado.Count, StringFormat='Parámetros ({0})'}" Classes="card-heading" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" AutomationProperties.Name="Preparar nuevo parámetro" Classes="secondary-button" Content="Nuevo parámetro" Command="{Binding Padre.NuevoParametroProcesoCommand}" MinHeight="44" />
+                    </Grid>
                     <ItemsControl ItemsSource="{Binding Padre.ParametrosProcesoSeleccionado}">
                         <ItemsControl.ItemTemplate><DataTemplate x:DataType="catalog:ParametroProcesoDto">
-                            <Border Classes="data-row"><Grid ColumnDefinitions="150,*,Auto,Auto" ColumnSpacing="8">
-                                <TextBlock Text="{Binding Nombre}" Classes="entity-mono" FontWeight="SemiBold"/>
-                                <TextBlock Grid.Column="1" Text="{Binding Valor}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Valor}"/>
-                                <Button Grid.Column="2" AutomationProperties.Name="Editar parámetro" Classes="row-action" Command="{Binding $parent[UserControl].((vm:CatalogoDialogViewModel)DataContext).Padre.EditarParametroProcesoCommand}" CommandParameter="{Binding}"><TextBlock Text="Editar"/></Button>
-                                <Button Grid.Column="3" AutomationProperties.Name="Quitar parámetro" Classes="row-action" Command="{Binding $parent[UserControl].((vm:CatalogoDialogViewModel)DataContext).Padre.QuitarParametroProcesoCommand}" CommandParameter="{Binding}"><TextBlock Text="Quitar"/></Button>
-                            </Grid></Border>
+                            <Border Classes="data-card" Padding="12" Margin="0,0,0,12"><StackPanel Spacing="8">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <TextBlock Text="{Binding Nombre}" Classes="entity-mono" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                                        <Button AutomationProperties.Name="Editar parámetro" Classes="row-action" Width="40" Height="40" ToolTip.Tip="Editar parámetro" Command="{Binding $parent[UserControl].((vm:CatalogoDialogViewModel)DataContext).Padre.EditarParametroProcesoCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" /></Button>
+                                        <Button AutomationProperties.Name="Quitar parámetro" Classes="row-action" Width="40" Height="40" ToolTip.Tip="Quitar parámetro" Command="{Binding $parent[UserControl].((vm:CatalogoDialogViewModel)DataContext).Padre.QuitarParametroProcesoCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="DeleteOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" /></Button>
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock Text="{Binding Valor}" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding Descripcion}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Descripcion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel></Border>
                         </DataTemplate></ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <TextBlock Text="{Binding Padre.EsEdicionParametroProceso, StringFormat='Edición activa: {0}'}" Classes="caption-text" IsVisible="{Binding Padre.EsEdicionParametroProceso}"/>
-                    <StackPanel Spacing="6"><TextBlock Text="Nombre *" Classes="form-label"/><TextBox AutomationProperties.Name="Nombre del parámetro" Text="{Binding Padre.NombreParametroProceso}" IsReadOnly="{Binding Padre.EsEdicionParametroProceso}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.NombreParametroProceso}"/></StackPanel>
-                    <StackPanel Spacing="6"><TextBlock Text="Valor *" Classes="form-label"/><TextBox AutomationProperties.Name="Valor del parámetro" Text="{Binding Padre.ValorParametroProceso}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.Valor}"/></StackPanel>
-                    <StackPanel Spacing="6"><TextBlock Text="Descripción" Classes="form-label"/><TextBox AutomationProperties.Name="Descripción del parámetro" Text="{Binding Padre.DescripcionParametroProceso}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.Descripcion}"/></StackPanel>
+                    <TextBlock Text="Editar parámetro" Classes="card-heading" IsVisible="{Binding Padre.EsEdicionParametroProceso}" />
+                    <TextBlock Text="Nuevo parámetro" Classes="card-heading" IsVisible="{Binding !Padre.EsEdicionParametroProceso}" />
+                    <StackPanel Spacing="6"><TextBlock Text="Nombre *" Classes="form-label" /><TextBox AutomationProperties.Name="Nombre del parámetro" Text="{Binding Padre.NombreParametroProceso}" IsReadOnly="{Binding Padre.EsEdicionParametroProceso}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.NombreParametroProceso}" /></StackPanel>
+                    <StackPanel Spacing="6"><TextBlock Text="Valor *" Classes="form-label" /><TextBox AutomationProperties.Name="Valor del parámetro" Text="{Binding Padre.ValorParametroProceso}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.Valor}" /></StackPanel>
+                    <StackPanel Spacing="6"><TextBlock Text="Descripción (opcional)" Classes="form-label" /><TextBox AutomationProperties.Name="Descripción del parámetro" Text="{Binding Padre.DescripcionParametroProceso}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="88" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.Descripcion}" /></StackPanel>
                 </StackPanel>
 
-                <StackPanel Spacing="12" IsVisible="{Binding EsConfiguracionGeneral}">
-                    <Border Classes="info-banner">
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="{Binding Padre.NombreConfiguracion}" Classes="entity-title"/>
-                            <TextBlock Text="{Binding Padre.ClaveConfiguracion}" Classes="entity-mono"/>
+                <StackPanel Spacing="16" IsVisible="{Binding EsConfiguracionGeneral}">
+                    <Border Background="{DynamicResource MutedSurfaceColor}" CornerRadius="10" Padding="16">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Valor actual" Classes="caption-text" />
+                            <TextBlock Text="{Binding Padre.ValorOriginalConfiguracion}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Padre.ClaveConfiguracion, StringFormat='Clave: {0}'}" Classes="caption-text" TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Valor *" Classes="form-label"/>
-                        <TextBox AutomationProperties.Name="Valor de configuración" Text="{Binding Padre.ValorConfiguracion}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.Valor}"/>
-                        <TextBlock Text="Número entero entre 0 y 365." Classes="caption-text" IsVisible="{Binding Padre.ConfiguracionEsDiasGracia}"/>
-                        <TextBlock Text="Formato MM-DD; por ejemplo, 01-01." Classes="caption-text" IsVisible="{Binding Padre.ConfiguracionEsInicioFiscal}"/>
+                        <TextBlock Text="Nuevo valor *" Classes="form-label" />
+                        <TextBox x:Name="campoValorConfiguracion" AutomationProperties.Name="Nuevo valor de configuración" Text="{Binding Padre.ValorConfiguracion}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.Valor}" />
+                        <TextBlock Text="Número entero entre 0 y 365." Classes="caption-text" IsVisible="{Binding Padre.ConfiguracionEsDiasGracia}" />
+                        <TextBlock Text="Formato mes-día (MM-DD); por ejemplo, 01-01." Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Padre.ConfiguracionEsInicioFiscal}" />
+                        <TextBlock Text="{Binding Padre.ErrorConfiguracion}" Classes="form-error" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" IsVisible="{Binding Padre.ErrorConfiguracion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     </StackPanel>
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Descripción" Classes="form-label"/>
-                        <TextBox AutomationProperties.Name="Descripción de configuración" Text="{Binding Padre.DescripcionConfiguracion}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.Descripcion}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64"/>
+                        <TextBlock Text="Descripción (opcional)" Classes="form-label" />
+                        <TextBox AutomationProperties.Name="Descripción de configuración" Text="{Binding Padre.DescripcionConfiguracion}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.Descripcion}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="88" />
                     </StackPanel>
                 </StackPanel>
 

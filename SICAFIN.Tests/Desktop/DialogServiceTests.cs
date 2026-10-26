@@ -85,6 +85,7 @@ public sealed class DialogServiceTests
         var dialogo = Assert.IsType<CatalogoDialogViewModel>(store.CurrentModalViewModel);
         Assert.Same(padre, dialogo.Padre);
         Assert.True(dialogo.EsFeriado);
+        Assert.False(Assert.IsAssignableFrom<SICAFIN.Desktop.Controls.Dialogs.IDrawerDialog>(dialogo).UseDrawer);
     }
 
     [Fact]
@@ -133,4 +134,33 @@ public sealed class DialogServiceTests
             ModoDialogoProducto.Ahorro, Arg.Any<ICommand>(), Arg.Any<ICommand>(), "Crear");
         Assert.Null(store.CurrentModalViewModel);
     }
+    [Theory]
+    [InlineData(ModoDialogoCatalogo.Medio, false)]
+    [InlineData(ModoDialogoCatalogo.Feriado, false)]
+    [InlineData(ModoDialogoCatalogo.Moneda, false)]
+    [InlineData(ModoDialogoCatalogo.ConfiguracionGeneral, false)]
+    [InlineData(ModoDialogoCatalogo.Cargo, true)]
+    [InlineData(ModoDialogoCatalogo.TarifaImpuesto, true)]
+    [InlineData(ModoDialogoCatalogo.ParametroProceso, true)]
+    public void FormulariosCortos_UsanModalExistente_YExtensosPanelLateral(ModoDialogoCatalogo mode, bool lateral)
+        => HeadlessAvalonia.Ejecutar(() =>
+    {
+        var mediator = Substitute.For<IMediator>();
+        using var nav = new NavigationStore();
+        var parent = new ConfiguracionCatalogosViewModel(mediator, new SesionActual(), nav,
+            FechaFija.Defecto, Substitute.For<IDialogService>());
+        var dialog = new CatalogoDialogViewModel(parent, "Formulario", "Datos", mode,
+            Substitute.For<ICommand>(), Substitute.For<ICommand>());
+        var view = new SICAFIN.Desktop.Views.Configuracion.Catalogos.CatalogoDialogView { DataContext = dialog };
+        var window = new Avalonia.Controls.Window { Width = 900, Height = 750, Content = view };
+        try
+        {
+            window.Show(); Avalonia.Threading.Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
+            Assert.Equal(lateral, dialog.UseDrawer);
+            var shell = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view)
+                .OfType<SICAFIN.Desktop.Controls.Dialogs.FormDialogShell>().Single();
+            Assert.Equal(lateral, shell.Classes.Contains("drawer-form"));
+        }
+        finally { window.Close(); }
+    });
 }

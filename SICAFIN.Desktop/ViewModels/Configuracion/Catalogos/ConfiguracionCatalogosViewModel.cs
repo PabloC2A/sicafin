@@ -30,6 +30,8 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
 
     public bool EsMedios => SelectedTabIndex == 0;
     public bool EsCalendario => SelectedTabIndex == 1;
+    public bool HayCanastasMora => CanastasMora.Count > 0;
+    public bool HayRangosMora => RangosMora.Count > 0;
     public bool EsRiesgo => SelectedTabIndex == 2;
     public bool EsProcesos => SelectedTabIndex == 3;
     public bool EsCargos => SelectedTabIndex == 4;
@@ -261,6 +263,8 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
         _sesion = sesion;
         _navigationStore = navigationStore;
         _dialogos = dialogos;
+        CanastasMora.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HayCanastasMora));
+        RangosMora.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HayRangosMora));
         MediosPago.CollectionChanged += (_, _) => NotificarFiltro();
         Cargos.CollectionChanged += (_, _) => NotificarFiltro();
         Feriados.CollectionChanged += (_, _) => NotificarFiltro();

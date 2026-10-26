@@ -3,6 +3,7 @@
               xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
               xmlns:controls="using:SICAFIN.Desktop.Controls.Navigation"
               xmlns:shell="using:SICAFIN.Desktop.Shell"
+              xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs"
               xmlns:material="using:Material.Icons.Avalonia"
               xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
               xmlns:security="using:SICAFIN.Desktop.ViewModels.Seguridad"
@@ -41,7 +42,7 @@
         <Grid x:Name="ModalOverlay" KeyboardNavigation.TabNavigation="Cycle" IsVisible="{Binding IsModalOpen}"
               Background="{DynamicResource OverlayScrimColor}"
               ZIndex="1000">
-            <Border x:Name="ModalSurface" Background="{DynamicResource SurfaceColor}"
+            <dialogs:DrawerSurface x:Name="ModalSurface" Background="{DynamicResource SurfaceColor}"
                     CornerRadius="16"
                     Margin="24"
                     BoxShadow="{DynamicResource CardShadow}"
@@ -52,7 +53,7 @@
                                 Content="{Binding CurrentModalViewModel}"
                                 HorizontalContentAlignment="Stretch"
                                 VerticalContentAlignment="Stretch" />
-            </Border>
+            </dialogs:DrawerSurface>
         </Grid>
 
         <Grid IsVisible="{Binding IsBusy}"

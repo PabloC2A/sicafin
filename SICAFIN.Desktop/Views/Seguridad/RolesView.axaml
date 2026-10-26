@@ -9,6 +9,13 @@
              x:Class="SICAFIN.Desktop.Views.Seguridad.RolesView"
              x:DataType="vm:RolesViewModel">
 
+    <UserControl.Styles>
+        <Style Selector="Border.card"><Setter Property="Padding" Value="24" /></Style>
+        <Style Selector="ComboBox"><Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="MinHeight" Value="44" /><Setter Property="HorizontalContentAlignment" Value="Stretch" /></Style>
+        <Style Selector="TextBox:not(.numeric-editor)"><Setter Property="MinHeight" Value="44" /><Setter Property="VerticalContentAlignment" Value="Center" /></Style>
+        <Style Selector="TextBlock.section-title, TextBlock.section-subtitle"><Setter Property="FontSize" Value="{DynamicResource CardTitleFontSize}" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
+    </UserControl.Styles>
+
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader x:Name="GuidePageHeader" Title="Roles y permisos"
                            Breadcrumb="Inicio › Administración › Roles"
