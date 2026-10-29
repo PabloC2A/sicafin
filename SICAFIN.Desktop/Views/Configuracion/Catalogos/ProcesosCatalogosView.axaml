@@ -6,19 +6,24 @@
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Configuracion.Catalogos.ProcesosCatalogosView"
              x:DataType="vm:ConfiguracionCatalogosViewModel">
+    <UserControl.Styles>
+        <Style Selector="Border.table-header">
+            <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
+        </Style>
+    </UserControl.Styles>
     <Border Classes="card" Padding="24">
         <StackPanel Spacing="16">
             <StackPanel Spacing="6"><TextBlock Text="Procesos registrados" Classes="card-heading"/><TextBlock Text="Consulte su programación, próximas ejecuciones y parámetros. Las acciones de cada fila pertenecen al proceso indicado." Classes="caption-text" TextWrapping="Wrap"/></StackPanel>
             <controls:StandardTable x:Name="GuideTable" ContentMinWidth="640" IsVisible="{Binding !PaginadorProcesos.Vacio}">
-                <controls:StandardTable.Header><Grid ColumnDefinitions="*,120,140,96,96" ColumnSpacing="16">
-                    <TextBlock Text="PROCESO" Classes="entity-list-header" VerticalAlignment="Center"/>
+                <controls:StandardTable.Header><Grid ColumnDefinitions="2.4*,1.1*,1.6*,1*,96" ColumnSpacing="16">
+                    <TextBlock Text="PROCESO" Classes="entity-list-header" VerticalAlignment="Center" TextWrapping="Wrap"/>
                     <TextBlock Grid.Column="1" Text="PROGRAMACIÓN" Classes="entity-list-header" TextWrapping="Wrap" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="EJECUCIONES" Classes="entity-list-header" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="3" Text="ESTADO" Classes="entity-list-header" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="4" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="2" Text="EJECUCIONES" Classes="entity-list-header" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                    <TextBlock Grid.Column="3" Text="ESTADO" Classes="entity-list-header" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                    <TextBlock Grid.Column="4" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap"/>
                 </Grid></controls:StandardTable.Header>
                 <controls:StandardTable.Rows><ListBox Classes="virtualized-table" ItemsSource="{Binding PaginadorProcesos.Elementos}"><ListBox.ItemTemplate><DataTemplate x:DataType="dto:ProcesoProgramadoDto">
-                    <Border Classes="data-row"><Grid ColumnDefinitions="*,120,140,96,96" ColumnSpacing="16" MinHeight="48">
+                    <Border Classes="data-row"><Grid ColumnDefinitions="2.4*,1.1*,1.6*,1*,96" ColumnSpacing="16" MinHeight="48">
                         <StackPanel Spacing="4" VerticalAlignment="Center"><TextBlock Text="{Binding Nombre}" Classes="entity-title" TextWrapping="Wrap"/><TextBlock Text="{Binding Descripcion}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Descripcion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/></StackPanel>
                         <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center"><TextBlock Text="{Binding ExpresionCron}" Classes="entity-mono" TextWrapping="Wrap"/><TextBlock Text="Expresión CRON" Classes="caption-text"/></StackPanel>
                         <StackPanel Grid.Column="2" Spacing="4" VerticalAlignment="Center">

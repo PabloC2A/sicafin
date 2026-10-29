@@ -235,7 +235,7 @@
                 <StackPanel Spacing="12" IsVisible="{Binding EsServicioExterno}">
                     <StackPanel Spacing="6"><TextBlock Text="Nombre *" Classes="form-label"/><TextBox AutomationProperties.Name="Nombre del servicio" Text="{Binding Padre.NombreServicio}" IsReadOnly="{Binding Padre.EsEdicionServicio}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.NombreServicio}"/></StackPanel>
                     <StackPanel Spacing="6"><TextBlock Text="Tipo *" Classes="form-label"/><ComboBox AutomationProperties.Name="Tipo de servicio" ItemsSource="{Binding Padre.TiposServicio}" SelectedItem="{Binding Padre.TipoServicio}" IsEnabled="{Binding !Padre.EsEdicionServicio}"/></StackPanel>
-                    <StackPanel Spacing="6"><TextBlock Text="Endpoint *" Classes="form-label"/><TextBox AutomationProperties.Name="Endpoint del servicio" Text="{Binding Padre.EndpointServicio}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.EndpointServicio}" PlaceholderText="https://…"/></StackPanel>
+                    <StackPanel Spacing="6"><TextBlock Text="Dirección del servicio *" Classes="form-label"/><TextBox AutomationProperties.Name="Endpoint del servicio" Text="{Binding Padre.EndpointServicio}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.EndpointServicio}" PlaceholderText="https://…"/></StackPanel>
                     <StackPanel Spacing="6"><TextBlock Text="Parámetros generales" Classes="form-label"/><TextBox AutomationProperties.Name="Parámetros del servicio" Text="{Binding Padre.ParametrosServicio}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="88" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.Valor}"/><TextBlock Text="No coloque contraseñas aquí; use propiedades marcadas como secretas." Classes="caption-text" TextWrapping="Wrap"/></StackPanel>
                     <CheckBox Content="Servicio habilitado" IsChecked="{Binding Padre.ServicioHabilitado}" IsVisible="{Binding Padre.EsEdicionServicio}"/>
                 </StackPanel>
@@ -248,32 +248,29 @@
                     <TextBlock Text="Los valores secretos se mostrarán enmascarados después de guardarlos." Classes="caption-text" TextWrapping="Wrap"/>
                 </StackPanel>
 
-                <StackPanel Spacing="16" IsVisible="{Binding EsParametroProceso}">
-                    <Border Classes="info-banner" Padding="16"><TextBlock Text="{Binding Padre.ProcesoParametroNombre, StringFormat='Proceso: {0}'}" Classes="info-banner-text" TextWrapping="Wrap" /></Border>
+                <StackPanel Spacing="12" IsVisible="{Binding EsParametroProceso}">
+
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                         <TextBlock Text="{Binding Padre.ParametrosProcesoSeleccionado.Count, StringFormat='Parámetros ({0})'}" Classes="card-heading" VerticalAlignment="Center" />
                         <Button Grid.Column="1" AutomationProperties.Name="Preparar nuevo parámetro" Classes="secondary-button" Content="Nuevo parámetro" Command="{Binding Padre.NuevoParametroProcesoCommand}" MinHeight="44" />
                     </Grid>
                     <ItemsControl ItemsSource="{Binding Padre.ParametrosProcesoSeleccionado}">
                         <ItemsControl.ItemTemplate><DataTemplate x:DataType="catalog:ParametroProcesoDto">
-                            <Border Classes="data-card" Padding="12" Margin="0,0,0,12"><StackPanel Spacing="8">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                    <TextBlock Text="{Binding Nombre}" Classes="entity-mono" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                                        <Button AutomationProperties.Name="Editar parámetro" Classes="row-action" Width="40" Height="40" ToolTip.Tip="Editar parámetro" Command="{Binding $parent[UserControl].((vm:CatalogoDialogViewModel)DataContext).Padre.EditarParametroProcesoCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" /></Button>
-                                        <Button AutomationProperties.Name="Quitar parámetro" Classes="row-action" Width="40" Height="40" ToolTip.Tip="Quitar parámetro" Command="{Binding $parent[UserControl].((vm:CatalogoDialogViewModel)DataContext).Padre.QuitarParametroProcesoCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="DeleteOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" /></Button>
-                                    </StackPanel>
-                                </Grid>
-                                <TextBlock Text="{Binding Valor}" TextWrapping="Wrap" />
-                                <TextBlock Text="{Binding Descripcion}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Descripcion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                            </StackPanel></Border>
+                            <Border Classes="data-card" Padding="12" Margin="0,0,0,8"><Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <StackPanel Spacing="4" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Nombre}" Classes="entity-mono" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Valor}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Descripcion}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Descripcion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top"><Button AutomationProperties.Name="Editar parámetro" Classes="row-action" Width="32" Height="32" ToolTip.Tip="Editar parámetro" Command="{Binding $parent[UserControl].((vm:CatalogoDialogViewModel)DataContext).Padre.EditarParametroProcesoCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" /></Button><Button AutomationProperties.Name="Quitar parámetro" Classes="row-action" Width="32" Height="32" ToolTip.Tip="Quitar parámetro" Command="{Binding $parent[UserControl].((vm:CatalogoDialogViewModel)DataContext).Padre.QuitarParametroProcesoCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="DeleteOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" /></Button></StackPanel>
+                            </Grid></Border>
                         </DataTemplate></ItemsControl.ItemTemplate>
                     </ItemsControl>
                     <TextBlock Text="Editar parámetro" Classes="card-heading" IsVisible="{Binding Padre.EsEdicionParametroProceso}" />
                     <TextBlock Text="Nuevo parámetro" Classes="card-heading" IsVisible="{Binding !Padre.EsEdicionParametroProceso}" />
                     <StackPanel Spacing="6"><TextBlock Text="Nombre *" Classes="form-label" /><TextBox AutomationProperties.Name="Nombre del parámetro" Text="{Binding Padre.NombreParametroProceso}" IsReadOnly="{Binding Padre.EsEdicionParametroProceso}" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.NombreParametroProceso}" /></StackPanel>
-                    <StackPanel Spacing="6"><TextBlock Text="Valor *" Classes="form-label" /><TextBox AutomationProperties.Name="Valor del parámetro" Text="{Binding Padre.ValorParametroProceso}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.Valor}" /></StackPanel>
-                    <StackPanel Spacing="6"><TextBlock Text="Descripción (opcional)" Classes="form-label" /><TextBox AutomationProperties.Name="Descripción del parámetro" Text="{Binding Padre.DescripcionParametroProceso}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="88" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.Descripcion}" /></StackPanel>
+                    <StackPanel Spacing="6"><TextBlock Text="Valor *" Classes="form-label" /><TextBox AutomationProperties.Name="Valor del parámetro" Text="{Binding Padre.ValorParametroProceso}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="44" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.Valor}" /></StackPanel>
+                    <StackPanel Spacing="6"><TextBlock Text="Descripción (opcional)" Classes="form-label" /><TextBox AutomationProperties.Name="Descripción del parámetro" Text="{Binding Padre.DescripcionParametroProceso}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" MaxLength="{x:Static validation:LimitesEntradaCatalogosUi.Descripcion}" /></StackPanel>
                 </StackPanel>
 
                 <StackPanel Spacing="16" IsVisible="{Binding EsConfiguracionGeneral}">

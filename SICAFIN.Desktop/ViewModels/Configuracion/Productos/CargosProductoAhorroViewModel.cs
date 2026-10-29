@@ -12,13 +12,14 @@ using SICAFIN.Application.Catalogos.Dtos;
 using SICAFIN.Application.Productos.Comandos;
 using SICAFIN.Application.Productos.Dtos;
 using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Controls.Dialogs;
 using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Desktop.Services;
 
 namespace SICAFIN.Desktop.ViewModels.Configuracion.Productos;
 
 /// <summary>Administra las definiciones de cargos que heredarán las cuentas nuevas de un producto.</summary>
-public sealed partial class CargosProductoAhorroViewModel : ViewModelBase
+public sealed partial class CargosProductoAhorroViewModel : ViewModelBase, IDrawerDialog
 {
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
@@ -27,6 +28,7 @@ public sealed partial class CargosProductoAhorroViewModel : ViewModelBase
     private readonly Guid _productoId;
     private readonly HashSet<Guid> _idsAsociados;
 
+    public bool UseDrawer => true;
     public string Titulo => $"Cargos · {NombreProducto}";
     public string Subtitulo => $"Las cuentas nuevas de {NombreProducto} recibirán una copia de estos cargos al abrirse.";
     public string NombreProducto { get; }

@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -42,6 +43,21 @@ public sealed class FinancierosCatalogosTests
             var monedas = view.FindControl<StandardTable>("MonedasTable")!;
             var viewport = monedas.FindControl<ScrollViewer>("TableViewport")!;
             Assert.InRange(viewport.Extent.Width - viewport.Viewport.Width, -1, 1);
+            var header = Assert.IsType<Grid>(monedas.Header);
+            var row = Assert.IsType<Grid>(monedas.GetVisualDescendants().OfType<Border>()
+                .Single(b => b.Classes.Contains("data-row")).Child);
+            Assert.True(header.ColumnDefinitions[1].ActualWidth > header.ColumnDefinitions[2].ActualWidth);
+            Assert.True(header.ColumnDefinitions[1].ActualWidth < monedas.Bounds.Width * 0.5);
+            for (var column = 0; column < 5; column++)
+            {
+                var h = header.Children.Single(c => Grid.GetColumn(c) == column);
+                var r = row.Children.Single(c => Grid.GetColumn(c) == column);
+                var hx = h.TranslatePoint(new Avalonia.Point(column >= 2 ? h.Bounds.Width / 2 : 0, 0), monedas)!.Value.X;
+                var rx = r.TranslatePoint(new Avalonia.Point(column >= 2 ? r.Bounds.Width / 2 : 0, 0), monedas)!.Value.X;
+                Assert.InRange(Math.Abs(hx - rx), 0, 1);
+                Assert.InRange(Math.Abs(h.Bounds.Center.Y - header.Children[0].Bounds.Center.Y), 0, 1);
+            }
+
             tabs.SelectedIndex = 1; Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
             viewport = view.FindControl<StandardTable>("FondosTable")!.FindControl<ScrollViewer>("TableViewport")!;
             Assert.InRange(viewport.Extent.Width - viewport.Viewport.Width, -1, 1);

@@ -53,6 +53,8 @@ public sealed class CalendarioServiciosTests
         var servicio = new ServicioExternoDto(Guid.NewGuid(), "Servicio institucional", "Otro", "https://example.invalid/" + new string('x', 150), null, false,
             [new PropiedadServicioDto("propiedad_larga", new string('x', 200), false)]);
         vm.ServiciosExternos.Add(servicio);
+        vm.ServiciosExternos.Add(servicio with { Id = Guid.NewGuid(), Nombre = "Segundo servicio" });
+        vm.ServiciosExternos.Add(servicio with { Id = Guid.NewGuid(), Nombre = "Tercer servicio" });
         var view = new ServiciosCatalogosView { DataContext = vm };
         var scroll = new ScrollViewer { Content = view };
         var window = new Window { Width = width, Height = 900, Content = scroll };
@@ -60,11 +62,24 @@ public sealed class CalendarioServiciosTests
         {
             window.Show(); Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
             Assert.InRange(scroll.Extent.Width - scroll.Viewport.Width, -1, 1);
-            var actions = view.GetVisualDescendants().OfType<Button>().Where(b => b.Command == vm.EditarServicioCommand || b.Command == vm.AbrirPropiedadServicioCommand).ToArray();
+            var actions = view.GetVisualDescendants().OfType<Button>().Where(b => ReferenceEquals(b.CommandParameter, servicio) && (b.Command == vm.EditarServicioCommand || b.Command == vm.AbrirPropiedadServicioCommand)).ToArray();
             Assert.Equal(2, actions.Length);
             Assert.Same(actions[0].Parent, actions[1].Parent);
             Assert.All(actions, a => Assert.Same(servicio, a.CommandParameter));
             Assert.Equal(actions[0].Bounds.Height, actions[1].Bounds.Height);
+            var properties = view.GetVisualDescendants().OfType<Expander>().First();
+            properties.IsExpanded = true;
+            Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
+            var remove = Assert.Single(properties.GetVisualDescendants().OfType<Button>(), b => b.Command == vm.QuitarPropiedadServicioCommand);
+            Assert.Same(servicio.Propiedades[0], remove.CommandParameter);
+
+            var panel = Assert.Single(view.GetVisualDescendants().OfType<SICAFIN.Desktop.Controls.Layout.AdaptiveFieldsGrid>());
+            Assert.Equal(width >= 1050 ? 2 : 1, panel.ColumnDefinitions.Count);
+            window.Width = 700; Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
+            Assert.Single(panel.ColumnDefinitions);
+            window.Width = 1280; Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
+            Assert.Equal(2, panel.ColumnDefinitions.Count);
+
         }
         finally { window.Close(); }
     });

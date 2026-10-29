@@ -94,6 +94,9 @@ public sealed class ProcesosCatalogosTests
             window.Show(); surface.Configure(true, window.ClientSize); Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
             var scroll = Assert.Single(view.GetVisualDescendants().OfType<ScrollViewer>(), s => s.Name == "FormScroll");
             Assert.InRange(scroll.Extent.Width - scroll.Viewport.Width, -1, 1);
+            Assert.Single(view.GetVisualDescendants().OfType<TextBlock>(), t =>
+                t.IsEffectivelyVisible && t.Text == "Proceso: " + proceso.Nombre);
+
             vm.EditarParametroProcesoCommand.Execute(proceso.Parametros[0]);
             Assert.True(vm.EsEdicionParametroProceso); Assert.Equal(proceso.Parametros[0].Nombre, vm.NombreParametroProceso);
             vm.NuevoParametroProcesoCommand.Execute(null);

@@ -14,6 +14,7 @@ using SICAFIN.Application.Contabilidad.Consultas;
 using SICAFIN.Application.Contabilidad.Dtos;
 using SICAFIN.Application.Productos.Comandos;
 using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Controls.Dialogs;
 using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Domain.Contabilidad;
@@ -61,7 +62,7 @@ public sealed partial class RolCuentaFila : ObservableObject
 public sealed record GrupoClaseCuenta(string Titulo, IReadOnlyList<RolCuentaFila> Filas);
 
 /// <summary>Editor contable común para productos de ahorro, crédito y aporte.</summary>
-public sealed partial class RolesProductoViewModel : ViewModelBase
+public sealed partial class RolesProductoViewModel : ViewModelBase, IDrawerDialog
 {
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
@@ -70,6 +71,7 @@ public sealed partial class RolesProductoViewModel : ViewModelBase
     private readonly TipoProductoContable _tipo;
     private readonly Guid _productoId;
 
+    public bool UseDrawer => true;
     public string Titulo => $"Cuentas contables · {NombreProducto}";
     public string Subtitulo => $"Producto de {_tipo.ToString().ToLowerInvariant()}. Las modificaciones solo afectan operaciones futuras.";
     public string NombreProducto { get; }

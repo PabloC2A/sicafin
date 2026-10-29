@@ -7,6 +7,11 @@
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Configuracion.Catalogos.MediosPagoListadoView"
              x:DataType="vm:ConfiguracionCatalogosViewModel">
+    <UserControl.Styles>
+        <Style Selector="Border.table-header">
+            <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
+        </Style>
+    </UserControl.Styles>
     <Border Classes="card" Padding="24">
         <StackPanel Spacing="16">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
@@ -18,11 +23,11 @@
             </Grid>
             <controls:StandardTable x:Name="MediosTable" ContentMinWidth="520" IsVisible="{Binding !PaginadorMedios.Vacio}">
                 <controls:StandardTable.Header>
-                    <Grid ColumnDefinitions="*,120,100,80" ColumnSpacing="16">
-                        <TextBlock Text="MEDIO DE PAGO" Classes="entity-list-header" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1" Text="TIPO" Classes="entity-list-header" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="2" Text="ESTADO" Classes="entity-list-header" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="3" Text="ACCIÓN" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <Grid ColumnDefinitions="2.6*,1.1*,1*,64" ColumnSpacing="16">
+                        <TextBlock Text="MEDIO DE PAGO" Classes="entity-list-header" VerticalAlignment="Center"  TextWrapping="Wrap"/>
+                        <TextBlock Grid.Column="1" Text="TIPO" Classes="entity-list-header" VerticalAlignment="Center"  TextWrapping="Wrap"/>
+                        <TextBlock Grid.Column="2" Text="ESTADO" Classes="entity-list-header" VerticalAlignment="Center"  TextWrapping="Wrap"/>
+                        <TextBlock Grid.Column="3" Text="ACCIÓN" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center"  TextWrapping="Wrap"/>
                     </Grid>
                 </controls:StandardTable.Header>
                 <controls:StandardTable.Rows>
@@ -30,7 +35,7 @@
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="catalog:MedioPagoDto">
                                 <Border Classes="data-row">
-                                    <Grid ColumnDefinitions="*,120,100,80" ColumnSpacing="16" MinHeight="44">
+                                    <Grid ColumnDefinitions="2.6*,1.1*,1*,64" ColumnSpacing="16" MinHeight="44">
                                         <StackPanel Spacing="4" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Nombre}" Classes="entity-title" TextWrapping="Wrap" />
                                             <TextBlock Text="{Binding Descripcion}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Descripcion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

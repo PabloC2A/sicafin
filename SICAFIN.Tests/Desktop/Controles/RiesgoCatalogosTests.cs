@@ -64,7 +64,7 @@ public sealed class RiesgoCatalogosTests
         mediator.Send(Arg.Any<ListarRangosMora>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<RangoMoraDto>>.Exitoso([]));
         vm.AbrirRangoCommand.Execute(null);
         var dialog = Assert.IsType<CatalogoDialogViewModel>(nav.CurrentModalViewModel);
-        Assert.True(dialog.UseDrawer);
+        Assert.False(dialog.UseDrawer);
         vm.CodigoRango = " RAN-01 "; vm.NombreRango = " Rango de prueba ";
         vm.DiasDesdeRango = 31; vm.DiasHastaRango = 10; vm.ProvisionRango = 12.5m;
         await vm.ConfirmarRangoCommand.ExecuteAsync(null);

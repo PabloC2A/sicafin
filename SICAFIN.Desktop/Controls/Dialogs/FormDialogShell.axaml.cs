@@ -187,7 +187,7 @@ public sealed partial class FormDialogShell : UserControl
 
     private void HostChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if (e.Property == BoundsProperty) UpdateScrollHeight();
+        if (e.Property == BoundsProperty || e.Property == TopLevel.ClientSizeProperty) UpdateScrollHeight();
     }
 
     private void UpdateScrollHeight()

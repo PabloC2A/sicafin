@@ -6,24 +6,29 @@
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              x:Class="SICAFIN.Desktop.Views.Configuracion.Catalogos.FinancierosCatalogosView"
              x:DataType="vm:ConfiguracionCatalogosViewModel">
+    <UserControl.Styles>
+        <Style Selector="Border.table-header">
+            <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
+        </Style>
+    </UserControl.Styles>
     <TabControl x:Name="FinancialTabs">
 <TabItem Header="Monedas"><Border Classes="card" Padding="24"><StackPanel Spacing="16">
 <layout:AdaptiveFieldsGrid MaxColumns="2" CollapseWidth="720" ColumnSpacing="16" RowSpacing="12">
 <StackPanel Spacing="6"><TextBlock Text="Monedas" Classes="card-heading"/><TextBlock Text="Código, precisión decimal y múltiplo utilizado para el redondeo." Classes="caption-text" TextWrapping="Wrap"/></StackPanel>
 <Button Content="Nueva moneda" AutomationProperties.Name="Nueva moneda" Classes="primary-button" Command="{Binding AbrirMonedaCommand}" HorizontalAlignment="Right" VerticalAlignment="Center" MinHeight="44"/>
 </layout:AdaptiveFieldsGrid>
-<controls:StandardTable x:Name="MonedasTable" ContentMinWidth="560" IsVisible="{Binding HayMonedas}">
-<controls:StandardTable.Header><Grid ColumnDefinitions="80,*,90,130,100" ColumnSpacing="16">
-<TextBlock Text="CÓDIGO" Classes="entity-list-header" VerticalAlignment="Center"/><TextBlock Grid.Column="1" Text="MONEDA" Classes="entity-list-header" VerticalAlignment="Center"/>
-<TextBlock Grid.Column="2" Text="DECIMALES" Classes="entity-list-header" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-<TextBlock Grid.Column="3" Text="MÚLTIPLO" Classes="entity-list-header" HorizontalAlignment="Right" VerticalAlignment="Center"/><TextBlock Grid.Column="4" Text="ESTADO" Classes="entity-list-header" VerticalAlignment="Center"/>
+<controls:StandardTable x:Name="MonedasTable" ContentMinWidth="640" IsVisible="{Binding HayMonedas}">
+<controls:StandardTable.Header><Grid ColumnDefinitions="0.8*,2.4*,1*,1.4*,1*" ColumnSpacing="16">
+<TextBlock Text="CÓDIGO" Classes="entity-list-header" VerticalAlignment="Center" TextWrapping="Wrap"/><TextBlock Grid.Column="1" Text="MONEDA" Classes="entity-list-header" VerticalAlignment="Center" TextWrapping="Wrap"/>
+<TextBlock Grid.Column="2" Text="DECIMALES" Classes="entity-list-header" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap"/>
+<TextBlock Grid.Column="3" Text="MÚLTIPLO" Classes="entity-list-header" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap"/><TextBlock Grid.Column="4" HorizontalAlignment="Center" Text="ESTADO" Classes="entity-list-header" VerticalAlignment="Center" TextWrapping="Wrap"/>
 </Grid></controls:StandardTable.Header>
 <controls:StandardTable.Rows><ListBox Classes="virtualized-table" ItemsSource="{Binding Monedas}"><ListBox.ItemTemplate><DataTemplate x:DataType="dto:MonedaDto">
-<Border Classes="data-row"><Grid ColumnDefinitions="80,*,90,130,100" ColumnSpacing="16" MinHeight="44">
+<Border Classes="data-row"><Grid ColumnDefinitions="0.8*,2.4*,1*,1.4*,1*" ColumnSpacing="16" MinHeight="44">
 <TextBlock Text="{Binding Codigo}" Classes="entity-mono" VerticalAlignment="Center"/><TextBlock Grid.Column="1" Text="{Binding Nombre}" Classes="entity-title" TextWrapping="Wrap" VerticalAlignment="Center"/>
-<TextBlock Grid.Column="2" Text="{Binding Decimales}" Classes="entity-mono" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-<TextBlock Grid.Column="3" Text="{Binding Multiplo, StringFormat='{}{0:N8}'}" Classes="entity-mono" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-<StackPanel Grid.Column="4" VerticalAlignment="Center"><primitives:StatusBadge Text="Activa" Kind="active" IsVisible="{Binding Activa}"/><primitives:StatusBadge Text="Inactiva" Kind="cancelled" IsVisible="{Binding !Activa}"/></StackPanel>
+<TextBlock Grid.Column="2" Text="{Binding Decimales}" Classes="entity-mono" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+<TextBlock Grid.Column="3" Text="{Binding Multiplo, StringFormat='{}{0:N8}'}" Classes="entity-mono" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+<StackPanel Grid.Column="4" VerticalAlignment="Center" HorizontalAlignment="Center"><primitives:StatusBadge Text="Activa" Kind="active" IsVisible="{Binding Activa}"/><primitives:StatusBadge Text="Inactiva" Kind="cancelled" IsVisible="{Binding !Activa}"/></StackPanel>
 </Grid></Border></DataTemplate></ListBox.ItemTemplate></ListBox></controls:StandardTable.Rows>
 </controls:StandardTable>
 <primitives:EmptyState Title="Sin monedas" Message="Registre la moneda operativa con el botón Nueva moneda." ShowAction="False" IsVisible="{Binding !HayMonedas}"/>
@@ -34,9 +39,9 @@
 <Button Content="Nuevo fondo" AutomationProperties.Name="Nuevo fondo" Classes="primary-button" Command="{Binding AbrirFondoCommand}" HorizontalAlignment="Right" VerticalAlignment="Center" MinHeight="44"/>
 </layout:AdaptiveFieldsGrid>
 <controls:StandardTable x:Name="FondosTable" ContentMinWidth="440" IsVisible="{Binding HayFondos}">
-<controls:StandardTable.Header><Grid ColumnDefinitions="*,2*,100" ColumnSpacing="16"><TextBlock Text="FONDO" Classes="entity-list-header"/><TextBlock Grid.Column="1" Text="DESCRIPCIÓN" Classes="entity-list-header"/><TextBlock Grid.Column="2" Text="ESTADO" Classes="entity-list-header"/></Grid></controls:StandardTable.Header>
+<controls:StandardTable.Header><Grid ColumnDefinitions="1.4*,2.6*,0.8*" ColumnSpacing="16"><TextBlock Text="FONDO" Classes="entity-list-header" VerticalAlignment="Center" TextWrapping="Wrap"/><TextBlock Grid.Column="1" Text="DESCRIPCIÓN" Classes="entity-list-header" VerticalAlignment="Center" TextWrapping="Wrap"/><TextBlock Grid.Column="2" Text="ESTADO" Classes="entity-list-header" VerticalAlignment="Center" TextWrapping="Wrap"/></Grid></controls:StandardTable.Header>
 <controls:StandardTable.Rows><ListBox Classes="virtualized-table" ItemsSource="{Binding Fondos}"><ListBox.ItemTemplate><DataTemplate x:DataType="dto:FondoDto">
-<Border Classes="data-row"><Grid ColumnDefinitions="*,2*,100" ColumnSpacing="16" MinHeight="44">
+<Border Classes="data-row"><Grid ColumnDefinitions="1.4*,2.6*,0.8*" ColumnSpacing="16" MinHeight="44">
 <TextBlock Text="{Binding Nombre}" Classes="entity-title" TextWrapping="Wrap" VerticalAlignment="Center"/><TextBlock Grid.Column="1" Text="{Binding Descripcion, TargetNullValue='Sin descripción'}" Classes="caption-text" TextWrapping="Wrap" VerticalAlignment="Center"/>
 <StackPanel Grid.Column="2" VerticalAlignment="Center"><primitives:StatusBadge Text="Activo" Kind="active" IsVisible="{Binding Activo}"/><primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}"/></StackPanel>
 </Grid></Border></DataTemplate></ListBox.ItemTemplate></ListBox></controls:StandardTable.Rows>

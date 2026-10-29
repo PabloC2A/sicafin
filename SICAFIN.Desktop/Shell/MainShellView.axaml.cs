@@ -29,6 +29,14 @@ public sealed partial class MainShellView : UserControl
         this.FindControl<Grid>("SessionLockOverlay")!.PropertyChanged += BloqueoSesionChanged;
     }
 
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        // Parent bounds can grow after the overlay was arranged with its previous size.
+        if (change.Property == BoundsProperty && this.FindControl<Grid>("ModalOverlay") is { IsVisible: true })
+            UpdateModalSize();
+    }
+
     private void OnActividadOperador(object? sender, RoutedEventArgs e) =>
         (DataContext as MainShellViewModel)?.RegistrarActividadOperador();
 
@@ -61,6 +69,7 @@ public sealed partial class MainShellView : UserControl
         if (overlay.IsVisible)
         {
             _previousFocus = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
+            UpdateModalSize();
             Dispatcher.UIThread.Post(FocusModal, DispatcherPriority.Loaded);
         }
         else
@@ -75,6 +84,7 @@ public sealed partial class MainShellView : UserControl
     private void ModalContentChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
         if (e.Property != ContentControl.ContentProperty) return;
+        UpdateModalSize();
         Dispatcher.UIThread.Post(FocusModal, DispatcherPriority.Loaded);
     }
 
@@ -103,7 +113,7 @@ public sealed partial class MainShellView : UserControl
             : overlay.GetVisualDescendants().OfType<BusquedaGlobalView>().Any() ? 680 : 640;
         if (overlay.GetVisualDescendants().OfType<AparienciaDialogView>().Any()) preferred = 520;
         var presentation = (DataContext as MainShellViewModel)?.CurrentModalViewModel;
-        surface.Configure(presentation is IDrawerDialog { UseDrawer: true }, overlay.Bounds.Size, preferred, presentation);
+        surface.Configure(presentation is IDrawerDialog { UseDrawer: true }, Bounds.Size, preferred, presentation);
         var results = overlay.GetVisualDescendants().OfType<ListBox>().FirstOrDefault(c => c.Name == "SocioResults");
         if (results is not null) results.MaxHeight = System.Math.Clamp(overlay.Bounds.Height - 300, 80, 300);
         foreach (var scroll in overlay.GetVisualDescendants().OfType<ScrollViewer>())

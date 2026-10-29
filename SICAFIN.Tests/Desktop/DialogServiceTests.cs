@@ -135,6 +135,7 @@ public sealed class DialogServiceTests
         Assert.Null(store.CurrentModalViewModel);
     }
     [Theory]
+    [InlineData(ModoDialogoCatalogo.RangoMora, false)]
     [InlineData(ModoDialogoCatalogo.Medio, false)]
     [InlineData(ModoDialogoCatalogo.Feriado, false)]
     [InlineData(ModoDialogoCatalogo.Moneda, false)]

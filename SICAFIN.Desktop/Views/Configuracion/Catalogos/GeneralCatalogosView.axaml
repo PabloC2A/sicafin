@@ -1,9 +1,15 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:material="using:Material.Icons.Avalonia"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Catalogos"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              x:Class="SICAFIN.Desktop.Views.Configuracion.Catalogos.GeneralCatalogosView"
              x:DataType="vm:ConfiguracionCatalogosViewModel">
+    <UserControl.Styles>
+        <Style Selector="Border.table-header">
+            <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
+        </Style>
+    </UserControl.Styles>
     <StackPanel Spacing="16">
         <Border Classes="info-banner" Padding="16"><TextBlock Text="Seleccione Editar para revisar un parámetro. Los cambios guardados se aplican a las operaciones posteriores." Classes="info-banner-text" TextWrapping="Wrap" /></Border>
         <ItemsControl ItemsSource="{Binding ConfiguracionesGenerales}"><ItemsControl.ItemTemplate>
@@ -19,8 +25,8 @@
                             <Border Background="{DynamicResource MutedSurfaceColor}" CornerRadius="10" Padding="12" VerticalAlignment="Center">
                                 <StackPanel Spacing="6"><TextBlock Text="Valor actual" Classes="caption-text"/><TextBlock Text="{Binding ValorVisible}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" TextWrapping="Wrap" /></StackPanel>
                             </Border>
-                            <Button Grid.Column="1" Content="Editar" Classes="secondary-button" MinHeight="44" VerticalAlignment="Center" AutomationProperties.Name="{Binding Nombre, StringFormat='Editar {0}'}"
-                                    Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).EditarConfiguracionCommand}" CommandParameter="{Binding}" />
+                            <Button Grid.Column="1"  Classes="row-action" MinHeight="44" VerticalAlignment="Center" AutomationProperties.Name="{Binding Nombre, StringFormat='Editar {0}'}"
+                                    Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).EditarConfiguracionCommand}" CommandParameter="{Binding}"  Width="44" Height="44" ToolTip.Tip="Editar"><material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" /></Button>
                         </Grid>
                     </layout:AdaptiveFieldsGrid>
                 </Border>

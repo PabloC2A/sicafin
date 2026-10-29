@@ -45,8 +45,7 @@ public sealed partial class CatalogoDialogViewModel : DialogContenedorBase<Confi
 
     public bool UseDrawer => Modo is ModoDialogoCatalogo.Cargo
         or ModoDialogoCatalogo.TarifaImpuesto
-        or ModoDialogoCatalogo.ParametroProceso
-        || (EsRangoMora && !Padre.EsEdicionProvision);
+        or ModoDialogoCatalogo.ParametroProceso;
 
     public bool EsMedio => Es(ModoDialogoCatalogo.Medio);
     public bool EsCargo => Es(ModoDialogoCatalogo.Cargo);

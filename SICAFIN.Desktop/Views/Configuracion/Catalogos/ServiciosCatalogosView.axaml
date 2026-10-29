@@ -1,33 +1,45 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Catalogos" xmlns:catalog="using:SICAFIN.Application.Catalogos.Dtos"
- xmlns:controls="using:SICAFIN.Desktop.Controls" xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
- xmlns:material="using:Material.Icons.Avalonia" x:Class="SICAFIN.Desktop.Views.Configuracion.Catalogos.ServiciosCatalogosView" x:DataType="vm:ConfiguracionCatalogosViewModel">
-            <StackPanel Spacing="12">
-                <ItemsControl ItemsSource="{Binding ServiciosExternos}">
-                    <ItemsControl.ItemTemplate><DataTemplate x:DataType="catalog:ServicioExternoDto">
-                        <Border Classes="card" Margin="0,0,0,12">
-                            <StackPanel Spacing="12">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                    <StackPanel Spacing="6"><TextBlock Text="{Binding Nombre}" Classes="entity-title" TextWrapping="Wrap"/><TextBlock Text="{Binding Tipo}" Classes="caption-text"/></StackPanel>
-                                    <StackPanel Grid.Column="1" VerticalAlignment="Top"><primitives:StatusBadge Text="Habilitado" Kind="active" IsVisible="{Binding Habilitado}"/><primitives:StatusBadge Text="Deshabilitado" Kind="cancelled" IsVisible="{Binding !Habilitado}"/></StackPanel>
-                                </Grid>
-                                <WrapPanel HorizontalAlignment="Right">
-                                    <Button AutomationProperties.Name="Agregar propiedad al servicio" Classes="secondary-button" Content="Nueva propiedad" MinHeight="44" Margin="0,0,8,8" Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).AbrirPropiedadServicioCommand}" CommandParameter="{Binding}"/>
-                                    <Button AutomationProperties.Name="Editar servicio externo" Classes="secondary-button" Content="Editar" MinHeight="44" Margin="0,0,0,8" Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).EditarServicioCommand}" CommandParameter="{Binding}"/>
-                                </WrapPanel>
-                                <Border Classes="info-banner" Padding="12"><StackPanel Spacing="6"><TextBlock Text="Endpoint" Classes="caption-text"/><TextBlock Text="{Binding Endpoint}" Classes="entity-mono" TextWrapping="Wrap"/></StackPanel></Border>
-                                <ItemsControl ItemsSource="{Binding Propiedades}">
-                                    <ItemsControl.ItemTemplate><DataTemplate x:DataType="catalog:PropiedadServicioDto">
-                                        <Border Classes="data-row"><Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                            <StackPanel Spacing="6" VerticalAlignment="Center"><TextBlock Text="{Binding Clave}" Classes="entity-mono" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock Text="{Binding Valor}" TextWrapping="Wrap"/></StackPanel>
-                                            <Button Grid.Column="1" Width="40" Height="40" VerticalAlignment="Center" AutomationProperties.Name="Quitar propiedad del servicio" Classes="row-action" ToolTip.Tip="Quitar propiedad" Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).QuitarPropiedadServicioCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="DeleteOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}"/></Button>
-                                        </Grid></Border>
-                                    </DataTemplate></ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
+             xmlns:converters="using:SICAFIN.Desktop.Presentation.Converters"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Catalogos"
+             xmlns:catalog="using:SICAFIN.Application.Catalogos.Dtos"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Views.Configuracion.Catalogos.ServiciosCatalogosView"
+             x:DataType="vm:ConfiguracionCatalogosViewModel">
+    <StackPanel Spacing="16">
+        <ItemsControl ItemsSource="{Binding ServiciosExternos}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><layout:AdaptiveFieldsGrid MaxColumns="2" CollapseWidth="1050" ColumnSpacing="16" RowSpacing="16" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate><DataTemplate x:DataType="catalog:ServicioExternoDto">
+                <Border Classes="card" Padding="20" VerticalAlignment="Top" BorderBrush="{DynamicResource SecondaryColor}" BorderThickness="1,3,1,1">
+                    <StackPanel Spacing="16">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                            <Border Width="36" Height="36" CornerRadius="10" Background="{DynamicResource SecondarySurfaceColor}"><material:MaterialIcon Kind="CloudOutline" Width="20" Height="20" Foreground="{DynamicResource PrimaryColor}" /></Border>
+                            <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center"><TextBlock Text="{Binding Nombre}" Classes="entity-title" TextWrapping="Wrap" /><TextBlock Text="{Binding Tipo}" Classes="caption-text" /></StackPanel>
+                            <StackPanel Grid.Column="2" VerticalAlignment="Top"><primitives:StatusBadge Text="Habilitado" Kind="active" IsVisible="{Binding Habilitado}" /><primitives:StatusBadge Text="Deshabilitado" Kind="cancelled" IsVisible="{Binding !Habilitado}" /></StackPanel>
+                        </Grid>
+                        <Border Background="{DynamicResource MutedSurfaceColor}" CornerRadius="10" Padding="12">
+                            <StackPanel Spacing="6"><TextBlock Text="Dirección del servicio" Classes="caption-text" /><TextBlock Text="{Binding Endpoint}" Classes="entity-mono" TextWrapping="Wrap" /></StackPanel>
                         </Border>
-                    </DataTemplate></ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <primitives:EmptyState IsVisible="{Binding !HayServiciosExternos}" Title="Sin servicios externos" Message="Registre una conexión para integraciones institucionales." ShowAction="False"/>
-            </StackPanel>
+                        <Expander Header="{Binding Propiedades.Count, StringFormat='Propiedades ({0})'}" HorizontalAlignment="Stretch" Padding="0" IsExpanded="False">
+                            <StackPanel Spacing="8">
+                            <TextBlock Text="No hay propiedades registradas. Use Nueva propiedad para agregar una." Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Propiedades, Converter={x:Static converters:ColeccionVaciaConverter.Instancia}}" />
+                            <ItemsControl ItemsSource="{Binding Propiedades}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="catalog:PropiedadServicioDto">
+                                <Border Classes="data-row" Padding="0,12"><Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <StackPanel Spacing="4" VerticalAlignment="Center"><TextBlock Text="{Binding Clave}" Classes="entity-mono" FontWeight="SemiBold" TextWrapping="Wrap" /><TextBlock Text="{Binding Valor}" TextWrapping="Wrap" /></StackPanel>
+                                    <Button Grid.Column="1" Width="40" Height="40" VerticalAlignment="Center" AutomationProperties.Name="Quitar propiedad del servicio" Classes="row-action" ToolTip.Tip="Quitar propiedad" Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).QuitarPropiedadServicioCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="DeleteOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" /></Button>
+                                </Grid></Border>
+                            </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                            </StackPanel>
+                        </Expander>
+                        <WrapPanel HorizontalAlignment="Right">
+                            <Button AutomationProperties.Name="Agregar propiedad al servicio" Classes="primary-button" MinHeight="44" Height="44" Margin="0,0,8,0" Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).AbrirPropiedadServicioCommand}" CommandParameter="{Binding}"><primitives:IconLabel Icon="Plus" Text="Nueva propiedad" Gap="8" /></Button>
+                            <Button AutomationProperties.Name="Editar servicio externo" Classes="row-action" MinWidth="44" MinHeight="44" Width="44" Height="44" ToolTip.Tip="Editar servicio" Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).EditarServicioCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" /></Button>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+            </DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <primitives:EmptyState IsVisible="{Binding !HayServiciosExternos}" Title="Sin servicios externos" Message="Registre una conexión para integraciones institucionales." ShowAction="False" />
+    </StackPanel>
 </UserControl>

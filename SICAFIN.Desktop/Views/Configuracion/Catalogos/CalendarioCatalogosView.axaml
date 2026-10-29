@@ -2,6 +2,11 @@
  xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Catalogos" xmlns:catalog="using:SICAFIN.Application.Catalogos.Dtos"
  xmlns:controls="using:SICAFIN.Desktop.Controls" xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
  xmlns:material="using:Material.Icons.Avalonia" x:Class="SICAFIN.Desktop.Views.Configuracion.Catalogos.CalendarioCatalogosView" x:DataType="vm:ConfiguracionCatalogosViewModel">
+    <UserControl.Styles>
+        <Style Selector="Border.table-header">
+            <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
+        </Style>
+    </UserControl.Styles>
             <Border Classes="card" Padding="24">
 <StackPanel Spacing="16">
                     <Border Classes="info-banner">
@@ -24,18 +29,18 @@
                     </Border>
                     <TextBlock Text="Feriados y días no laborables" Classes="section-subtitle"/>
                     <controls:StandardTable x:Name="FeriadosTable" ContentMinWidth="560" IsVisible="{Binding !PaginadorFeriados.Vacio}">
-                        <controls:StandardTable.Header><Grid ColumnDefinitions="*,110,110,96,80" ColumnSpacing="16">
-                                    <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
-                                    <TextBlock Grid.Column="1" Text="DESDE" Classes="entity-list-header" />
-                                    <TextBlock Grid.Column="2" Text="HASTA" Classes="entity-list-header" />
-                                    <TextBlock Grid.Column="3" Text="ESTADO" Classes="entity-list-header" />
-                                    <TextBlock Grid.Column="4" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <controls:StandardTable.Header><Grid ColumnDefinitions="2.2*,1.1*,1.1*,1*,64" ColumnSpacing="16">
+                                    <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header"  VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                    <TextBlock Grid.Column="1" Text="DESDE" Classes="entity-list-header"  VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                    <TextBlock Grid.Column="2" Text="HASTA" Classes="entity-list-header"  VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                    <TextBlock Grid.Column="3" Text="ESTADO" Classes="entity-list-header"  VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                    <TextBlock Grid.Column="4" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center"  TextWrapping="Wrap"/>
                                 </Grid></controls:StandardTable.Header>
                         <controls:StandardTable.Rows><ListBox Classes="virtualized-table" ItemsSource="{Binding PaginadorFeriados.Elementos}">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="catalog:FeriadoDto">
                                             <Border Classes="data-row">
-                                                <Grid ColumnDefinitions="*,110,110,96,80" ColumnSpacing="16">
+                                                <Grid ColumnDefinitions="2.2*,1.1*,1.1*,1*,64" ColumnSpacing="16">
                                                     <TextBlock Grid.Column="0" Text="{Binding Nombre}" Classes="entity-title" VerticalAlignment="Center" TextWrapping="Wrap" />
                                                     <TextBlock Grid.Column="1" Text="{Binding Desde, StringFormat='{}{0:dd/MM/yyyy}'}" Classes="entity-mono" VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="2" Text="{Binding Hasta, StringFormat='{}{0:dd/MM/yyyy}'}" Classes="entity-mono" VerticalAlignment="Center" />

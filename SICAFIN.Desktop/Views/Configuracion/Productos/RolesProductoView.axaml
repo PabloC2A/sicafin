@@ -25,7 +25,7 @@
         </Style>
     </UserControl.Styles>
 
-    <dialogs:FormDialogShell Title="{Binding Titulo}" Subtitle="{Binding Subtitulo}"
+    <dialogs:FormDialogShell Classes="drawer-form" VerticalAlignment="Stretch" Title="{Binding Titulo}" Subtitle="{Binding Subtitulo}"
                              IsBusy="{Binding IsBusy}" BusyMessage="{Binding BusyMessage}"
                              AcceptText="Guardar" AcceptCommand="{Binding GuardarTodoCommand}"
                              CancelText="Cerrar" CancelCommand="{Binding CerrarCommand}">
@@ -35,7 +35,7 @@
                 <!-- Estado de la configuración -->
                 <Border Background="{DynamicResource MutedSurfaceColor}" BorderBrush="{DynamicResource BorderColor}"
                         BorderThickness="1" CornerRadius="10" Padding="16,14">
-                    <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="14" RowSpacing="10">
+                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14" RowSpacing="10">
                         <Border Width="40" Height="40" CornerRadius="20" Background="{DynamicResource SecondarySurfaceColor}"
                                 VerticalAlignment="Center">
                             <material:MaterialIcon Kind="BookCogOutline" Width="20" Height="20"
@@ -48,11 +48,11 @@
                             <TextBlock Text="Complete los obligatorios para habilitar el producto."
                                        Classes="caption-text" TextWrapping="Wrap" />
                         </StackPanel>
-                        <ProgressBar Grid.Row="1" Grid.ColumnSpan="3" Minimum="0" Maximum="100" Height="6" CornerRadius="3"
+                        <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Minimum="0" Maximum="100" Height="6" CornerRadius="3"
                                      Value="{Binding ProgresoConfiguracion}"
                                      Foreground="{DynamicResource SidebarAccentColor}"
                                      Background="{DynamicResource BorderColor}" />
-                        <Button Grid.Column="2" AutomationProperties.Name="Habilitar producto" Classes="success-button"
+                        <Button Grid.Row="2" Grid.ColumnSpan="2" HorizontalAlignment="Right" AutomationProperties.Name="Habilitar producto" Classes="success-button"
                                 ToolTip.Tip="Disponible cuando todos los roles obligatorios tengan cuenta guardada"
                                 ToolTip.ShowOnDisabled="True"
                                 Command="{Binding HabilitarCommand}" IsVisible="{Binding !EstaActivo}"
@@ -62,7 +62,7 @@
                                 <TextBlock Text="Habilitar producto" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
-                        <primitives:StatusBadge Grid.Column="2" Text="Habilitado" Kind="success"
+                        <primitives:StatusBadge Grid.Row="2" Grid.ColumnSpan="2" HorizontalAlignment="Right" Text="Habilitado" Kind="success"
                                                 IsVisible="{Binding EstaActivo}" VerticalAlignment="Center" />
                     </Grid>
                 </Border>
@@ -81,7 +81,7 @@
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="vm:RolCuentaFila">
                                                 <Border Classes="fila-rol" Padding="16,14">
-                                                    <Grid ColumnDefinitions="*,1.4*" ColumnSpacing="20">
+                                                    <Grid RowDefinitions="Auto,Auto" RowSpacing="8">
                                                         <StackPanel Spacing="4" VerticalAlignment="Center">
                                                             <Grid ColumnDefinitions="16,*" ColumnSpacing="8">
                                                                 <material:MaterialIcon Kind="CheckCircle" Width="16" Height="16"
@@ -95,7 +95,7 @@
                                                             </Grid>
                                                             <TextBlock Text="{Binding Ayuda}" Classes="caption-text" Margin="24,0,0,0" TextWrapping="Wrap" />
                                                         </StackPanel>
-                                                        <ComboBox Grid.Column="1" Classes="cuenta" AutomationProperties.Name="{Binding Rol.Nombre}"
+                                                        <ComboBox Grid.Row="1" Classes="cuenta" AutomationProperties.Name="{Binding Rol.Nombre}"
                                                                   ItemsSource="{Binding Compatibles}" SelectedItem="{Binding Cuenta}"
                                                                   PlaceholderText="Seleccione una cuenta" VerticalAlignment="Center">
                                                             <ComboBox.ItemTemplate>

@@ -27,7 +27,7 @@
 
         <TextBlock Text="{Binding BusyMessage}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding IsBusy}" />
 
-        <Expander IsVisible="{Binding HayProductosPendientes}" IsExpanded="False" HorizontalAlignment="Stretch">
+        <Expander IsVisible="{Binding HayProductosPendientes}" IsExpanded="True" HorizontalAlignment="Stretch" Background="{DynamicResource WarningSurfaceColor}">
             <Expander.Header>
                 <StackPanel Orientation="Horizontal" Spacing="10">
                     <material:MaterialIcon Kind="AlertCircleOutline" Width="20" Height="20"
@@ -73,7 +73,7 @@
                                                 </ItemsControl>
                                             </StackPanel>
                                         </StackPanel>
-                                        <Button Grid.Column="3" AutomationProperties.Name="Resolver configuración pendiente" Classes="secondary-button" Content="Configurar cuentas"
+                                        <Button Grid.Column="3" AutomationProperties.Name="Resolver configuración pendiente" Classes="primary-button" Content="Configurar cuentas"
                                                 VerticalAlignment="Center"
                                                 IsVisible="{Binding $parent[UserControl].((vm:ProductosViewModel)DataContext).PuedeConfigurarContabilidad}"
                                                 Command="{Binding $parent[UserControl].((vm:ProductosViewModel)DataContext).ResolverProductoPendienteCommand}" CommandParameter="{Binding}" />
