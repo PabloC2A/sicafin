@@ -43,7 +43,14 @@ docs/
 ├── 📁 05-qa-y-sonar/                    # Calidad Continua y Análisis Estático
 │   └── README.md                        # Reglas Roslyn, pruebas automatizadas y SonarQube local
 │
-└── 📄 06-entornos-y-configuracion.md    # Configuración de entornos (Dev/Staging/Prod) y perfiles Rider
+├── 📄 06-entornos-y-configuracion.md    # Configuración de entornos (Dev/Staging/Prod) y perfiles Rider
+└── 📁 06-plan-de-pruebas/               # Plan profesional y operación de QA
+    ├── Plan Maestro de Pruebas QA — SICAFIN.md # Plan general
+    ├── 01-catalogo-casos-prueba.md      # Casos críticos ejecutables y trazables
+    ├── 02-guia-practica-ejecucion.md    # Guía paso a paso para la primera ejecución
+    ├── 04-matriz-trazabilidad-requisitos.md # 28 RF y 26 RNF importados
+    ├── 05-matriz-cobertura-casos-uso.md # Cobertura de los 96 casos de uso
+    └── 06-plan-pruebas-no-funcionales.md # Rendimiento, seguridad y recuperación
 ```
 
 ---
