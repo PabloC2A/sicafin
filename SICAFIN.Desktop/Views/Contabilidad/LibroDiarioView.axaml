@@ -89,8 +89,10 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
                     </controls:StandardTable.Rows>
+                    <controls:StandardTable.Footer>
+                        <controls:PaginationControl HorizontalAlignment="Stretch" IsVisible="{Binding MostrarResultados}" />
+                    </controls:StandardTable.Footer>
                 </controls:StandardTable>
-                <controls:PaginationControl HorizontalAlignment="Stretch" IsVisible="{Binding MostrarResultados}" />
             </StackPanel>
         </Border>
 

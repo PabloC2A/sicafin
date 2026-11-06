@@ -57,6 +57,9 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
             </controls:StandardTable.Rows>
+            <controls:StandardTable.Footer>
+                <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorSucursales}" />
+            </controls:StandardTable.Footer>
         </controls:StandardTable>
 
         <primitives:EmptyState
@@ -67,6 +70,5 @@
             <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PaginadorSucursales.Vacio"/><Binding Path="!Ocupado"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
         </primitives:EmptyState>
 
-        <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorSucursales}" />
     </StackPanel>
 </UserControl>

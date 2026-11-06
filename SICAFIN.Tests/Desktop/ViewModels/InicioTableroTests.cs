@@ -403,6 +403,82 @@ public sealed class InicioTableroTests
     }
 
     [Fact]
+    public async Task FlujoComparativo_AgrupaSinPerderCentavos_NiConfundirEntradasYSalidas()
+    {
+        var fecha = Substitute.For<IFechaOperativa>();
+        var hoy = new DateOnly(2026, 10, 4);
+        fecha.Hoy.Returns(hoy);
+        using var nav = new NavigationStore();
+        var vm = CrearTablero(Substitute.For<IMediator>(), fecha, nav, [], [],
+            [Movimiento(hoy, 0, 18213.51m), Movimiento(hoy, 8833.49m, 0),
+             Movimiento(hoy.AddDays(-35), 0, 200m)]);
+        await vm.CargaActual;
+
+        Assert.Equal("Agrupación semanal", vm.AgrupacionFlujo);
+        Assert.Equal(13, vm.FlujoComparativo.Length);
+        Assert.Equal(18413.51m, vm.FlujoComparativo.Sum(p => p.Entradas));
+        Assert.Equal(8833.49m, vm.FlujoComparativo.Sum(p => p.Salidas));
+        Assert.Equal(9580.02m, vm.FlujoComparativo.Sum(p => p.Neto));
+        Assert.Equal("$9,580.02", vm.FlujoNeto);
+
+        vm.PresetSeleccionado = "Últimos 30 días";
+        Assert.Equal("Agrupación diaria", vm.AgrupacionFlujo);
+        Assert.Equal(30, vm.FlujoComparativo.Length);
+        Assert.Equal(9380.02m, vm.FlujoComparativo.Sum(p => p.Neto));
+
+        vm.PresetSeleccionado = "Año actual";
+        Assert.Equal("Agrupación mensual", vm.AgrupacionFlujo);
+        Assert.Equal(18413.51m, vm.FlujoComparativo.Sum(p => p.Entradas));
+        Assert.Equal(8833.49m, vm.FlujoComparativo.Sum(p => p.Salidas));
+    }
+
+    [Fact]
+    public void FlujoComparativo_PeriodosFueraDeCoberturaNoSePresentanComoCero()
+    {
+        var hoy = new DateOnly(2026, 10, 4);
+        var movimientos = new[] { Movimiento(hoy, 0, 150m) };
+        var fuera = TableroInicioCalculado.Calcular([], [], movimientos, hoy, true, "Personalizado",
+            new DateTime(2024, 1, 1), new DateTime(2024, 12, 31));
+        Assert.False(fuera.HayCoberturaFlujo);
+        Assert.Empty(fuera.FlujoComparativo);
+        Assert.Contains("No hay movimientos de caja disponibles", fuera.NotaCoberturaFlujo);
+
+        var parcial = TableroInicioCalculado.Calcular([], [], movimientos, hoy, true, "Personalizado",
+            new DateTime(2024, 1, 1), hoy.ToDateTime(TimeOnly.MinValue));
+        Assert.True(parcial.HayCoberturaFlujo);
+        Assert.Contains("Período parcial", parcial.NotaCoberturaFlujo);
+        Assert.Equal(150m, parcial.FlujoComparativo.Sum(p => p.Entradas));
+
+        var futuro = TableroInicioCalculado.Calcular([], [], movimientos, hoy, true, "Personalizado",
+            hoy.AddDays(1).ToDateTime(TimeOnly.MinValue), hoy.AddDays(5).ToDateTime(TimeOnly.MinValue));
+        Assert.False(futuro.HayCoberturaFlujo);
+        Assert.Empty(futuro.FlujoComparativo);
+
+        var parcialmenteFuturo = TableroInicioCalculado.Calcular([], [], movimientos, hoy, true, "Personalizado",
+            hoy.ToDateTime(TimeOnly.MinValue), hoy.AddDays(5).ToDateTime(TimeOnly.MinValue));
+        Assert.True(parcialmenteFuturo.HayCoberturaFlujo);
+        Assert.Contains("hasta 04/10/2026", parcialmenteFuturo.NotaCoberturaFlujo);
+        Assert.Single(parcialmenteFuturo.FlujoComparativo);
+    }
+
+    [Fact]
+    public async Task Resumen_UsaDatosActualesYCuentaSociosUnicosEnMora()
+    {
+        var fecha = Substitute.For<IFechaOperativa>();
+        fecha.Hoy.Returns(new DateOnly(2026, 10, 4));
+        using var nav = new NavigationStore();
+        var cliente = Guid.NewGuid();
+        var vm = CrearTablero(Substitute.For<IMediator>(), fecha, nav, [],
+            [FilaMora("1-30", 100m) with { ClienteId = cliente }, FilaMora("1-30", 20m) with { ClienteId = cliente }]);
+        await vm.CargaActual;
+        Assert.Equal("1", vm.SociosMoraCantidad);
+        Assert.Contains("2 créditos", vm.ResumenMora);
+        Assert.Contains("$120.00", vm.ResumenMora);
+        Assert.Equal("$120.00 en créditos con atraso", vm.CreditosMoraSub);
+        Assert.Equal("El turno de caja está cerrado.", vm.ResumenTurno);
+    }
+
+    [Fact]
     public async Task Mora_LimitesDeTramos_NoPierdeNiDuplicaCreditos()
     {
         var fecha = Substitute.For<IFechaOperativa>();
@@ -413,6 +489,8 @@ public sealed class InicioTableroTests
             dias.Select(d => FilaMora("—", 10.25m) with { DiasMora = d }).ToArray());
         await vm.CargaActual;
         Assert.All(vm.BarrasMora, b => Assert.Equal(20.5, b.Valor));
+        Assert.All(vm.BarrasMora, b => Assert.Equal(2, b.Cantidad));
+        Assert.All(vm.BarrasMora, b => Assert.Equal(20, b.Porcentaje));
         Assert.Equal(102.5, vm.BarrasMora.Sum(b => b.Valor));
         Assert.Equal("$102.50", vm.TotalMoraTablero);
     }

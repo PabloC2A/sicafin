@@ -70,7 +70,7 @@
                                     ToolTip.Tip="Ordenar por operación">
                                 <StackPanel Orientation="Horizontal" Spacing="4">
                                     <TextBlock Classes="entity-list-header" Text="OPERACIÓN" />
-                                    <material:MaterialIcon Kind="ChevronUp" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
+                                    <material:MaterialIcon Kind="ChevronUp" Width="14" Height="14" Foreground="{DynamicResource OnPrimaryColor}">
                                         <material:MaterialIcon.IsVisible>
                                             <MultiBinding Converter="{x:Static converters:OrdenColumnaConverter.Instancia}" ConverterParameter="NumeroCredito:Asc">
                                                 <Binding Path="ColumnaOrden" />
@@ -78,7 +78,7 @@
                                             </MultiBinding>
                                         </material:MaterialIcon.IsVisible>
                                     </material:MaterialIcon>
-                                    <material:MaterialIcon Kind="ChevronDown" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
+                                    <material:MaterialIcon Kind="ChevronDown" Width="14" Height="14" Foreground="{DynamicResource OnPrimaryColor}">
                                         <material:MaterialIcon.IsVisible>
                                             <MultiBinding Converter="{x:Static converters:OrdenColumnaConverter.Instancia}" ConverterParameter="NumeroCredito:Desc">
                                                 <Binding Path="ColumnaOrden" />
@@ -94,7 +94,7 @@
                                     ToolTip.Tip="Ordenar por días de atraso">
                                 <StackPanel Orientation="Horizontal" Spacing="4">
                                     <TextBlock Classes="entity-list-header" Text="DÍAS DE ATRASO" />
-                                    <material:MaterialIcon Kind="ChevronUp" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
+                                    <material:MaterialIcon Kind="ChevronUp" Width="14" Height="14" Foreground="{DynamicResource OnPrimaryColor}">
                                         <material:MaterialIcon.IsVisible>
                                             <MultiBinding Converter="{x:Static converters:OrdenColumnaConverter.Instancia}" ConverterParameter="DiasMora:Asc">
                                                 <Binding Path="ColumnaOrden" />
@@ -102,7 +102,7 @@
                                             </MultiBinding>
                                         </material:MaterialIcon.IsVisible>
                                     </material:MaterialIcon>
-                                    <material:MaterialIcon Kind="ChevronDown" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
+                                    <material:MaterialIcon Kind="ChevronDown" Width="14" Height="14" Foreground="{DynamicResource OnPrimaryColor}">
                                         <material:MaterialIcon.IsVisible>
                                             <MultiBinding Converter="{x:Static converters:OrdenColumnaConverter.Instancia}" ConverterParameter="DiasMora:Desc">
                                                 <Binding Path="ColumnaOrden" />
@@ -117,7 +117,7 @@
                                     ToolTip.Tip="Ordenar por rango">
                                 <StackPanel Orientation="Horizontal" Spacing="4">
                                     <TextBlock Classes="entity-list-header" Text="RANGO" />
-                                    <material:MaterialIcon Kind="ChevronUp" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
+                                    <material:MaterialIcon Kind="ChevronUp" Width="14" Height="14" Foreground="{DynamicResource OnPrimaryColor}">
                                         <material:MaterialIcon.IsVisible>
                                             <MultiBinding Converter="{x:Static converters:OrdenColumnaConverter.Instancia}" ConverterParameter="Rango:Asc">
                                                 <Binding Path="ColumnaOrden" />
@@ -125,7 +125,7 @@
                                             </MultiBinding>
                                         </material:MaterialIcon.IsVisible>
                                     </material:MaterialIcon>
-                                    <material:MaterialIcon Kind="ChevronDown" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
+                                    <material:MaterialIcon Kind="ChevronDown" Width="14" Height="14" Foreground="{DynamicResource OnPrimaryColor}">
                                         <material:MaterialIcon.IsVisible>
                                             <MultiBinding Converter="{x:Static converters:OrdenColumnaConverter.Instancia}" ConverterParameter="Rango:Desc">
                                                 <Binding Path="ColumnaOrden" />
@@ -141,7 +141,7 @@
                                     ToolTip.Tip="Ordenar por total adeudado">
                                 <StackPanel Orientation="Horizontal" Spacing="4">
                                     <TextBlock Classes="entity-list-header" Text="TOTAL ADEUDADO" />
-                                    <material:MaterialIcon Kind="ChevronUp" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
+                                    <material:MaterialIcon Kind="ChevronUp" Width="14" Height="14" Foreground="{DynamicResource OnPrimaryColor}">
                                         <material:MaterialIcon.IsVisible>
                                             <MultiBinding Converter="{x:Static converters:OrdenColumnaConverter.Instancia}" ConverterParameter="TotalAdeudado:Asc">
                                                 <Binding Path="ColumnaOrden" />
@@ -149,7 +149,7 @@
                                             </MultiBinding>
                                         </material:MaterialIcon.IsVisible>
                                     </material:MaterialIcon>
-                                    <material:MaterialIcon Kind="ChevronDown" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
+                                    <material:MaterialIcon Kind="ChevronDown" Width="14" Height="14" Foreground="{DynamicResource OnPrimaryColor}">
                                         <material:MaterialIcon.IsVisible>
                                             <MultiBinding Converter="{x:Static converters:OrdenColumnaConverter.Instancia}" ConverterParameter="TotalAdeudado:Desc">
                                                 <Binding Path="ColumnaOrden" />
@@ -178,8 +178,10 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
                     </controls:StandardTable.Rows>
+                    <controls:StandardTable.Footer>
+                        <controls:PaginationControl IsVisible="{Binding !MostrarSinResultados}" HorizontalAlignment="Stretch" />
+                    </controls:StandardTable.Footer>
                 </controls:StandardTable>
-                <controls:PaginationControl IsVisible="{Binding !MostrarSinResultados}" HorizontalAlignment="Stretch" />
             </StackPanel>
         </Border>
 

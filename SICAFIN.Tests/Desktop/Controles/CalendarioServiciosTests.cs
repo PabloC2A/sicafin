@@ -17,6 +17,32 @@ namespace SICAFIN.Tests.Desktop.Controles;
 
 public sealed class CalendarioServiciosTests
 {
+    [Fact]
+    public void Calendario_PaginacionIntegradaConservaSuFuenteYAcciones()
+        => HeadlessAvalonia.Ejecutar(() =>
+    {
+        using var nav = new NavigationStore();
+        var vm = new ConfiguracionCatalogosViewModel(Substitute.For<IMediator>(), new SesionActual(), nav,
+            FechaFija.Defecto, Substitute.For<IDialogService>());
+        for (var i = 0; i < 10; i++)
+            vm.Feriados.Add(new FeriadoDto(Guid.NewGuid(), $"Feriado {i}", new DateOnly(2026, 12, 1).AddDays(i), new DateOnly(2026, 12, 1).AddDays(i), null, null, true));
+        var view = new CalendarioCatalogosView { DataContext = vm };
+        var window = new Window { Width = 1100, Height = 900, Content = new ScrollViewer { Content = view } };
+        try
+        {
+            window.Show(); Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
+            var tabla = view.FindControl<StandardTable>("FeriadosTable")!;
+            var pie = Assert.IsType<PaginationControl>(tabla.Footer);
+            Assert.Same(vm.PaginadorFeriados, pie.DataContext);
+            Assert.True(pie.IsEffectivelyVisible);
+            var siguiente = pie.GetVisualDescendants().OfType<Button>().Single(b => ReferenceEquals(b.Command, vm.PaginadorFeriados.NextPageCommand));
+            siguiente.Command!.Execute(null);
+            Assert.Equal(2, vm.PaginadorFeriados.CurrentPage);
+            Assert.Equal(9, vm.PaginadorFeriados.ShowingFrom);
+        }
+        finally { window.Close(); }
+    });
+
     [Theory]
     [InlineData(700)]
     [InlineData(1280)]

@@ -7,11 +7,6 @@
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              x:Class="SICAFIN.Desktop.Views.Configuracion.Catalogos.RiesgoCatalogosView"
              x:DataType="vm:ConfiguracionCatalogosViewModel">
-    <UserControl.Styles>
-        <Style Selector="Border.table-header">
-            <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
-        </Style>
-    </UserControl.Styles>
     <StackPanel Spacing="20">
         <Border Classes="card" Padding="24">
             <StackPanel Spacing="16">

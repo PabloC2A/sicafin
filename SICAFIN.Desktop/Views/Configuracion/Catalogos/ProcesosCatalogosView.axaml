@@ -6,11 +6,6 @@
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Configuracion.Catalogos.ProcesosCatalogosView"
              x:DataType="vm:ConfiguracionCatalogosViewModel">
-    <UserControl.Styles>
-        <Style Selector="Border.table-header">
-            <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
-        </Style>
-    </UserControl.Styles>
     <Border Classes="card" Padding="24">
         <StackPanel Spacing="16">
             <StackPanel Spacing="6"><TextBlock Text="Procesos registrados" Classes="card-heading"/><TextBlock Text="Consulte su programación, próximas ejecuciones y parámetros. Las acciones de cada fila pertenecen al proceso indicado." Classes="caption-text" TextWrapping="Wrap"/></StackPanel>
@@ -37,11 +32,13 @@
                         </StackPanel>
                     </Grid></Border>
                 </DataTemplate></ListBox.ItemTemplate></ListBox></controls:StandardTable.Rows>
+                <controls:StandardTable.Footer>
+                    <controls:PaginationControl DataContext="{Binding PaginadorProcesos}" IsVisible="{Binding !Vacio}" HorizontalAlignment="Stretch"/>
+                </controls:StandardTable.Footer>
             </controls:StandardTable>
             <primitives:EmptyState Title="Sin procesos para mostrar" Message="Revise la búsqueda o registre un proceso con el botón Nuevo proceso." IconKind="CogOutline" ShowAction="False">
                 <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PaginadorProcesos.Vacio"/><Binding Path="!Ocupado"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
             </primitives:EmptyState>
-            <controls:PaginationControl DataContext="{Binding PaginadorProcesos}" IsVisible="{Binding !Vacio}" HorizontalAlignment="Stretch"/>
         </StackPanel>
     </Border>
 </UserControl>

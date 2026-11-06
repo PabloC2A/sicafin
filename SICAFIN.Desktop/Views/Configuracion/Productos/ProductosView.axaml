@@ -145,6 +145,9 @@
                                         </DataTemplate>
                                     </ListBox.ItemTemplate>
                                 </ListBox></tables:CrudTable.TableRows>
+                        <tables:CrudTable.TableFooter>
+                            <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorCredito}" />
+                        </tables:CrudTable.TableFooter>
                     </tables:CrudTable>
                     <primitives:EmptyState
                                            IconKind="CreditCardOutline"
@@ -153,7 +156,6 @@
                                            ShowAction="False">
             <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PaginadorCredito.Vacio"/><Binding Path="!IsBusy"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
         </primitives:EmptyState>
-                    <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorCredito}" />
                     </StackPanel>
                 </Border>
 <Border Classes="card" IsVisible="{Binding EsAhorro}" IsEnabled="{Binding !IsBusy}">
@@ -212,6 +214,9 @@
                                         </DataTemplate>
                                     </ListBox.ItemTemplate>
                                 </ListBox></tables:CrudTable.TableRows>
+                        <tables:CrudTable.TableFooter>
+                            <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorAhorro}" />
+                        </tables:CrudTable.TableFooter>
                     </tables:CrudTable>
                     <primitives:EmptyState
                                            IconKind="PiggyBankOutline"
@@ -220,7 +225,6 @@
                                            ShowAction="False">
             <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PaginadorAhorro.Vacio"/><Binding Path="!IsBusy"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
         </primitives:EmptyState>
-                    <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorAhorro}" />
                     </StackPanel>
                 </Border>
 <Border Classes="card" IsVisible="{Binding EsAporte}" IsEnabled="{Binding !IsBusy}">
@@ -271,6 +275,9 @@
                                         </DataTemplate>
                                     </ListBox.ItemTemplate>
                                 </ListBox></tables:CrudTable.TableRows>
+                        <tables:CrudTable.TableFooter>
+                            <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorAporte}" />
+                        </tables:CrudTable.TableFooter>
                     </tables:CrudTable>
                     <primitives:EmptyState
                                            IconKind="CertificateOutline"
@@ -279,7 +286,6 @@
                                            ShowAction="False">
             <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PaginadorAporte.Vacio"/><Binding Path="!IsBusy"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
         </primitives:EmptyState>
-                    <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorAporte}" />
                     </StackPanel>
                 </Border>
     </StackPanel>

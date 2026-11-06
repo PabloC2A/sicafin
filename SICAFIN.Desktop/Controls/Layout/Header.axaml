@@ -48,7 +48,8 @@
         </Style>
     </UserControl.Styles>
 
-    <Border Background="{DynamicResource BrandSurfaceColor}"
+    <Border x:Name="HeaderSurface" Background="{DynamicResource BrandSurfaceColor}"
+            CornerRadius="18" ClipToBounds="True"
             BoxShadow="{DynamicResource HeaderShadow}"
             Padding="16,8"
             MinHeight="64">

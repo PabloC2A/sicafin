@@ -11,6 +11,8 @@ public sealed class LoginBrandVisibilityTests
 {
     private static readonly string[] Modulos = ["Socios", "Ahorros", "Créditos", "Contabilidad"];
     [Theory]
+    [InlineData(1920, 1080)]
+    [InlineData(1280, 900)]
     [InlineData(1280, 720)]
     [InlineData(1024, 700)]
     [InlineData(899, 700)]
@@ -25,7 +27,9 @@ public sealed class LoginBrandVisibilityTests
                 window.Show(); Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
                 var brand = view.FindControl<Border>("BrandPanel")!;
                 Assert.True(brand.IsVisible);
-                var logo = brand.GetVisualDescendants().OfType<Image>().Single();
+                var logo = view.FindControl<Image>("LoginBrandLogo")!;
+                Assert.NotNull(view.FindControl<Avalonia.Controls.Shapes.Path>("LojaBackground")!.Fill);
+                Assert.NotNull(logo.Source);
                 var inicio = logo.TranslatePoint(default, view)!.Value;
                 var fin = logo.TranslatePoint(new Point(logo.Bounds.Width, logo.Bounds.Height), view)!.Value;
                 Assert.True(inicio.X >= 0 && inicio.Y >= 0);
@@ -36,6 +40,12 @@ public sealed class LoginBrandVisibilityTests
                     Assert.True(modulo.IsVisible);
                     var posicion = modulo.TranslatePoint(default, view)!.Value;
                     Assert.InRange(posicion.Y, 0, view.Bounds.Height);
+                }
+                if (ancho >= 900)
+                {
+                    var presentation = view.FindControl<Viewbox>("BrandPresentation")!;
+                    var right = presentation.TranslatePoint(new Point(presentation.Bounds.Width, 0), brand)!.Value.X;
+                    Assert.True(right <= brand.Bounds.Width * 0.82, "La marca invade el separador curvo.");
                 }
                 if (ancho < 900)
                 {

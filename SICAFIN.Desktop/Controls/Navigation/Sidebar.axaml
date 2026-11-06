@@ -14,8 +14,9 @@
         <StyleInclude Source="avares://SICAFIN.Desktop/Themes/Sidebar.axaml"/>
     </UserControl.Styles>
 
-    <Border Background="{DynamicResource SidebarBackgroundColor}"
-            BorderBrush="{DynamicResource SidebarSeparatorColor}" BorderThickness="0,0,1,0">
+    <Border x:Name="SidebarSurface" Background="{DynamicResource SidebarBackgroundColor}"
+            BorderBrush="{DynamicResource SidebarSeparatorColor}" BorderThickness="1"
+            CornerRadius="20" BoxShadow="{DynamicResource CardShadow}" ClipToBounds="True">
         <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto">
 
             <!-- Identidad horizontal: conserva el acceso al inicio. -->
@@ -258,7 +259,7 @@
                     Background="{DynamicResource SidebarSeparatorColor}" />
 
             <!-- Pie: identidad del usuario y cierre de sesión con borde. -->
-            <StackPanel Grid.Row="5" Margin="8,12,8,12" Spacing="12">
+            <StackPanel x:Name="SidebarFooter" Grid.Row="5" Margin="8,12,8,12" Spacing="12">
                 <Grid ColumnDefinitions="40,*" ColumnSpacing="10"
                       Margin="8,0"
                       IsVisible="{Binding IsExpanded}">

@@ -10,10 +10,17 @@ public sealed partial class MovimientosCajaTable : UserControl
 {
     public static readonly StyledProperty<IEnumerable<MovimientoCajaDto>?> MovimientosProperty =
         AvaloniaProperty.Register<MovimientosCajaTable, IEnumerable<MovimientoCajaDto>?>(nameof(Movimientos));
+    public static readonly StyledProperty<Control?> FooterProperty =
+        AvaloniaProperty.Register<MovimientosCajaTable, Control?>(nameof(Footer));
     public IEnumerable<MovimientoCajaDto>? Movimientos
     {
         get => GetValue(MovimientosProperty);
         set => SetValue(MovimientosProperty, value);
+    }
+    public Control? Footer
+    {
+        get => GetValue(FooterProperty);
+        set => SetValue(FooterProperty, value);
     }
     public MovimientosCajaTable() => InitializeComponent();
 }

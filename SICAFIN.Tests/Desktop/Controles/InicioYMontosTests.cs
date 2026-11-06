@@ -30,6 +30,24 @@ public sealed class InicioYMontosTests
         Assert.Contains(canvas.Children.OfType<TextBlock>(), t => t.Text == "$0");
     });
 
+    [Theory]
+    [InlineData(360)]
+    [InlineData(780)]
+    public void Flujo_ReservaEspacioParaImportesGrandesSinOcultarCero(double ancho) => HeadlessAvalonia.Ejecutar(() =>
+    {
+        var lienzo = new Canvas();
+        var puntos = Enumerable.Range(0, 300).Select(i => new DatoGrafico(
+            i.ToString(System.Globalization.CultureInfo.InvariantCulture), i == 120 ? -1500000000 : 9876543210, "$9,876,543,210.00", "#1B4965")).ToArray();
+        GeometriaLinea.Dibujar(lienzo, puntos, -1500000000, 9876543210, ancho, 220, "$", esFlujoFinanciero: true);
+        var etiquetas = lienzo.Children.OfType<TextBlock>().Where(t => t.Text!.StartsWith('$')).ToArray();
+        var linea = lienzo.Children.OfType<Avalonia.Controls.Shapes.Line>().First();
+        Assert.Contains(etiquetas, t => t.Text == "$0");
+        Assert.Contains(etiquetas, t => t.Text == "$9,876,543,210");
+        Assert.All(etiquetas, t => Assert.True(t.Width < linea.StartPoint.X));
+        Assert.True(linea.StartPoint.X > 54);
+        Assert.True(linea.EndPoint.X > linea.StartPoint.X);
+    });
+
     [Fact]
     public void Monto_EnfocadoConservaUnBordeYLosIncrementosDecimales() => HeadlessAvalonia.Ejecutar(() =>
     {

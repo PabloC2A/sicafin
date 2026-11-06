@@ -6,11 +6,6 @@
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              x:Class="SICAFIN.Desktop.Views.Configuracion.Catalogos.FinancierosCatalogosView"
              x:DataType="vm:ConfiguracionCatalogosViewModel">
-    <UserControl.Styles>
-        <Style Selector="Border.table-header">
-            <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
-        </Style>
-    </UserControl.Styles>
     <TabControl x:Name="FinancialTabs">
 <TabItem Header="Monedas"><Border Classes="card" Padding="24"><StackPanel Spacing="16">
 <layout:AdaptiveFieldsGrid MaxColumns="2" CollapseWidth="720" ColumnSpacing="16" RowSpacing="12">

@@ -1,7 +1,10 @@
 ﻿using MediatR;
 using NSubstitute;
+using Avalonia.Controls;
+using Avalonia.Threading;
 using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Controls;
 using SICAFIN.Desktop.ViewModels.Socios;
 using SICAFIN.Domain.Auditoria;
 using SICAFIN.Domain.Common;
@@ -10,6 +13,45 @@ namespace SICAFIN.Tests.Desktop.ViewModels;
 
 public sealed class HistorialSocioPresenterTests
 {
+    [Fact]
+    public Task PaginadorVisual_RespetaLasPaginasDelHistorial()
+        => HeadlessAvalonia.EjecutarAsync(async () =>
+    {
+        var mediador = Substitute.For<IMediator>();
+        mediador.Send(Arg.Any<ConsultarActividadSocio>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            var consulta = call.Arg<ConsultarActividadSocio>();
+            var registro = new ActividadSocioRegistro(new DateTime(2026, 10, 7), "EditarSocio", "operador", "Completado", "Actual");
+            return Resultado<ActividadSocioPagina>.Exitoso(new(Enumerable.Repeat(registro, consulta.Pagina == 3 ? 1 : 8).ToArray(), 17));
+        });
+        using var nav = new NavigationStore();
+        var socio = Guid.NewGuid();
+        var historial = new HistorialSocioPresenter(mediador, nav, () => socio, () => CancellationToken.None);
+        await historial.CargarHistorialAsync();
+        var paginador = new PaginationControl { DataContext = historial };
+        var window = new Window { Width = 900, Height = 250, Content = paginador };
+        try
+        {
+            window.Show(); Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
+            var anterior = paginador.FindControl<Button>("PreviousPageButton")!;
+            var siguiente = paginador.FindControl<Button>("NextPageButton")!;
+            Assert.False(anterior.IsEnabled);
+            Assert.True(siguiente.IsEnabled);
+            siguiente.Command!.Execute(null);
+            await historial.HistorialSiguienteCommand.ExecutionTask!;
+            Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
+            Assert.Equal(2, historial.CurrentPage);
+            Assert.True(anterior.IsEnabled);
+            siguiente.Command!.Execute(null);
+            await historial.HistorialSiguienteCommand.ExecutionTask!;
+            Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
+            Assert.Equal(3, historial.CurrentPage);
+            Assert.False(siguiente.IsEnabled);
+            Assert.Equal(17, historial.ShowingFrom);
+        }
+        finally { window.Close(); }
+    });
+
     [Fact]
     public async Task PaginadorCompartido_NavegaPorNumeroYConservaRangos()
     {

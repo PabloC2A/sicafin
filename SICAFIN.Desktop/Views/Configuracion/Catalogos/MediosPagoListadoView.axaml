@@ -7,11 +7,6 @@
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Configuracion.Catalogos.MediosPagoListadoView"
              x:DataType="vm:ConfiguracionCatalogosViewModel">
-    <UserControl.Styles>
-        <Style Selector="Border.table-header">
-            <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
-        </Style>
-    </UserControl.Styles>
     <Border Classes="card" Padding="24">
         <StackPanel Spacing="16">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
@@ -58,12 +53,14 @@
                         </ListBox.ItemTemplate>
                     </ListBox>
                 </controls:StandardTable.Rows>
+                <controls:StandardTable.Footer>
+                    <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorMedios}" IsVisible="{Binding !Vacio}" />
+                </controls:StandardTable.Footer>
             </controls:StandardTable>
             <primitives:EmptyState IconKind="CreditCardMultipleOutline" Title="No hay formas de pago para mostrar"
                                    Message="Revise la búsqueda o registre una forma de pago con el botón superior." ShowAction="False">
                 <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PaginadorMedios.Vacio"/><Binding Path="!Ocupado"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
             </primitives:EmptyState>
-            <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorMedios}" IsVisible="{Binding !Vacio}" />
         </StackPanel>
     </Border>
 </UserControl>

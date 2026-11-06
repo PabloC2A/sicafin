@@ -47,6 +47,15 @@ internal sealed class ClienteRepositorio(SicafinDbContext context) : Repositorio
                  s.Estado != EstadoCliente.Rechazado &&
                  s.Estado != EstadoCliente.Retirado, ct);
 
+    public async Task<IReadOnlyDictionary<EstadoCliente, int>> ContarPorEstadoAsync(CancellationToken ct = default)
+    {
+        var cantidades = await Set.AsNoTracking()
+            .GroupBy(cliente => cliente.Estado)
+            .Select(grupo => new { Estado = grupo.Key, Cantidad = grupo.Count() })
+            .ToListAsync(ct);
+        return cantidades.ToDictionary(x => x.Estado, x => x.Cantidad);
+    }
+
     [SuppressMessage("Globalization", "CA1304:Especifique CultureInfo", Justification = "Expresión LINQ traducida a SQL por EF Core; nunca se ejecuta como código .NET.")]
     [SuppressMessage("Globalization", "CA1311:Especifique una referencia de referencia cultural", Justification = "Expresión LINQ traducida a SQL por EF Core; nunca se ejecuta como código .NET.")]
     [SuppressMessage("Performance", "CA1862:Usar StringComparison", Justification = "Expresión LINQ traducida a SQL por EF Core; el proveedor Sqlite no soporta la sobrecarga con StringComparison en la traducción.")]

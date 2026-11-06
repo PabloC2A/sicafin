@@ -19,7 +19,7 @@
                         </Grid>
                         <ProgressBar Value="{Binding Valor}" Minimum="0"
                                      Maximum="{Binding $parent[charts:BarChart].Maximo}"
-                                     Height="5" MinHeight="0" ShowProgressText="False"
+                                     Height="7" MinHeight="0" ShowProgressText="False"
                                      Background="{DynamicResource MutedSurfaceColor}"
                                      Foreground="{Binding ColorHex, Converter={x:Static converters:HexAPincelConverter.Instancia}}"
                                      AutomationProperties.Name="{Binding Etiqueta}">

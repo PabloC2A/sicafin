@@ -1,8 +1,12 @@
 using Microsoft.Extensions.DependencyInjection;
+using MediatR;
+using SICAFIN.Application.Clientes.Consultas;
+using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Application.Common;
 using SICAFIN.Application.Reporting;
 using SICAFIN.Application.Respaldo;
 using SICAFIN.Domain.Clientes;
+using SICAFIN.Domain.Common;
 using SICAFIN.Domain.Creditos;
 using SICAFIN.Domain.Seguridad;
 using SICAFIN.Infrastructure;
@@ -40,6 +44,7 @@ public sealed class DependencyInjectionTests : IDisposable
         Assert.NotNull(sp.GetRequiredService<IUnitOfWork>());
         Assert.NotNull(sp.GetRequiredService<MediatR.IMediator>());
         Assert.NotNull(sp.GetRequiredService<IClienteRepositorio>());
+        Assert.NotNull(sp.GetRequiredService<IRequestHandler<ListarClientes, Resultado<ListaPaginada<ClienteDto>>>>());
         Assert.NotNull(sp.GetRequiredService<ICreditoRepositorio>());
         Assert.NotNull(sp.GetRequiredService<IEtiquetaMoraRepositorio>());
         Assert.NotNull(sp.GetRequiredService<IHistorialOficialRepositorio>());

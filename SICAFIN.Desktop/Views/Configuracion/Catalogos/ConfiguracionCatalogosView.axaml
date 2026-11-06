@@ -100,6 +100,9 @@
                                             </DataTemplate>
                                         </ListBox.ItemTemplate>
                                     </ListBox></tables:CrudTable.TableRows>
+                                <tables:CrudTable.TableFooter>
+                                    <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorCargos}" />
+                                </tables:CrudTable.TableFooter>
                             </tables:CrudTable>
                             <primitives:EmptyState
                                                                        IconKind="TagOutline"
@@ -108,7 +111,6 @@
                                                                        ShowAction="False">
             <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PaginadorCargos.Vacio"/><Binding Path="!Ocupado"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
         </primitives:EmptyState>
-                            <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorCargos}" />
                         </StackPanel>
             </Border>
             <catalogViews:FinancierosCatalogosView IsVisible="{Binding EsFinancieros}" />

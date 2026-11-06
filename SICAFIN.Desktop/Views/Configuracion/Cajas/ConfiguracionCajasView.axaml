@@ -107,10 +107,12 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
             </controls:StandardTable.Rows>
+            <controls:StandardTable.Footer>
+                <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorCajas}" />
+            </controls:StandardTable.Footer>
         </controls:StandardTable>
         <primitives:EmptyState IconKind="CashRegister" Title="Sin equipos" Message="{Binding MensajeVacio}" ShowAction="False">
             <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="SinResultados"/><Binding Path="!Ocupado"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
         </primitives:EmptyState>
-        <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorCajas}" />
     </StackPanel>
 </UserControl>

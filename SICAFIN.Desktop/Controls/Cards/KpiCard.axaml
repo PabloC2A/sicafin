@@ -17,25 +17,33 @@
                     Background="{Binding Acento, RelativeSource={RelativeSource AncestorType=cards:KpiCard}, Converter={x:Static converters:NuloAPorDefectoConverter.Instancia}}"
                     CornerRadius="2"
                     Width="3" />
-            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" VerticalAlignment="Center">
+            <Grid Grid.Column="1" RowSpacing="2" VerticalAlignment="Top">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" SharedSizeGroup="TituloKpi" />
+                    <RowDefinition Height="Auto" SharedSizeGroup="ValorKpi" />
+                    <RowDefinition Height="Auto" SharedSizeGroup="DetalleKpi" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" MinHeight="36">
                     <material:MaterialIcon Kind="{Binding IconKind, RelativeSource={RelativeSource AncestorType=cards:KpiCard}}"
                                            Width="18" Height="18"
+                                           VerticalAlignment="Top" Margin="0,1,0,0"
                                            Foreground="{DynamicResource SecondaryColor}" />
                     <TextBlock Grid.Column="1" TextWrapping="Wrap" Classes="kpi-label"
+                               VerticalAlignment="Top"
                                Text="{Binding Etiqueta, RelativeSource={RelativeSource AncestorType=cards:KpiCard}}" />
                 </Grid>
-                <TextBlock Classes="kpi-value"
+                <TextBlock Grid.Row="1" Classes="kpi-value"
                            Text="{Binding Valor, RelativeSource={RelativeSource AncestorType=cards:KpiCard}}"
                            TextWrapping="Wrap" />
-                <TextBlock Classes="kpi-sub"
+                <TextBlock Grid.Row="2" Classes="kpi-sub"
                            Text="{Binding Subtexto, RelativeSource={RelativeSource AncestorType=cards:KpiCard}}"
                            IsVisible="{Binding Subtexto, RelativeSource={RelativeSource AncestorType=cards:KpiCard}, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                <TextBlock x:Name="TrendText" Classes="kpi-trend"
+                <TextBlock x:Name="TrendText" Grid.Row="3" Classes="kpi-trend"
                            Foreground="{Binding TendenciaKind, RelativeSource={RelativeSource AncestorType=cards:KpiCard}, Converter={x:Static cards:TendenciaKindAPincelConverter.Instancia}}"
                            Text="{Binding TendenciaTexto, RelativeSource={RelativeSource AncestorType=cards:KpiCard}}"
                            IsVisible="{Binding TendenciaTexto, RelativeSource={RelativeSource AncestorType=cards:KpiCard}, Converter={x:Static ObjectConverters.IsNotNull}}" />
-            </StackPanel>
+            </Grid>
         </Grid>
     </Border>
 </UserControl>

@@ -27,7 +27,7 @@
         <ItemsControl x:Name="Legend" Grid.Column="1" VerticalAlignment="Center" ItemsSource="{Binding Segmentos, RelativeSource={RelativeSource AncestorType=charts:DonutChart}}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="charts:DatoGrafico">
-                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="0,5">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" Margin="0,5">
                         <Ellipse Grid.Column="0" Width="10" Height="10" VerticalAlignment="Center"
                                  Fill="{Binding ColorHex, Converter={x:Static converters:HexAPincelConverter.Instancia}}" />
                         <TextBlock Grid.Column="1" Text="{Binding Etiqueta}"
@@ -38,6 +38,10 @@
                                    FontSize="{DynamicResource DenseTextFontSize}"
                                    FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextPrimaryColor}"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="3" Text="{Binding Detalle}"
+                                   FontSize="{DynamicResource CaptionTextFontSize}"
+                                   Foreground="{DynamicResource TextSecondaryColor}"
                                    VerticalAlignment="Center" />
                     </Grid>
                 </DataTemplate>

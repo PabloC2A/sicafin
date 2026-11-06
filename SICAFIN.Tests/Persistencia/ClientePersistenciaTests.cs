@@ -1,5 +1,7 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using SICAFIN.Application.Clientes.Consultas;
+using SICAFIN.Application.Clientes.Handlers;
 using SICAFIN.Domain.Clientes;
 using SICAFIN.Infrastructure.Persistence;
 
@@ -32,6 +34,42 @@ public sealed class ClientePersistenciaTests : IDisposable
     {
         _context.Dispose();
         _conexion.Dispose();
+    }
+
+    [Fact]
+    public async Task ListarClientes_ConsultaTotalesPorEstadoEnElPadronCompleto()
+    {
+        var sucursal = Sucursal.Crear("Matriz", "01");
+        _context.Sucursales.Add(sucursal);
+        for (var i = 1; i <= 305; i++)
+        {
+            var socio = Cliente.Crear($"CLI-01-{i:D6}", $"PAS{i:D6}", TipoDocumento.Pasaporte,
+                "Socio", "Prueba", sucursal.Id, new DateOnly(2026, 1, 1), "operador");
+            if (i <= 303) socio.Aprobar("operador");
+            if (i == 301) socio.Suspender("operador");
+            if (i == 302) socio.Cerrar("operador");
+            if (i == 303) socio.Retirar("operador");
+            if (i == 304) socio.Rechazar("operador", "Prueba");
+            _context.Clientes.Add(socio);
+        }
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        var handler = new ListarClientesHandler(new ClienteRepositorio(_context));
+        async Task<int> Contar(string? estado)
+        {
+            var resultado = await handler.Handle(new ListarClientes(Estado: estado, TamanoPagina: 1), default);
+            Assert.True(resultado.EsExitoso);
+            return resultado.Valor.Total;
+        }
+
+        Assert.Equal(305, await Contar(null));
+        Assert.Equal(300, await Contar(nameof(EstadoCliente.Activo)));
+        Assert.Equal(1, await Contar(nameof(EstadoCliente.Pendiente)));
+        Assert.Equal(1, await Contar(nameof(EstadoCliente.Suspendido)));
+        Assert.Equal(1, await Contar(nameof(EstadoCliente.Rechazado)));
+        Assert.Equal(1, await Contar(nameof(EstadoCliente.Cerrado)));
+        Assert.Equal(1, await Contar(nameof(EstadoCliente.Retirado)));
     }
 
     [Fact]

@@ -143,9 +143,12 @@
                             <material:MaterialIcon Kind="Refresh" Width="16" Height="16" />
                         </Button>
                     </Grid>
-                    <cajaControls:MovimientosCajaTable Movimientos="{Binding PaginadorMovimientos.Elementos}" IsVisible="{Binding HayMovimientos}" />
+                    <cajaControls:MovimientosCajaTable Movimientos="{Binding PaginadorMovimientos.Elementos}" IsVisible="{Binding HayMovimientos}">
+                        <cajaControls:MovimientosCajaTable.Footer>
+                            <controls:PaginationControl IsVisible="{Binding HayResultados}" HorizontalAlignment="Stretch" DataContext="{Binding PaginadorMovimientos}" />
+                        </cajaControls:MovimientosCajaTable.Footer>
+                    </cajaControls:MovimientosCajaTable>
                     <primitives:EmptyState IsVisible="{Binding !HayMovimientos}" IconKind="CashRegister" Title="Aún no hay movimientos" Message="Los movimientos registrados durante este turno aparecerán aquí." ShowAction="False" />
-                    <controls:PaginationControl IsVisible="{Binding HayResultados}" HorizontalAlignment="Stretch" DataContext="{Binding PaginadorMovimientos}" />
                 </StackPanel>
             </Border>
         </StackPanel>

@@ -1,4 +1,7 @@
+using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Threading;
+using SICAFIN.Desktop.Controls.Navigation;
 using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.ViewModels;
 
@@ -6,6 +9,29 @@ namespace SICAFIN.Tests.Desktop;
 
 public sealed class SidebarNavigationResponsivenessTests
 {
+    [Theory]
+    [InlineData(768, false)]
+    [InlineData(768, true)]
+    [InlineData(600, false)]
+    [InlineData(600, true)]
+    public void MenuFlotante_MantieneVisibleElPieEnAmbosEstados(int alto, bool contraido) => HeadlessAvalonia.Ejecutar(() =>
+    {
+        var vm = new SidebarViewModel("Un usuario con nombre largo para comprobar el espacio", "Administrador", _ => true);
+        vm.IsCollapsed = contraido;
+        var sidebar = new Sidebar { DataContext = vm };
+        var window = new Window { Width = 1366, Height = alto, Content = sidebar };
+        try
+        {
+            window.Show(); Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
+            var footer = sidebar.FindControl<StackPanel>("SidebarFooter")!;
+            var fin = footer.TranslatePoint(new Point(0, footer.Bounds.Height), sidebar)!.Value;
+            Assert.True(footer.IsVisible);
+            Assert.InRange(fin.Y, 0, sidebar.Bounds.Height);
+            Assert.Equal(contraido, vm.IsCollapsed);
+        }
+        finally { window.Close(); }
+    });
+
     [Fact]
     public void Navegar_DejaPintarLaSeleccionAntesDeConstruirElDestino() => HeadlessAvalonia.Ejecutar(() =>
     {

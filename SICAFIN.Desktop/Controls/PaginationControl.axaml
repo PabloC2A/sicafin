@@ -8,14 +8,14 @@
              xmlns:converters="using:SICAFIN.Desktop.Presentation.Converters"
              xmlns:pagination="using:SICAFIN.Desktop.Presentation.Pagination">
     <UserControl.Styles>
-        <Style Selector="controls|PaginationControl StackPanel#PageActions">
+        <Style Selector="controls|PaginationControl WrapPanel#PageActions">
             <Setter Property="Grid.Column" Value="2" />
         </Style>
         <Style Selector="controls|PaginationControl:narrow StackPanel#RangeInfo">
             <Setter Property="Grid.ColumnSpan" Value="3" />
             <Setter Property="Margin" Value="0" />
         </Style>
-        <Style Selector="controls|PaginationControl:narrow StackPanel#PageActions">
+        <Style Selector="controls|PaginationControl:narrow WrapPanel#PageActions">
             <Setter Property="Grid.Row" Value="1" />
             <Setter Property="Grid.Column" Value="0" />
             <Setter Property="Grid.ColumnSpan" Value="3" />
@@ -37,8 +37,8 @@
         </StackPanel>
 
         <!-- Botones de paginación -->
-        <StackPanel x:Name="PageActions" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Margin="0,0,4,0">
+        <WrapPanel x:Name="PageActions" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
+            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Margin="0,0,12,8">
                 <TextBlock Text="Página" Classes="caption-text" VerticalAlignment="Center" />
                 <TextBlock Text="{Binding CurrentPage}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" VerticalAlignment="Center" />
                 <TextBlock Text="de" Classes="caption-text" VerticalAlignment="Center" />
@@ -46,25 +46,29 @@
             </StackPanel>
             
             <!-- Botón Anterior -->
-            <Button AutomationProperties.Name="Anterior" Classes="secondary-button"
-                    Padding="10,6" MinHeight="34" MinWidth="0"
+            <Button x:Name="PreviousPageButton" AutomationProperties.Name="Página anterior" ToolTip.Tip="Página anterior"
+                    Classes="secondary-button" Margin="0,0,8,8" Width="44" Height="44" MinWidth="44" MinHeight="44" Padding="0"
                     Command="{Binding PreviousPageCommand}">
-                <StackPanel Orientation="Horizontal" Spacing="4">
-                    <material:MaterialIcon Kind="ChevronLeft" Width="16" Height="16"/>
-                    <TextBlock Text="Anterior" VerticalAlignment="Center" FontSize="{DynamicResource DenseTextFontSize}"/>
-                </StackPanel>
+                <Button.IsEnabled>
+                    <MultiBinding Converter="{x:Static converters:PuedeCambiarPaginaConverter.Instancia}" ConverterParameter="Anterior">
+                        <Binding Path="CurrentPage" />
+                        <Binding Path="TotalPages" />
+                    </MultiBinding>
+                </Button.IsEnabled>
+                <material:MaterialIcon Kind="ChevronLeft" Width="20" Height="20" />
             </Button>
             
             <!-- Números de página -->
-            <ItemsControl ItemsSource="{Binding PageNumbers}">
+            <ItemsControl ItemsSource="{Binding PageNumbers}"
+                          MaxWidth="{Binding Bounds.Width, RelativeSource={RelativeSource AncestorType=controls:PaginationControl}}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <StackPanel Orientation="Horizontal" Spacing="8" />
+                        <WrapPanel Orientation="Horizontal" />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="sys:Int32">
-                        <Button AutomationProperties.Name="{Binding}" MinWidth="36" MinHeight="36" Padding="8,6"
+                        <Button AutomationProperties.Name="{Binding}" MinWidth="44" MinHeight="44" Height="44" Padding="4,0" Margin="0,0,8,8"
                                 HorizontalContentAlignment="Center"
                                 CornerRadius="10"
                                 FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold"
@@ -102,14 +106,17 @@
             </ItemsControl>
 
             <!-- Botón Siguiente -->
-            <Button AutomationProperties.Name="Siguiente" Classes="secondary-button"
-                    Padding="10,6" MinHeight="34" MinWidth="0"
+            <Button x:Name="NextPageButton" AutomationProperties.Name="Página siguiente" ToolTip.Tip="Página siguiente"
+                    Classes="secondary-button" Margin="0,0,0,8" Width="44" Height="44" MinWidth="44" MinHeight="44" Padding="0"
                     Command="{Binding NextPageCommand}">
-                <StackPanel Orientation="Horizontal" Spacing="4">
-                    <TextBlock Text="Siguiente" VerticalAlignment="Center" FontSize="{DynamicResource DenseTextFontSize}"/>
-                    <material:MaterialIcon Kind="ChevronRight" Width="16" Height="16"/>
-                </StackPanel>
+                <Button.IsEnabled>
+                    <MultiBinding Converter="{x:Static converters:PuedeCambiarPaginaConverter.Instancia}" ConverterParameter="Siguiente">
+                        <Binding Path="CurrentPage" />
+                        <Binding Path="TotalPages" />
+                    </MultiBinding>
+                </Button.IsEnabled>
+                <material:MaterialIcon Kind="ChevronRight" Width="20" Height="20" />
             </Button>
-        </StackPanel>
+        </WrapPanel>
     </Grid>
 </UserControl>

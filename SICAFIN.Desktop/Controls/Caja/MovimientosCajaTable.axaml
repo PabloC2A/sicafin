@@ -3,7 +3,7 @@
  xmlns:dto="using:SICAFIN.Application.Caja.Dtos"
  x:Class="SICAFIN.Desktop.Controls.Caja.MovimientosCajaTable"
              xmlns:converters="using:SICAFIN.Desktop.Presentation.Converters">
- <controls:StandardTable ContentMinWidth="900">
+ <controls:StandardTable ContentMinWidth="900" Footer="{Binding Footer, RelativeSource={RelativeSource AncestorType=local:MovimientosCajaTable}}">
   <controls:StandardTable.Header>
    <Grid ColumnDefinitions="170,110,130,130,*" ColumnSpacing="16">
     <TextBlock Grid.Column="0" Classes="entity-list-header" Text="FECHA Y HORA" />

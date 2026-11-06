@@ -2,11 +2,6 @@
  xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Catalogos" xmlns:catalog="using:SICAFIN.Application.Catalogos.Dtos"
  xmlns:controls="using:SICAFIN.Desktop.Controls" xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
  xmlns:material="using:Material.Icons.Avalonia" x:Class="SICAFIN.Desktop.Views.Configuracion.Catalogos.CalendarioCatalogosView" x:DataType="vm:ConfiguracionCatalogosViewModel">
-    <UserControl.Styles>
-        <Style Selector="Border.table-header">
-            <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
-        </Style>
-    </UserControl.Styles>
             <Border Classes="card" Padding="24">
 <StackPanel Spacing="16">
                     <Border Classes="info-banner">
@@ -69,6 +64,9 @@
                                         </DataTemplate>
                                     </ListBox.ItemTemplate>
                                 </ListBox></controls:StandardTable.Rows>
+                        <controls:StandardTable.Footer>
+                            <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorFeriados}" IsVisible="{Binding !Vacio}" />
+                        </controls:StandardTable.Footer>
                     </controls:StandardTable>
                     <primitives:EmptyState
                                                                IconKind="CalendarMonthOutline"
@@ -77,7 +75,6 @@
                                                                ShowAction="False">
             <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PaginadorFeriados.Vacio"/><Binding Path="!Ocupado"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
         </primitives:EmptyState>
-                    <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorFeriados}" IsVisible="{Binding !Vacio}" />
                     </StackPanel>
             </Border>
 </UserControl>

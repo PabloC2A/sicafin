@@ -8,7 +8,7 @@
     </Style>
 
     <Style Selector="Border.table-header">
-        <Setter Property="Background" Value="{DynamicResource SurfaceColor}" />
+        <Setter Property="Background" Value="{DynamicResource BrandSurfaceColor}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="CornerRadius" Value="14,14,0,0" />
@@ -66,8 +66,8 @@
     </Style>
 
     <Style Selector="DataGridColumnHeader">
-        <Setter Property="Background" Value="{DynamicResource SurfaceColor}" />
-        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
+        <Setter Property="Background" Value="{DynamicResource BrandSurfaceColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource OnPrimaryColor}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="FontFamily" Value="{DynamicResource AppFontFamily}" />
         <Setter Property="FontSize" Value="{DynamicResource TableHeaderFontSize}" />

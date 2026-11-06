@@ -46,6 +46,7 @@ public sealed partial class InicioViewModel : ViewModelBase
     private IReadOnlyList<FilaCarteraDto> _filasMora = [];
     private IReadOnlyList<SICAFIN.Application.Caja.Dtos.MovimientoCajaDto> _movimientosCaja = [];
     private bool _sincronizandoPeriodo;
+    public DatosComplementariosInicio Complementarios { get; } = new();
 
     [ObservableProperty]
     private string _nombreUsuario = string.Empty;
@@ -143,6 +144,18 @@ public sealed partial class InicioViewModel : ViewModelBase
     private DatoGrafico[] _puntosFlujo = [];
 
     [ObservableProperty]
+    private PuntoFlujoComparativo[] _flujoComparativo = [];
+
+    [ObservableProperty]
+    private string _agrupacionFlujo = "";
+
+    [ObservableProperty]
+    private bool _mostrarFlujo;
+
+    [ObservableProperty]
+    private string _notaCoberturaFlujo = "Información de caja no disponible.";
+
+    [ObservableProperty]
     private double _maxFlujo = 1;
 
     [ObservableProperty]
@@ -197,11 +210,26 @@ public sealed partial class InicioViewModel : ViewModelBase
         ? "Abra un turno para operar"
         : $"{TurnoActivo.AbiertoPor}";
 
+    public string SaldoTurnoActual => TurnoActivo is null
+        ? "Sin turno abierto"
+        : $"${TurnoActivo.SaldoSistema.ToString("N2", CultureInfo.InvariantCulture)}";
+
     public string MoraTexto => CreditosEnMora == 0
         ? "Sin cuotas atrasadas"
         : $"{CreditosEnMora} con cuotas atrasadas";
 
     public string MoraBadgeKind => CreditosEnMora == 0 ? "success" : "error";
+
+    public string SociosMoraCantidad => _filasMora.Select(f => f.ClienteId).Distinct().Count().ToString("N0", CultureInfo.InvariantCulture);
+    public string ResumenMora => CreditosEnMora == 0
+        ? "No hay créditos con cuotas atrasadas."
+        : $"{CreditosEnMora} {(CreditosEnMora == 1 ? "crédito" : "créditos")} con atraso · {CarteraRiesgo} de deuda total.";
+    public string ResumenAltas => $"{AltasPeriodo} altas en el período seleccionado.";
+    public string ResumenTurno => TurnoActivo is null ? "El turno de caja está cerrado." : $"Turno de caja abierto por {TurnoActivo.AbiertoPor}.";
+    public string ResumenAlertas => Alertas.Length == 1 ? "1 aviso operativo" : $"{Alertas.Length} avisos operativos";
+    public string Recomendacion => CreditosEnMora > 0
+        ? "Revise los créditos atrasados y dé seguimiento a su cobranza."
+        : "Mantenga actualizada la información de socios y caja.";
 
     public InicioViewModel(IMediator mediador, NavigationStore navigationStore, IFechaOperativa fecha)
     {
@@ -227,11 +255,15 @@ public sealed partial class InicioViewModel : ViewModelBase
         OnPropertyChanged(nameof(TurnoBadgeKind));
         OnPropertyChanged(nameof(TurnoKpi));
         OnPropertyChanged(nameof(TurnoKpiDetalle));
+        OnPropertyChanged(nameof(SaldoTurnoActual));
+        OnPropertyChanged(nameof(ResumenTurno));
     }
     partial void OnCreditosEnMoraChanged(int value)
     {
         OnPropertyChanged(nameof(MoraTexto));
         OnPropertyChanged(nameof(MoraBadgeKind));
+        OnPropertyChanged(nameof(ResumenMora));
+        OnPropertyChanged(nameof(Recomendacion));
     }
 
     [RelayCommand]
@@ -394,6 +426,7 @@ public sealed partial class InicioViewModel : ViewModelBase
 
         Alertas = alertas.ToArray();
         TodoAlDia = alertas.Count == 0;
+        OnPropertyChanged(nameof(ResumenAlertas));
     }
 
     private void AplicarPeriodo()
@@ -420,6 +453,13 @@ public sealed partial class InicioViewModel : ViewModelBase
         PuntosAltas = tablero.PuntosAltas;
         MaxAltas = tablero.MaxAltas;
         PuntosFlujo = tablero.PuntosFlujo;
+        FlujoComparativo = tablero.FlujoComparativo;
+        AgrupacionFlujo = tablero.AgrupacionFlujo;
+        MostrarFlujo = TieneFlujo && tablero.HayCoberturaFlujo;
+        NotaCoberturaFlujo = tablero.NotaCoberturaFlujo;
+        OnPropertyChanged(nameof(SociosMoraCantidad));
+        OnPropertyChanged(nameof(ResumenMora));
+        OnPropertyChanged(nameof(ResumenAltas));
         if (TieneFlujo)
         {
             MaxFlujo = tablero.MaxFlujo;

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Collections.Specialized;
 using System.Linq;
 using System;
 using Avalonia.Controls.Shapes;
@@ -12,6 +13,7 @@ public sealed partial class DonutChart : UserControl
 {
     private const double Diametro = 200;
     private const double Grosor = 28;
+    private INotifyCollectionChanged? _coleccionObservada;
 
     public static readonly StyledProperty<IList<DatoGrafico>?> SegmentosProperty =
         AvaloniaProperty.Register<DonutChart, IList<DatoGrafico>?>(nameof(Segmentos));
@@ -55,9 +57,11 @@ public sealed partial class DonutChart : UserControl
         base.OnPropertyChanged(change);
         if (change.Property == BoundsProperty && this.FindControl<Grid>("DistributionGrid") is { } layout)
         {
-            var narrow = Bounds.Width < 380;
+            var narrow = Bounds.Width < 320;
             layout.ColumnDefinitions = new ColumnDefinitions(narrow ? "*" : "Auto,*");
             layout.RowDefinitions = new RowDefinitions(narrow ? "Auto,Auto" : "Auto");
+            if (this.FindControl<Viewbox>("RingView") is { } ring)
+                ring.Width = ring.Height = Bounds.Width < 450 ? 140 : 176;
             if (this.FindControl<ItemsControl>("Legend") is { } legend)
             {
                 Grid.SetColumn(legend, narrow ? 0 : 1);
@@ -66,9 +70,33 @@ public sealed partial class DonutChart : UserControl
         }
         if (change.Property == SegmentosProperty)
         {
+            ObservarColeccion();
             Reconstruir();
         }
     }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        ObservarColeccion();
+        Reconstruir();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        if (_coleccionObservada is not null) _coleccionObservada.CollectionChanged -= AlCambiarColeccion;
+        _coleccionObservada = null;
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private void ObservarColeccion()
+    {
+        if (_coleccionObservada is not null) _coleccionObservada.CollectionChanged -= AlCambiarColeccion;
+        _coleccionObservada = Segmentos as INotifyCollectionChanged;
+        if (_coleccionObservada is not null) _coleccionObservada.CollectionChanged += AlCambiarColeccion;
+    }
+
+    private void AlCambiarColeccion(object? sender, NotifyCollectionChangedEventArgs e) => Reconstruir();
 
     protected override void OnLoaded(Avalonia.Interactivity.RoutedEventArgs e)
     {

@@ -68,6 +68,11 @@
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
+    <!-- Solo las etiquetas de la franja azul, no las usadas fuera de tablas. -->
+    <Style Selector="Border.table-header TextBlock.table-header-text, Border.table-header TextBlock.entity-list-header, Border.table-header TextBlock.micro-header">
+        <Setter Property="Foreground" Value="{DynamicResource OnPrimaryColor}" />
+    </Style>
+
     <!-- Botón de encabezado ordenable (Mifos: .sortable + .sort-arrow) -->
     <Style Selector="Button.sort-header">
         <Setter Property="Background" Value="Transparent" />

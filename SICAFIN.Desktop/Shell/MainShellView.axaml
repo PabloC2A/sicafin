@@ -9,19 +9,19 @@
               xmlns:security="using:SICAFIN.Desktop.ViewModels.Seguridad"
              x:DataType="shell:MainShellViewModel"
              x:Class="SICAFIN.Desktop.Shell.MainShellView"
-             Background="{DynamicResource BackgroundColor}"
+             Background="{DynamicResource PageSurfaceColor}"
              xmlns:converters="using:SICAFIN.Desktop.Presentation.Converters">
     <Grid>
         <!-- Layout Principal -->
         <Grid ColumnDefinitions="Auto,*">
-            <controls:Sidebar Grid.Column="0"
+            <controls:Sidebar Grid.Column="0" Margin="12,12,6,12"
                               DataContext="{Binding SidebarViewModel}" />
 
             <Grid Grid.Column="1"
                   RowDefinitions="Auto,*">
 
                 <!-- Fixed Header -->
-                <layout:Header Grid.Row="0" />
+                <layout:Header Grid.Row="0" Margin="6,12,12,0" />
 
                 <!-- Content Area -->
                 <Border x:Name="GuidePageArea" Grid.Row="1"
