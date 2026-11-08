@@ -603,8 +603,8 @@
                             </WrapPanel>
                             </Grid>
                             <layout:AdaptiveFieldsGrid CollapseWidth="620" ColumnSpacing="12" RowSpacing="12">
-                                <StackPanel Spacing="6"><TextBlock Text="Desde" Classes="form-label"/><CalendarDatePicker SelectedDate="{Binding HistorialDesde, Mode=TwoWay}" AutomationProperties.Name="Historial desde"/></StackPanel>
-                                <StackPanel Spacing="6"><TextBlock Text="Hasta" Classes="form-label"/><CalendarDatePicker SelectedDate="{Binding HistorialHasta, Mode=TwoWay}" AutomationProperties.Name="Historial hasta"/></StackPanel>
+                                <forms:DateField Label="Desde" SelectedDate="{Binding HistorialDesde, Mode=TwoWay}" FechaInvalida="{Binding Historial.DesdeInvalida, Mode=TwoWay}" ReinicioVersion="{Binding Historial.ReinicioVersion}" />
+                                <forms:DateField Label="Hasta" SelectedDate="{Binding HistorialHasta, Mode=TwoWay}" FechaInvalida="{Binding Historial.HastaInvalida, Mode=TwoWay}" ReinicioVersion="{Binding Historial.ReinicioVersion}" />
                             </layout:AdaptiveFieldsGrid>
 
                             <TextBlock Text="{Binding ErrorHistorial}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding ErrorHistorial, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>

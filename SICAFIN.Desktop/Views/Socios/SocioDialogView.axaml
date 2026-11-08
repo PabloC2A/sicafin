@@ -13,7 +13,7 @@
                              IsBusy="{Binding Padre.Ocupado}"
                              BusyMessage="{Binding Padre.BusyMessage}"
                              AcceptText="{Binding TextoAceptar}"
-                             AcceptCommand="{Binding ConfirmarCommand}"
+                             AcceptCommand="{Binding ConfirmarFechasCommand}"
                              CancelCommand="{Binding CancelarCommand}">
         <dialogs:FormDialogShell.FormContent>
             <StackPanel Spacing="18">
@@ -84,7 +84,7 @@
                     </dialogs:DialogFieldGrid>
                     <dialogs:DialogFieldGrid>
                         <StackPanel Grid.Column="0" Spacing="6">
-                            <forms:DateField Label="Fecha de nacimiento" SelectedDate="{Binding Padre.DlgFamFechaNacFecha, Mode=TwoWay}" />
+                            <forms:DateField Label="Fecha de nacimiento" SelectedDate="{Binding Padre.DlgFamFechaNacFecha, Mode=TwoWay}" FechaInvalida="{Binding FechaFamiliarInvalida, Mode=TwoWay}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="6">
                             <TextBlock Text="Género" Classes="form-label" />
@@ -121,10 +121,10 @@
                     </StackPanel>
                     <dialogs:DialogFieldGrid>
                         <StackPanel Grid.Column="0" Spacing="6">
-                            <forms:DateField Label="Fecha de emisión" SelectedDate="{Binding Padre.DlgIdEmisionFecha, Mode=TwoWay}" />
+                            <forms:DateField Label="Fecha de emisión" SelectedDate="{Binding Padre.DlgIdEmisionFecha, Mode=TwoWay}" FechaInvalida="{Binding FechaEmisionInvalida, Mode=TwoWay}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="6">
-                            <forms:DateField Label="Fecha de vencimiento" SelectedDate="{Binding Padre.DlgIdVencimientoFecha, Mode=TwoWay}" />
+                            <forms:DateField Label="Fecha de vencimiento" SelectedDate="{Binding Padre.DlgIdVencimientoFecha, Mode=TwoWay}" FechaInvalida="{Binding FechaVencimientoInvalida, Mode=TwoWay}" />
                         </StackPanel>
                     </dialogs:DialogFieldGrid>
                 </StackPanel>
@@ -147,7 +147,7 @@
                             </ComboBox.ItemTemplate>
                         </ComboBox>
                     </StackPanel>
-                    <forms:DateField Label="Fecha de vencimiento (opcional)" SelectedDate="{Binding Padre.DlgCargoVencimientoFecha, Mode=TwoWay}" />
+                    <forms:DateField Label="Fecha de vencimiento (opcional)" SelectedDate="{Binding Padre.DlgCargoVencimientoFecha, Mode=TwoWay}" FechaInvalida="{Binding FechaCargoInvalida, Mode=TwoWay}" />
                 </StackPanel>
 
                 <!-- Cobro de cargo -->

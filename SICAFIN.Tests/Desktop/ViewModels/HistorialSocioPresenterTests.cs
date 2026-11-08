@@ -13,6 +13,34 @@ namespace SICAFIN.Tests.Desktop.ViewModels;
 
 public sealed class HistorialSocioPresenterTests
 {
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task Historial_NoConsultaConFechaInvalida(bool desdeInvalida, bool hastaInvalida)
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var nav = new NavigationStore();
+        var historial = new HistorialSocioPresenter(mediador, nav, () => Guid.NewGuid(), () => CancellationToken.None)
+        { DesdeInvalida = desdeInvalida, HastaInvalida = hastaInvalida };
+        await historial.ConsultarHistorialCommand.ExecuteAsync(null);
+        Assert.Equal("Corrija las fechas antes de consultar el historial.", historial.ErrorHistorial);
+        await mediador.DidNotReceive().Send(Arg.Any<ConsultarActividadSocio>(), Arg.Any<CancellationToken>());
+    }
+    [Fact]
+    public async Task Historial_NoConsultaCuandoElRangoEstaInvertido()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var nav = new NavigationStore();
+        var historial = new HistorialSocioPresenter(mediador, nav, () => Guid.NewGuid(), () => CancellationToken.None)
+        {
+            HistorialDesde = new DateTime(2026, 11, 7),
+            HistorialHasta = new DateTime(2026, 11, 6)
+        };
+        await historial.ConsultarHistorialCommand.ExecuteAsync(null);
+        Assert.Equal("La fecha inicial no puede ser posterior a la fecha final.", historial.ErrorHistorial);
+        await mediador.DidNotReceive().Send(Arg.Any<ConsultarActividadSocio>(), Arg.Any<CancellationToken>());
+    }
+
     [Fact]
     public Task PaginadorVisual_RespetaLasPaginasDelHistorial()
         => HeadlessAvalonia.EjecutarAsync(async () =>

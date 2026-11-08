@@ -13,7 +13,7 @@
                              IsBusy="{Binding Padre.Ocupado}"
                              BusyMessage="{Binding Padre.BusyMessage}"
                              AcceptText="{Binding TextoAceptar}"
-                             AcceptCommand="{Binding ConfirmarCommand}"
+                             AcceptCommand="{Binding ConfirmarFechasCommand}"
                              CancelCommand="{Binding CancelarCommand}">
         <dialogs:FormDialogShell.FormContent>
             <StackPanel Spacing="18">
@@ -67,7 +67,7 @@
                                  MaxLength="{x:Static validation:LimitesEntradaAdministrativaUi.Correo}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
-                        <forms:DateField Label="Fecha de ingreso" SelectedDate="{Binding Padre.FechaIngresoFecha, Mode=TwoWay}" />
+                        <forms:DateField Label="Fecha de ingreso" SelectedDate="{Binding Padre.FechaIngresoFecha, Mode=TwoWay}" FechaInvalida="{Binding FechaIngresoInvalida, Mode=TwoWay}" />
                     </StackPanel>
                 </dialogs:DialogFieldGrid>
                 <CheckBox Content="Es oficial de crédito"

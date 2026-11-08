@@ -28,6 +28,9 @@ public sealed partial class HistorialSocioPresenter : ObservableObject, IPaginab
     [ObservableProperty] private DateTime? _historialDesde;
     [ObservableProperty] private DateTime? _historialHasta;
     [ObservableProperty] private string? _errorHistorial;
+    [ObservableProperty] private bool _desdeInvalida;
+    [ObservableProperty] private bool _hastaInvalida;
+    [ObservableProperty] private int _reinicioVersion;
 
     public bool MostrarPaginacionHistorial => !_verTodoHistorial;
     public bool PuedeConsultarHistorial => !_cargandoHistorial;
@@ -83,6 +86,9 @@ public sealed partial class HistorialSocioPresenter : ObservableObject, IPaginab
     [RelayCommand]
     private async Task TodoHistorialAsync()
     {
+        ReinicioVersion++;
+        DesdeInvalida = false;
+        HastaInvalida = false;
         _verTodoHistorial = true;
         _paginaHistorial = 1;
         HistorialDesde = null;
@@ -93,6 +99,9 @@ public sealed partial class HistorialSocioPresenter : ObservableObject, IPaginab
     [RelayCommand]
     private async Task LimpiarHistorialAsync()
     {
+        ReinicioVersion++;
+        DesdeInvalida = false;
+        HastaInvalida = false;
         HistorialDesde = null;
         HistorialHasta = null;
         await ConsultarHistorialAsync();
@@ -130,6 +139,33 @@ public sealed partial class HistorialSocioPresenter : ObservableObject, IPaginab
     {
         var socioActual = _socioActual();
         if (socioActual is null) return;
+        if (DesdeInvalida || HastaInvalida)
+        {
+            _revisionConsulta++;
+            _consultaActual?.Cancel();
+            _cargandoHistorial = false;
+            ErrorHistorial = "Corrija las fechas antes de consultar el historial.";
+            NotificarHistorial();
+            return;
+        }
+        if (HistorialDesde is { } desde && HistorialHasta is { } hasta && desde.Date > hasta.Date)
+        {
+            _revisionConsulta++;
+            _consultaActual?.Cancel();
+            _cargandoHistorial = false;
+            ErrorHistorial = "La fecha inicial no puede ser posterior a la fecha final.";
+            NotificarHistorial();
+            return;
+        }
+        if (HistorialHasta?.Date == DateTime.MaxValue.Date)
+        {
+            _revisionConsulta++;
+            _consultaActual?.Cancel();
+            _cargandoHistorial = false;
+            ErrorHistorial = "La fecha final está fuera del rango permitido para esta consulta.";
+            NotificarHistorial();
+            return;
+        }
         var socio = socioActual.Value;
         var revision = ++_revisionConsulta;
         _consultaActual?.Cancel();

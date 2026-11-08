@@ -126,14 +126,19 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
         ReversarCommand.NotifyCanExecuteChanged();
     }
 
+    [ObservableProperty] private bool _desdeInvalida;
+    [ObservableProperty] private bool _hastaInvalida;
+    partial void OnDesdeInvalidaChanged(bool value) => ConsultarCommand.NotifyCanExecuteChanged();
+    partial void OnHastaInvalidaChanged(bool value) => ConsultarCommand.NotifyCanExecuteChanged();
+
     private bool PuedeConsultar() =>
-        ObtenerError(nameof(Desde)) is null && ObtenerError(nameof(Hasta)) is null;
+        !DesdeInvalida && !HastaInvalida && ObtenerError(nameof(Desde)) is null && ObtenerError(nameof(Hasta)) is null;
 
     private bool PuedeReversar() => ObtenerError(nameof(MotivoReverso)) is null;
 
     private bool ValidarRango()
     {
-        return ValidarRangoFechas(Desde, Hasta, nameof(Desde), nameof(Hasta));
+        return ValidarRangoFechas(Desde, Hasta, nameof(Desde), nameof(Hasta)) && !DesdeInvalida && !HastaInvalida;
     }
 
     private bool ValidarMotivo()

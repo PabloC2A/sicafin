@@ -56,10 +56,18 @@ public sealed partial class ReportesViewModel : ViewModelBase
 
     public bool HayErrorGeneracion => !string.IsNullOrWhiteSpace(ErrorGeneracion);
 
+    [ObservableProperty] private bool _desdeInvalida;
+    [ObservableProperty] private bool _hastaInvalida;
+
     private bool RangoLibroValido(out DateOnly d, out DateOnly h)
     {
         d = default;
         h = default;
+        if (DesdeInvalida || HastaInvalida)
+        {
+            ErrorGeneracion = "Corrija las fechas antes de generar el reporte.";
+            return false;
+        }
         if (Desde is null || Hasta is null)
         {
             ErrorGeneracion = "Elija el período a consultar.";

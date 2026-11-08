@@ -83,8 +83,9 @@ public sealed partial class StepperWizard
             if(Steps[par.Key] is not WizardStep step || par.Value.Child is not TextBlock text)continue;
             var estado=step.ValidationState;
             par.Value.Classes.Set("invalid",estado=="error");
-            par.Value.Classes.Set("done",estado=="valid" || (estado!="error" && par.Key<CurrentStepIndex));
-            text.Text=estado=="error" ? "×" : estado=="valid" || par.Key<CurrentStepIndex ? "✓" : (par.Key+1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var completado = par.Key < CurrentStepIndex && estado != "error";
+            par.Value.Classes.Set("done", completado);
+            text.Text=estado=="error" ? "×" : completado ? "✓" : (par.Key+1).ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
     }
 }

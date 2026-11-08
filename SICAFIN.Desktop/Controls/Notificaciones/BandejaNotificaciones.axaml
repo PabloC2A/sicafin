@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              xmlns:controls="using:SICAFIN.Desktop.Controls.Notificaciones"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:material="using:Material.Icons.Avalonia"
@@ -91,14 +92,14 @@
                                 <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
                                     <StackPanel Spacing="4">
                                         <TextBlock Text="Desde" Classes="form-label" />
-                                        <CalendarDatePicker AutomationProperties.Name="Desde" x:Name="FiltroDesde" PlaceholderText="dd/mm/aaaa" HorizontalAlignment="Stretch" />
+                                        <forms:DateField Label="" AutomationProperties.Name="Desde" x:Name="FiltroDesde" Watermark="dd/mm/aaaa" HorizontalAlignment="Stretch" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Spacing="4">
                                         <TextBlock Text="Hasta" Classes="form-label" />
-                                        <CalendarDatePicker AutomationProperties.Name="Hasta" x:Name="FiltroHasta" PlaceholderText="dd/mm/aaaa" HorizontalAlignment="Stretch" />
+                                        <forms:DateField Label="" AutomationProperties.Name="Hasta" x:Name="FiltroHasta" Watermark="dd/mm/aaaa" HorizontalAlignment="Stretch" />
                                     </StackPanel>
                                 </Grid>
-                                <TextBlock x:Name="FilterErrorText" Text="La fecha inicial debe ser anterior o igual a la final." Classes="form-error" TextWrapping="Wrap" IsVisible="False" />
+                                <TextBlock x:Name="FilterErrorText" Text="Revise las fechas: deben ser válidas y la fecha inicial no puede ser posterior a la final." Classes="form-error" TextWrapping="Wrap" IsVisible="False" />
                             </StackPanel>
                         </Expander>
                     </StackPanel>

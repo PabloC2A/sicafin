@@ -177,10 +177,10 @@ public sealed partial class BandejaNotificaciones : UserControl
             ActualizarContenido();
         };
         foreach (var nombre in new[] { "FiltroDesde", "FiltroHasta" })
-            if (this.FindControl<CalendarDatePicker>(nombre) is { } selector)
+            if (this.FindControl<SICAFIN.Desktop.Controls.Forms.DateField>(nombre) is { } selector)
                 selector.PropertyChanged += (_, cambio) =>
                 {
-                    if (cambio.Property == CalendarDatePicker.SelectedDateProperty) ActualizarContenido();
+                    if (cambio.Property == SICAFIN.Desktop.Controls.Forms.DateField.SelectedDateProperty || cambio.Property == SICAFIN.Desktop.Controls.Forms.DateField.MostrarErrorFechaProperty) ActualizarContenido();
                 };
     }
 
@@ -286,16 +286,16 @@ public sealed partial class BandejaNotificaciones : UserControl
 
     private void AlLimpiarFiltros(object? sender, RoutedEventArgs e)
     {
-        var desde = this.FindControl<CalendarDatePicker>("FiltroDesde");
+        var desde = this.FindControl<SICAFIN.Desktop.Controls.Forms.DateField>("FiltroDesde");
         if (desde is not null)
         {
-            desde.SelectedDate = null;
+            desde.ReinicioVersion++;
         }
 
-        var hasta = this.FindControl<CalendarDatePicker>("FiltroHasta");
+        var hasta = this.FindControl<SICAFIN.Desktop.Controls.Forms.DateField>("FiltroHasta");
         if (hasta is not null)
         {
-            hasta.SelectedDate = null;
+            hasta.ReinicioVersion++;
         }
 
         if (this.FindControl<ComboBox>("FiltroTipo") is { } tipo) tipo.SelectedIndex = 0;
@@ -312,17 +312,20 @@ public sealed partial class BandejaNotificaciones : UserControl
         _ => true
     };
 
-    private bool HayFiltros() => HayFiltroFechas() || this.FindControl<ComboBox>("FiltroTipo")?.SelectedIndex > 0;
+    private bool FechasInvalidas() => this.FindControl<SICAFIN.Desktop.Controls.Forms.DateField>("FiltroDesde")?.MostrarErrorFecha == true || this.FindControl<SICAFIN.Desktop.Controls.Forms.DateField>("FiltroHasta")?.MostrarErrorFecha == true;
+
+    private bool HayFiltros() => FechasInvalidas() || HayFiltroFechas() || this.FindControl<ComboBox>("FiltroTipo")?.SelectedIndex > 0;
 
     private bool PasaFiltroFechas(DateOnly fecha)
     {
-        var desde = this.FindControl<CalendarDatePicker>("FiltroDesde")?.SelectedDate;
+        if (FechasInvalidas()) return false;
+        var desde = this.FindControl<SICAFIN.Desktop.Controls.Forms.DateField>("FiltroDesde")?.SelectedDate;
         if (desde.HasValue && DateOnly.FromDateTime(desde.Value.Date) > fecha)
         {
             return false;
         }
 
-        var hasta = this.FindControl<CalendarDatePicker>("FiltroHasta")?.SelectedDate;
+        var hasta = this.FindControl<SICAFIN.Desktop.Controls.Forms.DateField>("FiltroHasta")?.SelectedDate;
         if (hasta.HasValue && DateOnly.FromDateTime(hasta.Value.Date) < fecha)
         {
             return false;
@@ -333,8 +336,8 @@ public sealed partial class BandejaNotificaciones : UserControl
 
     private bool HayFiltroFechas()
     {
-        var desde = this.FindControl<CalendarDatePicker>("FiltroDesde")?.SelectedDate;
-        var hasta = this.FindControl<CalendarDatePicker>("FiltroHasta")?.SelectedDate;
+        var desde = this.FindControl<SICAFIN.Desktop.Controls.Forms.DateField>("FiltroDesde")?.SelectedDate;
+        var hasta = this.FindControl<SICAFIN.Desktop.Controls.Forms.DateField>("FiltroHasta")?.SelectedDate;
         return desde.HasValue || hasta.HasValue;
     }
 
@@ -394,9 +397,9 @@ public sealed partial class BandejaNotificaciones : UserControl
                     ventana.ClientSize.Width, superficie.Width, borde.X);
             }
         }
-        var desde = this.FindControl<CalendarDatePicker>("FiltroDesde")?.SelectedDate;
-        var hasta = this.FindControl<CalendarDatePicker>("FiltroHasta")?.SelectedDate;
-        var rangoInvalido = desde.HasValue && hasta.HasValue && desde.Value.Date > hasta.Value.Date;
+        var desde = this.FindControl<SICAFIN.Desktop.Controls.Forms.DateField>("FiltroDesde")?.SelectedDate;
+        var hasta = this.FindControl<SICAFIN.Desktop.Controls.Forms.DateField>("FiltroHasta")?.SelectedDate;
+        var rangoInvalido = FechasInvalidas() || desde.HasValue && hasta.HasValue && desde.Value.Date > hasta.Value.Date;
         if (this.FindControl<Button>("LimpiarFiltrosButton") is { } limpiar) limpiar.IsEnabled = HayFiltros();
         if (this.FindControl<Expander>("FechasExpander") is { } fechas) fechas.Header = HayFiltroFechas() ? "Fechas · filtro activo" : "Fechas";
         if (this.FindControl<TextBlock>("FilterErrorText") is { } error) error.IsVisible = rangoInvalido;

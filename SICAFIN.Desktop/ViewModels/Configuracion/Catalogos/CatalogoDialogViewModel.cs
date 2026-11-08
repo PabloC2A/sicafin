@@ -1,4 +1,6 @@
 using System.Windows.Input;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Desktop.Controls.Dialogs;
 using SICAFIN.Desktop.ViewModels.Dialogs;
 
@@ -31,6 +33,17 @@ public enum ModoDialogoCatalogo
 /// </summary>
 public sealed partial class CatalogoDialogViewModel : DialogContenedorBase<ConfiguracionCatalogosViewModel, ModoDialogoCatalogo>, IDrawerDialog
 {
+    [ObservableProperty] private bool _desdeInvalida;
+    [ObservableProperty] private bool _hastaInvalida;
+    [ObservableProperty] private bool _ejecucionInvalida;
+    [ObservableProperty] private bool _vigenteDesdeInvalida;
+    [ObservableProperty] private bool _vigenteHastaInvalida;
+    public IRelayCommand ConfirmarFechasCommand { get; }
+    partial void OnDesdeInvalidaChanged(bool value) => ConfirmarFechasCommand.NotifyCanExecuteChanged();
+    partial void OnHastaInvalidaChanged(bool value) => ConfirmarFechasCommand.NotifyCanExecuteChanged();
+    partial void OnEjecucionInvalidaChanged(bool value) => ConfirmarFechasCommand.NotifyCanExecuteChanged();
+    partial void OnVigenteDesdeInvalidaChanged(bool value) => ConfirmarFechasCommand.NotifyCanExecuteChanged();
+    partial void OnVigenteHastaInvalidaChanged(bool value) => ConfirmarFechasCommand.NotifyCanExecuteChanged();
     public CatalogoDialogViewModel(
         ConfiguracionCatalogosViewModel padre,
         string titulo,
@@ -41,6 +54,9 @@ public sealed partial class CatalogoDialogViewModel : DialogContenedorBase<Confi
         string textoAceptar = "Guardar")
         : base(padre, titulo, subtitulo, modo, confirmarCommand, cancelarCommand, textoAceptar)
     {
+        ConfirmarFechasCommand = new RelayCommand(() => confirmarCommand.Execute(null),
+            () => !DesdeInvalida && !HastaInvalida && !EjecucionInvalida && !VigenteDesdeInvalida && !VigenteHastaInvalida && confirmarCommand.CanExecute(null));
+        confirmarCommand.CanExecuteChanged += (_, _) => ConfirmarFechasCommand.NotifyCanExecuteChanged();
     }
 
     public bool UseDrawer => Modo is ModoDialogoCatalogo.Cargo

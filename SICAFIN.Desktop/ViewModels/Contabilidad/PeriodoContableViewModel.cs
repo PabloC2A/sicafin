@@ -86,8 +86,11 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase
     private bool PuedeCerrarPeriodo() =>
         ObtenerError(nameof(Anio)) is null && ObtenerError(nameof(Mes)) is null;
 
+    [ObservableProperty] private bool _fechaCierreInvalida;
+    partial void OnFechaCierreInvalidaChanged(bool value) => CerrarAgenciaCommand.NotifyCanExecuteChanged();
+
     private bool PuedeCerrarAgencia() =>
-        ObtenerError(nameof(SucursalId)) is null && ObtenerError(nameof(FechaCierre)) is null;
+        !FechaCierreInvalida && ObtenerError(nameof(SucursalId)) is null && ObtenerError(nameof(FechaCierre)) is null;
 
     private bool PuedeAbrirPeriodo() =>
         ObtenerError(nameof(Anio)) is null && ObtenerError(nameof(Mes)) is null;
@@ -107,7 +110,7 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase
 
     private bool ValidarFechaCierre()
     {
-        bool valido = FechaCierre is not null;
+        bool valido = FechaCierre is not null && !FechaCierreInvalida;
         AsignarError(nameof(FechaCierre), valido ? null : "Elija la fecha del cierre.");
         return valido;
     }

@@ -45,7 +45,7 @@
                                 </StackPanel>
                                 <layout:AdaptiveFieldsGrid>
                                     <StackPanel Spacing="6">
-                                        <forms:DateField Label="Fecha de nacimiento" SelectedDate="{Binding FechaNacimientoFecha, Mode=TwoWay}"/>
+                                        <forms:DateField Label="Fecha de nacimiento" SelectedDate="{Binding FechaNacimientoFecha, Mode=TwoWay}" FechaInvalida="{Binding FechaNacimientoInvalida, Mode=TwoWay}"/>
                                     </StackPanel>
                                     <StackPanel Spacing="6">
                                         <TextBlock Text="Género" Classes="form-label"/>

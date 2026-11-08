@@ -21,8 +21,8 @@
             <StackPanel Spacing="12">
                 <TextBlock Text="Período de consulta" Classes="card-heading" />
                 <layout:AdaptiveFieldsGrid MaxColumns="3" CollapseWidth="720" ColumnSpacing="12" RowSpacing="12">
-                    <forms:DateField x:Name="desdeInput" Label="Desde" SelectedDate="{Binding Desde, Mode=TwoWay}" />
-                    <forms:DateField x:Name="hastaInput" Label="Hasta" SelectedDate="{Binding Hasta, Mode=TwoWay}" />
+                    <forms:DateField x:Name="desdeInput" Label="Desde" SelectedDate="{Binding Desde, Mode=TwoWay}" FechaInvalida="{Binding DesdeInvalida, Mode=TwoWay}" />
+                    <forms:DateField x:Name="hastaInput" Label="Hasta" SelectedDate="{Binding Hasta, Mode=TwoWay}" FechaInvalida="{Binding HastaInvalida, Mode=TwoWay}" />
                     <Button AutomationProperties.Name="Consultar"
                             AutomationProperties.HelpText="Actualiza los movimientos con el rango de fechas seleccionado"
                             Classes="primary-button" Command="{Binding ConsultarCommand}" VerticalAlignment="Bottom" Content="Consultar" />

@@ -20,7 +20,7 @@
                              IsBusy="{Binding Padre.Ocupado}"
                              BusyMessage="{Binding Padre.BusyMessage}"
                              AcceptText="{Binding TextoAceptar}"
-                             AcceptCommand="{Binding ConfirmarCommand}"
+                             AcceptCommand="{Binding ConfirmarFechasCommand}"
                              CancelCommand="{Binding CancelarCommand}">
         <dialogs:FormDialogShell.FormContent>
             <StackPanel Spacing="18">
@@ -121,10 +121,10 @@
                     </StackPanel>
                     <dialogs:DialogFieldGrid>
                         <StackPanel Grid.Column="0" Spacing="0">
-                            <forms:DateField x:Name="desdeInput" Label="Desde" IsRequired="True" SelectedDate="{Binding Padre.FechaFeriadoDesde, Mode=TwoWay}" />
+                            <forms:DateField x:Name="desdeInput" Label="Desde" IsRequired="True" SelectedDate="{Binding Padre.FechaFeriadoDesde, Mode=TwoWay}" FechaInvalida="{Binding DesdeInvalida, Mode=TwoWay}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="0">
-                            <forms:DateField x:Name="hastaInput" Label="Hasta" IsRequired="True" SelectedDate="{Binding Padre.FechaFeriadoHasta, Mode=TwoWay}" />
+                            <forms:DateField x:Name="hastaInput" Label="Hasta" IsRequired="True" SelectedDate="{Binding Padre.FechaFeriadoHasta, Mode=TwoWay}" FechaInvalida="{Binding HastaInvalida, Mode=TwoWay}" />
                         </StackPanel>
                     </dialogs:DialogFieldGrid>
                 </StackPanel>
@@ -141,7 +141,7 @@
                         <TextBlock Text="Minuto, hora, día del mes, mes y día de semana." Classes="caption-text" TextWrapping="Wrap" />
                     </StackPanel>
                     <StackPanel Spacing="6" IsVisible="{Binding Padre.EsEdicionProceso}">
-                        <forms:DateField Label="Próxima ejecución" SelectedDate="{Binding Padre.ProximaEjecucionProceso, Mode=TwoWay}" />
+                        <forms:DateField Label="Próxima ejecución" SelectedDate="{Binding Padre.ProximaEjecucionProceso, Mode=TwoWay}" FechaInvalida="{Binding EjecucionInvalida, Mode=TwoWay}" />
                         <TextBlock Text="Al cambiar la fecha se conserva la hora de la próxima ejecución registrada." Classes="caption-text" TextWrapping="Wrap" />
                     </StackPanel>
                     <StackPanel Spacing="6" IsVisible="{Binding !Padre.EsEdicionProceso}">
@@ -211,8 +211,8 @@
                         <StackPanel Grid.Column="1" Spacing="0"><forms:AmountInput Minimum="0" Maximum="100" Label="Porcentaje" IsRequired="True" Symbol="%" Amount="{Binding Padre.PorcentajeTarifaImpuesto, Mode=TwoWay}"/></StackPanel>
                     </dialogs:DialogFieldGrid>
                     <dialogs:DialogFieldGrid>
-                        <StackPanel Grid.Column="0" Spacing="0"><forms:DateField Label="Vigente desde" IsRequired="True" SelectedDate="{Binding Padre.VigenteDesdeTarifa, Mode=TwoWay}"/></StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="0" IsVisible="{Binding !Padre.EsCambioTarifa}"><forms:DateField Label="Vigente hasta" SelectedDate="{Binding Padre.VigenteHastaTarifa, Mode=TwoWay}"/></StackPanel>
+                        <StackPanel Grid.Column="0" Spacing="0"><forms:DateField Label="Vigente desde" IsRequired="True" SelectedDate="{Binding Padre.VigenteDesdeTarifa, Mode=TwoWay}" FechaInvalida="{Binding VigenteDesdeInvalida, Mode=TwoWay}"/></StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="0" IsVisible="{Binding !Padre.EsCambioTarifa}"><forms:DateField Label="Vigente hasta" SelectedDate="{Binding Padre.VigenteHastaTarifa, Mode=TwoWay}" FechaInvalida="{Binding VigenteHastaInvalida, Mode=TwoWay}"/></StackPanel>
                     </dialogs:DialogFieldGrid>
                     <TextBlock Text="Los cambios de tarifa deben iniciar en una fecha futura; la tarifa actual se cerrará automáticamente el día anterior." Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Padre.EsCambioTarifa}"/>
                     <StackPanel Spacing="16">

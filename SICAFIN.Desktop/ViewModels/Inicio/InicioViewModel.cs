@@ -339,8 +339,16 @@ public sealed partial class InicioViewModel : ViewModelBase
         AplicarPeriodo();
     }
 
+    [ObservableProperty] private bool _desdeInvalida;
+    [ObservableProperty] private bool _hastaInvalida;
+
     private async Task CargarAsync(CancellationToken ct)
     {
+        if (DesdeInvalida || HastaInvalida)
+        {
+            ErrorConsulta = "Corrija las fechas antes de actualizar.";
+            return;
+        }
         ErrorConsulta = null;
         await EjecutarOperacionAsync(async () =>
         {

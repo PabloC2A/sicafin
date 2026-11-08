@@ -51,7 +51,7 @@
                                   HorizontalAlignment="Stretch" />
                     </StackPanel>
                     <StackPanel Spacing="0">
-                        <forms:DateField x:Name="fechaInput" Label="Fecha" IsRequired="True" SelectedDate="{Binding Fecha, Mode=TwoWay}" />
+                        <forms:DateField x:Name="fechaInput" Label="Fecha" IsRequired="True" SelectedDate="{Binding Fecha, Mode=TwoWay}" FechaInvalida="{Binding FechaInvalida, Mode=TwoWay}" />
                     </StackPanel>
                     <StackPanel Spacing="6">
                         <TextBlock Text="Beneficiario" Classes="form-label" />

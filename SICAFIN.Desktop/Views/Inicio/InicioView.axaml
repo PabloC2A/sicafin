@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Inicio"
              xmlns:cards="using:SICAFIN.Desktop.Controls.Cards"
              xmlns:charts="using:SICAFIN.Desktop.Controls.Charts"
@@ -65,13 +66,13 @@
                         <ComboBox AutomationProperties.Name="Período" ItemsSource="{Binding PresetsFiltro}" SelectedItem="{Binding PresetSeleccionado}" HorizontalAlignment="Stretch"/>
                     </StackPanel>
                     <StackPanel Spacing="5"><TextBlock Text="Desde" Classes="form-label"/>
-                        <CalendarDatePicker AutomationProperties.Name="Desde" SelectedDate="{Binding Desde, Mode=TwoWay}" DisplayDateEnd="{Binding Hasta}" PlaceholderText="dd/mm/aaaa" HorizontalAlignment="Stretch"/>
+                        <forms:DateField Label="" AutomationProperties.Name="Desde" SelectedDate="{Binding Desde, Mode=TwoWay}" FechaInvalida="{Binding DesdeInvalida, Mode=TwoWay}" MaxDate="{Binding Hasta}" Watermark="dd/mm/aaaa" HorizontalAlignment="Stretch"/>
                     </StackPanel>
                     <StackPanel Spacing="5"><TextBlock Text="Hasta" Classes="form-label"/>
-                        <CalendarDatePicker AutomationProperties.Name="Hasta" SelectedDate="{Binding Hasta, Mode=TwoWay}" DisplayDateStart="{Binding Desde}" PlaceholderText="dd/mm/aaaa" HorizontalAlignment="Stretch"/>
+                        <forms:DateField Label="" AutomationProperties.Name="Hasta" SelectedDate="{Binding Hasta, Mode=TwoWay}" FechaInvalida="{Binding HastaInvalida, Mode=TwoWay}" MinDate="{Binding Desde}" Watermark="dd/mm/aaaa" HorizontalAlignment="Stretch"/>
                     </StackPanel>
                     <Button AutomationProperties.Name="Actualizar inicio" Classes="primary-button" IsEnabled="{Binding !IsBusy}"
-                            Command="{Binding RecargarCommand}" VerticalAlignment="Bottom" HorizontalAlignment="Stretch">
+                            Command="{Binding RecargarCommand}" VerticalAlignment="Top" Margin="0,23,0,0" HorizontalAlignment="Stretch">
                         <primitives:IconLabel Icon="Refresh" Text="Actualizar"/>
                     </Button>
                 </layout:AdaptiveFieldsGrid>

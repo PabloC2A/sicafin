@@ -88,7 +88,8 @@ public sealed partial class GestionCarteraPresenter
     }
 
     private bool PuedeRegistrarPausa() =>
-        ObtenerError(nameof(PausaDesde)) is null
+        !PausaDesdeInvalida && !PausaHastaInvalida
+        && ObtenerError(nameof(PausaDesde)) is null
         && ObtenerError(nameof(PausaHasta)) is null
         && ObtenerError(nameof(MotivoPausa)) is null;
 
@@ -114,7 +115,7 @@ public sealed partial class GestionCarteraPresenter
     {
         bool valido = ValidarRequerido(MotivoPausa, nameof(MotivoPausa), "motivo de la pausa");
         valido &= ValidarRangoFechas(PausaDesde, PausaHasta, nameof(PausaDesde), nameof(PausaHasta));
-        return valido;
+        return valido && !PausaDesdeInvalida && !PausaHastaInvalida;
     }
 
     private bool ValidarCargoCredito()

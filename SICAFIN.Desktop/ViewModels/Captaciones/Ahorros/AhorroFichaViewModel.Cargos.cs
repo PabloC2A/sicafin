@@ -47,6 +47,8 @@ public sealed partial class AhorroFichaViewModel
 
     [ObservableProperty] private CargoDto? _cargoCuentaSeleccionado;
     [ObservableProperty] private DateTime? _fechaVencimientoCargoCuenta;
+    [ObservableProperty] private bool _fechaVencimientoCargoInvalida;
+    partial void OnFechaVencimientoCargoInvalidaChanged(bool value) => AsignarCargoCuentaCommand.NotifyCanExecuteChanged();
     [ObservableProperty] private decimal? _valorPersonalizadoCargoCuenta;
     [ObservableProperty] private string _motivoExoneracionCargo = string.Empty;
 
@@ -76,12 +78,13 @@ public sealed partial class AhorroFichaViewModel
     private bool PuedeAsignarCargoCuenta() =>
         PuedeAsignarCargosCuenta
         && CargoCuentaSeleccionado is not null
+        && (!RequiereFechaCargoCuenta || !FechaVencimientoCargoInvalida)
         && (!RequiereFechaCargoCuenta || FechaVencimientoCargoCuenta.HasValue);
 
     [RelayCommand(CanExecute = nameof(PuedeAsignarCargoCuenta))]
     private async Task AsignarCargoCuentaAsync(CancellationToken ct)
     {
-        if (Cuenta is null || CargoCuentaSeleccionado is not { } cargo) return;
+        if (!PuedeAsignarCargoCuenta() || Cuenta is null || CargoCuentaSeleccionado is not { } cargo) return;
         DateOnly? vencimiento = FechaVencimientoCargoCuenta is { } fecha
             ? DateOnly.FromDateTime(fecha)
             : null;

@@ -25,10 +25,10 @@
             <TextBlock TextWrapping="Wrap" Text="Pausa el conteo de días de atraso entre las fechas indicadas." Classes="caption-text" />
             <layout:AdaptiveFieldsGrid CollapseWidth="720" ColumnSpacing="16" RowSpacing="16">
                 <StackPanel Grid.Column="0" Spacing="0">
-                    <forms:DateField x:Name="pausaDesdeInput" Label="Desde" IsRequired="True" SelectedDate="{Binding PausaDesdeFecha, Mode=TwoWay}" />
+                    <forms:DateField x:Name="pausaDesdeInput" Label="Desde" IsRequired="True" SelectedDate="{Binding PausaDesdeFecha, Mode=TwoWay}" FechaInvalida="{Binding PausaDesdeInvalida, Mode=TwoWay}" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Spacing="0">
-                    <forms:DateField x:Name="pausaHastaInput" Label="Hasta" IsRequired="True" SelectedDate="{Binding PausaHastaFecha, Mode=TwoWay}" />
+                    <forms:DateField x:Name="pausaHastaInput" Label="Hasta" IsRequired="True" SelectedDate="{Binding PausaHastaFecha, Mode=TwoWay}" FechaInvalida="{Binding PausaHastaInvalida, Mode=TwoWay}" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Spacing="6">
                     <TextBlock TextWrapping="Wrap" Text="Motivo *" Classes="form-label" />

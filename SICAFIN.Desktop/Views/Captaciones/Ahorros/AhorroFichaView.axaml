@@ -314,7 +314,7 @@
                                             </ComboBox>
                                         </StackPanel>
                                         <StackPanel Grid.Column="1" Spacing="0" IsVisible="{Binding RequiereFechaCargoCuenta}">
-                                            <forms:DateField Label="Fecha de vencimiento" IsRequired="True" SelectedDate="{Binding FechaVencimientoCargoCuenta, Mode=TwoWay}" />
+                                            <forms:DateField Label="Fecha de vencimiento" IsRequired="True" SelectedDate="{Binding FechaVencimientoCargoCuenta, Mode=TwoWay}" FechaInvalida="{Binding FechaVencimientoCargoInvalida, Mode=TwoWay}" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2" Spacing="0" IsVisible="{Binding PuedePersonalizarValorCargo}">
                                             <forms:AmountInput Label="{Binding EtiquetaValorCargoCuenta}" Symbol="{Binding SimboloValorCargoCuenta}" Watermark="Usar catálogo" MinWidth="240" Amount="{Binding ValorPersonalizadoCargoCuenta, Mode=TwoWay}" />

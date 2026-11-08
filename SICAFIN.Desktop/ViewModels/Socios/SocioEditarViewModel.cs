@@ -44,6 +44,11 @@ public sealed partial class SocioEditarViewModel : ViewModelBase
     [ObservableProperty]
     private DateOnly? _fechaNacimiento;
 
+    [ObservableProperty]
+    private bool _fechaNacimientoInvalida;
+
+    partial void OnFechaNacimientoInvalidaChanged(bool value) => GuardarCommand.NotifyCanExecuteChanged();
+
     public DateTime? FechaNacimientoFecha
     {
         get => FechaNacimiento?.ToDateTime(TimeOnly.MinValue);
@@ -98,13 +103,13 @@ public sealed partial class SocioEditarViewModel : ViewModelBase
         GuardarCommand.NotifyCanExecuteChanged();
     }
 
-    private bool PuedeGuardar() => !HasErrors;
+    private bool PuedeGuardar() => !HasErrors && !FechaNacimientoInvalida;
 
     private bool ValidarFormulario()
     {
         LimpiarErrores();
 
-        bool valido = ValidarNombres();
+        bool valido = ValidarNombres() & !FechaNacimientoInvalida;
         valido &= ValidarApellidos();
 
         return valido;

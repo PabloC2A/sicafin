@@ -56,7 +56,7 @@
                         <ComboBox AutomationProperties.Name="Género" ItemsSource="{Binding GenerosDisponibles}" SelectedItem="{Binding Genero}" HorizontalAlignment="Stretch" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Grid.Row="1" Spacing="6">
-                        <forms:DateField Label="Fecha de nacimiento" SelectedDate="{Binding FechaNacimientoFecha, Mode=TwoWay}" />
+                        <forms:DateField Label="Fecha de nacimiento" SelectedDate="{Binding FechaNacimientoFecha, Mode=TwoWay}" FechaInvalida="{Binding FechaNacimientoInvalida, Mode=TwoWay}" />
                     </StackPanel>
                     <StackPanel Grid.Column="0" Grid.Row="2" Spacing="6">
                         <TextBlock Text="Celular" Classes="form-label" />
