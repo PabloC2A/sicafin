@@ -25,6 +25,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
+    private readonly IDialogService _dialogos;
 
     [ObservableProperty]
     private UsuarioDto? _usuarioSeleccionado;
@@ -71,12 +72,13 @@ public sealed partial class UsuariosViewModel : ViewModelBase
         || _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AdminRoles);
     public bool PuedeAsignarRol => PuedeGestionar && PuedeGestionarRoles;
 
-    public UsuariosViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
+    public UsuariosViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IDialogService? dialogos = null)
     {
         BusyMessage = "Cargando usuarios...";
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
+        _dialogos = dialogos ?? new DialogService(mediador, navigationStore);
         Usuarios.CollectionChanged += (_, _) => PaginadorUsuarios.RefrescarFuente(UsuariosVisibles);
         IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
     }
@@ -121,7 +123,9 @@ public sealed partial class UsuariosViewModel : ViewModelBase
             _navigationStore.MostrarAdvertencia("Necesita el permiso de roles para registrar usuarios y elegir su perfil de acceso.");
             return;
         }
-        MostrarFormulario = !MostrarFormulario;
+        MostrarFormulario = _navigationStore.CurrentModalViewModel is not UsuarioRegistroViewModel;
+        if (MostrarFormulario) _dialogos.MostrarRegistroUsuario(this);
+        else _navigationStore.CloseModal();
         if (!MostrarFormulario)
         {
             Codigo = string.Empty;
@@ -219,6 +223,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
 
             _navigationStore.MostrarExito($"Usuario {Codigo.Trim()} registrado correctamente.");
             MostrarFormulario = false;
+            _navigationStore.CloseModal();
             Codigo = string.Empty;
             Nombres = string.Empty;
             Clave = string.Empty;

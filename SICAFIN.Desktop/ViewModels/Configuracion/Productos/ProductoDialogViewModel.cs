@@ -1,4 +1,5 @@
 using System.Windows.Input;
+using SICAFIN.Desktop.Controls.Dialogs;
 using SICAFIN.Desktop.ViewModels.Dialogs;
 
 namespace SICAFIN.Desktop.ViewModels.Configuracion.Productos;
@@ -17,7 +18,7 @@ public enum ModoDialogoProducto
 /// Contenedor de los formularios de productos (crédito, ahorro, aporte).
 /// La vista muestra un <c>FormDialogShell</c> según <see cref="ModoDialogoProducto"/>.
 /// </summary>
-public sealed partial class ProductoDialogViewModel : DialogContenedorBase<ProductosViewModel, ModoDialogoProducto>
+public sealed partial class ProductoDialogViewModel : DialogContenedorBase<ProductosViewModel, ModoDialogoProducto>, IDrawerDialog
 {
     public ProductoDialogViewModel(
         ProductosViewModel padre,
@@ -30,6 +31,8 @@ public sealed partial class ProductoDialogViewModel : DialogContenedorBase<Produ
         : base(padre, titulo, subtitulo, modo, confirmarCommand, cancelarCommand, textoAceptar)
     {
     }
+
+    public bool UseDrawer => EsAhorro;
 
     public bool EsCredito => Es(ModoDialogoProducto.Credito);
     public bool EsAhorro => Es(ModoDialogoProducto.Ahorro);

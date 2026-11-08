@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Productos"
              xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs"
@@ -6,7 +6,7 @@
              x:Class="SICAFIN.Desktop.Views.Configuracion.Productos.ProductoDialogView"
              x:DataType="vm:ProductoDialogViewModel">
 
-    <dialogs:FormDialogShell Title="{Binding Titulo}"
+    <dialogs:FormDialogShell Classes.drawer-form="{Binding UseDrawer}" VerticalAlignment="Stretch" Title="{Binding Titulo}"
                              Subtitle="{Binding Subtitulo}"
                              ErrorMessage="{Binding Padre.Error}"
                              IsBusy="{Binding Padre.IsBusy}"

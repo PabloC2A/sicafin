@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
@@ -137,8 +137,8 @@ public sealed partial class SocioSelectorDialogViewModel : PagedViewModelBase<Cl
         var elegido = socio ?? SelectedSocio;
         if (IsBusy || elegido is null) return;
 
-        _onSelected(elegido);
         _navigationStore.CloseModal();
+        _onSelected(elegido);
     }
 
     [RelayCommand]

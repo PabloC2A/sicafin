@@ -1,4 +1,4 @@
-using MediatR;
+﻿using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Ahorros.Consultas;
 using SICAFIN.Application.Ahorros.Dtos;
@@ -23,10 +23,12 @@ public sealed class SocioFichaViewModelTests
     [InlineData("depositar", 1, true)]
     [InlineData("retirar", 1, false)]
     [InlineData("depositar", 2, true)]
+    [InlineData("retirar", 2, false)]
     public void MenuOperarAhorro_AbreOperacionSinElegirUnaLibretaArbitraria(string accion, int cantidad, bool deposito)
     {
         using var nav = new NavigationStore();
-        var vm = CrearViewModel(Substitute.For<IMediator>(), nav);
+        var mediador = Substitute.For<IMediator>();
+        var vm = new SocioFichaViewModel(mediador, new SesionActual(), nav, new DialogService(mediador, nav));
         vm.Detalle = Cliente(estado: "Activo");
         for (var i = 0; i < cantidad; i++)
             vm.CuentasAhorro.Add(new CuentaAhorroDto(Guid.NewGuid(), "AHO-01-00000" + i, vm.Detalle.Id,
@@ -35,10 +37,19 @@ public sealed class SocioFichaViewModelTests
         string? ruta = null; object? parametro = null;
         nav.NavegacionSolicitada += (r, p) => { ruta = r; parametro = p; };
         vm.OperarAhorroCommand.Execute(accion);
+        if (cantidad > 1)
+        {
+            Assert.Null(ruta);
+            var selector = Assert.IsType<SICAFIN.Desktop.ViewModels.Captaciones.Ahorros.LibretaSelectorViewModel>(nav.CurrentModalViewModel);
+            Assert.False(selector.ContinuarCommand.CanExecute(null));
+            selector.Seleccionada = vm.CuentasAhorro[1];
+            selector.ContinuarCommand.Execute(null);
+            Assert.Null(nav.CurrentModalViewModel);
+        }
         Assert.Equal(deposito ? SICAFIN.Desktop.Navigation.Routes.Rutas.DepositoAhorro : SICAFIN.Desktop.Navigation.Routes.Rutas.RetiroAhorro, ruta);
         var operacion = Assert.IsType<SICAFIN.Desktop.ViewModels.Captaciones.Ahorros.AhorroOperacionParams>(parametro);
         Assert.Equal(deposito, operacion.EsDeposito);
-        Assert.Equal(cantidad == 1 ? vm.CuentasAhorro[0].NumeroCuenta : string.Empty, operacion.NumeroCuenta);
+        Assert.Equal(vm.CuentasAhorro[cantidad == 1 ? 0 : 1].NumeroCuenta, operacion.NumeroCuenta);
     }
 
     private static ClienteDto Cliente(

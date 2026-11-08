@@ -22,6 +22,11 @@ namespace SICAFIN.Desktop.Services;
 /// </summary>
 public interface IDialogService
 {
+    void MostrarSelectorLibreta(System.Collections.Generic.IEnumerable<SICAFIN.Application.Ahorros.Dtos.CuentaAhorroDto> libretas, bool deposito, Action<SICAFIN.Application.Ahorros.Dtos.CuentaAhorroDto> seleccionar);
+
+    void MostrarRegistroUsuario(SICAFIN.Desktop.ViewModels.Seguridad.UsuariosViewModel padre);
+    void MostrarRegistroEquipo(SICAFIN.Desktop.ViewModels.Configuracion.Cajas.ConfiguracionCajasViewModel padre);
+
     void MostrarSelectorSocio(Action<ClienteDto> alSeleccionar, string? busquedaInicial = null);
 
     void MostrarDialogoSocio(
@@ -75,6 +80,14 @@ public interface IDialogService
 /// </summary>
 public sealed class DialogService(IMediator mediador, NavigationStore store) : IDialogService
 {
+    public void MostrarSelectorLibreta(System.Collections.Generic.IEnumerable<SICAFIN.Application.Ahorros.Dtos.CuentaAhorroDto> libretas, bool deposito, Action<SICAFIN.Application.Ahorros.Dtos.CuentaAhorroDto> seleccionar)
+        => store.ShowModal(new SICAFIN.Desktop.ViewModels.Captaciones.Ahorros.LibretaSelectorViewModel(libretas, deposito, store, seleccionar));
+
+    public void MostrarRegistroUsuario(SICAFIN.Desktop.ViewModels.Seguridad.UsuariosViewModel padre)
+        => store.ShowModal(new SICAFIN.Desktop.ViewModels.Seguridad.UsuarioRegistroViewModel(padre));
+    public void MostrarRegistroEquipo(SICAFIN.Desktop.ViewModels.Configuracion.Cajas.ConfiguracionCajasViewModel padre)
+        => store.ShowModal(new SICAFIN.Desktop.ViewModels.Configuracion.Cajas.EquipoRegistroViewModel(padre));
+
     public void MostrarSelectorSocio(Action<ClienteDto> alSeleccionar, string? busquedaInicial = null)
         => store.ShowModal(new SocioSelectorDialogViewModel(mediador, store, alSeleccionar, busquedaInicial));
 

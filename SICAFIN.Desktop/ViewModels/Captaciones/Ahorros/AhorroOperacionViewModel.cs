@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Threading;
@@ -28,6 +28,7 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
+    private readonly IDialogService _dialogos;
 
     [ObservableProperty]
     private bool _esDeposito = true;
@@ -87,12 +88,13 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
 
     public string MedioPagoResumen => MedioPagoNombre ?? "Sin seleccionar";
 
-    public AhorroOperacionViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
+    public AhorroOperacionViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IDialogService? dialogos = null)
     {
         BusyMessage = "Procesando operación...";
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
+        _dialogos = dialogos ?? new DialogService(mediador, navigationStore);
     }
 
     partial void OnEsDepositoChanged(bool value)
@@ -173,6 +175,35 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
         NumeroCuentaBusqueda = parametros.NumeroCuenta;
         if (!string.IsNullOrWhiteSpace(parametros.NumeroCuenta))
             IniciarCarga(ct => CargarAsync(parametros.NumeroCuenta, ct), _navigationStore.MostrarErrorInesperado);
+    }
+
+    [RelayCommand]
+    private void BuscarSocio()
+    {
+        _dialogos.MostrarSelectorSocio(socio => IniciarCarga(async ct =>
+        {
+            Cuenta = null;
+            NuevaOperacion();
+            NumeroCuentaBusqueda = string.Empty;
+            var resultado = await _mediador.Send(new ListarCuentasAhorro(socio.Id), ct);
+            if (ct.IsCancellationRequested) return;
+            if (!resultado.EsExitoso) { _navigationStore.MostrarErrores(resultado.Errores); return; }
+            var cuentas = resultado.Valor.Where(c => c.EstaActiva).ToArray();
+            if (cuentas.Length == 0) { _navigationStore.MostrarError("El socio no tiene libretas de ahorro activas."); return; }
+            void Elegir(CuentaAhorroDto cuenta) => IniciarCarga(async token =>
+            {
+                Cuenta = null;
+                NuevaOperacion();
+                NumeroCuentaBusqueda = cuenta.NumeroCuenta;
+                await CargarAsync(cuenta.NumeroCuenta, token);
+            }, _navigationStore.MostrarErrorInesperado);
+            if (cuentas.Length == 1)
+            {
+                NumeroCuentaBusqueda = cuentas[0].NumeroCuenta;
+                await CargarAsync(cuentas[0].NumeroCuenta, ct);
+            }
+            else _dialogos.MostrarSelectorLibreta(cuentas, EsDeposito, Elegir);
+        }, _navigationStore.MostrarErrorInesperado));
     }
 
     [RelayCommand]

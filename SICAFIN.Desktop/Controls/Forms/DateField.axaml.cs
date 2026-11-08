@@ -20,7 +20,6 @@ public sealed partial class DateField : UserControl
     public bool FechaInvalida { get => GetValue(FechaInvalidaProperty); set => SetValue(FechaInvalidaProperty, value); }
     public static readonly StyledProperty<bool> MostrarErrorFechaProperty = AvaloniaProperty.Register<DateField, bool>(nameof(MostrarErrorFecha));
     public bool MostrarErrorFecha { get => GetValue(MostrarErrorFechaProperty); private set => SetValue(MostrarErrorFechaProperty, value); }
-    private bool _editandoFecha;
     public static readonly StyledProperty<int> ReinicioVersionProperty =
         AvaloniaProperty.Register<DateField, int>(nameof(ReinicioVersion));
     public int ReinicioVersion { get => GetValue(ReinicioVersionProperty); set => SetValue(ReinicioVersionProperty, value); }
@@ -86,15 +85,13 @@ public sealed partial class DateField : UserControl
     public DateField()
     {
         InitializeComponent();
-        AddHandler(Avalonia.Input.InputElement.GotFocusEvent, (_, _) => { _editandoFecha = true; MostrarErrorFecha = false; });
-        AddHandler(Avalonia.Input.InputElement.LostFocusEvent, (_, _) => { _editandoFecha = false; MostrarErrorFecha = FechaInvalida; });
         if (this.FindControl<CalendarDatePicker>("CalendarioInterno") is { } selector)
             selector.PropertyChanged += (_, cambio) =>
             {
                 if (cambio.Property == EntradaFechaAutomatica.MensajeErrorProperty)
                 {
                     SetCurrentValue(FechaInvalidaProperty, !string.IsNullOrEmpty(EntradaFechaAutomatica.GetMensajeError(selector)));
-                    MostrarErrorFecha = FechaInvalida && !_editandoFecha;
+                    MostrarErrorFecha = FechaInvalida;
                 }
             };
         UpdateLabelVisibility();

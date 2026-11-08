@@ -89,8 +89,8 @@
                                     <MenuItem Header="Reactivar" Command="{Binding ReactivarCommand}" IsVisible="{Binding PuedeReactivar}" />
                                     <MenuItem Header="Suspender" Command="{Binding SuspenderCommand}" IsVisible="{Binding PuedeSuspender}" />
                                 </MenuItem>
-                                <MenuItem Header="Depositar en ahorro" Command="{Binding OperarAhorroCommand}" CommandParameter="depositar" />
-                                <MenuItem Header="Retirar de ahorro" Command="{Binding OperarAhorroCommand}" CommandParameter="retirar" />
+                                <MenuItem Header="Depositar en ahorro" FontWeight="SemiBold" Command="{Binding OperarAhorroCommand}" CommandParameter="depositar" />
+                                <MenuItem Header="Retirar de ahorro" FontWeight="SemiBold" Command="{Binding OperarAhorroCommand}" CommandParameter="retirar" />
                                 <MenuItem Command="{Binding AbrirAsignarOficialCommand}"><MenuItem.Header><primitives:IconLabel Icon="AccountTieOutline" Text="Asignar oficial" Gap="10"/></MenuItem.Header></MenuItem>
                                 <MenuItem><MenuItem.Header><primitives:IconLabel Icon="DotsHorizontal" Text="Más" Gap="10"/></MenuItem.Header>
                                     <MenuItem Header="Aplicar cargo" Command="{Binding AbrirAplicarCargoCommand}" />
@@ -371,25 +371,23 @@
                                             CornerRadius="10"
                                             Padding="12"
                                             HorizontalAlignment="Left" Width="320" VerticalAlignment="Top" Margin="0,0,16,16">
-                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                                            <Grid Grid.Column="0" Width="32" Height="32" VerticalAlignment="Top">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="8">
+                                            <Grid Grid.Column="0" Grid.RowSpan="2" Width="32" Height="32" VerticalAlignment="Top">
                                                 <Border CornerRadius="16" Background="{DynamicResource PrimaryColor}" Opacity="0.15" />
                                                 <material:MaterialIcon Kind="MapMarkerOutline" Width="20" Height="20"
                                                                        Foreground="{DynamicResource PrimaryColor}"
                                                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                                             </Grid>
-                                            <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,0,0,6">
-                                                    <TextBlock Text="{Binding Tipo}" Classes="socio-card-title" TextWrapping="Wrap" />
-                                                    <primitives:StatusBadge Grid.Column="1" HorizontalAlignment="Right" Text="Activa" Kind="active" IsVisible="{Binding EsActiva}" VerticalAlignment="Center" />
-                                                    <primitives:StatusBadge Grid.Column="1" HorizontalAlignment="Right" Text="Inactiva" Kind="cancelled" IsVisible="{Binding !EsActiva}" VerticalAlignment="Center" />
-                                                </Grid>
+                                            <StackPanel Grid.Column="1" Grid.RowSpan="2" Spacing="6" VerticalAlignment="Top">
+                                                <TextBlock Text="{Binding Tipo}" Classes="socio-card-title" TextWrapping="Wrap" />
                                                 <TextBlock Text="{Binding Calle, FallbackValue=''}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" />
                                                 <TextBlock Classes="caption-text" TextWrapping="Wrap">
                                                     <Run Text="{Binding Ciudad}" /><Run Text=", " /><Run Text="{Binding Provincia}" />
                                                 </TextBlock>
                                             </StackPanel>
-                                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                            <primitives:StatusBadge Grid.Column="2" Grid.Row="0" HorizontalAlignment="Right" Text="Activa" Kind="active" IsVisible="{Binding EsActiva}" VerticalAlignment="Top" />
+<primitives:StatusBadge Grid.Column="2" Grid.Row="0" HorizontalAlignment="Right" Text="Inactiva" Kind="cancelled" IsVisible="{Binding !EsActiva}" VerticalAlignment="Top" />
+                                            <StackPanel Grid.Column="2" Grid.Row="1" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right" VerticalAlignment="Bottom">
                                                 <Button AutomationProperties.Name="Editar dirección" Classes="icon-button socio-card-action"
                                                         Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).EditarDireccionCommand}"
                                                         CommandParameter="{Binding}" ToolTip.Tip="Editar dirección"
@@ -446,7 +444,7 @@
                                                     <Run Text="{Binding Parentesco}" /><Run Text=" · " /><Run Text="{Binding Telefono, FallbackValue='Sin teléfono'}" />
                                                 </TextBlock>
                                             </StackPanel>
-                                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right" VerticalAlignment="Center">
                                                 <Button AutomationProperties.Name="Ver familiar" Classes="icon-button socio-card-action"
                                                         Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).VerFamiliarCommand}"
                                                         CommandParameter="{Binding}"
@@ -491,21 +489,17 @@
                                             CornerRadius="10"
                                             Padding="12"
                                             HorizontalAlignment="Left" Width="320" VerticalAlignment="Top" Margin="0,0,16,16">
-                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                                            <Grid Grid.Column="0" Width="32" Height="32" VerticalAlignment="Top">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="8">
+                                            <Grid Grid.Column="0" Grid.RowSpan="2" Width="32" Height="32" VerticalAlignment="Top">
                                                 <Border CornerRadius="16" Background="{DynamicResource SecondaryColor}" Opacity="0.15" />
                                                 <material:MaterialIcon Kind="CardAccountDetailsOutline" Width="20" Height="20"
                                                                        Foreground="{DynamicResource SecondaryColor}"
                                                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                                             </Grid>
-                                            <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,0,0,6">
-                                                    <TextBlock Text="{Binding TipoDocumento}" Classes="socio-card-title" TextWrapping="Wrap" />
-                                                    <primitives:StatusBadge Grid.Column="1" HorizontalAlignment="Right" Text="{Binding Estado}" Kind="{Binding Estado}" VerticalAlignment="Center" />
-                                                </Grid>
-                                                <TextBlock Text="{Binding Numero}" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                            </StackPanel>
-                                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                            <TextBlock Grid.Column="1" Grid.Row="0" Text="{Binding TipoDocumento}" Classes="socio-card-title" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Grid.Row="1" Text="{Binding Numero}" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                            <primitives:StatusBadge Grid.Column="2" Grid.Row="0" HorizontalAlignment="Right" Text="{Binding Estado}" Kind="{Binding Estado}" VerticalAlignment="Top" />
+                                            <StackPanel Grid.Column="2" Grid.Row="1" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right" VerticalAlignment="Bottom">
                                                 <Button AutomationProperties.Name="Editar identificador" Classes="icon-button socio-card-action"
                                                         Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).EditarIdentificadorCommand}"
                                                         CommandParameter="{Binding}" ToolTip.Tip="Editar identificador"
@@ -537,42 +531,42 @@
                             </Border>
                             <TextBlock Text="{Binding ErrorCargos}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding ErrorCargos, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                             <primitives:EmptyState IconKind="CashMultiple" Title="Sin cargos" Message="No hay cargos registrados para este socio." ShowAction="False" IsVisible="{Binding MostrarSinCargos}" />
-                            <controls:StandardTable ContentMinWidth="940" MaxHeight="460">
+                            <controls:StandardTable ContentMinWidth="720" MaxHeight="460">
                                 <controls:StandardTable.Header>
-                                        <Grid ColumnDefinitions="*,110,110,110,130" ColumnSpacing="16">
+                                        <Grid ColumnDefinitions="2*,*,*,*,160" ColumnSpacing="12">
                                             <TextBlock Grid.Column="0" Classes="entity-list-header" Text="CARGO / ESTADO" />
                                             <TextBlock Grid.Column="1" Classes="entity-list-header" Text="MONTO" HorizontalAlignment="Right" />
                                             <TextBlock Grid.Column="2" Classes="entity-list-header" Text="PAGADO" HorizontalAlignment="Right" />
                                             <TextBlock Grid.Column="3" Classes="entity-list-header" Text="SALDO" HorizontalAlignment="Right" />
-                                            <TextBlock Grid.Column="4" Classes="entity-list-header" Text="ACCIONES" HorizontalAlignment="Right" />
+                                            <TextBlock Grid.Column="4" Classes="entity-list-header" Text="ACCIONES" HorizontalAlignment="Center" />
                                         </Grid>
                                 </controls:StandardTable.Header>
                                 <controls:StandardTable.Rows>
                                     <ItemsControl ItemsSource="{Binding Cargos}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="dto:CargoClienteDto">
-                                                <Border Classes="data-row">
-                                                    <Grid ColumnDefinitions="*,110,110,110,130" ColumnSpacing="16">
+                                                <Border Classes="data-row" Padding="16,10">
+                                                    <Grid ColumnDefinitions="2*,*,*,*,160" ColumnSpacing="12">
                                                         <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
                                                             <TextBlock Text="{Binding Nombre}" Classes="entity-title" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" />
-                                                            <TextBlock Text="{Binding Estado}" Margin="8,0,0,0" Classes="caption-text" TextWrapping="Wrap" />
+                                                            <TextBlock Text="{Binding Estado}" Classes="caption-text" TextWrapping="Wrap" />
                                                         </StackPanel>
                                                         <TextBlock Grid.Column="1" Classes="entity-mono" Text="{Binding Monto, StringFormat={}{0:N2}}" TextAlignment="Right" VerticalAlignment="Center" TextWrapping="Wrap" />
                                                         <TextBlock Grid.Column="2" Classes="entity-mono" Text="{Binding MontoPagado, StringFormat={}{0:N2}}" TextAlignment="Right" VerticalAlignment="Center" TextWrapping="Wrap" />
                                                         <TextBlock Grid.Column="3" Classes="entity-mono" Text="{Binding SaldoPendiente, StringFormat={}{0:N2}}" FontWeight="Bold" Foreground="{DynamicResource ErrorColor}" TextAlignment="Right" VerticalAlignment="Center" TextWrapping="Wrap" />
-                                                        <StackPanel Grid.Column="4" Classes="row-actions">
+                                                        <StackPanel Grid.Column="4" Classes="row-actions" HorizontalAlignment="Center">
                                                             <StackPanel.IsEnabled><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="EstaPendiente"/><Binding Path="$parent[UserControl].((vm:SocioFichaViewModel)DataContext).PuedeUsarCargos"/></MultiBinding></StackPanel.IsEnabled>
                                                             <Button AutomationProperties.Name="Cobrar cargo" Classes="row-action"
                                                                     Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).AbrirCobroCargoCommand}"
                                                                     CommandParameter="{Binding Id}"
                                                                     ToolTip.Tip="Cobrar cargo">
-                                                                <material:MaterialIcon Kind="CashRegister" Width="18" Height="18" Foreground="{DynamicResource SuccessColor}" />
+                                                                <material:MaterialIcon Kind="CashRegister" Width="18" Height="18" Foreground="{DynamicResource TextPrimaryColor}" />
                                                             </Button>
                                                             <Button AutomationProperties.Name="Exonerar cargo" Classes="row-action"
                                                                     Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).AbrirExonerarCargoCommand}"
                                                                     CommandParameter="{Binding Id}"
                                                                     ToolTip.Tip="Exonerar cargo">
-                                                                <material:MaterialIcon Kind="FileDocumentRemoveOutline" Width="18" Height="18" Foreground="{DynamicResource WarningColor}" />
+                                                                <material:MaterialIcon Kind="FileDocumentRemoveOutline" Width="18" Height="18" Foreground="{DynamicResource TextPrimaryColor}" />
                                                             </Button>
                                                             <Button AutomationProperties.Name="Anular cargo" Classes="row-action"
                                                                     Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).AbrirAnularCargoCommand}"

@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Seguridad"
              xmlns:seg="using:SICAFIN.Application.Seguridad.Dtos"
@@ -22,59 +22,7 @@
             <Button AutomationProperties.Name="Reintentar consulta" Classes="secondary-button" Content="Reintentar" Command="{Binding ActualizarVistaCommand}" IsEnabled="{Binding !Ocupado}" HorizontalAlignment="Left"  IsVisible="{Binding HayErrorConsulta}" />
         </StackPanel>
 
-        <Border Classes="card" IsVisible="{Binding MostrarFormulario}" IsEnabled="{Binding !Ocupado}">
-            <StackPanel Spacing="14">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="Registrar nuevo usuario" Classes="card-heading" />
-                    </StackPanel>
-                    <Button AutomationProperties.Name="Cerrar formulario" Grid.Column="1"
-                            Classes="row-action"
-                            Command="{Binding AlternarFormularioCommand}"
-                            ToolTip.Tip="Cerrar formulario"
-                            VerticalAlignment="Top">
-                        <material:MaterialIcon Kind="Close" Width="18" Height="18" />
-                    </Button>
-                </Grid>
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="14" RowDefinitions="Auto,Auto" RowSpacing="4">
-                    <StackPanel Grid.Column="0" Grid.Row="0" Spacing="6">
-                        <TextBlock Text="Código *" Classes="form-label" />
-                        <TextBox x:Name="campoCodigo" AutomationProperties.Name="Código" Text="{Binding Codigo}" PlaceholderText="Ej: jlopez"
-                                 MaxLength="{x:Static vm:PoliticaCredencialesUi.LongitudMaximaCodigo}" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Grid.Row="0" Spacing="6">
-                        <TextBlock Text="Nombres *" Classes="form-label" />
-                        <TextBox x:Name="campoNombres" AutomationProperties.Name="Nombres" Text="{Binding Nombres}" PlaceholderText="Ej: Juan López"
-                                 MaxLength="{x:Static vm:PoliticaCredencialesUi.LongitudMaximaNombres}" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="0" Grid.Row="1" Spacing="6">
-                        <TextBlock Text="Clave inicial *" Classes="form-label" />
-                        <forms:PasswordField x:Name="campoClave" Label="Clave inicial" Text="{Binding Clave, Mode=TwoWay}"
-                                             Watermark="Mínimo 6 caracteres"
-                                             MaxLength="{x:Static vm:PoliticaCredencialesUi.LongitudMaximaClave}" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Grid.Row="1" Spacing="6">
-                        <TextBlock Text="Rol *" Classes="form-label" />
-                        <ComboBox x:Name="campoRol" AutomationProperties.Name="Rol" ItemsSource="{Binding Roles}"
-                                  SelectedValue="{Binding RolId}"
-                                  SelectedValueBinding="{Binding Id}"
-                                  HorizontalAlignment="Stretch"
-                                  PlaceholderText="Elija el rol">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate x:DataType="seg:RolDto">
-                                    <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" />
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
-                    </StackPanel>
-                </Grid>
-                <StackPanel Classes="form-actions form-actions-right">
-                    <Button AutomationProperties.Name="Guardar usuario" Classes="primary-button"
-                            Command="{Binding RegistrarCommand}"
-                            Content="Guardar usuario" />
-                </StackPanel>
-            </StackPanel>
-        </Border>
+
 
         <TextBlock Text="{Binding BusyMessage}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Ocupado}" />
 

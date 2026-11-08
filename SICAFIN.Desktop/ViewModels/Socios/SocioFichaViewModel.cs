@@ -468,11 +468,10 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
             return;
         }
         var deposito = accion == "depositar";
-        var numero = cuentas.Length == 1 ? cuentas[0].NumeroCuenta : string.Empty;
-        _navigationStore.SolicitarNavegacion(deposito ? Rutas.DepositoAhorro : Rutas.RetiroAhorro,
-            new SICAFIN.Desktop.ViewModels.Captaciones.Ahorros.AhorroOperacionParams(numero, deposito));
-        if (cuentas.Length > 1)
-            _navigationStore.MostrarInformacion("El socio tiene varias libretas. Consulte el número de la libreta en la que desea operar.");
+        void Abrir(CuentaAhorroDto cuenta) => _navigationStore.SolicitarNavegacion(deposito ? Rutas.DepositoAhorro : Rutas.RetiroAhorro,
+            new SICAFIN.Desktop.ViewModels.Captaciones.Ahorros.AhorroOperacionParams(cuenta.NumeroCuenta, deposito));
+        if (cuentas.Length == 1) Abrir(cuentas[0]);
+        else _dialogos.MostrarSelectorLibreta(cuentas, deposito, Abrir);
     }
 
     [RelayCommand]

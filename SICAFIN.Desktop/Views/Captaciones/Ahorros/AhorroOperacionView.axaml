@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Captaciones.Ahorros"
@@ -52,7 +52,7 @@
         <Border Classes="card" IsEnabled="{Binding !IsBusy}">
             <StackPanel Spacing="8">
                 <TextBlock Text="Cuenta de la operación" Classes="card-heading" />
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
                     <TextBox AutomationProperties.Name="Número de cuenta" PlaceholderText="Ingrese el número de cuenta"
                              Text="{Binding NumeroCuentaBusqueda}"
                              MaxLength="{x:Static validation:LimitesEntradaOperativaUi.NumeroCuenta}">
@@ -62,6 +62,7 @@
                     </TextBox>
                     <Button Grid.Column="1" AutomationProperties.Name="Consultar cuenta" Classes="primary-button operation-action"
                             Content="Consultar cuenta" Command="{Binding BuscarCuentaCommand}" />
+                    <Button Grid.Column="2" Content="Buscar socio" Command="{Binding BuscarSocioCommand}" Classes="secondary-button" AutomationProperties.Name="Buscar socio por nombre o documento" />
                 </Grid>
             </StackPanel>
         </Border>
