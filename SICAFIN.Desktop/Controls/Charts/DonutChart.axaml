@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:charts="using:SICAFIN.Desktop.Controls.Charts"
              x:Class="SICAFIN.Desktop.Controls.Charts.DonutChart"
@@ -6,9 +6,9 @@
     <!-- Dona del tablero (Mifos: doughnut one-third): anillo por segmentos
          + total al centro + leyenda. La geometría se construye en code-behind
          (matemática de vista, sin lógica de negocio). -->
-    <StackPanel Spacing="12">
-        <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
-            <Ellipse Width="200" Height="200"
+    <Grid x:Name="DistributionGrid" ColumnDefinitions="Auto,*" RowDefinitions="Auto" ColumnSpacing="24" RowSpacing="16" MinHeight="200">
+        <Viewbox x:Name="RingView" Width="176" Height="176" VerticalAlignment="Center" HorizontalAlignment="Center"><Grid Width="200" Height="200">
+            <Ellipse Width="200" Height="200" HorizontalAlignment="Center" VerticalAlignment="Center"
                      Stroke="{DynamicResource BorderColor}"
                      StrokeThickness="28" />
             <Panel x:Name="Anillo" Width="200" Height="200" />
@@ -23,11 +23,11 @@
                            Foreground="{DynamicResource TextSecondaryColor}"
                            TextAlignment="Center" />
             </StackPanel>
-        </Grid>
-        <ItemsControl ItemsSource="{Binding Segmentos, RelativeSource={RelativeSource AncestorType=charts:DonutChart}}">
+        </Grid></Viewbox>
+        <ItemsControl x:Name="Legend" Grid.Column="1" VerticalAlignment="Center" ItemsSource="{Binding Segmentos, RelativeSource={RelativeSource AncestorType=charts:DonutChart}}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="charts:DatoGrafico">
-                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="0,0,0,4">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" Margin="0,5">
                         <Ellipse Grid.Column="0" Width="10" Height="10" VerticalAlignment="Center"
                                  Fill="{Binding ColorHex, Converter={x:Static converters:HexAPincelConverter.Instancia}}" />
                         <TextBlock Grid.Column="1" Text="{Binding Etiqueta}"
@@ -39,9 +39,13 @@
                                    FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextPrimaryColor}"
                                    VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="3" Text="{Binding Detalle}"
+                                   FontSize="{DynamicResource CaptionTextFontSize}"
+                                   Foreground="{DynamicResource TextSecondaryColor}"
+                                   VerticalAlignment="Center" />
                     </Grid>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
-    </StackPanel>
+    </Grid>
 </UserControl>

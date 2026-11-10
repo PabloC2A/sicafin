@@ -7,6 +7,8 @@ using SICAFIN.Desktop;
 using SICAFIN.Desktop.Bootstrap;
 using Xunit;
 
+using SICAFIN.Tests.Soporte;
+
 namespace SICAFIN.Tests.Desktop;
 
 [Collection("BootstrapLifecycle")]
@@ -283,7 +285,7 @@ public sealed class DesktopLoggingTests
 
     private static string CrearDirTemporal()
     {
-        string path = Path.Combine(Path.GetTempPath(), "SICAFIN_F3_" + Guid.NewGuid().ToString("N"));
+        string path = Path.Combine(CarpetasPrueba.Raiz, "SICAFIN_F3_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(path);
         return path;
     }

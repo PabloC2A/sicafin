@@ -46,6 +46,9 @@ public sealed partial class ProductosViewModel
     }
 
     [RelayCommand]
+    public void ConfigurarContabilidadCredito(ProductoCreditoDto item) => AbrirRolesCredito(item);
+
+    [RelayCommand]
     public void DesactivarProductoCredito(Guid id)
     {
         _navigationStore.ConfirmarDesactivar("Desactivar producto", "La línea de crédito quedará inactiva y no podrá usarse en nuevas solicitudes.", new AsyncRelayCommand(async ct => await EjecutarDesactivarCreditoAsync(id, ct)));

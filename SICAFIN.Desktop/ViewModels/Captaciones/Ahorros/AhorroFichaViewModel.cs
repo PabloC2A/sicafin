@@ -46,7 +46,7 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
     private int _selectedTabIndex;
 
     public ObservableCollection<CuentaAhorroDto> CuentasDelSocio { get; } = [];
-    public ObservableCollection<MovimientoAhorroDto> Movimientos { get; } = [];
+    public ObservableCollection<MovimientoAhorroFila> Movimientos { get; } = [];
     public ObservableCollection<ProductoAhorroDto> ProductosAhorro { get; } = [];
 
     public string EncabezadoNombre => SocioTitular?.NombreCompleto ?? (Cuenta is null ? string.Empty : $"Libreta {Cuenta.NumeroCuenta}");
@@ -69,6 +69,10 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
 
     public bool PuedeLiquidarDpf => Cuenta?.PuedeLiquidarseEl(_fecha.Hoy) == true;
 
+    public string FechaUltimaActividadTexto => Cuenta?.FechaUltimaActividad is { Year: > 1 } fecha
+        ? $"Última actividad: {fecha:dd/MM/yyyy}"
+        : "Sin fecha de actividad registrada";
+
     public AhorroFichaViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IFechaOperativa fecha, IDialogService dialogos)
     {
         BusyMessage = "Consultando libreta...";
@@ -87,6 +91,11 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
         OnPropertyChanged(nameof(BadgeKind));
         OnPropertyChanged(nameof(PuedeOperar));
         OnPropertyChanged(nameof(PuedeLiquidarDpf));
+        OnPropertyChanged(nameof(FechaUltimaActividadTexto));
+        OnPropertyChanged(nameof(PuedeCorregirMovimientos));
+        CargarControlDeFondos(value);
+        OnPropertyChanged(nameof(PuedeAsignarCargosCuenta));
+        OnPropertyChanged(nameof(PuedeConcederCargosCuenta));
     }
 
     protected override void AlCambiarSocioTitular() => OnPropertyChanged(nameof(EncabezadoNombre));
@@ -171,6 +180,17 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
         }
 
         _navigationStore.SolicitarNavegacion(Rutas.RetiroAhorro, new AhorroOperacionParams(Cuenta.NumeroCuenta, false));
+    }
+
+    [RelayCommand]
+    private void Transferir()
+    {
+        if (Cuenta is null)
+            return;
+
+        _navigationStore.SolicitarNavegacion(
+            Rutas.TransferenciaAhorro,
+            new AhorroTransferenciaParams(Cuenta.NumeroCuenta));
     }
 
     [RelayCommand]
@@ -304,11 +324,12 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
         ProductoCuenta = null;
         Cuenta = dto;
         BusquedaNumeroCuenta = dto.NumeroCuenta;
+        MovimientoSeleccionado = null;
 
         Movimientos.Clear();
         foreach (var mov in dto.Movimientos.OrderByDescending(m => m.Fecha))
         {
-            Movimientos.Add(mov);
+            Movimientos.Add(new MovimientoAhorroFila(mov));
         }
 
         try
@@ -332,6 +353,7 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
             }
 
             ProductoCuenta = ProductosAhorro.FirstOrDefault(p => p.Id == dto.ProductoAhorroId);
+            await CargarCargosCuentaAsync(dto.Id, ct);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)

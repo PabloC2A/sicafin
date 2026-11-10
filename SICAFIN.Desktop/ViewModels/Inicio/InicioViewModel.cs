@@ -46,6 +46,7 @@ public sealed partial class InicioViewModel : ViewModelBase
     private IReadOnlyList<FilaCarteraDto> _filasMora = [];
     private IReadOnlyList<SICAFIN.Application.Caja.Dtos.MovimientoCajaDto> _movimientosCaja = [];
     private bool _sincronizandoPeriodo;
+    public DatosComplementariosInicio Complementarios { get; } = new();
 
     [ObservableProperty]
     private string _nombreUsuario = string.Empty;
@@ -61,6 +62,8 @@ public sealed partial class InicioViewModel : ViewModelBase
 
     [ObservableProperty]
     private int _creditosEnMora;
+
+    public bool UsaPeriodoPersonalizado => PresetSeleccionado == "Personalizado";
 
     public string[] PresetsFiltro { get; } =
     [
@@ -141,6 +144,18 @@ public sealed partial class InicioViewModel : ViewModelBase
     private DatoGrafico[] _puntosFlujo = [];
 
     [ObservableProperty]
+    private PuntoFlujoComparativo[] _flujoComparativo = [];
+
+    [ObservableProperty]
+    private string _agrupacionFlujo = "";
+
+    [ObservableProperty]
+    private bool _mostrarFlujo;
+
+    [ObservableProperty]
+    private string _notaCoberturaFlujo = "Información de caja no disponible.";
+
+    [ObservableProperty]
     private double _maxFlujo = 1;
 
     [ObservableProperty]
@@ -195,11 +210,26 @@ public sealed partial class InicioViewModel : ViewModelBase
         ? "Abra un turno para operar"
         : $"{TurnoActivo.AbiertoPor}";
 
+    public string SaldoTurnoActual => TurnoActivo is null
+        ? "Sin turno abierto"
+        : $"${TurnoActivo.SaldoSistema.ToString("N2", CultureInfo.InvariantCulture)}";
+
     public string MoraTexto => CreditosEnMora == 0
         ? "Sin cuotas atrasadas"
         : $"{CreditosEnMora} con cuotas atrasadas";
 
     public string MoraBadgeKind => CreditosEnMora == 0 ? "success" : "error";
+
+    public string SociosMoraCantidad => _filasMora.Select(f => f.ClienteId).Distinct().Count().ToString("N0", CultureInfo.InvariantCulture);
+    public string ResumenMora => CreditosEnMora == 0
+        ? "No hay créditos con cuotas atrasadas."
+        : $"{CreditosEnMora} {(CreditosEnMora == 1 ? "crédito" : "créditos")} con atraso · {CarteraRiesgo} de deuda total.";
+    public string ResumenAltas => $"{AltasPeriodo} altas en el período seleccionado.";
+    public string ResumenTurno => TurnoActivo is null ? "El turno de caja está cerrado." : $"Turno de caja abierto por {TurnoActivo.AbiertoPor}.";
+    public string ResumenAlertas => Alertas.Length == 1 ? "1 aviso operativo" : $"{Alertas.Length} avisos operativos";
+    public string Recomendacion => CreditosEnMora > 0
+        ? "Revise los créditos atrasados y dé seguimiento a su cobranza."
+        : "Mantenga actualizada la información de socios y caja.";
 
     public InicioViewModel(IMediator mediador, NavigationStore navigationStore, IFechaOperativa fecha)
     {
@@ -223,11 +253,17 @@ public sealed partial class InicioViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(TurnoTexto));
         OnPropertyChanged(nameof(TurnoBadgeKind));
+        OnPropertyChanged(nameof(TurnoKpi));
+        OnPropertyChanged(nameof(TurnoKpiDetalle));
+        OnPropertyChanged(nameof(SaldoTurnoActual));
+        OnPropertyChanged(nameof(ResumenTurno));
     }
     partial void OnCreditosEnMoraChanged(int value)
     {
         OnPropertyChanged(nameof(MoraTexto));
         OnPropertyChanged(nameof(MoraBadgeKind));
+        OnPropertyChanged(nameof(ResumenMora));
+        OnPropertyChanged(nameof(Recomendacion));
     }
 
     [RelayCommand]
@@ -253,6 +289,7 @@ public sealed partial class InicioViewModel : ViewModelBase
 
     partial void OnPresetSeleccionadoChanged(string value)
     {
+        OnPropertyChanged(nameof(UsaPeriodoPersonalizado));
         if (_sincronizandoPeriodo)
         {
             return;
@@ -302,8 +339,16 @@ public sealed partial class InicioViewModel : ViewModelBase
         AplicarPeriodo();
     }
 
+    [ObservableProperty] private bool _desdeInvalida;
+    [ObservableProperty] private bool _hastaInvalida;
+
     private async Task CargarAsync(CancellationToken ct)
     {
+        if (DesdeInvalida || HastaInvalida)
+        {
+            ErrorConsulta = "Corrija las fechas antes de actualizar.";
+            return;
+        }
         ErrorConsulta = null;
         await EjecutarOperacionAsync(async () =>
         {
@@ -316,16 +361,25 @@ public sealed partial class InicioViewModel : ViewModelBase
             else ErrorConsulta = "No se pudo actualizar la mora. Los datos mostrados pueden corresponder a la consulta anterior.";
             CreditosEnMora = _filasMora.Count;
 
-            var socios = await _mediador.Send(new ListarClientes(TamanoPagina: 1), ct);
+            // El backend limita cada página a 100. Publicar solo cuando el padrón
+            // completo esté disponible evita mostrar totales parciales como definitivos.
+            var socios = await _mediador.Send(new ListarClientes(TamanoPagina: 100), ct);
             if (socios.EsExitoso)
             {
-                if (socios.Valor.Total == 0) _todosSocios = [];
-                else
+                var acumulados = new List<ClienteDto>(socios.Valor.Items);
+                var completo = true;
+                for (var pagina = 2; pagina <= socios.Valor.TotalPaginas; pagina++)
                 {
-                    var completo = await _mediador.Send(new ListarClientes(TamanoPagina: socios.Valor.Total), ct);
-                    if (completo.EsExitoso) _todosSocios = completo.Valor.Items;
-                    else ErrorConsulta = "No se pudo actualizar el padrón de socios. Intente actualizar de nuevo.";
+                    var siguiente = await _mediador.Send(new ListarClientes(Pagina: pagina, TamanoPagina: 100), ct);
+                    if (!siguiente.EsExitoso)
+                    {
+                        completo = false;
+                        break;
+                    }
+                    acumulados.AddRange(siguiente.Valor.Items);
                 }
+                if (completo) _todosSocios = acumulados;
+                else ErrorConsulta = "No se pudo actualizar el padrón completo de socios. Intente actualizar de nuevo.";
             }
             else ErrorConsulta = "No se pudo actualizar el padrón de socios. Intente actualizar de nuevo.";
 
@@ -380,6 +434,7 @@ public sealed partial class InicioViewModel : ViewModelBase
 
         Alertas = alertas.ToArray();
         TodoAlDia = alertas.Count == 0;
+        OnPropertyChanged(nameof(ResumenAlertas));
     }
 
     private void AplicarPeriodo()
@@ -406,6 +461,13 @@ public sealed partial class InicioViewModel : ViewModelBase
         PuntosAltas = tablero.PuntosAltas;
         MaxAltas = tablero.MaxAltas;
         PuntosFlujo = tablero.PuntosFlujo;
+        FlujoComparativo = tablero.FlujoComparativo;
+        AgrupacionFlujo = tablero.AgrupacionFlujo;
+        MostrarFlujo = TieneFlujo && tablero.HayCoberturaFlujo;
+        NotaCoberturaFlujo = tablero.NotaCoberturaFlujo;
+        OnPropertyChanged(nameof(SociosMoraCantidad));
+        OnPropertyChanged(nameof(ResumenMora));
+        OnPropertyChanged(nameof(ResumenAltas));
         if (TieneFlujo)
         {
             MaxFlujo = tablero.MaxFlujo;

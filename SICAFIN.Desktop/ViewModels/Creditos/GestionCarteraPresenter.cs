@@ -38,6 +38,10 @@ public sealed partial class GestionCarteraPresenter : AccionCarteraPresenter
 
     [ObservableProperty] private DateOnly? _pausaDesde;
     [ObservableProperty] private DateOnly? _pausaHasta;
+    [ObservableProperty] private bool _pausaDesdeInvalida;
+    [ObservableProperty] private bool _pausaHastaInvalida;
+    partial void OnPausaDesdeInvalidaChanged(bool value) => RegistrarPausaCommand.NotifyCanExecuteChanged();
+    partial void OnPausaHastaInvalidaChanged(bool value) => RegistrarPausaCommand.NotifyCanExecuteChanged();
     [ObservableProperty] private string _motivoPausa = string.Empty;
 
     [ObservableProperty] private Guid _cargoCreditoCatalogoId;

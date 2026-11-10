@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Threading;
@@ -28,6 +28,7 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
+    private readonly IDialogService _dialogos;
 
     [ObservableProperty]
     private bool _esDeposito = true;
@@ -83,16 +84,17 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
     };
 
     public bool SaldoInsuficiente =>
-        !EsDeposito && Cuenta is not null && MontoOperacion is > 0 && MontoOperacion > Cuenta.Saldo;
+        !EsDeposito && Cuenta is not null && MontoOperacion is > 0 && MontoOperacion > Cuenta.SaldoDisponible;
 
     public string MedioPagoResumen => MedioPagoNombre ?? "Sin seleccionar";
 
-    public AhorroOperacionViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
+    public AhorroOperacionViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IDialogService? dialogos = null)
     {
         BusyMessage = "Procesando operación...";
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
+        _dialogos = dialogos ?? new DialogService(mediador, navigationStore);
     }
 
     partial void OnEsDepositoChanged(bool value)
@@ -176,6 +178,35 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
     }
 
     [RelayCommand]
+    private void BuscarSocio()
+    {
+        _dialogos.MostrarSelectorSocio(socio => IniciarCarga(async ct =>
+        {
+            Cuenta = null;
+            NuevaOperacion();
+            NumeroCuentaBusqueda = string.Empty;
+            var resultado = await _mediador.Send(new ListarCuentasAhorro(socio.Id), ct);
+            if (ct.IsCancellationRequested) return;
+            if (!resultado.EsExitoso) { _navigationStore.MostrarErrores(resultado.Errores); return; }
+            var cuentas = resultado.Valor.Where(c => c.EstaActiva).ToArray();
+            if (cuentas.Length == 0) { _navigationStore.MostrarError("El socio no tiene libretas de ahorro activas."); return; }
+            void Elegir(CuentaAhorroDto cuenta) => IniciarCarga(async token =>
+            {
+                Cuenta = null;
+                NuevaOperacion();
+                NumeroCuentaBusqueda = cuenta.NumeroCuenta;
+                await CargarAsync(cuenta.NumeroCuenta, token);
+            }, _navigationStore.MostrarErrorInesperado);
+            if (cuentas.Length == 1)
+            {
+                NumeroCuentaBusqueda = cuentas[0].NumeroCuenta;
+                await CargarAsync(cuentas[0].NumeroCuenta, ct);
+            }
+            else _dialogos.MostrarSelectorLibreta(cuentas, EsDeposito, Elegir);
+        }, _navigationStore.MostrarErrorInesperado));
+    }
+
+    [RelayCommand]
     private async Task BuscarCuentaAsync(CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(NumeroCuentaBusqueda))
@@ -220,9 +251,9 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
             return;
         }
 
-        if (!EsDeposito && Cuenta.Saldo < MontoOperacion)
+        if (!EsDeposito && Cuenta.SaldoDisponible < MontoOperacion)
         {
-            _navigationStore.MostrarError($"Saldo insuficiente. Disponible: $ {Cuenta.Saldo:N2}.");
+            _navigationStore.MostrarError($"Saldo insuficiente. Disponible: $ {Math.Max(Cuenta.SaldoDisponible, 0m):N2}.");
             return;
         }
 
@@ -293,6 +324,7 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
         {
             var usuarioId = _sesion.UsuarioId;
             var cuentaId = Cuenta!.Id;
+            var saldoAntes = Cuenta.Saldo;
             var turnoId = TurnoIdParaEfectivo(medio.EsEfectivo);
 
             if (EsDeposito)
@@ -328,9 +360,9 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
             var det = await _mediador.Send(new ObtenerCuentaAhorro(numeroCuenta), ct);
             if (det.EsExitoso)
             {
-                SaldoAnterior = det.Valor.Saldo + (EsDeposito ? -monto : monto);
+                SaldoAnterior = saldoAntes;
                 Cuenta = det.Valor;
-                UltimoMovimiento = det.Valor.Movimientos is { Count: > 0 } movimientos ? movimientos[^1] : null;
+                UltimoMovimiento = det.Valor.Movimientos?.FirstOrDefault(m => m.Id == IdUltimoMovimiento);
             }
 
             MostrarRecibo = true;

@@ -96,17 +96,20 @@ public class CierreCompletitudTests
     }
 
     [Fact]
-    public async Task CrearMapeo_CuentaInexistente_Invalid()
+    public async Task CrearMapeoRolCredito_CuentaInexistente_Invalid()
     {
-        var mapeos = Substitute.For<IMapeoContableRepositorio>();
+        var producto = SICAFIN.Domain.Productos.ProductoCredito.Crear("Consumo", 18m, 100m, 5000m, 24);
+        var productos = Substitute.For<SICAFIN.Domain.Productos.IProductoCreditoRepositorio>();
+        productos.ObtenerPorIdAsync(producto.Id, Arg.Any<CancellationToken>()).Returns(producto);
         var cuentas = Substitute.For<ICuentaContableRepositorio>();
         cuentas.ObtenerPorCodigoAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns((CuentaContable?)null);
-        var uow = Substitute.For<IUnitOfWork>();
-        var handler = new CrearMapeoContableHandler(mapeos, cuentas, uow);
+        var handler = new CrearMapeoRolCreditoHandler(
+            Substitute.For<IMapeoRolCreditoRepositorio>(), cuentas, productos,
+            Substitute.For<SICAFIN.Domain.Catalogos.IMedioPagoRepositorio>(), Substitute.For<IUnitOfWork>());
 
         var resultado = await handler.Handle(
-            new CrearMapeoContable(Guid.Empty, "DEAH", "1.1.01.05.05", "2.1.01.35.05", null, "admin"),
+            new CrearMapeoRolCredito(producto.Id, RolContableCredito.CarteraDeCreditos, "1.4.02.05", null, "admin"),
             CancellationToken.None);
 
         Assert.False(resultado.EsExitoso);

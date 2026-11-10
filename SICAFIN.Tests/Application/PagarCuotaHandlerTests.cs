@@ -35,10 +35,10 @@ public sealed class PagarCuotaHandlerTests
         IAsientoRepositorio asientos,
         ICuentaContableRepositorio cuentas,
         IPeriodoRepositorio periodos,
-        IMapeoContableRepositorio mapeos,
+        IMapeoRolCreditoRepositorio roles,
         IUnitOfWork uow,
         IFechaOperativa fecha) =>
-        new(creditos, medios, turnos, asientos, cuentas, periodos, mapeos, uow, fecha);
+        new(creditos, medios, turnos, asientos, cuentas, periodos, roles, uow, fecha);
 
     [Fact]
     public async Task Pagar_Puntual_ContabilizaCapitalEInteres()
@@ -62,24 +62,13 @@ public sealed class PagarCuotaHandlerTests
         var periodos = Substitute.For<IPeriodoRepositorio>();
         periodos.ObtenerAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(PeriodoContable.Crear(2026, 2));
-        var mapeos = Substitute.For<IMapeoContableRepositorio>();
-        mapeos.ObtenerAsync(Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call =>
-            {
-                var op = call.Arg<string>();
-                return op switch
-                {
-                    "PCCR" => MapeoContable.Crear(MapeoContable.Global, op, "1.1.01.05.05", "1.4.02.05"),
-                    "INCR" => MapeoContable.Crear(MapeoContable.Global, op, "1.1.01.05.05", "5.1.04.20.05"),
-                    _ => null
-                };
-            });
+        var roles = ContabilidadPruebas.RolesDeCreditoCompletos();
         var uow = Substitute.For<IUnitOfWork>();
         uow.GuardarCambiosAsync(Arg.Any<CancellationToken>()).Returns(1);
         var fecha = Substitute.For<IFechaOperativa>();
         fecha.Hoy.Returns(Hoy);
 
-        var handler = Handler(creditos, medios, turnos, asientos, cuentas, periodos, mapeos, uow, fecha);
+        var handler = Handler(creditos, medios, turnos, asientos, cuentas, periodos, roles, uow, fecha);
         var resultado = await handler.Handle(
             new PagarCuota(credito.Id, cuota1, Guid.CreateVersion7(), UsuarioId, turno.Id),
             CancellationToken.None);
@@ -89,7 +78,7 @@ public sealed class PagarCuotaHandlerTests
         Assert.Equal(5000m + cuota1, turno.SaldoSistema);
         await asientos.Received(1).AgregarAsync(
             Arg.Is<AsientoContable>(a => a.Estado == EstadoAsiento.Publicado
-                && a.Origen == "PCCR"
+                && a.Origen == "CREDITO_PAGO"
                 && a.Partidas.Count == 4
                 && a.TotalDebe == cuota1),
             Arg.Any<CancellationToken>());

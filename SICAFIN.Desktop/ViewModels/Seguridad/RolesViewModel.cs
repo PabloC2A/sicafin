@@ -20,13 +20,35 @@ namespace SICAFIN.Desktop.ViewModels.Seguridad;
 /// <summary>Opción marcable del catálogo de permisos para crear un rol.</summary>
 public sealed partial class PermisoOpcion : ObservableObject
 {
+    private static readonly HashSet<string> PermisosSensibles =
+    [
+        SeguridadPermisos.ClientesAprobar,
+        SeguridadPermisos.ClientesCerrar,
+        SeguridadPermisos.AhorrosAprobar,
+        SeguridadPermisos.AhorrosCorregir,
+        SeguridadPermisos.AhorrosBloquear,
+        SeguridadPermisos.CreditosAprobar,
+        SeguridadPermisos.CreditosDesembolsar,
+        SeguridadPermisos.ContabilidadRegistrar,
+        SeguridadPermisos.ContabilidadCerrar,
+        SeguridadPermisos.AdminUsuarios,
+        SeguridadPermisos.AdminRoles,
+        SeguridadPermisos.CatalogosGestionar,
+    ];
+
     public string Nombre { get; }
     public string Etiqueta => Describir(Nombre);
+    public bool EsSensible => PermisosSensibles.Contains(Nombre);
+    public string Ayuda => EsSensible
+        ? $"{Nombre} · permiso de alto impacto; asígnelo solo a personal autorizado."
+        : Nombre;
     public static string Describir(string nombre) => nombre.Split('.').Last() switch
     {
         "crear" => "Crear", "editar" => "Editar", "aprobar" => "Aprobar",
         "cerrar" => "Cerrar", "consultar" => "Consultar", "solicitar" => "Solicitar crédito",
         "desembolsar" => "Entregar crédito", "operar" => "Realizar operaciones",
+        "corregir" => "Corregir movimientos", "bloquear" => "Bloquear cuentas",
+        "registrar" => "Registrar asientos",
         "ver" => "Ver reportes", "usuarios" => "Gestionar usuarios", "roles" => "Gestionar roles",
         "gestionar" => "Gestionar catálogos", _ => nombre
     };
@@ -99,6 +121,9 @@ public sealed partial class RolesViewModel : ViewModelBase
         || (r.Descripcion?.Contains(BusquedaRoles.Trim(), StringComparison.OrdinalIgnoreCase) ?? false));
     public string ResumenSeleccion => Permisos.Count(p => p.Seleccionado) == 1
         ? "1 permiso seleccionado" : $"{Permisos.Count(p => p.Seleccionado)} permisos seleccionados";
+    public IReadOnlyList<string> AdvertenciasRiesgo => ObtenerAdvertenciasRiesgo();
+    public bool TieneAdvertenciaRiesgo => AdvertenciasRiesgo.Count > 0;
+    public string AdvertenciaSegregacion => string.Join(Environment.NewLine, AdvertenciasRiesgo.Select(a => $"• {a}"));
     public bool HayRolesVisibles => RolesVisibles.Any();
     public bool SinResultadosPermisos => (MostrarFormulario || RolSeleccionado is not null)
         && (MostrarFormulario ? !GruposPermisos.Any(g => g.TieneOpciones) : GruposDelSeleccionado.Count == 0);
@@ -186,6 +211,9 @@ public sealed partial class RolesViewModel : ViewModelBase
         if (e.PropertyName == nameof(PermisoOpcion.Seleccionado))
         {
             OnPropertyChanged(nameof(ResumenSeleccion));
+            OnPropertyChanged(nameof(AdvertenciasRiesgo));
+            OnPropertyChanged(nameof(TieneAdvertenciaRiesgo));
+            OnPropertyChanged(nameof(AdvertenciaSegregacion));
             RevalidarSiTieneError("Permisos", ValidarPermisos);
             CrearRolCommand.NotifyCanExecuteChanged();
         }
@@ -212,6 +240,29 @@ public sealed partial class RolesViewModel : ViewModelBase
         bool valido = Permisos.Any(p => p.Seleccionado);
         AsignarError("Permisos", valido ? null : "Marque al menos un permiso.");
         return valido;
+    }
+
+    private List<string> ObtenerAdvertenciasRiesgo()
+    {
+        var seleccionados = Permisos.Where(p => p.Seleccionado).Select(p => p.Nombre).ToHashSet();
+        var advertencias = new List<string>();
+        AgregarSiCoinciden(SeguridadPermisos.CreditosSolicitar, SeguridadPermisos.CreditosAprobar,
+            "El mismo perfil podrá solicitar y aprobar créditos.");
+        AgregarSiCoinciden(SeguridadPermisos.CreditosAprobar, SeguridadPermisos.CreditosDesembolsar,
+            "El mismo perfil podrá aprobar y desembolsar créditos.");
+        AgregarSiCoinciden(SeguridadPermisos.ContabilidadRegistrar, SeguridadPermisos.ContabilidadCerrar,
+            "El mismo perfil podrá registrar asientos y cerrar contabilidad.");
+        AgregarSiCoinciden(SeguridadPermisos.AdminUsuarios, SeguridadPermisos.AdminRoles,
+            "El mismo perfil podrá administrar usuarios y definir sus permisos.");
+        return advertencias;
+
+        void AgregarSiCoinciden(string primero, string segundo, string mensaje)
+        {
+            if (seleccionados.Contains(primero) && seleccionados.Contains(segundo))
+            {
+                advertencias.Add(mensaje);
+            }
+        }
     }
 
     partial void OnRolSeleccionadoChanged(RolDto? value)

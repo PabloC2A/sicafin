@@ -1,8 +1,7 @@
 namespace SICAFIN.Domain.Clientes;
 
 /// <summary>
-/// Equivale a ClientIdentifierStatus de Fineract (m_client_identifier.status).
-/// 200 = activo, 100 = inactivo.
+/// Estado de un identificador del cliente: 200 = activo, 100 = inactivo.
 /// </summary>
 public enum EstadoIdentificador
 {

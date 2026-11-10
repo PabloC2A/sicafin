@@ -3,9 +3,7 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Domain.Caja;
 
 /// <summary>
-/// Turno de un cajero en una ventanilla (= asignación Cashier de Fineract,
-/// m_cashiers, simplificada a turno abierto/cerrado en vez de fechas de
-/// vigencia). El cajero abre con un fondo, opera entradas/salidas y cierra
+/// Turno de un cajero en una ventanilla (abierto o cerrado). El cajero abre con un fondo, opera entradas/salidas y cierra
 /// contando el físico: la diferencia (sobrante + / faltante -) queda
 /// registrada y auditada.
 /// </summary>
@@ -91,14 +89,15 @@ public sealed class TurnoCaja : AgregadoRaiz
         decimal monto,
         string usuarioId,
         string? descripcion = null,
-        DateOnly? fechaValor = null)
+        DateOnly? fechaValor = null,
+        Guid? operacionId = null)
     {
         if (!EstaAbierto)
             throw new DomainException("El turno está cerrado; no admite movimientos.");
         if (tipo == TipoMovimientoCaja.Apertura)
             throw new DomainException("La apertura solo se registra al abrir el turno.");
 
-        var movimiento = new MovimientoCaja(tipo, monto, usuarioId, descripcion, fechaValor);
+        var movimiento = new MovimientoCaja(tipo, monto, usuarioId, descripcion, fechaValor, operacionId);
 
         if (SaldoSistema + movimiento.Efecto < 0)
             throw new DomainException(

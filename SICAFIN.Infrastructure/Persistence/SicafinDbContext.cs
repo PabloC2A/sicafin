@@ -29,7 +29,10 @@ public sealed class SicafinDbContext : DbContext
     public DbSet<CuentaContable> CuentasContables => Set<CuentaContable>();
     public DbSet<AsientoContable> AsientosContables => Set<AsientoContable>();
     public DbSet<PeriodoContable> PeriodosContables => Set<PeriodoContable>();
-    public DbSet<MapeoContable> MapeosContables => Set<MapeoContable>();
+    public DbSet<MapeoRolProducto> MapeosRolProducto => Set<MapeoRolProducto>();
+    public DbSet<MapeoRolCredito> MapeosRolCredito => Set<MapeoRolCredito>();
+    public DbSet<MapeoRolAporte> MapeosRolAporte => Set<MapeoRolAporte>();
+    public DbSet<MapeoActividadFinanciera> MapeosActividadFinanciera => Set<MapeoActividadFinanciera>();
     public DbSet<SecuenciaAsiento> SecuenciasAsiento => Set<SecuenciaAsiento>();
     public DbSet<ConfiguracionSistema> Configuraciones => Set<ConfiguracionSistema>();
     public DbSet<MedioPago> MediosPago => Set<MedioPago>();
@@ -42,6 +45,7 @@ public sealed class SicafinDbContext : DbContext
     public DbSet<Domain.Caja.Caja> Cajas => Set<Domain.Caja.Caja>();
     public DbSet<TurnoCaja> TurnosCaja => Set<TurnoCaja>();
     public DbSet<CargoCliente> CargosCliente => Set<CargoCliente>();
+    public DbSet<CargoCuentaAhorro> CargosCuentaAhorro => Set<CargoCuentaAhorro>();
     public DbSet<SecuenciaCuentaFila> SecuenciasCuenta => Set<SecuenciaCuentaFila>();
     public DbSet<CuentaAhorro> CuentasAhorro => Set<CuentaAhorro>();
     public DbSet<CuentaAporte> CuentasAporte => Set<CuentaAporte>();

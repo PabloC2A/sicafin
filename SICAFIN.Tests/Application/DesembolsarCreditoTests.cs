@@ -43,18 +43,50 @@ public sealed class DesembolsarCreditoTests
         fecha.Hoy.Returns(new DateOnly(2026, 1, 7));
         var handler = new DesembolsarCreditoHandler(
             creditos, medios, turnos,
-            Substitute.For<IAsientoRepositorio>(),
-            Substitute.For<ICuentaContableRepositorio>(),
-            Substitute.For<IPeriodoRepositorio>(),
-            Substitute.For<IMapeoContableRepositorio>(),
+            ContabilidadPruebas.Asientos(),
+            ContabilidadPruebas.Plan(),
+            ContabilidadPruebas.Periodos(),
+            ContabilidadPruebas.RolesDeCreditoCompletos(),
             uow, fecha);
 
         var resultado = await handler.Handle(
             new DesembolsarCredito(credito.Id, Guid.CreateVersion7(), UsuarioId, turno.Id), CancellationToken.None);
 
-        Assert.True(resultado.EsExitoso);
+        Assert.True(resultado.EsExitoso, string.Join(" | ", resultado.Errores.Select(e => e.Mensaje)));
         Assert.Equal(EstadoCredito.Activo, credito.Estado);
         Assert.Equal(3800m, turno.SaldoSistema);
         await uow.Received(1).GuardarCambiosAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Desembolsar_ProductoSinRolesDeCredito_RechazaNombrandoElRol_SinGuardar()
+    {
+        var credito = CreditoAprobado();
+        var turno = TurnoCaja.Abrir(Guid.CreateVersion7(), Guid.CreateVersion7(), 5000m, UsuarioId);
+        var creditos = Substitute.For<ICreditoRepositorio>();
+        creditos.ObtenerPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(credito);
+        var medios = Substitute.For<IMedioPagoRepositorio>();
+        medios.ObtenerPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(MedioPago.Crear("Efectivo", esEfectivo: true, orden: 1));
+        var turnos = Substitute.For<ITurnoCajaRepositorio>();
+        turnos.ObtenerPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(turno);
+        var uow = Substitute.For<IUnitOfWork>();
+        var fecha = Substitute.For<IFechaOperativa>();
+        fecha.Hoy.Returns(new DateOnly(2026, 1, 7));
+        var asientos = ContabilidadPruebas.Asientos();
+        var handler = new DesembolsarCreditoHandler(
+            creditos, medios, turnos, asientos,
+            ContabilidadPruebas.Plan(),
+            ContabilidadPruebas.Periodos(),
+            ContabilidadPruebas.MapeosRolCredito(), // el producto no tiene ningún rol
+            uow, fecha);
+
+        var resultado = await handler.Handle(
+            new DesembolsarCredito(credito.Id, Guid.CreateVersion7(), UsuarioId, turno.Id), CancellationToken.None);
+
+        Assert.False(resultado.EsExitoso);
+        Assert.Contains("El producto de crédito no tiene cuenta contable", resultado.Errores[0].Mensaje);
+        await uow.DidNotReceive().GuardarCambiosAsync(Arg.Any<CancellationToken>());
+        await asientos.DidNotReceive().AgregarAsync(Arg.Any<AsientoContable>(), Arg.Any<CancellationToken>());
     }
 }

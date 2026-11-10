@@ -8,6 +8,12 @@
              x:Class="SICAFIN.Desktop.Views.Creditos.CreditoFichaView"
              x:DataType="vm:CreditoFichaViewModel">
 
+    <UserControl.Styles>
+        <Style Selector="Button.credit-action">
+            <Setter Property="MinWidth" Value="128" />
+            <Setter Property="MinHeight" Value="44" />
+        </Style>
+    </UserControl.Styles>
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Ficha del crédito"
                            Breadcrumb="Inicio › Créditos › Consulta"
@@ -21,13 +27,13 @@
             <StackPanel Spacing="12">
                 <TextBlock Text="Consultar créditos" Classes="card-heading" />
                 <TextBlock Text="Seleccione un socio para cargar sus créditos. El número busca en los créditos ya consultados." Classes="caption-text" TextWrapping="Wrap" />
-                <layout:AdaptiveFieldsGrid MaxColumns="3" CollapseWidth="760" ColumnSpacing="12" RowSpacing="12">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
                     <TextBox AutomationProperties.Name="Número de crédito" Text="{Binding BusquedaNumeroCredito}" PlaceholderText="CRE-01-000001">
                         <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding BuscarCommand}" /></TextBox.KeyBindings>
                     </TextBox>
-                    <Button AutomationProperties.Name="Buscar por socio" Classes="secondary-button" Content="Buscar por socio" Command="{Binding AbrirSelectorSocioCommand}" />
-                    <Button AutomationProperties.Name="Consultar" Classes="primary-button" Content="Consultar" Command="{Binding BuscarCommand}" />
-                </layout:AdaptiveFieldsGrid>
+                    <Button Grid.Column="1" AutomationProperties.Name="Buscar por socio" Classes="secondary-button" Content="Buscar por socio" Command="{Binding AbrirSelectorSocioCommand}" />
+                    <Button Grid.Column="2" AutomationProperties.Name="Consultar" Classes="primary-button" Content="Consultar" Command="{Binding BuscarCommand}" />
+                </Grid>
             </StackPanel>
         </Border>
 
@@ -37,35 +43,47 @@
         <primitives:EmptyState IsVisible="{Binding MostrarSinCredito}" IconKind="FileSearchOutline" Title="Ningún crédito seleccionado" Message="Seleccione un crédito desde su ficha o consulte los créditos de un socio." />
 
         <StackPanel Spacing="16" IsVisible="{Binding Credito, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <layout:AccountHeaderCard IsEnabled="{Binding PuedeEditar}" DisplayName="{Binding EncabezadoNombre}"
+            <layout:AccountHeaderCard Compact="True" IsEnabled="{Binding PuedeEditar}" DisplayName="{Binding EncabezadoNombre}"
                                       AccountCode="{Binding Credito.NumeroCredito}"
                                       AccountCodeLabel="N° Operación"
-                                      DocumentInfo="{Binding EncabezadoInfo}"
+                                      DocumentInfo="{Binding ProductoCredito.Nombre, TargetNullValue=Crédito, FallbackValue=Crédito}"
                                       Initials="{Binding Iniciales}"
                                       BadgeText="{Binding Credito.Estado}"
                                       BadgeKind="{Binding Credito.Estado}">
+                <layout:AccountHeaderCard.ExtraInfo>
+                    <layout:AdaptiveFieldsGrid CollapseWidth="480" RowSpacing="12">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Monto aprobado" Classes="field-caption" />
+                            <TextBlock Text="{Binding Credito.MontoAprobado, StringFormat={}$ {0:N2}}" Classes="card-heading" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Saldo de capital" Classes="field-caption" />
+                            <TextBlock Text="{Binding Credito.SaldoCapital, StringFormat={}$ {0:N2}}" Classes="card-heading" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </layout:AdaptiveFieldsGrid>
+                </layout:AccountHeaderCard.ExtraInfo>
                 <layout:AccountHeaderCard.Actions>
                     <WrapPanel Orientation="Horizontal">
-                        <Button Margin="0,0,10,8" AutomationProperties.Name="Cobrar" Classes="primary-button"
+                        <Button Margin="0,0,10,8" AutomationProperties.Name="Cobrar" Classes="primary-button credit-action"
                                 Command="{Binding CobrarCommand}"
                                 IsVisible="{Binding PuedeCobrar}">
                             <primitives:IconLabel Icon="CashRegister" Text="Cobrar" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
                         </Button>
-                        <Button Margin="0,0,10,8" AutomationProperties.Name="Aprobar" Classes="secondary-button"
+                        <Button Margin="0,0,10,8" AutomationProperties.Name="Aprobar" Classes="secondary-button credit-action"
                                 Command="{Binding IrAprobacionCommand}"
                                 IsVisible="{Binding PuedeAprobar}">
                             <primitives:IconLabel Icon="CheckDecagramOutline" Text="Aprobar" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                         </Button>
-                        <Button Margin="0,0,10,8" AutomationProperties.Name="Entregar crédito" Classes="primary-button"
+                        <Button Margin="0,0,10,8" AutomationProperties.Name="Entregar crédito" Classes="primary-button credit-action"
                                 Command="{Binding IrAprobacionCommand}" IsVisible="{Binding PuedeDesembolsar}">
                             <primitives:IconLabel Icon="BankTransferOut" Text="Entregar crédito" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
                         </Button>
-                        <Button Margin="0,0,10,8" AutomationProperties.Name="Cobros" Classes="secondary-button"
+                        <Button Margin="0,0,10,8" AutomationProperties.Name="Cobros" Classes="secondary-button credit-action"
                                 Command="{Binding IrCarteraCommand}"
                                 ToolTip.Tip="Créditos y cobros">
                             <primitives:IconLabel Icon="CogOutline" Text="Cobros" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                         </Button>
-                        <Button Margin="0,0,10,8" AutomationProperties.Name="PDF" Classes="secondary-button"
+                        <Button Margin="0,0,10,8" AutomationProperties.Name="PDF" Classes="secondary-button credit-action"
                                 Command="{Binding ExportarTablaPdfCommand}"
                                 ToolTip.Tip="Exportar tabla de amortización en PDF">
                             <primitives:IconLabel Icon="FilePdfBox" Text="PDF" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
@@ -93,9 +111,9 @@
             <layout:DetailTabs SelectedTabIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
                 <layout:DetailTabs.Tabs>
                     <TabItem Header="{Binding Cuotas.Count, StringFormat={}Cronograma ({0})}">
-                        <StackPanel Spacing="12"><primitives:EmptyState IsVisible="{Binding !HayCuotas}" IconKind="Finance" Title="Sin cronograma" Message="Este crédito no tiene cuotas registradas." /><controls:StandardTable IsVisible="{Binding HayCuotas}" Margin="0,8,0,0" ContentMinWidth="1040" MaxHeight="460">
+                        <StackPanel Spacing="12"><primitives:EmptyState IsVisible="{Binding !HayCuotas}" IconKind="Finance" Title="Sin cronograma" Message="Este crédito no tiene cuotas registradas." /><controls:StandardTable IsVisible="{Binding HayCuotas}" Margin="0,8,0,0" ContentMinWidth="900" MaxHeight="460">
                             <controls:StandardTable.Header>
-                                <Grid ColumnDefinitions="60,150,140,140,150,*" ColumnSpacing="12">
+                                <Grid ColumnDefinitions="60,1.5*,*,*,*,1.2*" ColumnSpacing="24">
                                     <TextBlock Grid.Column="0" Text="N°" Classes="micro-header" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="1" Text="VENCIMIENTO" Classes="micro-header" VerticalAlignment="Center" />
                                     <TextBlock HorizontalAlignment="Right" TextAlignment="Right" Grid.Column="2" Text="CAPITAL" Classes="micro-header" VerticalAlignment="Center" />
@@ -109,7 +127,7 @@
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="cred:CuotaDto">
                                             <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
-                                                <Grid ColumnDefinitions="60,150,140,140,150,*" ColumnSpacing="12">
+                                                <Grid ColumnDefinitions="60,1.5*,*,*,*,1.2*" ColumnSpacing="24">
                                                     <TextBlock TextWrapping="Wrap" Grid.Column="0" Text="{Binding Numero}" Classes="entity-title" VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="1" Text="{Binding Vencimiento, StringFormat={}{0:dd/MM/yyyy}}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                                                     <TextBlock HorizontalAlignment="Right" TextAlignment="Right" Grid.Column="2" Text="{Binding Capital, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
@@ -163,16 +181,16 @@
                     </TabItem>
 
                     <TabItem Header="{Binding Transacciones.Count, StringFormat={}Transacciones ({0})}">
-                        <StackPanel Spacing="12"><primitives:EmptyState IsVisible="{Binding !HayTransacciones}" IconKind="Finance" Title="Sin transacciones" Message="Este crédito todavía no tiene transacciones registradas." /><controls:StandardTable IsVisible="{Binding HayTransacciones}" Margin="0,8,0,0" ContentMinWidth="1040" MaxHeight="460">
+                        <StackPanel Spacing="12"><primitives:EmptyState IsVisible="{Binding !HayTransacciones}" IconKind="Finance" Title="Sin transacciones" Message="Este crédito todavía no tiene transacciones registradas." /><controls:StandardTable IsVisible="{Binding HayTransacciones}" Margin="0,8,0,0" ContentMinWidth="900" MaxHeight="460">
                             <controls:StandardTable.Header>
-                                <Grid ColumnDefinitions="140,140,140,140,140,140,*" ColumnSpacing="12">
+                                <Grid ColumnDefinitions="1.2*,*,*,*,*,*,1.4*" ColumnSpacing="24">
                                     <TextBlock Grid.Column="0" Text="FECHA" Classes="micro-header" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="1" Text="TIPO" Classes="micro-header" VerticalAlignment="Center" />
                                     <TextBlock HorizontalAlignment="Right" TextAlignment="Right" Grid.Column="2" Text="MONTO" Classes="micro-header" VerticalAlignment="Center" />
                                     <TextBlock HorizontalAlignment="Right" TextAlignment="Right" Grid.Column="3" Text="A CAPITAL" Classes="micro-header" VerticalAlignment="Center" />
                                     <TextBlock HorizontalAlignment="Right" TextAlignment="Right" Grid.Column="4" Text="A INTERÉS" Classes="micro-header" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="5" Text="A MORA" Classes="micro-header" HorizontalAlignment="Right" />
-                                    <TextBlock Grid.Column="6" Text="REFERENCIA" Classes="micro-header" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="5" Text="A MORA" Classes="micro-header" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="6" Text="REFERENCIA" Classes="micro-header" VerticalAlignment="Center" HorizontalAlignment="Left" />
                                 </Grid>
                             </controls:StandardTable.Header>
                             <controls:StandardTable.Rows>
@@ -180,14 +198,14 @@
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="cred:TransaccionDto">
                                             <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
-                                                <Grid ColumnDefinitions="140,140,140,140,140,140,*" ColumnSpacing="12">
+                                                <Grid ColumnDefinitions="1.2*,*,*,*,*,*,1.4*" ColumnSpacing="24">
                                                     <TextBlock Grid.Column="0" Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy}}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="1" Text="{Binding Tipo}" Classes="entity-tipo" VerticalAlignment="Center" />
                                                     <TextBlock HorizontalAlignment="Right" TextAlignment="Right" Grid.Column="2" Text="{Binding Monto, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
                                                     <TextBlock HorizontalAlignment="Right" TextAlignment="Right" Grid.Column="3" Text="{Binding ACapital, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                                                     <TextBlock HorizontalAlignment="Right" TextAlignment="Right" Grid.Column="4" Text="{Binding AInteres, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="5" Text="{Binding AMora, StringFormat={}$ {0:N2}}" Classes="entity-mono" TextAlignment="Right" VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Column="6" Text="{Binding Referencia, TargetNullValue='—', FallbackValue='—'}" Classes="caption-text" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Referencia}" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="6" Text="{Binding Referencia, TargetNullValue='—', FallbackValue='—'}" Classes="caption-text" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Referencia}" VerticalAlignment="Center" />
                                                 </Grid>
                                             </Border>
                                         </DataTemplate>
@@ -245,30 +263,22 @@
 
                     <TabItem Header="Créditos del socio">
                         <ItemsControl ItemsSource="{Binding CreditosDelSocio}" Margin="0,8,0,0">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="cred:CreditoDto">
-                                    <Border Background="{DynamicResource MutedSurfaceColor}"
-                                            BorderBrush="{DynamicResource BorderColor}"
-                                            BorderThickness="1"
-                                            CornerRadius="8"
-                                            Padding="12,10"
-                                            Margin="0,0,0,8">
-                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
-                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                                <TextBlock TextWrapping="Wrap" Text="{Binding NumeroCredito}" Classes="entity-title" />
-                                                <TextBlock Classes="caption-text">
-                                                    <Run Text="Saldo $ " /><Run Text="{Binding SaldoCapital, StringFormat={}{0:N2}}" /><Run Text=" · " /><Run Text="{Binding Estado}" />
-                                                </TextBlock>
+                                    <Border Classes="card" Width="300" MinHeight="184" Padding="16" Margin="0,0,16,16">
+                                        <StackPanel Spacing="16">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                <TextBlock Text="{Binding NumeroCredito}" Classes="entity-title" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                                <primitives:StatusBadge Grid.Column="1" Text="{Binding Estado}" Kind="{Binding Estado}" />
+                                            </Grid>
+                                            <StackPanel Spacing="4">
+                                                <TextBlock Text="Saldo de capital" Classes="field-caption" />
+                                                <TextBlock Text="{Binding SaldoCapital, StringFormat={}$ {0:N2}}" Classes="card-heading" />
                                             </StackPanel>
-                                            <Button AutomationProperties.Name="Ver" Grid.Column="2"
-                                                    Classes="secondary-button"
-                                                    Command="{Binding $parent[UserControl].((vm:CreditoFichaViewModel)DataContext).SeleccionarCreditoCommand}"
-                                                    CommandParameter="{Binding}"
-                                                    Padding="10,6"
-                                                    VerticalAlignment="Center">
-                                                <TextBlock Text="Ver" FontWeight="SemiBold" />
-                                            </Button>
-                                        </Grid>
+                                            <Button AutomationProperties.Name="Ver crédito" Classes="secondary-button" HorizontalAlignment="Stretch" MinHeight="44"
+                                                    Command="{Binding $parent[UserControl].((vm:CreditoFichaViewModel)DataContext).SeleccionarCreditoCommand}" CommandParameter="{Binding}" Content="Ver crédito" />
+                                        </StackPanel>
                                     </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>

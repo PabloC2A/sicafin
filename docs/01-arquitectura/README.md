@@ -11,7 +11,7 @@ Este apartado define la arquitectura oficial, los límites del sistema, las resp
 ### Características del Entorno
 - **Instalación Local / On-Premise**: Base de datos relacional embebida SQLite con **cifrado transparente en reposo SQLCipher AES-256**. Cada puesto o servidor de agencia gestiona su almacenamiento local sin dependencias de infraestructura en la nube obligatoria.
 - **Multiusuario con Control de Acceso Basado en Roles (RBAC)**: Sesión de usuario con 4 roles tipados (`Administrador`, `Gerente`, `Contador`, `Cajero`) y una matriz canónica de 19 permisos atómicos de ejecución.
-- **Moneda y Sede**: Operación oficial en dólares estadounidenses (USD) con 2 decimales fijos (`MidpointRounding.AwayFromZero`), precisión financiera exacta en base 10 (`decimal`) y estructura organizacional jerárquica con sede matriz (`01 Matriz`).
+- **Moneda y Sede**: Operación oficial en dólares estadounidenses (USD) con 2 decimales fijos y el redondeo HALF_EVEN de Fineract (`Redondeo.ADosDecimales`, ver [política de redondeo](file:///c:/Users/Pablo/Desktop/dev_sicafin/SICAFIN/docs/04-referencia-fineract/03-politicas-alineadas-con-fineract.md)), precisión financiera exacta en base 10 (`decimal`) y estructura organizacional jerárquica con sede matriz (`01 Matriz`).
 
 ---
 

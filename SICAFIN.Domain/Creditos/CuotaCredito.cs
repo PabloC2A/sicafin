@@ -3,8 +3,7 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Domain.Creditos;
 
 /// <summary>
-/// Renglón de la tabla de amortización (equiv.
-/// LoanRepaymentScheduleInstallment, m_loan_repayment_schedule).
+/// Renglón de la tabla de amortización.
 /// Los pagos (PagarCuota) llenan CapitalPagado/InteresPagado.
 /// </summary>
 public sealed class CuotaCredito : ValueObject

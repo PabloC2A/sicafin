@@ -11,13 +11,13 @@ La solución sigue rigurosamente los principios de **Clean Architecture**, **Dom
 ```text
 ┌──────────────────────────────────────────────────────────────────────────────────┐
 │                          UI / PRESENTACIÓN (SICAFIN.Desktop)                     │
-│  Avalonia UI 12.x │ FluentAvalonia │ CommunityToolkit.Mvvm │ LiveCharts2        │
+│  Avalonia UI 12.x │ Material.Icons │ CommunityToolkit.Mvvm │ QuestPDF           │
 └────────────────────────────────────────┬─────────────────────────────────────────┘
                                          │ Comandos / Consultas
                                          ▼
 ┌──────────────────────────────────────────────────────────────────────────────────┐
 │                         APLICACIÓN (SICAFIN.Application)                         │
-│  MediatR (CQRS Bus) │ FluentValidation │ Riok.Mapperly │ Manejo Explícito Errores│
+│  MediatR (CQRS Bus) │ FluentValidation │ Serilog       │ Manejo Explícito Errores│
 │  Pipeline Behaviors: ValidationBehavior │ AuditLoggingBehavior │ Tracing         │
 └────────────────────────────────────────┬─────────────────────────────────────────┘
                                          │
@@ -37,11 +37,11 @@ La solución sigue rigurosamente los principios de **Clean Architecture**, **Dom
 ## 🚀 Estado del Proyecto
 
 - **Compilación**: 0 errores, 0 advertencias (`<Nullable>enable</Nullable>`, `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>`).
-- **Pruebas Automatizadas**: **512 / 512 pruebas superadas** (`dotnet test SICAFIN.Tests/SICAFIN.Tests.csproj`).
+- **Pruebas Automatizadas**: **2087 de 2088 pruebas superadas** (1 omitida; corrida del 2026-10-11) (`dotnet test SICAFIN.Tests/SICAFIN.Tests.csproj`).
 - **Runtime y Lenguaje**: **.NET 10.0 LTS** (`net10.0`) con **C# 14** (`<LangVersion>latest</LangVersion>`).
 - **Persistencia y Seguridad en Reposo**: Base de datos SQLite embebida cifrada al 100% con **SQLCipher AES-256** mediante `Microsoft.EntityFrameworkCore.Sqlite.Core` y `SQLitePCLRaw.bundle_e_sqlcipher`.
-- **Esquema Relacional**: 5 migraciones EF Core sincronizadas (`Inicial`, `Fase5`, `FaseD3Mora`, `FaseD4Cartera`, `FaseD6Cierre`) y 49 clases modulares de configuración `IEntityTypeConfiguration<T>`.
-- **Casos de Uso**: 157 comandos y consultas cableados con MediatR y orquestados mediante Unit of Work y repositorios atómicos.
+- **Esquema Relacional**: 22 migraciones EF Core sincronizadas (la última, `LibroMovimientosAhorro`) y 53 clases de configuración `IEntityTypeConfiguration<T>`.
+- **Casos de Uso**: 165 comandos y consultas cableados con MediatR y orquestados mediante Unit of Work y repositorios atómicos.
 - **Alineación Fineract**: Mapeo completo del ecosistema cliente (identificadores, direcciones, familiares, cargos), cartera con amortización francesa, escalera SEPS de mora (A1–E), provisión mensual y contabilidad automatizada por partida doble.
 
 ---
@@ -70,7 +70,7 @@ La solución sigue rigurosamente los principios de **Clean Architecture**, **Dom
    - Cierre de turno con arqueo de efectivo y registro auditado de sobrantes/faltantes.
 6. **Contabilidad Financiera**:
    - Catálogo contable SEPS (63 cuentas de detalle y jerarquía en código).
-   - Contabilización automática de operaciones mediante `Contabilizador` y 22 mapeos contables (`MapeoContable`).
+   - Contabilización automática por rol: cada producto de ahorro, crédito y aporte asigna una cuenta del plan a sus roles contables, y las cuentas de la organización (fuente de fondos, excedentes) son actividades financieras. Sin cuenta no hay asiento y sin asiento no hay movimiento.
    - Cierres contables mensuales sin reapertura y candados por agencia y fecha valor.
 7. **Seguridad y Auditoría**:
    - Autenticación multiusuario local con 4 roles base (Administrador, Gerente, Contador, Cajero) y 19 permisos granulares.

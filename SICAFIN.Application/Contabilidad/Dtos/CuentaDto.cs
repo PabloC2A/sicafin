@@ -8,4 +8,5 @@ public sealed record CuentaDto(
     int Nivel,
     bool Posteable,
     string? Descripcion,
-    bool Activa);
+    bool Activa,
+    bool PermiteAsientoManual = true);

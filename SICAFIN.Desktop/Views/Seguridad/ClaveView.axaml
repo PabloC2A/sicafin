@@ -22,18 +22,21 @@
                 <StackPanel Spacing="18" IsEnabled="{Binding !IsBusy}">
                     <StackPanel Spacing="6">
                         <TextBlock Text="Contraseña actual *" Classes="form-label"/>
-                        <forms:PasswordField x:Name="campoActual" Label="Contraseña actual" Text="{Binding ClaveActual, Mode=TwoWay}" Watermark="Tu contraseña actual"/>
+                        <forms:PasswordField x:Name="campoActual" Label="Contraseña actual" Text="{Binding ClaveActual, Mode=TwoWay}" Watermark="Tu contraseña actual"
+                                             MaxLength="{x:Static vm:PoliticaCredencialesUi.LongitudMaximaClave}"/>
                     </StackPanel>
                     <StackPanel Spacing="6">
                         <TextBlock Text="Nueva contraseña *" Classes="form-label"/>
-                        <forms:PasswordField x:Name="campoNueva" Label="Nueva contraseña" Text="{Binding ClaveNueva, Mode=TwoWay}" Watermark="Mínimo 6 caracteres"/>
-                        <TextBlock Text="Utiliza al menos 6 caracteres. Combinar letras, números y símbolos ayuda a hacerla más fuerte." Classes="field-help" TextWrapping="Wrap"/>
+                        <forms:PasswordField x:Name="campoNueva" Label="Nueva contraseña" Text="{Binding ClaveNueva, Mode=TwoWay}" Watermark="Mínimo 6 caracteres"
+                                             MaxLength="{x:Static vm:PoliticaCredencialesUi.LongitudMaximaClave}"/>
+                        <TextBlock Text="Se permiten desde 6 caracteres; para mayor seguridad recomendamos 12 o más, combinando mayúsculas, minúsculas, números y símbolos." Classes="field-help" TextWrapping="Wrap"/>
                         <ProgressBar Minimum="0" Maximum="4" Value="{Binding NivelFuerza}" Height="4" Foreground="{DynamicResource SecondaryColor}"/>
                         <TextBlock Text="{Binding TextoFuerza}" Classes="caption-text" TextWrapping="Wrap"/>
                     </StackPanel>
                     <StackPanel Spacing="6">
                         <TextBlock Text="Confirmar nueva contraseña *" Classes="form-label"/>
-                        <forms:PasswordField x:Name="campoConfirmacion" Label="Confirmar nueva contraseña" Text="{Binding Confirmacion, Mode=TwoWay}" Watermark="Repite la nueva contraseña"/>
+                        <forms:PasswordField x:Name="campoConfirmacion" Label="Confirmar nueva contraseña" Text="{Binding Confirmacion, Mode=TwoWay}" Watermark="Repite la nueva contraseña"
+                                             MaxLength="{x:Static vm:PoliticaCredencialesUi.LongitudMaximaClave}"/>
                     </StackPanel>
                 </StackPanel>
                 <Border Classes="form-error-alert" IsVisible="{Binding ErrorCambio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">

@@ -14,7 +14,13 @@
                            Subtitle="Seleccione al titular, el producto y el depósito inicial." />
 
         <Border Classes="info-banner">
-            <TextBlock Classes="info-banner-text" Text="Los campos con * son obligatorios. Si recibe efectivo, la apertura requiere un turno de caja abierto." TextWrapping="Wrap" />
+            <StackPanel Spacing="8">
+                <TextBlock Classes="info-banner-text" Text="Los campos con * son obligatorios. Si recibe efectivo, la apertura requiere un turno de caja abierto." TextWrapping="Wrap" />
+                <CheckBox AutomationProperties.Name="Enviar como solicitud" Content="Enviar primero como solicitud para aprobación"
+                          IsChecked="{Binding EnviarAAprobacion, Mode=TwoWay}"
+                          IsVisible="{Binding PuedeEnviarAAprobacion}" />
+                <TextBlock Text="La cuenta quedará pendiente y no admitirá movimientos hasta que sea aprobada y activada." Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding EnviarAAprobacion}" />
+            </StackPanel>
         </Border>
 
         <Border Classes="card" IsEnabled="{Binding !IsBusy}">
@@ -56,7 +62,7 @@
                                    FontSize="{DynamicResource CaptionTextFontSize}"
                                    Foreground="{DynamicResource TextSecondaryColor}" />
                     </StackPanel>
-                    <StackPanel Spacing="0">
+                    <StackPanel Spacing="0" IsVisible="{Binding !EnviarAAprobacion}">
                         <forms:AmountInput x:Name="depositoInput"
                                            Label="{Binding EtiquetaDeposito}"
                                            Symbol="$"
@@ -79,7 +85,7 @@
                     <StackPanel Spacing="12">
                         <TextBlock Text="Resumen de la apertura" Classes="card-heading" />
                         <layout:AdaptiveFieldsGrid>
-                            <StackPanel Spacing="4">
+                            <StackPanel Spacing="4" IsVisible="{Binding !EnviarAAprobacion}">
                                 <TextBlock Text="Titular" Classes="operation-label" />
                                 <TextBlock Text="{Binding Socio.NombreCompleto, TargetNullValue='Sin seleccionar', FallbackValue='Sin seleccionar'}" Classes="operation-value" TextWrapping="Wrap" />
                             </StackPanel>
@@ -131,9 +137,9 @@
                     <Button Margin="0,0,10,8" AutomationProperties.Name="Cancelar" Classes="secondary-button"
                             Content="Cancelar"
                             Command="{Binding CancelarCommand}" />
-                    <Button Margin="0,0,10,8" AutomationProperties.Name="Abrir cuenta de ahorro" Classes="primary-button"
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Abrir o solicitar cuenta de ahorro" Classes="primary-button"
                             Command="{Binding RegistrarCommand}">
-                        <primitives:IconLabel Icon="PiggyBankOutline" Text="Abrir cuenta de ahorro" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
+                        <primitives:IconLabel Icon="PiggyBankOutline" Text="{Binding TextoAccion}" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
                     </Button>
                 </WrapPanel>
             </StackPanel>

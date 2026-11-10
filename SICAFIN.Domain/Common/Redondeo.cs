@@ -1,0 +1,21 @@
+namespace SICAFIN.Domain.Common;
+
+/// <summary>
+/// Redondeo de todo importe o porcentaje calculado: interés, comisiones, impuestos, cuotas, mora y provisión.
+/// </summary>
+/// <remarks>
+/// El modo es el redondeo bancario (<c>MidpointRounding.ToEven</c>): el punto medio va al centavo par
+/// (0,025 → 0,02 y 0,035 → 0,04). Se adopta en un único lugar para que interés, cargos e impuestos no discrepen por
+/// redondear cada uno a su manera.
+/// No se llama a <c>Math.Round</c> con un modo propio en el resto del código: lo vigila una prueba de arquitectura.
+/// </remarks>
+public static class Redondeo
+{
+    /// <summary>Decimales de los importes en USD y de los porcentajes del sistema.</summary>
+    public const int Decimales = 2;
+
+    /// <summary>Redondeo bancario.</summary>
+    public const MidpointRounding Modo = MidpointRounding.ToEven;
+
+    public static decimal ADosDecimales(decimal valor) => Math.Round(valor, Decimales, Modo);
+}

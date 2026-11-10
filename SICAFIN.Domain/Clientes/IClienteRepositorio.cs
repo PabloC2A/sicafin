@@ -13,6 +13,7 @@ public interface IClienteRepositorio
     Task<bool> TieneClientesVigentesAsync(Guid oficialId, CancellationToken ct = default);
     Task AgregarAsync(Cliente cliente, CancellationToken ct = default);
     void Actualizar(Cliente cliente);
+    Task<IReadOnlyDictionary<EstadoCliente, int>> ContarPorEstadoAsync(CancellationToken ct = default);
     Task<(IReadOnlyList<Cliente> Items, int Total)> ListarAsync(
         string? busqueda = null,
         EstadoCliente? estado = null,

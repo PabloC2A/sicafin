@@ -24,6 +24,9 @@ public sealed partial class CrudTable : UserControl
     public static readonly StyledProperty<object?> TableRowsProperty =
         AvaloniaProperty.Register<CrudTable, object?>(nameof(TableRows));
 
+    public static readonly StyledProperty<Control?> TableFooterProperty =
+        AvaloniaProperty.Register<CrudTable, Control?>(nameof(TableFooter));
+
     public string NuevoTexto
     {
         get => GetValue(NuevoTextoProperty);
@@ -46,6 +49,12 @@ public sealed partial class CrudTable : UserControl
     {
         get => GetValue(TableRowsProperty);
         set => SetValue(TableRowsProperty, value);
+    }
+
+    public Control? TableFooter
+    {
+        get => GetValue(TableFooterProperty);
+        set => SetValue(TableFooterProperty, value);
     }
 
     public CrudTable()

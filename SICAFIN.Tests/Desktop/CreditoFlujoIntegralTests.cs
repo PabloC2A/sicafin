@@ -17,9 +17,10 @@ using SICAFIN.Domain.Personal;
 using SICAFIN.Domain.Seguridad;
 using SICAFIN.Infrastructure.Persistence;
 
+using SICAFIN.Tests.Soporte;
+
 namespace SICAFIN.Tests.Desktop;
 
-[Collection("BootstrapLifecycle")]
 public sealed class CreditoFlujoIntegralTests
 {
     private sealed class FechaPrueba : IFechaOperativa
@@ -31,10 +32,10 @@ public sealed class CreditoFlujoIntegralTests
     [Fact]
     public async Task FlujoReal_RecargaCadaOperacion_CuotasCajaContabilidadYReversion()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "sicafin-credito-test-" + Guid.NewGuid().ToString("N"));
-        using var boot = Bootstrapper.Iniciar(["--environment", "Development"], rutaDbOverride: Path.Combine(dir, "qa.db"),
+        var dir = Path.Combine(CarpetasPrueba.Raiz, "sicafin-credito-test-" + Guid.NewGuid().ToString("N"));
+        using var boot = PlanContablePrueba.Con(Bootstrapper.Iniciar(["--environment", "Development"], rutaDbOverride: Path.Combine(dir, "qa.db"),
             claveDbOverride: "QA-credito-integral-local", claveAdminOverride: "QA-admin-local-2026",
-            rutaLogsOverride: dir, configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>());
+            rutaLogsOverride: dir, configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>()));
         Guid sucursalId, productoId, cajaId, personalId, efectivoId, turnoAjenoId;
         using (var scope = boot.Services.CreateScope())
         {
@@ -44,6 +45,7 @@ public sealed class CreditoFlujoIntegralTests
             var caja = SICAFIN.Domain.Caja.Caja.Crear("QA integral", sucursalId);
             var personal = Personal.Crear("QA", "Cajero", "1710034065", "0999999999", sucursalId, false);
             db.ProductosCredito.Add(producto); db.Cajas.Add(caja); db.Personal.Add(personal);
+            PlanContablePrueba.HabilitarCredito(db, producto);
             var cajaAjena = SICAFIN.Domain.Caja.Caja.Crear("QA otro operador", sucursalId);
             db.Cajas.Add(cajaAjena);
             var turnoAjeno = TurnoCaja.Abrir(cajaAjena.Id, personal.Id, 500m, "otro-operador");

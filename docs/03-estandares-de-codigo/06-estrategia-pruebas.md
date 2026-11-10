@@ -153,3 +153,16 @@ ejecutar también la suite completa.
 > Queda terminantemente prohibido realizar un commit o integrar cambios al repositorio si:
 > 1. Existen advertencias de compilación (`<TreatWarningsAsErrors>true</TreatWarningsAsErrors>`).
 > 2. Falla cualquiera de las pruebas de la suite (`dotnet test`).
+
+## 7. OperaciÃ³n de la suite de pruebas
+
+- La suite corre en paralelo (`xunit.runner.json`: `parallelizeTestCollections`, 12 hilos). Ninguna prueba puede depender
+  del estado que deja otra.
+- Las pruebas que leen o modifican variables de entorno `SICAFIN_*` van en la colecciÃ³n `BootstrapLifecycle`
+  (`DisableParallelization`), que corre aislada del resto. Una prueba nueva que toque el entorno debe ir en esa colecciÃ³n.
+- Toda carpeta o archivo temporal de prueba se crea con `CarpetasPrueba` (`SICAFIN.Tests/Soporte`). Cuelga de
+  `%TEMP%sicafin-pruebas<corrida>`, que se borra al terminar el proceso. Para revisar los logs de un fallo,
+  `SICAFIN_CONSERVAR_PRUEBAS=1` conserva esa carpeta.
+- El nivel de log de las pruebas es `Information` (lo fija `ConfiguracionPruebas`). Una prueba que mida el nivel que trae
+  un appsettings debe quitar esa variable mientras corre y restaurarla al terminar.
+- Referencia: la suite completa (2088 casos) pasa en unos 3 minutos con 12 hilos.

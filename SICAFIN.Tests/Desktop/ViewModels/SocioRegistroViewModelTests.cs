@@ -12,6 +12,19 @@ namespace SICAFIN.Tests.Desktop.ViewModels;
 
 public sealed class SocioRegistroViewModelTests
 {
+    [Fact]
+    public void FechaInvalida_ImpideAvanzarYRegistrarHastaCorregir()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var nav = new NavigationStore();
+        var vm = CrearRegistro(mediador, nav);
+        CompletarDatos(vm);
+        vm.FechaNacimientoInvalida = true;
+        Assert.False(vm.ValidadorPaso(0));
+        Assert.False(vm.RegistrarCommand.CanExecute(null));
+        vm.FechaNacimientoInvalida = false;
+        Assert.True(vm.ValidadorPaso(0));
+    }
     private static SucursalDto Matriz() => new(
         Id: Guid.NewGuid(), Nombre: "Matriz", Codigo: "01",
         Calle: null, Ciudad: "Quito", Provincia: "Pichincha",

@@ -1,88 +1,64 @@
-using SICAFIN.Application.Common;
 using SICAFIN.Application.Ahorros.Comandos;
-using SICAFIN.Domain.Ahorros;
+using SICAFIN.Application.Common;
 using SICAFIN.Domain.Caja;
 using SICAFIN.Domain.Catalogos;
-using SICAFIN.Domain.Clientes;
 using SICAFIN.Domain.Common;
-using SICAFIN.Domain.Contabilidad;
-using SICAFIN.Domain.Productos;
 
 namespace SICAFIN.Application.Ahorros.Handlers;
 
+/// <summary>
+/// Abre la libreta en un solo paso: solicitud, aprobación y activación el mismo día, con el depósito inicial en la
+/// misma unidad de trabajo (<c>approveAndActivateApplication</c>). Es el camino de la ventanilla; quien necesite
+/// separar funciones usa los comandos de solicitud, aprobación y activación.
+/// </summary>
 internal sealed class AbrirCuentaAhorroHandler(
-    IClienteRepositorio clientes,
-    IProductoAhorroRepositorio productos,
-    ISucursalRepositorio sucursales,
-    ISecuenciaCuenta secuencias,
-    ICuentaAhorroRepositorio cuentas,
+    SolicitudDeCuentaAhorro solicitudes,
+    ActivacionDeCuentaAhorro activacion,
     IMedioPagoRepositorio medios,
     ITurnoCajaRepositorio turnos,
-    IAsientoRepositorio asientos,
-    ICuentaContableRepositorio planCuentas,
-    IPeriodoRepositorio periodos,
-    IMapeoContableRepositorio mapeos,
     IUnitOfWork unitOfWork,
     IFechaOperativa fecha)
     : IManejadorComando<AbrirCuentaAhorro, Guid>
 {
     public async Task<Resultado<Guid>> Handle(AbrirCuentaAhorro comando, CancellationToken ct)
     {
-        var cliente = await clientes.ObtenerPorIdAsync(comando.ClienteId, ct);
-        if (cliente is null)
-            return DomainError.NotFound("Cliente", comando.ClienteId);
-        if (!cliente.EstaActivo)
-            return DomainError.BusinessRule("Solo se abren cuentas a clientes activos.");
+        var preparada = await solicitudes.PrepararAsync(
+            new DatosSolicitudCuenta(comando.ClienteId, comando.ProductoAhorroId), ct);
+        if (!preparada.EsExitoso)
+            return Resultado<Guid>.Fallido(preparada.Errores);
 
-        var producto = await productos.ObtenerPorIdAsync(comando.ProductoAhorroId, ct);
-        if (producto is null)
-            return DomainError.NotFound("Producto de ahorro", comando.ProductoAhorroId);
-        if (!producto.Activo)
-            return DomainError.BusinessRule("El producto de ahorro no está activo.");
+        if (ActivacionDeCuentaAhorro.ValidarDepositoMinimo(preparada.Valor.Terminos, comando.DepositoInicial)
+            is { } rechazo)
+            return rechazo;
 
-        if (producto.SaldoMinimoApertura > 0
-            && (comando.DepositoInicial is null || comando.DepositoInicial < producto.SaldoMinimoApertura))
-            return DomainError.BusinessRule($"El depósito inicial mínimo es $ {producto.SaldoMinimoApertura:N2}.");
-
-        var sucursal = await sucursales.ObtenerPorIdAsync(cliente.SucursalId, ct);
-        if (sucursal is null)
-            return DomainError.NotFound("Sucursal", cliente.SucursalId);
-
-        // El medio y el turno del depósito inicial se resuelven ANTES de consumir el
-        // secuencial: un depósito inválido no debe dejar números de cuenta huérfanos.
-        (MedioPago Medio, TurnoCaja? Turno)? ventanilla = null;
+        // El medio y el turno del depósito inicial se resuelven ANTES de consumir el secuencial: un depósito inválido
+        // no debe dejar números de cuenta huérfanos.
+        var usuario = comando.UsuarioId.Trim();
+        DepositoDeApertura? deposito = null;
         if (comando.DepositoInicial is > 0)
         {
-            var resuelto = await Ventanilla.ResolverAsync(medios, turnos,
-                comando.MedioPagoId.GetValueOrDefault(), comando.TurnoId, comando.UsuarioId, ct);
-            if (!resuelto.EsExitoso)
-                return Resultado<Guid>.Fallido(resuelto.Errores);
-            ventanilla = resuelto.Valor;
+            var ventanilla = await Ventanilla.ResolverAsync(
+                medios, turnos, comando.MedioPagoId.GetValueOrDefault(), comando.TurnoId, usuario, ct);
+            if (!ventanilla.EsExitoso)
+                return Resultado<Guid>.Fallido(ventanilla.Errores);
+
+            var (medio, turno) = ventanilla.Valor;
+            deposito = new DepositoDeApertura(comando.DepositoInicial.Value, medio, turno, null, null);
         }
 
         try
         {
-            var secuencial = await secuencias.SiguienteAsync("AHO", sucursal.Id, ct);
-            var numero = SICAFIN.Domain.Common.GeneradorNumeroCuenta.Generar("AHO", sucursal.Codigo, secuencial);
+            var solicitada = await solicitudes.RegistrarAsync(preparada.Valor, usuario, fecha.Hoy, ct);
+            if (!solicitada.EsExitoso)
+                return Resultado<Guid>.Fallido(solicitada.Errores);
 
-            if (await cuentas.ObtenerPorNumeroAsync(numero, ct) is not null)
-                return DomainError.Conflict($"Ya existe la cuenta '{numero}'.");
+            var cuenta = solicitada.Valor;
+            cuenta.Aprobar(fecha.Hoy, usuario);
 
-            var usuarioId = comando.UsuarioId.Trim();
-            // Tasa pactada según la banda del depósito inicial (o base sin tramos).
-            var cuenta = CuentaAhorro.Abrir(numero, cliente.Id, producto.Id,
-                sucursal.Id, producto.TasaPara(comando.DepositoInicial ?? 0m), fecha.Hoy);
-            cuenta.EstablecerCreadoPor(usuarioId);
-            await cuentas.AgregarAsync(cuenta, ct);
-
-            if (ventanilla is var (medio, turno))
-            {
-                var contabilizado = await DepositoAhorro.AplicarAsync(
-                    cuenta, comando.DepositoInicial!.Value, medio, turno, null, null,
-                    usuarioId, turnos, asientos, planCuentas, periodos, mapeos, fecha.Hoy, ct);
-                if (!contabilizado.EsExitoso)
-                    return Resultado<Guid>.Fallido(contabilizado.Errores);
-            }
+            var activada = await activacion.ActivarAsync(
+                cuenta, preparada.Valor.Producto, deposito, usuario, fecha.Hoy, ct);
+            if (!activada.EsExitoso)
+                return Resultado<Guid>.Fallido(activada.Errores);
 
             await unitOfWork.GuardarCambiosAsync(ct);
             return cuenta.Id;

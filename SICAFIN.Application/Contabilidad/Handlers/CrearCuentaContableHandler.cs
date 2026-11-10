@@ -23,7 +23,8 @@ internal sealed class CrearCuentaContableHandler(
 
         try
         {
-            var cuenta = CuentaContable.Crear(codigo, comando.Nombre, comando.Posteable);
+            var cuenta = CuentaContable.Crear(
+                codigo, comando.Nombre, comando.Posteable, permiteAsientoManual: comando.PermiteAsientoManual);
 
             if (cuenta.Nivel > 1)
             {

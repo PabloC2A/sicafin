@@ -35,6 +35,8 @@ using SICAFIN.Infrastructure.Persistence.Interceptors;
 using SICAFIN.Infrastructure.Security;
 using Xunit;
 
+using SICAFIN.Tests.Soporte;
+
 namespace SICAFIN.Tests.Desktop;
 
 [Collection("BootstrapLifecycle")]
@@ -72,7 +74,9 @@ public sealed class DatabaseInfrastructureTests
             Assert.NotNull(sp.GetRequiredService<ICuentaContableRepositorio>());
             Assert.NotNull(sp.GetRequiredService<IAsientoRepositorio>());
             Assert.NotNull(sp.GetRequiredService<IPeriodoRepositorio>());
-            Assert.NotNull(sp.GetRequiredService<IMapeoContableRepositorio>());
+            Assert.NotNull(sp.GetRequiredService<IMapeoRolProductoRepositorio>());
+            Assert.NotNull(sp.GetRequiredService<IMapeoRolCreditoRepositorio>());
+            Assert.NotNull(sp.GetRequiredService<IMapeoRolAporteRepositorio>());
             Assert.NotNull(sp.GetRequiredService<IConfiguracionRepositorio>());
             Assert.NotNull(sp.GetRequiredService<IMonedaRepositorio>());
             Assert.NotNull(sp.GetRequiredService<IFondoRepositorio>());
@@ -411,7 +415,7 @@ public sealed class DatabaseInfrastructureTests
 
     private static string CrearDirTemporal()
     {
-        string path = Path.Combine(Path.GetTempPath(), "SICAFIN_F5_" + Guid.NewGuid().ToString("N"));
+        string path = Path.Combine(CarpetasPrueba.Raiz, "SICAFIN_F5_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(path);
         return path;
     }

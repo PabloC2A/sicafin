@@ -31,6 +31,7 @@ public sealed partial class PaginadorLista<T> : ObservableObject, IPaginable
     public int CurrentPage => PaginaActual;
 
     public int TotalPaginas => Math.Max(1, (int)Math.Ceiling(TotalItems / (double)TamanoPagina));
+    int IPaginable.TotalPages => TotalPaginas;
 
     public int ShowingFrom => TotalItems == 0 ? 0 : ((PaginaActual - 1) * TamanoPagina) + 1;
 
@@ -113,6 +114,7 @@ public sealed partial class PaginadorLista<T> : ObservableObject, IPaginable
         OnPropertyChanged(nameof(CurrentPage));
         OnPropertyChanged(nameof(TotalItems));
         OnPropertyChanged(nameof(TotalPaginas));
+        OnPropertyChanged(nameof(IPaginable.TotalPages));
         OnPropertyChanged(nameof(ShowingFrom));
         OnPropertyChanged(nameof(ShowingTo));
         OnPropertyChanged(nameof(Vacio));

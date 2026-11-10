@@ -11,11 +11,11 @@
             <StackPanel Spacing="20">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                     <TextBlock Text="1. Socio solicitante *" Classes="card-heading" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <Button Grid.Column="1" AutomationProperties.Name="Buscar o cambiar socio" Classes="secondary-button" Command="{Binding AbrirSelectorSolicitanteCommand}">
-                        <primitives:IconLabel Icon="Magnify" Text="Buscar / cambiar socio" IconBrush="{DynamicResource PrimaryColor}"/>
-                    </Button>
+                    <primitives:StatusBadge Grid.Column="1" Text="{Binding SocioSolicitante.Estado}" Kind="{Binding SocioSolicitante.Estado}"
+                                            IsVisible="{Binding SocioSolicitante, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
                 </Grid>
-                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto" ColumnSpacing="16">
+                <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto" ColumnSpacing="16">
                     <Border Grid.Column="0" Width="40" Height="40" CornerRadius="20" Background="{DynamicResource EntityAvatarBrush}" VerticalAlignment="Center">
                         <TextBlock TextWrapping="Wrap" Text="{Binding SocioSolicitante.NombreCompleto, Converter={x:Static converters:InicialesConverter.Instancia}, FallbackValue='?'}" Foreground="{DynamicResource OnPrimaryColor}" FontWeight="Bold" FontSize="{DynamicResource BodyTextFontSize}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
@@ -23,11 +23,13 @@
                         <TextBlock TextWrapping="Wrap" Text="{Binding SocioSolicitante.NombreCompleto, TargetNullValue='Sin seleccionar', FallbackValue='Sin seleccionar'}" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="SemiBold"/>
                         <TextBlock IsVisible="{Binding SocioSolicitante, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}">
                             <Run Text="{Binding SocioSolicitante.NumeroDocumento, FallbackValue=''}"/>
-                            <Run Text=" · "/>
-                            <Run Text="{Binding SocioSolicitante.Estado, FallbackValue=''}"/>
+
                         </TextBlock>
                     </StackPanel>
 
+                    <Button Grid.Column="2" AutomationProperties.Name="Buscar o cambiar socio" Classes="primary-button" Command="{Binding AbrirSelectorSolicitanteCommand}">
+                        <primitives:IconLabel Icon="Magnify" Text="Buscar / cambiar socio" IconBrush="{DynamicResource PrimaryActionForegroundColor}"/>
+                    </Button>
                 </Grid>
                 <TextBlock Classes="form-error" Text="{Binding ErrorSocioSolicitante}" IsVisible="{Binding ErrorSocioSolicitante, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
             </StackPanel>

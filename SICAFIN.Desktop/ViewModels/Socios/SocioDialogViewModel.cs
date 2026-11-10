@@ -1,4 +1,6 @@
 using System.Windows.Input;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Desktop.ViewModels.Dialogs;
 
 namespace SICAFIN.Desktop.ViewModels.Socios;
@@ -26,6 +28,13 @@ public enum ModoDialogoSocio
 /// </summary>
 public sealed partial class SocioDialogViewModel : DialogContenedorBase<SocioFichaViewModel, ModoDialogoSocio>
 {
+    [ObservableProperty] private bool _fechaFamiliarInvalida;
+    [ObservableProperty] private bool _fechaEmisionInvalida;
+    [ObservableProperty] private bool _fechaVencimientoInvalida;
+    [ObservableProperty] private bool _fechaCargoInvalida;
+
+    public IRelayCommand ConfirmarFechasCommand { get; }
+
     public SocioDialogViewModel(
         SocioFichaViewModel padre,
         string titulo,
@@ -36,7 +45,16 @@ public sealed partial class SocioDialogViewModel : DialogContenedorBase<SocioFic
         string textoAceptar = "Guardar")
         : base(padre, titulo, subtitulo, modo, confirmarCommand, cancelarCommand, textoAceptar)
     {
+        ConfirmarFechasCommand = new RelayCommand(
+            () => confirmarCommand.Execute(null),
+            () => !FechaFamiliarInvalida && !FechaEmisionInvalida && !FechaVencimientoInvalida && !FechaCargoInvalida && confirmarCommand.CanExecute(null));
+        confirmarCommand.CanExecuteChanged += (_, _) => ConfirmarFechasCommand.NotifyCanExecuteChanged();
     }
+
+    partial void OnFechaFamiliarInvalidaChanged(bool value) => ConfirmarFechasCommand.NotifyCanExecuteChanged();
+    partial void OnFechaEmisionInvalidaChanged(bool value) => ConfirmarFechasCommand.NotifyCanExecuteChanged();
+    partial void OnFechaVencimientoInvalidaChanged(bool value) => ConfirmarFechasCommand.NotifyCanExecuteChanged();
+    partial void OnFechaCargoInvalidaChanged(bool value) => ConfirmarFechasCommand.NotifyCanExecuteChanged();
 
     public bool EsDireccion => Es(ModoDialogoSocio.Direccion);
     public bool EsFamiliar => Es(ModoDialogoSocio.Familiar);

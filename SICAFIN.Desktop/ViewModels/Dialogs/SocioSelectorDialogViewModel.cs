@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
@@ -87,15 +87,40 @@ public sealed partial class SocioSelectorDialogViewModel : PagedViewModelBase<Cl
         {
             ErrorMessage = string.Empty;
 
-            var r = await _mediador.Send(new ListarClientes(Busqueda: null, Estado: null, Pagina: 1, TamanoPagina: 200), ct);
-            if (!r.EsExitoso)
+            // ListarClientes limita cada consulta a 100. El selector filtra localmente,
+            // por lo que necesita completar todas las páginas antes de publicar la lista.
+            var primera = await _mediador.Send(new ListarClientes(Pagina: 1, TamanoPagina: 100), ct);
+            if (!primera.EsExitoso)
             {
-                ErrorMessage = MensajesError.Unir(r.Errores);
+                ErrorMessage = MensajesError.Unir(primera.Errores);
+                return;
+            }
+
+            var sociosCompletos = new List<ClienteDto>(primera.Valor.Items);
+            for (var pagina = 2; pagina <= primera.Valor.TotalPaginas; pagina++)
+            {
+                var siguiente = await _mediador.Send(new ListarClientes(Pagina: pagina, TamanoPagina: 100), ct);
+                if (!siguiente.EsExitoso)
+                {
+                    ErrorMessage = MensajesError.Unir(siguiente.Errores);
+                    return;
+                }
+                if (siguiente.Valor.Pagina != pagina || siguiente.Valor.Total != primera.Valor.Total)
+                {
+                    ErrorMessage = "El padrón cambió durante la consulta. Recargue la lista para intentarlo de nuevo.";
+                    return;
+                }
+                sociosCompletos.AddRange(siguiente.Valor.Items);
+            }
+
+            if (sociosCompletos.Count != primera.Valor.Total || sociosCompletos.Select(s => s.Id).Distinct().Count() != primera.Valor.Total)
+            {
+                ErrorMessage = "No se pudo completar la lista de socios. Recargue para intentarlo de nuevo.";
                 return;
             }
 
             _socios.Clear();
-            foreach (var item in r.Valor.Items)
+            foreach (var item in sociosCompletos)
             {
                 _socios.Add(item);
             }
@@ -112,8 +137,8 @@ public sealed partial class SocioSelectorDialogViewModel : PagedViewModelBase<Cl
         var elegido = socio ?? SelectedSocio;
         if (IsBusy || elegido is null) return;
 
-        _onSelected(elegido);
         _navigationStore.CloseModal();
+        _onSelected(elegido);
     }
 
     [RelayCommand]

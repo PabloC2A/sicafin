@@ -2,8 +2,7 @@ namespace SICAFIN.Domain.Seguridad;
 
 /// <summary>
 /// Catálogo de permisos del sistema. Los roles agrupan permisos; los casos
-/// de uso los exigirán cuando la UI llame con sesión (equivalente simple a
-/// los permisos por endpoint de Fineract y a los flags OP*/MAIN_BAR* del legacy).
+/// de uso los exigirán cuando la UI llame con sesión.
 /// </summary>
 public static class Permisos
 {
@@ -15,6 +14,15 @@ public static class Permisos
 
     public const string AhorrosOperar = "ahorros.operar";
     public const string AhorrosConsultar = "ahorros.consultar";
+
+    /// <summary>Aprobar, rechazar o devolver a pendiente la solicitud de una cuenta de ahorro (quien controla lo pactado).</summary>
+    public const string AhorrosAprobar = "ahorros.aprobar";
+
+    /// <summary>Deshacer o ajustar un depósito o retiro registrado por error (en el turno y el día en que se hizo).</summary>
+    public const string AhorrosCorregir = "ahorros.corregir";
+
+    /// <summary>Bloquear o desbloquear una cuenta de ahorro y retener o liberar sus fondos (medidas que frenan a la ventanilla).</summary>
+    public const string AhorrosBloquear = "ahorros.bloquear";
 
     public const string CreditosSolicitar = "creditos.solicitar";
     public const string CreditosAprobar = "creditos.aprobar";
@@ -36,7 +44,7 @@ public static class Permisos
     public static IReadOnlyList<string> Todos() =>
     [
         ClientesCrear, ClientesEditar, ClientesAprobar, ClientesCerrar, ClientesConsultar,
-        AhorrosOperar, AhorrosConsultar,
+        AhorrosOperar, AhorrosConsultar, AhorrosAprobar, AhorrosCorregir, AhorrosBloquear,
         CreditosSolicitar, CreditosAprobar, CreditosDesembolsar, CreditosConsultar,
         ContabilidadRegistrar, ContabilidadCerrar, ContabilidadConsultar,
         ReportesVer,

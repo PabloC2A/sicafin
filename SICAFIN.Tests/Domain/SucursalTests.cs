@@ -21,6 +21,6 @@ public sealed class SucursalTests
     {
         var sucursal = Sucursal.Crear("Oficina Matriz", "01");
 
-        Assert.Throws<DomainException>(() => sucursal.SubordinarA(sucursal.Id));
+        Assert.Contains("La sucursal no puede ser su propia madre", Assert.Throws<DomainException>(() => sucursal.SubordinarA(sucursal.Id)).Message);
     }
 }

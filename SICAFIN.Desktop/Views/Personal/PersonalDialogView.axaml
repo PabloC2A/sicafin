@@ -4,6 +4,7 @@
              xmlns:suc="using:SICAFIN.Application.Clientes.Dtos"
              xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
+             xmlns:validation="using:SICAFIN.Desktop.Presentation.Validation"
              x:Class="SICAFIN.Desktop.Views.Personal.PersonalDialogView"
              x:DataType="vm:PersonalDialogViewModel">
 
@@ -12,18 +13,20 @@
                              IsBusy="{Binding Padre.Ocupado}"
                              BusyMessage="{Binding Padre.BusyMessage}"
                              AcceptText="{Binding TextoAceptar}"
-                             AcceptCommand="{Binding ConfirmarCommand}"
+                             AcceptCommand="{Binding ConfirmarFechasCommand}"
                              CancelCommand="{Binding CancelarCommand}">
         <dialogs:FormDialogShell.FormContent>
             <StackPanel Spacing="18">
                 <dialogs:DialogFieldGrid>
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Nombres *" Classes="form-label" />
-                        <TextBox x:Name="campoNombres" AutomationProperties.Name="Nombres" Text="{Binding Padre.Nombres}" />
+                        <TextBox x:Name="campoNombres" AutomationProperties.Name="Nombres" Text="{Binding Padre.Nombres}"
+                                 MaxLength="{x:Static validation:LimitesEntradaAdministrativaUi.NombrePersona}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
                         <TextBlock Text="Apellidos *" Classes="form-label" />
-                        <TextBox x:Name="campoApellidos" AutomationProperties.Name="Apellidos" Text="{Binding Padre.Apellidos}" />
+                        <TextBox x:Name="campoApellidos" AutomationProperties.Name="Apellidos" Text="{Binding Padre.Apellidos}"
+                                 MaxLength="{x:Static validation:LimitesEntradaAdministrativaUi.NombrePersona}" />
                     </StackPanel>
                 </dialogs:DialogFieldGrid>
                 <dialogs:DialogFieldGrid>
@@ -53,16 +56,18 @@
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
                         <TextBlock Text="Puesto" Classes="form-label" />
-                        <TextBox AutomationProperties.Name="Puesto" Text="{Binding Padre.Puesto}" PlaceholderText="Ej: Cajero" />
+                        <TextBox AutomationProperties.Name="Puesto" Text="{Binding Padre.Puesto}" PlaceholderText="Ej: Cajero"
+                                 MaxLength="{x:Static validation:LimitesEntradaAdministrativaUi.Puesto}" />
                     </StackPanel>
                 </dialogs:DialogFieldGrid>
                 <dialogs:DialogFieldGrid>
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Correo" Classes="form-label" />
-                        <TextBox AutomationProperties.Name="Correo" Text="{Binding Padre.Email}" />
+                        <TextBox AutomationProperties.Name="Correo" Text="{Binding Padre.Email}"
+                                 MaxLength="{x:Static validation:LimitesEntradaAdministrativaUi.Correo}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
-                        <forms:DateField Label="Fecha de ingreso" SelectedDate="{Binding Padre.FechaIngresoFecha, Mode=TwoWay}" />
+                        <forms:DateField Label="Fecha de ingreso" SelectedDate="{Binding Padre.FechaIngresoFecha, Mode=TwoWay}" FechaInvalida="{Binding FechaIngresoInvalida, Mode=TwoWay}" />
                     </StackPanel>
                 </dialogs:DialogFieldGrid>
                 <CheckBox Content="Es oficial de crédito"

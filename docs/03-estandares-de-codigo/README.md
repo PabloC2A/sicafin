@@ -9,7 +9,7 @@ Este apartado constituye el compendio práctico de directrices, patrones y norma
 Cada manual de esta sección está diseñado para ser consultado directamente por los desarrolladores al implementar nuevas características o refactorizar código existente:
 
 1. **[01. Diseño de Dominio y DDD (Domain-Driven Design)](file:///c:/Users/Pablo/Desktop/dev_sicafin/SICAFIN/docs/03-estandares-de-codigo/01-diseno-dominio-ddd.md)**:
-   Entidades ricas, constructores privados, métodos estáticos de fábrica `Crear(...)`, mutación por verbos de negocio, Value Objects inmutables (`Money`, `Direccion`), Eventos de Dominio y encapsulación estricta.
+   Entidades ricas, constructores privados, métodos estáticos de fábrica `Crear(...)`, mutación por verbos de negocio, Value Objects inmutables (`Direccion`, `TerminosAhorro`, `Partida`), Eventos de Dominio y encapsulación estricta.
 
 2. **[02. Patrón CQRS con MediatR y Mapeadores Estáticos](file:///c:/Users/Pablo/Desktop/dev_sicafin/SICAFIN/docs/03-estandares-de-codigo/02-cqrs-y-mediatr.md)**:
    Segregación de Comandos y Consultas mediante `sealed record`, handlers delgados e inmutables con constructores primarios, pipeline behaviors transversales y proyecciones a DTOs tipadas de alto rendimiento.
@@ -27,4 +27,4 @@ Cada manual de esta sección está diseñado para ser consultado directamente po
    Pruebas unitarias de cálculo financiero con xUnit y `[Theory]`, dobles de prueba con NSubstitute y validación de reglas de arquitectura continua mediante `NetArchTest.Rules`.
 
 7. **[07. Lenguaje Ubicuo (DDD) y Convenciones de Git](file:///c:/Users/Pablo/Desktop/dev_sicafin/SICAFIN/docs/03-estandares-de-codigo/07-lenguaje-ubicuo-y-git.md)**:
-   Glosario oficial de términos cooperativos SEPS vs Fineract, español técnico del sector financiero y estándar **Conventional Commits v1.0.0**.
+   Glosario oficial de términos cooperativos SEPS, español técnico del sector financiero y estándar **Conventional Commits v1.0.0**.

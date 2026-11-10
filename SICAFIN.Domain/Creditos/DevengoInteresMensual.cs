@@ -3,10 +3,8 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Domain.Creditos;
 
 /// <summary>
-/// Interés devengado del mes por crédito (equiv. INTERESDEV del legacy:
-/// una fila por crédito × mes con el interés de las cuotas vencidas ese mes).
-/// Solo-inserción mensual; la contabilización del devengo es fase 2
-/// (equiv. transacciones ACCRUAL de Fineract).
+/// Interés devengado del mes por crédito: una fila por crédito × mes con el interés de las cuotas vencidas ese mes.
+/// Solo-inserción mensual; esta fila no genera asiento contable.
 /// </summary>
 public sealed class DevengoInteresMensual : EntidadBase
 {

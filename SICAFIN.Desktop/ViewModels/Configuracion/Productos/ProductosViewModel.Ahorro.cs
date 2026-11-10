@@ -36,14 +36,29 @@ public sealed partial class ProductosViewModel
     }
 
     [RelayCommand]
-    public void EditarTasaAhorro(ProductoAhorroDto item)
+    public void EditarProductoAhorro(ProductoAhorroDto item)
     {
         if (item is null) return;
         EditorAhorro.PrepararEdicion(item);
         _dialogos.MostrarDialogoProducto(
-            this, "Editar producto de ahorro", "Solo la tasa de interés es editable.",
+            this, "Editar producto de ahorro", "Actualice los datos que se aplicarán a las cuentas nuevas.",
             ModoDialogoProducto.Ahorro, EditorAhorro.GuardarProductoAhorroCommand, EditorAhorro.CancelarDialogoCommand, "Guardar");
     }
+
+    [RelayCommand]
+    public void ConfigurarContabilidadAhorro(ProductoAhorroDto item) => AbrirRolesAhorro(item);
+
+    [RelayCommand]
+    public void ConfigurarCargosAhorro(ProductoAhorroDto item)
+    {
+        if (item is null) return;
+        _navigationStore.ShowModal(new CargosProductoAhorroViewModel(
+            _mediador, _sesion, _navigationStore, item, CargarAhorroYPendientesAsync));
+    }
+
+    // Compatibilidad con accesos existentes: toda la edición usa el formulario completo.
+    [RelayCommand]
+    public void EditarTasaAhorro(ProductoAhorroDto item) => EditarProductoAhorro(item);
 
     [RelayCommand]
     public void DesactivarProductoAhorro(Guid id)

@@ -1,54 +1,36 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:charts="using:SICAFIN.Desktop.Controls.Charts"
-             x:Class="SICAFIN.Desktop.Controls.Charts.BarChart"
-             xmlns:converters="using:SICAFIN.Desktop.Presentation.Converters">
-    <!-- Barras verticales del tablero (Mifos: chart half/wide).
-         El llamador pasa Items + Maximo; el color viene en cada dato. -->
+             xmlns:converters="using:SICAFIN.Desktop.Presentation.Converters"
+             x:Class="SICAFIN.Desktop.Controls.Charts.BarChart">
     <Grid>
-        <ItemsControl ItemsSource="{Binding Items, RelativeSource={RelativeSource AncestorType=charts:BarChart}}">
-            <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <WrapPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Bottom" />
-                </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
+        <ItemsControl ItemsSource="{Binding Items, RelativeSource={RelativeSource AncestorType=charts:BarChart}}"
+                      VerticalAlignment="Top">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="charts:DatoGrafico">
-                    <StackPanel Spacing="6" Width="72" Margin="8,0,8,12">
-                        <TextBlock Text="{Binding TextoValor}"
-                                   Classes="form-label"
-                                   TextAlignment="Center" />
-                        <Border Height="180" VerticalAlignment="Bottom">
-                            <Border CornerRadius="4,4,0,0"
-                                    VerticalAlignment="Bottom"
-                                    Background="{Binding ColorHex, Converter={x:Static converters:HexAPincelConverter.Instancia}}">
-                                <ToolTip.Tip>
-                                    <MultiBinding StringFormat="{}{0}: {1}">
-                                        <Binding Path="Etiqueta" />
-                                        <Binding Path="TextoValor" />
-                                    </MultiBinding>
-                                </ToolTip.Tip>
-                                <Border.Height>
-                                    <MultiBinding Converter="{x:Static converters:ProporcionConverter.Instancia}" ConverterParameter="180">
-                                        <Binding Path="Valor" />
-                                        <Binding Path="$parent[charts:BarChart].Maximo" />
-                                    </MultiBinding>
-                                </Border.Height>
-                            </Border>
-                        </Border>
-                        <TextBlock Text="{Binding Etiqueta}"
-                                   Classes="caption-text"
-                                   TextAlignment="Center"
-                                   TextWrapping="Wrap" />
+                    <StackPanel Spacing="5" Margin="0,6,0,6">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <WrapPanel ItemSpacing="8" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Etiqueta}" Classes="body-text"/>
+                                <TextBlock Text="{Binding Detalle}" Classes="caption-text" VerticalAlignment="Center"
+                                           IsVisible="{Binding Detalle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                            </WrapPanel>
+                            <TextBlock Grid.Column="1" Text="{Binding TextoValor}" Classes="body-text" FontWeight="SemiBold"/>
+                        </Grid>
+                        <ProgressBar Value="{Binding Valor}" Minimum="0"
+                                     Maximum="{Binding $parent[charts:BarChart].Maximo}"
+                                     Height="7" MinHeight="0" ShowProgressText="False"
+                                     Background="{DynamicResource MutedSurfaceColor}"
+                                     Foreground="{Binding ColorHex, Converter={x:Static converters:HexAPincelConverter.Instancia}}"
+                                     AutomationProperties.Name="{Binding Etiqueta}">
+                            <ToolTip.Tip><MultiBinding StringFormat="{}{0}: {1}"><Binding Path="Etiqueta"/><Binding Path="TextoValor"/></MultiBinding></ToolTip.Tip>
+                        </ProgressBar>
                     </StackPanel>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
         <TextBlock Text="{Binding TextoVacio, RelativeSource={RelativeSource AncestorType=charts:BarChart}}"
-                   FontSize="{DynamicResource DenseTextFontSize}"
-                   Foreground="{DynamicResource TextSecondaryColor}"
-                   HorizontalAlignment="Center"
-                   VerticalAlignment="Center"
-                   IsVisible="{Binding Items, RelativeSource={RelativeSource AncestorType=charts:BarChart}, Converter={x:Static converters:ColeccionVaciaConverter.Instancia}}" />
+                   Classes="caption-text" TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center"
+                   IsVisible="{Binding Items, RelativeSource={RelativeSource AncestorType=charts:BarChart}, Converter={x:Static converters:ColeccionVaciaConverter.Instancia}}"/>
     </Grid>
 </UserControl>

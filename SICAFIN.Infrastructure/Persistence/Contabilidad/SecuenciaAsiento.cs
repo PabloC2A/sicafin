@@ -1,8 +1,7 @@
 namespace SICAFIN.Infrastructure.Persistence.Contabilidad;
 
 /// <summary>
-/// Secuencia global de numeración de asientos (equivale al contador ASIENTO
-/// de CONTADOR.DBF del legacy). Fila única.
+/// Secuencia global de numeración de asientos. Fila única.
 /// </summary>
 public sealed class SecuenciaAsiento
 {

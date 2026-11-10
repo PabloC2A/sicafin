@@ -123,14 +123,16 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
         RefrescarTotales();
     }
 
-    public CreditoCarteraViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes, NavigationStore navigationStore)
+    public CreditoCarteraViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes,
+        NavigationStore navigationStore, IDialogService? dialogos = null)
     {
         BusyMessage = "Cargando cartera...";
         _mediador = mediador;
         _navigationStore = navigationStore;
         _reportes = reportes;
         Reestructura = new(mediador, sesion, navigationStore, this);
-        Garantes = new(mediador, sesion, navigationStore, this);
+        Garantes = new(mediador, sesion, navigationStore, this,
+            dialogos ?? new DialogService(mediador, navigationStore));
         GestionCredito = new(mediador, sesion, navigationStore, this);
         IniciarCarga(ct => CargarAsync(null, ct), _navigationStore.MostrarErrorInesperado);
         CarteraVencida.CollectionChanged += (_, _) => RefrescarTotales();

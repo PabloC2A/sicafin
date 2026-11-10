@@ -26,6 +26,7 @@
         <layout:FilterBar x:Name="GuideFilter" Mode="Automatic" SearchText="{Binding SearchText, Mode=TwoWay}"
                           SearchWatermark="Buscar por nombres, cédula, celular o sucursal…"
                           FilterHint="El texto filtra la lista cargada. Mostrar inactivos actualiza los datos."
+                          SearchCommand="{Binding AplicarFiltroCommand}"
                           ClearCommand="{Binding LimpiarFiltrosCommand}">
             <layout:FilterBar.Filters>
                 <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
@@ -84,6 +85,9 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
             </controls:StandardTable.Rows>
+            <controls:StandardTable.Footer>
+                <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorFilas}" />
+            </controls:StandardTable.Footer>
         </controls:StandardTable>
 
         <primitives:EmptyState
@@ -94,6 +98,5 @@
             <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PaginadorFilas.Vacio"/><Binding Path="!Ocupado"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
         </primitives:EmptyState>
 
-        <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorFilas}" />
     </StackPanel>
 </UserControl>

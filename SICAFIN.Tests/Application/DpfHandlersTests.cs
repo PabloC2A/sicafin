@@ -49,7 +49,8 @@ public sealed class DpfHandlersTests
             "1101010104", TipoDocumento.Cedula, "Juan", "Perez",
             sucursal.Id, new DateOnly(2026, 1, 1), "T");
         cliente.Aprobar("T");
-        var producto = ProductoAhorro.Crear("DPF 12 meses", TipoProductoAhorro.PlazoFijo, 6m, 100m, 12);
+        var producto = ProductoAhorro.Crear("DPF 12 meses", "DPF1", TipoProductoAhorro.PlazoFijo, 6m, 12, terminos: TerminosAhorro.Crear(saldoMinimoApertura: 100m));
+        producto.Habilitar(); // el producto nace sin habilitar
         var medio = MedioPago.Crear("Transferencia", esEfectivo: false);
 
         var clientes = Substitute.For<IClienteRepositorio>();
@@ -73,12 +74,13 @@ public sealed class DpfHandlersTests
     private static ConstituirDpfHandler ConstituirHandler(MundoDpf m, DateOnly hoy)
     {
         var turnos = Substitute.For<SICAFIN.Domain.Caja.ITurnoCajaRepositorio>();
-        var asientos = Substitute.For<IAsientoRepositorio>();
-        var plan = Substitute.For<ICuentaContableRepositorio>();
-        var periodos = Substitute.For<IPeriodoRepositorio>();
-        var mapeos = Substitute.For<IMapeoContableRepositorio>();
+        var asientos = ContabilidadPruebas.Asientos();
+        var plan = ContabilidadPruebas.Plan();
+        var periodos = ContabilidadPruebas.Periodos();
         return new ConstituirDpfHandler(m.Clientes, m.Productos, m.Sucursales, m.Secuencias,
-            m.Cuentas, m.Medios, turnos, asientos, plan, periodos, mapeos, Uow(), Fecha(hoy));
+            m.Cuentas, m.Medios, turnos, asientos, plan, periodos, ContabilidadPruebas.RolesDeAhorroCompletos(),
+            Substitute.For<ICargoRepositorio>(), Substitute.For<ICargoCuentaAhorroRepositorio>(),
+            Substitute.For<ICierreContableRepositorio>(), Uow(), Fecha(hoy));
     }
 
     [Fact]
@@ -105,11 +107,17 @@ public sealed class DpfHandlersTests
             new ConstituirDpf(m.Cliente.Id, m.Producto.Id, 1000m, 360, m.Medio.Id, null, "T"),
             CancellationToken.None);
 
-        Assert.True(r.EsExitoso);
+        Assert.True(r.EsExitoso, string.Join(" | ", r.Errores.Select(e => e.Mensaje)));
         Assert.NotNull(creada);
         Assert.Equal(360, creada!.PlazoDias);
         Assert.Equal(hoy.AddDays(360), creada.FechaVencimiento);
         Assert.Equal(1000m, creada.Saldo);
+        Assert.Equal(6m, creada.TasaPactada);
+
+        // El depósito copia los términos del producto, como cualquier cuenta de ahorro.
+        Assert.Equal(m.Producto.Terminos, creada.Terminos);
+        Assert.Equal(100m, creada.Terminos.SaldoMinimoApertura);
+        Assert.NotSame(m.Producto.Terminos, creada.Terminos);
     }
 
     [Fact]
@@ -117,7 +125,7 @@ public sealed class DpfHandlersTests
     {
         var cuenta = CuentaAhorro.Abrir("AHO-01-000071", Guid.CreateVersion7(),
             Guid.CreateVersion7(), Guid.CreateVersion7(), 6m, new DateOnly(2026, 1, 1), 360);
-        cuenta.Depositar(1000m, "T");
+        cuenta.Depositar(1000m, cuenta.FechaApertura, "T");
         var cuentas = Substitute.For<ICuentaAhorroRepositorio>();
         cuentas.ObtenerPorIdAsync(cuenta.Id, Arg.Any<CancellationToken>()).Returns(cuenta);
         var medios = Substitute.For<IMedioPagoRepositorio>();
@@ -127,11 +135,12 @@ public sealed class DpfHandlersTests
         var handler = new LiquidarDpfHandler(cuentas, medios,
             Substitute.For<SICAFIN.Domain.Caja.ITurnoCajaRepositorio>(),
             Substitute.For<IGrupoImpuestoRepositorio>(),
-            Substitute.For<IAsientoRepositorio>(),
-            Substitute.For<ICuentaContableRepositorio>(),
-            Substitute.For<IPeriodoRepositorio>(),
-            Substitute.For<IMapeoContableRepositorio>(),
+            ContabilidadPruebas.Asientos(),
+            ContabilidadPruebas.Plan(),
+            ContabilidadPruebas.Periodos(),
+            ContabilidadPruebas.RolesDeAhorroCompletos(),
             Substitute.For<ICierreContableRepositorio>(),
+            CargosDeLaCuenta(),
             Uow(), Fecha(new DateOnly(2026, 2, 1)));
 
         var r = await handler.Handle(
@@ -146,7 +155,7 @@ public sealed class DpfHandlersTests
     {
         var cuenta = CuentaAhorro.Abrir("AHO-01-000072", Guid.CreateVersion7(),
             Guid.CreateVersion7(), Guid.CreateVersion7(), 6m, new DateOnly(2025, 1, 1), 360);
-        cuenta.Depositar(1000m, "T");
+        cuenta.Depositar(1000m, cuenta.FechaApertura, "T");
         var cuentas = Substitute.For<ICuentaAhorroRepositorio>();
         cuentas.ObtenerPorIdAsync(cuenta.Id, Arg.Any<CancellationToken>()).Returns(cuenta);
         var medios = Substitute.For<IMedioPagoRepositorio>();
@@ -158,19 +167,95 @@ public sealed class DpfHandlersTests
         var handler = new LiquidarDpfHandler(cuentas, medios,
             Substitute.For<SICAFIN.Domain.Caja.ITurnoCajaRepositorio>(),
             impuestos,
-            Substitute.For<IAsientoRepositorio>(),
-            Substitute.For<ICuentaContableRepositorio>(),
-            Substitute.For<IPeriodoRepositorio>(),
-            Substitute.For<IMapeoContableRepositorio>(),
+            ContabilidadPruebas.Asientos(),
+            ContabilidadPruebas.Plan(),
+            ContabilidadPruebas.Periodos(),
+            ContabilidadPruebas.RolesDeAhorroCompletos(),
             cierres,
+            CargosDeLaCuenta(),
             Uow(), Fecha(new DateOnly(2026, 2, 1)));
 
         var r = await handler.Handle(
             new LiquidarDpf(cuenta.Id, Guid.CreateVersion7(), null, "T"), CancellationToken.None);
 
-        Assert.True(r.EsExitoso);
+        Assert.True(r.EsExitoso, string.Join(" | ", r.Errores.Select(e => e.Mensaje)));
         Assert.True(r.Valor >= 1000m);
         Assert.Equal(EstadoCuentaAhorro.Cerrada, cuenta.Estado);
         Assert.Equal(0m, cuenta.Saldo);
+    }
+
+    // ---- Los cargos de la cuenta al liquidar -------------------------------------------------------
+
+    private static ICargoCuentaAhorroRepositorio CargosDeLaCuenta(params CargoCuentaAhorro[] cargos)
+    {
+        var repo = Substitute.For<ICargoCuentaAhorroRepositorio>();
+        repo.ListarActivosAsync(Arg.Any<Guid>(), Arg.Any<MomentoCargo?>(), Arg.Any<CancellationToken>())
+            .Returns(cargos.ToList());
+        return repo;
+    }
+
+    private static (LiquidarDpfHandler Handler, CuentaAhorro Cuenta, IUnitOfWork Uow) ArmarLiquidacion(
+        params CargoCuentaAhorro[] cargosDeLaCuenta)
+    {
+        var cuenta = CuentaAhorro.Abrir("AHO-01-000073", Guid.CreateVersion7(),
+            Guid.CreateVersion7(), Guid.CreateVersion7(), 6m, new DateOnly(2025, 1, 1), 360);
+        cuenta.Depositar(1000m, cuenta.FechaApertura, "T");
+        var cuentas = Substitute.For<ICuentaAhorroRepositorio>();
+        cuentas.ObtenerPorIdAsync(cuenta.Id, Arg.Any<CancellationToken>()).Returns(cuenta);
+        var medios = Substitute.For<IMedioPagoRepositorio>();
+        medios.ObtenerPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(MedioPago.Crear("Transferencia", esEfectivo: false));
+        var uow = Uow();
+
+        var handler = new LiquidarDpfHandler(cuentas, medios,
+            Substitute.For<SICAFIN.Domain.Caja.ITurnoCajaRepositorio>(),
+            Substitute.For<IGrupoImpuestoRepositorio>(),
+            ContabilidadPruebas.Asientos(), ContabilidadPruebas.Plan(), ContabilidadPruebas.Periodos(),
+            ContabilidadPruebas.RolesDeAhorroCompletos(), Substitute.For<ICierreContableRepositorio>(),
+            CargosDeLaCuenta(cargosDeLaCuenta), uow, Fecha(new DateOnly(2026, 2, 1)));
+
+        return (handler, cuenta, uow);
+    }
+
+    /// <summary>Cargo anual de 12,00 asignado en la fecha dada: vence en el primer mes/día que no la precede.</summary>
+    private static CargoCuentaAhorro Anual(Guid cuentaId, int mes, int dia, DateOnly asignadoEl) =>
+        CargoCuentaAhorro.Asignar(cuentaId,
+            Cargo.Crear("Mantenimiento anual", 12m, AplicaCargoA.Ahorro, MomentoCargo.Anual, mesCobro: mes, diaCobro: dia),
+            new DateOnly(2025, 1, 1), asignadoEl);
+
+    [Fact]
+    public async Task LiquidarDpf_ConUnCargoVencidoSinCobrar_Rechaza_SinTocarLaCuenta()
+    {
+        // La cuenta liquidada ya no entra al cobro de vencidos: el cargo se cobra o se exonera antes de liquidar.
+        var vencido = Anual(Guid.CreateVersion7(), 1, 15, new DateOnly(2025, 1, 1));   // venció el 2025-01-15
+        var (handler, cuenta, uow) = ArmarLiquidacion(vencido);
+
+        var r = await handler.Handle(
+            new LiquidarDpf(cuenta.Id, Guid.CreateVersion7(), null, "T"), CancellationToken.None);
+
+        Assert.False(r.EsExitoso);
+        Assert.Equal("BUSINESS_RULE", r.Errores[0].Codigo);
+        Assert.Contains("Mantenimiento anual", r.Errores[0].Mensaje);
+        Assert.Contains("Cóbrelos o exonérelos", r.Errores[0].Mensaje);
+        Assert.Equal(EstadoCuentaAhorro.Activa, cuenta.Estado);
+        Assert.Equal(1000m, cuenta.Saldo);
+        Assert.Equal(12m, vencido.MontoPendiente);
+        await uow.DidNotReceive().GuardarCambiosAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task LiquidarDpf_DaDeBajaLosCargosQueSiguenVigentes()
+    {
+        var futuro = Anual(Guid.CreateVersion7(), 12, 31, new DateOnly(2026, 1, 1));   // vence el 2026-12-31
+        var (handler, cuenta, _) = ArmarLiquidacion(futuro);
+
+        var r = await handler.Handle(
+            new LiquidarDpf(cuenta.Id, Guid.CreateVersion7(), null, "T"), CancellationToken.None);
+
+        Assert.True(r.EsExitoso, string.Join(" | ", r.Errores.Select(e => e.Mensaje)));
+        Assert.Equal(EstadoCuentaAhorro.Cerrada, cuenta.Estado);
+        Assert.Equal(EstadoCargoCuenta.Inactivo, futuro.Estado);
+        Assert.Equal(new DateOnly(2026, 2, 1), futuro.FechaInactivacion);
+        Assert.Equal(0m, futuro.MontoPendiente);
     }
 }

@@ -1,12 +1,16 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using SICAFIN.Domain.Contabilidad;
 using SICAFIN.Infrastructure;
 using SICAFIN.Infrastructure.Persistence;
+using SICAFIN.Tests.Soporte;
 
 namespace SICAFIN.Tests.Persistencia;
 
 /// <summary>
-/// Verifica que el arranque siembra plan contable, mapeos y período actual.
+/// El arranque no trae plan contable ni mapeos: los configura el contador en cada instalación. Solo siembra el período
+/// actual. El plan de prueba (<see cref="PlanContablePrueba"/>) es aparte y debe ser coherente: todo mapeo apunta a
+/// cuentas que existen, son de detalle y están activas.
 /// </summary>
 public sealed class ContabilidadSeedTests : IDisposable
 {
@@ -30,28 +34,46 @@ public sealed class ContabilidadSeedTests : IDisposable
     }
 
     [Fact]
-    public async Task Inicializar_SiembraPlanMapeosYPeriodo()
+    public async Task Inicializar_NoSiembraPlanNiMapeosSoloElPeriodo()
     {
         await InicializadorBaseDatos.InicializarAsync(_context, "admin123");
-        Assert.Equal(63, await _context.CuentasContables.CountAsync());
 
-        Assert.Equal(22, await _context.MapeosContables.CountAsync());
+        Assert.Equal(0, await _context.CuentasContables.CountAsync());
+        Assert.Equal(0, await _context.MapeosRolProducto.CountAsync());
+        Assert.Equal(0, await _context.MapeosRolCredito.CountAsync());
+        Assert.Equal(0, await _context.MapeosRolAporte.CountAsync());
+        Assert.Equal(0, await _context.MapeosActividadFinanciera.CountAsync());
+        Assert.Equal(0, await _context.MapeosMedioPagoCuenta.CountAsync());
 
-        var ahorro = await _context.CuentasContables
-            .FirstOrDefaultAsync(c => c.Codigo == "2.1.01.35.05");
-        Assert.NotNull(ahorro);
-        Assert.True(ahorro.Posteable);
-
-        var mapeo = await _context.MapeosContables
-            .FirstOrDefaultAsync(m => m.Operacion == "DEAH");
-        Assert.NotNull(mapeo);
-        Assert.Equal("1.1.01.05.05", mapeo.CuentaDebeCodigo);
-        Assert.Equal("2.1.01.35.05", mapeo.CuentaHaberCodigo);
-
-        var hoy = DateOnly.FromDateTime(DateTime.UtcNow);
+        // La misma hora que usa el seed (local, como la fecha operativa): con UTC, entre las 19:00 y las 23:59 del
+        // último día del mes esta prueba esperaba el período del mes siguiente.
+        var hoy = DateOnly.FromDateTime(DateTime.Now);
         var periodo = await _context.PeriodosContables
             .FirstOrDefaultAsync(p => p.Anio == hoy.Year && p.Mes == hoy.Month);
         Assert.NotNull(periodo);
         Assert.True(periodo.Abierto);
+    }
+
+    [Fact]
+    public async Task PlanDePrueba_TodaActividadYRolApuntanACuentasUsables()
+    {
+        await InicializadorBaseDatos.InicializarAsync(_context, "admin123");
+        PlanContablePrueba.Aplicar(_context);
+
+        // Una cuenta inexistente, agrupadora o inactiva rechazaría la operación en caja.
+        var usables = (await _context.CuentasContables.Where(c => c.Posteable && c.Activa)
+            .Select(c => c.Codigo).ToListAsync()).ToHashSet();
+        var actividades = await _context.MapeosActividadFinanciera.ToListAsync();
+        Assert.Contains(actividades, a => a.Actividad == ActividadFinanciera.FondoOrigen);
+        Assert.Contains(actividades, a => a.Actividad == ActividadFinanciera.DividendosPorPagar);
+        Assert.Contains(actividades, a => a.Actividad == ActividadFinanciera.ExcedentesPorDistribuir);
+        Assert.All(actividades, a =>
+            Assert.True(usables.Contains(a.CuentaCodigo), $"{a.Actividad}: {a.CuentaCodigo} no es usable"));
+
+        var cuentasDeRoles = PlanContablePrueba.RolesAhorro.Select(r => r.CuentaCodigo)
+            .Concat(PlanContablePrueba.RolesCredito.Select(r => r.CuentaCodigo))
+            .Concat(PlanContablePrueba.RolesAporte.Select(r => r.CuentaCodigo))
+            .Distinct();
+        Assert.All(cuentasDeRoles, c => Assert.True(usables.Contains(c), $"El rol apunta a {c}, que no es usable"));
     }
 }

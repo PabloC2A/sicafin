@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Threading;
@@ -69,6 +70,7 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
     ];
 
     public int CurrentPage => PaginaActual;
+    int IPaginable.TotalPages => TotalPaginas;
     public int ShowingFrom => TotalRegistros == 0 ? 0 : ((PaginaActual - 1) * TamanoPagina) + 1;
     public int ShowingTo => Math.Min(PaginaActual * TamanoPagina, TotalRegistros);
     public int TotalItems => TotalRegistros;
@@ -77,6 +79,64 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
     private string? _busquedaAplicada;
     private string _estadoAplicado = "Todos";
     private bool _abriendoFicha;
+    private CancellationTokenSource? _filtroAutomaticoCts;
+    private bool _restableciendoFiltros;
+    private sealed record ResumenPadron(int Total, int Activos, int Pendientes, int Suspendidos,
+        int Rechazados, int Cerrados, int Retirados);
+
+    private ResumenPadron? _resumen;
+
+    [ObservableProperty]
+    private bool _resumenNoDisponible;
+
+    public string TotalPadron => FormatearResumen(_resumen?.Total);
+    public string TotalActivos => FormatearResumen(_resumen?.Activos);
+    public string TotalPendientes => FormatearResumen(_resumen?.Pendientes);
+    public string TotalSuspendidos => FormatearResumen(_resumen?.Suspendidos);
+    public string TotalRechazados => FormatearResumen(_resumen?.Rechazados);
+    public string TotalCerrados => FormatearResumen(_resumen?.Cerrados);
+    public string TotalRetirados => FormatearResumen(_resumen?.Retirados);
+
+    private static string FormatearResumen(int? cantidad) =>
+        cantidad?.ToString("N0", CultureInfo.CurrentCulture) ?? "—";
+
+    private void PublicarResumen(ResumenPadron? resumen)
+    {
+        _resumen = resumen;
+        OnPropertyChanged(nameof(TotalPadron));
+        OnPropertyChanged(nameof(TotalActivos));
+        OnPropertyChanged(nameof(TotalPendientes));
+        OnPropertyChanged(nameof(TotalSuspendidos));
+        OnPropertyChanged(nameof(TotalRechazados));
+        OnPropertyChanged(nameof(TotalCerrados));
+        OnPropertyChanged(nameof(TotalRetirados));
+    }
+
+    private async Task<ResumenPadron?> ConsultarResumenAsync(int? totalSinFiltros, CancellationToken ct)
+    {
+        // Solo se solicitan los totales: no depende de las filas de la página visible.
+        async Task<int?> ContarAsync(string? estado)
+        {
+            var consulta = await _mediador.Send(new ListarClientes(Estado: estado, TamanoPagina: 1), ct);
+            return consulta is { EsExitoso: true } ? consulta.Valor.Total : null;
+        }
+
+        var total = totalSinFiltros ?? await ContarAsync(null);
+        var activos = await ContarAsync(nameof(EstadoCliente.Activo));
+        var pendientes = await ContarAsync(nameof(EstadoCliente.Pendiente));
+        var suspendidos = await ContarAsync(nameof(EstadoCliente.Suspendido));
+        var rechazados = await ContarAsync(nameof(EstadoCliente.Rechazado));
+        var cerrados = await ContarAsync(nameof(EstadoCliente.Cerrado));
+        var retirados = await ContarAsync(nameof(EstadoCliente.Retirado));
+
+        if (total is null || activos is null || pendientes is null || suspendidos is null ||
+            rechazados is null || cerrados is null || retirados is null ||
+            activos + pendientes + suspendidos + rechazados + cerrados + retirados != total)
+            return null;
+
+        return new ResumenPadron(total.Value, activos.Value, pendientes.Value, suspendidos.Value,
+            rechazados.Value, cerrados.Value, retirados.Value);
+    }
 
     public bool MostrarVacio => !IsBusy && _consultaCargada && !_consultaFallida && TotalRegistros == 0;
     public bool MostrarResultados => !IsBusy && _consultaCargada && Socios.Count > 0;
@@ -85,9 +145,6 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
     public bool HayFiltrosAplicados => !string.IsNullOrWhiteSpace(_busquedaAplicada) || _estadoAplicado != "Todos";
     public bool HayCambiosSinAplicar => _consultaCargada &&
         (NormalizarBusqueda(Busqueda) != _busquedaAplicada || EstadoFiltro != _estadoAplicado);
-    public string ContextoResultados => !_consultaCargada ? "Consulte el padrón de socios."
-        : $"Resultados consultados · Estado: {_estadoAplicado}" +
-            (string.IsNullOrWhiteSpace(_busquedaAplicada) ? string.Empty : $" · Búsqueda: {_busquedaAplicada}");
     public string TituloVacio => HayFiltrosAplicados ? "Sin socios con estos filtros" : "No hay socios registrados";
     public string MensajeVacio => HayFiltrosAplicados
         ? "Pruebe otro nombre, documento o estado, o restablezca los filtros."
@@ -115,7 +172,6 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
         OnPropertyChanged(nameof(HayFiltros));
         OnPropertyChanged(nameof(HayFiltrosAplicados));
         OnPropertyChanged(nameof(HayCambiosSinAplicar));
-        OnPropertyChanged(nameof(ContextoResultados));
         OnPropertyChanged(nameof(TituloVacio));
         OnPropertyChanged(nameof(MensajeVacio));
     }
@@ -124,6 +180,37 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
     {
         OnPropertyChanged(nameof(ContextoSeleccion));
         VerFichaCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnBusquedaChanged(string? value) => ProgramarFiltroAutomatico(350);
+
+    partial void OnEstadoFiltroChanged(string value) => ProgramarFiltroAutomatico(0);
+
+    private void ProgramarFiltroAutomatico(int demoraMilisegundos)
+    {
+        if (_restableciendoFiltros) return;
+        _filtroAutomaticoCts?.Cancel();
+        _filtroAutomaticoCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _filtroAutomaticoCts = cts;
+        _ = AplicarFiltroAutomaticoAsync(demoraMilisegundos, cts);
+    }
+
+    private async Task AplicarFiltroAutomaticoAsync(int demoraMilisegundos, CancellationTokenSource cts)
+    {
+        try
+        {
+            if (demoraMilisegundos > 0)
+                await Task.Delay(demoraMilisegundos, cts.Token);
+            while (IsBusy)
+                await Task.Delay(50, cts.Token);
+            if (!cts.IsCancellationRequested)
+                await CargarSociosAsync(1, cts.Token, aplicarFiltros: true);
+        }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested)
+        {
+            // Una entrada más reciente reemplazó esta búsqueda.
+        }
     }
 
     private bool PuedeVerFicha() => Seleccionado is not null && !IsBusy && !_abriendoFicha;
@@ -160,6 +247,7 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
 
     partial void OnTotalPaginasChanged(int value)
     {
+        OnPropertyChanged(nameof(IPaginable.TotalPages));
         OnPropertyChanged(nameof(PageNumbers));
     }
 
@@ -174,15 +262,25 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
     [RelayCommand]
     private async Task BuscarAsync(CancellationToken ct)
     {
-        await CargarSociosAsync(1, ct, aplicarFiltros: true);
+        _filtroAutomaticoCts?.Cancel();
+        await CargarSociosAsync(1, ct, aplicarFiltros: true, actualizarResumen: true);
     }
 
     [RelayCommand]
     private async Task LimpiarFiltrosAsync(CancellationToken ct)
     {
         if (IsBusy) return;
-        Busqueda = null;
-        EstadoFiltro = "Todos";
+        _filtroAutomaticoCts?.Cancel();
+        _restableciendoFiltros = true;
+        try
+        {
+            Busqueda = null;
+            EstadoFiltro = "Todos";
+        }
+        finally
+        {
+            _restableciendoFiltros = false;
+        }
         await CargarSociosAsync(1, ct, aplicarFiltros: true);
     }
 
@@ -275,7 +373,7 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
         Seleccionado = seleccionado;
     }
 
-    private async Task CargarSociosAsync(int pagina, CancellationToken ct, bool aplicarFiltros = false)
+    private async Task CargarSociosAsync(int pagina, CancellationToken ct, bool aplicarFiltros = false, bool actualizarResumen = false)
     {
         if (IsBusy) return;
         // La paginación conserva los filtros que generaron los resultados visibles.
@@ -309,6 +407,27 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
             TotalPaginas = r.Valor.TotalPaginas > 0 ? r.Valor.TotalPaginas : 1;
             AplicarOrden();
             NotificarEstadoConsulta();
+
+            if (actualizarResumen)
+            {
+                try
+                {
+                    var totalSinFiltros = busqueda is null && estado == "Todos" ? r.Valor.Total : (int?)null;
+                    var resumen = await ConsultarResumenAsync(totalSinFiltros, ct);
+                    PublicarResumen(resumen);
+                    ResumenNoDisponible = resumen is null;
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception)
+                {
+                    // Un fallo del resumen no debe impedir consultar el padrón.
+                    PublicarResumen(null);
+                    ResumenNoDisponible = true;
+                }
+            }
         }, ex =>
         {
             _consultaFallida = true;

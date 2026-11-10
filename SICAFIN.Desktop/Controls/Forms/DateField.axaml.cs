@@ -1,6 +1,8 @@
 ﻿using System;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.VisualTree;
+using System.Linq;
 
 namespace SICAFIN.Desktop.Controls.Forms;
 
@@ -13,6 +15,14 @@ public sealed partial class DateField : UserControl
         AvaloniaProperty.Register<DateField, string>(nameof(HelpText), string.Empty);
     public static readonly StyledProperty<bool> IsRequiredProperty =
         AvaloniaProperty.Register<DateField, bool>(nameof(IsRequired), false);
+    public static readonly StyledProperty<bool> FechaInvalidaProperty =
+        AvaloniaProperty.Register<DateField, bool>(nameof(FechaInvalida), defaultBindingMode: Avalonia.Data.BindingMode.TwoWay);
+    public bool FechaInvalida { get => GetValue(FechaInvalidaProperty); set => SetValue(FechaInvalidaProperty, value); }
+    public static readonly StyledProperty<bool> MostrarErrorFechaProperty = AvaloniaProperty.Register<DateField, bool>(nameof(MostrarErrorFecha));
+    public bool MostrarErrorFecha { get => GetValue(MostrarErrorFechaProperty); private set => SetValue(MostrarErrorFechaProperty, value); }
+    public static readonly StyledProperty<int> ReinicioVersionProperty =
+        AvaloniaProperty.Register<DateField, int>(nameof(ReinicioVersion));
+    public int ReinicioVersion { get => GetValue(ReinicioVersionProperty); set => SetValue(ReinicioVersionProperty, value); }
     public string HelpText { get => GetValue(HelpTextProperty); set => SetValue(HelpTextProperty, value); }
     public bool IsRequired { get => GetValue(IsRequiredProperty); set => SetValue(IsRequiredProperty, value); }
 
@@ -75,12 +85,29 @@ public sealed partial class DateField : UserControl
     public DateField()
     {
         InitializeComponent();
+        if (this.FindControl<CalendarDatePicker>("CalendarioInterno") is { } selector)
+            selector.PropertyChanged += (_, cambio) =>
+            {
+                if (cambio.Property == EntradaFechaAutomatica.MensajeErrorProperty)
+                {
+                    SetCurrentValue(FechaInvalidaProperty, !string.IsNullOrEmpty(EntradaFechaAutomatica.GetMensajeError(selector)));
+                    MostrarErrorFecha = FechaInvalida;
+                }
+            };
         UpdateLabelVisibility();
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        if (change.Property == ReinicioVersionProperty && this.FindControl<CalendarDatePicker>("CalendarioInterno") is { } calendario)
+        {
+            calendario.SetCurrentValue(CalendarDatePicker.SelectedDateProperty, null);
+            calendario.SetCurrentValue(CalendarDatePicker.TextProperty, string.Empty);
+            var entrada = calendario.GetVisualDescendants().OfType<TextBox>().FirstOrDefault();
+            entrada?.SetCurrentValue(TextBox.TextProperty, string.Empty);
+            EntradaFechaAutomatica.SetMensajeError(calendario, null);
+        }
         if (change.Property == LabelProperty || change.Property == HelpTextProperty || change.Property == IsRequiredProperty)
         {
             UpdateLabelVisibility();

@@ -3,7 +3,7 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Domain.Caja;
 
 /// <summary>
-/// Renglón de la cinta del turno (equiv. m_cashier_transactions).
+/// Renglón de la cinta del turno.
 /// Monto siempre positivo salvo Ajuste (firmado). Inmutable.
 /// </summary>
 public sealed class MovimientoCaja : ValueObject
@@ -16,6 +16,12 @@ public sealed class MovimientoCaja : ValueObject
     public string? Descripcion { get; private init; }
     public string UsuarioId { get; private init; } = null!;
 
+    /// <summary>
+    /// Operación que originó el movimiento (la misma que une el movimiento de la cuenta y sus asientos). Permite
+    /// encontrar, y reversar, el efectivo de una operación. Nulo en los renglones anteriores o sin operación.
+    /// </summary>
+    public Guid? OperacionId { get; private init; }
+
     private MovimientoCaja() { }
 
     public MovimientoCaja(
@@ -23,7 +29,8 @@ public sealed class MovimientoCaja : ValueObject
         decimal monto,
         string usuarioId,
         string? descripcion = null,
-        DateOnly? fechaValor = null)
+        DateOnly? fechaValor = null,
+        Guid? operacionId = null)
     {
         if (string.IsNullOrWhiteSpace(usuarioId))
             throw new DomainException("El usuario es obligatorio.");
@@ -42,6 +49,7 @@ public sealed class MovimientoCaja : ValueObject
         FechaValor = fechaValor ?? DateOnly.FromDateTime(DateTime.Now);
         UsuarioId = usuarioId.Trim();
         Descripcion = string.IsNullOrWhiteSpace(descripcion) ? null : descripcion.Trim();
+        OperacionId = operacionId == Guid.Empty ? null : operacionId;
     }
 
     /// <summary>Efecto sobre el saldo: entradas y apertura suman, salidas restan.</summary>
@@ -55,5 +63,6 @@ public sealed class MovimientoCaja : ValueObject
         yield return FechaValor;
         yield return Descripcion;
         yield return UsuarioId;
+        yield return OperacionId;
     }
 }

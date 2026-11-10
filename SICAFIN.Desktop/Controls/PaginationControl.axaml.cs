@@ -21,7 +21,7 @@ public sealed partial class PaginationControl : UserControl
     {
         base.OnPropertyChanged(change);
         if (change.Property == BoundsProperty)
-            PseudoClasses.Set(":narrow", Bounds.Width < 760);
+            PseudoClasses.Set(":narrow", Bounds.Width < 1120);
     }
 
     public PaginationControl()

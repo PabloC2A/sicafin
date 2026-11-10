@@ -14,13 +14,14 @@ using SICAFIN.Desktop.Views.Seguridad;
 using SICAFIN.Desktop;
 using Xunit;
 
+using SICAFIN.Tests.Soporte;
+
 namespace SICAFIN.Tests.Desktop;
 
 /// <summary>
 /// Fase 8 — Application Lifecycle: Composition Root, scopes de sesión,
 /// navegación, dispose y contrato de ownership de BootstrapResult.
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class ApplicationLifecycleTests
 {
     [Fact]
@@ -331,7 +332,7 @@ public sealed class ApplicationLifecycleTests
 
     private static string CrearDirLogs()
     {
-        string path = Path.Combine(Path.GetTempPath(), "SICAFIN_F8_" + Guid.NewGuid().ToString("N"));
+        string path = Path.Combine(CarpetasPrueba.Raiz, "SICAFIN_F8_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(path);
         return path;
     }

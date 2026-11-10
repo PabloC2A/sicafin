@@ -14,6 +14,8 @@
                             PlaceholderText="{Binding Watermark, RelativeSource={RelativeSource AncestorType=controls:DateField}}"
                             IsEnabled="{Binding IsEditable, RelativeSource={RelativeSource AncestorType=controls:DateField}}"
                             HorizontalAlignment="Stretch" />
+        <TextBlock Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding MostrarErrorFecha, RelativeSource={RelativeSource AncestorType=controls:DateField}}"
+                   Text="{Binding #CalendarioInterno.(controls:EntradaFechaAutomatica.MensajeError)}" />
         <TextBlock x:Name="HelpTextBlock" Classes="field-help"
                    Text="{Binding HelpText, RelativeSource={RelativeSource AncestorType=controls:DateField}}" />
     </StackPanel>

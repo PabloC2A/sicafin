@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Application.Catalogos.Comandos;
 using SICAFIN.Application.Catalogos.Consultas;
 using SICAFIN.Application.Catalogos.Dtos;
+using SICAFIN.Application.Contabilidad.Consultas;
 
 namespace SICAFIN.Desktop.ViewModels.Configuracion.Catalogos;
 
@@ -19,6 +20,16 @@ public sealed partial class ConfiguracionCatalogosViewModel
 
             await CargaAdministracion.CargarAsync(MediosPago, token => _mediador.Send(new ListarMediosPago(), token), _navigationStore, mensaje => ErrorConsulta = mensaje, ct);
             await CargaAdministracion.CargarAsync(Cargos, token => _mediador.Send(new ListarCargos(), token), _navigationStore, mensaje => ErrorConsulta = mensaje, ct);
+            var cuentas = await _mediador.Send(new ListarPlanCuentas(), ct);
+            if (!cuentas.EsExitoso)
+            {
+                _navigationStore.MostrarErrores(cuentas.Errores);
+                return;
+            }
+
+            CuentasIngresoCargo.Clear();
+            foreach (var cuenta in cuentas.Valor.Where(c => c.Posteable && c.Tipo is "Ingresos" or "Pasivo"))
+                CuentasIngresoCargo.Add(cuenta);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Cargando medios de pago y cargos...");
     }
 
@@ -40,11 +51,71 @@ public sealed partial class ConfiguracionCatalogosViewModel
         ConfirmarCargoCommand.NotifyCanExecuteChanged();
     }
 
+    partial void OnAplicaCargoAChanged(string value)
+    {
+        OnPropertyChanged(nameof(EsCargoAhorro));
+        OnPropertyChanged(nameof(MomentoCargoOpciones));
+        OnPropertyChanged(nameof(MuestraTipoCalculoCargo));
+        OnPropertyChanged(nameof(MuestraMesCobroCargo));
+        OnPropertyChanged(nameof(MuestraDiaCobroCargo));
+        OnPropertyChanged(nameof(MuestraIntervaloCargo));
+        if (!MomentoCargoOpciones.Contains(MomentoCargo)) MomentoCargo = value == "Ahorro" ? "Manual" : "Inscripcion";
+    }
+
+    partial void OnMomentoCargoChanged(string value)
+    {
+        OnPropertyChanged(nameof(MuestraTipoCalculoCargo));
+        OnPropertyChanged(nameof(MuestraMesCobroCargo));
+        OnPropertyChanged(nameof(MuestraDiaCobroCargo));
+        OnPropertyChanged(nameof(MuestraIntervaloCargo));
+        if (!MuestraTipoCalculoCargo) TipoCalculoCargo = "Fijo";
+        if (!MuestraMesCobroCargo) MesCobroCargo = null;
+        if (!MuestraDiaCobroCargo) DiaCobroCargo = null;
+        if (!MuestraIntervaloCargo) IntervaloCargo = null;
+        ConfirmarCargoCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnEsEdicionCargoChanged(bool value) => OnPropertyChanged(nameof(PuedeEditarDefinicionCargo));
+
+    partial void OnEsMultaCargoChanged(bool value)
+    {
+        if (value) UsarCuentaIngresoCargo = true;
+        if (value && CuentaIngresoCargoSeleccionada?.Tipo != "Ingresos") CuentaIngresoCargoSeleccionada = null;
+        OnPropertyChanged(nameof(CuentasIngresoCargoVisibles));
+        ConfirmarCargoCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnTipoCalculoCargoChanged(string value)
+    {
+        OnPropertyChanged(nameof(EtiquetaMontoCargo));
+        OnPropertyChanged(nameof(SimboloMontoCargo));
+        ConfirmarCargoCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnUsarCuentaIngresoCargoChanged(bool value)
+    {
+        if (!value) CuentaIngresoCargoSeleccionada = null;
+        ConfirmarCargoCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnCuentaIngresoCargoSeleccionadaChanged(SICAFIN.Application.Contabilidad.Dtos.CuentaDto? value) =>
+        ConfirmarCargoCommand.NotifyCanExecuteChanged();
+
+    partial void OnMesCobroCargoChanged(decimal? value) => ConfirmarCargoCommand.NotifyCanExecuteChanged();
+    partial void OnDiaCobroCargoChanged(decimal? value) => ConfirmarCargoCommand.NotifyCanExecuteChanged();
+    partial void OnIntervaloCargoChanged(decimal? value) => ConfirmarCargoCommand.NotifyCanExecuteChanged();
+
     private bool PuedeConfirmarMedioPago() => ObtenerError(nameof(NombreMedioPago)) is null;
 
     private bool PuedeConfirmarCargo() =>
         ObtenerError(nameof(NombreCargo)) is null
-        && ObtenerError(nameof(MontoCargo)) is null;
+        && ObtenerError(nameof(MontoCargo)) is null
+        && (TipoCalculoCargo != "PorcentajeDelMonto" || MontoCargo is > 0 and <= 100)
+        && (!MuestraMesCobroCargo || MesCobroCargo is >= 1 and <= 12)
+        && (!MuestraDiaCobroCargo || DiaCobroCargo is >= 1 and <= 31)
+        && (!MuestraIntervaloCargo || IntervaloCargo is >= 1)
+        && (!UsarCuentaIngresoCargo || CuentaIngresoCargoSeleccionada is not null)
+        && (!EsMultaCargo || CuentaIngresoCargoSeleccionada?.Tipo == "Ingresos");
 
     private bool ValidarMedioPago() =>
         ValidarRequerido(NombreMedioPago, nameof(NombreMedioPago), "nombre");
@@ -126,6 +197,12 @@ public sealed partial class ConfiguracionCatalogosViewModel
         AplicaCargoA = "Cliente";
         MomentoCargo = "Manual";
         EsMultaCargo = false;
+        TipoCalculoCargo = "Fijo";
+        MesCobroCargo = null;
+        DiaCobroCargo = null;
+        IntervaloCargo = null;
+        UsarCuentaIngresoCargo = false;
+        CuentaIngresoCargoSeleccionada = null;
         _dialogos.MostrarDialogoCatalogo(
             this, "Nuevo cargo", "Cargo aplicable a socios y operaciones.",
             ModoDialogoCatalogo.Cargo, ConfirmarCargoCommand, CancelarDialogoCommand, "Crear");
@@ -147,8 +224,14 @@ public sealed partial class ConfiguracionCatalogosViewModel
         AplicaCargoA = item.AplicaA;
         MomentoCargo = item.Momento;
         EsMultaCargo = item.EsMulta;
+        TipoCalculoCargo = item.TipoCalculo;
+        MesCobroCargo = item.MesCobro;
+        DiaCobroCargo = item.DiaCobro;
+        IntervaloCargo = item.Intervalo;
+        UsarCuentaIngresoCargo = !string.IsNullOrWhiteSpace(item.CuentaIngresoCodigo);
+        CuentaIngresoCargoSeleccionada = CuentasIngresoCargo.FirstOrDefault(c => c.Codigo == item.CuentaIngresoCodigo);
         _dialogos.MostrarDialogoCatalogo(
-            this, "Editar cargo", "Solo monto y descripción son editables.",
+            this, "Editar cargo", "Actualice el monto, calendario o cuenta de ingreso. El momento y el cálculo no cambian.",
             ModoDialogoCatalogo.Cargo, ConfirmarCargoCommand, CancelarDialogoCommand, "Guardar");
     }
 
@@ -176,7 +259,9 @@ public sealed partial class ConfiguracionCatalogosViewModel
             {
                 var r = await _mediador.Send(new ActualizarCargo(
                     _cargoIdEdicion, montoValor, _sesion.UsuarioId,
-                    string.IsNullOrWhiteSpace(DescripcionCargo) ? null : DescripcionCargo.Trim()), ct);
+                    string.IsNullOrWhiteSpace(DescripcionCargo) ? null : DescripcionCargo.Trim(),
+                    UsarCuentaIngresoCargo ? CuentaIngresoCargoSeleccionada?.Codigo : string.Empty,
+                    ConvertirEntero(MesCobroCargo), ConvertirEntero(DiaCobroCargo), ConvertirEntero(IntervaloCargo)), ct);
                 if (!r.EsExitoso)
                 {
                     _navigationStore.MostrarErrores(r.Errores);
@@ -190,7 +275,9 @@ public sealed partial class ConfiguracionCatalogosViewModel
                 var r = await _mediador.Send(new CrearCargo(
                     NombreCargo.Trim(), montoValor, AplicaCargoA, MomentoCargo,
                     _sesion.UsuarioId, EsMultaCargo,
-                    string.IsNullOrWhiteSpace(DescripcionCargo) ? null : DescripcionCargo.Trim()), ct);
+                    string.IsNullOrWhiteSpace(DescripcionCargo) ? null : DescripcionCargo.Trim(),
+                    TipoCalculoCargo, ConvertirEntero(MesCobroCargo), ConvertirEntero(DiaCobroCargo),
+                    ConvertirEntero(IntervaloCargo), UsarCuentaIngresoCargo ? CuentaIngresoCargoSeleccionada?.Codigo : null), ct);
                 if (!r.EsExitoso)
                 {
                     _navigationStore.MostrarErrores(r.Errores);
@@ -204,6 +291,8 @@ public sealed partial class ConfiguracionCatalogosViewModel
             await CargarMediosCargosAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
+
+    private static int? ConvertirEntero(decimal? valor) => valor is null ? null : decimal.ToInt32(valor.Value);
 
     [RelayCommand]
     private void DesactivarCargo(Guid id)

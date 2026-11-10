@@ -67,7 +67,7 @@ public static class InicializadorBaseDatos
     /// <summary>
     /// Semillas operativas idempotentes (catálogos Nivel 0 + plan contable SEPS
     /// + período contable actual). Usadas por F6 (precondición de negocio) y por
-    /// <see cref="InicializarAsync"/> (legacy tests / primer arranque completo).
+    /// <see cref="InicializarAsync"/> (pruebas y primer arranque completo).
     /// </summary>
     public static async Task AsegurarSemillasOperativasAsync(
         SicafinDbContext context,
@@ -76,7 +76,7 @@ public static class InicializadorBaseDatos
         ArgumentNullException.ThrowIfNull(context);
 
         await SeedCatalogos.AsegurarAsync(context, ct);
-        await SeedPlanContable.AsegurarAsync(context, ct);
-        await SeedPlanContable.AsegurarPeriodoActualAsync(context, ct);
+        await SeedPeriodoContable.AsegurarPeriodoActualAsync(context, ct);
+        await HabilitacionDeProductos.ReconciliarAsync(context, ct);
     }
 }

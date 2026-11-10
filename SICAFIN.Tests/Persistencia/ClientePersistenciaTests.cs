@@ -1,5 +1,7 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using SICAFIN.Application.Clientes.Consultas;
+using SICAFIN.Application.Clientes.Handlers;
 using SICAFIN.Domain.Clientes;
 using SICAFIN.Infrastructure.Persistence;
 
@@ -32,6 +34,42 @@ public sealed class ClientePersistenciaTests : IDisposable
     {
         _context.Dispose();
         _conexion.Dispose();
+    }
+
+    [Fact]
+    public async Task ListarClientes_ConsultaTotalesPorEstadoEnElPadronCompleto()
+    {
+        var sucursal = Sucursal.Crear("Matriz", "01");
+        _context.Sucursales.Add(sucursal);
+        for (var i = 1; i <= 305; i++)
+        {
+            var socio = Cliente.Crear($"CLI-01-{i:D6}", $"PAS{i:D6}", TipoDocumento.Pasaporte,
+                "Socio", "Prueba", sucursal.Id, new DateOnly(2026, 1, 1), "operador");
+            if (i <= 303) socio.Aprobar("operador");
+            if (i == 301) socio.Suspender("operador");
+            if (i == 302) socio.Cerrar("operador");
+            if (i == 303) socio.Retirar("operador");
+            if (i == 304) socio.Rechazar("operador", "Prueba");
+            _context.Clientes.Add(socio);
+        }
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        var handler = new ListarClientesHandler(new ClienteRepositorio(_context));
+        async Task<int> Contar(string? estado)
+        {
+            var resultado = await handler.Handle(new ListarClientes(Estado: estado, TamanoPagina: 1), default);
+            Assert.True(resultado.EsExitoso);
+            return resultado.Valor.Total;
+        }
+
+        Assert.Equal(305, await Contar(null));
+        Assert.Equal(300, await Contar(nameof(EstadoCliente.Activo)));
+        Assert.Equal(1, await Contar(nameof(EstadoCliente.Pendiente)));
+        Assert.Equal(1, await Contar(nameof(EstadoCliente.Suspendido)));
+        Assert.Equal(1, await Contar(nameof(EstadoCliente.Rechazado)));
+        Assert.Equal(1, await Contar(nameof(EstadoCliente.Cerrado)));
+        Assert.Equal(1, await Contar(nameof(EstadoCliente.Retirado)));
     }
 
     [Fact]
@@ -98,5 +136,25 @@ public sealed class ClientePersistenciaTests : IDisposable
         await _context.Clientes.AddAsync(clienteDos);
 
         await Assert.ThrowsAsync<DbUpdateException>(() => _context.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task Sqlite_RegistroYEdicionPersistenSinDuplicarHijos()
+    {
+        using var cn = new SqliteConnection("DataSource=:memory:"); await cn.OpenAsync();
+        using var db = new SicafinDbContext(new DbContextOptionsBuilder<SicafinDbContext>().UseSqlite(cn).Options);
+        await db.Database.EnsureCreatedAsync();
+        var sucursal = Sucursal.Crear("Matriz", "01"); db.Sucursales.Add(sucursal);
+        var cliente = Cliente.Crear("CLI-01-000001", "1101010104", TipoDocumento.Cedula, "Juan", "Pérez", sucursal.Id,
+            new DateOnly(2026, 10, 5), "operador", new Direccion("Calle Uno", "12", "Loja", "Loja"));
+        db.Clientes.Add(cliente); await db.SaveChangesAsync(); db.ChangeTracker.Clear();
+        var repo = new ClienteRepositorio(db); var recargado = (await repo.ObtenerPorIdAsync(cliente.Id))!;
+        var dirId = recargado.Direcciones.Single().Id; var docId = recargado.Identificadores.Single().Id;
+        recargado.ActualizarDireccion(dirId, TipoDireccion.Domicilio, "Cuenca", "Azuay", "Calle Dos", null, null, null, null);
+        recargado.ActualizarIdentificador(docId, TipoDocumento.Cedula, "1701234567", null, null, null);
+        repo.Actualizar(recargado); await db.SaveChangesAsync(); db.ChangeTracker.Clear();
+        var final = (await repo.ObtenerPorIdAsync(cliente.Id))!;
+        Assert.Equal(dirId, final.Direcciones.Single().Id); Assert.Equal(docId, final.Identificadores.Single().Id);
+        Assert.Equal("1701234567", final.NumeroDocumento); Assert.Equal("Cuenca", final.Direccion?.Ciudad);
     }
 }

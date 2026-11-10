@@ -12,6 +12,7 @@ namespace SICAFIN.Desktop.Presentation.Pagination;
 public interface IPaginable : INotifyPropertyChanged
 {
     int CurrentPage { get; }
+    int TotalPages { get; }
     int ShowingFrom { get; }
     int ShowingTo { get; }
     int TotalItems { get; }

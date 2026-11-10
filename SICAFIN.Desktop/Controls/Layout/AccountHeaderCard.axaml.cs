@@ -10,6 +10,16 @@ namespace SICAFIN.Desktop.Controls.Layout;
 /// </summary>
 public sealed partial class AccountHeaderCard : UserControl
 {
+    /// <summary>Distribución compacta para operaciones: estado a la derecha y datos en columnas.</summary>
+    public static readonly StyledProperty<bool> CompactProperty =
+        AvaloniaProperty.Register<AccountHeaderCard, bool>(nameof(Compact));
+
+    public bool Compact
+    {
+        get => GetValue(CompactProperty);
+        set => SetValue(CompactProperty, value);
+    }
+
     public static readonly StyledProperty<string> DisplayNameProperty =
         AvaloniaProperty.Register<AccountHeaderCard, string>(nameof(DisplayName), string.Empty);
 

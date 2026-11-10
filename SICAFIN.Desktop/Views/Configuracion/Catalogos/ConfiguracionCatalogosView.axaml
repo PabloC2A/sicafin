@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:catalogViews="using:SICAFIN.Desktop.Views.Configuracion.Catalogos"
              xmlns:tables="using:SICAFIN.Desktop.Controls.Tables"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Catalogos"
@@ -10,12 +11,28 @@
              x:Class="SICAFIN.Desktop.Views.Configuracion.Catalogos.ConfiguracionCatalogosView"
              x:DataType="vm:ConfiguracionCatalogosViewModel">
 
+    <UserControl.Styles>
+        <Style Selector="WrapPanel.catalog-actions > Button"><Setter Property="Margin" Value="0,0,8,8" /></Style>
+        <Style Selector="Border.card"><Setter Property="Padding" Value="24" /></Style>
+        <Style Selector="ComboBox"><Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="MinHeight" Value="44" /><Setter Property="HorizontalContentAlignment" Value="Stretch" /></Style>
+        <Style Selector="TextBox:not(.numeric-editor)"><Setter Property="MinHeight" Value="44" /><Setter Property="VerticalContentAlignment" Value="Center" /></Style>
+        <Style Selector="TextBlock.section-title, TextBlock.section-subtitle"><Setter Property="FontSize" Value="{DynamicResource CardTitleFontSize}" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
+    </UserControl.Styles>
+
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader x:Name="GuidePageHeader" Title="{Binding TituloListado}" Breadcrumb="{Binding BreadcrumbListado}" BreadcrumbCommand="{Binding NavegarRutaCommand}" Subtitle="{Binding DescripcionListado}" >
-<layout:PageHeader.ExtraActions><WrapPanel Orientation="Horizontal">
-<Button AutomationProperties.Name="Nuevo medio" Classes="primary-button" IsVisible="{Binding EsMedios}" IsEnabled="{Binding !Ocupado}" Command="{Binding AbrirMedioCommand}"><primitives:IconLabel Icon="Plus" Text="Nuevo medio" IconBrush="{DynamicResource PrimaryActionForegroundColor}" /></Button>
+<layout:PageHeader.ExtraActions><WrapPanel Classes="catalog-actions" Orientation="Horizontal">
+<Button AutomationProperties.Name="Nueva forma de pago" Classes="primary-button" IsVisible="{Binding EsMedios}" IsEnabled="{Binding !Ocupado}" Command="{Binding AbrirMedioCommand}"><primitives:IconLabel Icon="Plus" Text="Nueva forma de pago" IconBrush="{DynamicResource PrimaryActionForegroundColor}" /></Button>
 <Button AutomationProperties.Name="Nuevo feriado" Classes="primary-button" IsVisible="{Binding EsCalendario}" IsEnabled="{Binding !Ocupado}" Command="{Binding AbrirFeriadoCommand}"><primitives:IconLabel Icon="Plus" Text="Nuevo feriado" IconBrush="{DynamicResource PrimaryActionForegroundColor}" /></Button>
 <Button AutomationProperties.Name="Nuevo cargo" Classes="primary-button" IsVisible="{Binding EsCargos}" IsEnabled="{Binding !Ocupado}" Command="{Binding AbrirCargoCommand}"><primitives:IconLabel Icon="Plus" Text="Nuevo cargo" IconBrush="{DynamicResource PrimaryActionForegroundColor}" /></Button>
+<Button AutomationProperties.Name="Ejecutar cierre de hoy" Classes="secondary-button"
+                                IsVisible="{Binding EsProcesos}" IsEnabled="{Binding !Ocupado}"
+                                Command="{Binding EjecutarCierreCommand}">
+                            <primitives:IconLabel Icon="MoonWaningCrescent" Text="Ejecutar cierre de hoy" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
+                        </Button>
+<Button AutomationProperties.Name="Nuevo proceso programado" Classes="primary-button" IsVisible="{Binding EsProcesos}" IsEnabled="{Binding !Ocupado}" Command="{Binding AbrirProcesoCommand}"><primitives:IconLabel Icon="Plus" Text="Nuevo proceso" IconBrush="{DynamicResource PrimaryActionForegroundColor}" /></Button>
+
+<Button AutomationProperties.Name="Nuevo servicio externo" Classes="primary-button" IsVisible="{Binding EsServicios}" IsEnabled="{Binding !Ocupado}" Command="{Binding AbrirServicioCommand}"><primitives:IconLabel Icon="Plus" Text="Nuevo servicio" IconBrush="{DynamicResource PrimaryActionForegroundColor}"/></Button>
 </WrapPanel></layout:PageHeader.ExtraActions></layout:PageHeader>
         <StackPanel Spacing="8" IsVisible="{Binding HayErrorConsulta}">
             <TextBlock Text="{Binding ErrorConsulta}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding HayErrorConsulta}" />
@@ -27,215 +44,14 @@
         <layout:FilterBar x:Name="GuideFilter" Mode="Automatic" SearchText="{Binding SearchText, Mode=TwoWay}"
                           SearchWatermark="Buscar por nombre…"
                           SearchCommand="{Binding AplicarFiltroCommand}"
-                          ClearCommand="{Binding LimpiarFiltrosCommand}" />
+                          ClearCommand="{Binding LimpiarFiltrosCommand}"
+                          IsVisible="{Binding MuestraBusqueda}" />
 
         <StackPanel x:Name="GuideSections" Spacing="16" IsEnabled="{Binding !Ocupado}">
-            <Border Classes="card" IsVisible="{Binding EsMedios}">
-<StackPanel Spacing="8">
-                            <TextBlock Text="Formas de pago" Classes="section-subtitle" />
-                            <tables:CrudTable>
-                                <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,160,110,110" ColumnSpacing="12">
-                                        <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
-                                        <TextBlock Grid.Column="1" Text="TIPO" Classes="entity-list-header" />
-                                        <TextBlock Grid.Column="2" Text="ESTADO" Classes="entity-list-header" />
-                                        <TextBlock Grid.Column="3" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                    </Grid></tables:CrudTable.TableHeader>
-                                <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding PaginadorMedios.Elementos}">
-                                        <ListBox.ItemTemplate>
-                                            <DataTemplate x:DataType="catalog:MedioPagoDto">
-                                                <Border Classes="data-row">
-                                                    <Grid ColumnDefinitions="*,160,110,110" ColumnSpacing="12">
-                                                        <TextBlock Grid.Column="0" Text="{Binding Nombre}" Classes="entity-title" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" />
-                                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                                            <primitives:StatusBadge Text="Efectivo" Kind="info" IsVisible="{Binding EsEfectivo}" />
-                                                            <TextBlock Text="No efectivo" Classes="caption-text" VerticalAlignment="Center" IsVisible="{Binding !EsEfectivo}" />
-                                                        </StackPanel>
-                                                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                                            <primitives:StatusBadge Text="Activo" Kind="active" IsVisible="{Binding Activo}" />
-                                                            <primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}" />
-                                                        </StackPanel>
-                                                        <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                            <Button AutomationProperties.Name="Desactivar" Classes="row-action"
-                                                                    Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).DesactivarMedioPagoCommand}"
-                                                                    CommandParameter="{Binding Id}"
-                                                                    IsVisible="{Binding Activo}"
-                                                                    ToolTip.Tip="Desactivar">
-                                                                <material:MaterialIcon Kind="ArchiveOffOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
-                                                            </Button>
-                                                        </StackPanel>
-                                                    </Grid>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ListBox.ItemTemplate>
-                                    </ListBox></tables:CrudTable.TableRows>
-                            </tables:CrudTable>
-                            <primitives:EmptyState
-                                                                       IconKind="CreditCardMultipleOutline"
-                                                                       Title="Sin formas de pago"
-                                                                       Message="No hay registros con los filtros actuales."
-                                                                       ShowAction="False">
-            <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PaginadorMedios.Vacio"/><Binding Path="!Ocupado"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
-        </primitives:EmptyState>
-                            <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorMedios}" />
-                        </StackPanel>
-            </Border>
-            <Border Classes="card" IsVisible="{Binding EsCalendario}">
-<StackPanel Spacing="12" Margin="0,8,0,0">
-                    <tables:CrudTable>
-                        <tables:CrudTable.TableHeader><Grid ColumnDefinitions="*,130,130,110,110" ColumnSpacing="12">
-                                    <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header" />
-                                    <TextBlock Grid.Column="1" Text="DESDE" Classes="entity-list-header" />
-                                    <TextBlock Grid.Column="2" Text="HASTA" Classes="entity-list-header" />
-                                    <TextBlock Grid.Column="3" Text="ESTADO" Classes="entity-list-header" />
-                                    <TextBlock Grid.Column="4" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                </Grid></tables:CrudTable.TableHeader>
-                        <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding PaginadorFeriados.Elementos}">
-                                    <ListBox.ItemTemplate>
-                                        <DataTemplate x:DataType="catalog:FeriadoDto">
-                                            <Border Classes="data-row">
-                                                <Grid ColumnDefinitions="*,130,130,110,110" ColumnSpacing="12">
-                                                    <TextBlock Grid.Column="0" Text="{Binding Nombre}" Classes="entity-title" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" />
-                                                    <TextBlock Grid.Column="1" Text="{Binding Desde}" Classes="entity-mono" VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Column="2" Text="{Binding Hasta}" Classes="entity-mono" VerticalAlignment="Center" />
-                                                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <primitives:StatusBadge Text="Activo" Kind="active" IsVisible="{Binding Activo}" />
-                                                        <primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}" />
-                                                    </StackPanel>
-                                                    <StackPanel Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                        <Button AutomationProperties.Name="Desactivar" Classes="row-action"
-                                                                Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).DesactivarFeriadoCommand}"
-                                                                CommandParameter="{Binding Id}"
-                                                                IsVisible="{Binding Activo}"
-                                                                ToolTip.Tip="Desactivar">
-                                                            <material:MaterialIcon Kind="ArchiveOffOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
-                                                        </Button>
-                                                        <Button AutomationProperties.Name="Reactivar" Classes="row-action"
-                                                                Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).ReactivarFeriadoCommand}"
-                                                                CommandParameter="{Binding Id}"
-                                                                IsVisible="{Binding !Activo}"
-                                                                ToolTip.Tip="Reactivar">
-                                                            <material:MaterialIcon Kind="ArchiveRefreshOutline" Width="18" Height="18" Foreground="{DynamicResource SuccessColor}" />
-                                                        </Button>
-                                                    </StackPanel>
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ListBox.ItemTemplate>
-                                </ListBox></tables:CrudTable.TableRows>
-                    </tables:CrudTable>
-                    <primitives:EmptyState
-                                                               IconKind="CalendarMonthOutline"
-                                                               Title="Sin feriados"
-                                                               Message="No hay registros con los filtros actuales."
-                                                               ShowAction="False">
-            <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PaginadorFeriados.Vacio"/><Binding Path="!Ocupado"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
-        </primitives:EmptyState>
-                    <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorFeriados}" />
-                    </StackPanel>
-            </Border>
-            <Border Classes="card" IsVisible="{Binding EsRiesgo}">
-<StackPanel Spacing="16" Margin="0,8,0,0">
-                        <StackPanel Spacing="8">
-                            <TextBlock Text="Tramos de atraso (SEPS)" Classes="section-subtitle" />
-                            <tables:CrudTable>
-                                <tables:CrudTable.TableHeader><Grid ColumnDefinitions="120,*,90" ColumnSpacing="12">
-                                        <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="entity-list-header" />
-                                        <TextBlock Grid.Column="1" Text="NOMBRE" Classes="entity-list-header" />
-                                        <TextBlock Grid.Column="2" Text="ORDEN" Classes="entity-list-header" HorizontalAlignment="Right" />
-                                    </Grid></tables:CrudTable.TableHeader>
-                                <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding CanastasMora}">
-                                        <ListBox.ItemTemplate>
-                                            <DataTemplate x:DataType="catalog:CanastaMoraDto">
-                                                <Border Classes="data-row">
-                                                    <Grid ColumnDefinitions="120,*,90" ColumnSpacing="12">
-                                                        <TextBlock Grid.Column="0" Text="{Binding Codigo}" Classes="entity-mono" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                                                        <TextBlock Grid.Column="1" Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" />
-                                                        <TextBlock Grid.Column="2" Text="{Binding Orden}" Classes="entity-mono" VerticalAlignment="Center" HorizontalAlignment="Right" />
-                                                    </Grid>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ListBox.ItemTemplate>
-                                    </ListBox></tables:CrudTable.TableRows>
-                            </tables:CrudTable>
-                        </StackPanel>
-                        <StackPanel Spacing="8">
-                            <TextBlock Text="Tramos de atraso y provisión" Classes="section-subtitle" />
-                            <tables:CrudTable>
-                                <tables:CrudTable.TableHeader><Grid ColumnDefinitions="90,*,130,120" ColumnSpacing="12">
-                                        <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="entity-list-header" />
-                                        <TextBlock Grid.Column="1" Text="RANGO" Classes="entity-list-header" />
-                                        <TextBlock Grid.Column="2" Text="DÍAS" Classes="entity-list-header" />
-                                        <TextBlock Grid.Column="3" Text="PROVISIÓN %" Classes="entity-list-header" HorizontalAlignment="Right" />
-                                    </Grid></tables:CrudTable.TableHeader>
-                                <tables:CrudTable.TableRows><ListBox Classes="virtualized-table" ItemsSource="{Binding RangosMora}">
-                                        <ListBox.ItemTemplate>
-                                            <DataTemplate x:DataType="catalog:RangoMoraDto">
-                                                <Border Classes="data-row">
-                                                    <Grid ColumnDefinitions="90,*,130,120" ColumnSpacing="12">
-                                                        <TextBlock Grid.Column="0" Text="{Binding Codigo}" Classes="entity-mono" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
-                                                        <TextBlock Grid.Column="1" Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" />
-                                                        <TextBlock Grid.Column="2" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center">
-                                                            <Run Text="{Binding DiasDesde}" /><Run Text=" - " /><Run Text="{Binding DiasHasta}" />
-                                                        </TextBlock>
-                                                        <TextBlock Grid.Column="3" Text="{Binding ProvisionPorcentaje, StringFormat={}{0:N2} %}" Classes="entity-mono" VerticalAlignment="Center" HorizontalAlignment="Right" />
-                                                    </Grid>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ListBox.ItemTemplate>
-                                    </ListBox></tables:CrudTable.TableRows>
-                            </tables:CrudTable>
-                        </StackPanel>
-                    </StackPanel>
-            </Border>
-            <Border Classes="card" IsVisible="{Binding EsProcesos}">
-<StackPanel Spacing="12" Margin="0,8,0,0">
-                        <Button AutomationProperties.Name="Ejecutar cierre de hoy" Classes="secondary-button"
-                                HorizontalAlignment="Left"
-                                Command="{Binding EjecutarCierreCommand}">
-                            <primitives:IconLabel Icon="MoonWaningCrescent" Text="Ejecutar cierre de hoy" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
-                        </Button>
-                        <controls:StandardTable x:Name="GuideTable" ContentMinWidth="960">
-                            <controls:StandardTable.Header>
-                                <Grid ColumnDefinitions="*,220,150,110" ColumnSpacing="12">
-                                    <TextBlock Grid.Column="0" Text="PROCESO" Classes="entity-list-header" />
-                                    <TextBlock Grid.Column="1" Text="CRON" Classes="entity-list-header" />
-                                    <TextBlock Grid.Column="2" Text="PRÓXIMA EJECUCIÓN" Classes="entity-list-header" />
-                                    <TextBlock Grid.Column="3" Text="ESTADO" Classes="entity-list-header" />
-                                </Grid>
-                            </controls:StandardTable.Header>
-                            <controls:StandardTable.Rows>
-                                <ListBox Classes="virtualized-table" ItemsSource="{Binding PaginadorProcesos.Elementos}">
-                                    <ListBox.ItemTemplate>
-                                        <DataTemplate x:DataType="catalog:ProcesoProgramadoDto">
-                                            <Border Classes="data-row">
-                                                <Grid ColumnDefinitions="*,220,150,110" ColumnSpacing="12">
-                                                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Nombre}" Classes="entity-title" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" />
-                                                        <TextBlock Text="{Binding Descripcion, FallbackValue=''}" Classes="caption-text" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Descripcion}" />
-                                                    </StackPanel>
-                                                    <TextBlock Grid.Column="1" Text="{Binding ExpresionCron}" FontSize="{DynamicResource CaptionTextFontSize}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ExpresionCron}" />
-                                                    <TextBlock Grid.Column="2" Text="{Binding ProximaEjecucion}" FontSize="{DynamicResource CaptionTextFontSize}" VerticalAlignment="Center" />
-                                                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <primitives:StatusBadge Text="Activo" Kind="active" IsVisible="{Binding Activo}" />
-                                                        <primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}" />
-                                                    </StackPanel>
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ListBox.ItemTemplate>
-                                </ListBox>
-                            </controls:StandardTable.Rows>
-                        </controls:StandardTable>
-                        <primitives:EmptyState
-                                                                   IconKind="CogOutline"
-                                                                   Title="Sin procesos"
-                                                                   Message="No hay registros con los filtros actuales."
-                                                                   ShowAction="False">
-            <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PaginadorProcesos.Vacio"/><Binding Path="!Ocupado"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
-        </primitives:EmptyState>
-                        <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorProcesos}" />
-                    </StackPanel>
-            </Border>
+            <catalogViews:MediosPagoListadoView IsVisible="{Binding EsMedios}" />
+            <catalogViews:CalendarioCatalogosView IsVisible="{Binding EsCalendario}" />
+            <catalogViews:RiesgoCatalogosView IsVisible="{Binding EsRiesgo}" />
+            <catalogViews:ProcesosCatalogosView IsVisible="{Binding EsProcesos}" />
             <Border Classes="card" IsVisible="{Binding EsCargos}">
 <StackPanel Spacing="8">
                             <TextBlock Text="Cargos" Classes="section-subtitle" />
@@ -253,7 +69,10 @@
                                             <DataTemplate x:DataType="catalog:CargoDto">
                                                 <Border Classes="data-row">
                                                     <Grid ColumnDefinitions="*,110,120,130,110,110" ColumnSpacing="12">
-                                                        <TextBlock Grid.Column="0" Text="{Binding Nombre}" Classes="entity-title" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" />
+                                                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Nombre}" Classes="entity-title" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" />
+                                                            <TextBlock Text="{Binding CuentaIngresoCodigo, TargetNullValue='Cuenta contable del producto', FallbackValue='Cuenta contable del producto'}" Classes="caption-text" TextTrimming="CharacterEllipsis" />
+                                                        </StackPanel>
                                                         <TextBlock Grid.Column="1" Text="{Binding Monto, StringFormat={}$ {0:N2}}" Classes="entity-mono" VerticalAlignment="Center" HorizontalAlignment="Right" />
                                                         <TextBlock Grid.Column="2" Text="{Binding AplicaA}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                                                         <TextBlock Grid.Column="3" Text="{Binding Momento}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
@@ -281,6 +100,9 @@
                                             </DataTemplate>
                                         </ListBox.ItemTemplate>
                                     </ListBox></tables:CrudTable.TableRows>
+                                <tables:CrudTable.TableFooter>
+                                    <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorCargos}" />
+                                </tables:CrudTable.TableFooter>
                             </tables:CrudTable>
                             <primitives:EmptyState
                                                                        IconKind="TagOutline"
@@ -289,9 +111,11 @@
                                                                        ShowAction="False">
             <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PaginadorCargos.Vacio"/><Binding Path="!Ocupado"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
         </primitives:EmptyState>
-                            <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorCargos}" />
                         </StackPanel>
             </Border>
+            <catalogViews:FinancierosCatalogosView IsVisible="{Binding EsFinancieros}" />
+            <catalogViews:ServiciosCatalogosView IsVisible="{Binding EsServicios}" />
+            <catalogViews:GeneralCatalogosView IsVisible="{Binding EsConfiguracionGeneral}" />
         </StackPanel>
     </StackPanel>
 </UserControl>

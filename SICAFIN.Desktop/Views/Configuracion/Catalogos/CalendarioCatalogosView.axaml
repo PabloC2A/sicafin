@@ -1,0 +1,80 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Catalogos" xmlns:catalog="using:SICAFIN.Application.Catalogos.Dtos"
+ xmlns:controls="using:SICAFIN.Desktop.Controls" xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+ xmlns:material="using:Material.Icons.Avalonia" x:Class="SICAFIN.Desktop.Views.Configuracion.Catalogos.CalendarioCatalogosView" x:DataType="vm:ConfiguracionCatalogosViewModel">
+            <Border Classes="card" Padding="24">
+<StackPanel Spacing="16">
+                    <Border Classes="info-banner">
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="Calendario laboral semanal" Classes="section-subtitle"/>
+                            <TextBlock Text="Seleccione los días en que opera la institución. Los feriados activos se consideran no laborables aunque su día de semana esté marcado." Classes="caption-text" TextWrapping="Wrap"/>
+                            <WrapPanel>
+                                <CheckBox Content="Lunes" IsChecked="{Binding CalendarioLunes}" Width="160" MinWidth="104" Margin="0,0,12,12"/>
+                                <CheckBox Content="Martes" IsChecked="{Binding CalendarioMartes}" Width="160" MinWidth="104" Margin="0,0,12,12"/>
+                                <CheckBox Content="Miércoles" IsChecked="{Binding CalendarioMiercoles}" Width="160" MinWidth="104" Margin="0,0,12,12"/>
+                                <CheckBox Content="Jueves" IsChecked="{Binding CalendarioJueves}" Width="160" MinWidth="104" Margin="0,0,12,12"/>
+                                <CheckBox Content="Viernes" IsChecked="{Binding CalendarioViernes}" Width="160" MinWidth="104" Margin="0,0,12,12"/>
+                                <CheckBox Content="Sábado" IsChecked="{Binding CalendarioSabado}" Width="160" MinWidth="104" Margin="0,0,12,12"/>
+                                <CheckBox Content="Domingo" IsChecked="{Binding CalendarioDomingo}" Width="160" MinWidth="104" Margin="0,0,12,12"/>
+                            </WrapPanel>
+                            <CheckBox Content="Trasladar vencimientos al siguiente día hábil" IsChecked="{Binding TrasladaVencimiento}"/>
+                            <TextBlock Text="Debe existir al menos un día laborable." Classes="form-error" IsVisible="{Binding !HayDiaLaborable}"/>
+                            <Button AutomationProperties.Name="Guardar calendario laboral" Classes="primary-button" Content="Revisar y guardar calendario" Command="{Binding GuardarCalendarioCommand}" HorizontalAlignment="Right"/>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Text="Feriados y días no laborables" Classes="section-subtitle"/>
+                    <controls:StandardTable x:Name="FeriadosTable" ContentMinWidth="560" IsVisible="{Binding !PaginadorFeriados.Vacio}">
+                        <controls:StandardTable.Header><Grid ColumnDefinitions="2.2*,1.1*,1.1*,1*,64" ColumnSpacing="16">
+                                    <TextBlock Grid.Column="0" Text="NOMBRE" Classes="entity-list-header"  VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                    <TextBlock Grid.Column="1" Text="DESDE" Classes="entity-list-header"  VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                    <TextBlock Grid.Column="2" Text="HASTA" Classes="entity-list-header"  VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                    <TextBlock Grid.Column="3" Text="ESTADO" Classes="entity-list-header"  VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                    <TextBlock Grid.Column="4" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center"  TextWrapping="Wrap"/>
+                                </Grid></controls:StandardTable.Header>
+                        <controls:StandardTable.Rows><ListBox Classes="virtualized-table" ItemsSource="{Binding PaginadorFeriados.Elementos}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="catalog:FeriadoDto">
+                                            <Border Classes="data-row">
+                                                <Grid ColumnDefinitions="2.2*,1.1*,1.1*,1*,64" ColumnSpacing="16">
+                                                    <TextBlock Grid.Column="0" Text="{Binding Nombre}" Classes="entity-title" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Desde, StringFormat='{}{0:dd/MM/yyyy}'}" Classes="entity-mono" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding Hasta, StringFormat='{}{0:dd/MM/yyyy}'}" Classes="entity-mono" VerticalAlignment="Center" />
+                                                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <primitives:StatusBadge Text="Activo" Kind="active" IsVisible="{Binding Activo}" />
+                                                        <primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Button Width="40" Height="40" AutomationProperties.Name="Desactivar feriado" Classes="row-action"
+                                                                Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).DesactivarFeriadoCommand}"
+                                                                CommandParameter="{Binding Id}"
+                                                                IsVisible="{Binding Activo}"
+                                                                ToolTip.Tip="Desactivar">
+                                                            <material:MaterialIcon Kind="ArchiveOffOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
+                                                        </Button>
+                                                        <Button Width="40" Height="40" AutomationProperties.Name="Reactivar feriado" Classes="row-action"
+                                                                Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).ReactivarFeriadoCommand}"
+                                                                CommandParameter="{Binding Id}"
+                                                                IsVisible="{Binding !Activo}"
+                                                                ToolTip.Tip="Reactivar">
+                                                            <material:MaterialIcon Kind="ArchiveRefreshOutline" Width="18" Height="18" Foreground="{DynamicResource SuccessColor}" />
+                                                        </Button>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox></controls:StandardTable.Rows>
+                        <controls:StandardTable.Footer>
+                            <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorFeriados}" IsVisible="{Binding !Vacio}" />
+                        </controls:StandardTable.Footer>
+                    </controls:StandardTable>
+                    <primitives:EmptyState
+                                                               IconKind="CalendarMonthOutline"
+                                                               Title="Sin feriados"
+                                                               Message="No hay registros con los filtros actuales."
+                                                               ShowAction="False">
+            <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PaginadorFeriados.Vacio"/><Binding Path="!Ocupado"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
+        </primitives:EmptyState>
+                    </StackPanel>
+            </Border>
+</UserControl>

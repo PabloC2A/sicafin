@@ -3,9 +3,9 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Domain.Creditos;
 
 /// <summary>
-/// Traducción de m_loan (Loan): contrato de préstamo de un socio.
+/// Contrato de préstamo de un socio.
 /// Foto de tasa/monto/plazo al solicitar; la tabla francesa se genera al
-/// aprobar. El cobro de cuotas (PagarCuota + mora) es la siguiente fase.
+/// aprobar. El cobro de cuotas aplica el pago a la mora, los cargos, el interés y el capital, en ese orden.
 /// </summary>
 public sealed class Credito : AgregadoRaiz
 {
@@ -133,7 +133,7 @@ public sealed class Credito : AgregadoRaiz
         return credito;
     }
 
-    /// <summary>Máximo de garantes activos simultáneos (como GARANTE1-3 del legacy).</summary>
+    /// <summary>Máximo de garantes activos simultáneos por crédito.</summary>
     public const int MaximoGarantesActivos = 3;
 
     public void AgregarGarante(Guid clienteId, string nombres, string cedula, decimal montoGarantia, TipoGarante tipo = TipoGarante.Socio)
@@ -222,7 +222,7 @@ public sealed class Credito : AgregadoRaiz
         if (CoberturaMinimaPorcentaje > 0)
         {
             var valorGarantias = Garantias.Sum(g => g.Avaluo > 0 ? g.Avaluo : g.ValorDeclarado);
-            var cobertura = MontoSolicitado > 0 ? Math.Round(valorGarantias / MontoSolicitado * 100m, 2, MidpointRounding.AwayFromZero) : 0m;
+            var cobertura = MontoSolicitado > 0 ? Redondeo.ADosDecimales(valorGarantias / MontoSolicitado * 100m) : 0m;
             if (cobertura < CoberturaMinimaPorcentaje)
                 throw new DomainException($"La cobertura de garantías ({cobertura:N2}%) es inferior a la requerida ({CoberturaMinimaPorcentaje:N2}%).");
         }
@@ -262,7 +262,7 @@ public sealed class Credito : AgregadoRaiz
 
     /// <summary>
     /// Desembolsa y regenera la tabla con base en la fecha real de desembolso
-    /// (como Fineract y el legacy): si el desembolso es posterior a la
+    /// Si el desembolso es posterior a la
     /// aprobación, los vencimientos corren; si es el mismo día, la tabla es idéntica.
     /// </summary>
     public void Desembolsar(
@@ -317,8 +317,7 @@ public sealed class Credito : AgregadoRaiz
             : cuota.Vencimiento;
 
         var dias = Math.Max(0, fechaPago.DayNumber - fechaInicio.DayNumber);
-        var moraPeriodo = Math.Round(insolutoCapital * TasaMoraAnual / 100m / BaseMoraDias * dias, 2,
-            MidpointRounding.AwayFromZero);
+        var moraPeriodo = Redondeo.ADosDecimales(insolutoCapital * TasaMoraAnual / 100m / BaseMoraDias * dias);
 
         return cuota.MoraPendienteAnterior + moraPeriodo;
     }
@@ -421,7 +420,7 @@ public sealed class Credito : AgregadoRaiz
     /// Imputación completa: mora → cargos → interés → capital vencido/corriente.
     /// Con permiteExcedente=true el sobrante queda como SaldoAFavor del socio
     /// (pasivo) y se registra Transaccion Sobrepago; si no, exceder lanza.
-    /// Devuelve desglose para contabilizar (PCCR/INCR/MOCR/CGCR).
+    /// Devuelve el desglose para contabilizar (capital, interés, mora y cargos).
     /// </summary>
     public (decimal ACapital, decimal AInteres, decimal AMora, decimal ACargo, decimal Sobrepago) AplicarPagoConCargos(
         decimal monto,
@@ -587,6 +586,27 @@ public sealed class Credito : AgregadoRaiz
         }
     }
 
+    /// <summary>
+    /// Provisión de cartera ya registrada en la contabilidad (cuenta acumulada). La provisión diaria la lleva al monto de
+    /// la base del día: el ajuste es la diferencia, así que correrla dos veces el mismo día no duplica nada.
+    /// </summary>
+    public decimal ProvisionAcumulada { get; private set; }
+
+    /// <summary>
+    /// Lleva la provisión acumulada a <paramref name="provisionObjetivo"/> y devuelve el ajuste que hay que contabilizar
+    /// (negativo si la provisión baja).
+    /// </summary>
+    public decimal AjustarProvisionA(decimal provisionObjetivo)
+    {
+        if (provisionObjetivo < 0)
+            throw new DomainException("La provisión no puede ser negativa.");
+
+        var ajuste = provisionObjetivo - ProvisionAcumulada;
+        ProvisionAcumulada = provisionObjetivo;
+        ModificadoEn = DateTime.UtcNow;
+        return ajuste;
+    }
+
     public decimal SaldoCapital =>
         Cuotas.Sum(c => c.Capital - c.CapitalPagado);
 
@@ -627,7 +647,7 @@ public sealed class Credito : AgregadoRaiz
     }
 
     /// <summary>
-    /// Anula el último pago (equiv. m_loan_transaction_relation): reabre las
+    /// Anula el último pago: reabre las
     /// cuotas en orden inverso y registra la reversión enlazada al pago
     /// (mismo monto + cargos). Si el último es Sobrepago, se devuelve el valor
     /// a favor. Solo el último movimiento es reversible; el desembolso nunca.
@@ -715,10 +735,10 @@ public sealed class Credito : AgregadoRaiz
     /// <summary>
     /// Ejecuta al garante solidario: descuenta de su aval e imputa el cobro
     /// a la deuda (mora → cargos → interés → capital); el remanente queda a
-    /// favor del socio. El handler mueve el efectivo y contabiliza.
+    /// favor del socio. El handler mueve el efectivo y contabiliza con el desglose devuelto.
     /// Patrón State: solo en créditos activos.
     /// </summary>
-    public (int Indice, decimal Monto) EjecutarGarante(int indice, decimal monto, string usuarioId, DateOnly fecha)
+    public EjecucionDeGarante EjecutarGarante(int indice, decimal monto, string usuarioId, DateOnly fecha)
     {
         if (Estado != EstadoCredito.Activo)
             throw new DomainException("Solo se ejecuta garante en créditos activos.");
@@ -756,7 +776,7 @@ public sealed class Credito : AgregadoRaiz
 
         ModificadoEn = DateTime.UtcNow;
         CerrarSiSaldado(fecha);
-        return (indice, monto);
+        return new EjecucionDeGarante(indice, monto, aCapital, aInteres, aMora, aCargo, sobrepago);
     }
 
     public void CambiarOficial(Guid? nuevoOficialId, string usuarioId)

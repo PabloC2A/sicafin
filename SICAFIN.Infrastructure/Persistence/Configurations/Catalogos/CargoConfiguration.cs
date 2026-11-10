@@ -12,6 +12,9 @@ internal sealed class CargoConfiguration : IEntityTypeConfiguration<Cargo>
         builder.Property(c => c.Nombre).IsRequired().HasMaxLength(100);
         builder.HasIndex(c => c.Nombre).IsUnique();
         builder.Property(c => c.Monto).HasPrecision(19, 2);
+        builder.Property(c => c.TipoCalculo).HasConversion<string>().HasMaxLength(30)
+            .HasDefaultValue(TipoCalculoCargo.Fijo);
+        builder.Property(c => c.CuentaIngresoCodigo).HasMaxLength(30);
         builder.Property(c => c.AplicaA).HasConversion<string>().HasMaxLength(20);
         builder.Property(c => c.Momento).HasConversion<string>().HasMaxLength(20);
         builder.Property(c => c.Descripcion).HasMaxLength(200);

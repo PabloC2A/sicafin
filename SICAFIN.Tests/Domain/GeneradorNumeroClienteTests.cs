@@ -37,13 +37,13 @@ public class GeneradorNumeroClienteTests
     [Fact]
     public void Generar_LanzaExcepcionSinCodigoSucursal()
     {
-        Assert.Throws<DomainException>(() => GeneradorNumeroCliente.Generar("", 1));
+        Assert.Contains("El código de sucursal es obligatorio para numerar al cliente", Assert.Throws<DomainException>(() => GeneradorNumeroCliente.Generar("", 1)).Message);
     }
 
     [Fact]
     public void Generar_LanzaExcepcionConSecuencialNoPositivo()
     {
-        Assert.Throws<DomainException>(() => GeneradorNumeroCliente.Generar("01", 0));
+        Assert.Contains("El secuencial debe estar entre", Assert.Throws<DomainException>(() => GeneradorNumeroCliente.Generar("01", 0)).Message);
     }
 
     [Fact]
@@ -51,8 +51,8 @@ public class GeneradorNumeroClienteTests
     {
         Assert.True(GeneradorNumeroCliente.EsValido(GeneradorNumeroCliente.Generar("1", 5)));
         Assert.False(GeneradorNumeroCliente.EsValido("CLI-00-000001"));
-        Assert.Throws<DomainException>(() => GeneradorNumeroCliente.Generar("ABC", 5));
-        Assert.Throws<DomainException>(() => GeneradorNumeroCliente.Generar("01", 1000000));
-        Assert.Throws<DomainException>(() => GeneradorNumeroCliente.Generar("00", 5));
+        Assert.Contains("El código de sucursal debe ser", Assert.Throws<DomainException>(() => GeneradorNumeroCliente.Generar("ABC", 5)).Message);
+        Assert.Contains("El secuencial debe estar entre", Assert.Throws<DomainException>(() => GeneradorNumeroCliente.Generar("01", 1000000)).Message);
+        Assert.Contains("El código de sucursal debe ser", Assert.Throws<DomainException>(() => GeneradorNumeroCliente.Generar("00", 5)).Message);
     }
 }

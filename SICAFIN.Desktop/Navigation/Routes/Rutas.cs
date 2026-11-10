@@ -18,6 +18,8 @@ public static class Rutas
     public const string FichaCliente = nameof(FichaCliente);
     public const string Ahorros = nameof(Ahorros);
     public const string AperturaAhorro = nameof(AperturaAhorro);
+    public const string SolicitudesAhorro = nameof(SolicitudesAhorro);
+    public const string TransferenciaAhorro = nameof(TransferenciaAhorro);
     public const string DepositoAhorro = nameof(DepositoAhorro);
     public const string RetiroAhorro = nameof(RetiroAhorro);
     public const string MantenimientoAhorro = nameof(MantenimientoAhorro);
@@ -80,4 +82,7 @@ public static class Rutas
     public const string CatalogosCalendario = nameof(CatalogosCalendario);
     public const string CatalogosRiesgo = nameof(CatalogosRiesgo);
     public const string CatalogosProcesos = nameof(CatalogosProcesos);
+    public const string CatalogosFinancieros = nameof(CatalogosFinancieros);
+    public const string ServiciosExternos = nameof(ServiciosExternos);
+    public const string ConfiguracionGeneral = nameof(ConfiguracionGeneral);
 }

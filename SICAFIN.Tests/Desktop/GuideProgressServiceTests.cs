@@ -1,10 +1,12 @@
 using SICAFIN.Desktop.Services;
 
+using SICAFIN.Tests.Soporte;
+
 namespace SICAFIN.Tests.Desktop;
 
 public sealed class GuideProgressServiceTests : IDisposable
 {
-    private readonly string directory = Path.Combine(Path.GetTempPath(), "sicafin-guide-test-" + Guid.NewGuid().ToString("N"));
+    private readonly string directory = Path.Combine(CarpetasPrueba.Raiz, "sicafin-guide-test-" + Guid.NewGuid().ToString("N"));
 
     [Fact]
     public void Reload_RetainsLastStepVisitedAndCompletion_WithoutSharingUsers()

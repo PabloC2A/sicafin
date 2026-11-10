@@ -1,8 +1,9 @@
+using SICAFIN.Domain.Common;
+
 namespace SICAFIN.Domain.Creditos;
 
 /// <summary>
-/// Tabla de amortización francesa (cuota fija, tasa mensual nominal,
-/// equiv. al crédito francés del legacy con TIPO_TRA y tasa mensual).
+/// Tabla de amortización francesa (cuota fija, tasa mensual nominal).
 /// </summary>
 public static class CalculadoraCredito
 {
@@ -12,22 +13,22 @@ public static class CalculadoraCredito
     }
 
     /// <summary>Cuota fija en decimal puro (sin double): la potencia entera
-    /// se calcula por multiplicación y todo redondeo es AwayFromZero (USD).</summary>
+    /// se calcula por multiplicación y el redondeo es el único del sistema (<see cref="Redondeo"/>).</summary>
     public static decimal CuotaMensual(decimal monto, decimal tasaAnual, int cuotas)
     {
         if (monto <= 0)
-            throw new Common.DomainException("El monto debe ser mayor a cero.");
+            throw new DomainException("El monto debe ser mayor a cero.");
         if (cuotas <= 0)
-            throw new Common.DomainException("El número de cuotas debe ser mayor a cero.");
+            throw new DomainException("El número de cuotas debe ser mayor a cero.");
         if (tasaAnual < 0)
-            throw new Common.DomainException("La tasa no puede ser negativa.");
+            throw new DomainException("La tasa no puede ser negativa.");
 
         if (tasaAnual == 0)
-            return Math.Round(monto / cuotas, 2, MidpointRounding.AwayFromZero);
+            return Redondeo.ADosDecimales(monto / cuotas);
 
         var i = tasaAnual / 12m / 100m;
         var factor = Potencia(1 + i, cuotas);
-        return Math.Round(monto * (i * factor / (factor - 1)), 2, MidpointRounding.AwayFromZero);
+        return Redondeo.ADosDecimales(monto * (i * factor / (factor - 1)));
     }
 
     private static decimal Potencia(decimal @base, int exponente)
@@ -52,7 +53,7 @@ public static class CalculadoraCredito
 
         for (var n = 1; n <= cuotas; n++)
         {
-            var interes = Math.Round(saldo * i, 2, MidpointRounding.AwayFromZero);
+            var interes = Redondeo.ADosDecimales(saldo * i);
             decimal capital;
             if (n < cuotas)
             {
@@ -75,8 +76,7 @@ public static class CalculadoraCredito
     }
 
     /// <summary>
-    /// Tabla con fecha valor ajustada a día hábil de la caja (equiv.
-    /// WorkingDays + Holiday reschedule de Fineract, simplificado): si el
+    /// Tabla con fecha valor ajustada a día hábil de la caja: si el
     /// vencimiento cae en día inhábil y trasladar=true, corre al siguiente
     /// día hábil. Sin calendario, equivale a fechaBase.AddMonths(n).
     /// </summary>

@@ -46,8 +46,8 @@ public sealed partial class AsientoManualViewModel : ViewModelBase
 
     public ObservableCollection<JournalEntryLine> Lineas { get; } =
     [
-        new() { AccountCode = "1.1.01.05.05" },
-        new() { AccountCode = "2.1.01.35.05" },
+        new(),
+        new(),
     ];
 
     /// <summary>
@@ -225,12 +225,15 @@ public sealed partial class AsientoManualViewModel : ViewModelBase
         NotificarBalance();
     }
 
-    private bool PuedeRegistrar() => !IsBusy && !HasErrors && EstaBalanceado && !TieneImportesInvalidos && !TienePartidasOmitidas
+    [ObservableProperty] private bool _fechaInvalida;
+    partial void OnFechaInvalidaChanged(bool value) => RegistrarCommand.NotifyCanExecuteChanged();
+
+    private bool PuedeRegistrar() => !FechaInvalida && !IsBusy && !HasErrors && EstaBalanceado && !TieneImportesInvalidos && !TienePartidasOmitidas
         && Fecha is not null && !string.IsNullOrWhiteSpace(Detalle);
 
     private bool ValidarFecha()
     {
-        bool valido = Fecha is not null;
+        bool valido = Fecha is not null && !FechaInvalida;
         AsignarError(nameof(Fecha), valido ? null : "Elija la fecha del registro.");
         return valido;
     }

@@ -1,3 +1,11 @@
+using SICAFIN.Domain.Seguridad;
+using SICAFIN.Domain.Creditos;
+using SICAFIN.Domain.Contabilidad;
+using SICAFIN.Domain.Common;
+using SICAFIN.Domain.Caja;
+using SICAFIN.Domain.Aportes;
+using SICAFIN.Domain.Ahorros;
+using System.Reflection;
 using SICAFIN.Domain.Clientes;
 
 namespace SICAFIN.Tests.Domain;
@@ -41,5 +49,12 @@ public class ValidadorCedulaTests
     {
         var resultado = ValidadorCedula.EsRucValido(ruc);
         Assert.Equal(esperado, resultado);
+    }
+
+    [Fact]
+    public void ValidadorCedula_DigitosUnicodeNoAscii_SonRechazados()
+    {
+        Assert.False(ValidadorCedula.EsValida("١٧١٠٠٣٤٠٦٥"));
+        Assert.False(ValidadorCedula.EsRucValido("١٧١٠٠٣٤٠٦٥001"));
     }
 }

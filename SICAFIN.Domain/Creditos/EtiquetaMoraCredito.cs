@@ -3,8 +3,7 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Domain.Creditos;
 
 /// <summary>
-/// Etiqueta vigente de calificación del crédito (equiv. LoanDelinquencyTag de
-/// Fineract, simplificado a grano crédito): peldaño A1–E + días de atraso a
+/// Etiqueta vigente de calificación del crédito: peldaño A1–E + días de atraso a
 /// la fecha operativa. Se recalcula en el proceso MORA_DIARIA.
 /// </summary>
 public sealed class EtiquetaMoraCredito : EntidadBase

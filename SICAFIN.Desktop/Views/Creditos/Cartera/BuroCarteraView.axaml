@@ -1,35 +1,50 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:cred="using:SICAFIN.Application.Creditos.Dtos"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Creditos"
              x:Class="SICAFIN.Desktop.Views.Creditos.Cartera.BuroCarteraView"
              x:DataType="vm:GestionCarteraPresenter">
+    <UserControl.Styles>
+        <Style Selector="TextBox:not(.numeric-editor), ComboBox, NumericUpDown, CalendarDatePicker">
+            <Setter Property="Height" Value="48" />
+            <Setter Property="MinHeight" Value="48" />
+        </Style>
+        <Style Selector="TextBox:not(.numeric-editor)">
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.primary-button, Button.secondary-button, Button.caution-button, Button.danger-button">
+            <Setter Property="MinHeight" Value="48" />
+            <Setter Property="Height" Value="48" />
+        </Style>
+    </UserControl.Styles>
     <StackPanel Spacing="12" Margin="0,8,0,0">
         <StackPanel Spacing="12" IsVisible="{Binding PuedeReestructurar}">
             <TextBlock TextWrapping="Wrap" Text="Con puntaje bajo el mínimo se exige otro respaldo o doble aprobación." Classes="caption-text" />
-            <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="12">
+            <layout:AdaptiveFieldsGrid CollapseWidth="720" ColumnSpacing="16" RowSpacing="16">
                 <StackPanel Grid.Column="0" Spacing="6">
                     <TextBlock TextWrapping="Wrap" Text="Fuente *" Classes="form-label" />
                     <TextBox x:Name="campoFuente" AutomationProperties.Name="Fuente" Text="{Binding BuroFuente}" PlaceholderText="Central de riesgos…" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Spacing="6">
                     <TextBlock TextWrapping="Wrap" Text="Score (0-1000)" Classes="form-label" />
-                    <NumericUpDown x:Name="campoScore" AutomationProperties.Name="Score (0-1000)" Value="{Binding BuroScore, Mode=TwoWay}" Minimum="0" Maximum="1000" Increment="10" FormatString="N0" />
+                    <forms:AccessibleNumericUpDown x:Name="campoScore" AutomationProperties.Name="Score (0-1000)" Value="{Binding BuroScore, Mode=TwoWay}" Minimum="0" Maximum="1000" Increment="10" FormatString="N0" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Spacing="6">
                     <TextBlock TextWrapping="Wrap" Text="Score mínimo" Classes="form-label" />
-                    <NumericUpDown AutomationProperties.Name="Score mínimo" Value="{Binding BuroScoreMinimo, Mode=TwoWay}" Minimum="0" Maximum="1000" Increment="10" FormatString="N0" />
+                    <forms:AccessibleNumericUpDown AutomationProperties.Name="Score mínimo" Value="{Binding BuroScoreMinimo, Mode=TwoWay}" Minimum="0" Maximum="1000" Increment="10" FormatString="N0" />
                 </StackPanel>
                 <Button AutomationProperties.Name="Registrar" Grid.Column="3"
                         Classes="primary-button"
                         Command="{Binding RegistrarBuroCommand}"
                         VerticalAlignment="Bottom"
                         Content="Registrar" />
-            </Grid>
+            </layout:AdaptiveFieldsGrid>
             <StackPanel Spacing="6">
                 <TextBlock TextWrapping="Wrap" Text="Respuesta / observaciones" Classes="form-label" />
-                <TextBox AutomationProperties.Name="Respuesta / observaciones" Text="{Binding BuroRespuesta}" PlaceholderText="Opcional…" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
+                <TextBox AutomationProperties.Name="Respuesta / observaciones" Text="{Binding BuroRespuesta}" PlaceholderText="Opcional…" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" VerticalContentAlignment="Center" />
             </StackPanel>
             <ItemsControl ItemsSource="{Binding Gestion.VerificacionesBuro}">
                 <ItemsControl.ItemTemplate>

@@ -3,6 +3,8 @@ using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.ViewModels.Dialogs;
 
+using SICAFIN.Tests.Soporte;
+
 namespace SICAFIN.Tests.Desktop;
 
 public sealed class AparienciaTests
@@ -25,7 +27,7 @@ public sealed class AparienciaTests
     {
         HeadlessAvalonia.Ejecutar(() =>
         {
-            var directory = Path.Combine(Path.GetTempPath(), "sicafin-appearance-test-" + Guid.NewGuid().ToString("N"));
+            var directory = Path.Combine(CarpetasPrueba.Raiz, "sicafin-appearance-test-" + Guid.NewGuid().ToString("N"));
             var path = Path.Combine(directory, "appearance.json");
             try
             {
@@ -41,7 +43,7 @@ public sealed class AparienciaTests
     [Fact]
     public void Preferencia_Danada_UsaClaroSinFallar()
     {
-        var path = Path.Combine(Path.GetTempPath(), "sicafin-appearance-" + Guid.NewGuid().ToString("N") + ".json");
+        var path = Path.Combine(CarpetasPrueba.Raiz, "sicafin-appearance-" + Guid.NewGuid().ToString("N") + ".json");
         try
         {
             File.WriteAllText(path, "{invalid json");
@@ -57,7 +59,7 @@ public sealed class AparienciaTests
     {
         HeadlessAvalonia.Ejecutar(() =>
         {
-            var path = Path.Combine(Path.GetTempPath(), "sicafin-appearance-" + Guid.NewGuid().ToString("N"));
+            var path = Path.Combine(CarpetasPrueba.Raiz, "sicafin-appearance-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(path); // Un directorio no puede sustituirse por el archivo de preferencias.
             try
             {

@@ -12,6 +12,17 @@ namespace SICAFIN.Tests.Desktop.ViewModels;
 
 public sealed class SocioEditarViewModelTests
 {
+    [Fact]
+    public void FechaInvalida_ImpideGuardarHastaCorregir()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var nav = new NavigationStore();
+        var vm = CrearEdicion(mediador, nav);
+        vm.FechaNacimientoInvalida = true;
+        Assert.False(vm.GuardarCommand.CanExecute(null));
+        vm.FechaNacimientoInvalida = false;
+        Assert.True(vm.GuardarCommand.CanExecute(null));
+    }
     private static ClienteDto Cliente() => new(
         Id: Guid.NewGuid(), NumeroCliente: "CLI-01-000042", NumeroDocumento: "1710034065",
         TipoDocumento: "Cédula", Nombres: "María", Apellidos: "Pérez",

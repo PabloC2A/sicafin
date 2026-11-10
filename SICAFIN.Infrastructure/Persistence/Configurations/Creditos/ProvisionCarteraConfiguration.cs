@@ -9,9 +9,10 @@ internal sealed class ProvisionCarteraConfiguration : IEntityTypeConfiguration<P
     public void Configure(EntityTypeBuilder<ProvisionCartera> b)
     {
         b.HasKey(p => p.Id);
-        b.HasIndex(p => new { p.Anio, p.Mes, p.CreditoId }).IsUnique();
+        b.HasIndex(p => new { p.Fecha, p.CreditoId }).IsUnique();
         b.Property(p => p.RangoCodigo).IsRequired().HasMaxLength(10);
         b.Property(p => p.Base).HasPrecision(19, 2);
         b.Property(p => p.Monto).HasPrecision(19, 2);
+        b.Property(p => p.Ajuste).HasPrecision(19, 2);
     }
 }

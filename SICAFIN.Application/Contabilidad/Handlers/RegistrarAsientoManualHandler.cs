@@ -1,21 +1,41 @@
 using MediatR;
 using SICAFIN.Application.Common;
 using SICAFIN.Application.Contabilidad.Comandos;
+using SICAFIN.Domain.Clientes;
 using SICAFIN.Domain.Common;
 using SICAFIN.Domain.Contabilidad;
 
 namespace SICAFIN.Application.Contabilidad.Handlers;
 
+/// <summary>
+/// Asiento manual con sus validaciones, en este orden: fecha no futura, fecha posterior al último cierre de la agencia
+/// y, por cuenta, que no esté desactivada y admita asientos manuales. El período abierto y las cuentas de detalle
+/// también rigen a los asientos automáticos.
+/// </summary>
 internal sealed class RegistrarAsientoManualHandler(
     IAsientoRepositorio asientos,
     ICuentaContableRepositorio cuentas,
     IPeriodoRepositorio periodos,
+    ICierreContableRepositorio cierres,
+    ISucursalRepositorio sucursales,
+    IFechaOperativa fechaOperativa,
     IUnitOfWork unitOfWork)
     : IManejadorComando<RegistrarAsientoManual, int>
 {
     public async Task<Resultado<int>> Handle(RegistrarAsientoManual comando, CancellationToken ct)
     {
         var tipo = Enum.Parse<TipoAsiento>(comando.Tipo, true);
+
+        if (comando.Fecha > fechaOperativa.Hoy)
+            return DomainError.BusinessRule(
+                $"La fecha del asiento no puede ser futura (hoy es {fechaOperativa.Hoy:yyyy-MM-dd}).");
+
+        var agencia = await AgenciaDelAsiento.ResolverAsync(sucursales, comando.SucursalId, ct);
+        if (!agencia.EsExitoso)
+            return Resultado<int>.Fallido(agencia.Errores);
+
+        if (await CandadoDeCierre.VerificarAsync(cierres, agencia.Valor, comando.Fecha, ct) is { } cerrada)
+            return Resultado<int>.Fallido(cerrada);
 
         var periodo = await periodos.ObtenerAsync(comando.Fecha.Year, comando.Fecha.Month, ct);
         if (periodo is null || !periodo.Abierto)
@@ -26,7 +46,7 @@ internal sealed class RegistrarAsientoManualHandler(
         {
             var numero = await asientos.SiguienteNumeroAsync(ct);
             var asiento = AsientoContable.Crear(
-                numero, tipo, comando.Fecha, comando.Detalle, comando.Beneficiario);
+                numero, tipo, comando.Fecha, comando.Detalle, comando.Beneficiario, sucursalId: agencia.Valor);
 
             foreach (var p in comando.Partidas)
             {
@@ -39,6 +59,10 @@ internal sealed class RegistrarAsientoManualHandler(
 
                 if (!cuenta.Activa)
                     return DomainError.BusinessRule($"La cuenta '{cuenta.Codigo}' no está activa.");
+
+                if (!cuenta.PermiteAsientoManual)
+                    return DomainError.BusinessRule(
+                        $"La cuenta '{cuenta.Codigo}' no admite asientos manuales: la mueven las operaciones.");
 
                 asiento.AgregarPartida(cuenta.Codigo, p.Debe, p.Haber, p.Descripcion);
             }

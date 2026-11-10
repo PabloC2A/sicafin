@@ -1,18 +1,43 @@
-using SICAFIN.Domain.Common;
-
 namespace SICAFIN.Domain.Ahorros;
 
 /// <summary>
-/// Renglón de la libreta (equiv. m_savings_account_transaction).
-/// Inmutable; el dinero en efectivo deja rastro en el turno (TurnoId).
+/// Renglón del libro de la cuenta. Se asienta una vez y no cambia: el saldo
+/// corriente y la parte de sobregiro se calculan al registrarlo, no después. El dinero en efectivo deja rastro en el
+/// turno (<see cref="TurnoId"/>) y la operación que lo originó se une por <see cref="OperacionId"/>.
 /// </summary>
-public sealed class MovimientoAhorro : ValueObject
+public sealed class MovimientoAhorro
 {
+    public Guid Id { get; private init; }
     public TipoMovimientoAhorro Tipo { get; private init; }
     public decimal Monto { get; private init; }
+
+    /// <summary>Instante en que se registró (UTC). Es auditoría: el orden del libro lo da el registro, no este reloj.</summary>
     public DateTime Fecha { get; private init; }
-    /// <summary>Día operativo al que se imputa (por defecto, el de sistema).</summary>
+
+    /// <summary>Día operativo al que se imputa el movimiento.</summary>
     public DateOnly FechaValor { get; private init; }
+
+    /// <summary>Saldo de la cuenta justo después de este movimiento (saldo corriente).</summary>
+    public decimal SaldoPosterior { get; private init; }
+
+    /// <summary>
+    /// Parte del importe que es sobregiro: la que deja la cuenta debajo de cero al débito, o la que repaga un sobregiro
+    /// previo al abono. Siempre positiva; el sentido lo da <see cref="Tipo"/>.
+    /// </summary>
+    public decimal MontoSobregiro { get; private init; }
+
+    /// <summary>
+    /// Une este movimiento con su operación (asientos y movimiento de caja). Nulo solo en los renglones anteriores al
+    /// libro, que se registraron antes de tener operación.
+    /// </summary>
+    public Guid? OperacionId { get; private init; }
+
+    /// <summary>
+    /// Movimiento que este renglón deshace. Solo lo llevan los reversos; el movimiento original no cambia: que esté
+    /// reversado se sabe porque existe un renglón que lo referencia.
+    /// </summary>
+    public Guid? ReversaMovimientoId { get; private init; }
+
     public string UsuarioId { get; private init; } = null!;
     public Guid? TurnoId { get; private init; }
     public Guid? MedioPagoId { get; private init; }
@@ -22,47 +47,37 @@ public sealed class MovimientoAhorro : ValueObject
 
     private MovimientoAhorro() { }
 
-    public MovimientoAhorro(
+    internal MovimientoAhorro(
         TipoMovimientoAhorro tipo,
         decimal monto,
+        DateOnly fechaValor,
+        decimal saldoPosterior,
+        decimal montoSobregiro,
         string usuarioId,
-        Guid? turnoId = null,
-        Guid? medioPagoId = null,
-        string? descripcion = null,
-        string? referencia = null,
-        string? banco = null,
-        DateOnly? fechaValor = null)
+        Guid operacionId,
+        Guid? turnoId,
+        Guid? medioPagoId,
+        string? descripcion,
+        string? referencia,
+        string? banco,
+        Guid? reversaMovimientoId = null)
     {
-        if (monto <= 0)
-            throw new DomainException("El monto debe ser mayor a cero.");
-        if (Math.Round(monto, 2) != monto)
-            throw new DomainException("El monto admite máximo 2 decimales (USD).");
-        if (string.IsNullOrWhiteSpace(usuarioId))
-            throw new DomainException("El usuario es obligatorio.");
-
+        Id = Guid.CreateVersion7();
         Tipo = tipo;
         Monto = monto;
         Fecha = DateTime.UtcNow;
-        FechaValor = fechaValor ?? DateOnly.FromDateTime(DateTime.Now);
-        UsuarioId = usuarioId.Trim();
+        FechaValor = fechaValor;
+        SaldoPosterior = saldoPosterior;
+        MontoSobregiro = montoSobregiro;
+        OperacionId = operacionId;
+        ReversaMovimientoId = reversaMovimientoId;
+        UsuarioId = usuarioId;
         TurnoId = turnoId == Guid.Empty ? null : turnoId;
         MedioPagoId = medioPagoId == Guid.Empty ? null : medioPagoId;
-        Descripcion = string.IsNullOrWhiteSpace(descripcion) ? null : descripcion.Trim();
-        Referencia = string.IsNullOrWhiteSpace(referencia) ? null : referencia.Trim();
-        Banco = string.IsNullOrWhiteSpace(banco) ? null : banco.Trim();
+        Descripcion = Limpiar(descripcion);
+        Referencia = Limpiar(referencia);
+        Banco = Limpiar(banco);
     }
 
-    protected override IEnumerable<object?> ObtenerPropiedades()
-    {
-        yield return Tipo;
-        yield return Monto;
-        yield return Fecha;
-        yield return FechaValor;
-        yield return UsuarioId;
-        yield return TurnoId;
-        yield return MedioPagoId;
-        yield return Descripcion;
-        yield return Referencia;
-        yield return Banco;
-    }
+    private static string? Limpiar(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();
 }

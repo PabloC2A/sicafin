@@ -1,11 +1,15 @@
+using System.Linq;
 using Material.Icons;
+using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Services;
+using SICAFIN.Desktop.Shell;
 
 namespace SICAFIN.Desktop.ViewModels.Navigation;
 
 public sealed class SociosLandingViewModel : ModuleLandingViewModel
 {
-    public SociosLandingViewModel(NavigationStore navigationStore) : base(navigationStore)
+    public SociosLandingViewModel(NavigationStore navigationStore, SesionActual? sesion = null) : base(navigationStore, sesion)
     {
         Titulo = "Socios";
         Subtitulo = "Padrón general, registro y fichas de socios";
@@ -18,7 +22,7 @@ public sealed class SociosLandingViewModel : ModuleLandingViewModel
 
 public sealed class CreditosLandingViewModel : ModuleLandingViewModel
 {
-    public CreditosLandingViewModel(NavigationStore navigationStore) : base(navigationStore)
+    public CreditosLandingViewModel(NavigationStore navigationStore, SesionActual? sesion = null) : base(navigationStore, sesion)
     {
         Titulo = "Créditos";
         Subtitulo = "Solicitud, aprobación, entrega, cobro y atrasos";
@@ -33,13 +37,15 @@ public sealed class CreditosLandingViewModel : ModuleLandingViewModel
 
 public sealed class CaptacionesLandingViewModel : ModuleLandingViewModel
 {
-    public CaptacionesLandingViewModel(NavigationStore navigationStore) : base(navigationStore)
+    public CaptacionesLandingViewModel(NavigationStore navigationStore, SesionActual? sesion = null) : base(navigationStore, sesion)
     {
         Titulo = "Ahorros y aportes";
         Subtitulo = "Libretas de ahorro, aportaciones y plazo fijo";
         AgregarGrupo("Ahorros",
             new LandingLink("Consulta de libretas", "Ficha y movimientos", MaterialIconKind.FileDocumentOutline, "Ahorros"),
             new LandingLink("Abrir cuenta de ahorro", "Titular, producto y depósito inicial", MaterialIconKind.AccountPlusOutline, "AperturaAhorro"),
+            new LandingLink("Solicitudes de ahorro", "Aprobar y activar cuentas", MaterialIconKind.ClipboardCheckOutline, "SolicitudesAhorro"),
+            new LandingLink("Transferir entre libretas", "Movimiento interno sin caja", MaterialIconKind.BankTransfer, "TransferenciaAhorro"),
             new LandingLink("Depositar", "Ingreso de dinero por ventanilla", MaterialIconKind.CashPlus, "DepositoAhorro"),
             new LandingLink("Retirar", "Salida con control de saldo", MaterialIconKind.CashMinus, "RetiroAhorro"),
             new LandingLink("Ajustes", "Intereses, cargos y cierre", MaterialIconKind.PercentOutline, "MantenimientoAhorro"));
@@ -56,7 +62,7 @@ public sealed class CaptacionesLandingViewModel : ModuleLandingViewModel
 
 public sealed class CajaLandingViewModel : ModuleLandingViewModel
 {
-    public CajaLandingViewModel(NavigationStore navigationStore) : base(navigationStore)
+    public CajaLandingViewModel(NavigationStore navigationStore, SesionActual? sesion = null) : base(navigationStore, sesion)
     {
         Titulo = "Caja";
         Subtitulo = "Turnos de ventanilla, conteo y cierre";
@@ -69,7 +75,7 @@ public sealed class CajaLandingViewModel : ModuleLandingViewModel
 
 public sealed class ContabilidadLandingViewModel : ModuleLandingViewModel
 {
-    public ContabilidadLandingViewModel(NavigationStore navigationStore) : base(navigationStore)
+    public ContabilidadLandingViewModel(NavigationStore navigationStore, SesionActual? sesion = null) : base(navigationStore, sesion)
     {
         Titulo = "Contabilidad";
         Subtitulo = "Movimientos, registros, balance y cuentas";
@@ -84,13 +90,28 @@ public sealed class ContabilidadLandingViewModel : ModuleLandingViewModel
 
 public sealed class AdminLandingViewModel : ModuleLandingViewModel
 {
-    public AdminLandingViewModel(NavigationStore store) : base(store)
+    public AdminLandingViewModel(NavigationStore store, SesionActual? sesion = null) : base(store, sesion)
     {
         Titulo = "Administración"; Subtitulo = "Seleccione la sección que desea gestionar";
-        AgregarGrupo("Secciones",
+        LandingLink[] links =
+        [
             new LandingLink("Usuarios", "Cuentas de acceso", MaterialIconKind.AccountGroupOutline, "UsuariosSistema"),
             new LandingLink("Organización", "Sucursales y personal", MaterialIconKind.OfficeBuildingOutline, "Organizacion"),
             new LandingLink("Sistema", "Roles y configuración", MaterialIconKind.CogOutline, "Sistema"),
-            new LandingLink("Productos", "Créditos, ahorros y aportes", MaterialIconKind.PackageVariantClosed, "Productos"));
+            new LandingLink("Productos", "Créditos, ahorros y aportes", MaterialIconKind.PackageVariantClosed, "Productos"),
+        ];
+        if (sesion is not null)
+        {
+            links = links.Where(link => link.RouteKey switch
+            {
+                Rutas.Organizacion => PermisosPorRuta.PuedeNavegar(Rutas.Sucursales, sesion.Tiene)
+                    || PermisosPorRuta.PuedeNavegar(Rutas.Personal, sesion.Tiene)
+                    || PermisosPorRuta.PuedeNavegar(Rutas.TerminalesCaja, sesion.Tiene),
+                Rutas.Sistema => PermisosPorRuta.PuedeNavegar(Rutas.RolesPermisos, sesion.Tiene)
+                    || PermisosPorRuta.PuedeNavegar(Rutas.ConfiguracionGeneral, sesion.Tiene),
+                _ => PermisosPorRuta.PuedeNavegar(link.RouteKey, sesion.Tiene),
+            }).ToArray();
+        }
+        AgregarGrupo("Secciones", links);
     }
 }

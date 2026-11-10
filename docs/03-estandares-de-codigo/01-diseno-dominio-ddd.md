@@ -11,7 +11,7 @@ En SICAFIN queda estrictamente prohibido el uso de modelos de datos anémicos (c
 ### Reglas de Oro
 - **El Dominio Protege sus Propias Invariantes**: Las reglas de negocio, límites de crédito, transiciones de estado y cálculos de mora deben residir dentro del agregado o en servicios de dominio puros.
 - **Bordes Funcionales**: El dominio comunica violaciones de invariantes lanzando `DomainException`.
-- **Cálculos Puros**: Servicios como `CalculadoraCredito` y `CalculadoraInteres` son funciones deterministas y sin dependencias externas.
+- **Cálculos Puros**: Servicios como `CalculadoraCredito` y el devengo diario de `CuentaAhorro` son funciones deterministas y sin dependencias externas.
 
 ---
 
@@ -45,10 +45,10 @@ public sealed class Cargo : EntidadBase
     public static Cargo Crear(string nombre, decimal monto)
     {
         if (string.IsNullOrWhiteSpace(nombre))
-            throw new DomainException("El nombre del cargo es obligatorio.", "CARGO_NOMBRE_REQUERIDO");
+            throw new DomainException("El nombre del cargo es obligatorio.");
 
         if (monto <= 0m)
-            throw new DomainException("El monto del cargo debe ser mayor a cero.", "CARGO_MONTO_INVALIDO");
+            throw new DomainException("El monto del cargo debe ser mayor a cero.");
 
         return new Cargo(Guid.CreateVersion7(), nombre, monto);
     }
@@ -191,32 +191,12 @@ public abstract class ValueObject
 }
 ```
 
-### 4.2 El Value Object `Money`
-Todo valor dinerario encapsula monto y moneda con redondeo reglamentario:
+### 4.2 Dinero: `decimal` con redondeo reglamentario
 
-```csharp
-public sealed class Money : ValueObject, IComparable<Money>
-{
-    public decimal Monto { get; }
-    public string Moneda { get; }
-
-    public Money(decimal monto, string moneda = "USD")
-    {
-        Monto = Math.Round(monto, 2, MidpointRounding.AwayFromZero);
-        Moneda = moneda.ToUpperInvariant();
-    }
-
-    public static Money Zero(string moneda = "USD") => new(0m, moneda);
-
-    public static Money operator +(Money left, Money right)
-    {
-        ValidarMismaMoneda(left, right);
-        return new Money(left.Monto + right.Monto, left.Moneda);
-    }
-    ...
-}
-```
-
+El dinero es un `decimal`, no un objeto de valor propio. Cada importe que entra al dominio se redondea con
+`Redondeo.ADosDecimales`, que usa dos decimales y el redondeo bancario (HALF_EVEN) de la clase `Redondeo`. Las
+operaciones que exigen centavos lo validan con `Math.Round(monto, 2) != monto`, y asÃ­ un monto de cuota, de interÃ©s o de
+asiento se trata igual en todo el dominio.
 ---
 
 ## 5. Eventos de Dominio (`IDominioEvento`)

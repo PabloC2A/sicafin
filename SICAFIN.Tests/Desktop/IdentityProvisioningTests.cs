@@ -12,6 +12,8 @@ using SICAFIN.Infrastructure.Persistence;
 using SICAFIN.Infrastructure.Seeds;
 using Xunit;
 
+using SICAFIN.Tests.Soporte;
+
 namespace SICAFIN.Tests.Desktop;
 
 [Collection("BootstrapLifecycle")]
@@ -360,9 +362,9 @@ public sealed class IdentityProvisioningTests
             using var scope = bootstrap.Services.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<SicafinDbContext>();
 
-            // Frontera F7: no crea clientes ni asientos. El plan contable (63)
-            // y catálogos los siembra F6 como precondición (PRE-F8).
-            Assert.Equal(63, context.CuentasContables.Count());
+            // Frontera F7: no crea clientes ni asientos. El plan contable arranca vacío (lo configura el contador);
+            // los catálogos los siembra F6 como precondición (PRE-F8).
+            Assert.Equal(0, context.CuentasContables.Count());
             Assert.Equal(0, context.AsientosContables.Count());
             Assert.Equal(0, context.Clientes.Count());
 
@@ -508,7 +510,7 @@ public sealed class IdentityProvisioningTests
 
     private static string CrearDirTemporal()
     {
-        string path = Path.Combine(Path.GetTempPath(), "SICAFIN_F7_" + Guid.NewGuid().ToString("N"));
+        string path = Path.Combine(CarpetasPrueba.Raiz, "SICAFIN_F7_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(path);
         return path;
     }

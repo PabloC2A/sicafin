@@ -8,4 +8,10 @@ public sealed record DatoGrafico(
     string Etiqueta,
     double Valor,
     string TextoValor,
-    string ColorHex);
+    string ColorHex)
+{
+    public string? Detalle { get; init; }
+    public int Cantidad { get; init; }
+    public double Porcentaje { get; init; }
+    public string? TextoPorcentaje { get; init; }
+}

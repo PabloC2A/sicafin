@@ -42,7 +42,7 @@
             </StackPanel>
         </Border>
         <Button AutomationProperties.Name="Elegir otro crédito" Content="Elegir otro crédito" Classes="secondary-button" Command="{Binding ElegirOtroCreditoCommand}" IsVisible="{Binding PuedeElegirOtroCredito}" HorizontalAlignment="Left" IsEnabled="{Binding !IsBusy}"/>
-        <layout:AccountHeaderCard IsVisible="{Binding Credito, Converter={x:Static ObjectConverters.IsNotNull}}" DisplayName="Crédito" AccountCode="{Binding Credito.NumeroCredito}" AccountCodeLabel="N° Operación" DocumentInfo="{Binding ProximaCuotaTexto}" Initials="CR" BadgeText="{Binding Credito.Estado}" BadgeKind="{Binding Credito.Estado}">
+        <layout:AccountHeaderCard Compact="True" IsVisible="{Binding Credito, Converter={x:Static ObjectConverters.IsNotNull}}" DisplayName="Crédito" AccountCode="{Binding Credito.NumeroCredito}" AccountCodeLabel="N° Operación" DocumentInfo="{Binding ProximaCuotaTexto}" Initials="CR" BadgeText="{Binding Credito.Estado}" BadgeKind="{Binding Credito.Estado}">
         <layout:AccountHeaderCard.ExtraInfo>
                 <StackPanel Spacing="4">
                     <TextBlock Text="Saldo de capital" Classes="field-caption"/>
@@ -183,16 +183,36 @@
                 </WrapPanel>
             </StackPanel>
         </Border>
-        <Border Classes="card" IsEnabled="{Binding PuedeEditar}" IsVisible="{Binding HayMovimientoReversible}">
-            <Expander Header="{Binding TituloDevolucion}" HorizontalAlignment="Stretch">
+        <Border Classes="card" IsEnabled="{Binding PuedeEditar}" IsVisible="{Binding HaySaldoAFavor}">
+            <Expander Header="Reembolsar saldo a favor" HorizontalAlignment="Stretch">
                 <StackPanel Spacing="16">
-                    <TextBlock TextWrapping="Wrap" Text="{Binding DetalleDevolucion}" Classes="caption-text"/>
+                    <TextBlock TextWrapping="Wrap" Text="Entrega total o parcialmente el saldo a favor del socio. Esta operación no modifica las cuotas pagadas." Classes="caption-text"/>
+                    <layout:AdaptiveFieldsGrid>
+                        <forms:AmountInput Label="Monto a reembolsar" IsRequired="True" Symbol="$" Amount="{Binding MontoReembolso, Mode=TwoWay}"/>
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Medio de pago *" Classes="form-label"/>
+                            <ComboBox AutomationProperties.Name="Medio de pago del reembolso" ItemsSource="{Binding MediosPago}" SelectedValue="{Binding MedioPagoId}" SelectedValueBinding="{Binding Id}" PlaceholderText="Elija la forma de pago">
+                                <ComboBox.ItemTemplate><DataTemplate x:DataType="medio:MedioPagoDto"><TextBlock Text="{Binding Nombre}"/></DataTemplate></ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <TextBlock Text="{Binding TurnoTexto}" Classes="caption-text" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </layout:AdaptiveFieldsGrid>
+                    <WrapPanel Classes="form-actions form-actions-right" HorizontalAlignment="Right">
+                        <Button Margin="0,0,10,8" AutomationProperties.Name="Confirmar reembolso" Classes="danger-button" Command="{Binding ReembolsarFavorCommand}" Content="Reembolsar saldo"/>
+                    </WrapPanel>
+                </StackPanel>
+            </Expander>
+        </Border>
+        <Border Classes="card" IsEnabled="{Binding PuedeEditar}" IsVisible="{Binding HayUltimoPagoReversible}">
+            <Expander Header="Reversar el último pago" HorizontalAlignment="Stretch">
+                <StackPanel Spacing="16">
+                    <TextBlock TextWrapping="Wrap" Text="Anula el último pago, restaura sus abonos a las cuotas y registra el movimiento contable contrario. Requiere un turno abierto." Classes="caption-text"/>
                     <StackPanel Spacing="6">
                         <TextBlock TextWrapping="Wrap" Text="Motivo formal *" Classes="form-label"/>
-                        <TextBox x:Name="campoMotivo" AutomationProperties.Name="Motivo" Text="{Binding MotivoReversion}" PlaceholderText="Por qué se devuelve el pago…" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80"/>
+                        <TextBox x:Name="campoMotivo" AutomationProperties.Name="Motivo" Text="{Binding MotivoReversion}" PlaceholderText="Por qué se revierte el pago…" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80"/>
                     </StackPanel>
                     <WrapPanel Classes="form-actions form-actions-right" HorizontalAlignment="Right">
-                        <Button Margin="0,0,10,8" AutomationProperties.Name="{Binding TituloDevolucion}" Classes="danger-button" Command="{Binding ReversarCommand}" Content="{Binding TituloDevolucion}"/>
+                        <Button Margin="0,0,10,8" AutomationProperties.Name="Reversar el último pago" Classes="danger-button" Command="{Binding ReversarCommand}" Content="Reversar pago"/>
                     </WrapPanel>
                 </StackPanel>
             </Expander>

@@ -27,27 +27,8 @@ namespace SICAFIN.Tests.Desktop;
 /// Integración de journeys (journeys headless): arranca la app real con DB temporal y
 /// recorre login, registro de socio y flujo de crédito como un usuario.
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneysTests : E2EJourneyTest
 {
-    private sealed class FechaPrueba : IFechaOperativa
-    {
-        public DateOnly Hoy => new(2026, 10, 3);
-        public DateTime Ahora => new(2026, 10, 3, 12, 0, 0);
-    }
-
-    private const string ClaveAdmin = "E2E-admin-local-2026";
-
-    private BootstrapResult Arrancar(string nombre)
-    {
-        var dir = Path.Combine(Path.GetTempPath(), $"sicafin-e2e-{nombre}-" + Guid.NewGuid().ToString("N"));
-        return Own(Bootstrapper.Iniciar(["--environment", "Development"],
-            rutaDbOverride: Path.Combine(dir, "e2e.db"),
-            claveDbOverride: $"E2E-{nombre}-local",
-            claveAdminOverride: ClaveAdmin,
-            rutaLogsOverride: dir,
-            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>()), dir);
-    }
 
     private static async Task<SesionDto> LoginConViewModelAsync(IMediator mediador, SesionActual sesion)
     {
@@ -180,6 +161,7 @@ public sealed class E2EJourneysTests : E2EJourneyTest
             var caja = SICAFIN.Domain.Caja.Caja.Crear("E2E", sucursalId);
             var personal = Personal.Crear("E2E", "Cajero", "1710034065", "0999999999", sucursalId, false);
             db.ProductosCredito.Add(producto);
+            SICAFIN.Tests.Soporte.PlanContablePrueba.HabilitarCredito(db, producto);
             db.Cajas.Add(caja);
             db.Personal.Add(personal);
             await db.SaveChangesAsync();

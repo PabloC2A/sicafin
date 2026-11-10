@@ -13,6 +13,21 @@ namespace SICAFIN.Tests.Desktop.ViewModels;
 
 public sealed class UsuariosViewModelTests
 {
+    [Fact]
+    public void NuevoUsuario_AbreModalYCancelaSinConservarClave()
+    {
+        using var nav = new NavigationStore();
+        var vm = CrearUsuarios(Substitute.For<IMediator>(), nav);
+        vm.AlternarFormularioCommand.Execute(null);
+        var dialogo = Assert.IsType<UsuarioRegistroViewModel>(nav.CurrentModalViewModel);
+        Assert.Same(vm, dialogo.Padre);
+        vm.Clave = "ClaveDePrueba";
+        dialogo.CancelarCommand.Execute(null);
+        Assert.Null(nav.CurrentModalViewModel);
+        Assert.Empty(vm.Clave);
+        vm.AlternarFormularioCommand.Execute(null);
+        Assert.IsType<UsuarioRegistroViewModel>(nav.CurrentModalViewModel);
+    }
     private static RolDto RolCajero() => new(
         Id: Guid.NewGuid(), Nombre: "Cajero", Descripcion: null,
         Permisos: ["Ahorros.Operar"], Activo: true);

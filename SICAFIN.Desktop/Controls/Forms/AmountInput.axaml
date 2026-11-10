@@ -7,22 +7,7 @@
                    FontSize="{DynamicResource DenseTextFontSize}"
                    FontWeight="SemiBold"
                    Foreground="{DynamicResource TextPrimaryColor}" />
-        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="0">
-            <Border Grid.Column="0"
-                    Background="{DynamicResource MutedSurfaceColor}"
-                    BorderBrush="{DynamicResource BorderColor}"
-                    BorderThickness="1,1,0,1"
-                    CornerRadius="10,0,0,10"
-                    Padding="14,0"
-                    VerticalAlignment="Stretch">
-                <TextBlock Text="{Binding Symbol, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}"
-                           FontSize="{DynamicResource BodyTextFontSize}"
-                           FontWeight="SemiBold"
-                           Foreground="{DynamicResource TextSecondaryColor}"
-                           VerticalAlignment="Center" />
-            </Border>
             <controls:AccessibleNumericUpDown x:Name="NumeroInterno"
-                           Grid.Column="1"
                            AutomationProperties.Name="{Binding Label, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}" AutomationProperties.HelpText="{Binding HelpText, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}"
                            Value="{Binding Amount, RelativeSource={RelativeSource AncestorType=controls:AmountInput}, Mode=TwoWay}"
                            Minimum="{Binding Minimum, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}"
@@ -30,9 +15,15 @@
                            FormatString="{Binding FormatString, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}"
                            PlaceholderText="{Binding Watermark, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}"
                            IsReadOnly="{Binding IsReadOnly, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}"
-                           CornerRadius="0,10,10,0"
-                           MinHeight="42" />
-        </Grid>
+                           CornerRadius="10"
+                           MinHeight="42">
+                <controls:AccessibleNumericUpDown.InnerLeftContent>
+                    <Border BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,1,0" Padding="0,0,12,0" Margin="12,0,12,0">
+                        <TextBlock Text="{Binding Symbol, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}"
+                                   Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center"/>
+                    </Border>
+                </controls:AccessibleNumericUpDown.InnerLeftContent>
+            </controls:AccessibleNumericUpDown>
         <TextBlock x:Name="HelpTextBlock" Classes="field-help"
                    Text="{Binding HelpText, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}" />
     </StackPanel>

@@ -16,7 +16,7 @@ internal sealed class ReembolsarFavorHandler(
     IAsientoRepositorio asientos,
     ICuentaContableRepositorio planCuentas,
     IPeriodoRepositorio periodos,
-    IMapeoContableRepositorio mapeos,
+    IMapeoRolCreditoRepositorio roles,
     IUnitOfWork unitOfWork,
     IFechaOperativa fecha,
     ICierreContableRepositorio? cierres = null)
@@ -46,11 +46,12 @@ internal sealed class ReembolsarFavorHandler(
             if (turno is not null)
                 turnos.Actualizar(turno);
 
-            var contabilizado = await Contabilizador.ContabilizarConCierreAsync(
-                asientos, planCuentas, periodos, mapeos, cierres, credito.SucursalId, credito.ProductoCreditoId,
-                [new("SBCR", reembolso.Monto)],
-                $"Devolución favor {credito.NumeroCredito}", null,
-                comando.UsuarioId.Trim(), credito.Id, "SBCR", fecha.Hoy, ct, invertir: true);
+            var contabilizado = await ContabilizadorDeCartera.AsentarAsync(
+                new(asientos, planCuentas, periodos, roles, cierres), credito.SucursalId, credito.ProductoCreditoId,
+                medio.Id, ContabilizadorDeCartera.Sobrepago(reembolso.Monto),
+                $"Devolución favor {credito.NumeroCredito}",
+                comando.UsuarioId.Trim(), credito.Id, ContabilizadorDeCartera.OrigenDevolucionFavor, fecha.Hoy, ct,
+                invertir: true);
             if (!contabilizado.EsExitoso)
                 return Resultado<Guid>.Fallido(contabilizado.Errores);
 

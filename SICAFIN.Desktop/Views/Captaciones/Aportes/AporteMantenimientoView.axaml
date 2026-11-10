@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Captaciones.Aportes"
              xmlns:aporte="using:SICAFIN.Application.Aportes.Consultas"
+             xmlns:ahorro="using:SICAFIN.Application.Ahorros.Dtos"
              xmlns:medio="using:SICAFIN.Application.Catalogos.Dtos"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:controls="using:SICAFIN.Desktop.Controls"
@@ -10,26 +11,31 @@
              x:Class="SICAFIN.Desktop.Views.Captaciones.Aportes.AporteMantenimientoView"
              x:DataType="vm:AporteMantenimientoViewModel">
 
+    <UserControl.Styles>
+        <Style Selector="Button.primary-button, Button.secondary-button, Button.danger-button, Button.caution-button">
+            <Setter Property="MinHeight" Value="44" />
+        </Style>
+    </UserControl.Styles>
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Ajustes de aportes"
                            Breadcrumb="Inicio › Captaciones › Mantenimiento aporte"
                            Subtitle="Cierre, reparto de ganancias y pago de ganancias"
-                           PrimaryIconKind="ArrowLeft" PrimaryActionText="Volver a la cuenta"
-                           PrimaryActionCommand="{Binding VolverCommand}" />
+                           ShowSecondaryAction="True" SecondaryIconKind="ArrowLeft" SecondaryActionText="Volver a la cuenta"
+                           SecondaryActionCommand="{Binding VolverCommand}" />
 
+        <layout:AdaptiveFieldsGrid CollapseWidth="1000" ColumnSpacing="16" RowSpacing="16">
         <Border Classes="card" IsVisible="{Binding Cuenta, Converter={x:Static ObjectConverters.IsNotNull}}">
             <StackPanel Spacing="12">
                 <TextBlock Text="Cierre y devolución" Classes="card-heading" />
-                <Border Classes="toolbar-card" Padding="14,10">
-                    <StackPanel Spacing="8">
-                        <TextBlock Text="{Binding Cuenta.NumeroCuenta}" Classes="card-heading" VerticalAlignment="Center" />
-                        <TextBlock FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center">
-                            <Run Text="{Binding Cuenta.Certificados}" /><Run Text=" cert. · Total $ " FontWeight="SemiBold" /><Run Text="{Binding Cuenta.Total, StringFormat={}{0:N2}}" FontWeight="SemiBold" />
-                        </TextBlock>
-                        <TextBlock Text="{Binding Cuenta.Estado}" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Border>
-                <layout:AdaptiveFieldsGrid>
+                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="12">
+                    <TextBlock Text="{Binding Cuenta.NumeroCuenta}" Classes="card-heading" VerticalAlignment="Center" />
+                    <primitives:StatusBadge Grid.Column="1" Text="{Binding Cuenta.Estado}" Kind="{Binding Cuenta.Estado}" />
+                    <layout:AdaptiveFieldsGrid Grid.Row="1" Grid.ColumnSpan="2" CollapseWidth="0">
+                        <StackPanel Spacing="4"><TextBlock Text="Certificados" Classes="field-caption" /><TextBlock Text="{Binding Cuenta.Certificados}" Classes="card-heading" /></StackPanel>
+                        <StackPanel Spacing="4"><TextBlock Text="Total a devolver" Classes="field-caption" /><TextBlock Text="{Binding Cuenta.Total, StringFormat={}$ {0:N2}}" Classes="card-heading" /></StackPanel>
+                    </layout:AdaptiveFieldsGrid>
+                </Grid>
+                <layout:AdaptiveFieldsGrid MaxColumns="1">
                     <StackPanel Spacing="6">
                         <TextBlock Text="Medio de pago de la devolución *" Classes="form-label" />
                         <ComboBox x:Name="campoMedioLiquidacion" AutomationProperties.Name="Medio de pago de la devolución" ItemsSource="{Binding MediosPago}"
@@ -49,7 +55,7 @@
                             Classes="danger-button"
                             Command="{Binding LiquidarCommand}"
                             VerticalAlignment="Bottom"
-                            Content="Revisar liquidación y cierre" />
+                            HorizontalAlignment="Right" MinWidth="240" Content="Revisar liquidación y cierre" />
                 </layout:AdaptiveFieldsGrid>
             </StackPanel>
         </Border>
@@ -60,15 +66,15 @@
                 <Border Classes="warning-banner">
                     <TextBlock Classes="warning-banner-text" Text="Esta operación distribuye el monto entre todas las cuentas de aportes activas y requiere confirmación."/>
                 </Border>
-                <layout:AdaptiveFieldsGrid>
+                <layout:AdaptiveFieldsGrid MaxColumns="1">
                     <StackPanel Spacing="6">
                         <TextBlock Text="Ejercicio" Classes="form-label" />
-                        <NumericUpDown AutomationProperties.Name="Ejercicio" Value="{Binding Ejercicio, Mode=TwoWay}" Minimum="2000" Maximum="2100" Increment="1" FormatString="N0" />
+                        <forms:AccessibleNumericUpDown AutomationProperties.Name="Ejercicio" Value="{Binding Ejercicio, Mode=TwoWay}" Minimum="2000" Maximum="2100" Increment="1" FormatString="0" />
                     </StackPanel>
                     <StackPanel Spacing="0">
                         <forms:AmountInput x:Name="montoInput" Label="Monto total a distribuir" IsRequired="True" Symbol="$" Amount="{Binding MontoTotalExcedentes, Mode=TwoWay}" />
                     </StackPanel>
-                    <Button AutomationProperties.Name="Revisar distribución"
+                    <Button AutomationProperties.Name="Revisar distribución" HorizontalAlignment="Right" MinWidth="240"
                             Classes="caution-button"
                             Command="{Binding DistribuirExcedentesCommand}"
                             VerticalAlignment="Bottom">
@@ -77,6 +83,8 @@
                 </layout:AdaptiveFieldsGrid>
             </StackPanel>
         </Border>
+        </layout:AdaptiveFieldsGrid>
+
 
         <Border Classes="card" IsEnabled="{Binding !IsBusy}">
             <StackPanel Spacing="12">
@@ -100,7 +108,7 @@
                 </Grid>
                 <controls:StandardTable MaxHeight="380" ContentMinWidth="700">
                     <controls:StandardTable.Header>
-                        <Grid ColumnDefinitions="*,120,150,110" ColumnSpacing="16">
+                        <Grid ColumnDefinitions="*,120,150,220" ColumnSpacing="16">
                             <TextBlock Grid.Column="0" Text="CUENTA" Classes="micro-header" VerticalAlignment="Center" />
                             <TextBlock HorizontalAlignment="Right" TextAlignment="Right" Grid.Column="1" Text="CERTIF." Classes="micro-header" VerticalAlignment="Center" />
                             <TextBlock HorizontalAlignment="Right" TextAlignment="Right" Grid.Column="2" Text="GANANCIA" Classes="micro-header" VerticalAlignment="Center" />
@@ -113,18 +121,21 @@
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="aporte:FilaExcedenteDto">
                                     <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
-                                        <Grid ColumnDefinitions="*,120,150,110" ColumnSpacing="16">
+                                        <Grid ColumnDefinitions="*,120,150,220" ColumnSpacing="16">
                                             <TextBlock Grid.Column="0" Text="{Binding NumeroCuenta}" Classes="entity-title" VerticalAlignment="Center" />
                                             <TextBlock HorizontalAlignment="Right" TextAlignment="Right" Grid.Column="1" Text="{Binding Certificados}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                                             <TextBlock HorizontalAlignment="Right" TextAlignment="Right" Grid.Column="2" Text="{Binding ExcedentePorPagar, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                            <Button AutomationProperties.Name="Revisar pago de ganancia" Grid.Column="3"
-                                                    Classes="secondary-button"
-                                                    Command="{Binding $parent[UserControl].((vm:AporteMantenimientoViewModel)DataContext).PagarDividendoCommand}"
-                                                    CommandParameter="{Binding}"
-                                                    Padding="10,6"
-                                                    VerticalAlignment="Center">
-                                                <TextBlock Text="Revisar" FontWeight="SemiBold" />
-                                            </Button>
+                                            <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                                <Button AutomationProperties.Name="Revisar pago de ganancia en ventanilla"
+                                                        Classes="secondary-button"
+                                                        Command="{Binding $parent[UserControl].((vm:AporteMantenimientoViewModel)DataContext).PagarDividendoCommand}"
+                                                        CommandParameter="{Binding}" Padding="10,6" Content="Ventanilla" />
+                                                <Button AutomationProperties.Name="Preparar pago de ganancia en libreta"
+                                                        Classes="primary-button"
+                                                        IsVisible="{Binding $parent[UserControl].((vm:AporteMantenimientoViewModel)DataContext).PuedePagarDividendoEnAhorro}"
+                                                        Command="{Binding $parent[UserControl].((vm:AporteMantenimientoViewModel)DataContext).PrepararPagoEnAhorroCommand}"
+                                                        CommandParameter="{Binding}" Padding="10,6" Content="A libreta" />
+                                            </StackPanel>
                                         </Grid>
                                     </Border>
                                 </DataTemplate>
@@ -132,6 +143,25 @@
                         </ListBox>
                     </controls:StandardTable.Rows>
                 </controls:StandardTable>
+
+                <Border Classes="info-banner" IsVisible="{Binding MostrarPagoEnAhorro}">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Depositar ganancia en una libreta del socio" Classes="card-heading" />
+                        <TextBlock Text="Elija una libreta activa del mismo socio. Los depósitos a plazo y las cuentas con entradas bloqueadas no se muestran." Classes="caption-text" TextWrapping="Wrap" />
+                        <TextBlock Text="Buscando libretas…" Classes="caption-text" IsVisible="{Binding CargandoCuentasAhorro}" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding HayCuentasAhorroParaDividendo}">
+                            <ComboBox AutomationProperties.Name="Libreta para recibir la ganancia" ItemsSource="{Binding CuentasAhorroParaDividendo}" SelectedItem="{Binding CuentaAhorroDividendoSeleccionada}" PlaceholderText="Elija una libreta">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="ahorro:CuentaAhorroDto">
+                                        <StackPanel><TextBlock Text="{Binding NumeroCuenta}" FontWeight="SemiBold" /><TextBlock Text="{Binding Saldo, StringFormat={}Saldo: $ {0:N2}}" Classes="caption-text" /></StackPanel>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <Button Grid.Column="1" AutomationProperties.Name="Revisar depósito de ganancia en libreta" Classes="primary-button" Content="Revisar depósito" Command="{Binding PagarDividendoEnAhorroCommand}" />
+                        </Grid>
+                        <primitives:EmptyState IsVisible="{Binding MostrarSinCuentasAhorroParaDividendo}" Title="Sin libreta disponible" Message="El socio no tiene una libreta activa habilitada para recibir esta ganancia." ShowAction="False" />
+                    </StackPanel>
+                </Border>
 
             </StackPanel>
         </Border>

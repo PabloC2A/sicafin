@@ -6,6 +6,8 @@ using Material.Icons;
 using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Presentation.Lifecycle;
+using SICAFIN.Desktop.Services;
+using SICAFIN.Desktop.Shell;
 
 namespace SICAFIN.Desktop.ViewModels.Navigation;
 
@@ -26,6 +28,7 @@ public sealed record LandingGroup(string Titulo, ObservableCollection<LandingLin
 public abstract partial class ModuleLandingViewModel : ViewModelBase
 {
     protected NavigationStore Store { get; }
+    private readonly SesionActual? _sesion;
 
     public string Titulo { get; protected set; } = string.Empty;
     public string Subtitulo { get; protected set; } = string.Empty;
@@ -37,19 +40,25 @@ public abstract partial class ModuleLandingViewModel : ViewModelBase
     [RelayCommand]
     private void NavegarRuta(string text) => Store.SolicitarNavegacion(text == "Inicio" ? Rutas.Inicio : Rutas.Administracion);
 
-    protected ModuleLandingViewModel(NavigationStore navigationStore)
+    protected ModuleLandingViewModel(NavigationStore navigationStore, SesionActual? sesion = null)
     {
         Store = navigationStore;
+        _sesion = sesion;
     }
 
     protected void AgregarGrupo(string titulo, params LandingLink[] links)
     {
-        Grupos.Add(new LandingGroup(titulo, new ObservableCollection<LandingLink>(links)));
+        var visibles = _sesion is null
+            ? links
+            : links.Where(link => PermisosPorRuta.PuedeNavegar(link.RouteKey, _sesion.Tiene)).ToArray();
+        if (visibles.Length > 0)
+            Grupos.Add(new LandingGroup(titulo, new ObservableCollection<LandingLink>(visibles)));
     }
 
     [RelayCommand]
     private void Navegar(string routeKey)
     {
+        if (_sesion is not null && !PermisosPorRuta.PuedeNavegar(routeKey, _sesion.Tiene)) return;
         Store.SolicitarNavegacion(routeKey);
     }
 }

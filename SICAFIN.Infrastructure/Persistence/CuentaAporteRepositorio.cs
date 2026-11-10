@@ -22,9 +22,13 @@ internal sealed class CuentaAporteRepositorio(SicafinDbContext context) : Reposi
             .OrderBy(c => c.FechaApertura)
             .ToListAsync(ct);
 
+    public async Task<bool> ExisteDividendoDelEjercicioAsync(int ejercicio, CancellationToken ct = default) =>
+        await Set.AsNoTracking().AnyAsync(
+            c => c.Movimientos.Any(m => m.Tipo == TipoMovimientoAporte.Dividendo && m.Ejercicio == ejercicio), ct);
+
+    // Sin AsNoTracking: el reparto de excedentes muta las cuentas y guarda sus movimientos owned.
     public async Task<IReadOnlyList<CuentaAporte>> ListarActivasAsync(CancellationToken ct = default) =>
         await Set
-            .AsNoTracking()
             .Where(c => c.Estado == EstadoCuentaAporte.Activa)
             .ToListAsync(ct);
 }

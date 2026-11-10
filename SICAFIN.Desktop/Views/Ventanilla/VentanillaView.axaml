@@ -7,6 +7,7 @@
               xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:validation="using:SICAFIN.Desktop.Presentation.Validation"
              x:Class="SICAFIN.Desktop.Views.Ventanilla.VentanillaView"
              x:DataType="vm:VentanillaViewModel">
 
@@ -96,7 +97,7 @@
                     </layout:AdaptiveFieldsGrid>
                     <StackPanel Spacing="6">
                         <TextBlock Text="{Binding DescripcionEtiqueta}" Classes="form-label" />
-                        <TextBox x:Name="campoDescripcion" AutomationProperties.Name="Descripción" Text="{Binding DescripcionMovimiento}" PlaceholderText="Motivo del movimiento" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" />
+                        <TextBox x:Name="campoDescripcion" AutomationProperties.Name="Descripción" Text="{Binding DescripcionMovimiento}" PlaceholderText="Motivo del movimiento" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" MaxLength="{x:Static validation:LimitesEntradaOperativaUi.DescripcionMovimiento}" />
                     </StackPanel>
                     <Border Classes="operation-summary">
                         <StackPanel Spacing="10">
@@ -142,9 +143,12 @@
                             <material:MaterialIcon Kind="Refresh" Width="16" Height="16" />
                         </Button>
                     </Grid>
-                    <cajaControls:MovimientosCajaTable Movimientos="{Binding PaginadorMovimientos.Elementos}" IsVisible="{Binding HayMovimientos}" />
+                    <cajaControls:MovimientosCajaTable Movimientos="{Binding PaginadorMovimientos.Elementos}" IsVisible="{Binding HayMovimientos}">
+                        <cajaControls:MovimientosCajaTable.Footer>
+                            <controls:PaginationControl IsVisible="{Binding HayResultados}" HorizontalAlignment="Stretch" DataContext="{Binding PaginadorMovimientos}" />
+                        </cajaControls:MovimientosCajaTable.Footer>
+                    </cajaControls:MovimientosCajaTable>
                     <primitives:EmptyState IsVisible="{Binding !HayMovimientos}" IconKind="CashRegister" Title="Aún no hay movimientos" Message="Los movimientos registrados durante este turno aparecerán aquí." ShowAction="False" />
-                    <controls:PaginationControl IsVisible="{Binding HayResultados}" HorizontalAlignment="Stretch" DataContext="{Binding PaginadorMovimientos}" />
                 </StackPanel>
             </Border>
         </StackPanel>

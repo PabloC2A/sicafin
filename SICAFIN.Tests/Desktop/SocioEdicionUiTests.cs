@@ -14,6 +14,21 @@ namespace SICAFIN.Tests.Desktop;
 public sealed class SocioEdicionUiTests
 {
     [Fact]
+    public void DialogoSocio_BloqueaConfirmacionConFechaInvalidaYConservaComandoOriginal()
+    {
+        using var nav = new NavigationStore();
+        var ficha = new SocioFichaViewModel(Substitute.For<IMediator>(), new SesionActual(), nav, Substitute.For<IDialogService>());
+        var ejecutado = false;
+        var confirmar = new CommunityToolkit.Mvvm.Input.RelayCommand(() => ejecutado = true);
+        var dialogo = new SocioDialogViewModel(ficha, "Familiar", "", ModoDialogoSocio.Familiar, confirmar, confirmar);
+        dialogo.FechaFamiliarInvalida = true;
+        Assert.False(dialogo.ConfirmarFechasCommand.CanExecute(null));
+        dialogo.FechaFamiliarInvalida = false;
+        Assert.True(dialogo.ConfirmarFechasCommand.CanExecute(null));
+        dialogo.ConfirmarFechasCommand.Execute(null);
+        Assert.True(ejecutado);
+    }
+    [Fact]
     public async Task EditarFamiliarConservaIdYTraduceParentescoDelFormulario()
     {
         var cliente = Cliente.Crear("CLI-01-000001", "1101010104", TipoDocumento.Cedula, "Juan", "Pérez", Guid.NewGuid(), new DateOnly(2026,10,5), "operador");

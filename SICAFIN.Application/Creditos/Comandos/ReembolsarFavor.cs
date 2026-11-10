@@ -6,7 +6,7 @@ namespace SICAFIN.Application.Creditos.Comandos;
 
 /// <summary>
 /// Devuelve en efectivo el saldo a favor del socio (equiv. CREDIT_BALANCE_REFUND):
-/// descuenta el favor, mueve el turno y contabiliza el espejo de SBCR.
+/// descuenta el favor, mueve el turno y contabiliza el espejo del valor a favor del socio.
 /// </summary>
 [RequierePermiso(Permisos.CreditosAprobar)]
 public sealed record ReembolsarFavor(

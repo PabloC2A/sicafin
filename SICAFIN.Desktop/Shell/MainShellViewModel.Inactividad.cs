@@ -1,0 +1,182 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Threading;
+using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Avalonia.Threading;
+using Microsoft.Extensions.Configuration;
+using SICAFIN.Application.Seguridad.Comandos;
+
+namespace SICAFIN.Desktop.Shell;
+
+public sealed partial class MainShellViewModel
+{
+    private static readonly TimeSpan AvisoInactividadPredeterminado = TimeSpan.FromMinutes(13);
+    private static readonly TimeSpan BloqueoInactividadPredeterminado = TimeSpan.FromMinutes(15);
+    private static readonly TimeSpan CierreTrasBloqueoPredeterminado = TimeSpan.FromMinutes(15);
+
+    private DispatcherTimer? _temporizadorInactividad;
+    private long _ultimaActividad = Stopwatch.GetTimestamp();
+    private long _inicioBloqueo;
+    private TimeSpan _umbralAviso = AvisoInactividadPredeterminado;
+    private TimeSpan _umbralBloqueo = BloqueoInactividadPredeterminado;
+    private TimeSpan _cierreTrasBloqueo = CierreTrasBloqueoPredeterminado;
+
+    [ObservableProperty]
+    private bool _mostrarAvisoInactividad;
+
+    [ObservableProperty]
+    private bool _sesionBloqueada;
+
+    [ObservableProperty]
+    private bool _desbloqueandoSesion;
+
+    [ObservableProperty]
+    private string _claveDesbloqueo = string.Empty;
+
+    [ObservableProperty]
+    private string _errorDesbloqueo = string.Empty;
+
+    [ObservableProperty]
+    private string _tiempoParaBloqueo = string.Empty;
+
+    public string UsuarioBloqueado => _sesion.Codigo;
+
+    public bool PuedeDesbloquearSesion =>
+        SesionBloqueada && !DesbloqueandoSesion && !string.IsNullOrWhiteSpace(ClaveDesbloqueo);
+
+    partial void OnClaveDesbloqueoChanged(string value)
+    {
+        if (!string.IsNullOrEmpty(ErrorDesbloqueo)) ErrorDesbloqueo = string.Empty;
+        DesbloquearSesionCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnDesbloqueandoSesionChanged(bool value) =>
+        DesbloquearSesionCommand.NotifyCanExecuteChanged();
+
+    private void IniciarControlInactividad(IConfiguration? configuration)
+    {
+        _umbralAviso = LeerMinutos(configuration, "Security:Inactivity:WarningMinutes", AvisoInactividadPredeterminado);
+        _umbralBloqueo = LeerMinutos(configuration, "Security:Inactivity:LockMinutes", BloqueoInactividadPredeterminado);
+        _cierreTrasBloqueo = LeerMinutos(configuration, "Security:Inactivity:LogoutAfterLockMinutes", CierreTrasBloqueoPredeterminado);
+
+        if (_umbralAviso >= _umbralBloqueo)
+            _umbralAviso = TimeSpan.FromTicks(Math.Max(TimeSpan.FromSeconds(1).Ticks, _umbralBloqueo.Ticks - TimeSpan.FromMinutes(2).Ticks));
+
+        _ultimaActividad = Stopwatch.GetTimestamp();
+        _temporizadorInactividad = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _temporizadorInactividad.Tick += AlComprobarInactividad;
+        _temporizadorInactividad.Start();
+    }
+
+    private static TimeSpan LeerMinutos(IConfiguration? configuration, string clave, TimeSpan valorPredeterminado)
+    {
+        var texto = configuration?[clave];
+        return double.TryParse(texto, NumberStyles.Float, CultureInfo.InvariantCulture, out var minutos)
+               && minutos > 0
+            ? TimeSpan.FromMinutes(minutos)
+            : valorPredeterminado;
+    }
+
+    public void RegistrarActividadOperador()
+    {
+        if (_disposed || SesionBloqueada) return;
+        _ultimaActividad = Stopwatch.GetTimestamp();
+        MostrarAvisoInactividad = false;
+        TiempoParaBloqueo = string.Empty;
+    }
+
+    [RelayCommand]
+    private void MantenerSesion() => RegistrarActividadOperador();
+
+    private void AlComprobarInactividad(object? sender, EventArgs e)
+    {
+        if (_disposed) return;
+
+        if (SesionBloqueada)
+        {
+            if (Stopwatch.GetElapsedTime(_inicioBloqueo) >= _cierreTrasBloqueo)
+                Logout();
+            return;
+        }
+
+        var transcurrido = Stopwatch.GetElapsedTime(_ultimaActividad);
+        if (transcurrido >= _umbralBloqueo)
+        {
+            BloquearSesion();
+            return;
+        }
+
+        if (transcurrido < _umbralAviso) return;
+        MostrarAvisoInactividad = true;
+        var restante = _umbralBloqueo - transcurrido;
+        TiempoParaBloqueo = restante.TotalSeconds <= 60
+            ? $"menos de {Math.Max(1, (int)Math.Ceiling(restante.TotalSeconds))} segundos"
+            : $"{Math.Max(1, (int)Math.Ceiling(restante.TotalMinutes))} minutos";
+    }
+
+    private void BloquearSesion()
+    {
+        navigationStore.CloseModal();
+        navigationStore.LimpiarNotificacion();
+        MostrarAvisoInactividad = false;
+        TiempoParaBloqueo = string.Empty;
+        LimpiarCredencialesBloqueo();
+        SesionBloqueada = true;
+        _inicioBloqueo = Stopwatch.GetTimestamp();
+        OnPropertyChanged(nameof(UsuarioBloqueado));
+        DesbloquearSesionCommand.NotifyCanExecuteChanged();
+    }
+
+    [RelayCommand(CanExecute = nameof(PuedeDesbloquearSesion))]
+    private async Task DesbloquearSesionAsync(CancellationToken ct)
+    {
+        if (!PuedeDesbloquearSesion) return;
+
+        DesbloqueandoSesion = true;
+        ErrorDesbloqueo = string.Empty;
+        try
+        {
+            var resultado = await _mediator.Send(
+                new AutenticarUsuario(_sesion.Codigo, ClaveDesbloqueo), ct);
+            LimpiarCredencialesBloqueo();
+
+            if (!resultado.EsExitoso)
+            {
+                ErrorDesbloqueo = "No se pudo desbloquear la sesión. Verifique su contraseña.";
+                return;
+            }
+
+            _sesion.Iniciar(resultado.Valor);
+            SesionBloqueada = false;
+            _ultimaActividad = Stopwatch.GetTimestamp();
+            OnPropertyChanged(nameof(UsuarioBloqueado));
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            LimpiarCredencialesBloqueo();
+        }
+        catch (Exception ex)
+        {
+            LimpiarCredencialesBloqueo();
+            var referencia = navigationStore.RegistrarErrorInesperado(ex, "Desbloqueo de sesión");
+            ErrorDesbloqueo = $"No se pudo desbloquear la sesión. Informe la referencia {referencia}.";
+        }
+        finally
+        {
+            DesbloqueandoSesion = false;
+        }
+    }
+
+    private void LimpiarCredencialesBloqueo() => ClaveDesbloqueo = string.Empty;
+
+    private void DetenerControlInactividad()
+    {
+        if (_temporizadorInactividad is null) return;
+        _temporizadorInactividad.Stop();
+        _temporizadorInactividad.Tick -= AlComprobarInactividad;
+        _temporizadorInactividad = null;
+        LimpiarCredencialesBloqueo();
+    }
+}

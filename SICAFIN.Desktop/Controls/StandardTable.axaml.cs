@@ -29,6 +29,9 @@ public sealed partial class StandardTable : UserControl
     public static readonly StyledProperty<object?> RowsProperty =
         AvaloniaProperty.Register<StandardTable, object?>(nameof(Rows));
 
+    public static readonly StyledProperty<Control?> FooterProperty =
+        AvaloniaProperty.Register<StandardTable, Control?>(nameof(Footer));
+
     public object? Header
     {
         get => GetValue(HeaderProperty);
@@ -39,6 +42,13 @@ public sealed partial class StandardTable : UserControl
     {
         get => GetValue(RowsProperty);
         set => SetValue(RowsProperty, value);
+    }
+
+    /// <summary>Contenido opcional fuera del área desplazable de la tabla.</summary>
+    public Control? Footer
+    {
+        get => GetValue(FooterProperty);
+        set => SetValue(FooterProperty, value);
     }
 
     public StandardTable()
@@ -79,7 +89,7 @@ public sealed partial class StandardTable : UserControl
         double minimum = 32 + System.Math.Max(0, grid.ColumnDefinitions.Count - 1) * grid.ColumnSpacing;
         foreach (var column in grid.ColumnDefinitions)
             minimum += System.Math.Max(column.MinWidth,
-                column.Width.IsAbsolute ? column.Width.Value : column.Width.IsAuto ? 120 : 220);
+                column.Width.IsAbsolute ? column.Width.Value : 0);
         SetCurrentValue(ContentMinWidthProperty, System.Math.Max(ContentMinWidth, minimum));
     }
 

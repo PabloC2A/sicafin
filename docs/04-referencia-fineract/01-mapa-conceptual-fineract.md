@@ -23,7 +23,7 @@ Este documento define la correspondencia técnica y funcional entre **Apache Fin
 | **`AppUser` + `Role` + `Permission`** | `Usuario` + `Rol` + `Permisos` | Autenticación multiusuario local, bloqueo preventivo por intentos fallidos y 19 permisos granulares. |
 | **`LoanProduct`** | `ProductoCredito` | Tasa de interés, mora con base 360/365, plazos mínimos/máximos y requerimiento de garante. |
 | **`Loan` (`m_loan`)** | `Credito` | Ciclo: Solicitado → Aprobado → Activo → Pagado / Rechazado. Foto inmutable de tasa, plazo y base de mora. |
-| **`LoanSchedule`** | `CuotaCredito` | Tabla francesa generada al aprobar, calculada en decimal puro con redondeo `AwayFromZero`. |
+| **`LoanSchedule`** | `CuotaCredito` | Tabla francesa generada al aprobar, calculada en decimal puro con el redondeo HALF_EVEN de Fineract (`Redondeo`). |
 | **`LoanTransaction`** | `TransaccionCredito` | Desembolsos y pagos con orden de imputación: Mora → Cargos → Interés → Capital. |
 | **`LoanTransactionRelation` (Reverso)** | Reversión del último pago | Reversión exclusiva del último pago realizado; reversa efectivo, cargos en orden LIFO y genera asiento espejo. |
 | **`Guarantor`** | `GaranteCredito` | Socio activo garante; facultad de ejecutar amortización imputada directamente a la deuda. |
@@ -34,7 +34,7 @@ Este documento define la correspondencia técnica y funcional entre **Apache Fin
 | **`ShareProduct` / `ShareAccount`** | `ProductoAporte` / `CuentaAporte` | Certificados de aportación de capital cooperativo; distribución de dividendos con movimiento de pago. |
 | **`PaymentType` / `PaymentDetail`** | `MedioPago` + Referencia/Banco | Efectivo (exige turno de caja) vs. Transferencia/Cheque (exigen referencia y banco). |
 | **`DelinquencyBucket` / `DelinquencyRange`**| `CanastaMora` / `RangoMora` | Calificación de mora en peldaños SEPS A1–E (rango E abierto) con cálculo diario de provisión de cartera. |
-| **`JournalEntry` (`m_acc_gl_journal_entry`)**| `AsientoContable` + `Partida` | Partida doble estricta; contabilización automática vía `Contabilizador` con 22 mapeos (`MapeoContable`). |
+| **`JournalEntry` (`m_acc_gl_journal_entry`)**| `AsientoContable` + `Partida` | Partida doble estricta; contabilización automática por rol del producto y actividad financiera (`MapeoRolProducto`, `MapeoRolCredito`, `MapeoRolAporte`, `MapeoActividadFinanciera`). |
 | **`PortfolioCommandSource` (Auditoría)** | `AuditoriaComando` + `AuditBehavior` | Pipeline transversal de MediatR que registra quién ejecutó cada comando, fecha UTC, comando y payload. |
 | **`DataValidatorBuilder` (Validación)** | `ValidationBehavior` + `FluentValidation` | Pipeline de validación de entrada previo a la ejecución de la lógica del negocio. |
 | **`ReadPlatformService` vs `WritePlatform`**| CQRS (Consultas DTO vs Repositorios) | Separación entre consultas directas con `.AsNoTracking()` para UI y repositorios de dominio para mutación de agregados. |

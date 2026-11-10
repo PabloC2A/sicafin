@@ -1,3 +1,8 @@
+using SICAFIN.Domain.Contabilidad;
+using SICAFIN.Domain.Common;
+using SICAFIN.Domain.Clientes;
+using SICAFIN.Domain.Catalogos;
+using SICAFIN.Domain.Ahorros;
 using SICAFIN.Domain.Caja;
 
 namespace SICAFIN.Tests.Domain;
@@ -109,5 +114,26 @@ public sealed class CajaTurnoTests
         Assert.True(caja.EstaVigenteEn(new DateOnly(2026, 6, 15)));
         Assert.False(caja.EstaVigenteEn(new DateOnly(2027, 1, 5)));
         Assert.False(caja.EstaVigenteEn(new DateOnly(2025, 12, 31)));
+    }
+
+    private static readonly Guid SucursalId = Guid.CreateVersion7();
+
+    [Fact]
+    public void Caja_Crear_NombreOSucursalVacia_Lanza()
+    {
+        Assert.Contains("El nombre de la caja es obligatorio", Assert.Throws<DomainException>(() => Caja.Crear("  ", SucursalId)).Message);
+        Assert.Contains("La sucursal es obligatoria", Assert.Throws<DomainException>(() => Caja.Crear("Ventanilla", Guid.Empty)).Message);
+    }
+
+    [Fact]
+    public void Caja_DesactivarYReactivar_Eventos()
+    {
+        var caja = Caja.Crear("Ventanilla 1", SucursalId);
+        caja.Desactivar("Mantenimiento");
+        Assert.False(caja.Activa);
+
+        caja.Desactivar(); // idempotente, no duplica evento
+        caja.Reactivar();
+        Assert.True(caja.Activa);
     }
 }

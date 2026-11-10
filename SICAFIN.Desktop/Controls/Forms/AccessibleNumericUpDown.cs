@@ -4,6 +4,7 @@ using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Automation.Provider;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Styling;
 
 namespace SICAFIN.Desktop.Controls.Forms;
@@ -16,6 +17,14 @@ namespace SICAFIN.Desktop.Controls.Forms;
 public sealed class AccessibleNumericUpDown : NumericUpDown
 {
     protected override Type StyleKeyOverride => typeof(NumericUpDown);
+    protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
+    {
+        base.OnApplyTemplate(e);
+        // El editor vive dentro del contenido del ButtonSpinner. Marcar la parte
+        // nativa permite aplicar estilos sin depender de sus ancestros visuales.
+        e.NameScope.Find<TextBox>("PART_TextBox")?.Classes.Add("numeric-editor");
+    }
+
     protected override AutomationPeer OnCreateAutomationPeer() => new DecimalRangePeer(this);
 
     private sealed class DecimalRangePeer : ControlAutomationPeer, IRangeValueProvider

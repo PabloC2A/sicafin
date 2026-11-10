@@ -1,4 +1,5 @@
 using NSubstitute;
+using SICAFIN.Application.Ahorros;
 using SICAFIN.Application.Ahorros.Comandos;
 using SICAFIN.Application.Ahorros.Handlers;
 using SICAFIN.Application.Common;
@@ -55,11 +56,12 @@ public sealed class OperacionesAtomicasTests
         ISecuenciaCuenta Secuencias, ICuentaAhorroRepositorio Cuentas, ITurnoCajaRepositorio Turnos,
         IUnitOfWork Uow, AbrirCuentaAhorroHandler Handler);
 
-    private static MundoAhorro Ahorro()
+    private static MundoAhorro Ahorro(ProductoAhorro? productoDado = null)
     {
         var sucursal = Sucursal.Crear("Matriz", "01");
         var cliente = ClienteActivo(sucursal.Id);
-        var producto = ProductoAhorro.Crear("Ahorro a la vista", TipoProductoAhorro.Vista, 2m);
+        var producto = productoDado ?? ProductoAhorro.Crear("Ahorro a la vista", "AHOR", TipoProductoAhorro.Vista, 2m);
+        producto.Habilitar(); // el producto nace sin habilitar
         var efectivo = MedioPago.Crear("Efectivo", esEfectivo: true, orden: 1);
         var turno = TurnoCaja.Abrir(Guid.CreateVersion7(), Guid.CreateVersion7(), 500m, Usuario);
 
@@ -79,11 +81,13 @@ public sealed class OperacionesAtomicasTests
         turnos.ObtenerPorIdAsync(turno.Id, Arg.Any<CancellationToken>()).Returns(turno);
         var uow = Uow();
 
-        var handler = new AbrirCuentaAhorroHandler(
-            clientes, productos, sucursales, secuencias, cuentas, medios, turnos,
-            Substitute.For<IAsientoRepositorio>(), Substitute.For<ICuentaContableRepositorio>(),
-            Substitute.For<IPeriodoRepositorio>(), Substitute.For<IMapeoContableRepositorio>(),
-            uow, Fecha());
+        var solicitudes = new SolicitudDeCuentaAhorro(clientes, productos, sucursales, secuencias, cuentas);
+        var activacion = new ActivacionDeCuentaAhorro(
+            cuentas, turnos, ContabilidadPruebas.Asientos(), ContabilidadPruebas.Plan(),
+            ContabilidadPruebas.Periodos(), ContabilidadPruebas.RolesDeAhorroCompletos(),
+            Substitute.For<ICargoRepositorio>(), Substitute.For<ICargoCuentaAhorroRepositorio>(),
+            Substitute.For<ICierreContableRepositorio>());
+        var handler = new AbrirCuentaAhorroHandler(solicitudes, activacion, medios, turnos, uow, Fecha());
 
         return new MundoAhorro(cliente, producto, efectivo, turno, secuencias, cuentas, turnos, uow, handler);
     }
@@ -136,6 +140,24 @@ public sealed class OperacionesAtomicasTests
     }
 
     [Fact]
+    public async Task AbrirCuentaAhorro_ConUnProductoDePlazoFijo_SeRechazaYNoGastaElSecuencial()
+    {
+        // Abierto como libreta, una cuenta a la vista ganaría la tasa de un depósito: el plazo fijo se constituye.
+        var m = Ahorro(ProductoAhorro.Crear("DPF 12 meses", "DPF1", TipoProductoAhorro.PlazoFijo, 6m, 12));
+
+        var r = await m.Handler.Handle(
+            new AbrirCuentaAhorro(m.Cliente.Id, m.Producto.Id, Usuario, 150m, m.Efectivo.Id, m.Turno.Id),
+            CancellationToken.None);
+
+        Assert.False(r.EsExitoso);
+        Assert.Equal("BUSINESS_RULE", r.Errores[0].Codigo);
+        Assert.Contains("plazo fijo", r.Errores[0].Mensaje);
+        await m.Cuentas.DidNotReceive().AgregarAsync(Arg.Any<CuentaAhorro>(), Arg.Any<CancellationToken>());
+        await m.Secuencias.DidNotReceive().SiguienteAsync(Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await m.Uow.DidNotReceive().GuardarCambiosAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task AbrirCuentaAhorro_SinDeposito_SoloAbre()
     {
         var m = Ahorro();
@@ -162,6 +184,7 @@ public sealed class OperacionesAtomicasTests
         var sucursal = Sucursal.Crear("Matriz", "01");
         var solicitante = ClienteActivo(sucursal.Id);
         var producto = ProductoCredito.Crear("Consumo", 18m, 100m, 5000m, 24, requiereGarante: true);
+        producto.Habilitar(); // el producto nace sin habilitar
 
         var clientes = Substitute.For<IClienteRepositorio>();
         clientes.ObtenerPorIdAsync(solicitante.Id, Arg.Any<CancellationToken>()).Returns(solicitante);

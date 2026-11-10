@@ -48,11 +48,13 @@
                     <layout:AdaptiveFieldsGrid>
                         <StackPanel Spacing="12">
                             <TextBlock Text="Billetes" Classes="card-heading"/>
-                            <Grid ColumnDefinitions="64,*,96" ColumnSpacing="8" Margin="12,0">
-                                <TextBlock Text="VALOR" Classes="entity-list-header"/>
-                                <TextBlock Grid.Column="1" Text="CANTIDAD" Classes="entity-list-header"/>
-                                <TextBlock Grid.Column="2" Text="SUBTOTAL" Classes="entity-list-header" HorizontalAlignment="Right"/>
-                            </Grid>
+                            <Border Classes="table-header" Padding="12,10">
+                                <Grid ColumnDefinitions="64,*,96" ColumnSpacing="8">
+                                    <TextBlock Text="VALOR" Classes="entity-list-header"/>
+                                    <TextBlock Grid.Column="1" Text="CANTIDAD" Classes="entity-list-header"/>
+                                    <TextBlock Grid.Column="2" Text="SUBTOTAL" Classes="entity-list-header" HorizontalAlignment="Right"/>
+                                </Grid>
+                            </Border>
                             <ItemsControl ItemsSource="{Binding Billetes}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:DenominacionConteo">
@@ -69,11 +71,13 @@
                         </StackPanel>
                         <StackPanel Spacing="12">
                             <TextBlock Text="Monedas fraccionarias" Classes="card-heading"/>
-                            <Grid ColumnDefinitions="64,*,96" ColumnSpacing="8" Margin="12,0">
-                                <TextBlock Text="VALOR" Classes="entity-list-header"/>
-                                <TextBlock Grid.Column="1" Text="CANTIDAD" Classes="entity-list-header"/>
-                                <TextBlock Grid.Column="2" Text="SUBTOTAL" Classes="entity-list-header" HorizontalAlignment="Right"/>
-                            </Grid>
+                            <Border Classes="table-header" Padding="12,10">
+                                <Grid ColumnDefinitions="64,*,96" ColumnSpacing="8">
+                                    <TextBlock Text="VALOR" Classes="entity-list-header"/>
+                                    <TextBlock Grid.Column="1" Text="CANTIDAD" Classes="entity-list-header"/>
+                                    <TextBlock Grid.Column="2" Text="SUBTOTAL" Classes="entity-list-header" HorizontalAlignment="Right"/>
+                                </Grid>
+                            </Border>
                             <ItemsControl ItemsSource="{Binding Monedas}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:DenominacionConteo">

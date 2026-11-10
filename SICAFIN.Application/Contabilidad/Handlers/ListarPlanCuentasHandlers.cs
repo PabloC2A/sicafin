@@ -18,29 +18,10 @@ internal sealed class ListarPlanCuentasHandler(
             .OrderBy(c => c.Codigo)
             .Select(c => new Dtos.CuentaDto(
                 c.Id, c.Codigo, c.Nombre, c.Tipo.ToString(), c.Nivel,
-                c.Posteable, c.Descripcion, c.Activa))
+                c.Posteable, c.Descripcion, c.Activa, c.PermiteAsientoManual))
             .ToList()
             .AsReadOnly();
         return Resultado<IReadOnlyList<Dtos.CuentaDto>>.Exitoso(dtos);
-    }
-}
-
-internal sealed class ListarMapeosContablesHandler(
-    IMapeoContableRepositorio mapeos)
-    : IManejadorConsulta<ListarMapeosContables, IReadOnlyList<Dtos.MapeoContableDto>>
-{
-    public async Task<Resultado<IReadOnlyList<Dtos.MapeoContableDto>>> Handle(
-        ListarMapeosContables consulta, CancellationToken ct)
-    {
-        var lista = await mapeos.ListarAsync(ct);
-        IReadOnlyList<Dtos.MapeoContableDto> dtos = lista
-            .OrderBy(m => m.Operacion)
-            .Select(m => new Dtos.MapeoContableDto(
-                m.Id, m.ProductoId, m.Operacion,
-                m.CuentaDebeCodigo, m.CuentaHaberCodigo, m.Descripcion))
-            .ToList()
-            .AsReadOnly();
-        return Resultado<IReadOnlyList<Dtos.MapeoContableDto>>.Exitoso(dtos);
     }
 }
 

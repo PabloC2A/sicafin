@@ -12,7 +12,7 @@ public static class GeneradorNumeroCliente
     /// <summary>
     /// Construye un número de cliente a partir del código de sucursal y el
     /// secuencial persistido. El código de sucursal debe ser de 2 dígitos
-    /// (coherente con el campo AREA del sistema legacy).
+    /// (ancho fijo de dos dígitos).
     /// </summary>
     public static string Generar(string codigoSucursal, int secuencial)
     {

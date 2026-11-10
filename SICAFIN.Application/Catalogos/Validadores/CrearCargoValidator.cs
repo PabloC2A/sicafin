@@ -30,5 +30,25 @@ internal sealed class CrearCargoValidator : AbstractValidator<CrearCargo>
 
         RuleFor(x => x.UsuarioId)
             .NotEmpty().WithMessage("El usuario que registra es obligatorio.");
+
+        When(x => !string.IsNullOrWhiteSpace(x.TipoCalculo), () =>
+        {
+            RuleFor(x => x.TipoCalculo)
+                .IsEnumName(typeof(TipoCalculoCargo), caseSensitive: false)
+                .WithMessage("Tipo de cálculo no válido.");
+        });
+
+        When(x => x.MesCobro.HasValue, () =>
+            RuleFor(x => x.MesCobro!.Value).InclusiveBetween(1, 12).WithMessage("El mes de cobro debe estar entre 1 y 12."));
+
+        When(x => x.DiaCobro.HasValue, () =>
+            RuleFor(x => x.DiaCobro!.Value).InclusiveBetween(1, 31).WithMessage("El día de cobro debe estar entre 1 y 31."));
+
+        When(x => x.Intervalo.HasValue, () =>
+            RuleFor(x => x.Intervalo!.Value).GreaterThan(0).WithMessage("El intervalo debe ser mayor a cero."));
+
+        When(x => !string.IsNullOrWhiteSpace(x.CuentaIngresoCodigo), () =>
+            RuleFor(x => x.CuentaIngresoCodigo)
+                .MaximumLength(30).WithMessage("El código de la cuenta de ingreso no puede superar 30 caracteres."));
     }
 }

@@ -3,9 +3,8 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Domain.Productos;
 
 /// <summary>
-/// Traducción mínima de m_share_product (ShareProduct): certificados de
-/// aportación de la caja (equiv. CERT*.DBF del legacy: el socio compra
-/// certificados de valor nominal fijo). En USD, sin mercado secundario.
+/// Certificados de aportación de la caja: el socio compra certificados de valor nominal fijo. En USD, sin mercado
+/// secundario.
 /// </summary>
 public sealed class ProductoAporte : AgregadoRaiz
 {
@@ -13,7 +12,22 @@ public sealed class ProductoAporte : AgregadoRaiz
     public string? Descripcion { get; private set; }
     public decimal ValorNominal { get; private set; }
     public int MinimoCertificados { get; private set; }
-    public bool Activo { get; private set; } = true;
+    /// <summary>
+    /// Un producto nuevo no opera hasta que se habilita, lo que exige que tenga los roles contables requeridos.
+    /// </summary>
+    public bool Activo { get; private set; }
+
+    /// <summary>
+    /// Verdadero si una persona retiró el producto (<c>Desactivar</c>); falso si nunca se habilitó o si el sistema lo dejó sin
+    /// habilitar por falta de roles. Distingue «pendiente de habilitar» de «retirado a propósito».
+    /// </summary>
+    public bool DesactivadoPorUsuario { get; private set; }
+
+    /// <summary>Estado derivado: sin habilitar, activo o desactivado.</summary>
+    public EstadoProducto Estado =>
+        Activo ? EstadoProducto.Activo
+        : DesactivadoPorUsuario ? EstadoProducto.Desactivado
+        : EstadoProducto.SinHabilitar;
 
     private ProductoAporte() { }
 
@@ -38,7 +52,7 @@ public sealed class ProductoAporte : AgregadoRaiz
             Descripcion = string.IsNullOrWhiteSpace(descripcion) ? null : descripcion.Trim(),
             ValorNominal = valorNominal,
             MinimoCertificados = minimoCertificados,
-            Activo = true
+            Activo = false
         };
 
         producto.AgregarEvento(new Eventos.ProductoAporteCreado(producto.Id, producto.Nombre));
@@ -56,19 +70,34 @@ public sealed class ProductoAporte : AgregadoRaiz
         ModificadoEn = DateTime.UtcNow;
     }
 
-    public void Desactivar(string? motivo = null)
+    /// <summary>
+    /// Retira el producto. Lo hace una persona (queda <see cref="EstadoProducto.Desactivado"/>, también si aún no estaba
+    /// habilitado, para descartarlo) o el sistema por falta de roles (<paramref name="porFaltaDeRoles"/>: queda sin
+    /// habilitar, pendiente).
+    /// </summary>
+    public void Desactivar(string? motivo = null, bool porFaltaDeRoles = false)
     {
-        if (!Activo)
+        if (!Activo && (porFaltaDeRoles || DesactivadoPorUsuario))
             return;
 
         Activo = false;
+        DesactivadoPorUsuario = !porFaltaDeRoles;
         ModificadoEn = DateTime.UtcNow;
         AgregarEvento(new Eventos.ProductoAporteDesactivado(Id, Nombre, motivo?.Trim()));
     }
 
-    public void Reactivar()
+    /// <summary>
+    /// Habilita el producto para abrir cuentas y comprar certificados. Quien lo invoca verifica antes que el producto tenga
+    /// los roles contables requeridos.
+    /// </summary>
+    public void Habilitar()
     {
+        if (Activo)
+            return;
+
         Activo = true;
+        DesactivadoPorUsuario = false;
         ModificadoEn = DateTime.UtcNow;
+        AgregarEvento(new Eventos.ProductoAporteHabilitado(Id, Nombre));
     }
 }

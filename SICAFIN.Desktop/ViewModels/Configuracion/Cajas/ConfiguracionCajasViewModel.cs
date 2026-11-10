@@ -25,6 +25,7 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
+    private readonly IDialogService _dialogos;
 
     [ObservableProperty] private string? _error;
     [ObservableProperty] private string? _aviso;
@@ -54,12 +55,13 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase
         ? "No hay equipos de caja registrados."
         : "Sin equipos con los filtros actuales.";
 
-    public ConfiguracionCajasViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
+    public ConfiguracionCajasViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IDialogService? dialogos = null)
     {
         BusyMessage = "Cargando equipos de caja...";
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
+        _dialogos = dialogos ?? new DialogService(mediador, navigationStore);
         Cajas.CollectionChanged += (_, _) => NotificarFiltro();        IniciarCarga(CargarTodoAsync, _navigationStore.MostrarErrorInesperado);
     }
 
@@ -130,10 +132,10 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void AbrirFormulario() { NombreNuevaCaja = string.Empty; DescripcionNuevaCaja = null; SucursalId = Sucursales.FirstOrDefault(x => x.EsMatriz)?.Id ?? Sucursales.FirstOrDefault()?.Id ?? Guid.Empty; Error = null; Aviso = null; MostrarFormulario = true; }
+    private void AbrirFormulario() { NombreNuevaCaja = string.Empty; DescripcionNuevaCaja = null; SucursalId = Sucursales.FirstOrDefault(x => x.EsMatriz)?.Id ?? Sucursales.FirstOrDefault()?.Id ?? Guid.Empty; Error = null; Aviso = null; MostrarFormulario = true; _dialogos.MostrarRegistroEquipo(this); }
 
     [RelayCommand]
-    private void CerrarFormulario() { MostrarFormulario = false; Error = null; }
+    private void CerrarFormulario() { MostrarFormulario = false; _navigationStore.CloseModal(); Error = null; }
 
     [RelayCommand]
     private async Task CrearCajaAsync(CancellationToken ct)
@@ -143,10 +145,15 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase
         if (SucursalId == Guid.Empty) { Error = "Elija la sucursal del equipo."; return; }
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new CrearCaja(NombreNuevaCaja, SucursalId, _sesion.UsuarioId, DescripcionNuevaCaja), ct);
+            var r = await _mediador.Send(new CrearCaja(
+                NombreNuevaCaja.Trim(),
+                SucursalId,
+                _sesion.UsuarioId,
+                string.IsNullOrWhiteSpace(DescripcionNuevaCaja) ? null : DescripcionNuevaCaja.Trim()), ct);
             if (!r.EsExitoso) { Error = MensajesError.Unir(r.Errores); return; }
             Aviso = $"Equipo registrado correctamente.";
             MostrarFormulario = false;
+            _navigationStore.CloseModal();
             await CargarCajasAsync(ct);
         }, ex => Error = _navigationStore.RegistrarErrorInesperado(ex), mensaje: "Registrando equipo de caja...");
     }

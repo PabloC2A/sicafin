@@ -105,6 +105,9 @@ public sealed partial class PersonalViewModel : ViewModelBase
         PaginadorFilas.RefrescarFuente(FilasVisibles);
     }
 
+    [RelayCommand]
+    private void AplicarFiltro() => NotificarLista();
+
     partial void OnFechaIngresoChanged(DateOnly? value) => OnPropertyChanged(nameof(FechaIngresoFecha));
 
     [RelayCommand]

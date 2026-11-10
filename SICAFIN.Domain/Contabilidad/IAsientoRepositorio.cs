@@ -9,5 +9,4 @@ public interface IAsientoRepositorio
     Task<int> SiguienteNumeroAsync(CancellationToken ct = default);
     Task<IReadOnlyList<AsientoContable>> ListarPublicadosAsync(
         DateOnly desde, DateOnly hasta, CancellationToken ct = default);
-    Task<bool> TieneMovimientosAsync(string cuentaCodigo, CancellationToken ct = default);
 }

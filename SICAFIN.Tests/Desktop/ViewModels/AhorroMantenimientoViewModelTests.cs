@@ -14,19 +14,41 @@ namespace SICAFIN.Tests.Desktop.ViewModels;
 public sealed class AhorroMantenimientoViewModelTests
 {
     [Fact]
-    public void InteresMensual_DiasInvalidosYCorreccion_RevalidaAmbasOperaciones()
+    public void VolverALibreta_ConservaNumeroDeCuenta()
     {
+        using var nav = new NavigationStore();
+        var vm = CrearMantenimiento(Substitute.For<IMediator>(), nav);
+        vm.Cuenta = Cuenta();
+        string? ruta = null;
+        object? parametro = null;
+        nav.NavegacionSolicitada += (r, p) => { ruta = r; parametro = p; };
+        vm.VolverALibretaCommand.Execute(null);
+        Assert.Equal(SICAFIN.Desktop.Navigation.Routes.Rutas.Ahorros, ruta);
+        Assert.Equal(vm.Cuenta.NumeroCuenta, parametro);
+    }
+
+    [Fact]
+    public void BuscarOtroSocio_AbreSelectorSinModificarLaCuenta()
+    {
+        using var nav = new NavigationStore();
+        var dialogos = Substitute.For<IDialogService>();
+        var vm = new AhorroMantenimientoViewModel(Substitute.For<IMediator>(), new SesionActual(), nav, dialogos)
+        { Cuenta = Cuenta() };
+        var anterior = vm.Cuenta;
+        vm.BuscarOtroSocioCommand.Execute(null);
+        dialogos.Received(1).MostrarSelectorSocio(Arg.Any<Action<SICAFIN.Application.Clientes.Dtos.ClienteDto>>(), null);
+        Assert.Same(anterior, vm.Cuenta);
+    }
+
+    [Fact]
+    public void InteresMensual_NoDependeDeDias_SiempreConfirma()
+    {
+        // El interés ya no corre por días: cada cuenta devenga y abona según su propio periodo. El campo de días no bloquea.
         var mediador = Substitute.For<IMediator>();
         using var navegacion = new NavigationStore();
         var vm = CrearMantenimiento(mediador, navegacion);
         vm.DiasInteres = 0;
-        vm.InteresMensualCommand.Execute(null);
-        Assert.Equal("El número de días debe ser mayor a cero.", Assert.Single(vm.GetErrors("DiasInteres")));
-        Assert.False(vm.InteresMensualCommand.CanExecute(null));
-        Assert.False(vm.CapitalizarCommand.CanExecute(null));
-        Assert.Null(navegacion.CurrentModalViewModel);
-        vm.DiasInteres = 30;
-        Assert.Empty(vm.GetErrors("DiasInteres"));
+
         Assert.True(vm.InteresMensualCommand.CanExecute(null));
         Assert.True(vm.CapitalizarCommand.CanExecute(null));
         vm.InteresMensualCommand.Execute(null);
@@ -73,7 +95,7 @@ public sealed class AhorroMantenimientoViewModelTests
     }
 
     [Fact]
-    public async Task Capitalizar_DiasInvalidos_MuestraErrorInline()
+    public async Task Capitalizar_SinDias_ConfirmaElInteresCausadoHastaHoy()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -83,10 +105,7 @@ public sealed class AhorroMantenimientoViewModelTests
 
         await vm.CapitalizarCommand.ExecuteAsync(null);
 
-        Assert.Equal(
-            "El número de días debe ser mayor a cero.",
-            Assert.Single(vm.GetErrors("DiasInteres")));
-        Assert.False(vm.CapitalizarCommand.CanExecute(null));
+        Assert.IsType<ConfirmationDialogViewModel>(navigationStore.CurrentModalViewModel);
     }
 
     [Fact]

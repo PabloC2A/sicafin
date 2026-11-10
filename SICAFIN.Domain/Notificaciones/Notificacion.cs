@@ -3,8 +3,7 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Domain.Notificaciones;
 
 /// <summary>
-/// Buzón persistente por agencia/usuario (equiv. NotificationData de Fineract,
-/// sin push): avisa cuota vencida, crédito por aprobar, turno sin cerrar.
+/// Buzón persistente por agencia/usuario (sin envío externo): avisa cuota vencida, crédito por aprobar, turno sin cerrar.
 /// Solo-insert + MarcarLeida (State).
 /// </summary>
 public sealed class Notificacion : AgregadoRaiz

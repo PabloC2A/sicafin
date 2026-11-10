@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using SICAFIN.Application;
 using SICAFIN.Application.Common;
 using SICAFIN.Application.Common.Autorizacion;
 using SICAFIN.Application.Common.Behaviors;
@@ -46,6 +47,7 @@ public static class DependencyInjection
                        sp.GetRequiredService<InmutabilidadFinancieraInterceptor>()));
 
         services.AddLogging();
+        services.AgregarAplicacion();
         services.AddValidatorsFromAssemblyContaining<IUnitOfWork>(includeInternalTypes: true);
         services.AddMediatR(cfg =>
         {
@@ -66,7 +68,10 @@ public static class DependencyInjection
         services.AddScoped<ICuentaContableRepositorio, CuentaContableRepositorio>();
         services.AddScoped<IAsientoRepositorio, AsientoRepositorio>();
         services.AddScoped<IPeriodoRepositorio, PeriodoRepositorio>();
-        services.AddScoped<IMapeoContableRepositorio, MapeoContableRepositorio>();
+        services.AddScoped<IMapeoRolProductoRepositorio, MapeoRolProductoRepositorio>();
+        services.AddScoped<IMapeoRolCreditoRepositorio, MapeoRolCreditoRepositorio>();
+        services.AddScoped<IMapeoRolAporteRepositorio, MapeoRolAporteRepositorio>();
+        services.AddScoped<IMapeoActividadFinancieraRepositorio, MapeoActividadFinancieraRepositorio>();
         services.AddScoped<IConfiguracionRepositorio, ConfiguracionRepositorio>();
         services.AddScoped<IMonedaRepositorio, MonedaRepositorio>();
         services.AddScoped<IFondoRepositorio, FondoRepositorio>();
@@ -92,6 +97,7 @@ public static class DependencyInjection
         services.AddScoped<ICuentaAporteRepositorio, CuentaAporteRepositorio>();
         services.AddScoped<ICreditoRepositorio, CreditoRepositorio>();
         services.AddScoped<ICargoClienteRepositorio, CargoClienteRepositorio>();
+        services.AddScoped<ICargoCuentaAhorroRepositorio, CargoCuentaAhorroRepositorio>();
         services.AddSingleton<ICifradorClaves, CifradorClavesPbkdf2>();
         services.AddScoped<ISecuenciaNumeroCliente, SecuenciaNumeroCliente>();
         services.AddScoped<ISucursalRepositorio, SucursalRepositorio>();

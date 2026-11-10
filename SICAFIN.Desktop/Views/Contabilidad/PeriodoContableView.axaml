@@ -17,7 +17,7 @@
                 <TextBlock Text="Período mensual" Classes="card-heading" />
                 <TextBlock Text="Al cerrar no se podrán registrar movimientos en ese mes. Si un cierre fue erróneo, reabra el período." Classes="caption-text" TextWrapping="Wrap" />
                 <TextBlock Text="{Binding PeriodoSeleccionadoTexto}" Classes="dense-label" />
-                <layout:AdaptiveFieldsGrid MaxColumns="4" CollapseWidth="760" ColumnSpacing="12" RowSpacing="12">
+                <layout:AdaptiveFieldsGrid MaxColumns="3" CollapseWidth="760" ColumnSpacing="12" RowSpacing="12">
                     <StackPanel Spacing="6">
                         <TextBlock Text="Año" Classes="form-label" />
                         <NumericUpDown x:Name="campoAnio" AutomationProperties.Name="Año" Value="{Binding Anio, Mode=TwoWay}" Minimum="2000" Maximum="2100" Increment="1" FormatString="0" />
@@ -26,7 +26,8 @@
                         <TextBlock Text="Mes" Classes="form-label" />
                         <NumericUpDown x:Name="campoMes" AutomationProperties.Name="Mes" Value="{Binding Mes, Mode=TwoWay}" Minimum="1" Maximum="12" Increment="1" FormatString="N0" />
                     </StackPanel>
-                    <Button AutomationProperties.Name="Revisar reapertura del período"
+                    <WrapPanel Orientation="Horizontal" VerticalAlignment="Bottom">
+                    <Button Margin="0,0,12,0" AutomationProperties.Name="Revisar reapertura del período"
                             AutomationProperties.HelpText="Permite volver a registrar movimientos en el período seleccionado"
                             Classes="secondary-button"
                             Command="{Binding AbrirPeriodoCommand}"
@@ -38,6 +39,7 @@
                             Command="{Binding CerrarPeriodoCommand}"
                             VerticalAlignment="Bottom"
                             Content="Revisar cierre" />
+                    </WrapPanel>
                 </layout:AdaptiveFieldsGrid>
             </StackPanel>
         </Border>
@@ -65,12 +67,12 @@
                         </ComboBox>
                     </StackPanel>
                     <StackPanel Spacing="0">
-                        <forms:DateField x:Name="fechaInput" Label="Fecha del cierre" IsRequired="True" SelectedDate="{Binding FechaCierre, Mode=TwoWay}" />
+                        <forms:DateField x:Name="fechaInput" Label="Fecha del cierre" IsRequired="True" SelectedDate="{Binding FechaCierre, Mode=TwoWay}" FechaInvalida="{Binding FechaCierreInvalida, Mode=TwoWay}" />
                     </StackPanel>
                 </layout:AdaptiveFieldsGrid>
                 <StackPanel Spacing="6">
                     <TextBlock Text="Comentario" Classes="form-label" />
-                    <TextBox AutomationProperties.Name="Comentario" Text="{Binding ComentarioCierre}" PlaceholderText="Opcional…" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
+                    <TextBox AutomationProperties.Name="Comentario" Text="{Binding ComentarioCierre}" PlaceholderText="Opcional…" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" MaxLength="500" />
                 </StackPanel>
                 <WrapPanel Classes="form-actions form-actions-right" HorizontalAlignment="Right">
                     <Button IsEnabled="{Binding PuedeEditarSucursal}" AutomationProperties.Name="Registrar cierre contable" Classes="primary-button"

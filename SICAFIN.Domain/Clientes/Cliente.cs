@@ -23,7 +23,7 @@ public sealed class Cliente : AgregadoRaiz
     public EstadoCliente Estado { get; private set; }
     private readonly List<CambioEstadoCliente> _historialEstados = [];
 
-    // Ecosistema Client Fineract: identificadores, direcciones, familiares/referencias
+    // Ecosistema del cliente: identificadores, direcciones, familiares/referencias
     private readonly List<IdentificadorCliente> _identificadores = [];
     private readonly List<DireccionCliente> _direcciones = [];
     private readonly List<FamiliarCliente> _familiares = [];
@@ -117,7 +117,7 @@ public sealed class Cliente : AgregadoRaiz
         if (direccion is not null)
             cliente.AgregarDireccion(TipoDireccion.Domicilio, direccion.Ciudad, direccion.Provincia, direccion.Calle, linea1: direccion.Numero);
 
-        // Identificador principal (equiv. m_client_identifier activo).
+        // Identificador principal.
         cliente._identificadores.Add(new IdentificadorCliente(
             cliente.Id, tipoDocumento, numeroDocumento.Trim()));
 
@@ -242,7 +242,7 @@ public sealed class Cliente : AgregadoRaiz
     /// </summary>
     public void Cerrar(string usuarioId, string motivo = "")
     {
-        if (Estado != EstadoCliente.Activo && Estado != EstadoCliente.Suspendido)
+        if (!EstaVigente)
             throw new DomainException("Solo se pueden cerrar clientes activos o suspendidos.");
 
         if (string.IsNullOrWhiteSpace(usuarioId))
@@ -318,7 +318,7 @@ public sealed class Cliente : AgregadoRaiz
     /// </summary>
     public void Retirar(string usuarioId, string? motivo = null)
     {
-        if (Estado != EstadoCliente.Activo && Estado != EstadoCliente.Suspendido)
+        if (!EstaVigente)
             throw new DomainException("Solo se pueden retirar clientes activos o suspendidos.");
 
         if (string.IsNullOrWhiteSpace(usuarioId))
@@ -339,10 +339,10 @@ public sealed class Cliente : AgregadoRaiz
     }
 
 
-    // --- Ecosistema Fineract: identificadores ---
+    // --- Identificadores ---
 
     /// <summary>
-    /// Agrega un identificador adicional (equiv. POST m_client_identifier).
+    /// Agrega un identificador adicional.
     /// La unicidad global (Tipo, Numero) la garantiza el índice UNIQUE en BD;
     /// aquí se valida formato y duplicado activo dentro del mismo cliente.
     /// </summary>
@@ -420,11 +420,11 @@ public sealed class Cliente : AgregadoRaiz
         ModificadoEn = DateTime.UtcNow;
     }
 
-    // --- Ecosistema Fineract: direcciones (m_address + m_client_address) ---
+    // --- Direcciones ---
 
     /// <summary>
     /// Agrega una dirección. Al activar una del mismo tipo, desactiva las
-    /// anteriores activas (patrón is_active de Fineract: una activa por tipo).
+    /// anteriores activas (una activa por tipo).
     /// </summary>
     public DireccionCliente AgregarDireccion(
         TipoDireccion tipo,
@@ -482,7 +482,7 @@ public sealed class Cliente : AgregadoRaiz
         ModificadoEn = DateTime.UtcNow;
     }
 
-    // --- Ecosistema Fineract: familiares / referencias (m_family_members) ---
+    // --- Familiares / referencias ---
 
     public FamiliarCliente AgregarFamiliar(
         string nombres,
@@ -548,6 +548,9 @@ public sealed class Cliente : AgregadoRaiz
     // Propiedades calculadas
     public string NombreCompleto => $"{Nombres} {Apellidos}";
     public bool EstaActivo => Estado == EstadoCliente.Activo;
+
+    /// <summary>¿Sigue siendo socio? Activo o suspendido: los dos estados desde los que se puede cerrar o retirar.</summary>
+    public bool EstaVigente => Estado is EstadoCliente.Activo or EstadoCliente.Suspendido;
     public bool EstaPendiente => Estado == EstadoCliente.Pendiente;
     public bool EstaRechazado => Estado == EstadoCliente.Rechazado;
     public bool EstaCerrado => Estado == EstadoCliente.Cerrado;

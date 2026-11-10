@@ -503,12 +503,23 @@ public sealed class ValidadoresTests
     }
 
     [Fact]
-    public void CrearMapeoContableValidator_SinCuentaDebe_Falla()
+    public void CrearMapeoRolCreditoValidator_SinCuenta_Falla()
     {
-        var validator = new CrearMapeoContableValidator();
-        var comando = new CrearMapeoContable(Guid.NewGuid(), "DESEMBOLSO", "", "1.1.01", null, "admin");
+        var validator = new CrearMapeoRolCreditoValidator();
+        var comando = new CrearMapeoRolCredito(
+            Guid.NewGuid(), SICAFIN.Domain.Contabilidad.RolContableCredito.CarteraDeCreditos, "", null, "admin");
         var resultado = validator.TestValidate(comando);
-        resultado.ShouldHaveValidationErrorFor(x => x.CuentaDebeCodigo);
+        resultado.ShouldHaveValidationErrorFor(x => x.CuentaCodigo);
+    }
+
+    [Fact]
+    public void CrearMapeoRolAporteValidator_RolInvalido_Falla()
+    {
+        var validator = new CrearMapeoRolAporteValidator();
+        var comando = new CrearMapeoRolAporte(
+            Guid.NewGuid(), (SICAFIN.Domain.Contabilidad.RolContableAporte)99, "3.1.03.05.05", null, "admin");
+        var resultado = validator.TestValidate(comando);
+        resultado.ShouldHaveValidationErrorFor(x => x.Rol);
     }
 
     [Fact]
@@ -650,7 +661,7 @@ public sealed class ValidadoresTests
     public void CrearProductoAhorroValidator_TipoInvalido_Falla()
     {
         var validator = new CrearProductoAhorroValidator();
-        var comando = new CrearProductoAhorro("Prod A", "Invalido", 5m, "admin");
+        var comando = new CrearProductoAhorro("Prod A", "Invalido", 5m, "admin", NombreCorto: "T001");
         var resultado = validator.TestValidate(comando);
         resultado.ShouldHaveValidationErrorFor(x => x.Tipo);
     }

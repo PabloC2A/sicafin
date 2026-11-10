@@ -1,4 +1,4 @@
-﻿using SICAFIN.Application.Creditos.Comandos;
+using SICAFIN.Application.Creditos.Comandos;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,67 +22,8 @@ namespace SICAFIN.Tests.Desktop;
 /// <summary>
 /// Integración de journeys (parte 13): desactivar producto, DPF anticipado y cierre contable.
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys13Tests : E2EJourneyTest
 {
-    private sealed class FechaPrueba : IFechaOperativa
-    {
-        public DateOnly Hoy => new(2026, 10, 3);
-        public DateTime Ahora => new(2026, 10, 3, 12, 0, 0);
-    }
-
-    private const string ClaveAdmin = "E2E-admin-local-2026";
-
-    private sealed class Mundo(BootstrapResult boot)
-    {
-        public BootstrapResult Boot { get; } = boot;
-        public SesionDto Sesion { get; set; } = null!;
-        public string Usuario => Sesion.Codigo;
-    }
-
-    private BootstrapResult Arrancar(string nombre)
-    {
-        var dir = Path.Combine(Path.GetTempPath(), $"sicafin-e2e13-{nombre}-" + Guid.NewGuid().ToString("N"));
-        return Own(Bootstrapper.Iniciar(["--environment", "Development"],
-            rutaDbOverride: Path.Combine(dir, "e2e.db"),
-            claveDbOverride: $"E2E13-{nombre}-local",
-            claveAdminOverride: ClaveAdmin,
-            rutaLogsOverride: dir,
-            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>()), dir);
-    }
-
-    private async Task<Mundo> MundoLogueadoAsync(string nombre)
-    {
-        var mundo = new Mundo(Arrancar(nombre));
-        using (var login = mundo.Boot.Services.CreateScope())
-        {
-            var mediador = login.ServiceProvider.GetRequiredService<IMediator>();
-            var sesion = login.ServiceProvider.GetRequiredService<SesionActual>();
-            var vm = new LoginViewModel(mediador, sesion) { CodigoCajero = "admin", Password = ClaveAdmin };
-            SesionDto? dto = null;
-            vm.LoginSucceeded += d => dto = d;
-            await vm.LoginCommand.ExecuteAsync(null);
-            Assert.NotNull(dto);
-            mundo.Sesion = dto!;
-        }
-        return mundo;
-    }
-
-    private static async Task<Resultado<T>> Send<T>(Mundo mundo, IRequest<Resultado<T>> comando)
-    {
-        using var scope = mundo.Boot.Services.CreateScope();
-        scope.ServiceProvider.GetRequiredService<SesionActual>().Iniciar(mundo.Sesion);
-        return await scope.ServiceProvider.GetRequiredService<IMediator>().Send(comando);
-    }
-
-    private static async Task<T> Db<T>(Mundo mundo, Func<SicafinDbContext, Task<T>> leer)
-    {
-        using var scope = mundo.Boot.Services.CreateScope();
-        return await leer(scope.ServiceProvider.GetRequiredService<SicafinDbContext>());
-    }
-
-    private static void Exitoso<T>(Resultado<T> r, string paso) =>
-        Assert.True(r.EsExitoso, $"{paso}: " + string.Join(" | ", r.Errores.Select(e => e.Mensaje)));
 
     [Fact]
     public async Task Journey_Producto_DesactivarBloqueaUso_PuntaAPunta()
@@ -112,7 +53,7 @@ public sealed class E2EJourneys13Tests : E2EJourneyTest
         var mundo = await MundoLogueadoAsync("dpf-anticipado");
         var usuario = mundo.Usuario;
 
-        var producto = await Send(mundo, new CrearProductoAhorro("E2E PF", "PlazoFijo", 6m, usuario, PlazoMeses: 3));
+        var producto = await Send(mundo, new CrearProductoAhorro("E2E PF", "PlazoFijo", 6m, usuario, PlazoMeses: 3, NombreCorto: "T001"));
         Exitoso(producto, "CrearProductoAhorro");
 
         Guid sucursalId = await Db(mundo, db => Task.FromResult(db.Sucursales.First().Id));
@@ -161,7 +102,7 @@ public sealed class E2EJourneys13Tests : E2EJourneyTest
         });
         Assert.True(bloquea);
 
-        var producto = await Send(mundo, new CrearProductoAhorro("E2E Cierre", "Vista", 2.5m, usuario));
+        var producto = await Send(mundo, new CrearProductoAhorro("E2E Cierre", "Vista", 2.5m, usuario, NombreCorto: "T002"));
         Exitoso(producto, "CrearProductoAhorro");
         var socio = await Send(mundo, new RegistrarCliente("1101010104", "Cedula", "E2E", "Cierre", sucursalId, usuario));
         Exitoso(socio, "RegistrarCliente");
@@ -171,7 +112,7 @@ public sealed class E2EJourneys13Tests : E2EJourneyTest
         await Db(mundo, async db =>
         {
             var c = await db.CuentasAhorro.SingleAsync(c => c.Id == cuenta.Valor);
-            c.Depositar(100m, usuario);
+            c.Depositar(100m, c.FechaApertura, usuario);
             await db.SaveChangesAsync();
             return 0;
         });

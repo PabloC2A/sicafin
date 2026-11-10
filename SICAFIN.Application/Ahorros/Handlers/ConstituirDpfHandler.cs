@@ -22,7 +22,10 @@ internal sealed class ConstituirDpfHandler(
     IAsientoRepositorio asientos,
     ICuentaContableRepositorio planCuentas,
     IPeriodoRepositorio periodos,
-    IMapeoContableRepositorio mapeos,
+    IMapeoRolProductoRepositorio roles,
+    ICargoRepositorio catalogoCargos,
+    ICargoCuentaAhorroRepositorio cargosCuenta,
+    ICierreContableRepositorio cierres,
     IUnitOfWork unitOfWork,
     IFechaOperativa fecha)
     : IManejadorComando<ConstituirDpf, Guid>
@@ -46,7 +49,8 @@ internal sealed class ConstituirDpfHandler(
         if (producto is null)
             return DomainError.NotFound("Producto de ahorro", comando.ProductoAhorroId);
         if (!producto.Activo)
-            return DomainError.BusinessRule("El producto de ahorro no está activo.");
+            return DomainError.BusinessRule(
+                "El producto de ahorro no está activo. Configure sus roles contables y habilítelo antes de abrir cuentas.");
         if (producto.Tipo != TipoProductoAhorro.PlazoFijo)
             return DomainError.BusinessRule("El producto no es un depósito a plazo fijo.");
         if (producto.PlazoMeses * 30 != comando.PlazoDias)
@@ -75,10 +79,12 @@ internal sealed class ConstituirDpfHandler(
                 return DomainError.Conflict($"Ya existe la cuenta '{numero}'.");
 
             var cuenta = CuentaAhorro.Abrir(numero, cliente.Id, producto.Id,
-                sucursal.Id, producto.TasaPara(comando.Monto), fecha.Hoy, comando.PlazoDias);
+                sucursal.Id, producto.TasaInteresAnual, fecha.Hoy, comando.PlazoDias,
+                retieneImpuesto: producto.RetieneImpuesto, grupoImpuestoId: producto.GrupoImpuestoId,
+                terminos: producto.Terminos);
             cuenta.EstablecerCreadoPor(comando.UsuarioId.Trim());
-            cuenta.Depositar(comando.Monto, comando.UsuarioId.Trim(), turno?.Id, medio.Id,
-                comando.Referencia, comando.Banco, fechaValor: fecha.Hoy);
+            var renglon = cuenta.Depositar(comando.Monto, fecha.Hoy, comando.UsuarioId.Trim(), turno?.Id, medio.Id,
+                comando.Referencia, comando.Banco);
             await cuentas.AgregarAsync(cuenta, ct);
 
             turno?.RegistrarMovimiento(TipoMovimientoCaja.Entrada, comando.Monto,
@@ -86,13 +92,20 @@ internal sealed class ConstituirDpfHandler(
             if (turno is not null)
                 turnos.Actualizar(turno);
 
-            var contabilizado = await Contabilizador.ContabilizarAsync(
-                asientos, planCuentas, periodos, mapeos, cuenta.ProductoAhorroId,
-                [new("DEAH", comando.Monto)],
-                $"DPF {cuenta.NumeroCuenta}", null,
-                comando.UsuarioId.Trim(), cuenta.Id, "DEAH", fecha.Hoy, ct);
+            var contabilizado = await ContabilizadorDeAhorro.AsentarAsync(
+                new(asientos, planCuentas, periodos, roles, cierres), cuenta,
+                ContabilizadorDeAhorro.DeMovimiento(renglon), medio.Id, comando.UsuarioId.Trim(),
+                $"DPF {cuenta.NumeroCuenta}", ct: ct);
             if (!contabilizado.EsExitoso)
                 return Resultado<Guid>.Fallido(contabilizado.Errores);
+
+            // Los cargos del producto: la cuenta toma su foto y cobra los de activación contra el depósito.
+            var contexto = new ContextoCobroCargo(
+                cuentas, cargosCuenta, catalogoCargos, asientos, planCuentas, periodos, roles, cierres);
+            var cargosApertura = await CargosDeApertura.AplicarAsync(
+                contexto, producto, cuenta, comando.UsuarioId.Trim(), fecha.Hoy, ct);
+            if (!cargosApertura.EsExitoso)
+                return Resultado<Guid>.Fallido(cargosApertura.Errores);
 
             await unitOfWork.GuardarCambiosAsync(ct);
             return cuenta.Id;

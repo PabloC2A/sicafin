@@ -1,0 +1,51 @@
+<UserControl xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs" xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Seguridad"
+             xmlns:seg="using:SICAFIN.Application.Seguridad.Dtos"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+             xmlns:controls="using:SICAFIN.Desktop.Controls"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Views.Seguridad.UsuarioRegistroView"
+             x:DataType="vm:UsuarioRegistroViewModel">
+
+    <dialogs:FormDialogShell Title="Registrar nuevo usuario" Subtitle="Complete los campos obligatorios." AcceptText="Guardar" AcceptCommand="{Binding ConfirmarCommand}" CancelCommand="{Binding CancelarCommand}" IsBusy="{Binding Padre.Ocupado}" BusyMessage="{Binding Padre.BusyMessage}">
+        <dialogs:FormDialogShell.FormContent>
+            <StackPanel DataContext="{Binding Padre}" x:DataType="vm:UsuariosViewModel" Spacing="16">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="14" RowDefinitions="Auto,Auto" RowSpacing="16">
+                    <StackPanel Grid.Column="0" Grid.Row="0" Spacing="6">
+                        <TextBlock Text="Código *" Classes="form-label" />
+                        <TextBox x:Name="campoCodigo" AutomationProperties.Name="Código" Text="{Binding Codigo}" PlaceholderText="Ej: jlopez"
+                                 MaxLength="{x:Static vm:PoliticaCredencialesUi.LongitudMaximaCodigo}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Grid.Row="0" Spacing="6">
+                        <TextBlock Text="Nombres *" Classes="form-label" />
+                        <TextBox x:Name="campoNombres" AutomationProperties.Name="Nombres" Text="{Binding Nombres}" PlaceholderText="Ej: Juan López"
+                                 MaxLength="{x:Static vm:PoliticaCredencialesUi.LongitudMaximaNombres}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="0" Grid.Row="1" Spacing="6">
+                        <TextBlock Text="Clave inicial *" Classes="form-label" />
+                        <forms:PasswordField Height="48" x:Name="campoClave" Label="Clave inicial" Text="{Binding Clave, Mode=TwoWay}"
+                                             Watermark="Mínimo 6 caracteres"
+                                             MaxLength="{x:Static vm:PoliticaCredencialesUi.LongitudMaximaClave}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Grid.Row="1" Spacing="6">
+                        <TextBlock Text="Rol *" Classes="form-label" />
+                        <ComboBox x:Name="campoRol" AutomationProperties.Name="Rol" ItemsSource="{Binding Roles}"
+                                  SelectedValue="{Binding RolId}"
+                                  SelectedValueBinding="{Binding Id}"
+                                  HorizontalAlignment="Stretch" MinHeight="48" Height="48"
+                                  PlaceholderText="Elija el rol">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="seg:RolDto">
+                                    <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </dialogs:FormDialogShell.FormContent>
+    </dialogs:FormDialogShell>
+</UserControl>

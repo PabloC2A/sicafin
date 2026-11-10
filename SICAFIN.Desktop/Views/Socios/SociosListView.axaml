@@ -11,15 +11,47 @@
              x:DataType="vm:SociosListViewModel"
              xmlns:converters="using:SICAFIN.Desktop.Presentation.Converters">
 
+    <UserControl.Styles>
+        <Style Selector="Border.socios-kpi">
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+            <Setter Property="Padding" Value="16,6" />
+        </Style>
+        <Style Selector="TextBlock.socios-kpi-label">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryColor}" />
+            <Setter Property="FontSize" Value="{DynamicResource DenseTextFontSize}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBlock.socios-kpi-value">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
+            <Setter Property="FontSize" Value="{DynamicResource KpiFontSize}" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+    </UserControl.Styles>
+
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Socios"
-                           Breadcrumb="Inicio › Socios › Padrón"
                            Subtitle="Busca por nombre o documento y abre la ficha completa del socio."
+                           Breadcrumb="Inicio › Socios › Padrón"
                            PrimaryActionText="Registrar socio"
                            PrimaryActionCommand="{Binding NuevoSocioCommand}"
                            SecondaryActionText="Actualizar"
                            ShowSecondaryAction="True"
                            SecondaryActionCommand="{Binding BuscarCommand}" />
+
+        <!-- Resumen del padrón completo: no depende de la búsqueda ni de la página. -->
+        <StackPanel Spacing="6">
+            <TextBlock Classes="caption-text" Text="Resumen general del padrón" />
+            <Border Classes="table-surface" Padding="8,8">
+                <UniformGrid x:Name="ResumenGrid" Columns="4">
+                    <Border Classes="socios-kpi"><StackPanel Spacing="4"><TextBlock Classes="socios-kpi-label" Text="Total de socios" /><TextBlock Classes="socios-kpi-value" Text="{Binding TotalPadron}" /></StackPanel></Border>
+                    <Border Classes="socios-kpi"><StackPanel Spacing="4"><TextBlock Classes="socios-kpi-label" Text="Activos" /><TextBlock Classes="socios-kpi-value" Text="{Binding TotalActivos}" /></StackPanel></Border>
+                    <Border Classes="socios-kpi"><StackPanel Spacing="4"><TextBlock Classes="socios-kpi-label" Text="Pendientes" /><TextBlock Classes="socios-kpi-value" Text="{Binding TotalPendientes}" /></StackPanel></Border>
+                    <Border Classes="socios-kpi"><StackPanel Spacing="4"><TextBlock Classes="socios-kpi-label" Text="Suspendidos" /><TextBlock Classes="socios-kpi-value" Text="{Binding TotalSuspendidos}" /></StackPanel></Border>
+                </UniformGrid>
+            </Border>
+            <TextBlock IsVisible="{Binding ResumenNoDisponible}" Classes="caption-text" TextWrapping="Wrap"
+                       Text="No se pudo cargar el resumen. Pulse Actualizar para intentar de nuevo." />
+        </StackPanel>
 
         <layout:FilterBar IsEnabled="{Binding !IsBusy}"
                           SearchText="{Binding Busqueda, Mode=TwoWay}"
@@ -27,8 +59,8 @@
                           SearchCommand="{Binding BuscarCommand}"
                           ClearCommand="{Binding LimpiarFiltrosCommand}"
                           ShowClearButton="{Binding HayFiltros}"
-                          ApplyText="Consultar"
-                          FilterHint="Escribe los criterios y pulsa Consultar para actualizar el padrón.">
+                          Mode="Automatic"
+                          FilterHint="Los resultados se actualizan al escribir o cambiar el estado. También puede pulsar Enter.">
             <layout:FilterBar.Filters>
                 <ComboBox AutomationProperties.Name="Filtrar por estado del socio"
                           ItemsSource="{Binding EstadosFiltro}"
@@ -39,19 +71,12 @@
             </layout:FilterBar.Filters>
         </layout:FilterBar>
 
-        <Border Classes="info-banner" IsVisible="{Binding HayCambiosSinAplicar}">
-            <TextBlock Text="Hay filtros sin aplicar. Pulsa Consultar para actualizar los resultados."
-                       Classes="info-banner-text" />
-        </Border>
-
-        <TextBlock Text="{Binding ContextoResultados}" Classes="caption-text" TextWrapping="Wrap" />
-
         <Border Classes="form-error-alert" IsVisible="{Binding ConsultaFallida}">
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                 <material:MaterialIcon Kind="AlertCircleOutline" Width="20" Height="20"
                                        Foreground="{DynamicResource ErrorTextColor}" />
                 <TextBlock Grid.Column="1"
-                           Text="No se pudo actualizar el padrón. Los resultados anteriores se mantienen; vuelve a pulsar Consultar para reintentar."
+                           Text="No se pudo actualizar el padrón. Los resultados anteriores se mantienen; pulse Enter o Actualizar para reintentar."
                            Classes="form-error-alert-text" />
             </Grid>
         </Border>
@@ -67,9 +92,7 @@
             </StackPanel>
         </Border>
 
-        <TextBlock Text="Selecciona una fila y pulsa Enter, o haz doble clic, para abrir la ficha. El orden se aplica a la página actual."
-                   Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding MostrarResultados}" />
-        <controls:StandardTable IsVisible="{Binding MostrarResultados}" ContentMinWidth="920">
+        <controls:StandardTable x:Name="SociosTable" IsVisible="{Binding MostrarResultados}" ContentMinWidth="920">
             <controls:StandardTable.Header>
                 <!-- Espeja las columnas de EntityListRow: 44 avatar, * nombre, columnas fijas, 138 pill -->
                 <Grid ColumnDefinitions="44,*,130,140,120,130,138">
@@ -78,7 +101,7 @@
                             ToolTip.Tip="Ordenar esta página por nombres">
                         <StackPanel Orientation="Horizontal" Spacing="4">
                             <TextBlock Classes="entity-list-header" Text="NOMBRES Y APELLIDOS" />
-                            <material:MaterialIcon Kind="ChevronUp" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
+                            <material:MaterialIcon Kind="ChevronUp" Width="14" Height="14" Foreground="{DynamicResource OnPrimaryColor}">
                                 <material:MaterialIcon.IsVisible>
                                     <MultiBinding Converter="{x:Static converters:OrdenColumnaConverter.Instancia}" ConverterParameter="NombreCompleto:Asc">
                                         <Binding Path="ColumnaOrden" />
@@ -86,7 +109,7 @@
                                     </MultiBinding>
                                 </material:MaterialIcon.IsVisible>
                             </material:MaterialIcon>
-                            <material:MaterialIcon Kind="ChevronDown" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
+                            <material:MaterialIcon Kind="ChevronDown" Width="14" Height="14" Foreground="{DynamicResource OnPrimaryColor}">
                                 <material:MaterialIcon.IsVisible>
                                     <MultiBinding Converter="{x:Static converters:OrdenColumnaConverter.Instancia}" ConverterParameter="NombreCompleto:Desc">
                                         <Binding Path="ColumnaOrden" />
@@ -101,7 +124,7 @@
                             ToolTip.Tip="Ordenar esta página por número de socio">
                         <StackPanel Orientation="Horizontal" Spacing="4">
                             <TextBlock Classes="entity-list-header" Text="N° SOCIO" />
-                            <material:MaterialIcon Kind="ChevronUp" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
+                            <material:MaterialIcon Kind="ChevronUp" Width="14" Height="14" Foreground="{DynamicResource OnPrimaryColor}">
                                 <material:MaterialIcon.IsVisible>
                                     <MultiBinding Converter="{x:Static converters:OrdenColumnaConverter.Instancia}" ConverterParameter="NumeroCliente:Asc">
                                         <Binding Path="ColumnaOrden" />
@@ -109,7 +132,7 @@
                                     </MultiBinding>
                                 </material:MaterialIcon.IsVisible>
                             </material:MaterialIcon>
-                            <material:MaterialIcon Kind="ChevronDown" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
+                            <material:MaterialIcon Kind="ChevronDown" Width="14" Height="14" Foreground="{DynamicResource OnPrimaryColor}">
                                 <material:MaterialIcon.IsVisible>
                                     <MultiBinding Converter="{x:Static converters:OrdenColumnaConverter.Instancia}" ConverterParameter="NumeroCliente:Desc">
                                         <Binding Path="ColumnaOrden" />
@@ -124,7 +147,7 @@
                             ToolTip.Tip="Ordenar esta página por documento">
                         <StackPanel Orientation="Horizontal" Spacing="4">
                             <TextBlock Classes="entity-list-header" Text="DOCUMENTO" />
-                            <material:MaterialIcon Kind="ChevronUp" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
+                            <material:MaterialIcon Kind="ChevronUp" Width="14" Height="14" Foreground="{DynamicResource OnPrimaryColor}">
                                 <material:MaterialIcon.IsVisible>
                                     <MultiBinding Converter="{x:Static converters:OrdenColumnaConverter.Instancia}" ConverterParameter="NumeroDocumento:Asc">
                                         <Binding Path="ColumnaOrden" />
@@ -132,7 +155,7 @@
                                     </MultiBinding>
                                 </material:MaterialIcon.IsVisible>
                             </material:MaterialIcon>
-                            <material:MaterialIcon Kind="ChevronDown" Width="14" Height="14" Foreground="{DynamicResource TextSecondaryColor}">
+                            <material:MaterialIcon Kind="ChevronDown" Width="14" Height="14" Foreground="{DynamicResource OnPrimaryColor}">
                                 <material:MaterialIcon.IsVisible>
                                     <MultiBinding Converter="{x:Static converters:OrdenColumnaConverter.Instancia}" ConverterParameter="NumeroDocumento:Desc">
                                         <Binding Path="ColumnaOrden" />
@@ -177,6 +200,9 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
             </controls:StandardTable.Rows>
+            <controls:StandardTable.Footer>
+                <controls:PaginationControl HorizontalAlignment="Stretch" />
+            </controls:StandardTable.Footer>
         </controls:StandardTable>
 
         <primitives:EmptyState IsVisible="{Binding MostrarVacio}"
@@ -186,11 +212,5 @@
                                ActionText="Restablecer filtros" ActionCommand="{Binding LimpiarFiltrosCommand}"
                                ShowAction="{Binding HayFiltrosAplicados}" />
 
-        <Border Classes="card" IsVisible="{Binding MostrarResultados}">
-            <StackPanel Spacing="12">
-
-                <controls:PaginationControl HorizontalAlignment="Stretch" />
-            </StackPanel>
-        </Border>
     </StackPanel>
 </UserControl>

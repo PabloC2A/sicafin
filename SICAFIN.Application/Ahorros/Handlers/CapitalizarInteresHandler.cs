@@ -1,22 +1,24 @@
 using SICAFIN.Application.Common;
 using SICAFIN.Application.Ahorros.Comandos;
-using SICAFIN.Application.Contabilidad;
 using SICAFIN.Domain.Ahorros;
+using SICAFIN.Domain.Catalogos;
 using SICAFIN.Domain.Common;
 using SICAFIN.Domain.Contabilidad;
 
 namespace SICAFIN.Application.Ahorros.Handlers;
 
 /// <summary>
-/// Capitaliza el interés al corte (tasa pactada, base 365, prorrateo diario).
-/// Si el cálculo da cero, no registra nada (éxito sin cambios).
+/// Abona al saldo el interés causado hasta hoy, con su retención (la misma liquidación que el lote, sin esperar al periodo).
+/// Si no hay interés que abonar, no registra nada: éxito sin cambios.
 /// </summary>
 internal sealed class CapitalizarInteresHandler(
     ICuentaAhorroRepositorio cuentas,
+    IGrupoImpuestoRepositorio impuestos,
     IAsientoRepositorio asientos,
     ICuentaContableRepositorio planCuentas,
     IPeriodoRepositorio periodos,
-    IMapeoContableRepositorio mapeos,
+    IMapeoRolProductoRepositorio roles,
+    ICierreContableRepositorio cierres,
     IUnitOfWork unitOfWork,
     IFechaOperativa fecha)
     : IManejadorComando<CapitalizarInteres, Guid>
@@ -30,30 +32,23 @@ internal sealed class CapitalizarInteresHandler(
         if (cuenta is null)
             return DomainError.NotFound("Cuenta de ahorro", comando.CuentaId);
         if (!cuenta.EstaActiva)
-            return DomainError.BusinessRule("La cuenta está cerrada.");
-
-        var dias = fecha.Hoy.DayNumber - cuenta.FechaUltimoInteres.DayNumber;
-        if (dias <= 0)
-            return cuenta.Id;
-
-        var interes = CalculadoraInteres.InteresPeriodo(cuenta.Saldo, cuenta.TasaPactada, dias);
-        if (interes <= 0)
-            return cuenta.Id;
+            return DomainError.BusinessRule(cuenta.MotivoNoOpera);
 
         try
         {
-            cuenta.AplicarInteres(interes, fecha.Hoy, comando.UsuarioId.Trim(), fechaValor: fecha.Hoy);
-            cuenta.EstablecerModificadoPor(comando.UsuarioId.Trim());
+            var usuarioId = comando.UsuarioId.Trim();
+            var hoy = fecha.Hoy;
+            var tramo = await new RetencionPorCuenta(impuestos).TramoAsync(cuenta, hoy, ct);
+            if (!tramo.EsExitoso)
+                return Resultado<Guid>.Fallido(tramo.Errores);
+
+            var contexto = new ContabilizadorDeAhorro.Contexto(asientos, planCuentas, periodos, roles, cierres);
+            var liquidado = await AbonoDeInteres.LiquidarHastaHoyAsync(contexto, cuenta, hoy, tramo.Valor, usuarioId, ct);
+            if (!liquidado.EsExitoso)
+                return Resultado<Guid>.Fallido(liquidado.Errores);
+
+            cuenta.EstablecerModificadoPor(usuarioId);
             cuentas.Actualizar(cuenta);
-
-            var contabilizado = await Contabilizador.ContabilizarAsync(
-                asientos, planCuentas, periodos, mapeos, cuenta.ProductoAhorroId,
-                [new("INAH", interes)],
-                $"Interés {cuenta.NumeroCuenta}", null,
-                comando.UsuarioId.Trim(), cuenta.Id, "INAH", fecha.Hoy, ct);
-            if (!contabilizado.EsExitoso)
-                return Resultado<Guid>.Fallido(contabilizado.Errores);
-
             await unitOfWork.GuardarCambiosAsync(ct);
             return cuenta.Id;
         }

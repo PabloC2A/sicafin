@@ -11,16 +11,21 @@ namespace SICAFIN.Application.Clientes.Handlers;
 
 internal sealed class PagarCargoHandler(
     ICargoClienteRepositorio cargos,
+    ICargoRepositorio catalogo,
     IMedioPagoRepositorio medios,
     ITurnoCajaRepositorio turnos,
     IAsientoRepositorio asientos,
     ICuentaContableRepositorio planCuentas,
     IPeriodoRepositorio periodos,
-    IMapeoContableRepositorio mapeos,
+    IMapeoActividadFinancieraRepositorio actividades,
     IUnitOfWork unitOfWork,
-    IFechaOperativa fecha)
+    IFechaOperativa fecha,
+    IClienteRepositorio? clientes = null,
+    ICierreContableRepositorio? cierres = null)
     : IManejadorComando<PagarCargo, Guid>
 {
+    /// <summary>Origen del asiento del cobro de un cargo del cliente.</summary>
+    public const string OrigenPagoCargo = "CARGO_CLIENTE_PAGO";
 
     public async Task<Resultado<Guid>> Handle(PagarCargo comando, CancellationToken ct)
     {
@@ -46,11 +51,24 @@ internal sealed class PagarCargoHandler(
             if (turno is not null)
                 turnos.Actualizar(turno);
 
-            var contabilizado = await Contabilizador.ContabilizarAsync(
-                asientos, planCuentas, periodos, mapeos, null,
-                [new("PGCA", comando.Monto)],
-                $"Pago {cargo.Nombre}", null,
-                comando.UsuarioId.Trim(), cargo.Id, "PGCA", fecha.Hoy, ct);
+            // El cobro entra por la fuente de fondos de la organización y se acredita al ingreso del cargo del catálogo.
+            var cuentaIngreso = (await catalogo.ObtenerPorIdAsync(cargo.CargoId, ct))?.CuentaIngresoCodigo;
+            if (string.IsNullOrWhiteSpace(cuentaIngreso))
+                return DomainError.BusinessRule(
+                    $"El cargo '{cargo.Nombre}' no tiene cuenta de ingreso. Configúrela en el catálogo de cargos antes de cobrarlo.");
+
+            var fondos = await ResolvedorCuentaContable.ResolverActividadAsync(
+                actividades, ActividadFinanciera.FondoOrigen, ct);
+            if (!fondos.EsExitoso)
+                return Resultado<Guid>.Fallido(fondos.Errores);
+
+            // La agencia del asiento es la del socio: si su día está cerrado contablemente, el cobro no se asienta.
+            var sucursalId = clientes is null ? null : (await clientes.ObtenerPorIdAsync(cargo.ClienteId, ct))?.SucursalId;
+            var contabilizado = await Contabilizador.ContabilizarPartidasAsync(
+                asientos, planCuentas, periodos, cierres, sucursalId,
+                [(fondos.Valor, cuentaIngreso, comando.Monto)],
+                $"Pago {cargo.Nombre}",
+                comando.UsuarioId.Trim(), cargo.Id, OrigenPagoCargo, fecha.Hoy, ct);
             if (!contabilizado.EsExitoso)
                 return Resultado<Guid>.Fallido(contabilizado.Errores);
 

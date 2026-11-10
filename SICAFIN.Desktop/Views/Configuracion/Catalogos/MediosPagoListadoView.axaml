@@ -1,0 +1,66 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Catalogos"
+             xmlns:catalog="using:SICAFIN.Application.Catalogos.Dtos"
+             xmlns:controls="using:SICAFIN.Desktop.Controls"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Views.Configuracion.Catalogos.MediosPagoListadoView"
+             x:DataType="vm:ConfiguracionCatalogosViewModel">
+    <Border Classes="card" Padding="24">
+        <StackPanel Spacing="16">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Medios registrados" Classes="card-heading" />
+                    <TextBlock Text="Consulte cómo se reciben los pagos y qué medios están disponibles para operar." Classes="caption-text" TextWrapping="Wrap" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Text="{Binding PaginadorMedios.TotalItems, StringFormat='{}{0} registros'}" Classes="caption-text" VerticalAlignment="Top" />
+            </Grid>
+            <controls:StandardTable x:Name="MediosTable" ContentMinWidth="520" IsVisible="{Binding !PaginadorMedios.Vacio}">
+                <controls:StandardTable.Header>
+                    <Grid ColumnDefinitions="2.6*,1.1*,1*,64" ColumnSpacing="16">
+                        <TextBlock Text="MEDIO DE PAGO" Classes="entity-list-header" VerticalAlignment="Center"  TextWrapping="Wrap"/>
+                        <TextBlock Grid.Column="1" Text="TIPO" Classes="entity-list-header" VerticalAlignment="Center"  TextWrapping="Wrap"/>
+                        <TextBlock Grid.Column="2" Text="ESTADO" Classes="entity-list-header" VerticalAlignment="Center"  TextWrapping="Wrap"/>
+                        <TextBlock Grid.Column="3" Text="ACCIÓN" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center"  TextWrapping="Wrap"/>
+                    </Grid>
+                </controls:StandardTable.Header>
+                <controls:StandardTable.Rows>
+                    <ListBox Classes="virtualized-table" ItemsSource="{Binding PaginadorMedios.Elementos}" SelectionMode="Single">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="catalog:MedioPagoDto">
+                                <Border Classes="data-row">
+                                    <Grid ColumnDefinitions="2.6*,1.1*,1*,64" ColumnSpacing="16" MinHeight="44">
+                                        <StackPanel Spacing="4" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Nombre}" Classes="entity-title" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Descripcion}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Descripcion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="Efectivo" Classes="caption-text" VerticalAlignment="Center" IsVisible="{Binding EsEfectivo}" />
+                                        <TextBlock Grid.Column="1" Text="No efectivo" Classes="caption-text" VerticalAlignment="Center" IsVisible="{Binding !EsEfectivo}" />
+                                        <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                            <primitives:StatusBadge Text="Activo" Kind="active" IsVisible="{Binding Activo}" />
+                                            <primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="3" AutomationProperties.Name="Desactivar forma de pago" Classes="row-action"
+                                                HorizontalAlignment="Center" VerticalAlignment="Center" Width="40" Height="40"
+                                                Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).DesactivarMedioPagoCommand}"
+                                                CommandParameter="{Binding Id}" IsVisible="{Binding Activo}" ToolTip.Tip="Desactivar forma de pago">
+                                            <material:MaterialIcon Kind="ArchiveOffOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </controls:StandardTable.Rows>
+                <controls:StandardTable.Footer>
+                    <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorMedios}" IsVisible="{Binding !Vacio}" />
+                </controls:StandardTable.Footer>
+            </controls:StandardTable>
+            <primitives:EmptyState IconKind="CreditCardMultipleOutline" Title="No hay formas de pago para mostrar"
+                                   Message="Revise la búsqueda o registre una forma de pago con el botón superior." ShowAction="False">
+                <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PaginadorMedios.Vacio"/><Binding Path="!Ocupado"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
+            </primitives:EmptyState>
+        </StackPanel>
+    </Border>
+</UserControl>

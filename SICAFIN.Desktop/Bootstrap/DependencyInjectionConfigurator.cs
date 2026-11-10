@@ -117,6 +117,7 @@ internal static class DependencyInjectionConfigurator
         services.AddTransient<ViewModels.Captaciones.Ahorros.AhorroFichaViewModel>();
         services.AddTransient<ViewModels.Captaciones.Ahorros.AhorroAperturaViewModel>();
         services.AddTransient<ViewModels.Captaciones.Ahorros.AhorroOperacionViewModel>();
+        services.AddTransient<ViewModels.Captaciones.Ahorros.AhorroTransferenciaViewModel>();
         services.AddTransient<ViewModels.Captaciones.Ahorros.AhorroMantenimientoViewModel>();
         services.AddTransient<ViewModels.Captaciones.Aportes.AporteFichaViewModel>();
         services.AddTransient<ViewModels.Captaciones.Aportes.AporteAperturaViewModel>();

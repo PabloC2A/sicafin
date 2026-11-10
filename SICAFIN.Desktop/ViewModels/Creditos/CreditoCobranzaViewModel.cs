@@ -41,6 +41,9 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
     private string _motivoReversion = string.Empty;
 
     [ObservableProperty]
+    private decimal? _montoReembolso;
+
+    [ObservableProperty]
     private TransaccionDto? _ultimoCobro;
 
     [ObservableProperty]
@@ -62,12 +65,8 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
     public decimal CuotaMora => Credito?.ProximaCuota?.MoraPendiente ?? 0m;
     public decimal CuotaCargos => Credito?.ProximaCuota?.CargosPendientes ?? 0m;
     public decimal SobrepagoRecibo { get; private set; }
-    private bool UltimoEsSobrepago => Credito?.Transacciones is { Count: > 0 } t && t[^1].Tipo == "Sobrepago";
-    public string TituloDevolucion => UltimoEsSobrepago ? "Devolver el valor a favor" : "Devolver el último pago";
-    public string DetalleDevolucion => UltimoEsSobrepago
-        ? "Devuelve únicamente el valor a favor del último movimiento. Las cuotas liquidadas permanecen pagadas. Exige un turno abierto del operador."
-        : "Revierte el último pago, restaura sus abonos a las cuotas y registra el movimiento contrario. Exige un turno abierto del operador.";
-    public bool HayMovimientoReversible => Credito?.Transacciones is { Count: > 0 } t && t[^1].Tipo is "Pago" or "Sobrepago";
+    public bool HayUltimoPagoReversible => Credito?.Transacciones is { Count: > 0 } t && t[^1].Tipo == "Pago";
+    public bool HaySaldoAFavor => Credito?.SaldoAFavor > 0m;
 
     public bool HayCuotaPendiente => Credito?.ProximaCuota is not null;
 
@@ -165,9 +164,9 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
         OnPropertyChanged(nameof(CuotaTotal));
         OnPropertyChanged(nameof(CuotaMora));
         OnPropertyChanged(nameof(CuotaCargos));
-        OnPropertyChanged(nameof(TituloDevolucion));
-        OnPropertyChanged(nameof(DetalleDevolucion));
-        OnPropertyChanged(nameof(HayMovimientoReversible));
+        MontoReembolso = value?.SaldoAFavor > 0m ? value.SaldoAFavor : null;
+        OnPropertyChanged(nameof(HayUltimoPagoReversible));
+        OnPropertyChanged(nameof(HaySaldoAFavor));
         OnPropertyChanged(nameof(HayCuotaPendiente));
         OnPropertyChanged(nameof(DiferenciaCobro));
         OnPropertyChanged(nameof(TextoCobertura));
@@ -180,6 +179,7 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
         OnPropertyChanged(nameof(NecesitaTurno));
         OnPropertyChanged(nameof(MedioPagoResumen));
         ConfirmarCobroCommand.NotifyCanExecuteChanged();
+        ReembolsarFavorCommand.NotifyCanExecuteChanged();
     }
 
     partial void OnMontoCobroChanged(decimal? value)
@@ -205,6 +205,12 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
         ReversarCommand.NotifyCanExecuteChanged();
     }
 
+    partial void OnMontoReembolsoChanged(decimal? value)
+    {
+        RevalidarSiTieneError(nameof(MontoReembolso), ValidarMontoReembolso);
+        ReembolsarFavorCommand.NotifyCanExecuteChanged();
+    }
+
     /// <summary>Solo errores de su sección: el motivo de reversión no bloquea el cobro.</summary>
     private bool PuedeCobrar() =>
         ObtenerError(nameof(MontoCobro)) is null
@@ -213,6 +219,10 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
 
     /// <summary>Solo errores de su sección: un cobro inválido no bloquea la reversión.</summary>
     private bool PuedeReversar() => ObtenerError(nameof(MotivoReversion)) is null;
+
+    private bool PuedeReembolsarFavor() =>
+        ObtenerError(nameof(MontoReembolso)) is null
+        && ObtenerError(nameof(MedioPagoId)) is null;
 
     private bool ValidarMontoCobro()
     {
@@ -223,6 +233,18 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
     {
         bool valido = !string.IsNullOrWhiteSpace(MotivoReversion);
         AsignarError(nameof(MotivoReversion), valido ? null : "Indique por qué se devuelve el pago.");
+        return valido;
+    }
+
+    private bool ValidarMontoReembolso()
+    {
+        var saldo = Credito?.SaldoAFavor ?? 0m;
+        var valido = MontoReembolso is > 0m && MontoReembolso <= saldo;
+        AsignarError(nameof(MontoReembolso), valido
+            ? null
+            : saldo <= 0m
+                ? "El crédito no tiene saldo a favor disponible."
+                : $"Ingrese un valor mayor a cero y máximo $ {saldo:N2}.");
         return valido;
     }
 
@@ -312,17 +334,57 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
         var numero = Credito.NumeroCredito;
         var motivo = MotivoReversion.Trim();
         _navigationStore.ShowConfirmation(
-            title: "Devolución del pago",
-            message: UltimoEsSobrepago
-                ? $"¿Confirma devolver el valor a favor de $ {Credito.SaldoAFavor:N2} del crédito {numero}? Las cuotas permanecen pagadas."
-                : $"¿Confirma la anulación del último pago realizado en el crédito {numero}? Se restaurarán sus abonos y se creará el movimiento contrario.",
-            confirmText: "Devolver pago",
+            title: "Reversión del último pago",
+            message: $"¿Confirma la anulación del último pago realizado en el crédito {numero}? Se restaurarán sus abonos y se creará el movimiento contrario.",
+            confirmText: "Reversar pago",
             confirmCommand: new AsyncRelayCommand(async token => await EjecutarReversionAsync(creditoId, numero, motivo, token)),
             isDanger: true,
             details:
             [
                 ("Operación:", numero),
                 ("Motivo:", motivo),
+            ]);
+        await Task.CompletedTask;
+    }
+
+    [RelayCommand(CanExecute = nameof(PuedeReembolsarFavor))]
+    private async Task ReembolsarFavorAsync(CancellationToken ct)
+    {
+        if (Credito is null)
+        {
+            _navigationStore.MostrarError("Consulte un crédito primero.");
+            return;
+        }
+
+        var valido = ValidarMontoReembolso();
+        valido &= ValidarMedioPago();
+        if (!valido)
+        {
+            ReembolsarFavorCommand.NotifyCanExecuteChanged();
+            return;
+        }
+
+        var medio = MediosPago.First(m => m.Id == MedioPagoId);
+        if (medio.EsEfectivo && TurnoActivo is null)
+        {
+            _navigationStore.MostrarError("El reembolso en efectivo necesita un turno de caja abierto.");
+            return;
+        }
+
+        var monto = MontoReembolso!.Value;
+        var creditoId = Credito.Id;
+        var numero = Credito.NumeroCredito;
+        _navigationStore.ShowConfirmation(
+            title: "Reembolsar saldo a favor",
+            message: $"¿Confirma entregar $ {monto:N2} del saldo a favor del crédito {numero}? Las cuotas no cambiarán.",
+            confirmText: "Confirmar reembolso",
+            confirmCommand: new AsyncRelayCommand(token => EjecutarReembolsoAsync(creditoId, monto, medio, token)),
+            isDanger: true,
+            details:
+            [
+                ("Operación:", numero),
+                ("Monto:", $"$ {monto:N2}"),
+                ("Forma de pago:", medio.Nombre),
             ]);
         await Task.CompletedTask;
     }
@@ -448,10 +510,28 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
                 return;
             }
 
-            _navigationStore.MostrarExito(UltimoEsSobrepago
-                ? "Valor a favor devuelto. Las cuotas permanecen pagadas."
-                : "Último pago reversado. Sus abonos a las cuotas fueron restaurados.");
+            _navigationStore.MostrarExito("Último pago reversado. Sus abonos a las cuotas fueron restaurados.");
             _navigationStore.IrACreditos(creditoId);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Reversando pago y reabriendo cuotas...");
+    }
+
+    private async Task EjecutarReembolsoAsync(Guid creditoId, decimal monto, MedioPagoDto medio, CancellationToken ct)
+    {
+        _navigationStore.CloseModal();
+
+        await EjecutarOperacionAsync(async () =>
+        {
+            var turnoId = TurnoIdParaEfectivo(medio.EsEfectivo);
+            var r = await _mediador.Send(new ReembolsarFavor(
+                creditoId, monto, medio.Id, _sesion.UsuarioId, turnoId), ct);
+            if (!r.EsExitoso)
+            {
+                _navigationStore.MostrarErrores(r.Errores);
+                return;
+            }
+
+            _navigationStore.MostrarExito($"Se reembolsaron $ {monto:N2}. Las cuotas del crédito no cambiaron.");
+            _navigationStore.IrACreditos(creditoId);
+        }, _navigationStore.MostrarErrorInesperado, mensaje: "Registrando reembolso y movimiento contable...");
     }
 }

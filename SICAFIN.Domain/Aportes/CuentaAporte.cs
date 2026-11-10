@@ -3,9 +3,7 @@
 namespace SICAFIN.Domain.Aportes;
 
 /// <summary>
-/// Traducción de m_share_account (ShareAccount): cuenta de certificados de
-/// aportación de un socio (equiv. CERT*.DBF del legacy). Guarda foto del
-/// valor nominal vigente a la apertura.
+/// Cuenta de certificados de aportación de un socio. Guarda foto del valor nominal vigente a la apertura.
 /// </summary>
 public sealed class CuentaAporte : AgregadoRaiz
 {
@@ -118,7 +116,8 @@ public sealed class CuentaAporte : AgregadoRaiz
             throw new DomainException("El dividendo admite máximo 2 decimales (USD).");
 
         // Movimiento de dinero: 1 × monto (Total == monto).
-        _movimientos.Add(new MovimientoAporte(TipoMovimientoAporte.Dividendo, 1, monto, usuarioId.Trim(), fechaValor: fechaValor));
+        _movimientos.Add(new MovimientoAporte(
+            TipoMovimientoAporte.Dividendo, 1, monto, usuarioId.Trim(), fechaValor: fechaValor, ejercicio: ejercicio));
         ExcedentePorPagar += monto;
         ModificadoEn = DateTime.UtcNow;
         AgregarEvento(new Eventos.DividendoAcreditado(Id, NumeroCuenta, monto, ejercicio));

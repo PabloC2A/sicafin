@@ -2,7 +2,6 @@ namespace SICAFIN.Infrastructure.Persistence;
 
 /// <summary>
 /// Contador persistente de numeración de clientes por sucursal.
-/// Equivalente al registro SOCIOS de CONTADOR.DBF del sistema legacy.
 /// El incremento participa en la misma unidad de trabajo que la creación
 /// del cliente, por lo que no hay ventana entre reservar el número y usarlo.
 /// </summary>

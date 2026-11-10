@@ -458,6 +458,23 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private void OperarAhorro(string? accion)
+    {
+        if (Detalle is null || accion is not ("depositar" or "retirar")) return;
+        var cuentas = CuentasAhorro.Where(c => c.EstaActiva).ToArray();
+        if (cuentas.Length == 0)
+        {
+            _navigationStore.MostrarError("El socio no tiene una libreta de ahorro activa para operar.");
+            return;
+        }
+        var deposito = accion == "depositar";
+        void Abrir(CuentaAhorroDto cuenta) => _navigationStore.SolicitarNavegacion(deposito ? Rutas.DepositoAhorro : Rutas.RetiroAhorro,
+            new SICAFIN.Desktop.ViewModels.Captaciones.Ahorros.AhorroOperacionParams(cuenta.NumeroCuenta, deposito));
+        if (cuentas.Length == 1) Abrir(cuentas[0]);
+        else _dialogos.MostrarSelectorLibreta(cuentas, deposito, Abrir);
+    }
+
+    [RelayCommand]
     private void VerAporte(string? numeroCuenta)
     {
         if (!string.IsNullOrWhiteSpace(numeroCuenta))

@@ -12,7 +12,7 @@ Es el núcleo absoluto del sistema. Modela los conceptos financieros, reglas de 
 - **Independencia Tecnológica Total**: No contiene referencias a EF Core, MediatR, SQLite, System.Data ni UI. Posee 0 dependencias externas.
 - **Modelo de Dominio Rico**: Clases selladas (`public sealed class`) con constructores privados y fábricas estáticas `Crear(...)` o verbos equivalentes.
 - **Inmutabilidad y Encapsulación**: Setters privados en todas las propiedades. Colecciones expuestas únicamente como `IReadOnlyList<T>` con listas de respaldo privadas `_items`.
-- **Cálculos Puros**: Las calculadoras financieras (`CalculadoraCredito`, `CalculadoraInteres`) son componentes sin estado ni acceso a bases de datos, 100% verificables en pruebas unitarias en memoria.
+- **Cálculos Puros**: Las calculadoras financieras (`CalculadoraCredito`, el devengo de `CuentaAhorro`) son componentes sin estado ni acceso a bases de datos, 100% verificables en pruebas unitarias en memoria.
 
 ### Bounded Contexts y Módulos
 1. **Ahorros**: Cuentas a la vista y Depósitos a Plazo Fijo (DPF con plazo en días y fecha de vencimiento), depósitos, retiros con fecha valor, devengamiento de intereses y retención fiscal SRI.
@@ -21,7 +21,7 @@ Es el núcleo absoluto del sistema. Modela los conceptos financieros, reglas de 
 4. **Caja**: Ventanillas físicas, control de turnos de cajero con balance de apertura y cuadre de efectivo al cierre.
 5. **Catalogos**: Monedas (USD), fondos de reserva, grupos de impuestos (IVA/Retención), feriados, calendarios y clasificación de mora.
 6. **Clientes**: Padrón de socios, personas naturales y jurídicas, cédula/RUC ecuatoriano con validación de dígito verificador, historial laboral, referencias y cargos.
-7. **Common**: Abstracciones base (`EntidadBase`, `AgregadoRaiz`, `ValueObject`, `Money`, `Resultado<T>`, `DomainError`).
+7. **Common**: Abstracciones base (`EntidadBase`, `AgregadoRaiz`, `ValueObject`, `Resultado<T>`, `DomainError`).
 8. **Contabilidad**: Catálogo de cuentas SEPS (63 cuentas), asientos contables por partida doble estricta y candados de periodos contables.
 9. **Creditos**: Cartera de préstamos, tablas de amortización francesas en decimal puro, cuotas, transacciones, garantías, garantes, pliego de cargos y reestructuras.
 10. **Notificaciones**: Avisos operativos y administrativos del sistema.
@@ -89,7 +89,7 @@ Interfaz gráfica de usuario multiplataforma construida para ejecutarse en termi
 Garantiza la corrección matemática, la integridad funcional y el cumplimiento estricto de las directrices arquitectónicas.
 
 ### Componentes Clave
-- **xUnit 2.9 (Aserciones Nativas `Assert`)**: Suite determinista de 512 pruebas sin librerías pesadas externas de aserción.
+- **xUnit 2.9 (Aserciones Nativas `Assert`)**: Suite determinista de más de 2000 casos sin librerías pesadas externas de aserción.
 - **Pruebas Teóricas (`[Theory]`, `[InlineData]`)**: Validación de algoritmos de amortización, cálculo de mora y dígito verificador de cédula/RUC.
 - **NSubstitute 6.2**: Creación de dobles de prueba y mocks atómicos para servicios y repositorios.
 - **Fitness Functions (NetArchTest.Rules)**: Pruebas automatizadas de arquitectura que validan de forma continua que ninguna capa viole la regla de dependencias.

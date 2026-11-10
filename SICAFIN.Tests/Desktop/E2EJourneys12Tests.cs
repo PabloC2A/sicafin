@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Ahorros.Comandos;
@@ -22,67 +22,8 @@ namespace SICAFIN.Tests.Desktop;
 /// <summary>
 /// Integración de journeys (parte 12): sucursal, rol a medida e interés individual.
 /// </summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EJourneys12Tests : E2EJourneyTest
 {
-    private sealed class FechaPrueba : IFechaOperativa
-    {
-        public DateOnly Hoy => new(2026, 10, 3);
-        public DateTime Ahora => new(2026, 10, 3, 12, 0, 0);
-    }
-
-    private const string ClaveAdmin = "E2E-admin-local-2026";
-
-    private sealed class Mundo(BootstrapResult boot)
-    {
-        public BootstrapResult Boot { get; } = boot;
-        public SesionDto Sesion { get; set; } = null!;
-        public string Usuario => Sesion.Codigo;
-    }
-
-    private BootstrapResult Arrancar(string nombre)
-    {
-        var dir = Path.Combine(Path.GetTempPath(), $"sicafin-e2e12-{nombre}-" + Guid.NewGuid().ToString("N"));
-        return Own(Bootstrapper.Iniciar(["--environment", "Development"],
-            rutaDbOverride: Path.Combine(dir, "e2e.db"),
-            claveDbOverride: $"E2E12-{nombre}-local",
-            claveAdminOverride: ClaveAdmin,
-            rutaLogsOverride: dir,
-            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>()), dir);
-    }
-
-    private async Task<Mundo> MundoLogueadoAsync(string nombre)
-    {
-        var mundo = new Mundo(Arrancar(nombre));
-        using (var login = mundo.Boot.Services.CreateScope())
-        {
-            var mediador = login.ServiceProvider.GetRequiredService<IMediator>();
-            var sesion = login.ServiceProvider.GetRequiredService<SesionActual>();
-            var vm = new LoginViewModel(mediador, sesion) { CodigoCajero = "admin", Password = ClaveAdmin };
-            SesionDto? dto = null;
-            vm.LoginSucceeded += d => dto = d;
-            await vm.LoginCommand.ExecuteAsync(null);
-            Assert.NotNull(dto);
-            mundo.Sesion = dto!;
-        }
-        return mundo;
-    }
-
-    private static async Task<Resultado<T>> Send<T>(Mundo mundo, IRequest<Resultado<T>> comando)
-    {
-        using var scope = mundo.Boot.Services.CreateScope();
-        scope.ServiceProvider.GetRequiredService<SesionActual>().Iniciar(mundo.Sesion);
-        return await scope.ServiceProvider.GetRequiredService<IMediator>().Send(comando);
-    }
-
-    private static async Task<T> Db<T>(Mundo mundo, Func<SicafinDbContext, Task<T>> leer)
-    {
-        using var scope = mundo.Boot.Services.CreateScope();
-        return await leer(scope.ServiceProvider.GetRequiredService<SicafinDbContext>());
-    }
-
-    private static void Exitoso<T>(Resultado<T> r, string paso) =>
-        Assert.True(r.EsExitoso, $"{paso}: " + string.Join(" | ", r.Errores.Select(e => e.Mensaje)));
 
     [Fact]
     public async Task Journey_Organizacion_CrearSucursal_PuntaAPunta()
@@ -147,8 +88,9 @@ public sealed class E2EJourneys12Tests : E2EJourneyTest
     {
         var mundo = await MundoLogueadoAsync("capitalizar");
         var usuario = mundo.Usuario;
+        FijarFecha(mundo, new DateOnly(2026, 9, 3)); // la cuenta y su depósito se operan el 3 de septiembre
 
-        var producto = await Send(mundo, new CrearProductoAhorro("E2E Vista", "Vista", 12m, usuario));
+        var producto = await Send(mundo, new CrearProductoAhorro("E2E Vista", "Vista", 12m, usuario, NombreCorto: "T001"));
         Exitoso(producto, "CrearProductoAhorro");
 
         Guid sucursalId = await Db(mundo, db => Task.FromResult(db.Sucursales.First().Id));
@@ -173,20 +115,15 @@ public sealed class E2EJourneys12Tests : E2EJourneyTest
             DepositoInicial: 1200m, MedioPagoId: efectivoId, TurnoId: turno.Valor));
         Exitoso(cuenta, "AbrirCuentaAhorro");
 
-        await Db(mundo, async db =>
-        {
-            var c = await db.CuentasAhorro.SingleAsync(x => x.Id == cuenta.Valor);
-            db.Entry(c).Property(x => x.FechaApertura).CurrentValue = new DateOnly(2026, 9, 3);
-            db.Entry(c).Property(x => x.FechaUltimoInteres).CurrentValue = new DateOnly(2026, 9, 3);
-            await db.SaveChangesAsync();
-            return 0;
-        });
+        // Hoy es el 3 de octubre: el interés se liquida hasta ayer (2 de octubre).
+        FijarFecha(mundo, new DateOnly(2026, 10, 3));
 
-        var interes = await Send(mundo, new CapitalizarInteresConRetencion(cuenta.Valor, 30, usuario));
+        var interes = await Send(mundo, new CapitalizarInteresConRetencion(cuenta.Valor, usuario));
         Exitoso(interes, "CapitalizarInteresConRetencion");
-        Assert.Equal(11.60m, interes.Valor);
+        // Del 4 de septiembre al 2 de octubre: 29 días al 12 % = 11,44; el 2 % retiene 0,23; neto 11,21.
+        Assert.Equal(11.21m, interes.Valor);
 
-        Assert.Equal(1211.60m, await Db(mundo, async db =>
+        Assert.Equal(1211.21m, await Db(mundo, async db =>
             (await db.CuentasAhorro.SingleAsync(x => x.Id == cuenta.Valor)).Saldo));
     }
 }

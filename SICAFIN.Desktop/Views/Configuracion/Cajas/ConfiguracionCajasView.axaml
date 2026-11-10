@@ -6,6 +6,7 @@
               xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
               xmlns:controls="using:SICAFIN.Desktop.Controls"
               xmlns:material="using:Material.Icons.Avalonia"
+              xmlns:validation="using:SICAFIN.Desktop.Presentation.Validation"
              x:Class="SICAFIN.Desktop.Views.Configuracion.Cajas.ConfiguracionCajasView"
              x:DataType="vm:ConfiguracionCajasViewModel">
     <StackPanel Spacing="16">
@@ -28,38 +29,7 @@
         </Border>
 
         <!-- Formulario de alta -->
-        <Border Classes="card" IsVisible="{Binding MostrarFormulario}" IsEnabled="{Binding !Ocupado}">
-            <StackPanel Spacing="16">
-                <TextBlock Text="Registrar nuevo equipo" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold"
-                           Foreground="{DynamicResource PrimaryColor}" />
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="16" RowDefinitions="Auto,Auto" RowSpacing="12">
-                    <StackPanel Grid.Column="0" Spacing="6" ToolTip.Tip="Nombre que verá el cajero al abrir su turno.">
-                        <TextBlock Text="Nombre del equipo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" />
-                        <TextBox AutomationProperties.Name="Nombre del equipo" Text="{Binding NombreNuevaCaja}" PlaceholderText="Ej: Caja 1 — Planta Baja" MinHeight="40" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Spacing="6" ToolTip.Tip="Sucursal donde opera este equipo.">
-                        <TextBlock Text="Sucursal *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" />
-                        <ComboBox AutomationProperties.Name="Sucursal" ItemsSource="{Binding Sucursales}"
-                                  SelectedValue="{Binding SucursalId}"
-                                  SelectedValueBinding="{Binding Id}" DisplayMemberBinding="{Binding Nombre}"
-                                  HorizontalAlignment="Stretch" MinHeight="40"
-                                  PlaceholderText="Elija la sucursal" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="0" Grid.Row="1" Grid.ColumnSpan="2" Spacing="6" ToolTip.Tip="Detalle interno (opcional).">
-                        <TextBlock Text="Descripción (Opcional)" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" />
-                        <TextBox AutomationProperties.Name="Descripción (Opcional)" Text="{Binding DescripcionNuevaCaja}" PlaceholderText="Ej.: Ventanilla principal…" MinHeight="40" />
-                    </StackPanel>
-                </Grid>
-                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-                    <Button AutomationProperties.Name="Cancelar" Classes="secondary-button" Content="Cancelar" Command="{Binding CerrarFormularioCommand}" />
-                    <Button AutomationProperties.Name="Guardar equipo" Classes="primary-button" Command="{Binding CrearCajaCommand}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <primitives:IconLabel Icon="ContentSave" Text="Guardar equipo" IconBrush="{DynamicResource PrimaryActionForegroundColor}" IconSize="16" />
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
-            </StackPanel>
-        </Border>
+
 
         <!-- Buscador -->
         <TextBlock Text="{Binding BusyMessage}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Ocupado}" />
@@ -104,10 +74,12 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
             </controls:StandardTable.Rows>
+            <controls:StandardTable.Footer>
+                <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorCajas}" />
+            </controls:StandardTable.Footer>
         </controls:StandardTable>
         <primitives:EmptyState IconKind="CashRegister" Title="Sin equipos" Message="{Binding MensajeVacio}" ShowAction="False">
             <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="SinResultados"/><Binding Path="!Ocupado"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
         </primitives:EmptyState>
-        <controls:PaginationControl HorizontalAlignment="Stretch" DataContext="{Binding PaginadorCajas}" />
     </StackPanel>
 </UserControl>

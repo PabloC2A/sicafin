@@ -5,6 +5,7 @@
              xmlns:medio="using:SICAFIN.Application.Catalogos.Dtos"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
+             xmlns:validation="using:SICAFIN.Desktop.Presentation.Validation"
              x:Class="SICAFIN.Desktop.Views.Captaciones.Aportes.AporteCompraView"
              x:DataType="vm:AporteCompraViewModel">
 
@@ -12,10 +13,10 @@
         <layout:PageHeader Title="Compra de certificados"
                            Breadcrumb="Inicio › Captaciones › Compra"
                            Subtitle="Elija la cantidad de certificados y revise el total antes de confirmar la compra."
-                           PrimaryIconKind="ArrowLeft" PrimaryActionText="Volver a la cuenta"
-                           PrimaryActionCommand="{Binding VolverCommand}" />
+                           ShowSecondaryAction="True" SecondaryIconKind="ArrowLeft" SecondaryActionText="Volver a la cuenta"
+                           SecondaryActionCommand="{Binding VolverCommand}" />
 
-        <layout:AccountHeaderCard DisplayName="Cuenta de aportes"
+        <layout:AccountHeaderCard Compact="True" DisplayName="Cuenta de aportes"
                                   AccountCode="{Binding Cuenta.NumeroCuenta}"
                                   AccountCodeLabel="N° Cuenta"
                                   DocumentInfo="{Binding TurnoTexto}"
@@ -72,20 +73,25 @@
 
         <Border Classes="card" IsVisible="{Binding !MostrarRecibo}" IsEnabled="{Binding !IsBusy}">
             <StackPanel Spacing="20">
+                <layout:AdaptiveFieldsGrid>
                 <StackPanel Spacing="8">
                     <TextBlock Text="Total de la compra" Classes="operation-label" />
                     <TextBlock Text="{Binding TotalCalculado, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource HeroFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                    <WrapPanel Orientation="Horizontal">
-                        <Button AutomationProperties.Name="Cantidad 1" Classes="secondary-button" Margin="0,0,8,0"
-                                Command="{Binding PonerCantidadCommand}" CommandParameter="1" Content="1" />
-                        <Button AutomationProperties.Name="Cantidad 5" Classes="secondary-button" Margin="0,0,8,0"
-                                Command="{Binding PonerCantidadCommand}" CommandParameter="5" Content="5" />
-                        <Button AutomationProperties.Name="Cantidad 10" Classes="secondary-button" Margin="0,0,8,0"
-                                Command="{Binding PonerCantidadCommand}" CommandParameter="10" Content="10" />
-                        <Button AutomationProperties.Name="Cantidad 20" Classes="secondary-button" Margin="0,0,0,0"
-                                Command="{Binding PonerCantidadCommand}" CommandParameter="20" Content="20" />
-                    </WrapPanel>
                 </StackPanel>
+                <StackPanel Spacing="8" VerticalAlignment="Center">
+                    <TextBlock Text="Cantidades rápidas" Classes="form-label" />
+                    <UniformGrid Columns="4" Rows="1" MaxWidth="400" HorizontalAlignment="Left">
+                        <Button AutomationProperties.Name="Cantidad 1" Classes="secondary-button" MinWidth="80" MinHeight="44" Margin="4,0"
+                                Command="{Binding PonerCantidadCommand}" CommandParameter="1" Content="1" />
+                        <Button AutomationProperties.Name="Cantidad 5" Classes="secondary-button" MinWidth="80" MinHeight="44" Margin="4,0"
+                                Command="{Binding PonerCantidadCommand}" CommandParameter="5" Content="5" />
+                        <Button AutomationProperties.Name="Cantidad 10" Classes="secondary-button" MinWidth="80" MinHeight="44" Margin="4,0"
+                                Command="{Binding PonerCantidadCommand}" CommandParameter="10" Content="10" />
+                        <Button AutomationProperties.Name="Cantidad 20" Classes="secondary-button" MinWidth="80" MinHeight="44" Margin="4,0"
+                                Command="{Binding PonerCantidadCommand}" CommandParameter="20" Content="20" />
+                    </UniformGrid>
+                </StackPanel>
+                </layout:AdaptiveFieldsGrid>
 
                 <layout:AdaptiveFieldsGrid>
                     <StackPanel Spacing="6">
@@ -114,11 +120,11 @@
                 <layout:AdaptiveFieldsGrid IsVisible="{Binding RequiereBancoYReferencia}">
                     <StackPanel Spacing="6">
                         <TextBlock Text="Banco" Classes="form-label" />
-                        <TextBox AutomationProperties.Name="Banco" Text="{Binding Banco}" PlaceholderText="Banco emisor" />
+                        <TextBox AutomationProperties.Name="Banco" Text="{Binding Banco}" PlaceholderText="Banco emisor" MaxLength="{x:Static validation:LimitesEntradaOperativaUi.Banco}" />
                     </StackPanel>
                     <StackPanel Spacing="6">
                         <TextBlock Text="Referencia / comprobante *" Classes="form-label" />
-                        <TextBox x:Name="campoReferencia" AutomationProperties.Name="Referencia / comprobante" Text="{Binding Referencia}" PlaceholderText="Número de referencia" />
+                        <TextBox x:Name="campoReferencia" AutomationProperties.Name="Referencia / comprobante" Text="{Binding Referencia}" PlaceholderText="Número de referencia" MaxLength="{x:Static validation:LimitesEntradaOperativaUi.Referencia}" />
                     </StackPanel>
                 </layout:AdaptiveFieldsGrid>
 
@@ -148,10 +154,10 @@
                 </Border>
 
                 <WrapPanel Classes="form-actions form-actions-right" Margin="0,2,0,0" HorizontalAlignment="Right">
-                    <Button Margin="0,0,10,8" AutomationProperties.Name="Cancelar" Classes="secondary-button"
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Cancelar" Classes="secondary-button" MinWidth="200" MinHeight="44"
                             Content="Cancelar"
                             Command="{Binding VolverCommand}" />
-                    <Button Margin="0,0,10,8" AutomationProperties.Name="Revisar compra" Classes="primary-button"
+                    <Button Margin="0,0,10,8" AutomationProperties.Name="Revisar compra" Classes="primary-button" MinWidth="200" MinHeight="44"
                             Command="{Binding ConfirmarCommand}">
                         <primitives:IconLabel Icon="CashCheck" Text="Revisar compra" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
                     </Button>

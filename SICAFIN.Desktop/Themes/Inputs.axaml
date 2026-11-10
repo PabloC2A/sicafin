@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:forms="using:SICAFIN.Desktop.Controls.Forms">
     <Style Selector="TextBox">
         <Setter Property="Background" Value="{DynamicResource InputSurfaceColor}" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
@@ -49,6 +50,7 @@
     </Style>
 
     <Style Selector="ComboBox">
+        <Setter Property="forms:DesplegableEstable.Activo" Value="True" />
         <Setter Property="Background" Value="{DynamicResource InputSurfaceColor}" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
@@ -120,6 +122,7 @@
     </Style>
 
     <Style Selector="NumericUpDown">
+        <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Background" Value="{DynamicResource InputSurfaceColor}" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
@@ -134,14 +137,33 @@
         <Setter Property="BorderBrush" Value="{DynamicResource FocusBorderColor}" />
     </Style>
 
-    <Style Selector="NumericUpDown:focus">
+    <!-- Un único borde pertenece al spinner. El TextBox nativo de edición
+         no debe heredar los bordes/foco de los TextBox de formularios. -->
+    <Style Selector="NumericUpDown:focus-within">
         <Setter Property="BorderBrush" Value="{DynamicResource FocusBorderColor}" />
-        <Setter Property="BorderThickness" Value="2" />
     </Style>
-
+    <Style Selector="TextBox.numeric-editor, TextBox.numeric-editor:focus, TextBox.numeric-editor:pointerover, TextBox.numeric-editor:error">
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="CornerRadius" Value="0"/>
+        <Setter Property="Margin" Value="0"/>
+        <Setter Property="Padding" Value="12,0"/>
+        <Setter Property="MinHeight" Value="0"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="FocusAdorner" Value="{x:Null}"/>
+    </Style>
+    <Style Selector="TextBox.numeric-editor /template/ Border#PART_BorderElement, TextBox.numeric-editor:focus /template/ Border#PART_BorderElement, TextBox.numeric-editor:pointerover /template/ Border#PART_BorderElement">
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="CornerRadius" Value="0"/>
+    </Style>
+    <Style Selector="ButtonSpinner#PART_Spinner /template/ Border">
+        <Setter Property="ClipToBounds" Value="True"/>
+    </Style>
     <Style Selector="NumericUpDown:error">
         <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor}" />
-        <Setter Property="BorderThickness" Value="2" />
     </Style>
 
     <Style Selector="CheckBox">

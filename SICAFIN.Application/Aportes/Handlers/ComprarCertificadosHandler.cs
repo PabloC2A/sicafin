@@ -16,9 +16,11 @@ internal sealed class ComprarCertificadosHandler(
     IAsientoRepositorio asientos,
     ICuentaContableRepositorio planCuentas,
     IPeriodoRepositorio periodos,
-    IMapeoContableRepositorio mapeos,
+    IMapeoRolAporteRepositorio roles,
+    IMapeoActividadFinancieraRepositorio actividades,
     IUnitOfWork unitOfWork,
-    IFechaOperativa fecha)
+    IFechaOperativa fecha,
+    ICierreContableRepositorio? cierres = null)
     : IManejadorComando<ComprarCertificados, Guid>
 {
     public async Task<Resultado<Guid>> Handle(ComprarCertificados comando, CancellationToken ct)
@@ -46,11 +48,11 @@ internal sealed class ComprarCertificadosHandler(
             if (turno is not null)
                 turnos.Actualizar(turno);
 
-            var contabilizado = await Contabilizador.ContabilizarAsync(
-                asientos, planCuentas, periodos, mapeos, cuenta.ProductoAporteId,
-                [new("DECE", total)],
-                $"Compra certificados {cuenta.NumeroCuenta}", null,
-                comando.UsuarioId.Trim(), cuenta.Id, "DECE", fecha.Hoy, ct);
+            var contabilizado = await ContabilizadorDeAportes.AsentarCompraAsync(
+                new(asientos, planCuentas, periodos, roles, actividades, cierres), cuenta.SucursalId,
+                cuenta.ProductoAporteId, medio.Id, total,
+                $"Compra certificados {cuenta.NumeroCuenta}",
+                comando.UsuarioId.Trim(), cuenta.Id, fecha.Hoy, ct);
             if (!contabilizado.EsExitoso)
                 return Resultado<Guid>.Fallido(contabilizado.Errores);
 

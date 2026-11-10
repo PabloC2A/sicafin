@@ -187,14 +187,14 @@ public sealed partial class FormDialogShell : UserControl
 
     private void HostChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if (e.Property == BoundsProperty) UpdateScrollHeight();
+        if (e.Property == BoundsProperty || e.Property == TopLevel.ClientSizeProperty) UpdateScrollHeight();
     }
 
     private void UpdateScrollHeight()
     {
         // Reserve space for the modal header, title, feedback and actions.
         if (_host is not null && this.FindControl<ScrollViewer>("FormScroll") is { } scroll)
-            scroll.MaxHeight = System.Math.Clamp(_host.ClientSize.Height - 280, 80, 520);
+            scroll.MaxHeight = System.Math.Clamp(_host.ClientSize.Height - 280, 80, Classes.Contains("drawer-form") ? double.MaxValue : 520);
     }
 
     private void ObserveCommand()

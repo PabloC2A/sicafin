@@ -4,20 +4,26 @@
              x:Class="SICAFIN.Desktop.Controls.StandardTable">
     <Border Classes="table-surface"
              ClipToBounds="True">
-        <!-- Un solo viewport: encabezado y filas comparten ancho y scroll.
-             La página desplaza verticalmente las listas paginadas. -->
-        <ScrollViewer x:Name="TableViewport" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-        <Grid RowDefinitions="Auto,Auto"
-              Width="{Binding ContentWidth, RelativeSource={RelativeSource AncestorType=controls:StandardTable}}"
-              MinWidth="{Binding ContentMinWidth, RelativeSource={RelativeSource AncestorType=controls:StandardTable}}">
-            <Border Grid.Row="0" Classes="table-header">
+        <Grid RowDefinitions="*,Auto">
+            <!-- Encabezado y filas comparten ancho y desplazamiento; el pie queda fijo. -->
+            <ScrollViewer x:Name="TableViewport" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                <Grid RowDefinitions="Auto,Auto"
+                      Width="{Binding ContentWidth, RelativeSource={RelativeSource AncestorType=controls:StandardTable}}"
+                      MinWidth="{Binding ContentMinWidth, RelativeSource={RelativeSource AncestorType=controls:StandardTable}}">
+                    <Border Grid.Row="0" Classes="table-header">
+                        <ContentControl HorizontalContentAlignment="Stretch"
+                                        Content="{Binding Header, RelativeSource={RelativeSource AncestorType=controls:StandardTable}}" />
+                    </Border>
+                    <ContentControl Grid.Row="1" HorizontalContentAlignment="Stretch"
+                                    Content="{Binding Rows, RelativeSource={RelativeSource AncestorType=controls:StandardTable}}" />
+                </Grid>
+            </ScrollViewer>
+            <Border x:Name="FooterContainer" Grid.Row="1" Padding="16,0,16,8"
+                    BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,1,0,0"
+                    IsVisible="{Binding Footer.IsVisible, RelativeSource={RelativeSource AncestorType=controls:StandardTable}, FallbackValue=False}">
                 <ContentControl HorizontalContentAlignment="Stretch"
-                                Content="{Binding Header, RelativeSource={RelativeSource AncestorType=controls:StandardTable}}" />
+                                Content="{Binding Footer, RelativeSource={RelativeSource AncestorType=controls:StandardTable}}" />
             </Border>
-
-            <ContentControl Grid.Row="1" HorizontalContentAlignment="Stretch"
-                            Content="{Binding Rows, RelativeSource={RelativeSource AncestorType=controls:StandardTable}}" />
         </Grid>
-        </ScrollViewer>
     </Border>
 </UserControl>

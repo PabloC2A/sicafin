@@ -12,7 +12,12 @@ public sealed record CargoDto(
     string Momento,
     bool EsMulta,
     string? Descripcion,
-    bool Activo);
+    bool Activo,
+    string TipoCalculo = "Fijo",
+    int? MesCobro = null,
+    int? DiaCobro = null,
+    int? Intervalo = null,
+    string? CuentaIngresoCodigo = null);
 
 public sealed record FeriadoDto(
     Guid Id,

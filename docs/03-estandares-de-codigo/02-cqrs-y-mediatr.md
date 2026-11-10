@@ -73,9 +73,10 @@ internal sealed class DesembolsarCreditoHandler(
     IAsientoRepositorio asientos,
     ICuentaContableRepositorio planCuentas,
     IPeriodoRepositorio periodos,
-    IMapeoContableRepositorio mapeos,
+    IMapeoRolCreditoRepositorio roles,
     IUnitOfWork unitOfWork,
-    IFechaOperativa fecha)
+    IFechaOperativa fecha,
+    ICierreContableRepositorio? cierres = null)
     : IManejadorComando<DesembolsarCredito, Guid>
 {
     public async Task<Resultado<Guid>> Handle(DesembolsarCredito comando, CancellationToken ct)
@@ -103,12 +104,12 @@ internal sealed class DesembolsarCreditoHandler(
             if (turno is not null)
                 turnos.Actualizar(turno);
 
-            // 4. Asiento contable automático
-            var contabilizado = await Contabilizador.ContabilizarAsync(
-                asientos, planCuentas, periodos, mapeos, credito.ProductoCreditoId,
-                [new("DECR", credito.MontoAprobado)],
-                $"Desembolso {credito.NumeroCredito}", null,
-                comando.UsuarioId.Trim(), credito.Id, "DECR", fecha.Hoy, ct);
+            // 4. Asiento contable automático: cada lado sale del rol de crédito del producto
+            var contabilizado = await ContabilizadorDeCartera.AsentarAsync(
+                new(asientos, planCuentas, periodos, roles, cierres), credito.SucursalId, credito.ProductoCreditoId,
+                medio.Id, ContabilizadorDeCartera.Desembolso(credito.MontoAprobado),
+                $"Desembolso {credito.NumeroCredito}",
+                comando.UsuarioId.Trim(), credito.Id, ContabilizadorDeCartera.OrigenDesembolso, fecha.Hoy, ct);
             if (!contabilizado.EsExitoso)
                 return Resultado<Guid>.Fallido(contabilizado.Errores);
 

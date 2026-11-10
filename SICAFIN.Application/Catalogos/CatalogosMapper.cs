@@ -12,7 +12,8 @@ internal static class CatalogosMapper
 
     public static Dtos.CargoDto ADto(Cargo c) => new(
         c.Id, c.Nombre, c.Monto, c.AplicaA.ToString(), c.Momento.ToString(),
-        c.EsMulta, c.Descripcion, c.Activo);
+        c.EsMulta, c.Descripcion, c.Activo, c.TipoCalculo.ToString(),
+        c.MesCobro, c.DiaCobro, c.Intervalo, c.CuentaIngresoCodigo);
 
     public static Dtos.FeriadoDto ADto(Feriado f) => new(
         f.Id, f.Nombre, f.Desde, f.Hasta, f.TrasladaVencimientoA, f.Descripcion, f.Activo);

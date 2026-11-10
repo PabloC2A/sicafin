@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Material.Icons;
 using MediatR;
+using Microsoft.Extensions.Configuration;
 using SICAFIN.Application.Common;
 using SICAFIN.Desktop.Bootstrap;
 using SICAFIN.Desktop.Navigation.Models;
@@ -48,7 +49,8 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
         IFechaOperativa fecha,
         IServicioApariencia? apariencia = null,
         IServicioAtajosTeclado? atajosTeclado = null,
-        GuideProgressService? guideProgress = null)
+        GuideProgressService? guideProgress = null,
+        IConfiguration? configuration = null)
     {
         this.navigationStore = navigationStore ?? throw new ArgumentNullException(nameof(navigationStore));
         _mediator = mediator ?? throw new ArgumentNullException(nameof(mediator));
@@ -81,6 +83,7 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
         IniciarActualizacionAvisos();
 
         navigationStore.PropertyChanged += OnNavigationStorePropertyChanged;
+        IniciarControlInactividad(configuration);
     }
 
     private void OnSidebarPropertyChanged(object? sender, PropertyChangedEventArgs args)
@@ -147,6 +150,7 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
         if (_disposed) return;
         _disposed = true;
         DetenerActualizacionAvisos();
+        DetenerControlInactividad();
 
         _vidaSesion.Cancel();
         _vidaSesion.Dispose();
@@ -241,6 +245,7 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
     [RelayCommand]
     private void Logout()
     {
+        LimpiarCredencialesBloqueo();
         LogoutRequested?.Invoke();
     }
 

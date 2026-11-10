@@ -19,7 +19,7 @@
 
         <ScrollViewer x:Name="FormScroll" Grid.Row="2" MaxHeight="520" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
         <ContentControl x:Name="FormBody" Content="{Binding FormContent, RelativeSource={RelativeSource AncestorType=controls:FormDialogShell}}"
-                        HorizontalContentAlignment="Stretch" />
+                        HorizontalContentAlignment="Stretch" Padding="0,0,16,0" />
         </ScrollViewer>
 
         <StackPanel Grid.Row="3" x:Name="BusyRow"

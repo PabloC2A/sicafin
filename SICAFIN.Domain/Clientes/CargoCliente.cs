@@ -3,12 +3,9 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Domain.Clientes;
 
 /// <summary>
-/// Traducción de m_client_charge (ClientCharge): un cargo del catálogo
-/// aplicado a un cliente (cuota de afiliación, inscripción, multa).
+/// Un cargo del catálogo aplicado a un cliente (cuota de afiliación, inscripción, multa).
 /// Guarda foto de Nombre/Monto/EsMulta al aplicar (lo pactado no cambia
-/// aunque el catálogo cambie después). Los abonos van en la cinta
-/// (equiv. m_client_transaction); el reparto multi-cargo
-/// (m_client_charge_paid_by) es Fase 2: hoy cada pago es a un solo cargo.
+/// aunque el catálogo cambie después). Los abonos van en la cinta; cada pago es a un solo cargo.
 /// </summary>
 public sealed class CargoCliente : AgregadoRaiz
 {

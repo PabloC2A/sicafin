@@ -1,10 +1,11 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Seguridad"
              xmlns:seg="using:SICAFIN.Application.Seguridad.Dtos"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:controls="using:SICAFIN.Desktop.Controls"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Seguridad.UsuariosView"
              x:DataType="vm:UsuariosViewModel">
@@ -14,61 +15,14 @@
                            Breadcrumb="Inicio › Administración › Usuarios"
                            Subtitle="Credenciales, bloqueo y asignación de roles"
                            PrimaryActionText="Nuevo usuario"
-                           PrimaryActionCommand="{Binding AlternarFormularioCommand}" />
+                           PrimaryActionCommand="{Binding AlternarFormularioCommand}"
+                           ShowPrimaryAction="{Binding PuedeGestionarRoles}" />
         <StackPanel Spacing="8" IsVisible="{Binding HayErrorConsulta}">
             <TextBlock Text="{Binding ErrorConsulta}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding HayErrorConsulta}" />
             <Button AutomationProperties.Name="Reintentar consulta" Classes="secondary-button" Content="Reintentar" Command="{Binding ActualizarVistaCommand}" IsEnabled="{Binding !Ocupado}" HorizontalAlignment="Left"  IsVisible="{Binding HayErrorConsulta}" />
         </StackPanel>
 
-        <Border Classes="card" IsVisible="{Binding MostrarFormulario}" IsEnabled="{Binding !Ocupado}">
-            <StackPanel Spacing="14">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="Registrar nuevo usuario" Classes="card-heading" />
-                    </StackPanel>
-                    <Button AutomationProperties.Name="Cerrar formulario" Grid.Column="1"
-                            Classes="row-action"
-                            Command="{Binding AlternarFormularioCommand}"
-                            ToolTip.Tip="Cerrar formulario"
-                            VerticalAlignment="Top">
-                        <material:MaterialIcon Kind="Close" Width="18" Height="18" />
-                    </Button>
-                </Grid>
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="14" RowDefinitions="Auto,Auto" RowSpacing="4">
-                    <StackPanel Grid.Column="0" Grid.Row="0" Spacing="6">
-                        <TextBlock Text="Código *" Classes="form-label" />
-                        <TextBox x:Name="campoCodigo" AutomationProperties.Name="Código" Text="{Binding Codigo}" PlaceholderText="Ej: jlopez" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Grid.Row="0" Spacing="6">
-                        <TextBlock Text="Nombres *" Classes="form-label" />
-                        <TextBox x:Name="campoNombres" AutomationProperties.Name="Nombres" Text="{Binding Nombres}" PlaceholderText="Ej: Juan López" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="0" Grid.Row="1" Spacing="6">
-                        <TextBlock Text="Clave inicial *" Classes="form-label" />
-                        <TextBox x:Name="campoClave" AutomationProperties.Name="Clave inicial" Text="{Binding Clave}" PasswordChar="•" PlaceholderText="Mínimo 6" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Grid.Row="1" Spacing="6">
-                        <TextBlock Text="Rol *" Classes="form-label" />
-                        <ComboBox x:Name="campoRol" AutomationProperties.Name="Rol" ItemsSource="{Binding Roles}"
-                                  SelectedValue="{Binding RolId}"
-                                  SelectedValueBinding="{Binding Id}"
-                                  HorizontalAlignment="Stretch"
-                                  PlaceholderText="Elija el rol">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate x:DataType="seg:RolDto">
-                                    <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" />
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
-                    </StackPanel>
-                </Grid>
-                <StackPanel Classes="form-actions form-actions-right">
-                    <Button AutomationProperties.Name="Guardar usuario" Classes="primary-button"
-                            Command="{Binding RegistrarCommand}"
-                            Content="Guardar usuario" />
-                </StackPanel>
-            </StackPanel>
-        </Border>
+
 
         <TextBlock Text="{Binding BusyMessage}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Ocupado}" />
 
@@ -81,14 +35,14 @@
             <StackPanel Spacing="12">
                 <StackPanel Spacing="12">
                     <TextBlock Text="Cuentas registradas" Classes="card-heading" VerticalAlignment="Center" />
-                    <WrapPanel x:Name="GuideAccessActions" Orientation="Horizontal"><WrapPanel.IsEnabled><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PuedeGestionar"/><Binding Path="!Ocupado"/></MultiBinding></WrapPanel.IsEnabled>
-                        <Button AutomationProperties.Name="Bloquear" Classes="secondary-button" Margin="0,0,8,8" Command="{Binding BloquearCommand}" ToolTip.Tip="Bloquear temporalmente">
+                    <WrapPanel x:Name="GuideAccessActions" Orientation="Horizontal" IsEnabled="{Binding !Ocupado}">
+                        <Button AutomationProperties.Name="Bloquear" Classes="secondary-button" Margin="0,0,8,8" Command="{Binding BloquearCommand}" ToolTip.Tip="Bloquear temporalmente" IsVisible="{Binding PuedeBloquearSeleccionado}">
                             <primitives:IconLabel Icon="LockOutline" Text="Bloquear" IconSize="16" IsBold="False" />
                         </Button>
-                        <Button AutomationProperties.Name="Desbloquear" Classes="secondary-button" Margin="0,0,8,8" Command="{Binding DesbloquearCommand}" ToolTip.Tip="Desbloquear acceso">
+                        <Button AutomationProperties.Name="Desbloquear" Classes="secondary-button" Margin="0,0,8,8" Command="{Binding DesbloquearCommand}" ToolTip.Tip="Desbloquear acceso" IsVisible="{Binding PuedeDesbloquearSeleccionado}">
                             <primitives:IconLabel Icon="LockOpenOutline" Text="Desbloquear" IconSize="16" IsBold="False" />
                         </Button>
-                        <Button AutomationProperties.Name="Revisar desactivación del usuario" Classes="danger-button" Margin="0,0,8,8" Command="{Binding DesactivarCommand}" ToolTip.Tip="Revisar antes de dar de baja">
+                        <Button AutomationProperties.Name="Revisar desactivación del usuario" Classes="danger-button" Margin="0,0,8,8" Command="{Binding DesactivarCommand}" ToolTip.Tip="Revisar antes de dar de baja" IsVisible="{Binding PuedeDesactivarSeleccionado}">
                             <TextBlock Text="Revisar desactivación" VerticalAlignment="Center" />
                         </Button>
                     </WrapPanel>
@@ -131,6 +85,9 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
                     </controls:StandardTable.Rows>
+                    <controls:StandardTable.Footer>
+                        <controls:PaginationControl DataContext="{Binding PaginadorUsuarios}" />
+                    </controls:StandardTable.Footer>
                 </controls:StandardTable>
                 <primitives:EmptyState
                                        IconKind="AccountOutline"
@@ -139,9 +96,11 @@
                                        ShowAction="False">
             <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PaginadorUsuarios.Vacio"/><Binding Path="!Ocupado"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
         </primitives:EmptyState>
-                <controls:PaginationControl DataContext="{Binding PaginadorUsuarios}" />
                 <TextBlock Text="Seleccione una cuenta para bloquearla, desactivarla o cambiar su rol." Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding !PuedeGestionar}" />
-                <StackPanel Spacing="8" IsVisible="{Binding PuedeGestionar}" IsEnabled="{Binding !Ocupado}">
+                <Border Classes="warning-banner" IsVisible="{Binding EsUsuarioActual}">
+                    <TextBlock Classes="warning-banner-text" Text="Esta es su cuenta actual. Por seguridad no puede bloquearla ni desactivarla desde esta sesión." TextWrapping="Wrap" />
+                </Border>
+                <StackPanel Spacing="8" IsVisible="{Binding PuedeAsignarRol}" IsEnabled="{Binding !Ocupado}">
                     <TextBlock Text="{Binding UsuarioSeleccionado.Nombres, StringFormat={}Cuenta seleccionada: {0}}" Classes="form-label" TextWrapping="Wrap" />
                     <TextBlock Text="Rol a asignar" Classes="form-label" />
                     <ComboBox AutomationProperties.Name="Rol a asignar" ItemsSource="{Binding Roles}" SelectedValue="{Binding RolId}" SelectedValueBinding="{Binding Id}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">

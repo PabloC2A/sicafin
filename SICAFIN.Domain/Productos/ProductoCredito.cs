@@ -24,9 +24,24 @@ public sealed class ProductoCredito : AgregadoRaiz
     /// <summary>Cobertura mínima de prenda (% sobre el monto) exigible al aprobar.</summary>
     public decimal CoberturaMinimaPorcentaje { get; private set; }
     /// <summary>Si es verdadero, el interés se devenga mensualmente
-    /// (equiv. DEVENGA del legacy + INTERESDEV).</summary>
+    /// (ver el proceso DEVENGO-MENSUAL).</summary>
     public bool DevengaInteres { get; private set; }
-    public bool Activo { get; private set; } = true;
+    /// <summary>
+    /// Un producto nuevo no opera hasta que se habilita, lo que exige que tenga los roles contables requeridos.
+    /// </summary>
+    public bool Activo { get; private set; }
+
+    /// <summary>
+    /// Verdadero si una persona retiró el producto (<c>Desactivar</c>); falso si nunca se habilitó o si el sistema lo dejó sin
+    /// habilitar por falta de roles. Distingue «pendiente de habilitar» de «retirado a propósito».
+    /// </summary>
+    public bool DesactivadoPorUsuario { get; private set; }
+
+    /// <summary>Estado derivado: sin habilitar, activo o desactivado.</summary>
+    public EstadoProducto Estado =>
+        Activo ? EstadoProducto.Activo
+        : DesactivadoPorUsuario ? EstadoProducto.Desactivado
+        : EstadoProducto.SinHabilitar;
 
     private ProductoCredito() { }
 
@@ -69,7 +84,7 @@ public sealed class ProductoCredito : AgregadoRaiz
             CoberturaMinimaPorcentaje = coberturaMinimaPorcentaje,
             BaseMoraAnualDias = baseMoraAnualDias,
             DevengaInteres = devengaInteres,
-            Activo = true
+            Activo = false
         };
 
         producto.AgregarEvento(new Eventos.ProductoCreditoCreado(producto.Id, producto.Nombre));
@@ -104,20 +119,35 @@ public sealed class ProductoCredito : AgregadoRaiz
         ModificadoEn = DateTime.UtcNow;
     }
 
-    public void Desactivar(string? motivo = null)
+    /// <summary>
+    /// Retira el producto. Lo hace una persona (queda <see cref="EstadoProducto.Desactivado"/>, también si aún no estaba
+    /// habilitado, para descartarlo) o el sistema por falta de roles (<paramref name="porFaltaDeRoles"/>: queda sin
+    /// habilitar, pendiente).
+    /// </summary>
+    public void Desactivar(string? motivo = null, bool porFaltaDeRoles = false)
     {
-        if (!Activo)
+        if (!Activo && (porFaltaDeRoles || DesactivadoPorUsuario))
             return;
 
         Activo = false;
+        DesactivadoPorUsuario = !porFaltaDeRoles;
         ModificadoEn = DateTime.UtcNow;
         AgregarEvento(new Eventos.ProductoCreditoDesactivado(Id, Nombre, motivo?.Trim()));
     }
 
-    public void Reactivar()
+    /// <summary>
+    /// Habilita el producto para solicitar y desembolsar créditos. Quien lo invoca verifica antes que el producto tenga
+    /// los roles contables requeridos.
+    /// </summary>
+    public void Habilitar()
     {
+        if (Activo)
+            return;
+
         Activo = true;
+        DesactivadoPorUsuario = false;
         ModificadoEn = DateTime.UtcNow;
+        AgregarEvento(new Eventos.ProductoCreditoHabilitado(Id, Nombre));
     }
 
     private static void ValidarTasa(decimal tasa, string cual)

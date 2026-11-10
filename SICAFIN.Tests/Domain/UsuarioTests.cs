@@ -26,7 +26,7 @@ public class UsuarioTests
     [Fact]
     public void Crear_LanzaExcepcionConCodigoCorto()
     {
-        Assert.Throws<DomainException>(() => CrearUsuario("ab"));
+        Assert.Contains("El código debe tener entre", Assert.Throws<DomainException>(() => CrearUsuario("ab")).Message);
     }
 
     [Fact]
@@ -91,7 +91,7 @@ public class UsuarioTests
     {
         var usuario = CrearUsuario();
 
-        Assert.Throws<DomainException>(() => usuario.AsignarRol(Guid.Empty));
+        Assert.Contains("El rol es obligatorio", Assert.Throws<DomainException>(() => usuario.AsignarRol(Guid.Empty)).Message);
     }
 
     [Fact]

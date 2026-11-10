@@ -42,6 +42,9 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase
     [ObservableProperty]
     private DateOnly? _fechaNacimiento;
 
+    [ObservableProperty]
+    private bool _fechaNacimientoInvalida;
+
     public DateTime? FechaNacimientoFecha
     {
         get => FechaNacimiento?.ToDateTime(TimeOnly.MinValue);
@@ -165,7 +168,9 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase
         }
     }
 
-    private bool PuedeRegistrar() => !HasErrors && !VerificandoDocumento;
+    partial void OnFechaNacimientoInvalidaChanged(bool value) => RegistrarCommand.NotifyCanExecuteChanged();
+
+    private bool PuedeRegistrar() => !HasErrors && !VerificandoDocumento && !FechaNacimientoInvalida;
 
     /// <summary>
     /// Validador por paso para el StepperWizard (no se avanza con el paso inválido):
@@ -177,7 +182,7 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase
     {
         return paso switch
         {
-            0 => ValidarNumeroDocumento() & ValidarNombres() & ValidarApellidos(),
+            0 => ValidarNumeroDocumento() & ValidarNombres() & ValidarApellidos() & !FechaNacimientoInvalida,
             1 => ValidarSucursal() & ValidarAhorro(),
             _ => true,
         };
@@ -187,7 +192,7 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase
     {
         LimpiarErrores();
 
-        bool valido = ValidarNumeroDocumento();
+        bool valido = ValidarNumeroDocumento() & !FechaNacimientoInvalida;
         valido &= ValidarNombres();
         valido &= ValidarApellidos();
         valido &= ValidarSucursal();

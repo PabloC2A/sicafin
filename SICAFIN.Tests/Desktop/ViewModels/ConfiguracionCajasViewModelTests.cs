@@ -12,6 +12,19 @@ namespace SICAFIN.Tests.Desktop.ViewModels;
 
 public sealed class ConfiguracionCajasViewModelTests
 {
+    [Fact]
+    public void NuevoEquipo_AbreModalYPermiteCancelarYReabrir()
+    {
+        using var nav = new NavigationStore();
+        var vm = CrearConfiguracion(Substitute.For<IMediator>(), nav);
+        vm.AbrirFormularioCommand.Execute(null);
+        var dialogo = Assert.IsType<EquipoRegistroViewModel>(nav.CurrentModalViewModel);
+        Assert.Same(vm, dialogo.Padre);
+        dialogo.CancelarCommand.Execute(null);
+        Assert.Null(nav.CurrentModalViewModel);
+        vm.AbrirFormularioCommand.Execute(null);
+        Assert.IsType<EquipoRegistroViewModel>(nav.CurrentModalViewModel);
+    }
     private static CajaDto Caja() => new(
         Id: Guid.NewGuid(), Nombre: "Caja 01", Descripcion: null, SucursalId: Guid.NewGuid(),
         Activa: true, VigenteDesde: null, VigenteHasta: null);

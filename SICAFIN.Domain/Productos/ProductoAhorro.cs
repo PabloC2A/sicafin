@@ -1,60 +1,149 @@
+using SICAFIN.Domain.Catalogos;
 using SICAFIN.Domain.Common;
 
 namespace SICAFIN.Domain.Productos;
 
 /// <summary>
-/// Traducción mínima de m_savings_product (SavingsProduct): catálogo de
-/// productos de ahorro. Tasa anual nominal en % (base 365, capitalización
-/// mensual: lo aplicará el módulo de Cuentas). Sin tax_group (diferido),
-/// sin cargos por defecto (se ligan al operar).
+/// Catálogo de productos de ahorro. Tasa anual nominal en %; los demás términos (capitalización, abono, saldos
+/// mínimos, bloqueo, sobregiro, gravamen) viven en <see cref="Terminos"/> y son los que cada cuenta copia al abrirse.
+/// La retención de impuesto sobre el interés es una bandera más su grupo de impuesto, sin cargos por defecto (se ligan
+/// al operar).
 /// </summary>
 public sealed class ProductoAhorro : AgregadoRaiz
 {
+    public const int LongitudMaximaNombre = 100;
+    public const int LongitudMaximaNombreCorto = 4;
+    public const int LongitudMaximaDescripcion = 500;
+
     public string Nombre { get; private set; } = null!;
+
+    /// <summary>Hasta 4 caracteres, único y en mayúsculas.</summary>
+    public string NombreCorto { get; private set; } = null!;
+
     public string? Descripcion { get; private set; }
     public TipoProductoAhorro Tipo { get; private set; }
     public decimal TasaInteresAnual { get; private set; }
-    public decimal SaldoMinimoApertura { get; private set; }
     public int? PlazoMeses { get; private set; }
+    public TipoContabilidadAhorro TipoContabilidad { get; private set; } = TipoContabilidadAhorro.Caja;
+
+    /// <summary>
+    /// Términos vigentes del producto. Cambiarlos aplica a las cuentas que se abran desde ahora; las que ya existen
+    /// conservan la foto que tomaron al abrirse.
+    /// </summary>
+    public TerminosAhorro Terminos { get; private set; } = TerminosAhorro.PorDefecto;
+
+    /// <summary>Seguimiento de inactividad; se lee del producto en cada uso y no se copia a las cuentas.</summary>
+    public InactividadAhorro Inactividad { get; private set; } = InactividadAhorro.Ninguna;
+
+    /// <summary>Depósito mínimo para abrir una cuenta; es un término del producto (<see cref="Terminos"/>).</summary>
+    public decimal SaldoMinimoApertura => Terminos.SaldoMinimoApertura;
+
+    /// <summary>
+    /// ¿Las cuentas del producto retienen impuesto sobre el interés? (equiv. withHoldTax de SavingsProduct).
+    /// Cada cuenta copia este valor y su grupo al abrirse; cambiarlo aquí no toca las cuentas existentes.
+    /// </summary>
+    public bool RetieneImpuesto { get; private set; }
+
+    /// <summary>Grupo de impuesto de la retención (equiv. taxGroup). Obligatorio si retiene; nulo si no.</summary>
+    public Guid? GrupoImpuestoId { get; private set; }
+
     public bool Activo { get; private set; } = true;
 
-    /// <summary>Bandas de tasa por saldo (equiv. TASA_AHO del legacy).
-    /// Vacío = tasa única.</summary>
-    private readonly List<TramoTasaAhorro> _tramosTasa = [];
-    public IReadOnlyList<TramoTasaAhorro> TramosTasa => _tramosTasa.AsReadOnly();
+    /// <summary>
+    /// Verdadero si una persona retiró el producto (<c>Desactivar</c>); falso si nunca se habilitó o si el sistema lo dejó sin
+    /// habilitar por falta de roles. Distingue «pendiente de habilitar» de «retirado a propósito».
+    /// </summary>
+    public bool DesactivadoPorUsuario { get; private set; }
+
+    /// <summary>Estado derivado: sin habilitar, activo o desactivado.</summary>
+    public EstadoProducto Estado =>
+        Activo ? EstadoProducto.Activo
+        : DesactivadoPorUsuario ? EstadoProducto.Desactivado
+        : EstadoProducto.SinHabilitar;
+
+    /// <summary>
+    /// Cargos que el producto cobra a sus cuentas. Cada cuenta toma una foto de ellos
+    /// al abrirse; asociar o quitar un cargo aquí no toca las cuentas que ya existen.
+    /// </summary>
+    private readonly List<CargoDeProducto> _cargos = [];
+    public IReadOnlyList<CargoDeProducto> Cargos => _cargos.AsReadOnly();
 
     private ProductoAhorro() { }
 
     public static ProductoAhorro Crear(
         string nombre,
+        string nombreCorto,
         TipoProductoAhorro tipo,
         decimal tasaInteresAnual,
-        decimal saldoMinimoApertura = 0,
         int? plazoMeses = null,
-        string? descripcion = null)
+        string? descripcion = null,
+        TipoContabilidadAhorro tipoContabilidad = TipoContabilidadAhorro.Caja,
+        bool retieneImpuesto = false,
+        Guid? grupoImpuestoId = null,
+        TerminosAhorro? terminos = null,
+        InactividadAhorro? inactividad = null)
     {
-        if (string.IsNullOrWhiteSpace(nombre))
-            throw new DomainException("El nombre del producto es obligatorio.");
+        var nombreNormalizado = NormalizarNombre(nombre);
+        var cortoNormalizado = NormalizarNombreCorto(nombreCorto);
+        var descripcionNormalizada = NormalizarDescripcion(descripcion);
         ValidarTasa(tasaInteresAnual);
-        if (saldoMinimoApertura < 0)
-            throw new DomainException("El saldo mínimo no puede ser negativo.");
-        if (Math.Round(saldoMinimoApertura, 2) != saldoMinimoApertura)
-            throw new DomainException("El saldo mínimo admite máximo 2 decimales (USD).");
         ValidarPlazo(tipo, plazoMeses);
+        ValidarContabilidad(tipoContabilidad);
+        var grupo = NormalizarRetencion(retieneImpuesto, grupoImpuestoId);
+        var terminosDelProducto = terminos?.Copia() ?? TerminosAhorro.PorDefecto;
+        var inactividadDelProducto = inactividad?.Copia() ?? InactividadAhorro.Ninguna;
+        ValidarDeposito(tipo, tasaInteresAnual, terminosDelProducto, inactividadDelProducto);
 
         var producto = new ProductoAhorro
         {
-            Nombre = nombre.Trim(),
-            Descripcion = string.IsNullOrWhiteSpace(descripcion) ? null : descripcion.Trim(),
+            Nombre = nombreNormalizado,
+            NombreCorto = cortoNormalizado,
+            Descripcion = descripcionNormalizada,
             Tipo = tipo,
             TasaInteresAnual = tasaInteresAnual,
-            SaldoMinimoApertura = saldoMinimoApertura,
             PlazoMeses = plazoMeses,
-            Activo = true
+            TipoContabilidad = tipoContabilidad,
+            Terminos = terminosDelProducto,
+            Inactividad = inactividadDelProducto,
+            RetieneImpuesto = retieneImpuesto,
+            GrupoImpuestoId = grupo,
+            // Nace sin habilitar: opera solo cuando tiene los roles contables que exige (HabilitarProductoAhorro).
+            Activo = false
         };
 
         producto.AgregarEvento(new Eventos.ProductoAhorroCreado(producto.Id, producto.Nombre, producto.Tipo));
         return producto;
+    }
+
+    /// <summary>
+    /// Actualiza los datos y términos del producto (<c>update</c> de <c>SavingsProduct</c>). Aplica solo a las cuentas
+    /// que se abran desde ahora: las existentes conservan la foto de sus términos. Valida todo antes de asignar nada,
+    /// de modo que un dato inválido no deja el producto a medio cambiar. Que el nombre y el nombre corto no choquen con
+    /// los de otro producto lo comprueba quien llama, que es quien ve los demás productos.
+    /// </summary>
+    public void Actualizar(
+        string nombre,
+        string nombreCorto,
+        string? descripcion,
+        decimal tasaInteresAnual,
+        TerminosAhorro terminos,
+        InactividadAhorro inactividad)
+    {
+        ArgumentNullException.ThrowIfNull(terminos);
+        ArgumentNullException.ThrowIfNull(inactividad);
+        var nombreNormalizado = NormalizarNombre(nombre);
+        var cortoNormalizado = NormalizarNombreCorto(nombreCorto);
+        var descripcionNormalizada = NormalizarDescripcion(descripcion);
+        ValidarTasa(tasaInteresAnual);
+        ValidarDeposito(Tipo, tasaInteresAnual, terminos, inactividad);
+
+        Nombre = nombreNormalizado;
+        NombreCorto = cortoNormalizado;
+        Descripcion = descripcionNormalizada;
+        TasaInteresAnual = tasaInteresAnual;
+        Terminos = terminos.Copia();
+        Inactividad = inactividad.Copia();
+        ModificadoEn = DateTime.UtcNow;
     }
 
     /// <summary>
@@ -64,53 +153,123 @@ public sealed class ProductoAhorro : AgregadoRaiz
     public void ActualizarTasa(decimal nuevaTasa)
     {
         ValidarTasa(nuevaTasa);
+        ExigirTasaDeDeposito(Tipo, nuevaTasa);
         TasaInteresAnual = nuevaTasa;
         ModificadoEn = DateTime.UtcNow;
     }
 
-    public void Desactivar(string? motivo = null)
+    /// <summary>
+    /// Cambia la retención de impuesto del producto. Aplica solo a las cuentas que se abran desde ahora: las vigentes
+    /// conservan la que copiaron al abrirse (igual que la tasa pactada). Sin retención no se guarda grupo.
+    /// </summary>
+    public void ConfigurarRetencion(bool retieneImpuesto, Guid? grupoImpuestoId)
     {
-        if (!Activo)
-            return;
-
-        Activo = false;
-        ModificadoEn = DateTime.UtcNow;
-        AgregarEvento(new Eventos.ProductoAhorroDesactivado(Id, Nombre, motivo?.Trim()));
-    }
-
-    public void Reactivar()
-    {
-        Activo = true;
+        var grupo = NormalizarRetencion(retieneImpuesto, grupoImpuestoId);
+        RetieneImpuesto = retieneImpuesto;
+        GrupoImpuestoId = grupo;
         ModificadoEn = DateTime.UtcNow;
     }
 
     /// <summary>
-    /// Agrega una banda de tasa por saldo. Los rangos son cerrados en ambos
-    /// extremos (como BETWEEN del legacy): las bandas adyacentes no deben
-    /// tocarse (ej. [0, 999.99] y [1000, ...]).
+    /// Asocia un cargo de ahorros al producto. El cargo debe estar activo y ser de ahorros; un producto no admite el
+    /// mismo cargo dos veces ni más de un cargo anual (se rechaza aquí, y no al abrir la cuenta, para no dejar un
+    /// producto con el que ninguna cuenta se pueda abrir).
     /// </summary>
-    public void AgregarTramoTasa(decimal desde, decimal? hasta, decimal tasa)
+    /// <param name="cargo">El cargo a asociar.</param>
+    /// <param name="yaAsociados">Las definiciones de los cargos que el producto ya tiene.</param>
+    public void AsociarCargo(Cargo cargo, IReadOnlyCollection<Cargo> yaAsociados)
     {
-        var tramo = TramoTasaAhorro.Crear(desde, hasta, tasa);
+        ArgumentNullException.ThrowIfNull(cargo);
+        ArgumentNullException.ThrowIfNull(yaAsociados);
+        cargo.ExigirAplicableAAhorro();
 
-        foreach (var existente in _tramosTasa)
-        {
-            var finExistente = existente.Hasta ?? decimal.MaxValue;
-            var finNuevo = tramo.Hasta ?? decimal.MaxValue;
-            if (tramo.Desde <= finExistente && existente.Desde <= finNuevo)
-                throw new DomainException(string.Create(
-                    System.Globalization.CultureInfo.InvariantCulture,
-                    $"El tramo se traslapa con el rango [{existente.Desde:N2}, {(existente.Hasta.HasValue ? existente.Hasta.Value.ToString("N2", System.Globalization.CultureInfo.InvariantCulture) : "∞")}] vigente."));
-        }
+        if (_cargos.Any(c => c.CargoId == cargo.Id))
+            throw new DomainException($"El cargo '{cargo.Nombre}' ya está asociado al producto.");
 
-        _tramosTasa.Add(tramo);
+        if (cargo.Momento == MomentoCargo.Anual && yaAsociados.Any(c => c.Momento == MomentoCargo.Anual))
+            throw new DomainException("Un producto admite un solo cargo anual.");
+
+        _cargos.Add(CargoDeProducto.Crear(cargo.Id));
         ModificadoEn = DateTime.UtcNow;
     }
 
-    /// <summary>Tasa aplicable al saldo: la de su banda, o la base si no hay
-    /// tramos o el saldo cae en un hueco.</summary>
-    public decimal TasaPara(decimal saldo) =>
-        _tramosTasa.FirstOrDefault(t => t.Cubre(saldo))?.Tasa ?? TasaInteresAnual;
+    /// <summary>Quita el cargo del producto: las cuentas ya abiertas lo conservan.</summary>
+    public void QuitarCargo(Guid cargoId)
+    {
+        var asociado = _cargos.FirstOrDefault(c => c.CargoId == cargoId)
+            ?? throw new DomainException("El cargo no está asociado al producto.");
+
+        _cargos.Remove(asociado);
+        ModificadoEn = DateTime.UtcNow;
+    }
+
+    /// <summary>
+    /// Retira el producto. Lo hace una persona (queda <see cref="EstadoProducto.Desactivado"/>, también si aún no estaba
+    /// habilitado, para descartarlo) o el sistema por falta de roles (<paramref name="porFaltaDeRoles"/>: queda sin
+    /// habilitar, pendiente).
+    /// </summary>
+    public void Desactivar(string? motivo = null, bool porFaltaDeRoles = false)
+    {
+        if (!Activo && (porFaltaDeRoles || DesactivadoPorUsuario))
+            return;
+
+        Activo = false;
+        DesactivadoPorUsuario = !porFaltaDeRoles;
+        ModificadoEn = DateTime.UtcNow;
+        AgregarEvento(new Eventos.ProductoAhorroDesactivado(Id, Nombre, motivo?.Trim()));
+    }
+
+    /// <summary>
+    /// Habilita el producto para abrir cuentas. Quien llama comprueba antes que tenga todos los roles contables requeridos
+    /// (<see cref="SICAFIN.Domain.Contabilidad.RolContableAhorroExtensiones.Requeridos"/>): el dominio no los conoce.
+    /// </summary>
+    public void Habilitar()
+    {
+        if (Activo)
+            return;
+
+        Activo = true;
+        DesactivadoPorUsuario = false;
+        ModificadoEn = DateTime.UtcNow;
+        AgregarEvento(new Eventos.ProductoAhorroHabilitado(Id, Nombre));
+    }
+
+    private static string NormalizarNombre(string nombre)
+    {
+        if (string.IsNullOrWhiteSpace(nombre))
+            throw new DomainException("El nombre del producto es obligatorio.");
+
+        var limpio = nombre.Trim();
+        if (limpio.Length > LongitudMaximaNombre)
+            throw new DomainException($"El nombre del producto no puede superar {LongitudMaximaNombre} caracteres.");
+
+        return limpio;
+    }
+
+    private static string NormalizarNombreCorto(string nombreCorto)
+    {
+        if (string.IsNullOrWhiteSpace(nombreCorto))
+            throw new DomainException("El nombre corto del producto es obligatorio.");
+
+        var limpio = nombreCorto.Trim();
+        if (limpio.Length > LongitudMaximaNombreCorto)
+            throw new DomainException(
+                $"El nombre corto del producto no puede superar {LongitudMaximaNombreCorto} caracteres.");
+
+        return limpio.ToUpperInvariant();
+    }
+
+    private static string? NormalizarDescripcion(string? descripcion)
+    {
+        if (string.IsNullOrWhiteSpace(descripcion))
+            return null;
+
+        var limpia = descripcion.Trim();
+        if (limpia.Length > LongitudMaximaDescripcion)
+            throw new DomainException($"La descripción no puede superar {LongitudMaximaDescripcion} caracteres.");
+
+        return limpia;
+    }
 
     private static void ValidarTasa(decimal tasa)
     {
@@ -118,6 +277,61 @@ public sealed class ProductoAhorro : AgregadoRaiz
             throw new DomainException("La tasa anual debe estar entre 0 y 100%.");
         if (Math.Round(tasa, 3) != tasa)
             throw new DomainException("La tasa admite máximo 3 decimales.");
+    }
+
+    /// <summary>
+    /// Si retiene, el grupo es obligatorio; si no retiene, el producto no guarda grupo.
+    /// </summary>
+    private static Guid? NormalizarRetencion(bool retieneImpuesto, Guid? grupoImpuestoId)
+    {
+        if (!retieneImpuesto)
+            return null;
+
+        if (grupoImpuestoId is null || grupoImpuestoId == Guid.Empty)
+            throw new DomainException("Un producto que retiene impuesto exige su grupo de impuesto.");
+
+        return grupoImpuestoId;
+    }
+
+    /// <summary>
+    /// Un depósito (todo producto que no es de ahorro a la vista) exige: tasa mayor a cero, sin los términos propios de la libreta y sin seguimiento de inactividad.
+    /// </summary>
+    private static void ValidarDeposito(
+        TipoProductoAhorro tipo, decimal tasa, TerminosAhorro terminos, InactividadAhorro inactividad)
+    {
+        if (tipo == TipoProductoAhorro.Vista)
+            return;
+
+        ExigirTasaDeDeposito(tipo, tasa);
+        terminos.ExigirAptoParaDeposito(tipo);
+        if (inactividad.SeguimientoActivo)
+            throw new DomainException($"Un producto {tipo} no admite seguimiento de inactividad.");
+    }
+
+    /// <summary>
+    /// Sin tabla de tasas (fase 7) la tasa nominal es la única fuente de interés de un depósito: en cero, la cuenta no
+    /// ganaría nada (<c>FixedDepositProduct.validateDomainRules</c>: interest.chart.or.nominal.interest.rate.required).
+    /// </summary>
+    private static void ExigirTasaDeDeposito(TipoProductoAhorro tipo, decimal tasa)
+    {
+        if (tipo != TipoProductoAhorro.Vista && tasa == 0)
+            throw new DomainException($"Un producto {tipo} exige una tasa de interés mayor a cero.");
+    }
+
+    /// <summary>Solo Caja: todo movimiento asienta al ocurrir. Ninguna dejaría dinero sin asiento.</summary>
+    private static void ValidarContabilidad(TipoContabilidadAhorro contabilidad)
+    {
+        if (contabilidad == TipoContabilidadAhorro.Caja)
+            return;
+
+        throw new DomainException(contabilidad switch
+        {
+            TipoContabilidadAhorro.Ninguna =>
+                "Un producto de ahorro no puede operar sin contabilidad: cada movimiento debe asentarse.",
+            TipoContabilidadAhorro.DevengoPeriodico =>
+                "El devengo de intereses aún no está habilitado; use contabilidad de caja.",
+            _ => "Tipo de contabilidad no válido."
+        });
     }
 
     private static void ValidarPlazo(TipoProductoAhorro tipo, int? plazoMeses)
@@ -134,34 +348,18 @@ public sealed class ProductoAhorro : AgregadoRaiz
     }
 }
 
-/// <summary>
-/// Banda de tasa por saldo (hija del producto, OwnsMany).
-/// Traducción de TASA_AHO del legacy (VALOR_IN/VALOR_FI → TASA de 3 decimales).
-/// </summary>
-public sealed class TramoTasaAhorro
+/// <summary>Referencia a un cargo del catálogo asociado a un producto (hijo del producto, OwnsMany).</summary>
+public sealed class CargoDeProducto
 {
-    public decimal Desde { get; private set; }
-    public decimal? Hasta { get; private set; }
-    public decimal Tasa { get; private set; }
+    public Guid CargoId { get; private set; }
 
-    private TramoTasaAhorro() { }
+    private CargoDeProducto() { }
 
-    internal static TramoTasaAhorro Crear(decimal desde, decimal? hasta, decimal tasa)
+    internal static CargoDeProducto Crear(Guid cargoId)
     {
-        if (desde < 0)
-            throw new DomainException("El saldo desde no puede ser negativo.");
-        if (Math.Round(desde, 2) != desde || (hasta.HasValue && Math.Round(hasta.Value, 2) != hasta.Value))
-            throw new DomainException("Los saldos de la banda admiten máximo 2 decimales (USD).");
-        if (hasta.HasValue && hasta.Value <= desde)
-            throw new DomainException("El saldo hasta debe ser mayor al saldo desde.");
-        if (tasa < 0 || tasa > 100)
-            throw new DomainException("La tasa anual debe estar entre 0 y 100%.");
-        if (Math.Round(tasa, 3) != tasa)
-            throw new DomainException("La tasa admite máximo 3 decimales.");
+        if (cargoId == Guid.Empty)
+            throw new DomainException("El cargo es obligatorio.");
 
-        return new TramoTasaAhorro { Desde = desde, Hasta = hasta, Tasa = tasa };
+        return new CargoDeProducto { CargoId = cargoId };
     }
-
-    public bool Cubre(decimal saldo) =>
-        saldo >= Desde && (!Hasta.HasValue || saldo <= Hasta.Value);
 }

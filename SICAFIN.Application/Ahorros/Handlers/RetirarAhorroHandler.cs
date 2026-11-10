@@ -1,6 +1,5 @@
 using SICAFIN.Application.Common;
 using SICAFIN.Application.Ahorros.Comandos;
-using SICAFIN.Application.Contabilidad;
 using SICAFIN.Domain.Ahorros;
 using SICAFIN.Domain.Caja;
 using SICAFIN.Domain.Catalogos;
@@ -16,7 +15,10 @@ internal sealed class RetirarAhorroHandler(
     IAsientoRepositorio asientos,
     ICuentaContableRepositorio planCuentas,
     IPeriodoRepositorio periodos,
-    IMapeoContableRepositorio mapeos,
+    IMapeoRolProductoRepositorio roles,
+    ICargoRepositorio catalogoCargos,
+    ICargoCuentaAhorroRepositorio cargosCuenta,
+    ICierreContableRepositorio cierres,
     IUnitOfWork unitOfWork,
     IFechaOperativa fecha)
     : IManejadorComando<RetirarAhorro, Guid>
@@ -35,23 +37,12 @@ internal sealed class RetirarAhorroHandler(
 
         try
         {
-            cuenta.Retirar(comando.Monto, comando.UsuarioId.Trim(), turno?.Id, medio.Id,
-                comando.Referencia, comando.Banco, fechaValor: fecha.Hoy, fechaHoy: fecha.Hoy);
-            cuenta.EstablecerModificadoPor(comando.UsuarioId.Trim());
-            cuentas.Actualizar(cuenta);
-
-            turno?.RegistrarMovimiento(TipoMovimientoCaja.Salida, comando.Monto,
-                comando.UsuarioId.Trim(), $"Retiro {cuenta.NumeroCuenta}", fechaValor: fecha.Hoy);
-            if (turno is not null)
-                turnos.Actualizar(turno);
-
-            var contabilizado = await Contabilizador.ContabilizarAsync(
-                asientos, planCuentas, periodos, mapeos, cuenta.ProductoAhorroId,
-                [new("REAH", comando.Monto)],
-                $"Retiro {cuenta.NumeroCuenta}", null,
-                comando.UsuarioId.Trim(), cuenta.Id, "REAH", fecha.Hoy, ct);
-            if (!contabilizado.EsExitoso)
-                return Resultado<Guid>.Fallido(contabilizado.Errores);
+            var contexto = new ContextoRetiro(
+                cuentas, cargosCuenta, catalogoCargos, turnos, asientos, planCuentas, periodos, roles, cierres);
+            var retiro = await RetiroAhorro.AplicarAsync(contexto, cuenta, comando.Monto, medio, turno,
+                comando.Referencia, comando.Banco, comando.UsuarioId.Trim(), fecha.Hoy, ct);
+            if (!retiro.EsExitoso)
+                return Resultado<Guid>.Fallido(retiro.Errores);
 
             await unitOfWork.GuardarCambiosAsync(ct);
             return cuenta.Id;

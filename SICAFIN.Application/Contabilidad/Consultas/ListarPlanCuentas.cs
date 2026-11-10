@@ -7,8 +7,5 @@ public sealed record ListarPlanCuentas(
     bool SoloActivas = true
 ) : IConsulta<IReadOnlyList<CuentaDto>>;
 
-public sealed record ListarMapeosContables
-    : IConsulta<IReadOnlyList<MapeoContableDto>>;
-
 public sealed record ListarMapeosMediosPago
     : IConsulta<IReadOnlyList<MapeoMedioPagoDto>>;

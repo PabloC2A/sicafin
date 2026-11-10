@@ -32,10 +32,11 @@ using SICAFIN.Domain.Common;
 using SICAFIN.Domain.Creditos;
 using SICAFIN.Infrastructure.Persistence;
 
+using SICAFIN.Tests.Soporte;
+
 namespace SICAFIN.Tests.Desktop;
 
 /// <summary>Vistas XAML, bindings, acciones de controles y navegación reales sobre SQLite temporal.</summary>
-[Collection("BootstrapLifecycle")]
 public sealed class E2EUiJourneysTests : E2EJourneyTest
 {
     private const string Password = "E2E-admin-local-2026";
@@ -47,11 +48,11 @@ public sealed class E2EUiJourneysTests : E2EJourneyTest
 
     private BootstrapResult Start()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "sicafin-e2e-ui-" + Guid.NewGuid().ToString("N"));
-        return Own(Bootstrapper.Iniciar(["--environment", "Development"],
+        var dir = Path.Combine(CarpetasPrueba.Raiz, "sicafin-e2e-ui-" + Guid.NewGuid().ToString("N"));
+        return Own(PlanContablePrueba.Con(Bootstrapper.Iniciar(["--environment", "Development"],
             rutaDbOverride: Path.Combine(dir, "ui.db"), claveDbOverride: "E2E-ui-local",
             claveAdminOverride: Password, rutaLogsOverride: dir,
-            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, Fecha>()), dir);
+            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, Fecha>())), dir);
     }
 
     private static T Control<T>(Visual root, string name) where T : Control =>
@@ -195,6 +196,13 @@ public sealed class E2EUiJourneysTests : E2EJourneyTest
                 var product = await setup.ServiceProvider.GetRequiredService<IMediator>().Send(
                     new CrearProductoCredito("E2E UI", 12m, 100m, 10000m, 24, "admin"));
                 Assert.True(product.EsExitoso);
+                // Un producto de crédito no opera sin sus roles contables ni habilitado: lo configura el contador.
+                var mediador = setup.ServiceProvider.GetRequiredService<IMediator>();
+                foreach (var (rol, cuenta) in PlanContablePrueba.RolesCredito)
+                    Assert.True((await mediador.Send(new SICAFIN.Application.Contabilidad.Comandos.CrearMapeoRolCredito(
+                        product.Valor, rol, cuenta, null, "admin"))).EsExitoso);
+                Assert.True((await mediador.Send(new SICAFIN.Application.Productos.Comandos.HabilitarProductoCredito(
+                    product.Valor, "admin"))).EsExitoso);
             }
             shell.NavigateToCommand.Execute(Rutas.RegistrarSocio);
             var vm = Assert.IsType<SocioRegistroViewModel>(shell.CurrentViewModel);

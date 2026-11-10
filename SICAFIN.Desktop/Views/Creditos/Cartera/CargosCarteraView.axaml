@@ -1,6 +1,7 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Creditos"
              xmlns:cred="using:SICAFIN.Application.Creditos.Dtos"
              xmlns:catalog="using:SICAFIN.Application.Catalogos.Dtos"
@@ -10,9 +11,22 @@
              xmlns:section="using:SICAFIN.Desktop.Views.Creditos.Cartera"
              x:Class="SICAFIN.Desktop.Views.Creditos.Cartera.CargosCarteraView"
              x:DataType="vm:GestionCarteraPresenter">
+    <UserControl.Styles>
+        <Style Selector="TextBox:not(.numeric-editor), ComboBox, NumericUpDown, CalendarDatePicker">
+            <Setter Property="Height" Value="48" />
+            <Setter Property="MinHeight" Value="48" />
+        </Style>
+        <Style Selector="TextBox:not(.numeric-editor)">
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.primary-button, Button.secondary-button, Button.caution-button, Button.danger-button">
+            <Setter Property="MinHeight" Value="48" />
+            <Setter Property="Height" Value="48" />
+        </Style>
+    </UserControl.Styles>
     <StackPanel Spacing="12" Margin="0,8,0,0">
         <StackPanel Spacing="12" IsVisible="{Binding PuedeReestructurar}">
-            <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="12">
+            <layout:AdaptiveFieldsGrid CollapseWidth="720" ColumnSpacing="16" RowSpacing="16">
                 <StackPanel Grid.Column="0" Spacing="6">
                     <TextBlock TextWrapping="Wrap" Text="Cargo del catálogo *" Classes="form-label" />
                     <ComboBox x:Name="campoCargoCatalogo" AutomationProperties.Name="Cargo del catálogo" ItemsSource="{Binding CargosCatalogo}"
@@ -39,9 +53,9 @@
                 </StackPanel>
                 <StackPanel Grid.Column="3" Spacing="6">
                     <TextBlock TextWrapping="Wrap" Text="N.° cuota (si es por cuota)" Classes="form-label" />
-                    <NumericUpDown x:Name="campoCuotaCargo" AutomationProperties.Name="N.° cuota (si es por cuota)" Value="{Binding CargoCreditoCuota, Mode=TwoWay}" Minimum="0" Maximum="360" Increment="1" FormatString="N0" />
+                    <forms:AccessibleNumericUpDown x:Name="campoCuotaCargo" AutomationProperties.Name="N.° cuota (si es por cuota)" Value="{Binding CargoCreditoCuota, Mode=TwoWay}" Minimum="0" Maximum="360" Increment="1" FormatString="N0" />
                 </StackPanel>
-            </Grid>
+            </layout:AdaptiveFieldsGrid>
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                 <StackPanel Grid.Column="0" Spacing="0">
                     <forms:AmountInput x:Name="montoCargoInput" Label="Monto del cargo" IsRequired="True" Symbol="$" Amount="{Binding CargoCreditoMonto, Mode=TwoWay}" />

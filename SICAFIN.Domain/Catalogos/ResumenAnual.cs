@@ -3,7 +3,7 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Domain.Catalogos;
 
 /// <summary>
-/// Traducción de acc_gl_journal_entry_annual_summary: la foto al 31 de diciembre
+/// La foto al 31 de diciembre
 /// por cuenta + oficina + moneda. Inmutable: genera utilidad retenida y el
 /// saldo de apertura del 1 de enero. De aquí sale el Balance para la SEPS.
 /// </summary>

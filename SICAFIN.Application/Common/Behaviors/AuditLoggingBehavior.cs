@@ -10,7 +10,7 @@ namespace SICAFIN.Application.Common.Behaviors;
 
 /// <summary>
 /// Pipeline behavior de MediatR que intercepta comandos que mutan el estado
-/// registrando la traza de ejecución en Serilog y en AuditoriaComando (m_portfolio_command_source).
+/// registrando la traza de ejecución en Serilog y en AuditoriaComando.
 /// El "quién" sale de la sesión (<see cref="IUsuarioActual"/>), no del request: el
 /// UsuarioId del comando solo se usa sin sesión (p. ej. AutenticarUsuario).
 /// </summary>

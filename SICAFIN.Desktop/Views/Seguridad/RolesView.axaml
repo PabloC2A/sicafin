@@ -5,8 +5,16 @@
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:validation="using:SICAFIN.Desktop.Presentation.Validation"
              x:Class="SICAFIN.Desktop.Views.Seguridad.RolesView"
              x:DataType="vm:RolesViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Border.card"><Setter Property="Padding" Value="24" /></Style>
+        <Style Selector="ComboBox"><Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="MinHeight" Value="44" /><Setter Property="HorizontalContentAlignment" Value="Stretch" /></Style>
+        <Style Selector="TextBox:not(.numeric-editor)"><Setter Property="MinHeight" Value="44" /><Setter Property="VerticalContentAlignment" Value="Center" /></Style>
+        <Style Selector="TextBlock.section-title, TextBlock.section-subtitle"><Setter Property="FontSize" Value="{DynamicResource CardTitleFontSize}" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
+    </UserControl.Styles>
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader x:Name="GuidePageHeader" Title="Roles y permisos"
@@ -24,11 +32,11 @@
                         <TextBlock Text="Crear nuevo rol" Classes="card-heading" />
                         <StackPanel Spacing="6">
                             <TextBlock Text="Nombre *" Classes="form-label" />
-                            <TextBox x:Name="campoNombre" AutomationProperties.Name="Nombre" Text="{Binding NombreRol}" PlaceholderText="Ej: Oficial de Crédito" />
+                            <TextBox x:Name="campoNombre" AutomationProperties.Name="Nombre" Text="{Binding NombreRol}" PlaceholderText="Ej: Oficial de Crédito" MaxLength="50" />
                         </StackPanel>
                         <StackPanel Spacing="6">
                             <TextBlock Text="Descripción" Classes="form-label" />
-                            <TextBox AutomationProperties.Name="Descripción" Text="{Binding DescripcionRol}" PlaceholderText="Ej: Análisis y aprobación" />
+                            <TextBox AutomationProperties.Name="Descripción" Text="{Binding DescripcionRol}" PlaceholderText="Ej: Análisis y aprobación" MaxLength="200" />
                         </StackPanel>
                         <TextBlock Text="Seleccione los permisos por módulo y cree el rol al final de la sección." Classes="micro-text" TextWrapping="Wrap" />
 
@@ -38,7 +46,7 @@
                 <Border Classes="card" Padding="20" IsVisible="{Binding !MostrarFormulario}">
                     <StackPanel Spacing="8">
                         <TextBlock Text="Perfiles registrados" Classes="card-heading"/>
-                        <TextBox x:Name="GuideRoleSearch" Text="{Binding BusquedaRoles, Mode=TwoWay}" PlaceholderText="Buscar rol por nombre o descripción" AutomationProperties.Name="Buscar roles"/>
+                        <TextBox x:Name="GuideRoleSearch" Text="{Binding BusquedaRoles, Mode=TwoWay}" PlaceholderText="Buscar rol por nombre o descripción" AutomationProperties.Name="Buscar roles" MaxLength="{x:Static validation:LimitesEntradaBusquedaUi.TextoLibre}"/>
                         <TextBlock Text="Seleccione un perfil para consultar sus permisos." Classes="caption-text" TextWrapping="Wrap"/>
                         <ListBox Classes="virtualized-table" ItemsSource="{Binding RolesVisibles}"
                                  SelectedItem="{Binding RolSeleccionado}"
@@ -91,10 +99,16 @@
                         <TextBlock Text="{Binding RolSeleccionado.Nombre, TargetNullValue='Detalle del rol', FallbackValue='Detalle del rol'}" Classes="card-heading"
                                    IsVisible="{Binding !MostrarFormulario}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding RolSeleccionado.Nombre}" />
                         <TextBlock Text="{Binding RolSeleccionado.Descripcion}" TextWrapping="Wrap" Classes="caption-text" IsVisible="{Binding !MostrarFormulario}"/>
-                        <TextBox x:Name="GuidePermissionSearch" Text="{Binding BusquedaPermisos, Mode=TwoWay}" PlaceholderText="Buscar permiso o módulo" AutomationProperties.Name="Buscar permisos"/>
+                        <TextBox x:Name="GuidePermissionSearch" Text="{Binding BusquedaPermisos, Mode=TwoWay}" PlaceholderText="Buscar permiso o módulo" AutomationProperties.Name="Buscar permisos" MaxLength="{x:Static validation:LimitesEntradaBusquedaUi.TextoLibre}"/>
                         <TextBlock Text="{Binding ResumenSeleccion}" Classes="card-heading" IsVisible="{Binding MostrarFormulario}"/>
                         <TextBlock Text="Marque los permisos antes de guardar." Classes="caption-text"
                                    IsVisible="{Binding MostrarFormulario}" />
+                        <Border Classes="warning-banner" IsVisible="{Binding TieneAdvertenciaRiesgo}">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Revise la segregación de funciones" FontWeight="SemiBold" Classes="warning-banner-text" />
+                                <TextBlock Text="{Binding AdvertenciaSegregacion}" Classes="warning-banner-text" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
                         <TextBlock Text="No hay permisos que coincidan con esta búsqueda." Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding SinResultadosPermisos}"/>
                         <StackPanel Spacing="12" IsVisible="{Binding MostrarFormulario}">
                         <ItemsControl ItemsSource="{Binding GruposPermisos}">
@@ -125,8 +139,14 @@
                                                             Padding="10,6"
                                                             Margin="4"
                                                             MinWidth="160" MaxWidth="300">
-                                                        <CheckBox IsChecked="{Binding Seleccionado, Mode=TwoWay}" ToolTip.Tip="{Binding Nombre}">
-                                                            <TextBlock Text="{Binding Etiqueta}" TextWrapping="Wrap"/>
+                                                        <CheckBox IsChecked="{Binding Seleccionado, Mode=TwoWay}" ToolTip.Tip="{Binding Ayuda}">
+                                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                                <TextBlock Text="{Binding Etiqueta}" TextWrapping="Wrap"/>
+                                                                <material:MaterialIcon Kind="AlertOutline" Width="15" Height="15"
+                                                                                       Foreground="{DynamicResource WarningTextColor}"
+                                                                                       IsVisible="{Binding EsSensible}"
+                                                                                       ToolTip.Tip="Permiso de alto impacto" />
+                                                            </StackPanel>
                                                         </CheckBox>
                                                     </Border>
                                                 </DataTemplate>

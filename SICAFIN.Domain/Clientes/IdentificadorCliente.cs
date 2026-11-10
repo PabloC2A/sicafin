@@ -3,10 +3,8 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Domain.Clientes;
 
 /// <summary>
-/// Traducción de m_client_identifier (ClientIdentifier.java).
 /// Un cliente puede tener varios identificadores (cédula principal + RUC,
-/// pasaporte, etc.). Unicidad global por (Tipo, Numero), igual que
-/// unique_identifier_key de Fineract.
+/// pasaporte, etc.). Unicidad global por (Tipo, Numero).
 /// </summary>
 public sealed class IdentificadorCliente : EntidadBase
 {

@@ -10,46 +10,31 @@
              Width="{Binding SidebarWidth}"
              xmlns:routes="using:SICAFIN.Desktop.Navigation.Routes">
 
-    <Border Background="{DynamicResource SidebarBackgroundColor}">
+    <UserControl.Styles>
+        <StyleInclude Source="avares://SICAFIN.Desktop/Themes/Sidebar.axaml"/>
+    </UserControl.Styles>
+
+    <Border x:Name="SidebarSurface" Background="{DynamicResource SidebarBackgroundColor}"
+            BorderBrush="{DynamicResource SidebarSeparatorColor}" BorderThickness="1"
+            CornerRadius="20" BoxShadow="{DynamicResource CardShadow}" ClipToBounds="True">
         <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto">
 
-            <!-- Marca compacta: deja protagonismo a las operaciones. -->
-            <Button Grid.Row="0"
-                    AutomationProperties.Name="Ir al inicio"
-                    ToolTip.Tip="Ir al inicio"
-                    Command="{Binding NavigateCommand}"
-                    CommandParameter="{x:Static routes:Rutas.Inicio}"
-                    Background="Transparent"
-                    BorderThickness="0"
-                    Padding="16,10"
-                    HorizontalAlignment="Stretch"
-                    Cursor="Hand">
-                <StackPanel Orientation="Vertical"
-                            Spacing="6"
-                            HorizontalAlignment="Center">
-                    <Image Source="/Assets/Logos/sicafinSidebar.png"
-                           Width="72" Height="72"
-                           Stretch="Uniform"
-                           HorizontalAlignment="Center"
-                           IsVisible="{Binding IsExpanded}" />
-                    <Image Source="/Assets/Logos/sicafinSidebar.png"
-                           Width="32" Height="32"
-                           Stretch="Uniform"
-                           HorizontalAlignment="Center"
-                           IsVisible="{Binding IsCollapsed}" />
-                    <StackPanel Spacing="0" HorizontalAlignment="Center"
+            <!-- Identidad horizontal: conserva el acceso al inicio. -->
+            <Button Grid.Row="0" Classes="sidebar-brand" Classes.collapsed="{Binding IsCollapsed}"
+                    AutomationProperties.Name="Ir al inicio" ToolTip.Tip="Ir al inicio"
+                    Command="{Binding NavigateCommand}" CommandParameter="{x:Static routes:Rutas.Inicio}">
+                <Grid>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpacingMd}"
                                 IsVisible="{Binding IsExpanded}">
-                        <TextBlock Text="SICAFIN"
-                                   FontSize="{DynamicResource SectionTitleFontSize}"
-                                   FontWeight="Bold"
-                                   Foreground="{DynamicResource SidebarForegroundColor}"
-                                   HorizontalAlignment="Center" />
-                        <TextBlock Text="Sistema Financiero"
-                                   FontSize="{DynamicResource CaptionTextFontSize}"
-                                   Foreground="{DynamicResource SidebarSubtextColor}"
-                                   HorizontalAlignment="Center" />
+                        <Image Source="/Assets/Logos/sicafinSidebar.png" Width="38" Height="44" Stretch="Uniform"/>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="SICAFIN" Classes="sidebar-brand-title"/>
+                            <TextBlock Text="Sistema financiero" Classes="sidebar-caption"/>
+                        </StackPanel>
                     </StackPanel>
-                </StackPanel>
+                    <Image Source="/Assets/Logos/sicafinSidebar.png" Width="32" Height="36" Stretch="Uniform"
+                           HorizontalAlignment="Center" IsVisible="{Binding IsCollapsed}"/>
+                </Grid>
             </Button>
 
             <!-- Separador -->
@@ -59,12 +44,12 @@
                     Background="{DynamicResource SidebarSeparatorColor}" />
 
             <!-- Tareas frecuentes: ya vienen filtradas por permisos. -->
-            <StackPanel Grid.Row="2" Margin="0,10,0,0" Spacing="6">
+            <StackPanel Grid.Row="2" Margin="0,16,0,8" Spacing="10">
                 <TextBlock Text="Accesos frecuentes"
                            FontSize="{DynamicResource CaptionTextFontSize}"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource TextSecondaryColor}"
-                           Margin="16,0"
+                           Margin="20,0"
                            IsVisible="{Binding IsExpanded}" />
                 <StackPanel Orientation="Horizontal"
                             Spacing="8"
@@ -78,18 +63,14 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="models:NavigationItem">
-                                <Button AutomationProperties.Name="{Binding Title}"
+                                <Button AutomationProperties.Name="{Binding Title}" Classes="sidebar-shortcut"
+                                        Classes.selected="{Binding IsSelected}"
                                         Command="{Binding $parent[components:Sidebar].((vm:SidebarViewModel)DataContext).NavigateCommand}"
                                         CommandParameter="{Binding RouteKey}"
-                                        ToolTip.Tip="{Binding Title}"
-                                        Background="Transparent"
-                                        BorderThickness="0"
-                                        CornerRadius="8"
-                                        Padding="8"
-                                        Cursor="Hand">
+                                        ToolTip.Tip="{Binding Title}">
                                     <material:MaterialIcon Kind="{Binding IconKey}"
-                                                           Width="26" Height="26"
-                                                           Foreground="{DynamicResource PrimaryColor}" />
+                                                           Width="20" Height="20"
+                                                           Foreground="{Binding $parent[Button].Foreground}" />
                                 </Button>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -105,19 +86,15 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="models:NavigationItem">
-                                <Button AutomationProperties.Name="{Binding Title}"
+                                <Button AutomationProperties.Name="{Binding Title}" Classes="sidebar-shortcut"
+                                        Classes.selected="{Binding IsSelected}"
                                         Command="{Binding $parent[components:Sidebar].((vm:SidebarViewModel)DataContext).NavigateCommand}"
                                         CommandParameter="{Binding RouteKey}"
                                         ToolTip.Tip="{Binding Title}"
-                                        Background="Transparent"
-                                        BorderThickness="0"
-                                        CornerRadius="8"
-                                        Padding="10"
-                                        Cursor="Hand"
                                         HorizontalAlignment="Center">
                                     <material:MaterialIcon Kind="{Binding IconKey}"
-                                                           Width="22" Height="22"
-                                                           Foreground="{DynamicResource PrimaryColor}" />
+                                                           Width="20" Height="20"
+                                                           Foreground="{Binding $parent[Button].Foreground}" />
                                 </Button>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -134,12 +111,13 @@
                     <ItemsControl.DataTemplates>
                         <!-- Plantilla para las Secciones -->
                         <DataTemplate DataType="models:NavigationSection">
-                            <StackPanel Margin="0,10,0,6">
+                            <StackPanel Classes="sidebar-section"
+                                        Classes.collapsed="{Binding $parent[components:Sidebar].((vm:SidebarViewModel)DataContext).IsCollapsed}">
                                 <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}"
                                            FontSize="{DynamicResource CaptionTextFontSize}"
                                            FontWeight="SemiBold"
                                            Foreground="{DynamicResource TextSecondaryColor}"
-                                           Margin="20,0,20,4"
+                                           Margin="20,0,20,8"
                                            IsVisible="{Binding $parent[components:Sidebar].((vm:SidebarViewModel)DataContext).IsExpanded}" />
                             </StackPanel>
                         </DataTemplate>
@@ -155,6 +133,9 @@
                                          Tag="{Binding RouteKey}"
                                          ToolTip.Tip="{Binding Title}">
                                      <Grid ColumnDefinitions="Auto,*,Auto">
+                                         <Border Grid.ColumnSpan="3" Width="3" Height="20" Margin="-12,0,0,0"
+                                                 Background="{DynamicResource SidebarAccentColor}" CornerRadius="2"
+                                                 HorizontalAlignment="Left" VerticalAlignment="Center" IsVisible="{Binding IsSelected}"/>
                                           <material:MaterialIcon Grid.Column="0"
                                                                  Kind="{Binding IconKey}"
                                                                  Width="20" Height="20"
@@ -211,7 +192,7 @@
                                                                    VerticalAlignment="Center"
                                                                    FontSize="{DynamicResource BodyTextFontSize}"
                                                                    FontWeight="Medium" />
-                    <material:MaterialIcon Grid.Column="1"
+                    <material:MaterialIcon Grid.Column="2"
                                                                                Kind="ChevronRight"
                                                                                IsVisible="{Binding HasChildren}"
                                                                                Width="16" Height="16"
@@ -232,7 +213,7 @@
                                                             Padding="8"
                                                             BorderBrush="{DynamicResource SidebarSeparatorColor}"
                                                             BorderThickness="1"
-                                                            BoxShadow="0 4 12 0 #40000000"
+                                                            BoxShadow="{DynamicResource CardShadow}"
                                                             MinWidth="180">
                                                         <ItemsControl ItemsSource="{Binding Children}">
                                                             <ItemsControl.ItemTemplate>
@@ -278,9 +259,9 @@
                     Background="{DynamicResource SidebarSeparatorColor}" />
 
             <!-- Pie: identidad del usuario y cierre de sesión con borde. -->
-            <StackPanel Grid.Row="5" Margin="12,8,12,10" Spacing="8">
+            <StackPanel x:Name="SidebarFooter" Grid.Row="5" Margin="8,12,8,12" Spacing="12">
                 <Grid ColumnDefinitions="40,*" ColumnSpacing="10"
-                      Margin="4,0"
+                      Margin="8,0"
                       IsVisible="{Binding IsExpanded}">
                     <Border Width="40" Height="40" CornerRadius="20"
                             Background="{DynamicResource SidebarAccentColor}">
@@ -305,16 +286,14 @@
                                    HorizontalAlignment="Left" />
                     </StackPanel>
                 </Grid>
-                <Button AutomationProperties.Name="Cerrar sesión"
+                <Border Width="32" Height="32" CornerRadius="16" Background="{DynamicResource SidebarAccentColor}"
+                        HorizontalAlignment="Center" IsVisible="{Binding IsCollapsed}" ToolTip.Tip="{Binding UserName}">
+                    <TextBlock Text="{Binding UserInitial}" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextOnSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <Button AutomationProperties.Name="Cerrar sesión" Classes="sidebar-logout"
                         ToolTip.Tip="Cerrar sesión"
-                        Command="{Binding LogoutCommand}"
-                        Background="{DynamicResource ErrorSurfaceColor}"
-                        Foreground="{DynamicResource ErrorColor}"
-                        BorderThickness="0"
-                        CornerRadius="9"
-                        Padding="12,10"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Center">
+                        Command="{Binding LogoutCommand}">
                     <StackPanel Orientation="Horizontal" Spacing="9">
                         <material:MaterialIcon Kind="Logout" Width="18" Height="18" />
                         <TextBlock Text="Cerrar sesión"

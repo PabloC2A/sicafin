@@ -1,0 +1,58 @@
+using SICAFIN.Domain.Ahorros;
+using SICAFIN.Domain.Aportes;
+using SICAFIN.Domain.Common;
+using SICAFIN.Domain.Creditos;
+
+namespace SICAFIN.Application.Clientes;
+
+/// <summary>
+/// Lo que impide dar de baja a un socio: créditos abiertos, por aprobar o por desembolsar, créditos con saldo a favor
+/// sin devolver y cuentas de ahorro vigentes.
+/// </summary>
+/// <remarks>
+/// Tres estados de ahorro cuentan (activa, pendiente de aprobación y aprobada: <see cref="CuentaAhorro.EstaVigente"/>).
+/// Los aportes cuentan igual que un ahorro: su saldo es del socio.
+/// </remarks>
+internal static class ProductosAbiertosDelSocio
+{
+    private const int MaximoNumerosEnElMensaje = 5;
+
+    /// <param name="accion">El verbo del rechazo: «cerrar» o «retirar».</param>
+    public static async Task<DomainError?> VerificarAsync(
+        Guid clienteId,
+        string accion,
+        ICuentaAhorroRepositorio ahorros,
+        ICreditoRepositorio creditos,
+        ICuentaAporteRepositorio aportes,
+        CancellationToken ct)
+    {
+        var impedimentos = new List<string>();
+
+        var delSocio = await creditos.ListarPorClienteAsync(clienteId, ct);
+        Agregar(impedimentos, "créditos abiertos, por aprobar o por desembolsar",
+            delSocio.Where(c => c.Estado is EstadoCredito.Solicitado or EstadoCredito.Aprobado or EstadoCredito.Activo)
+                .Select(c => c.NumeroCredito));
+        Agregar(impedimentos, "créditos con saldo a favor del socio sin devolver",
+            delSocio.Where(c => c.SaldoAFavor > 0).Select(c => c.NumeroCredito));
+
+        Agregar(impedimentos, "cuentas de ahorro abiertas, por aprobar o por activar",
+            (await ahorros.ListarPorClienteAsync(clienteId, ct)).Where(c => c.EstaVigente).Select(c => c.NumeroCuenta));
+        Agregar(impedimentos, "cuentas de aportes abiertas",
+            (await aportes.ListarPorClienteAsync(clienteId, ct)).Where(c => c.EstaActiva).Select(c => c.NumeroCuenta));
+
+        return impedimentos.Count == 0
+            ? null
+            : DomainError.BusinessRule($"No se puede {accion} al socio: tiene {string.Join("; ", impedimentos)}.");
+    }
+
+    private static void Agregar(List<string> impedimentos, string que, IEnumerable<string> numeros)
+    {
+        var lista = numeros.ToList();
+        if (lista.Count == 0)
+            return;
+
+        var mostrados = string.Join(", ", lista.Take(MaximoNumerosEnElMensaje));
+        var resto = lista.Count > MaximoNumerosEnElMensaje ? $" y {lista.Count - MaximoNumerosEnElMensaje} más" : string.Empty;
+        impedimentos.Add($"{que} ({mostrados}{resto})");
+    }
+}

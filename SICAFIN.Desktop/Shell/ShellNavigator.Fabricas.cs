@@ -225,6 +225,13 @@ public sealed partial class ShellNavigator
         return vm;
     }
 
+    private ViewModels.Captaciones.Ahorros.AhorroTransferenciaViewModel CrearAhorroTransferenciaViewModel()
+    {
+        var vm = _viewModelFactory.Crear<ViewModels.Captaciones.Ahorros.AhorroTransferenciaViewModel>();
+        vm.Inicializar(_parametroNavegacion as ViewModels.Captaciones.Ahorros.AhorroTransferenciaParams);
+        return vm;
+    }
+
     private ViewModels.Captaciones.Ahorros.AhorroMantenimientoViewModel CrearAhorroMantenimientoViewModel()
     {
         var vm = _viewModelFactory.Crear<ViewModels.Captaciones.Ahorros.AhorroMantenimientoViewModel>();

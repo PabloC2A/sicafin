@@ -2,11 +2,13 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using SICAFIN.Desktop.Views.Dialogs;
 using SICAFIN.Desktop.Controls.Dialogs;
+using SICAFIN.Desktop.Controls.Forms;
 
 namespace SICAFIN.Desktop.Shell;
 
@@ -18,10 +20,32 @@ public sealed partial class MainShellView : UserControl
     {
         InitializeComponent();
         AddHandler(KeyDownEvent, OnGlobalShortcut, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        AddHandler(PointerPressedEvent, OnActividadOperador, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        AddHandler(PointerWheelChangedEvent, OnActividadOperador, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         ActualThemeVariantChanged += (_, _) => (DataContext as MainShellViewModel)?.RefreshThemeColors();
         this.FindControl<Grid>("ModalOverlay")!.PropertyChanged += ModalChanged;
         this.FindControl<ContentControl>("ModalContent")!.PropertyChanged += ModalContentChanged;
         this.FindControl<ContentControl>("PageContent")!.PropertyChanged += PageContentChanged;
+        this.FindControl<Grid>("SessionLockOverlay")!.PropertyChanged += BloqueoSesionChanged;
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        // Parent bounds can grow after the overlay was arranged with its previous size.
+        if (change.Property == BoundsProperty && this.FindControl<Grid>("ModalOverlay") is { IsVisible: true })
+            UpdateModalSize();
+    }
+
+    private void OnActividadOperador(object? sender, RoutedEventArgs e) =>
+        (DataContext as MainShellViewModel)?.RegistrarActividadOperador();
+
+    private void BloqueoSesionChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property != IsVisibleProperty || sender is not Grid { IsVisible: true }) return;
+        Dispatcher.UIThread.Post(
+            () => this.FindControl<PasswordField>("SessionUnlockPassword")?.FocusInput(),
+            DispatcherPriority.Loaded);
     }
 
     private void PageContentChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
@@ -45,10 +69,12 @@ public sealed partial class MainShellView : UserControl
         if (overlay.IsVisible)
         {
             _previousFocus = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
+            UpdateModalSize();
             Dispatcher.UIThread.Post(FocusModal, DispatcherPriority.Loaded);
         }
         else
         {
+            this.FindControl<DrawerSurface>("ModalSurface")!.ResetPresentation();
             if (_previousFocus is Control { IsEffectivelyVisible: true, IsEffectivelyEnabled: true } previous)
                 previous.Focus();
             _previousFocus = null;
@@ -58,6 +84,7 @@ public sealed partial class MainShellView : UserControl
     private void ModalContentChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
         if (e.Property != ContentControl.ContentProperty) return;
+        UpdateModalSize();
         Dispatcher.UIThread.Post(FocusModal, DispatcherPriority.Loaded);
     }
 
@@ -80,13 +107,13 @@ public sealed partial class MainShellView : UserControl
     private void UpdateModalSize()
     {
         var overlay = this.FindControl<Grid>("ModalOverlay")!;
-        var surface = this.FindControl<Border>("ModalSurface")!;
+        var surface = this.FindControl<DrawerSurface>("ModalSurface")!;
         var preferred = overlay.GetVisualDescendants().OfType<SocioSelectorDialogView>().Any() ? 760
             : overlay.GetVisualDescendants().OfType<ConfirmationDialogView>().Any() ? 480
             : overlay.GetVisualDescendants().OfType<BusquedaGlobalView>().Any() ? 680 : 640;
         if (overlay.GetVisualDescendants().OfType<AparienciaDialogView>().Any()) preferred = 520;
-        surface.Width = System.Math.Max(0, System.Math.Min(preferred, overlay.Bounds.Width - 48));
-        surface.MaxHeight = System.Math.Max(0, overlay.Bounds.Height - 48);
+        var presentation = (DataContext as MainShellViewModel)?.CurrentModalViewModel;
+        surface.Configure(presentation is IDrawerDialog { UseDrawer: true }, Bounds.Size, preferred, presentation);
         var results = overlay.GetVisualDescendants().OfType<ListBox>().FirstOrDefault(c => c.Name == "SocioResults");
         if (results is not null) results.MaxHeight = System.Math.Clamp(overlay.Bounds.Height - 300, 80, 300);
         foreach (var scroll in overlay.GetVisualDescendants().OfType<ScrollViewer>())
@@ -98,6 +125,8 @@ public sealed partial class MainShellView : UserControl
 
     private void OnGlobalShortcut(object? sender, KeyEventArgs e)
     {
+        (DataContext as MainShellViewModel)?.RegistrarActividadOperador();
+        if (DataContext is MainShellViewModel { SesionBloqueada: true }) return;
         // El campo de fecha puede conservar el foco al abrir el calendario.
         // En ese caso el popup no recibe Escape: cerrarlo antes del modal o los atajos.
         if (!e.Handled && e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None)

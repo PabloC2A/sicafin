@@ -33,6 +33,8 @@ public sealed partial class ShellNavigator
         // Rutas de Ahorros (migrado a componentes)
         _routeFactories[Rutas.Ahorros] = CrearAhorroFichaViewModel;
         _routeFactories[Rutas.AperturaAhorro] = CrearAhorroAperturaViewModel;
+        _routeFactories[Rutas.SolicitudesAhorro] = () => _viewModelFactory.Crear<ViewModels.Captaciones.Ahorros.AhorroSolicitudesViewModel>();
+        _routeFactories[Rutas.TransferenciaAhorro] = CrearAhorroTransferenciaViewModel;
         _routeFactories[Rutas.DepositoAhorro] = () => CrearAhorroOperacionViewModel(true);
         _routeFactories[Rutas.RetiroAhorro] = () => CrearAhorroOperacionViewModel(false);
         _routeFactories[Rutas.MantenimientoAhorro] = CrearAhorroMantenimientoViewModel;
@@ -121,6 +123,9 @@ public sealed partial class ShellNavigator
         _routeFactories[Rutas.CatalogosCalendario] = () => ObtenerConfigCatalogosViewModel(1);
         _routeFactories[Rutas.CatalogosRiesgo] = () => ObtenerConfigCatalogosViewModel(2);
         _routeFactories[Rutas.CatalogosProcesos] = () => ObtenerConfigCatalogosViewModel(3);
+        _routeFactories[Rutas.CatalogosFinancieros] = () => ObtenerConfigCatalogosViewModel(5);
+        _routeFactories[Rutas.ServiciosExternos] = () => ObtenerConfigCatalogosViewModel(6);
+        _routeFactories[Rutas.ConfiguracionGeneral] = () => ObtenerConfigCatalogosViewModel(7);
     }
 
     private static readonly Dictionary<string, string> ModulosPorRuta = new(StringComparer.OrdinalIgnoreCase)
@@ -145,6 +150,8 @@ public sealed partial class ShellNavigator
         [Rutas.CobranzaRecuperacion] = Modulos.Creditos,
         [Rutas.Ahorros] = Modulos.Captaciones,
         [Rutas.AperturaAhorro] = Modulos.Captaciones,
+        [Rutas.SolicitudesAhorro] = Modulos.Captaciones,
+        [Rutas.TransferenciaAhorro] = Modulos.Captaciones,
         [Rutas.DepositoAhorro] = Modulos.Captaciones,
         [Rutas.RetiroAhorro] = Modulos.Captaciones,
         [Rutas.MantenimientoAhorro] = Modulos.Captaciones,
@@ -198,5 +205,8 @@ public sealed partial class ShellNavigator
         [Rutas.CatalogosCalendario] = Modulos.Admin,
         [Rutas.CatalogosRiesgo] = Modulos.Admin,
         [Rutas.CatalogosProcesos] = Modulos.Admin,
+        [Rutas.CatalogosFinancieros] = Modulos.Admin,
+        [Rutas.ServiciosExternos] = Modulos.Admin,
+        [Rutas.ConfiguracionGeneral] = Modulos.Admin,
     };
 }

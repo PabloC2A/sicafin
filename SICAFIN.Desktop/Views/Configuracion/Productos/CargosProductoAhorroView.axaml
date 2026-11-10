@@ -1,0 +1,71 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Productos"
+             xmlns:cat="using:SICAFIN.Application.Catalogos.Dtos"
+             xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             x:Class="SICAFIN.Desktop.Views.Configuracion.Productos.CargosProductoAhorroView"
+             x:DataType="vm:CargosProductoAhorroViewModel">
+    <dialogs:FormDialogShell Classes="drawer-form" VerticalAlignment="Stretch" ShowCancelButton="False" Title="{Binding Titulo}" Subtitle="{Binding Subtitulo}"
+                             IsBusy="{Binding IsBusy}" BusyMessage="{Binding BusyMessage}"
+                             AcceptText="Cerrar" AcceptCommand="{Binding CerrarCommand}"
+                             CancelCommand="{Binding CerrarCommand}">
+        <dialogs:FormDialogShell.FormContent>
+            <StackPanel Spacing="16">
+                <Border Classes="confirmation-banner">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="{Binding Resumen}" Classes="card-title" />
+                        <TextBlock Text="Los cambios afectan únicamente las cuentas que se abran después. Las cuentas existentes conservan sus cargos." Classes="caption-text" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="card">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Agregar cargo" Classes="section-title" />
+                        <Grid RowDefinitions="Auto,Auto" RowSpacing="10">
+                            <ComboBox AutomationProperties.Name="Cargo disponible" ItemsSource="{Binding CargosDisponibles}" SelectedItem="{Binding CargoSeleccionado}" PlaceholderText="Seleccione un cargo de ahorro">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="cat:CargoDto">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Nombre}" Classes="entity-title" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Momento}" Classes="caption-text" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <Button Grid.Row="1" HorizontalAlignment="Right" AutomationProperties.Name="Asociar cargo" Classes="primary-button" Content="Agregar" Command="{Binding AsociarCargoCommand}" />
+                        </Grid>
+                        <TextBlock Text="No hay más cargos activos de ahorro disponibles." Classes="caption-text" IsVisible="{Binding !HayDisponibles}" />
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Cargos que heredarán las cuentas" Classes="section-title" />
+                    <ItemsControl ItemsSource="{Binding CargosAsociados}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="cat:CargoDto">
+                                <Border Classes="data-row" Margin="0,0,0,6">
+                                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="6">
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Nombre}" Classes="entity-title" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding CuentaIngresoCodigo, TargetNullValue='Cuenta del producto', FallbackValue='Cuenta del producto'}" Classes="caption-text" />
+                                            <primitives:StatusBadge Text="Inactivo en catálogo" Kind="cancelled" HorizontalAlignment="Left" IsVisible="{Binding !Activo}" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Row="1" Text="{Binding Momento}" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Row="2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Monto, StringFormat={}{0:N2}}" Classes="entity-mono" HorizontalAlignment="Left" />
+                                            <TextBlock Text="{Binding TipoCalculo}" Classes="caption-text" HorizontalAlignment="Left" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Grid.RowSpan="3" VerticalAlignment="Center" AutomationProperties.Name="Quitar cargo" Classes="secondary-button" Content="Quitar"
+                                                Command="{Binding $parent[UserControl].((vm:CargosProductoAhorroViewModel)DataContext).QuitarCargoCommand}" CommandParameter="{Binding}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <primitives:EmptyState Title="Sin cargos asociados" Message="Las cuentas nuevas no recibirán cargos automáticos de este producto." ShowAction="False" IsVisible="{Binding !HayAsociados}" />
+                </StackPanel>
+            </StackPanel>
+        </dialogs:FormDialogShell.FormContent>
+    </dialogs:FormDialogShell>
+</UserControl>

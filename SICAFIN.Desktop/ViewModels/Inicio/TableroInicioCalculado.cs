@@ -60,6 +60,10 @@ internal sealed class TableroInicioCalculado
     public DatoGrafico[] PuntosAltas { get; private set; } = [];
     public double MaxAltas { get; private set; } = 1;
     public DatoGrafico[] PuntosFlujo { get; private set; } = [];
+    public PuntoFlujoComparativo[] FlujoComparativo { get; private set; } = [];
+    public string AgrupacionFlujo { get; private set; } = "";
+    public bool HayCoberturaFlujo { get; private set; }
+    public string NotaCoberturaFlujo { get; private set; } = "Información de caja no disponible.";
     public double MaxFlujo { get; private set; } = 1;
     public string FlujoIngresos { get; private set; } = "$0";
     public string FlujoEgresos { get; private set; } = "$0";
@@ -107,13 +111,14 @@ internal sealed class TableroInicioCalculado
 
         var activos = _todosSocios.Count(s => s.EstaActivo);
         SociosActivos = activos.ToString("N0", CultureInfo.InvariantCulture);
-        (SociosActivosTendencia, SociosActivosTendenciaKind) = altas.Count > 0
-            ? ($"+{altas.Count.ToString("N0", CultureInfo.InvariantCulture)} en el período", "buena")
-            : ("Sin nuevos socios", "neutra");
+        var altasActivas = altas.Count(s => s.EstaActivo);
+        (SociosActivosTendencia, SociosActivosTendenciaKind) = altasActivas > 0
+            ? ($"Altas activas: {altasActivas.ToString("N0", CultureInfo.InvariantCulture)}", "buena")
+            : ("Sin altas activas en el período", "neutra");
 
         AltasPeriodo = altas.Count.ToString("N0", CultureInfo.InvariantCulture);
         (AltasTendencia, AltasTendenciaKind) = altasPrevias == 0
-            ? altas.Count > 0 ? ("Primeros socios", "buena") : ("Sin nuevos socios", "neutra")
+            ? altas.Count > 0 ? ("Sin altas en el período anterior", "buena") : ("Sin nuevos socios", "neutra")
             : Porcentaje(altas.Count - altasPrevias, altasPrevias);
 
         var pendientes = _todosSocios.Count(s => s.Estado == nameof(EstadoCliente.Pendiente));
@@ -121,10 +126,10 @@ internal sealed class TableroInicioCalculado
         Pendientes = pendientes.ToString("N0", CultureInfo.InvariantCulture);
         (PendientesTendencia, PendientesTendenciaKind) = nuevosPendientes > 0
             ? ($"+{nuevosPendientes.ToString("N0", CultureInfo.InvariantCulture)} nuevos", "mala")
-            : ("Al día", "buena");
+            : pendientes > 0 ? ("Sin nuevas en el período", "neutra") : ("Al día", "buena");
 
         var totalRiesgo = _filasMora.Sum(f => f.TotalAdeudado);
-        CarteraRiesgo = $"${totalRiesgo.ToString("N0", CultureInfo.InvariantCulture)}";
+        CarteraRiesgo = $"${totalRiesgo.ToString("N2", CultureInfo.InvariantCulture)}";
         CarteraRiesgoSub = _filasMora.Count == 0
             ? "Sin atrasos"
             : $"{_filasMora.Count.ToString("N0", CultureInfo.InvariantCulture)} créditos atrasados";
@@ -132,7 +137,7 @@ internal sealed class TableroInicioCalculado
         CreditosMora = _filasMora.Count.ToString("N0", CultureInfo.InvariantCulture);
         CreditosMoraSub = _filasMora.Count == 0
             ? "Al día"
-            : $"${totalRiesgo.ToString("N0", CultureInfo.InvariantCulture)} en atraso";
+            : $"${totalRiesgo.ToString("N2", CultureInfo.InvariantCulture)} en créditos con atraso";
 
         DiasMoraProm = _filasMora.Count == 0
             ? "—"
@@ -172,7 +177,8 @@ internal sealed class TableroInicioCalculado
             var ultimo = new DateOnly(hasta.Year, hasta.Month, 1);
             while (cursor <= ultimo)
             {
-                var total = _todosSocios.Count(s => s.FechaIngreso.Year == cursor.Year && s.FechaIngreso.Month == cursor.Month);
+                var total = _todosSocios.Count(s => s.FechaIngreso >= desde && s.FechaIngreso <= hasta
+                    && s.FechaIngreso.Year == cursor.Year && s.FechaIngreso.Month == cursor.Month);
                 cubetas.Add(($"{cursor.Month.ToString("00", CultureInfo.InvariantCulture)}/{(cursor.Year % 100).ToString("00", CultureInfo.InvariantCulture)}", total));
                 cursor = cursor.AddMonths(1);
             }
@@ -191,52 +197,82 @@ internal sealed class TableroInicioCalculado
         if (!TieneFlujo)
         {
             PuntosFlujo = [];
+            FlujoComparativo = [];
             return;
         }
 
-        desde = desde < _hoy.AddDays(-364) ? _hoy.AddDays(-364) : desde;
+        var limiteDisponible = _hoy.AddDays(-364);
+        if (desde > hasta || hasta < limiteDisponible || desde > _hoy)
+        {
+            PuntosFlujo = [];
+            FlujoComparativo = [];
+            NotaCoberturaFlujo = desde > hasta ? "Revise las fechas del período seleccionado."
+                : "No hay movimientos de caja disponibles para ese período. Se consultan los últimos 365 días hasta hoy.";
+            return;
+        }
+        HayCoberturaFlujo = true;
+        var inicioParcial = desde < limiteDisponible;
+        var finParcial = hasta > _hoy;
+        NotaCoberturaFlujo = inicioParcial && finParcial
+            ? $"Período parcial: movimientos disponibles del {limiteDisponible:dd/MM/yyyy} al {_hoy:dd/MM/yyyy}."
+            : inicioParcial ? $"Período parcial: movimientos disponibles desde {limiteDisponible:dd/MM/yyyy}."
+            : finParcial ? $"Período parcial: movimientos disponibles hasta {_hoy:dd/MM/yyyy}."
+            : "Movimientos de caja disponibles para los últimos 365 días.";
+        desde = desde < limiteDisponible ? limiteDisponible : desde;
+        hasta = hasta > _hoy ? _hoy : hasta;
 
         // Flujo de ventanilla (no del libro: cada asiento cuadra y su neto
         // diario siempre sería cero). Efecto positivo = ingresos, negativo = egresos.
-        var movs = _movimientosCaja
+        var movsPorDia = _movimientosCaja
             .Where(m => DateOnly.FromDateTime(m.Fecha) >= desde && DateOnly.FromDateTime(m.Fecha) <= hasta)
-            .ToList();
-        var cubetas = new List<(string Etiqueta, double Neto, decimal Ingresos, decimal Egresos)>();
+            .GroupBy(m => DateOnly.FromDateTime(m.Fecha))
+            .ToDictionary(g => g.Key, g => (
+                Ingresos: g.Where(m => m.Efecto > 0).Sum(m => m.Efecto),
+                Egresos: g.Where(m => m.Efecto < 0).Sum(m => -m.Efecto)));
+        var cubetas = new List<(DateOnly Fecha, string Etiqueta, double Neto, decimal Ingresos, decimal Egresos)>();
         for (var dia = desde; dia <= hasta; dia = dia.AddDays(1))
         {
-            var delDia = movs.Where(m => DateOnly.FromDateTime(m.Fecha) == dia).ToList();
-            var ingresos = delDia.Where(m => m.Efecto > 0).Sum(m => m.Efecto);
-            var egresos = delDia.Where(m => m.Efecto < 0).Sum(m => -m.Efecto);
-            cubetas.Add(($"{dia.Day.ToString("00", CultureInfo.InvariantCulture)}/{dia.Month.ToString("00", CultureInfo.InvariantCulture)}", (double)(ingresos - egresos), ingresos, egresos));
+            var (ingresos, egresos) = movsPorDia.GetValueOrDefault(dia);
+            cubetas.Add((dia, $"{dia.Day.ToString("00", CultureInfo.InvariantCulture)}/{dia.Month.ToString("00", CultureInfo.InvariantCulture)}", (double)(ingresos - egresos), ingresos, egresos));
         }
 
         var totalIngresos = cubetas.Sum(c => c.Ingresos);
         var totalEgresos = cubetas.Sum(c => c.Egresos);
-        FlujoIngresos = $"${totalIngresos.ToString("N0", CultureInfo.InvariantCulture)}";
-        FlujoEgresos = $"${totalEgresos.ToString("N0", CultureInfo.InvariantCulture)}";
-        FlujoNeto = $"${(totalIngresos - totalEgresos).ToString("N0", CultureInfo.InvariantCulture)}";
+        FlujoIngresos = $"${totalIngresos.ToString("N2", CultureInfo.InvariantCulture)}";
+        FlujoEgresos = $"${totalEgresos.ToString("N2", CultureInfo.InvariantCulture)}";
+        FlujoNeto = $"${(totalIngresos - totalEgresos).ToString("N2", CultureInfo.InvariantCulture)}";
 
         PuntosFlujo = Diezmar(cubetas, cubeta => new DatoGrafico(
             cubeta.Etiqueta,
             cubeta.Neto,
-            $"${cubeta.Neto.ToString("N0", CultureInfo.InvariantCulture)}",
+            $"${cubeta.Neto.ToString("N2", CultureInfo.InvariantCulture)}",
             cubeta.Neto >= 0 ? "#2E8B57" : "#B42318"));
         MaxFlujo = PuntosFlujo.Length == 0 ? 1 : PuntosFlujo.Max(p => p.Valor);
         MinFlujo = PuntosFlujo.Length == 0 ? 0 : PuntosFlujo.Min(p => p.Valor);
+
+        // Para que barras y etiquetas sigan siendo legibles en periodos largos,
+        // agrupar solo la presentación; los movimientos y totales no cambian.
+        var grupos = cubetas.Select((c, i) => new { c.Fecha, c.Ingresos, c.Egresos, Indice = i })
+            .GroupBy(c => cubetas.Count <= 31 ? c.Indice
+                : cubetas.Count <= 93 ? c.Indice / 7
+                : (c.Fecha.Year * 12) + c.Fecha.Month);
+        AgrupacionFlujo = cubetas.Count <= 31 ? "Agrupación diaria" : cubetas.Count <= 93 ? "Agrupación semanal" : "Agrupación mensual";
+        FlujoComparativo = grupos.Select(g =>
+        {
+            var primero = g.First().Fecha;
+            var ultimo = g.Last().Fecha;
+            var etiqueta = cubetas.Count <= 31 ? primero.ToString("dd/MM", CultureInfo.InvariantCulture)
+                : cubetas.Count <= 93 ? $"{primero:dd/MM}–{ultimo:dd/MM}"
+                : primero.ToString("MM/yy", CultureInfo.InvariantCulture);
+            return new PuntoFlujoComparativo(etiqueta, g.Sum(x => x.Ingresos), g.Sum(x => x.Egresos));
+        }).ToArray();
     }
 
     private static DatoGrafico[] Diezmar<T>(List<T> cubetas, Func<T, DatoGrafico> proyector)
     {
-        // Etiqueta solo cada k cubetas para que el eje no se sature.
-        var paso = Math.Max(1, cubetas.Count / 12);
-        var resultado = new DatoGrafico[cubetas.Count];
-        for (var i = 0; i < cubetas.Count; i++)
-        {
-            var dato = proyector(cubetas[i]);
-            resultado[i] = i % paso == 0 || i == cubetas.Count - 1 ? dato : dato with { Etiqueta = string.Empty };
-        }
-
-        return resultado;
+        // Conservar cada fecha para las ayudas emergentes; el renderizador
+        // evita superponer las etiquetas visibles del eje según el ancho real.
+        return cubetas.Select(proyector).ToArray();
     }
 
     private static (string Texto, string Kind) Porcentaje(int diferencia, int previo)
@@ -250,7 +286,17 @@ internal sealed class TableroInicioCalculado
     public static (DatoGrafico[] Segmentos, string TotalSocios, DatoGrafico[] Barras, double MaximoMora, string TotalMora)
         CalcularComposicion(IReadOnlyList<ClienteDto> socios, IReadOnlyList<FilaCarteraDto> mora)
     {
-        string[] coloresEstado = ["#2E8B57", "#1A73E8", "#D4A017", "#B42318", "#8FA5BC"];
+        // Colores estables por estado, independientes del orden y cantidad de socios.
+        static string ColorEstado(string estado) => estado switch
+        {
+            "Activo" => "#2E8B57",
+            "Pendiente" => "#1B4965",
+            "Cerrado" => "#8FA5BC",
+            "Suspendido" => "#D4A017",
+            "Rechazado" => "#B42318",
+            "Retirado" => "#5DC1B9",
+            _ => "#8FA5BC",
+        };
         var gruposSocios = socios.GroupBy(s => s.Estado)
             .OrderByDescending(g => g.Count())
             .ToList();
@@ -258,23 +304,39 @@ internal sealed class TableroInicioCalculado
             g.Key,
             g.Count(),
             g.Count().ToString("N0", CultureInfo.InvariantCulture),
-            coloresEstado[i % coloresEstado.Length])).ToArray();
+            ColorEstado(g.Key))
+        {
+            Detalle = $"{(socios.Count == 0 ? 0 : 100.0 * g.Count() / socios.Count).ToString("N1", CultureInfo.InvariantCulture)} %",
+        }).ToArray();
         var TotalSociosTablero = socios.Count.ToString("N0", CultureInfo.InvariantCulture);
 
-        var tramos = mora.GroupBy(f => f.Rango).OrderBy(g => g.Min(f => f.DiasMora)).ToList();
-        string[] paletaMora = ["#D4A017", "#B42318", "#1A73E8", "#5DC1B9", "#8FA5BC"];
-        var BarrasMora = tramos.Select((g, i) =>
+        // Agrupación analítica por días reales; no reemplaza ni modifica la
+        // clasificación de cobranza guardada por el proceso de mora.
+        var tramos = new[]
         {
-            var suma = g.Sum(f => f.TotalAdeudado);
-            return new DatoGrafico(
-                g.Key,
-                (double)suma,
-                $"${suma.ToString("N0", CultureInfo.InvariantCulture)}",
-                paletaMora[i % paletaMora.Length]);
-        }).ToArray();
-        var MaxMora = BarrasMora.Length == 0 ? 1 : BarrasMora.Max(b => b.Valor);
+            (Min: 1, Max: 7, Texto: "1–7 días", Color: "#5DC1B9"),
+            (Min: 8, Max: 30, Texto: "8–30 días", Color: "#1B4965"),
+            (Min: 31, Max: 60, Texto: "31–60 días", Color: "#D4A017"),
+            (Min: 61, Max: 90, Texto: "61–90 días", Color: "#B42318"),
+            (Min: 91, Max: int.MaxValue, Texto: "Más de 90 días", Color: "#8FA5BC"),
+        };
         var totalMora = mora.Sum(f => f.TotalAdeudado);
-        var TotalMoraTablero = $"${totalMora.ToString("N0", CultureInfo.InvariantCulture)}";
+        var BarrasMora = mora.Count == 0 ? [] : tramos.Select(t =>
+        {
+            var filas = mora.Where(f => f.DiasMora >= t.Min && f.DiasMora <= t.Max).ToArray();
+            var suma = filas.Sum(f => f.TotalAdeudado);
+            var porcentaje = totalMora > 0 ? 100m * suma / totalMora : 0;
+            return new DatoGrafico(t.Texto, (double)suma,
+                $"${suma.ToString("N2", CultureInfo.InvariantCulture)}", t.Color)
+            {
+                Detalle = $"{filas.Length} {(filas.Length == 1 ? "crédito" : "créditos")} · {porcentaje.ToString("N1", CultureInfo.InvariantCulture)} %",
+                Cantidad = filas.Length,
+                Porcentaje = (double)porcentaje,
+                TextoPorcentaje = $"{porcentaje.ToString("N1", CultureInfo.InvariantCulture)} %",
+            };
+        }).ToArray();
+        var MaxMora = Math.Max(1, (double)totalMora);
+        var TotalMoraTablero = $"${totalMora.ToString("N2", CultureInfo.InvariantCulture)}";
         return (SegmentosSocios, TotalSociosTablero, BarrasMora, MaxMora, TotalMoraTablero);
     }
 }

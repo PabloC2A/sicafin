@@ -2,12 +2,13 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using SICAFIN.Desktop.Presentation.Validation;
 
 namespace SICAFIN.Desktop.Controls.Forms;
 
 /// <summary>
 /// Caja de búsqueda reutilizable (equivale a shared/search-tool de Mifos).
-/// En modo explícito Enter o lupa ejecutan SearchCommand; el automático se delega al consumidor.
+/// Enter ejecuta SearchCommand en ambos modos; el filtrado automático mientras se escribe se delega al consumidor.
 /// Botón X limpia y ejecuta ClearCommand una sola vez
 /// (o SearchCommand como fallback para refrescar el listado).
 /// </summary>
@@ -18,6 +19,9 @@ public sealed partial class SearchBox : UserControl
 
     public static readonly StyledProperty<string> WatermarkProperty =
         AvaloniaProperty.Register<SearchBox, string>(nameof(Watermark), "Buscar...");
+
+    public static readonly StyledProperty<int> MaxLengthProperty =
+        AvaloniaProperty.Register<SearchBox, int>(nameof(MaxLength), LimitesEntradaBusquedaUi.TextoLibre);
 
     public static readonly StyledProperty<ICommand?> SearchCommandProperty =
         AvaloniaProperty.Register<SearchBox, ICommand?>(nameof(SearchCommand));
@@ -42,6 +46,12 @@ public sealed partial class SearchBox : UserControl
     {
         get => GetValue(WatermarkProperty);
         set => SetValue(WatermarkProperty, value);
+    }
+
+    public int MaxLength
+    {
+        get => GetValue(MaxLengthProperty);
+        set => SetValue(MaxLengthProperty, value);
     }
 
     public ICommand? SearchCommand
@@ -84,7 +94,7 @@ public sealed partial class SearchBox : UserControl
 
     private void OnInputKeyDown(object? sender, Avalonia.Input.KeyEventArgs e)
     {
-        if (Mode == SearchMode.Explicit && e.Key == Avalonia.Input.Key.Enter && SearchCommand?.CanExecute(SearchText) == true)
+        if (e.Key == Avalonia.Input.Key.Enter && SearchCommand?.CanExecute(SearchText) == true)
         {
             SearchCommand.Execute(SearchText);
             e.Handled = true;

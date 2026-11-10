@@ -3,10 +3,8 @@ using SICAFIN.Domain.Common;
 namespace SICAFIN.Domain.Clientes;
 
 /// <summary>
-/// Traducción de m_family_members (ClientFamilyMembers.java).
-/// En SICAFIN sirve también como referencia personal / garante.
-/// CodeValues de Fineract (relationship, marital, gender, profession) se
-/// simplifican a enum + strings.
+/// Familiar de un cliente. Sirve también como referencia personal / garante.
+/// El parentesco, el estado civil, el género y la profesión se guardan como enum y texto.
 /// </summary>
 public sealed class FamiliarCliente : EntidadBase
 {
