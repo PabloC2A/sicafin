@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Linq;
+using SICAFIN.Desktop.Navigation.Routes;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -148,7 +150,20 @@ public sealed partial class MainShellViewModel
                 return;
             }
 
-            _sesion.Iniciar(resultado.Valor);
+            var anterior = _sesion.Sesion;
+            var nueva = resultado.Valor;
+            bool cambioAcceso = anterior is null || anterior.RolId != nueva.RolId
+                || !anterior.Permisos.ToHashSet(StringComparer.OrdinalIgnoreCase)
+                    .SetEquals(nueva.Permisos)
+                || anterior.Nombres != nueva.Nombres || anterior.Rol != nueva.Rol;
+            _sesion.Iniciar(nueva);
+            if (cambioAcceso)
+            {
+                SidebarViewModel.ActualizarSesion(nueva.Nombres, nueva.Rol,
+                    ruta => PermisosPorRuta.PuedeNavegar(ruta, _sesion.Tiene));
+                _navigator.ActualizarIdentidad(nueva.Nombres, nueva.Rol);
+                NavegarA(Rutas.Inicio);
+            }
             SesionBloqueada = false;
             _ultimaActividad = Stopwatch.GetTimestamp();
             OnPropertyChanged(nameof(UsuarioBloqueado));

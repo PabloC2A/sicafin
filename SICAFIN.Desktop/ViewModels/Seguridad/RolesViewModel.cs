@@ -356,7 +356,7 @@ public sealed partial class RolesViewModel : ViewModelBase
 
         var id = RolSeleccionado.Id;
         var nombre = RolSeleccionado.Nombre;
-        _navigationStore.ConfirmarDesactivar(title: "Desactivar rol", message: $"¿Confirma desactivar el rol {nombre}? Los usuarios con este rol perderán sus permisos.", confirmCommand: new AsyncRelayCommand(async token => await EjecutarDesactivarAsync(id, nombre, token)), details: [("Rol:", nombre)]);
+        _navigationStore.ConfirmarDesactivar(title: "Desactivar rol", message: $"¿Confirma desactivar el rol {nombre}? Primero debe reasignar a todos los usuarios que lo tengan.", confirmCommand: new AsyncRelayCommand(async token => await EjecutarDesactivarAsync(id, nombre, token)), details: [("Rol:", nombre)]);
         await Task.CompletedTask;
     }
 

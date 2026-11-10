@@ -28,9 +28,7 @@ public sealed class UsuariosViewModelTests
         vm.AlternarFormularioCommand.Execute(null);
         Assert.IsType<UsuarioRegistroViewModel>(nav.CurrentModalViewModel);
     }
-    private static RolDto RolCajero() => new(
-        Id: Guid.NewGuid(), Nombre: "Cajero", Descripcion: null,
-        Permisos: ["Ahorros.Operar"], Activo: true);
+    private static RolAsignableDto RolCajero() => new(Guid.NewGuid(), "Cajero");
 
     private static UsuarioDto Usuario(Guid? rolId = null) => new(
         Id: Guid.NewGuid(), Codigo: "cajero1", Nombres: "Carla Cajera",
@@ -39,12 +37,12 @@ public sealed class UsuariosViewModelTests
 
     private static UsuariosViewModel CrearUsuarios(
         IMediator mediador, NavigationStore navigationStore,
-        IReadOnlyList<UsuarioDto>? usuarios = null, IReadOnlyList<RolDto>? roles = null)
+        IReadOnlyList<UsuarioDto>? usuarios = null, IReadOnlyList<RolAsignableDto>? roles = null)
     {
         mediador.Send(Arg.Any<ListarUsuarios>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<UsuarioDto>>.Exitoso(usuarios ?? []));
-        mediador.Send(Arg.Any<ListarRoles>(), Arg.Any<CancellationToken>())
-            .Returns(Resultado<IReadOnlyList<RolDto>>.Exitoso(roles ?? []));
+        mediador.Send(Arg.Any<ListarRolesAsignables>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<RolAsignableDto>>.Exitoso(roles ?? []));
         return new UsuariosViewModel(mediador, new SesionActual(), navigationStore);
     }
 
@@ -137,6 +135,38 @@ public sealed class UsuariosViewModelTests
         await vm.RegistrarCommand.ExecuteAsync(null);
 
         Assert.Contains("registrado correctamente", navigationStore.MensajeNotificacion, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AsignarRolPropio_TrasGuardarSolicitaCerrarSesion()
+    {
+        var mediator = Substitute.For<IMediator>();
+        var usuario = Usuario();
+        var rol = RolCajero();
+        var sesion = new SesionActual();
+        sesion.Iniciar(new SesionDto(usuario.Id, usuario.Codigo, usuario.Nombres, usuario.RolId,
+            usuario.Rol, [SICAFIN.Domain.Seguridad.Permisos.AdminUsuarios], DateTime.UtcNow));
+        mediator.Send(Arg.Any<ListarUsuarios>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<UsuarioDto>>.Exitoso([usuario]));
+        mediator.Send(Arg.Any<ListarRolesAsignables>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<RolAsignableDto>>.Exitoso([rol]));
+        mediator.Send(Arg.Any<AsignarRol>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<Guid>.Exitoso(usuario.Id));
+        using var nav = new NavigationStore();
+        bool cierre = false;
+        nav.CierreSesionSolicitado += () => cierre = true;
+        var vm = new UsuariosViewModel(mediator, sesion, nav);
+        await EsperarCargaAsync(vm);
+        vm.UsuarioSeleccionado = usuario;
+        vm.RolId = rol.Id;
+
+        await vm.AsignarRolCommand.ExecuteAsync(null);
+        var confirmacion = Assert.IsType<ConfirmationDialogViewModel>(nav.CurrentModalViewModel);
+        Assert.Contains("cerrará su sesión", confirmacion.Message);
+        confirmacion.ConfirmCommand.Execute(null);
+        for (int i = 0; i < 100 && !cierre; i++) await Task.Delay(10);
+        Assert.True(cierre);
+        await mediator.Received(1).Send(Arg.Is<AsignarRol>(x => x.UsuarioId == usuario.Id && x.RolId == rol.Id), Arg.Any<CancellationToken>());
     }
 
     [Fact]

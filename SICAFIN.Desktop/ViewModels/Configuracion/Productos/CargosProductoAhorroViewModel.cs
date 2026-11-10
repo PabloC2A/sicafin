@@ -36,6 +36,10 @@ public sealed partial class CargosProductoAhorroViewModel : ViewModelBase, IDraw
     public ObservableCollection<CargoDto> CargosAsociados { get; } = [];
 
     [ObservableProperty] private CargoDto? _cargoSeleccionado;
+    [ObservableProperty] private bool _catalogoCargado;
+    [ObservableProperty] private string? _errorCarga;
+    public bool HayErrorCarga => !string.IsNullOrWhiteSpace(ErrorCarga);
+    partial void OnErrorCargaChanged(string? value) => OnPropertyChanged(nameof(HayErrorCarga));
 
     public bool HayDisponibles => CargosDisponibles.Count != 0;
     public bool HayAsociados => CargosAsociados.Count != 0;
@@ -127,13 +131,19 @@ public sealed partial class CargosProductoAhorroViewModel : ViewModelBase, IDraw
             var resultado = await _mediador.Send(new ListarCargos(), ct);
             if (!resultado.EsExitoso)
             {
+                ErrorCarga = "No se pudieron cargar los cargos. Cierre y vuelva a abrir esta pantalla.";
                 _navigationStore.MostrarErrores(resultado.Errores);
                 return;
             }
 
             _catalogo = resultado.Valor;
             ReconstruirListas(_catalogo);
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Cargando cargos del producto...");
+            CatalogoCargado = true;
+        }, ex =>
+        {
+            ErrorCarga = "No se pudieron cargar los cargos. Cierre y vuelva a abrir esta pantalla.";
+            _navigationStore.MostrarErrorInesperado(ex);
+        }, mensaje: "Cargando cargos del producto...");
     }
 
     private void ReconstruirListas(IEnumerable<CargoDto> catalogo)

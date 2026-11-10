@@ -36,6 +36,8 @@ public sealed class ProcesosCatalogosTests
         try
         {
             window.Show(); Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
+            Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible
+                && t.Text is not null && t.Text.Contains("no ejecuta estos procesos automáticamente"));
             var viewport = view.FindControl<StandardTable>("GuideTable")!.FindControl<ScrollViewer>("TableViewport")!;
             Assert.InRange(viewport.Extent.Width - viewport.Viewport.Width, -1, 1);
             var actions = view.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("row-action") && b.IsEffectivelyVisible).ToArray();

@@ -26,7 +26,7 @@ public sealed partial class ProductosViewModel
         }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al listar productos de ahorro"), mensaje: "Cargando catálogo de productos de ahorro...");
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeGestionarCargos))]
     public void NuevoProductoAhorro()
     {
         EditorAhorro.PrepararNuevo();
@@ -35,7 +35,7 @@ public sealed partial class ProductosViewModel
             ModoDialogoProducto.Ahorro, EditorAhorro.GuardarProductoAhorroCommand, EditorAhorro.CancelarDialogoCommand, "Crear");
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeGestionarCargos))]
     public void EditarProductoAhorro(ProductoAhorroDto item)
     {
         if (item is null) return;
@@ -48,7 +48,7 @@ public sealed partial class ProductosViewModel
     [RelayCommand]
     public void ConfigurarContabilidadAhorro(ProductoAhorroDto item) => AbrirRolesAhorro(item);
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeGestionarCargos))]
     public void ConfigurarCargosAhorro(ProductoAhorroDto item)
     {
         if (item is null) return;
@@ -57,10 +57,10 @@ public sealed partial class ProductosViewModel
     }
 
     // Compatibilidad con accesos existentes: toda la edición usa el formulario completo.
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeGestionarCargos))]
     public void EditarTasaAhorro(ProductoAhorroDto item) => EditarProductoAhorro(item);
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeGestionarCargos))]
     public void DesactivarProductoAhorro(Guid id)
     {
         _navigationStore.ConfirmarDesactivar("Desactivar producto", "El producto de ahorro quedará inactivo y no podrá usarse en nuevas aperturas.", new AsyncRelayCommand(async ct => await EjecutarDesactivarAhorroAsync(id, ct)));

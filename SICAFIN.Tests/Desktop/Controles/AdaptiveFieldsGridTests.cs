@@ -21,12 +21,14 @@ public sealed class AdaptiveFieldsGridTests
             Assert.Equal(0, Grid.GetColumn(reparto));
             Assert.Equal(grid.Bounds.Width, reparto.Bounds.Width, 1);
             cierre.IsVisible = true;
+            Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
             Assert.Equal(2, grid.ColumnDefinitions.Count);
             Assert.Equal(0, Grid.GetColumn(cierre));
             Assert.Equal(1, Grid.GetColumn(reparto));
             Assert.Equal(cierre.Bounds.Width, reparto.Bounds.Width, 1);
             cierre.IsVisible = false;
+            Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
             Assert.Single(grid.ColumnDefinitions);
             Assert.Equal(grid.Bounds.Width, reparto.Bounds.Width, 1);

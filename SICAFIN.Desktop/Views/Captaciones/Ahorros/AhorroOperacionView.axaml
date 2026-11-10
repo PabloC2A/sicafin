@@ -67,7 +67,7 @@
             </StackPanel>
         </Border>
 
-        <layout:AccountHeaderCard Compact="True" IsVisible="{Binding TieneCuenta}" DisplayName="Cuenta de ahorros"
+        <layout:AccountHeaderCard Compact="True" IsVisible="{Binding MostrarCabeceraCuenta}" DisplayName="Cuenta de ahorros"
                                   AccountCode="{Binding Cuenta.NumeroCuenta}"
                                   AccountCodeLabel="N° Cuenta"
                                   DocumentInfo="{Binding TurnoTexto}"
@@ -94,22 +94,40 @@
                                 Codigo="{Binding CodigoRecibo}"
                                 FechaTexto="{Binding UltimoMovimiento.Fecha, StringFormat={}Fecha valor {0:dd/MM/yyyy HH:mm}, FallbackValue=''}">
             <layout:ReciboOperacion.Detalle>
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
-                    <TextBlock Grid.Column="0" Grid.Row="0" Text="Cuenta:" Classes="dense-label" />
-                    <TextBlock TextWrapping="Wrap" Grid.Column="1" Grid.Row="0" Text="{Binding Cuenta.NumeroCuenta, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" />
-                    <TextBlock Grid.Column="0" Grid.Row="1" Text="Monto:" Classes="dense-label" />
-                    <TextBlock TextWrapping="Wrap" Grid.Column="1" Grid.Row="1" Text="{Binding UltimoMovimiento.Monto, StringFormat={}$ {0:N2}, FallbackValue='—'}" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource SuccessColor}" />
-                    <TextBlock Grid.Column="0" Grid.Row="2" Text="Saldo anterior:" Classes="dense-label" />
-                    <TextBlock TextWrapping="Wrap" Grid.Column="1" Grid.Row="2" Text="{Binding SaldoAnterior, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" />
-                    <TextBlock Grid.Column="0" Grid.Row="3" Text="Saldo total actual:" Classes="dense-label" />
-                    <TextBlock TextWrapping="Wrap" Grid.Column="1" Grid.Row="3" Text="{Binding Cuenta.Saldo, StringFormat={}$ {0:N2}, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
-                    <TextBlock Grid.Column="0" Grid.Row="4" Text="Medio:" Classes="dense-label" />
-                    <TextBlock TextWrapping="Wrap" Grid.Column="1" Grid.Row="4" Text="{Binding MedioPagoNombre, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" />
-                    <TextBlock Grid.Column="0" Grid.Row="5" Text="Referencia:" Classes="dense-label" />
-                    <TextBlock TextWrapping="Wrap" Grid.Column="1" Grid.Row="5" Text="{Binding UltimoMovimiento.Referencia, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" />
-                    <TextBlock Grid.Column="0" Grid.Row="6" Text="Cajero:" Classes="dense-label" />
-                    <TextBlock TextWrapping="Wrap" Grid.Column="1" Grid.Row="6" Text="{Binding CajeroActual}" FontSize="{DynamicResource DenseTextFontSize}" />
-                </Grid>
+                <StackPanel Spacing="12">
+                <TextBlock Text="La operación se registró, pero no se pudo consultar el detalle actualizado. Consulte la libreta antes de volver a operar."
+                           Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding !DatosReciboDisponibles}" />
+                <layout:AdaptiveFieldsGrid IsVisible="{Binding DatosReciboDisponibles}" x:Name="DetalleRecibo" MaxColumns="4" MinColumnWidth="200" ColumnSpacing="20" RowSpacing="18">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Cuenta" Classes="dense-label" />
+                        <TextBlock Text="{Binding Cuenta.NumeroCuenta, FallbackValue='—'}" TextWrapping="Wrap" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Monto" Classes="dense-label" />
+                        <TextBlock Text="{Binding UltimoMovimiento.Monto, StringFormat={}$ {0:N2}, FallbackValue='—'}" TextWrapping="Wrap" FontSize="{DynamicResource MontoDestacadoFontSize}" FontWeight="Bold" Foreground="{DynamicResource SuccessColor}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Saldo anterior" Classes="dense-label" />
+                        <TextBlock Text="{Binding SaldoAnterior, StringFormat={}$ {0:N2}}" TextWrapping="Wrap" FontSize="{DynamicResource DenseTextFontSize}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Saldo total actual" Classes="dense-label" />
+                        <TextBlock Text="{Binding Cuenta.Saldo, StringFormat={}$ {0:N2}, FallbackValue='—'}" TextWrapping="Wrap" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Medio de pago" Classes="dense-label" />
+                        <TextBlock Text="{Binding MedioPagoNombre, TargetNullValue='—', FallbackValue='—'}" TextWrapping="Wrap" FontSize="{DynamicResource DenseTextFontSize}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Referencia" Classes="dense-label" />
+                        <TextBlock Text="{Binding UltimoMovimiento.Referencia, TargetNullValue='—', FallbackValue='—'}" TextWrapping="Wrap" FontSize="{DynamicResource DenseTextFontSize}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Cajero" Classes="dense-label" />
+                        <TextBlock Text="{Binding CajeroActual}" TextWrapping="Wrap" FontSize="{DynamicResource DenseTextFontSize}" />
+                    </StackPanel>
+                </layout:AdaptiveFieldsGrid>
+                </StackPanel>
             </layout:ReciboOperacion.Detalle>
             <layout:ReciboOperacion.Acciones>
                 <WrapPanel Classes="form-actions form-actions-right" HorizontalAlignment="Right">

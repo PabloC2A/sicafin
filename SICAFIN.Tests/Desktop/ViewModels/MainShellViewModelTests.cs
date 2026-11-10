@@ -45,6 +45,51 @@ public sealed class MainShellViewModelTests
     }
 
     [Fact]
+    public async Task Desbloquear_ConPermisosActualizados_ActualizaMenuYVuelveAInicio()
+    {
+        var mediator = Substitute.For<IMediator>();
+        using var store = new NavigationStore();
+        var sesion = SesionCon(Permisos.ClientesConsultar);
+        using var shell = CrearShell(mediator, store, sesion);
+        shell.NavigateToCommand.Execute("Socios");
+        Assert.IsType<SociosListViewModel>(shell.CurrentViewModel);
+        var nueva = sesion.Sesion! with { RolId = Guid.NewGuid(), Rol = "Operador", Permisos = [Permisos.AhorrosOperar] };
+        mediator.Send(Arg.Any<SICAFIN.Application.Seguridad.Comandos.AutenticarUsuario>(), Arg.Any<CancellationToken>())
+            .Returns(SICAFIN.Domain.Common.Resultado<SesionDto>.Exitoso(nueva));
+        shell.SesionBloqueada = true;
+        shell.ClaveDesbloqueo = "clave";
+
+        await shell.DesbloquearSesionCommand.ExecuteAsync(null);
+
+        Assert.False(shell.SesionBloqueada);
+        Assert.Equal("Operador", shell.SidebarViewModel.UserRole);
+        Assert.DoesNotContain(shell.SidebarViewModel.FlatItems.OfType<NavigationItem>(), i => i.RouteKey == "Socios");
+        Assert.Contains(shell.SidebarViewModel.FlatItems.OfType<NavigationItem>(), i => i.RouteKey == "TurnoCaja");
+        Assert.IsType<InicioViewModel>(shell.CurrentViewModel);
+        Assert.False(sesion.Tiene(Permisos.ClientesConsultar));
+    }
+
+    [Fact]
+    public async Task Desbloquear_SinCambios_ConservaLaPantalla()
+    {
+        var mediator = Substitute.For<IMediator>();
+        using var store = new NavigationStore();
+        var sesion = SesionCon(Permisos.ClientesConsultar);
+        using var shell = CrearShell(mediator, store, sesion);
+        shell.NavigateToCommand.Execute("Socios");
+        var pantalla = shell.CurrentViewModel;
+        mediator.Send(Arg.Any<SICAFIN.Application.Seguridad.Comandos.AutenticarUsuario>(), Arg.Any<CancellationToken>())
+            .Returns(SICAFIN.Domain.Common.Resultado<SesionDto>.Exitoso(sesion.Sesion!));
+        shell.SesionBloqueada = true;
+        shell.ClaveDesbloqueo = "clave";
+
+        await shell.DesbloquearSesionCommand.ExecuteAsync(null);
+
+        Assert.False(shell.SesionBloqueada);
+        Assert.Same(pantalla, shell.CurrentViewModel);
+    }
+
+    [Fact]
     public void Ctor_ArrancaEnInicio()
     {
         var mediador = Substitute.For<IMediator>();

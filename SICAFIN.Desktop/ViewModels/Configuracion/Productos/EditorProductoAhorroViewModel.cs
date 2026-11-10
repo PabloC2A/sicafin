@@ -247,7 +247,8 @@ public sealed partial class EditorProductoAhorroViewModel : ViewModelBase
                     && string.Equals(nombreCorto, _nombreCortoOriginal, StringComparison.Ordinal)
                     && string.Equals(descripcion, _descripcionOriginal, StringComparison.Ordinal)
                     && saldoMinimo == _saldoMinimoOriginal
-                    && TerminosSinCambios();
+                    && TerminosSinCambios()
+                    && NuevoAhorroRetieneImpuesto == _retieneImpuestoOriginal;
                 var r = soloCambioTasa
                     ? await _mediador.Send(new ActualizarTasaAhorro(_ahorroIdEdicion, tasaValor, _sesion.UsuarioId), ct)
                     : await _mediador.Send(new ActualizarProductoAhorro(
@@ -259,25 +260,14 @@ public sealed partial class EditorProductoAhorroViewModel : ViewModelBase
                         TasaInteresAnual: tasaValor,
                         SaldoMinimoApertura: saldoMinimo,
                         Terminos: CrearTerminos(),
-                        Inactividad: CrearInactividad()), ct);
+                        Inactividad: CrearInactividad(),
+                        RetieneImpuesto: NuevoAhorroRetieneImpuesto != _retieneImpuestoOriginal
+                            ? NuevoAhorroRetieneImpuesto : null,
+                        EliminarDescripcion: descripcion is null && _descripcionOriginal is not null), ct);
                 if (!r.EsExitoso)
                 {
                     _navigationStore.MostrarErrores(r.Errores);
                     return;
-                }
-
-                if (NuevoAhorroRetieneImpuesto != _retieneImpuestoOriginal)
-                {
-                    var retencion = await _mediador.Send(new ActualizarRetencionProductoAhorro(
-                        _ahorroIdEdicion,
-                        NuevoAhorroRetieneImpuesto,
-                        GrupoImpuestoId: null,
-                        UsuarioId: _sesion.UsuarioId), ct);
-                    if (!retencion.EsExitoso)
-                    {
-                        _navigationStore.MostrarErrores(retencion.Errores);
-                        return;
-                    }
                 }
 
                 _navigationStore.MostrarExito("Producto de ahorro actualizado exitosamente.");

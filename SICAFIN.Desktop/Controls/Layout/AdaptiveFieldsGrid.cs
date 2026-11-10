@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Threading;
 
 namespace SICAFIN.Desktop.Controls.Layout;
 
@@ -14,6 +15,8 @@ public sealed class AdaptiveFieldsGrid : Grid
     public double CollapseWidth { get => GetValue(CollapseWidthProperty); set => SetValue(CollapseWidthProperty, value); }
     public static readonly StyledProperty<int> MaxColumnsProperty = AvaloniaProperty.Register<AdaptiveFieldsGrid, int>(nameof(MaxColumns), 2);
     public int MaxColumns { get => GetValue(MaxColumnsProperty); set => SetValue(MaxColumnsProperty, value); }
+    public static readonly StyledProperty<double> MinColumnWidthProperty = AvaloniaProperty.Register<AdaptiveFieldsGrid, double>(nameof(MinColumnWidth), 260);
+    public double MinColumnWidth { get => GetValue(MinColumnWidthProperty); set => SetValue(MinColumnWidthProperty, value); }
 
     public AdaptiveFieldsGrid()
     {
@@ -36,18 +39,21 @@ public sealed class AdaptiveFieldsGrid : Grid
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == BoundsProperty || change.Property == MaxColumnsProperty || change.Property == CollapseWidthProperty) Reorganizar();
+        if (change.Property == BoundsProperty || change.Property == MaxColumnsProperty || change.Property == CollapseWidthProperty || change.Property == MinColumnWidthProperty) Reorganizar();
     }
 
     private void AlCambiarVisibilidad(object? sender, AvaloniaPropertyChangedEventArgs change)
     {
-        if (change.Property == IsVisibleProperty) Reorganizar();
+        // El binding puede cambiar la visibilidad mientras Avalonia propaga DataContext.
+        // Cambiar las definiciones de fila en ese instante modifica el árbol que está recorriendo.
+        if (change.Property == IsVisibleProperty)
+            Dispatcher.UIThread.Post(Reorganizar, DispatcherPriority.Loaded);
     }
 
     private void Reorganizar()
     {
         var columnas = MaxColumns == 2 ? (Bounds.Width > 0 && Bounds.Width < CollapseWidth ? 1 : 2)
-            : Math.Clamp((int)((Bounds.Width + ColumnSpacing) / (260 + ColumnSpacing)), 1, Math.Clamp(MaxColumns, 1, 4));
+            : Math.Clamp((int)((Bounds.Width + ColumnSpacing) / (Math.Max(1, MinColumnWidth) + ColumnSpacing)), 1, Math.Clamp(MaxColumns, 1, 4));
         var visibles = Children.Where(c => c.IsVisible).ToArray();
         columnas = Math.Min(columnas, Math.Max(1, visibles.Length));
         var filas = (int)Math.Ceiling(visibles.Length / (double)columnas);

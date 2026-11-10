@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
@@ -73,7 +73,7 @@ public sealed partial class BusquedaGlobalViewModel : ViewModelBase
         new("Pantalla", "Cuentas contables", "Contabilidad · lista oficial", MaterialIconKind.FileTreeOutline, Rutas.PlanCuentas, null, "plan catálogo cuenta"),
         new("Pantalla", "Productos", "Administración · crédito y ahorro", MaterialIconKind.PackageVariantClosed, Rutas.Productos, null, "configuración producto financiero"),
         new("Pantalla", "Usuarios del sistema", "Administración · seguridad", MaterialIconKind.AccountCogOutline, Rutas.UsuariosSistema, null, "cuentas acceso personal"),
-        new("Pantalla", "Procesos automáticos", "Administración · cierres y atrasos", MaterialIconKind.CogOutline, Rutas.CatalogosProcesos, null, "mora cierre diario mensual"),
+        new("Pantalla", "Procesos registrados", "Administración · cierres y atrasos", MaterialIconKind.CogOutline, Rutas.CatalogosProcesos, null, "mora cierre diario mensual"),
     ];
 
     [ObservableProperty]

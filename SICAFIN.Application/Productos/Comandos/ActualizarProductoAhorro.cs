@@ -8,7 +8,7 @@ namespace SICAFIN.Application.Productos.Comandos;
 /// <summary>
 /// Actualización parcial de un producto de ahorro (<c>update</c> de <c>SavingsProduct</c>): un dato nulo se deja como
 /// está. Aplica solo a las cuentas que se abran desde ahora; las existentes conservan lo que copiaron al abrirse. La
-/// retención de impuesto y los cargos del producto tienen sus propios comandos.
+/// retención puede actualizarse en la misma operación; los cargos tienen sus propios comandos.
 /// </summary>
 [RequierePermiso(Permisos.CatalogosGestionar)]
 public sealed record ActualizarProductoAhorro(
@@ -20,4 +20,6 @@ public sealed record ActualizarProductoAhorro(
     decimal? TasaInteresAnual = null,
     decimal? SaldoMinimoApertura = null,
     TerminosAhorroDto? Terminos = null,
-    InactividadAhorroDto? Inactividad = null) : IComando<Guid>;
+    InactividadAhorroDto? Inactividad = null,
+    bool? RetieneImpuesto = null,
+    bool EliminarDescripcion = false) : IComando<Guid>;

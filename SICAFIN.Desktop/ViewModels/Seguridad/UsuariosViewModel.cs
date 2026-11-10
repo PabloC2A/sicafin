@@ -31,9 +31,6 @@ public sealed partial class UsuariosViewModel : ViewModelBase
     private UsuarioDto? _usuarioSeleccionado;
 
     [ObservableProperty]
-    private RolDto? _rolSeleccionado;
-
-    [ObservableProperty]
     private bool _mostrarFormulario;
 
     [ObservableProperty]
@@ -52,7 +49,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
     private string _searchText = string.Empty;
 
     public ObservableCollection<UsuarioDto> Usuarios { get; } = [];
-    public ObservableCollection<RolDto> Roles { get; } = [];
+    public ObservableCollection<RolAsignableDto> Roles { get; } = [];
 
     public PaginadorLista<UsuarioDto> PaginadorUsuarios { get; } = new(8);
 
@@ -69,7 +66,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
     public bool PuedeDesbloquearSeleccionado => UsuarioSeleccionado is { Activo: true, Bloqueado: true };
     public bool PuedeDesactivarSeleccionado => UsuarioSeleccionado is { Activo: true } && !EsUsuarioActual;
     public bool PuedeGestionarRoles => !_sesion.Autenticado
-        || _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AdminRoles);
+        || _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AdminUsuarios);
     public bool PuedeAsignarRol => PuedeGestionar && PuedeGestionarRoles;
 
     public UsuariosViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IDialogService? dialogos = null)
@@ -120,7 +117,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
     {
         if (!PuedeGestionarRoles)
         {
-            _navigationStore.MostrarAdvertencia("Necesita el permiso de roles para registrar usuarios y elegir su perfil de acceso.");
+            _navigationStore.MostrarAdvertencia("Necesita el permiso para gestionar usuarios.");
             return;
         }
         MostrarFormulario = _navigationStore.CurrentModalViewModel is not UsuarioRegistroViewModel;
@@ -333,7 +330,9 @@ public sealed partial class UsuariosViewModel : ViewModelBase
 
         _navigationStore.ShowConfirmation(
             "Cambiar rol de acceso",
-            $"¿Cambiar el rol de {usuario.Codigo}? Sus permisos se actualizarán en su próxima validación de sesión.",
+            EsUsuarioActual
+                ? "Cambiar su propio rol cerrará su sesión. Deberá ingresar de nuevo con sus permisos actualizados."
+                : $"¿Cambiar el rol de {usuario.Codigo}? Sus permisos se actualizarán en su próxima validación de sesión.",
             "Asignar rol",
             new AsyncRelayCommand(token => EjecutarAsignacionRolAsync(usuario.Id, usuario.Codigo, rol.Id, rol.Nombre, token)),
             details: [("Usuario:", usuario.Codigo), ("Rol actual:", usuario.Rol), ("Nuevo rol:", rol.Nombre)]);
@@ -353,7 +352,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
             if (PuedeGestionarRoles)
             {
                 await CargaAdministracion.CargarAsync(Roles,
-                    token => _mediador.Send(new ListarRoles(), token), _navigationStore,
+                    token => _mediador.Send(new ListarRolesAsignables(), token), _navigationStore,
                     mensaje => ErrorConsulta = mensaje, ct);
             }
             else
@@ -417,6 +416,8 @@ public sealed partial class UsuariosViewModel : ViewModelBase
     private async Task EjecutarAsignacionRolAsync(Guid usuarioId, string codigo, Guid rolId, string rolNombre, CancellationToken ct)
     {
         _navigationStore.CloseModal();
+        bool cambioPropio = usuarioId == _sesion.Id;
+        bool asignado = false;
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new AsignarRol(usuarioId, rolId, _sesion.UsuarioId), ct);
@@ -425,8 +426,14 @@ public sealed partial class UsuariosViewModel : ViewModelBase
                 _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
-            _navigationStore.MostrarExito($"Rol {rolNombre} asignado a {codigo}.");
-            await CargarAsync(ct);
+            asignado = true;
+            if (!cambioPropio)
+            {
+                _navigationStore.MostrarExito($"Rol {rolNombre} asignado a {codigo}.");
+                await CargarAsync(ct);
+            }
         }, _navigationStore.MostrarErrorInesperado);
+        if (asignado && cambioPropio)
+            _navigationStore.SolicitarCierreSesion();
     }
 }

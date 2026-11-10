@@ -69,6 +69,7 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
         SidebarViewModel.LogoutRequested += Logout;
         SidebarViewModel.PropertyChanged += OnSidebarPropertyChanged;
         navigationStore.NavegacionSolicitada += OnNavegacionSolicitada;
+        navigationStore.CierreSesionSolicitado += Logout;
 
         ModuleName = "SICAFIN";
 
@@ -156,6 +157,7 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
         _vidaSesion.Dispose();
 
         navigationStore.NavegacionSolicitada -= OnNavegacionSolicitada;
+        navigationStore.CierreSesionSolicitado -= Logout;
         navigationStore.PropertyChanged -= OnNavigationStorePropertyChanged;
         SidebarViewModel.ItemSelected -= OnSidebarItemSelected;
         SidebarViewModel.LogoutRequested -= Logout;

@@ -30,6 +30,13 @@ public sealed partial class SidebarViewModel : ObservableViewModel
     {
         ArgumentNullException.ThrowIfNull(puedeNavegar);
 
+        VersionTexto = $"v{Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0"}";
+        ActualizarSesion(userName, userRole, puedeNavegar);
+    }
+
+    public void ActualizarSesion(string userName, string userRole, Func<string, bool> puedeNavegar)
+    {
+        ArgumentNullException.ThrowIfNull(puedeNavegar);
         UserName = userName;
         UserRole = string.IsNullOrEmpty(userRole) ? "Usuario" : userRole;
         UserInitial = string.IsNullOrEmpty(userName) ? "?" : userName[..1].ToUpperInvariant();
@@ -39,7 +46,9 @@ public sealed partial class SidebarViewModel : ObservableViewModel
             Rutas.Productos, Rutas.Sucursales, Rutas.TerminalesCaja,
             Rutas.ConfiguracionGeneral,
         }.Any(puedeNavegar);
-        VersionTexto = $"v{Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0"}";
+        _solicitudNavegacion++;
+        AccesosRapidos.Clear();
+        FlatItems.Clear();
 
         NavigationItem[] accesos =
         [
@@ -64,15 +73,15 @@ public sealed partial class SidebarViewModel : ObservableViewModel
         }));
     }
 
-    public string UserName { get; }
-    public string UserRole { get; }
-    public string UserInitial { get; }
+    [ObservableProperty] private string _userName = string.Empty;
+    [ObservableProperty] private string _userRole = string.Empty;
+    [ObservableProperty] private string _userInitial = string.Empty;
 
     /// <summary>
     /// El engranaje del bloque usuario solo se muestra si la sesión puede abrir
     /// el módulo de configuración (<c>Rutas.Administracion</c>, solo-sesión).
     /// </summary>
-    public bool PuedeConfigurar { get; }
+    [ObservableProperty] private bool _puedeConfigurar;
 
     /// <summary>
     /// Versión corta para el pie delgado del sidebar (estilo Mifos: sin tarjeta).

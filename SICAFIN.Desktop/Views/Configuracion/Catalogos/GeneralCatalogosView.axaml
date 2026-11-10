@@ -27,6 +27,8 @@
                 </Border>
             </DataTemplate>
         </ItemsControl.ItemTemplate></ItemsControl>
-        <primitives:EmptyState Title="Sin configuraciones" Message="No se encontraron parámetros generales disponibles." ShowAction="False" IsVisible="{Binding !HayConfiguracionesGenerales}" />
+        <primitives:EmptyState Title="Sin configuraciones" Message="No se encontraron parámetros generales disponibles." ShowAction="False">
+            <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="!HayConfiguracionesGenerales"/><Binding Path="!HayErrorConsulta"/><Binding Path="!Ocupado"/></MultiBinding></primitives:EmptyState.IsVisible>
+        </primitives:EmptyState>
     </StackPanel>
 </UserControl>

@@ -104,7 +104,7 @@
                     <TextBlock Text="{Binding UsuarioSeleccionado.Nombres, StringFormat={}Cuenta seleccionada: {0}}" Classes="form-label" TextWrapping="Wrap" />
                     <TextBlock Text="Rol a asignar" Classes="form-label" />
                     <ComboBox AutomationProperties.Name="Rol a asignar" ItemsSource="{Binding Roles}" SelectedValue="{Binding RolId}" SelectedValueBinding="{Binding Id}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                        <ComboBox.ItemTemplate><DataTemplate x:DataType="seg:RolDto"><TextBlock Text="{Binding Nombre}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" /></DataTemplate></ComboBox.ItemTemplate>
+                        <ComboBox.ItemTemplate><DataTemplate x:DataType="seg:RolAsignableDto"><TextBlock Text="{Binding Nombre}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" /></DataTemplate></ComboBox.ItemTemplate>
                     </ComboBox>
                     <Button AutomationProperties.Name="Asignar rol" Classes="secondary-button" Command="{Binding AsignarRolCommand}" Content="Asignar rol" HorizontalAlignment="Left" />
                 </StackPanel>

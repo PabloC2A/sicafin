@@ -22,12 +22,15 @@ public sealed partial class ConfiguracionCatalogosViewModel
             await CargaAdministracion.CargarAsync(GruposImpuestos, token => _mediador.Send(new ListarGruposImpuestos(), token),
                 _navigationStore, mensaje => ErrorConsulta = mensaje, ct);
             var cuentas = await _mediador.Send(new ListarPlanCuentas(), ct);
-            if (cuentas.EsExitoso)
+            CuentasImpuesto.Clear();
+            if (!cuentas.EsExitoso)
             {
-                CuentasImpuesto.Clear();
-                foreach (var cuenta in cuentas.Valor.Where(c => c.Posteable && c.Activa))
-                    CuentasImpuesto.Add(cuenta);
+                ErrorConsulta = "No se pudieron actualizar las cuentas para impuestos. Intente de nuevo.";
+                _navigationStore.MostrarErrores(cuentas.Errores);
+                return;
             }
+            foreach (var cuenta in cuentas.Valor.Where(c => c.Posteable && c.Activa))
+                CuentasImpuesto.Add(cuenta);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Cargando catálogos financieros...");
     }
 

@@ -5,6 +5,8 @@ using Microsoft.Extensions.Logging;
 using SICAFIN.Application.Common.Autorizacion;
 using SICAFIN.Domain.Auditoria;
 using SICAFIN.Domain.Common;
+using SICAFIN.Application.Catalogos.Comandos;
+using SICAFIN.Application.Seguridad.Comandos;
 
 namespace SICAFIN.Application.Common.Behaviors;
 
@@ -132,13 +134,25 @@ public sealed class AuditLoggingBehavior<TRequest, TResponse>(
             string? trama = null;
             try
             {
-                trama = JsonSerializer.Serialize(request, _jsonOptions);
+                // La auditoría conserva el contexto de la operación, nunca credenciales ni valores de conexión.
+                object datosAuditables = request switch
+                {
+                    AutenticarUsuario c => new { c.Codigo },
+                    RegistrarUsuario c => new { c.Codigo, c.Nombres, c.RolId, c.UsuarioId },
+                    CambiarClave c => new { c.UsuarioId },
+                    DefinirPropiedadServicio c => new { c.ServicioId, c.Clave, c.EsSecreto, c.UsuarioId },
+                    CrearServicioExterno c => new { c.Nombre, c.Tipo, c.UsuarioId },
+                    ActualizarServicioExterno c => new { c.ServicioId, c.Habilitado, c.UsuarioId },
+                    _ => request
+                };
+                trama = JsonSerializer.Serialize(datosAuditables, _jsonOptions);
                 if (trama.Length > 2000)
                     trama = trama[..1997] + "...";
             }
             catch
             {
-                trama = request.ToString();
+                // ToString() de un record puede incluir secretos si falla la serialización.
+                trama = null;
             }
 
             var registro = AuditoriaComando.Registrar(

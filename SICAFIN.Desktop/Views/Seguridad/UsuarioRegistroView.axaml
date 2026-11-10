@@ -38,7 +38,7 @@
                                   HorizontalAlignment="Stretch" MinHeight="48" Height="48"
                                   PlaceholderText="Elija el rol">
                             <ComboBox.ItemTemplate>
-                                <DataTemplate x:DataType="seg:RolDto">
+                                <DataTemplate x:DataType="seg:RolAsignableDto">
                                     <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" />
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>

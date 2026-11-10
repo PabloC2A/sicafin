@@ -33,7 +33,7 @@
             <StackPanel Spacing="20">
 
                 <!-- Estado de la configuración -->
-                <Border Background="{DynamicResource MutedSurfaceColor}" BorderBrush="{DynamicResource BorderColor}"
+                <Border IsVisible="{Binding MapeosCargados}" Background="{DynamicResource MutedSurfaceColor}" BorderBrush="{DynamicResource BorderColor}"
                         BorderThickness="1" CornerRadius="10" Padding="16,14">
                     <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14" RowSpacing="10">
                         <Border Width="40" Height="40" CornerRadius="20" Background="{DynamicResource SecondarySurfaceColor}"
@@ -68,7 +68,7 @@
                 </Border>
 
                 <!-- Un grupo por clase de cuenta: activos, pasivos, patrimonio e ingresos. -->
-                <ItemsControl ItemsSource="{Binding Grupos}" IsEnabled="{Binding PuedeConfigurarCuentas}">
+                <ItemsControl IsVisible="{Binding MapeosCargados}" ItemsSource="{Binding Grupos}" IsEnabled="{Binding PuedeConfigurarCuentas}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate><StackPanel Spacing="20" /></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
@@ -121,7 +121,7 @@
                 </ItemsControl>
 
                 <!-- Avanzado: cuentas por canal de pago -->
-                <Expander IsVisible="{Binding HayRolesConCanal}" IsExpanded="False" HorizontalAlignment="Stretch">
+                <Expander IsVisible="{Binding MapeosCargados}" IsExpanded="False" HorizontalAlignment="Stretch">
                     <Expander.Header>
                         <StackPanel Spacing="2">
                             <TextBlock Text="Cuentas por canal de pago (avanzado)" FontWeight="SemiBold" />

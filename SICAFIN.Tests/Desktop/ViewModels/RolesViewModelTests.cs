@@ -110,7 +110,8 @@ public sealed class RolesViewModelTests
 
         await vm.DesactivarRolCommand.ExecuteAsync(null);
 
-        Assert.IsType<ConfirmationDialogViewModel>(navigationStore.CurrentModalViewModel);
+        var dialogo = Assert.IsType<ConfirmationDialogViewModel>(navigationStore.CurrentModalViewModel);
+        Assert.Contains("reasignar", dialogo.Message, StringComparison.OrdinalIgnoreCase);
     }
     [Fact]
     public void BuscarPermisos_NoPierdeSeleccionDelNuevoRol()
