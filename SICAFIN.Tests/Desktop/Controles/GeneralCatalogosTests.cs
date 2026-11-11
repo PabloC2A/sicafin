@@ -16,6 +16,27 @@ namespace SICAFIN.Tests.Desktop.Controles;
 
 public sealed class GeneralCatalogosTests
 {
+    [Fact]
+    public Task ConsultaFallida_NoMuestraDatosAnterioresComoVigentes()
+        => HeadlessAvalonia.EjecutarAsync(async () =>
+    {
+        var mediator = Substitute.For<IMediator>();
+        using var nav = new NavigationStore();
+        var vm = new ConfiguracionCatalogosViewModel(mediator, new SesionActual(), nav,
+            FechaFija.Defecto, new DialogService(mediator, nav));
+        await vm.CargaActual;
+        var dto = new ConfiguracionDto(Guid.NewGuid(), "MONEDA", "USD", null, true);
+        vm.ConfiguracionesGenerales.Add(new ConfiguracionPresentacion(dto, "Moneda", "USD"));
+        mediator.Send(Arg.Any<ListarConfiguraciones>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<ConfiguracionDto>>.Fallido(DomainError.Invalid("Consulta rechazada")));
+
+        await vm.CargarConfiguracionesGeneralesCommand.ExecuteAsync(null);
+
+        Assert.Empty(vm.ConfiguracionesGenerales);
+        Assert.Contains("parámetros generales", vm.ErrorConsulta);
+        Assert.Contains("Consulta rechazada", nav.MensajeNotificacion);
+    });
+
     [Theory]
     [InlineData(700)]
     [InlineData(1280)]

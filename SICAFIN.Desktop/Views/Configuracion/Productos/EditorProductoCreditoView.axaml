@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Productos"
              xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs"
@@ -8,11 +8,12 @@
     <StackPanel Spacing="12">
         <StackPanel Spacing="6" ToolTip.Tip="Nombre que verá el oficial al solicitar el crédito.">
             <TextBlock Text="Nombre *" Classes="form-label" />
-            <TextBox x:Name="campoNombreCredito" AutomationProperties.Name="Nombre" Text="{Binding NuevoCreditoNombre}" PlaceholderText="Ej: Microcrédito urbano" />
+            <TextBox x:Name="campoNombreCredito" AutomationProperties.Name="Nombre" Text="{Binding NuevoCreditoNombre}" IsEnabled="{Binding !EsEdicionCredito}" PlaceholderText="Ej: Microcrédito urbano" />
         </StackPanel>
         <StackPanel Spacing="6" ToolTip.Tip="Detalle interno (opcional).">
             <TextBlock Text="Descripción" Classes="form-label" />
-            <TextBox AutomationProperties.Name="Descripción" Text="{Binding NuevoCreditoDescripcion}" />
+            <TextBox x:Name="campoDescripcionCredito" AutomationProperties.Name="Descripción" Text="{Binding NuevoCreditoDescripcion}" IsEnabled="{Binding !EsEdicionCredito}" />
+            <TextBlock Text="El nombre y la descripción no se modifican al editar una línea existente." Classes="field-help" TextWrapping="Wrap" IsVisible="{Binding EsEdicionCredito}" />
         </StackPanel>
         <dialogs:DialogFieldGrid>
             <StackPanel Grid.Column="0" Spacing="0" ToolTip.Tip="Porcentaje anual que paga el socio por el préstamo.">

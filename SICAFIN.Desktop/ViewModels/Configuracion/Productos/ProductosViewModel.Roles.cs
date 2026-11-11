@@ -10,7 +10,7 @@ public sealed partial class ProductosViewModel
 
     public void AbrirRolesAhorro(ProductoAhorroDto producto)
     {
-        if (producto is null) return;
+        if (producto is null || !PuedeConfigurarContabilidad) return;
         bool sobregiro = producto.Terminos?.PermiteSobregiro == true;
         bool inactividad = producto.Inactividad?.SeguimientoActivo == true;
         _navigationStore.ShowModal(new RolesProductoViewModel(
@@ -20,7 +20,7 @@ public sealed partial class ProductosViewModel
 
     public void AbrirRolesCredito(ProductoCreditoDto producto)
     {
-        if (producto is null) return;
+        if (producto is null || !PuedeConfigurarContabilidad) return;
         _navigationStore.ShowModal(new RolesProductoViewModel(
             _mediador, _sesion, _navigationStore, TipoProductoContable.Credito,
             producto.Id, producto.Nombre, producto.Estado, false, false, CargarCreditoYPendientesAsync));
@@ -28,7 +28,7 @@ public sealed partial class ProductosViewModel
 
     public void AbrirRolesAporte(ProductoAporteDto producto)
     {
-        if (producto is null) return;
+        if (producto is null || !PuedeConfigurarContabilidad) return;
         _navigationStore.ShowModal(new RolesProductoViewModel(
             _mediador, _sesion, _navigationStore, TipoProductoContable.Aporte,
             producto.Id, producto.Nombre, producto.Estado, false, false, CargarAporteYPendientesAsync));

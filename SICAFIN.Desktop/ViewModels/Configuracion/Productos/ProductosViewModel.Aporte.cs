@@ -26,7 +26,7 @@ public sealed partial class ProductosViewModel
         }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al listar certificados de aporte"), mensaje: "Cargando catálogo de certificados de aportación...");
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeGestionarCargos))]
     public void NuevoProductoAporte()
     {
         EditorAporte.PrepararNuevo();
@@ -35,7 +35,7 @@ public sealed partial class ProductosViewModel
             ModoDialogoProducto.Aporte, EditorAporte.GuardarProductoAporteCommand, EditorAporte.CancelarDialogoCommand, "Crear");
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeGestionarCargos))]
     public void EditarValorAporte(ProductoAporteDto item)
     {
         if (item is null) return;
@@ -48,7 +48,7 @@ public sealed partial class ProductosViewModel
     [RelayCommand]
     public void ConfigurarContabilidadAporte(ProductoAporteDto item) => AbrirRolesAporte(item);
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeGestionarCargos))]
     public void DesactivarProductoAporte(Guid id)
     {
         _navigationStore.ConfirmarDesactivar("Desactivar producto", "El certificado de aporte quedará inactivo.", new AsyncRelayCommand(async ct => await EjecutarDesactivarAporteAsync(id, ct)));

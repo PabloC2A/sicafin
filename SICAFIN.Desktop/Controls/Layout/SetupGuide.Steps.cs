@@ -41,7 +41,7 @@ public sealed partial class SetupGuide
         new("Nuevo medio", "Abra el formulario para registrar una forma de pago. Salga de la guía para utilizar esta acción.", Rutas.CatalogosMediosPago),
         new("Calendario y feriados", "Consulte los feriados y sus fechas. Puede registrar, desactivar o reactivar un feriado con las acciones disponibles.", Rutas.CatalogosCalendario, "GuideSections"),
         new("Riesgo y atrasos", "Revise los tramos de atraso y sus porcentajes de provisión en este apartado.", Rutas.CatalogosRiesgo, "GuideSections"),
-        new("Procesos automáticos", "Consulte los procesos programados y su próxima ejecución. Revise las condiciones antes de ejecutar un cierre.", Rutas.CatalogosProcesos, "GuideSections")
+        new("Procesos registrados", "Consulte los procesos registrados. La programación no los ejecuta automáticamente; revise las condiciones antes de ejecutar un cierre.", Rutas.CatalogosProcesos, "GuideSections")
     ];
     private static readonly GuideStep[] accountingSteps =
     [

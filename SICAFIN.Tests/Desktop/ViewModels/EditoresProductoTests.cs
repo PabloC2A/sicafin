@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Productos.Comandos;
 using SICAFIN.Application.Productos.Consultas;
@@ -156,6 +156,49 @@ public sealed class EditoresProductoTests
         Assert.Equal(string.Empty, catalogo.EditorAhorro.NuevoAhorroNombre);
         Assert.Equal("Vista", catalogo.EditorAhorro.NuevoAhorroTipo);
         Assert.Null(catalogo.EditorAhorro.NuevoAhorroPlazoMeses);
+    }
+
+    [Fact]
+    public async Task EditarAhorro_AlBorrarDescripcion_SolicitaEliminarla()
+    {
+        var mediador = Substitute.For<IMediator>();
+        mediador.Send(Arg.Any<ActualizarProductoAhorro>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<Guid>.Exitoso(Guid.NewGuid()));
+        using var navigation = new NavigationStore();
+        var catalogo = Catalogo(mediador, navigation);
+        await catalogo.CargaActual;
+        var producto = new ProductoAhorroDto(Guid.NewGuid(), "Vista", "Descripción anterior", "Vista", 2, 0, null, true,
+            NombreCorto: "VIST");
+        catalogo.EditarTasaAhorroCommand.Execute(producto);
+        catalogo.EditorAhorro.NuevoAhorroDescripcion = " ";
+
+        await catalogo.EditorAhorro.GuardarProductoAhorroCommand.ExecuteAsync(null);
+
+        await mediador.Received(1).Send(Arg.Is<ActualizarProductoAhorro>(c =>
+            c.ProductoId == producto.Id && c.EliminarDescripcion && c.Descripcion == null), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task EditarAhorro_ConRetencionYDatos_EnviaUnaSolaOperacion()
+    {
+        var mediador = Substitute.For<IMediator>();
+        mediador.Send(Arg.Any<ActualizarProductoAhorro>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<Guid>.Exitoso(Guid.NewGuid()));
+        using var navigation = new NavigationStore();
+        var catalogo = Catalogo(mediador, navigation);
+        await catalogo.CargaActual;
+        var producto = new ProductoAhorroDto(Guid.NewGuid(), "Vista", null, "Vista", 2, 0, null, true,
+            RetieneImpuesto: false, NombreCorto: "VIST");
+        catalogo.EditarTasaAhorroCommand.Execute(producto);
+        catalogo.EditorAhorro.NuevoAhorroNombre = "Vista nueva";
+        catalogo.EditorAhorro.NuevoAhorroRetieneImpuesto = true;
+
+        await catalogo.EditorAhorro.GuardarProductoAhorroCommand.ExecuteAsync(null);
+
+        await mediador.Received(1).Send(Arg.Is<ActualizarProductoAhorro>(c =>
+            c.ProductoId == producto.Id && c.Nombre == "Vista nueva" && c.RetieneImpuesto == true), Arg.Any<CancellationToken>());
+        await mediador.DidNotReceive().Send(Arg.Any<ActualizarRetencionProductoAhorro>(), Arg.Any<CancellationToken>());
+        await mediador.DidNotReceive().Send(Arg.Any<ActualizarTasaAhorro>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

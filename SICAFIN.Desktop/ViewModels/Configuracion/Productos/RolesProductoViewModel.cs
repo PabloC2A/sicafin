@@ -95,9 +95,11 @@ public sealed partial class RolesProductoViewModel : ViewModelBase, IDrawerDialo
 
     public bool AdmiteCanal => RolSeleccionado?.AdmiteCanal == true;
     public bool HayMapeos => Mapeos.Count != 0;
-    public bool PuedeConfigurarCuentas => _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.ContabilidadRegistrar);
+    private bool _mapeosCargados;
+    public bool MapeosCargados => _mapeosCargados;
+    public bool PuedeConfigurarCuentas => _mapeosCargados && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.ContabilidadRegistrar);
     public bool PuedeGestionarProducto => _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.CatalogosGestionar);
-    public bool PuedeHabilitar => PuedeGestionarProducto && !EstaActivo && Roles.Where(r => r.Requerido)
+    public bool PuedeHabilitar => _mapeosCargados && PuedeGestionarProducto && !EstaActivo && Roles.Where(r => r.Requerido)
         .All(r => Mapeos.Any(m => m.Rol == r.Codigo && m.MedioPagoId is null));
     public string ResumenConfiguracion => $"{Roles.Count(r => r.Requerido && Mapeos.Any(m => m.Rol == r.Codigo && m.MedioPagoId is null))}/{Roles.Count(r => r.Requerido)} roles obligatorios configurados";
     public double ProgresoConfiguracion
@@ -173,9 +175,13 @@ public sealed partial class RolesProductoViewModel : ViewModelBase, IDrawerDialo
                 return;
             }
 
-            _navigationStore.MostrarExito(existente is null ? "Cuenta contable asignada." : "Cuenta contable actualizada.");
-            await CargarMapeosAsync(ct);
+            if (!await CargarMapeosAsync(ct))
+            {
+                _navigationStore.MostrarError("La cuenta se guardó, pero no se pudo actualizar la configuración. Cierre y vuelva a abrir esta pantalla.");
+                return;
+            }
             await _alCambiar(ct);
+            _navigationStore.MostrarExito(existente is null ? "Cuenta contable asignada." : "Cuenta contable actualizada.");
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Guardando cuenta contable...");
     }
 
@@ -219,22 +225,24 @@ public sealed partial class RolesProductoViewModel : ViewModelBase, IDrawerDialo
 
         await EjecutarOperacionAsync(async () =>
         {
-            foreach (var fila in pendientes)
+            var cuentas = pendientes.Select(f => new CuentaRolContable(f.Rol.Codigo, f.Cuenta!.Codigo)).ToArray();
+            var resultado = await _mediador.Send(
+                new GuardarMapeosContablesProducto(_productoId, _tipo.ToString(), cuentas, _sesion.UsuarioId), ct);
+            if (!resultado.EsExitoso)
             {
-                var resultado = await EnviarMapeoAsync(fila.MapeoId, fila.Rol.Codigo, fila.Cuenta!.Codigo, null, ct);
-                if (!resultado.EsExitoso)
-                {
-                    _navigationStore.MostrarErrores(resultado.Errores);
-                    await CargarMapeosAsync(ct);
-                    return;
-                }
+                _navigationStore.MostrarErrores(resultado.Errores);
+                return;
             }
 
+            if (!await CargarMapeosAsync(ct))
+            {
+                _navigationStore.MostrarError("Las cuentas se guardaron, pero no se pudo actualizar la configuración. Cierre y vuelva a abrir esta pantalla.");
+                return;
+            }
+            await _alCambiar(ct);
             _navigationStore.MostrarExito(pendientes.Count == 1
                 ? "Cuenta contable guardada."
                 : $"{pendientes.Count} cuentas contables guardadas.");
-            await CargarMapeosAsync(ct);
-            await _alCambiar(ct);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Guardando cuentas contables...");
     }
 
@@ -272,9 +280,6 @@ public sealed partial class RolesProductoViewModel : ViewModelBase, IDrawerDialo
         OnPropertyChanged(nameof(HayRolesConCanal));
     }
 
-    [RelayCommand]
-    private void UsarCuentaPredeterminada() => MedioPagoSeleccionado = null;
-
     private async Task CargarAsync(CancellationToken ct)
     {
         await EjecutarOperacionAsync(async () =>
@@ -293,28 +298,42 @@ public sealed partial class RolesProductoViewModel : ViewModelBase, IDrawerDialo
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Cargando roles y cuentas...");
     }
 
-    private async Task CargarMapeosAsync(CancellationToken ct)
+    private async Task<bool> CargarMapeosAsync(CancellationToken ct)
     {
+        _mapeosCargados = false;
         Mapeos.Clear();
+        NotificarResumen();
+        NotificarPermisosEdicion();
         if (_tipo == TipoProductoContable.Ahorro)
         {
             var r = await _mediador.Send(new ListarMapeosRolProducto(_productoId), ct);
-            if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return; }
+            if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return false; }
             foreach (var m in r.Valor) AgregarFila(m.Id, m.Rol, m.MedioPagoId, m.CuentaCodigo);
         }
         else if (_tipo == TipoProductoContable.Credito)
         {
             var r = await _mediador.Send(new ListarMapeosRolCredito(_productoId), ct);
-            if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return; }
+            if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return false; }
             foreach (var m in r.Valor) AgregarFila(m.Id, m.Rol, m.MedioPagoId, m.CuentaCodigo);
         }
         else
         {
             var r = await _mediador.Send(new ListarMapeosRolAporte(_productoId), ct);
-            if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return; }
+            if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return false; }
             foreach (var m in r.Valor) AgregarFila(m.Id, m.Rol, m.MedioPagoId, m.CuentaCodigo);
         }
+        _mapeosCargados = true;
         NotificarResumen();
+        NotificarPermisosEdicion();
+        return true;
+    }
+
+    private void NotificarPermisosEdicion()
+    {
+        OnPropertyChanged(nameof(MapeosCargados));
+        OnPropertyChanged(nameof(PuedeConfigurarCuentas));
+        GuardarMapeoCommand.NotifyCanExecuteChanged();
+        GuardarTodoCommand.NotifyCanExecuteChanged();
     }
 
     private void AgregarFila(Guid id, string rol, Guid? medioId, string cuenta)

@@ -26,7 +26,7 @@ public sealed partial class ProductosViewModel
         }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al listar líneas de crédito"), mensaje: "Cargando catálogo de líneas de crédito...");
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeGestionarCargos))]
     public void NuevoProductoCredito()
     {
         EditorCredito.PrepararNuevo();
@@ -35,7 +35,7 @@ public sealed partial class ProductosViewModel
             ModoDialogoProducto.Credito, EditorCredito.GuardarProductoCreditoCommand, EditorCredito.CancelarDialogoCommand, "Crear");
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeGestionarCargos))]
     public void EditarProductoCredito(ProductoCreditoDto item)
     {
         if (item is null) return;
@@ -48,7 +48,7 @@ public sealed partial class ProductosViewModel
     [RelayCommand]
     public void ConfigurarContabilidadCredito(ProductoCreditoDto item) => AbrirRolesCredito(item);
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeGestionarCargos))]
     public void DesactivarProductoCredito(Guid id)
     {
         _navigationStore.ConfirmarDesactivar("Desactivar producto", "La línea de crédito quedará inactiva y no podrá usarse en nuevas solicitudes.", new AsyncRelayCommand(async ct => await EjecutarDesactivarCreditoAsync(id, ct)));

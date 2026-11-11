@@ -54,10 +54,21 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
     [ObservableProperty]
     private bool _mostrarRecibo;
 
+    [ObservableProperty]
+    private bool _datosReciboDisponibles;
+
+    public bool MostrarCabeceraCuenta => TieneCuenta && (!MostrarRecibo || DatosReciboDisponibles);
     public bool TieneCuenta => Cuenta is not null;
     public bool MostrarFormulario => TieneCuenta && !MostrarRecibo;
 
-    partial void OnMostrarReciboChanged(bool value) => OnPropertyChanged(nameof(MostrarFormulario));
+    partial void OnMostrarReciboChanged(bool value)
+    {
+        OnPropertyChanged(nameof(MostrarFormulario));
+        OnPropertyChanged(nameof(MostrarCabeceraCuenta));
+    }
+
+    partial void OnDatosReciboDisponiblesChanged(bool value) => OnPropertyChanged(nameof(MostrarCabeceraCuenta));
+    partial void OnIdUltimoMovimientoChanged(Guid value) => OnPropertyChanged(nameof(CodigoRecibo));
 
     public string Titulo => EsDeposito ? "Depositar" : "Retirar";
     public string EtiquetaImporte => EsDeposito ? "Importe a depositar" : "Importe a retirar";
@@ -114,6 +125,7 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
         OnPropertyChanged(nameof(SaldoResultante));
         OnPropertyChanged(nameof(SaldoInsuficiente));
         OnPropertyChanged(nameof(TieneCuenta));
+        OnPropertyChanged(nameof(MostrarCabeceraCuenta));
         OnPropertyChanged(nameof(MostrarFormulario));
         ConfirmarCommand.NotifyCanExecuteChanged();
     }
@@ -140,7 +152,9 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
     [RelayCommand]
     private void NuevaOperacion()
     {
+        if (MostrarRecibo && !DatosReciboDisponibles) Cuenta = null;
         MostrarRecibo = false;
+        DatosReciboDisponibles = false;
         UltimoMovimiento = null;
         IdUltimoMovimiento = Guid.Empty;
         MontoOperacion = null;
@@ -324,7 +338,7 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
         {
             var usuarioId = _sesion.UsuarioId;
             var cuentaId = Cuenta!.Id;
-            var saldoAntes = Cuenta.Saldo;
+            var movimientosAnteriores = Cuenta.Movimientos.Select(m => m.Id).ToHashSet();
             var turnoId = TurnoIdParaEfectivo(medio.EsEfectivo);
 
             if (EsDeposito)
@@ -339,7 +353,6 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
                     return;
                 }
 
-                IdUltimoMovimiento = r.Valor;
             }
             else
             {
@@ -353,19 +366,40 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
                     return;
                 }
 
-                IdUltimoMovimiento = r.Valor;
             }
 
-            // Comprobante: recarga de solo lectura para mostrar saldos y turno.
-            var det = await _mediador.Send(new ObtenerCuentaAhorro(numeroCuenta), ct);
-            if (det.EsExitoso)
-            {
-                SaldoAnterior = saldoAntes;
-                Cuenta = det.Valor;
-                UltimoMovimiento = det.Valor.Movimientos?.FirstOrDefault(m => m.Id == IdUltimoMovimiento);
-            }
-
+            // La operación ya fue confirmada: nunca volver al formulario como si hubiera fallado.
+            DatosReciboDisponibles = false;
             MostrarRecibo = true;
+            try
+            {
+                var det = await _mediador.Send(new ObtenerCuentaAhorro(numeroCuenta), ct);
+                if (det.EsExitoso)
+                {
+                    // Los comandos devuelven el id de la cuenta, no el id del movimiento.
+                    // Solo mostramos un recibo detallado si hay una única coincidencia nueva.
+                    var tipo = EsDeposito ? "Deposito" : "Retiro";
+                    var candidatos = det.Valor.Movimientos.Where(m => !movimientosAnteriores.Contains(m.Id)
+                        && m.Tipo == tipo && m.Monto == monto && m.MedioPagoId == medio.Id
+                        && string.Equals(m.UsuarioId, usuarioId, StringComparison.OrdinalIgnoreCase)).ToArray();
+                    if (candidatos.Length == 1)
+                    {
+                        Cuenta = det.Valor;
+                        UltimoMovimiento = candidatos[0];
+                        SaldoAnterior = candidatos[0].SaldoPosterior + (EsDeposito ? -monto : monto);
+                        IdUltimoMovimiento = candidatos[0].Id;
+                        DatosReciboDisponibles = true;
+                        return;
+                    }
+                }
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+            catch (Exception ex)
+            {
+                _navigationStore.RegistrarErrorInesperado(ex, "Consulta del comprobante de ahorro");
+            }
+
+            _navigationStore.MostrarAdvertencia("La operación se registró, pero no se pudo consultar el comprobante. Consulte la libreta antes de volver a operar.");
         }, _navigationStore.MostrarErrorInesperado);
     }
 }

@@ -43,7 +43,8 @@ public sealed class ProductoAhorroTerminosHandlersTests
         public CrearProductoAhorroHandler Alta() =>
             new(Productos, Substitute.For<IGrupoImpuestoRepositorio>(), Uow);
 
-        public ActualizarProductoAhorroHandler Actualizacion() => new(Productos, Uow);
+        public IGrupoImpuestoRepositorio Grupos { get; } = Substitute.For<IGrupoImpuestoRepositorio>();
+        public ActualizarProductoAhorroHandler Actualizacion() => new(Productos, Grupos, Uow);
     }
 
     private static CrearProductoAhorro Alta(
@@ -57,6 +58,48 @@ public sealed class ProductoAhorroTerminosHandlersTests
         string nombre = "Vista", string corto = "VIST", TerminosAhorro? terminos = null,
         InactividadAhorro? inactividad = null) =>
         ProductoAhorro.Crear(nombre, corto, TipoProductoAhorro.Vista, 2m, terminos: terminos, inactividad: inactividad);
+
+    [Fact]
+    public async Task Actualizar_GrupoDeRetencionInvalido_NoModificaNingunDato()
+    {
+        var producto = Existente();
+        var entorno = new Entorno(producto);
+        var resultado = await entorno.Actualizacion().Handle(
+            new ActualizarProductoAhorro(producto.Id, "gerente", Nombre: "Nuevo", RetieneImpuesto: true),
+            CancellationToken.None);
+        Assert.False(resultado.EsExitoso);
+        Assert.Equal("Vista", producto.Nombre);
+        Assert.False(producto.RetieneImpuesto);
+        await entorno.Uow.DidNotReceive().GuardarCambiosAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Actualizar_DatosYDesactivarRetencion_SeGuardanJuntos()
+    {
+        var producto = ProductoAhorro.Crear("Vista", "VIST", TipoProductoAhorro.Vista, 2m,
+            retieneImpuesto: true, grupoImpuestoId: Guid.NewGuid());
+        var entorno = new Entorno(producto);
+        var resultado = await entorno.Actualizacion().Handle(
+            new ActualizarProductoAhorro(producto.Id, "gerente", Nombre: "Nuevo", RetieneImpuesto: false),
+            CancellationToken.None);
+        Assert.True(resultado.EsExitoso);
+        Assert.Equal("Nuevo", producto.Nombre);
+        Assert.False(producto.RetieneImpuesto);
+        Assert.Null(producto.GrupoImpuestoId);
+        await entorno.Uow.Received(1).GuardarCambiosAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Actualizar_EliminarDescripcion_GuardaCampoVacio()
+    {
+        var producto = ProductoAhorro.Crear("Vista", "VIST", TipoProductoAhorro.Vista, 2m, descripcion: "Antes");
+        var entorno = new Entorno(producto);
+        var resultado = await entorno.Actualizacion().Handle(
+            new ActualizarProductoAhorro(producto.Id, "gerente", EliminarDescripcion: true), CancellationToken.None);
+        Assert.True(resultado.EsExitoso);
+        Assert.Null(producto.Descripcion);
+        await entorno.Uow.Received(1).GuardarCambiosAsync(Arg.Any<CancellationToken>());
+    }
 
     // ---- Alta ---------------------------------------------------------------------------
 

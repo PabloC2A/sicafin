@@ -24,6 +24,8 @@ public sealed partial class ConfiguracionCatalogosViewModel
         var resultado = await _mediador.Send(new ListarConfiguraciones(), ct);
         if (!resultado.EsExitoso)
         {
+            ConfiguracionesGenerales.Clear();
+            ErrorConsulta = "No se pudieron actualizar los parámetros generales. Intente de nuevo.";
             _navigationStore.MostrarErrores(resultado.Errores);
             return;
         }

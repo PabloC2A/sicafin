@@ -42,14 +42,14 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
     public string TituloListado => SelectedTabIndex switch
     {
         1 => "Calendario y feriados", 2 => "Riesgo y atrasos",
-        3 => "Procesos automáticos", 4 => "Cargos", 5 => "Catálogos financieros", 6 => "Servicios externos", 7 => "Configuración general", _ => "Formas de pago"
+        3 => "Procesos registrados", 4 => "Cargos", 5 => "Catálogos financieros", 6 => "Servicios externos", 7 => "Configuración general", _ => "Formas de pago"
     };
     public string BreadcrumbListado => "Inicio › Administración › " + (EsCargos ? "Productos" : "Sistema") + " › " + TituloListado;
     public string DescripcionListado => SelectedTabIndex switch
     {
         1 => "Feriados utilizados en el calendario operativo",
         2 => "Tramos de atraso y porcentajes de provisión",
-        3 => "Procesos programados y próximas ejecuciones",
+        3 => "Registro de procesos y sus parámetros",
         4 => "Cargos aplicables a socios, ahorros y créditos", 5 => "Monedas, fondos y grupos tributarios institucionales", 6 => "Conexiones con almacenamiento, mensajería y correo", 7 => "Parámetros institucionales que afectan la operación del sistema",
         _ => "Medios disponibles para registrar pagos"
     };

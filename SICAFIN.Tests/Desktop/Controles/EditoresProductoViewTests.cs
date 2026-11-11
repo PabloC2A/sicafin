@@ -1,4 +1,4 @@
-﻿using Avalonia.Controls;
+using Avalonia.Controls;
 using Avalonia.Threading;
 using MediatR;
 using NSubstitute;
@@ -11,6 +11,32 @@ namespace SICAFIN.Tests.Desktop.Controles;
 
 public sealed class EditoresProductoViewTests
 {
+    [Fact]
+    public void EdicionCredito_NoPermiteCambiarCamposQueApplicationNoActualiza()
+    {
+        HeadlessAvalonia.Ejecutar(() =>
+        {
+            using var nav = new NavigationStore();
+            var vm = new EditorProductoCreditoViewModel(Substitute.For<IMediator>(), new SesionActual(), nav, _ => Task.CompletedTask);
+            var vista = new EditorProductoCreditoView { DataContext = vm };
+            var ventana = new Window { Content = vista };
+            ventana.Show();
+            try
+            {
+                Dispatcher.UIThread.RunJobs();
+                var nombre = vista.FindControl<TextBox>("campoNombreCredito")!;
+                var descripcion = vista.FindControl<TextBox>("campoDescripcionCredito")!;
+                Assert.True(nombre.IsEnabled);
+                Assert.True(descripcion.IsEnabled);
+                vm.EsEdicionCredito = true;
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(nombre.IsEnabled);
+                Assert.False(descripcion.IsEnabled);
+            }
+            finally { ventana.Close(); }
+        });
+    }
+
     [Theory]
     [InlineData(ModoDialogoProducto.Credito)]
     [InlineData(ModoDialogoProducto.Ahorro)]

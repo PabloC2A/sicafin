@@ -20,8 +20,8 @@ public sealed partial class ShellNavigator
     private readonly NavigationStore _navigationStore;
     private readonly SidebarViewModel _sidebar;
     private readonly IViewModelFactory _viewModelFactory;
-    private readonly string _userName;
-    private readonly string _userRole;
+    private string _userName;
+    private string _userRole;
     private readonly Func<string, bool> _tienePermiso;
 
     /// <summary>
@@ -47,6 +47,12 @@ public sealed partial class ShellNavigator
         _tienePermiso = tienePermiso ?? throw new ArgumentNullException(nameof(tienePermiso));
 
         RegistrarRutas();
+    }
+
+    internal void ActualizarIdentidad(string userName, string userRole)
+    {
+        _userName = userName;
+        _userRole = userRole;
     }
 
     /// <summary>

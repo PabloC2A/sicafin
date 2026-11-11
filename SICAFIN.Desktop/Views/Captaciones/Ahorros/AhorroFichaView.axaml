@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Captaciones.Ahorros"
              xmlns:ahorro="using:SICAFIN.Application.Ahorros.Dtos"
@@ -232,7 +232,7 @@
                             <Border Classes="card" IsVisible="{Binding PuedeGestionarFondos}" Padding="18">
                                 <StackPanel Spacing="12">
                                     <TextBlock Text="Bloquear o restablecer operaciones" Classes="section-title" />
-                                    <TextBlock Text="El bloqueo afecta únicamente a la ventanilla; los cargos, intereses y procesos automáticos continúan." Classes="caption-text" TextWrapping="Wrap" />
+                                    <TextBlock Text="El bloqueo afecta únicamente a la ventanilla; no impide los cargos, intereses ni otros procesos del sistema." Classes="caption-text" TextWrapping="Wrap" />
                                     <layout:AdaptiveFieldsGrid>
                                         <StackPanel Spacing="6">
                                             <TextBlock Text="Operaciones *" Classes="form-label" />

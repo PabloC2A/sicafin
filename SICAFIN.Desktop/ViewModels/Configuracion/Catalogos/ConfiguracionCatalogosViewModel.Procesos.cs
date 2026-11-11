@@ -44,7 +44,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
         ProximaEjecucionProceso = null;
         ProcesoActivo = true;
         _dialogos.MostrarDialogoCatalogo(this, "Nuevo proceso programado",
-            "Defina cuándo debe ejecutarse el proceso automático.", ModoDialogoCatalogo.Proceso,
+            "Registre una programación de referencia; el sistema no ejecuta este proceso automáticamente.", ModoDialogoCatalogo.Proceso,
             ConfirmarProcesoCommand, CancelarDialogoCommand, "Crear");
     }
 

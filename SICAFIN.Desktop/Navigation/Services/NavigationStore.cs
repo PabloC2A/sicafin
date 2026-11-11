@@ -80,6 +80,10 @@ public sealed partial class NavigationStore : ObservableObject, IDisposable
     /// Solicitud de navegación por ruta (el Shell la resuelve).
     /// Permite a cualquier ViewModel navegar sin conocer al Shell.
     /// </summary>
+    public event Action? CierreSesionSolicitado;
+
+    public void SolicitarCierreSesion() => CierreSesionSolicitado?.Invoke();
+
     public event Action<string, object?>? NavegacionSolicitada;
 
     public void SolicitarNavegacion(string routeKey, object? parametro = null)

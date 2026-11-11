@@ -239,4 +239,30 @@ public sealed class AhorroOperacionViewModelTests
         await mediador.Received(1).Send(Arg.Is<ObtenerCuentaAhorro>(q => q.NumeroCuenta == "AHO-01-000001"), Arg.Any<CancellationToken>());
     }
 
+    [Fact]
+    public async Task DepositoConfirmado_SiFallaConsulta_NoMuestraSaldoAnteriorComoActual()
+    {
+        var mediador = Substitute.For<IMediator>();
+        var movimientoId = Guid.NewGuid();
+        mediador.Send(Arg.Any<SICAFIN.Application.Ahorros.Comandos.DepositarAhorro>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<Guid>.Exitoso(movimientoId));
+        mediador.Send(Arg.Any<ObtenerCuentaAhorro>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<CuentaAhorroDto>.Fallido(DomainError.Invalid("No disponible")));
+        using var store = new NavigationStore();
+        var vm = CrearOperacion(mediador, store, Cuenta(), Efectivo(), Turno());
+        vm.MontoOperacion = 100m;
+        await vm.ConfirmarCommand.ExecuteAsync(null);
+        Assert.IsType<ConfirmationDialogViewModel>(store.CurrentModalViewModel).ConfirmCommand.Execute(null);
+        Assert.True(vm.MostrarRecibo);
+        Assert.False(vm.DatosReciboDisponibles);
+        Assert.False(vm.MostrarCabeceraCuenta);
+        Assert.Equal(Guid.Empty, vm.IdUltimoMovimiento);
+        Assert.Empty(vm.CodigoRecibo);
+        Assert.Contains("operación se registró", store.MensajeNotificacion);
+        vm.NuevaOperacionCommand.Execute(null);
+        Assert.Null(vm.Cuenta);
+        Assert.False(vm.MostrarFormulario);
+        await mediador.Received(1).Send(Arg.Any<SICAFIN.Application.Ahorros.Comandos.DepositarAhorro>(), Arg.Any<CancellationToken>());
+    }
+
 }

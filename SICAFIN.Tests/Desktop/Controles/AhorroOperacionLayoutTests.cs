@@ -82,4 +82,36 @@ public sealed class AhorroOperacionLayoutTests
         }
         finally { ventana.Close(); }
     });
+    [Theory]
+    [InlineData(1400, 4, 2)]
+    [InlineData(500, 2, 4)]
+    public void Recibo_OrganizaDetallesSegunAncho(double ancho, int columnas, int filas)
+        => HeadlessAvalonia.Ejecutar(() =>
+    {
+        using var navigation = new NavigationStore();
+        var vm = new AhorroOperacionViewModel(Substitute.For<IMediator>(), new SesionActual(), navigation)
+        {
+            Cuenta = new CuentaAhorroDto(Guid.NewGuid(), "AHO-01-000001", Guid.NewGuid(),
+                Guid.NewGuid(), Guid.NewGuid(), 3.5m, 1000m, "Activa",
+                new DateOnly(2026, 1, 10), new DateOnly(2026, 9, 1), null, null, [], SaldoDisponible: 1000m),
+            MostrarRecibo = true,
+            DatosReciboDisponibles = true
+        };
+        var vista = new AhorroOperacionView { DataContext = vm };
+        var ventana = new Window { Width = ancho, Height = 900, Content = new ScrollViewer { Content = vista } };
+        try
+        {
+            ventana.Show();
+            Dispatcher.UIThread.RunJobs();
+            ventana.UpdateLayout();
+            var detalle = vista.GetVisualDescendants().OfType<AdaptiveFieldsGrid>().Single(x => x.Name == "DetalleRecibo");
+            Assert.True(detalle.IsEffectivelyVisible);
+            Assert.Equal(7, detalle.Children.Count);
+            Assert.Equal(columnas, detalle.ColumnDefinitions.Count);
+            Assert.Equal(filas, detalle.RowDefinitions.Count);
+            Assert.All(detalle.Children, campo => Assert.True(campo.Bounds.Width > 0));
+        }
+        finally { ventana.Close(); }
+    });
+
 }

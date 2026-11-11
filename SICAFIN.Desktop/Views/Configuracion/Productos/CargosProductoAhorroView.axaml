@@ -12,6 +12,8 @@
                              CancelCommand="{Binding CerrarCommand}">
         <dialogs:FormDialogShell.FormContent>
             <StackPanel Spacing="16">
+                <TextBlock Text="{Binding ErrorCarga}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding HayErrorCarga}" />
+                <StackPanel Spacing="16" IsVisible="{Binding CatalogoCargado}">
                 <Border Classes="confirmation-banner">
                     <StackPanel Spacing="4">
                         <TextBlock Text="{Binding Resumen}" Classes="card-title" />
@@ -64,6 +66,7 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                     <primitives:EmptyState Title="Sin cargos asociados" Message="Las cuentas nuevas no recibirán cargos automáticos de este producto." ShowAction="False" IsVisible="{Binding !HayAsociados}" />
+                </StackPanel>
                 </StackPanel>
             </StackPanel>
         </dialogs:FormDialogShell.FormContent>

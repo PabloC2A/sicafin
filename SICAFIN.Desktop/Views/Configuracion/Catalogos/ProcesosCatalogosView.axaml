@@ -8,7 +8,7 @@
              x:DataType="vm:ConfiguracionCatalogosViewModel">
     <Border Classes="card" Padding="24">
         <StackPanel Spacing="16">
-            <StackPanel Spacing="6"><TextBlock Text="Procesos registrados" Classes="card-heading"/><TextBlock Text="Consulte su programación, próximas ejecuciones y parámetros. Las acciones de cada fila pertenecen al proceso indicado." Classes="caption-text" TextWrapping="Wrap"/></StackPanel>
+            <StackPanel Spacing="6"><TextBlock Text="Procesos registrados" Classes="card-heading"/><TextBlock Text="La programación es informativa: el sistema no ejecuta estos procesos automáticamente. El cierre de hoy se inicia desde su botón." Classes="caption-text" TextWrapping="Wrap"/></StackPanel>
             <controls:StandardTable x:Name="GuideTable" ContentMinWidth="640" IsVisible="{Binding !PaginadorProcesos.Vacio}">
                 <controls:StandardTable.Header><Grid ColumnDefinitions="2.4*,1.1*,1.6*,1*,96" ColumnSpacing="16">
                     <TextBlock Text="PROCESO" Classes="entity-list-header" VerticalAlignment="Center" TextWrapping="Wrap"/>
