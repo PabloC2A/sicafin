@@ -16,6 +16,29 @@ namespace SICAFIN.Tests.Desktop.ViewModels;
 
 public sealed class AhorroFichaViewModelTests
 {
+    [Theory]
+    [InlineData("PendienteAprobacion")]
+    [InlineData("Aprobada")]
+    [InlineData("Rechazada")]
+    [InlineData("Desistida")]
+    public void CuentaNoActiva_NoNavegaAOperaciones(string estado)
+    {
+        using var nav = new NavigationStore();
+        var vm = CrearFicha(Substitute.For<IMediator>(), nav); vm.Cuenta = Cuenta(estado);
+        var navegaciones = 0; nav.NavegacionSolicitada += (_, _) => navegaciones++;
+        vm.DepositarCommand.Execute(null); vm.RetirarCommand.Execute(null); vm.TransferirCommand.Execute(null);
+        Assert.Equal(0, navegaciones); Assert.False(vm.PuedeOperar);
+    }
+
+    [Fact]
+    public void DpfNoVencido_NoOfreceTransferenciaNiRetiro()
+    {
+        using var nav = new NavigationStore(); var vm = CrearFicha(Substitute.For<IMediator>(), nav);
+        vm.Cuenta = Cuenta(vencimiento: FechaFija.Defecto.Hoy.AddDays(30));
+        Assert.True(vm.PuedeOperar); Assert.False(vm.PuedeTransferir); Assert.False(vm.PuedeRetirar);
+        vm.Cuenta = Cuenta(vencimiento: FechaFija.Defecto.Hoy);
+        Assert.True(vm.PuedeRetirar); Assert.False(vm.PuedeTransferir);
+    }
     private static CuentaAhorroDto Cuenta(
         string estado = "Activa",
         DateOnly? vencimiento = null,

@@ -56,15 +56,15 @@ public sealed partial class CajaArqueoViewModel : ConsultaTurnoViewModelBase
 
     public bool EsCuadrado => ConteoIngresado && Diferencia == 0m;
 
-    public decimal Diferencia => (TurnoAbierto?.SaldoSistema ?? 0m) - (ConteoFisico ?? 0m);
+    public decimal Diferencia => (ConteoFisico ?? 0m) - (TurnoAbierto?.SaldoSistema ?? 0m);
 
     public string DiferenciaTexto => TurnoAbierto is null || ConteoFisico is null
         ? "Ingrese el conteo físico para comparar."
         : Diferencia == 0m
             ? "Arqueo cuadrado, sin diferencias."
-            : $"Diferencia de $ {Diferencia:N2}: {(Diferencia > 0 ? "falta dinero en caja" : "sobra dinero en caja")}.";
+            : $"Diferencia de $ {Diferencia:N2}: {(Diferencia < 0 ? "falta dinero en caja" : "sobra dinero en caja")}.";
 
-    public string EstadoConteo => !ConteoIngresado ? "Pendiente de conteo" : HayDiferencia ? Diferencia > 0m ? "Faltante" : "Sobrante" : "Sin diferencias";
+    public string EstadoConteo => !ConteoIngresado ? "Pendiente de conteo" : HayDiferencia ? Diferencia < 0m ? "Faltante" : "Sobrante" : "Sin diferencias";
     public string EstadoConteoKind => !ConteoIngresado ? "pending" : HayDiferencia ? "warning" : "success";
 
     public CajaArqueoViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
@@ -167,7 +167,7 @@ public sealed partial class CajaArqueoViewModel : ConsultaTurnoViewModelBase
             title: "Cierre de turno",
             message: diferencia == 0m
                 ? "¿Confirma el cierre del turno? El conteo está cuadrado."
-                : $"¿Confirma el cierre con diferencia de $ {diferencia:N2} ({(diferencia > 0 ? "falta dinero" : "sobra dinero")})? Quedará auditada.",
+                : $"¿Confirma el cierre con diferencia de $ {diferencia:N2} ({(diferencia < 0 ? "falta dinero" : "sobra dinero")})? Quedará auditada.",
             confirmText: "Cerrar turno",
             confirmCommand: new AsyncRelayCommand(async token => await EjecutarCierreAsync(turnoId, conteoValor, token)),
             isDanger: diferencia != 0m,

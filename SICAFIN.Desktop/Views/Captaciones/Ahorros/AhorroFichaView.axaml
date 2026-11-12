@@ -101,12 +101,12 @@
                         </Button>
                         <Button Margin="0,0,10,8" AutomationProperties.Name="Retirar" Classes="secondary-button account-action"
                                 Command="{Binding RetirarCommand}"
-                                IsVisible="{Binding PuedeOperar}">
+                                IsVisible="{Binding PuedeRetirar}">
                             <primitives:IconLabel Icon="CashMinus" Text="Retirar" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                         </Button>
                         <Button Margin="0,0,10,8" AutomationProperties.Name="Transferir entre libretas" Classes="secondary-button account-action"
                                 Command="{Binding TransferirCommand}"
-                                IsVisible="{Binding PuedeOperar}">
+                                IsVisible="{Binding PuedeTransferir}">
                             <primitives:IconLabel Icon="BankTransfer" Text="Transferir" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                         </Button>
                         <Button Margin="0,0,10,8" AutomationProperties.Name="Cerrar plazo fijo" Classes="secondary-button account-action"
@@ -159,15 +159,16 @@
                     <Border Classes="info-banner" IsVisible="{Binding PuedeCorregirMovimientos}">
                         <TextBlock Text="Seleccione un depósito o retiro para deshacerlo o corregir su monto. La libreta conserva siempre el movimiento original y registra el contrario para auditoría." TextWrapping="Wrap" />
                     </Border>
-                    <controls:StandardTable IsVisible="{Binding HayMovimientos}" Margin="0,8,0,0" MaxHeight="460" ContentMinWidth="1080">
+                    <controls:StandardTable IsVisible="{Binding HayMovimientos}" Margin="0,8,0,0" MaxHeight="460" ContentMinWidth="1220">
                         <controls:StandardTable.Header>
-                            <Grid ColumnDefinitions="155,155,*,125,125,160" ColumnSpacing="12">
-                                <TextBlock Grid.Column="0" Classes="entity-list-header" Text="FECHA" />
+                            <Grid ColumnDefinitions="155,155,*,125,125,160,115" ColumnSpacing="12">
+                                <TextBlock Grid.Column="0" Classes="entity-list-header" Text="FECHA REGISTRO" />
                                 <TextBlock Grid.Column="1" Classes="entity-list-header" Text="TIPO" />
                                 <TextBlock Grid.Column="2" Classes="entity-list-header" Text="DESCRIPCIÓN" />
                                 <TextBlock Grid.Column="3" Classes="entity-list-header" Text="MONTO" HorizontalAlignment="Right" />
                                 <TextBlock Grid.Column="4" Classes="entity-list-header" Text="SALDO" HorizontalAlignment="Right" />
                                 <TextBlock Grid.Column="5" Classes="entity-list-header" Text="REFERENCIA" />
+                                <TextBlock Grid.Column="6" Classes="entity-list-header" Text="FECHA VALOR" />
                             </Grid>
                         </controls:StandardTable.Header>
                         <controls:StandardTable.Rows>
@@ -175,13 +176,14 @@
                                 <ListBox.ItemTemplate>
                                     <DataTemplate x:DataType="vm:MovimientoAhorroFila">
                                         <Border Classes="data-row">
-                                            <Grid ColumnDefinitions="155,155,*,125,125,160" ColumnSpacing="12">
+                                            <Grid ColumnDefinitions="155,155,*,125,125,160,115" ColumnSpacing="12">
                                                 <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy HH:mm}}" VerticalAlignment="Center" />
                                                 <TextBlock Grid.Column="1" Text="{Binding TipoTexto}" Classes="entity-tipo" VerticalAlignment="Center" TextWrapping="Wrap" />
                                                 <TextBlock Grid.Column="2" ToolTip.Tip="{Binding Descripcion}" Text="{Binding Descripcion, TargetNullValue='—', FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0" />
                                                 <TextBlock Grid.Column="3" Classes="entity-mono" Text="{Binding Monto, StringFormat={}$ {0:N2}}" FontWeight="SemiBold" TextAlignment="Right" VerticalAlignment="Center" />
                                                 <TextBlock Grid.Column="4" Classes="entity-mono" Text="{Binding SaldoPosterior, StringFormat={}$ {0:N2}}" TextAlignment="Right" VerticalAlignment="Center" />
                                                 <TextBlock Grid.Column="5" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Referencia}" Text="{Binding Referencia, TargetNullValue='—', FallbackValue='—'}" Classes="caption-text" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="6" Text="{Binding FechaValorTexto}" Classes="entity-mono" VerticalAlignment="Center" />
                                             </Grid>
                                         </Border>
                                     </DataTemplate>
@@ -189,6 +191,8 @@
                             </ListBox>
                         </controls:StandardTable.Rows>
                     </controls:StandardTable>
+                    <TextBlock Text="{Binding MovimientoSeleccionado.OperacionTexto}" Classes="field-help" TextWrapping="Wrap"
+                               IsVisible="{Binding MovimientoSeleccionado, Converter={x:Static ObjectConverters.IsNotNull}}" />
                     <Border Classes="card" IsVisible="{Binding MostrarCorreccion}" Padding="18">
                         <StackPanel Spacing="12">
                             <StackPanel Spacing="4">

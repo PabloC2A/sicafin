@@ -58,7 +58,7 @@
                                     <Border Classes="data-row">
                                         <Grid ColumnDefinitions="170,*,120,150,150" ColumnSpacing="16">
                                             <TextBlock Grid.Column="0" Text="{Binding AperturaEn, StringFormat={}{0:dd/MM/yyyy HH:mm}}" Classes="entity-mono" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="1" Text="{Binding AbiertoPor}" ToolTip.Tip="{Binding AbiertoPor}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{Binding OperadorUsuario}" ToolTip.Tip="{Binding OperadorUsuario}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                             <primitives:StatusBadge Grid.Column="2" Text="{Binding Estado}" Kind="{Binding Estado}" HorizontalAlignment="Left" VerticalAlignment="Center" />
                                             <TextBlock Grid.Column="3" Text="{Binding SaldoSistema, StringFormat={}$ {0:N2}}" Classes="entity-mono" TextAlignment="Right" VerticalAlignment="Center" />
                                             <TextBlock Grid.Column="4" Text="{Binding SaldoConteo, StringFormat={}$ {0:N2}, TargetNullValue='—'}" Classes="entity-mono" TextAlignment="Right" VerticalAlignment="Center" />

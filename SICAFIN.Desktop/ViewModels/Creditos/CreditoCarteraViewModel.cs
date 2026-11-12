@@ -242,11 +242,8 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
 
             await TurnoCaja.CargarMediosAsync(_mediador, MediosPago, ct);
 
-            var turno = await TurnoCaja.CargarTurnoAsync(_mediador, ct);
-            if (turno is not null)
-            {
-                TurnoActivo = turno;
-            }
+            TurnoActivo = null;
+            TurnoActivo = await TurnoCaja.CargarTurnoAsync(_mediador, ct);
 
             if (creditoId.HasValue)
             {

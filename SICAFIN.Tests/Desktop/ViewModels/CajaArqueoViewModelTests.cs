@@ -60,7 +60,7 @@ public sealed class CajaArqueoViewModelTests
         vm.TurnoAbierto = Turno(saldo: 650m);
         vm.ConteoFisico = 600m;
 
-        Assert.Equal(50m, vm.Diferencia);
+        Assert.Equal(-50m, vm.Diferencia);
         Assert.Contains("falta dinero en caja", vm.DiferenciaTexto, StringComparison.OrdinalIgnoreCase);
     }
 

@@ -62,10 +62,17 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
     {
         nameof(EstadoCuentaAhorro.Activa) => "success",
         nameof(EstadoCuentaAhorro.Cerrada) => "cancelled",
+        nameof(EstadoCuentaAhorro.PendienteAprobacion) => "pending",
+        nameof(EstadoCuentaAhorro.Aprobada) => "pending",
+        nameof(EstadoCuentaAhorro.Rechazada) => "error",
+        nameof(EstadoCuentaAhorro.Desistida) => "cancelled",
         _ => "active",
     };
 
-    public bool PuedeOperar => Cuenta?.EstaActiva == true;
+    public bool PuedeOperar => Cuenta?.EstaActiva == true && !IsBusy && !HayErrorConsulta;
+    public bool PuedeTransferir => PuedeOperar && Cuenta?.FechaVencimiento is null;
+    public bool PuedeRetirar => PuedeOperar && (Cuenta?.FechaVencimiento is null || Cuenta.FechaVencimiento <= _fecha.Hoy)
+        && (Cuenta?.BloqueadaHasta is null || Cuenta.BloqueadaHasta <= _fecha.Hoy);
 
     public bool PuedeLiquidarDpf => Cuenta?.PuedeLiquidarseEl(_fecha.Hoy) == true;
 
@@ -90,6 +97,8 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
         OnPropertyChanged(nameof(EncabezadoInfo));
         OnPropertyChanged(nameof(BadgeKind));
         OnPropertyChanged(nameof(PuedeOperar));
+        OnPropertyChanged(nameof(PuedeTransferir));
+        OnPropertyChanged(nameof(PuedeRetirar));
         OnPropertyChanged(nameof(PuedeLiquidarDpf));
         OnPropertyChanged(nameof(FechaUltimaActividadTexto));
         OnPropertyChanged(nameof(PuedeCorregirMovimientos));
@@ -137,7 +146,7 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
 
             await CargarDatosCompletosAsync(r.Valor, ct);
             await CargarListaSocioAsync(r.Valor.ClienteId, ct);
-        }, _navigationStore.MostrarErrorInesperado);
+        }, ex => { ErrorConsulta = "No se pudo consultar la libreta. Intente nuevamente."; _navigationStore.MostrarErrorInesperado(ex); });
     }
 
     [RelayCommand]
@@ -163,7 +172,7 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
     [RelayCommand]
     private void Depositar()
     {
-        if (Cuenta is null)
+        if (Cuenta is null || !PuedeOperar)
         {
             return;
         }
@@ -174,7 +183,7 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
     [RelayCommand]
     private void Retirar()
     {
-        if (Cuenta is null)
+        if (Cuenta is null || !PuedeRetirar)
         {
             return;
         }
@@ -185,7 +194,7 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
     [RelayCommand]
     private void Transferir()
     {
-        if (Cuenta is null)
+        if (Cuenta is null || !PuedeTransferir)
             return;
 
         _navigationStore.SolicitarNavegacion(

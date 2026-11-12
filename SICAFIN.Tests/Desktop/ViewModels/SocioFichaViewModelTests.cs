@@ -20,6 +20,51 @@ namespace SICAFIN.Tests.Desktop.ViewModels;
 public sealed class SocioFichaViewModelTests
 {
     [Theory]
+    [InlineData("Activo")]
+    [InlineData("Pendiente")]
+    [InlineData("Suspendido")]
+    public void SoloConsulta_NoOfreceCambiosDeEstado(string estado)
+    {
+        using var nav = new NavigationStore();
+        var vm = new SocioFichaViewModel(Substitute.For<IMediator>(), new SesionActual(), nav, Substitute.For<IDialogService>())
+            { Detalle = Cliente(estado: estado) };
+        Assert.False(vm.PuedeAprobar);
+        Assert.False(vm.PuedeSuspender);
+        Assert.False(vm.PuedeReactivar);
+        Assert.False(vm.PuedeCerrar);
+        Assert.False(vm.PuedeRetirar);
+        vm.CerrarCommand.Execute(null);
+        vm.RetirarCommand.Execute(null);
+        vm.SuspenderCommand.Execute(null);
+        vm.ReactivarCommand.Execute(null);
+        Assert.False(nav.IsModalOpen);
+    }
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BajaRechazada_IdentificaSocio_MuestraRestriccion_YConservaFicha(bool retirar)
+    {
+        var mediator = Substitute.For<IMediator>();
+        using var nav = new NavigationStore();
+        var vm = CrearViewModel(mediator, nav);
+        var cliente = Cliente(estado: "Activo");
+        vm.Detalle = cliente;
+        var rechazo = Resultado<Guid>.Fallido(DomainError.BusinessRule("No se puede cerrar al socio: tiene cuentas abiertas (AHO-01-000001)."));
+        var enviado = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        mediator.Send(Arg.Any<CerrarCliente>(), Arg.Any<CancellationToken>()).Returns(_ => { enviado.TrySetResult(); return rechazo; });
+        mediator.Send(Arg.Any<RetirarCliente>(), Arg.Any<CancellationToken>()).Returns(_ => { enviado.TrySetResult(); return rechazo; });
+        if (retirar) vm.RetirarCommand.Execute(null); else vm.CerrarCommand.Execute(null);
+        var dialogo = Assert.IsType<ConfirmationDialogViewModel>(nav.CurrentModalViewModel);
+        Assert.Contains(dialogo.Details, d => d.Value == cliente.NumeroCliente);
+        Assert.Contains("solicitudes pendientes", dialogo.Message);
+        dialogo.ConfirmCommand.Execute(null);
+        await enviado.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        for (var i = 0; i < 100 && vm.IsBusy; i++) await Task.Delay(10);
+        Assert.Same(cliente, vm.Detalle);
+        Assert.Contains("AHO-01-000001", nav.MensajeNotificacion);
+        await mediator.DidNotReceive().Send(Arg.Any<ConsultarCliente>(), Arg.Any<CancellationToken>());
+    }
+    [Theory]
     [InlineData("depositar", 1, true)]
     [InlineData("retirar", 1, false)]
     [InlineData("depositar", 2, true)]
@@ -102,7 +147,10 @@ public sealed class SocioFichaViewModelTests
             .Returns(Resultado<IReadOnlyList<CuentaAporteDto>>.Exitoso([]));
         mediador.Send(Arg.Any<ListarCreditos>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<CreditoDto>>.Exitoso([]));
-        return new(mediador, new SesionActual(), navigationStore, Substitute.For<IDialogService>());
+        var sesion = new SesionActual();
+        sesion.Iniciar(new SICAFIN.Application.Seguridad.Dtos.SesionDto(Guid.NewGuid(), "gerente", "Gerente",
+            Guid.NewGuid(), "Gerente", SICAFIN.Domain.Seguridad.Permisos.Todos(), DateTime.UtcNow));
+        return new(mediador, sesion, navigationStore, Substitute.For<IDialogService>());
     }
 
     private static void ConfigurarCargaExitosa(IMediator mediador, ClienteDto cliente)

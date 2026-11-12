@@ -200,7 +200,7 @@ public sealed partial class InicioViewModel : ViewModelBase
 
     public string TurnoTexto => TurnoActivo is null
         ? "Sin turno de caja abierto"
-        : $"Turno abierto · {TurnoActivo.AbiertoPor}";
+        : $"Turno abierto · {TurnoActivo.OperadorUsuario}";
 
     public string TurnoBadgeKind => TurnoActivo is null ? "active" : "success";
 
@@ -208,7 +208,7 @@ public sealed partial class InicioViewModel : ViewModelBase
 
     public string TurnoKpiDetalle => TurnoActivo is null
         ? "Abra un turno para operar"
-        : $"{TurnoActivo.AbiertoPor}";
+        : $"{TurnoActivo.OperadorUsuario}";
 
     public string SaldoTurnoActual => TurnoActivo is null
         ? "Sin turno abierto"
@@ -225,7 +225,7 @@ public sealed partial class InicioViewModel : ViewModelBase
         ? "No hay créditos con cuotas atrasadas."
         : $"{CreditosEnMora} {(CreditosEnMora == 1 ? "crédito" : "créditos")} con atraso · {CarteraRiesgo} de deuda total.";
     public string ResumenAltas => $"{AltasPeriodo} altas en el período seleccionado.";
-    public string ResumenTurno => TurnoActivo is null ? "El turno de caja está cerrado." : $"Turno de caja abierto por {TurnoActivo.AbiertoPor}.";
+    public string ResumenTurno => TurnoActivo is null ? "El turno de caja está cerrado." : $"Turno de caja del operador {TurnoActivo.OperadorUsuario}, abierto por {TurnoActivo.AbiertoPor}.";
     public string ResumenAlertas => Alertas.Length == 1 ? "1 aviso operativo" : $"{Alertas.Length} avisos operativos";
     public string Recomendacion => CreditosEnMora > 0
         ? "Revise los créditos atrasados y dé seguimiento a su cobranza."

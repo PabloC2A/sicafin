@@ -90,7 +90,7 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
         AbrirCommand.NotifyCanExecuteChanged();
     }
 
-    private bool PuedeAbrir() => !IsBusy && !HasErrors;
+    private bool PuedeAbrir() => PuedeEditar && _catalogosCargados && !HasErrors;
 
     private bool ValidarCaja()
     {
@@ -112,6 +112,7 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(PuedeAbrir))]
     private async Task AbrirAsync(CancellationToken ct)
     {
+        if (!PuedeEditar || !_catalogosCargados) return;
         LimpiarErrores();
 
         bool valido = ValidarCaja();

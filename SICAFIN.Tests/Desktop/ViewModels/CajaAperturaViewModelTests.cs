@@ -15,6 +15,25 @@ namespace SICAFIN.Tests.Desktop.ViewModels;
 
 public sealed class CajaAperturaViewModelTests
 {
+    [Fact]
+    public async Task CatalogoFallido_NoPermiteAbrirAunqueSeAsignenCampos()
+    {
+        var mediator = Substitute.For<IMediator>();
+        mediator.Send(Arg.Any<ListarCajas>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<CajaDto>>.Fallido(DomainError.BusinessRule("No disponible")));
+        mediator.Send(Arg.Any<ListarPersonal>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<PersonalDto>>.Exitoso([Cajero()]));
+        using var nav = new NavigationStore();
+        var vm = new CajaAperturaViewModel(mediator, new SesionActual(), nav);
+        await vm.CargaActual;
+        vm.CajaId = Guid.NewGuid();
+        vm.FondoInicial = 100m;
+        Assert.True(vm.HayErrorCarga);
+        Assert.False(vm.AbrirCommand.CanExecute(null));
+        await vm.AbrirCommand.ExecuteAsync(null);
+        Assert.False(nav.IsModalOpen);
+        await mediator.DidNotReceive().Send(Arg.Any<AbrirTurno>(), Arg.Any<CancellationToken>());
+    }
     private static CajaDto Caja() => new(
         Id: Guid.NewGuid(), Nombre: "Caja 01", Descripcion: null, SucursalId: Guid.NewGuid(),
         Activa: true, VigenteDesde: null, VigenteHasta: null);

@@ -17,6 +17,10 @@ public sealed class MovimientoAhorroFila(MovimientoAhorroDto movimiento)
     public string Tipo => Movimiento.Tipo;
     public decimal Monto => Movimiento.Monto;
     public DateTime Fecha => Movimiento.Fecha;
+    public string FechaValorTexto => Movimiento.FechaValor == default ? "—" : Movimiento.FechaValor.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
+    public string OperacionTexto => Movimiento.OperacionId is { } id
+        ? $"Operación: {id} · Registrado por: {Movimiento.UsuarioId}"
+        : $"Sin identificador de operación asociado · Registrado por: {Movimiento.UsuarioId}";
     public string? Descripcion => Movimiento.Descripcion;
     public string? Referencia => Movimiento.Referencia;
     public decimal SaldoPosterior => Movimiento.SaldoPosterior;

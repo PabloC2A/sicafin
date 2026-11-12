@@ -34,6 +34,11 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
     private readonly NavigationStore _navigationStore;
     private readonly IDialogService _dialogos;
     private readonly IFechaOperativa _fecha;
+    private bool _registroCompletado;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HayErrorCatalogos))]
+    private string? _errorCatalogos;
+    public bool HayErrorCatalogos => !string.IsNullOrWhiteSpace(ErrorCatalogos);
 
     [ObservableProperty]
     private ClienteDto? _socio;
@@ -59,7 +64,7 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
     public string TipoProductoResumen => ProductoSeleccionado is null
         ? "Tipo sin definir"
         : ProductoSeleccionado.Tipo == "PlazoFijo" ? "Depósito a plazo fijo" : "Ahorro a la vista";
-    public string DepositoResumen => DepositoInicial is > 0 ? $"$ {DepositoInicial.Value:N2}" : "Sin depósito inicial";
+    public string DepositoResumen => EnviarAAprobacion ? "Se recibe al activar la cuenta" : DepositoInicial is > 0 ? $"$ {DepositoInicial.Value:N2}" : "Sin depósito inicial";
 
     public bool EsPlazoFijo => ProductoSeleccionado?.Tipo == "PlazoFijo";
     public bool PuedeEnviarAAprobacion => !EsPlazoFijo;
@@ -121,6 +126,7 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
     partial void OnEnviarAAprobacionChanged(bool value)
     {
         OnPropertyChanged(nameof(TextoAccion));
+        OnPropertyChanged(nameof(DepositoResumen));
         RevalidarSiTieneError(nameof(DepositoInicial), ValidarDeposito);
         RegistrarCommand.NotifyCanExecuteChanged();
     }
@@ -165,7 +171,19 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
         OnPropertyChanged(nameof(ErrorSocio));
     }
 
-    private bool PuedeRegistrar() => !HasErrors;
+    private bool PuedeRegistrar() => !IsBusy && !HasErrors && !HayErrorCatalogos && !_registroCompletado;
+
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName == nameof(IsBusy)) RegistrarCommand.NotifyCanExecuteChanged();
+    }
+
+    private void MarcarRegistroCompletado()
+    {
+        _registroCompletado = true;
+        RegistrarCommand.NotifyCanExecuteChanged();
+    }
 
     private bool ValidarFormulario()
     {
@@ -185,14 +203,14 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
 
     private bool ValidarSocio()
     {
-        bool valido = Socio is not null;
+        bool valido = Socio?.EstaActivo == true;
         AsignarError(nameof(Socio), valido ? null : TextosComunes.ElijaSocio);
         return valido;
     }
 
     private bool ValidarProducto()
     {
-        return ValidarSeleccion(ProductoId, nameof(ProductoId), "Elija el tipo de ahorro.");
+        return ValidarSeleccion(Productos.Select(p => p.Id), ProductoId, nameof(ProductoId), "Elija el tipo de ahorro.");
     }
 
     private bool ValidarDeposito()
@@ -249,6 +267,7 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
     [RelayCommand(CanExecute = nameof(PuedeRegistrar))]
     private async Task RegistrarAsync(CancellationToken ct)
     {
+        if (IsBusy || HayErrorCatalogos || _registroCompletado) return;
         if (!ValidarFormulario())
         {
             RegistrarCommand.NotifyCanExecuteChanged();
@@ -274,6 +293,9 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
                     return;
                 }
 
+                MarcarRegistroCompletado();
+                if (_navigationStore.ObtenerAhorroRegistro(usuarioId, socio.Id) == ProductoId)
+                    _navigationStore.CompletarAhorroRegistro(usuarioId, socio.Id);
                 _navigationStore.MostrarExito("Solicitud enviada para revisión.", "Solicitud registrada");
                 _navigationStore.SolicitarNavegacion(Rutas.SolicitudesAhorro);
                 return;
@@ -302,7 +324,7 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
                 socio.Id, ProductoId, usuarioId,
                 DepositoInicial is > 0 ? DepositoInicial : null,
                 medioEfectivo,
-                TurnoActivo?.Id), ct);
+                DepositoInicial is > 0 ? TurnoActivo?.Id : null), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
@@ -310,6 +332,7 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
             }
 
             var nuevaCuentaId = r.Valor;
+            MarcarRegistroCompletado();
             if (_navigationStore.ObtenerAhorroRegistro(_sesion.UsuarioId, Socio!.Id) == ProductoId)
                 _navigationStore.CompletarAhorroRegistro(_sesion.UsuarioId, Socio.Id);
             _navigationStore.MostrarExito(
@@ -318,18 +341,7 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
                     : "Libreta de ahorro creada exitosamente.",
                 "Apertura exitosa");
 
-        var cuentas = await _mediador.Send(new ListarCuentasAhorro(Socio!.Id), ct);
-            var nueva = cuentas.EsExitoso
-                ? cuentas.Valor.FirstOrDefault(c => c.Id == nuevaCuentaId)
-                    ?? (cuentas.Valor.Count > 0 ? cuentas.Valor[^1] : null)
-                : null;
-            if (nueva is null)
-            {
-                _navigationStore.IrAAhorros();
-                return;
-            }
-
-            _navigationStore.IrAAhorros(nueva.NumeroCuenta);
+            await NavegarCuentaCreadaAsync(socio.Id, nuevaCuentaId, ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
 
@@ -370,23 +382,31 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
             return;
         }
 
+        MarcarRegistroCompletado();
         if (_navigationStore.ObtenerAhorroRegistro(_sesion.UsuarioId, Socio!.Id) == ProductoId)
                 _navigationStore.CompletarAhorroRegistro(_sesion.UsuarioId, Socio.Id);
             _navigationStore.MostrarExito(
             $"Plazo fijo listo: {PlazoDias} días. {VencimientoTexto}", "Plazo fijo listo");
 
-        var cuentas = await _mediador.Send(new ListarCuentasAhorro(Socio!.Id), ct);
-        var nueva = cuentas.EsExitoso
-            ? cuentas.Valor.FirstOrDefault(c => c.Id == r.Valor)
-                ?? (cuentas.Valor.Count > 0 ? cuentas.Valor[^1] : null)
-            : null;
-        if (nueva is null)
-        {
-            _navigationStore.IrAAhorros();
-            return;
-        }
+        await NavegarCuentaCreadaAsync(Socio.Id, r.Valor, ct);
+    }
 
-        _navigationStore.IrAAhorros(nueva.NumeroCuenta);
+    private async Task NavegarCuentaCreadaAsync(Guid socioId, Guid cuentaId, CancellationToken ct)
+    {
+        try
+        {
+            var cuentas = await _mediador.Send(new ListarCuentasAhorro(socioId), ct);
+            var nueva = cuentas.EsExitoso ? cuentas.Valor.FirstOrDefault(c => c.Id == cuentaId) : null;
+            if (nueva is not null)
+            {
+                _navigationStore.IrAAhorros(nueva.NumeroCuenta);
+                return;
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        catch (Exception ex) { _navigationStore.RegistrarErrorInesperado(ex, "Consulta de cuenta recién creada"); }
+        _navigationStore.MostrarAdvertencia("La cuenta se creó, pero no se pudo consultar su ficha. Busque las cuentas del socio antes de volver a abrir otra.");
+        _navigationStore.IrAAhorros();
     }
 
     /// <summary>
@@ -395,6 +415,11 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
     /// </summary>
     private async Task<Guid?> ResolverMedioEfectivoAsync(CancellationToken ct)
     {
+        if (TurnoActivo is null)
+        {
+            _navigationStore.MostrarError("Consulte un turno de caja abierto antes de recibir el depósito inicial.");
+            return null;
+        }
         var medios = await _mediador.Send(new ListarMediosPago(SoloActivos: true), ct);
         if (!medios.EsExitoso)
         {
@@ -414,8 +439,9 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
 
     private async Task CargarCatalogosAsync(CancellationToken ct)
     {
-        try
+        await EjecutarOperacionAsync(async () =>
         {
+            ErrorCatalogos = null;
             var r = await _mediador.Send(new ListarProductosAhorro(SoloActivos: true), ct);
             if (r.EsExitoso)
             {
@@ -428,15 +454,22 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
                 if (ProductoId == Guid.Empty) ProductoId = Productos.FirstOrDefault()?.Id ?? Guid.Empty;
                 else OnProductoIdChanged(ProductoId);
             }
+            else
+            {
+                ErrorCatalogos = "No se pudieron cargar los productos. Actualice el catálogo antes de abrir una cuenta.";
+                _navigationStore.MostrarErrores(r.Errores);
+            }
 
             await CargarTurnoAsync(ct);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
+        }, ex =>
         {
+            ErrorCatalogos = "No se pudieron cargar los productos de ahorro. Vuelva a actualizar.";
             _navigationStore.MostrarErrorInesperado(ex, "No se pudieron cargar los productos de ahorro");
-        }
+        }, mensaje: "Cargando productos de ahorro...");
     }
+
+    [RelayCommand]
+    private Task RecargarCatalogosAsync(CancellationToken ct) => IsBusy ? Task.CompletedTask : CargarCatalogosAsync(ct);
 
     private async Task CargarTurnoAsync(CancellationToken ct)
     {

@@ -11,6 +11,7 @@ namespace SICAFIN.Desktop.Controls.Layout;
 public sealed class AdaptiveFieldsGrid : Grid
 {
     private readonly HashSet<Control> _observados = [];
+    private bool _reorganizacionPendiente;
     public static readonly StyledProperty<double> CollapseWidthProperty = AvaloniaProperty.Register<AdaptiveFieldsGrid, double>(nameof(CollapseWidth), 600);
     public double CollapseWidth { get => GetValue(CollapseWidthProperty); set => SetValue(CollapseWidthProperty, value); }
     public static readonly StyledProperty<int> MaxColumnsProperty = AvaloniaProperty.Register<AdaptiveFieldsGrid, int>(nameof(MaxColumns), 2);
@@ -39,7 +40,8 @@ public sealed class AdaptiveFieldsGrid : Grid
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == BoundsProperty || change.Property == MaxColumnsProperty || change.Property == CollapseWidthProperty || change.Property == MinColumnWidthProperty) Reorganizar();
+        if (change.Property == BoundsProperty) ProgramarReorganizacion();
+        else if (change.Property == MaxColumnsProperty || change.Property == CollapseWidthProperty || change.Property == MinColumnWidthProperty) Reorganizar();
     }
 
     private void AlCambiarVisibilidad(object? sender, AvaloniaPropertyChangedEventArgs change)
@@ -47,7 +49,20 @@ public sealed class AdaptiveFieldsGrid : Grid
         // El binding puede cambiar la visibilidad mientras Avalonia propaga DataContext.
         // Cambiar las definiciones de fila en ese instante modifica el árbol que está recorriendo.
         if (change.Property == IsVisibleProperty)
-            Dispatcher.UIThread.Post(Reorganizar, DispatcherPriority.Loaded);
+            ProgramarReorganizacion();
+    }
+
+    private void ProgramarReorganizacion()
+    {
+        // Bounds también puede cambiar durante el layout de otro Grid.
+        // No modificar sus definiciones mientras Avalonia mide las celdas.
+        if (_reorganizacionPendiente) return;
+        _reorganizacionPendiente = true;
+        Dispatcher.UIThread.Post(() =>
+        {
+            _reorganizacionPendiente = false;
+            Reorganizar();
+        }, DispatcherPriority.Loaded);
     }
 
     private void Reorganizar()
@@ -55,14 +70,20 @@ public sealed class AdaptiveFieldsGrid : Grid
         var columnas = MaxColumns == 2 ? (Bounds.Width > 0 && Bounds.Width < CollapseWidth ? 1 : 2)
             : Math.Clamp((int)((Bounds.Width + ColumnSpacing) / (Math.Max(1, MinColumnWidth) + ColumnSpacing)), 1, Math.Clamp(MaxColumns, 1, 4));
         var visibles = Children.Where(c => c.IsVisible).ToArray();
+        foreach (var oculto in Children.Where(c => !c.IsVisible))
+        {
+            SetRow(oculto, 0);
+            SetColumn(oculto, 0);
+        }
         columnas = Math.Min(columnas, Math.Max(1, visibles.Length));
         var filas = (int)Math.Ceiling(visibles.Length / (double)columnas);
         if (ColumnDefinitions.Count != columnas)
             ColumnDefinitions = new ColumnDefinitions(string.Join(",", System.Linq.Enumerable.Repeat("*", columnas)));
         if (RowDefinitions.Count != filas)
         {
-            RowDefinitions.Clear();
-            for (var i = 0; i < filas; i++) RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            var nuevasFilas = new RowDefinitions();
+            for (var i = 0; i < filas; i++) nuevasFilas.Add(new RowDefinition(GridLength.Auto));
+            RowDefinitions = nuevasFilas;
         }
         for (var i = 0; i < visibles.Length; i++)
         {

@@ -51,7 +51,15 @@ public sealed partial class SocioFichaViewModel
     }
 
     partial void OnDlgCargoVencimientoChanged(DateOnly? value) => OnPropertyChanged(nameof(DlgCargoVencimientoFecha));
-    partial void OnDlgCobroMedioIdChanged(Guid value) => OnPropertyChanged(nameof(CobroRequiereBancoYReferencia));
+    partial void OnDlgCobroMedioIdChanged(Guid value)
+    {
+        if (MediosPagoCobro.FirstOrDefault(m => m.Id == value)?.EsEfectivo == true)
+        {
+            DlgCobroReferencia = null;
+            DlgCobroBanco = null;
+        }
+        OnPropertyChanged(nameof(CobroRequiereBancoYReferencia));
+    }
     partial void OnTurnoCobroChanged(TurnoCajaDto? value) => OnPropertyChanged(nameof(TurnoCobroTexto));
 
     // ── Aplicar cargo ────────────────────────────────────────
@@ -112,7 +120,7 @@ public sealed partial class SocioFichaViewModel
             return;
         }
 
-        await CargarMediosCobroAsync(ct);
+        if (!await CargarMediosCobroAsync(ct)) return;
         DlgCobroCargoId = cargo.Id;
         DlgCobroCargoNombre = cargo.Nombre;
         DlgCobroSaldo = cargo.SaldoPendiente;
@@ -128,7 +136,7 @@ public sealed partial class SocioFichaViewModel
     [RelayCommand]
     private async Task ConfirmarCobroCargoAsync(CancellationToken ct)
     {
-        if (Detalle is null)
+        if (Detalle is null || IsBusy)
         {
             return;
         }
@@ -152,6 +160,8 @@ public sealed partial class SocioFichaViewModel
             return;
         }
 
+        if (medio.EsEfectivo && !await ActualizarTurnoCobroAsync(ct)) return;
+
         if (medio.EsEfectivo && TurnoCobro is null)
         {
             _navigationStore.MostrarError("El cobro en efectivo necesita un turno de caja abierto.");
@@ -169,8 +179,8 @@ public sealed partial class SocioFichaViewModel
             var r = await _mediador.Send(new PagarCargo(
                 DlgCobroCargoId, DlgCobroMonto.Value, medio.Id, UsuarioActual(),
                 TurnoCaja.TurnoIdParaEfectivo(TurnoCobro, medio.EsEfectivo),
-                string.IsNullOrWhiteSpace(DlgCobroReferencia) ? null : DlgCobroReferencia.Trim(),
-                string.IsNullOrWhiteSpace(DlgCobroBanco) ? null : DlgCobroBanco.Trim()), ct);
+                medio.EsEfectivo || string.IsNullOrWhiteSpace(DlgCobroReferencia) ? null : DlgCobroReferencia.Trim(),
+                medio.EsEfectivo || string.IsNullOrWhiteSpace(DlgCobroBanco) ? null : DlgCobroBanco.Trim()), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
@@ -180,6 +190,7 @@ public sealed partial class SocioFichaViewModel
             _navigationStore.CloseModal();
             _navigationStore.MostrarExito($"Cargo cobrado por $ {DlgCobroMonto:N2}.");
             await CargarCargosAsync(Detalle.Id, ct);
+            await ActualizarTurnoCobroAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
 
@@ -193,7 +204,7 @@ public sealed partial class SocioFichaViewModel
             return;
         }
 
-        await CargarMediosCobroAsync(ct);
+        if (!await CargarMediosCobroAsync(ct, consultarTurno: false)) return;
         DlgCobroCargoId = cargo.Id;
         DlgCobroCargoNombre = cargo.Nombre;
         DlgCobroSaldo = cargo.SaldoPendiente;
@@ -308,25 +319,51 @@ public sealed partial class SocioFichaViewModel
         }, _navigationStore.MostrarErrorInesperado);
     }
 
-    private async Task CargarMediosCobroAsync(CancellationToken ct)
+    private async Task<bool> CargarMediosCobroAsync(CancellationToken ct, bool consultarTurno = true)
     {
+        MediosPagoCobro.Clear();
+        DlgCobroMedioId = Guid.Empty;
+        TurnoCobro = null;
         try
         {
             if (await TurnoCaja.CargarMediosAsync(_mediador, MediosPagoCobro, ct))
             {
                 DlgCobroMedioId = TurnoCaja.IdEfectivoPorDefecto(MediosPagoCobro);
             }
-
-            var turno = await TurnoCaja.CargarTurnoAsync(_mediador, ct);
-            if (turno is not null)
+            else
             {
-                TurnoCobro = turno;
+                _navigationStore.MostrarError("No se pudieron consultar las formas de cobro. Vuelva a abrir el cobro para reintentar.");
+                return false;
             }
+            return !consultarTurno || await ActualizarTurnoCobroAsync(ct);
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { return false; }
         catch (Exception ex)
         {
             _navigationStore.MostrarErrorInesperado(ex, "No se pudieron cargar las formas de cobro");
+            return false;
+        }
+    }
+
+    private async Task<bool> ActualizarTurnoCobroAsync(CancellationToken ct)
+    {
+        TurnoCobro = null;
+        try
+        {
+            var resultado = await _mediador.Send(new ObtenerTurnoDelOperador(), ct);
+            if (!resultado.EsExitoso)
+            {
+                _navigationStore.MostrarErrores(resultado.Errores);
+                return false;
+            }
+            TurnoCobro = resultado.Valor;
+            return true;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { return false; }
+        catch (Exception ex)
+        {
+            _navigationStore.MostrarErrorInesperado(ex, "No se pudo consultar el turno de cobro");
+            return false;
         }
     }
 

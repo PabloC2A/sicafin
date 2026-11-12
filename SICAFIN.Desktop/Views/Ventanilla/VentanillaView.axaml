@@ -44,7 +44,8 @@
                     <WrapPanel>
                         <primitives:StatusBadge Text="Turno abierto" Kind="active" Margin="0,0,16,8" />
                         <TextBlock Text="{Binding TurnoAbierto.AperturaEn, StringFormat={}Desde {0:dd/MM/yyyy HH:mm}}" Classes="field-help" Margin="0,4,16,8" />
-                        <TextBlock Text="{Binding TurnoAbierto.AbiertoPor, StringFormat={}Responsable: {0}}" Classes="field-help" Margin="0,4,16,8" />
+                        <TextBlock Text="{Binding TurnoAbierto.OperadorUsuario, StringFormat={}Operador: {0}}" Classes="field-help" Margin="0,4,16,8" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding TurnoAbierto.AbiertoPor, StringFormat={}Abierto por: {0}}" Classes="field-help" Margin="0,4,16,8" TextWrapping="Wrap" />
                         <TextBlock Text="{Binding TurnoAbierto.SaldoInicial, StringFormat={}Fondo inicial: $ {0:N2}}" Classes="field-help" Margin="0,4,0,8" />
                     </WrapPanel>
                     <layout:AdaptiveFieldsGrid MaxColumns="4" CollapseWidth="760" ColumnSpacing="12" RowSpacing="12">

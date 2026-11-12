@@ -23,12 +23,19 @@ namespace SICAFIN.Desktop.ViewModels.Captaciones.Ahorros;
 
 public sealed record SolicitudAhorroFila(CuentaAhorroDto Cuenta, string Producto)
 {
-    public EstadoCuentaAhorro EstadoDominio => Enum.TryParse<EstadoCuentaAhorro>(Cuenta.Estado, out var estado)
-        ? estado
-        : EstadoCuentaAhorro.PendienteAprobacion;
+    public EstadoCuentaAhorro? EstadoDominio => Enum.TryParse<EstadoCuentaAhorro>(Cuenta.Estado, out var estado) && Enum.IsDefined(estado)
+        ? estado : null;
     public bool EstaPendiente => EstadoDominio == EstadoCuentaAhorro.PendienteAprobacion;
     public bool EstaAprobada => EstadoDominio == EstadoCuentaAhorro.Aprobada;
-    public string EstadoKind => EstaAprobada ? "success" : "warning";
+    public string EstadoKind => EstadoDominio switch
+    {
+        EstadoCuentaAhorro.Aprobada => "success",
+        EstadoCuentaAhorro.PendienteAprobacion => "pending",
+        EstadoCuentaAhorro.Rechazada => "error",
+        EstadoCuentaAhorro.Desistida => "cancelled",
+        _ => "active"
+    };
+    public string EstadoTexto => EstaPendiente ? "Por aprobar" : Cuenta.Estado;
 }
 
 /// <summary>Bandeja del ciclo solicitud → aprobación → activación de una libreta.</summary>
@@ -71,6 +78,7 @@ public sealed partial class AhorroSolicitudesViewModel : TurnoCajaBase
 
     partial void OnSolicitudSeleccionadaChanged(SolicitudAhorroFila? value)
     {
+        ErrorOperacion = string.Empty;
         DepositoInicial = null;
         MedioPagoSeleccionado = null;
         Referencia = string.Empty;
@@ -83,19 +91,25 @@ public sealed partial class AhorroSolicitudesViewModel : TurnoCajaBase
 
     partial void OnMedioPagoSeleccionadoChanged(MedioPagoDto? value)
     {
+        if (value?.EsEfectivo == true) { Referencia = string.Empty; Banco = string.Empty; }
         OnPropertyChanged(nameof(MedioEsEfectivo));
+        OnPropertyChanged(nameof(RequiereReferencia));
         ActivarSolicitudCommand.NotifyCanExecuteChanged();
     }
 
-    partial void OnDepositoInicialChanged(decimal? value) => ActivarSolicitudCommand.NotifyCanExecuteChanged();
+    partial void OnDepositoInicialChanged(decimal? value)
+    {
+        OnPropertyChanged(nameof(RequiereReferencia));
+        ActivarSolicitudCommand.NotifyCanExecuteChanged();
+    }
 
     [RelayCommand]
-    private Task ActualizarAsync(CancellationToken ct) => CargarAsync(ct);
+    private Task ActualizarAsync(CancellationToken ct) => IsBusy ? Task.CompletedTask : CargarAsync(ct);
 
     [RelayCommand]
     private async Task AprobarAsync(SolicitudAhorroFila fila, CancellationToken ct)
     {
-        if (!PuedeAprobar || fila is null || !fila.EstaPendiente) return;
+        if (!PuedeUsarBandeja || !PuedeAprobar || fila is null || !fila.EstaPendiente) return;
         ConfirmarCambio(
             "Aprobar solicitud de ahorro",
             "Revise la cuenta antes de aprobarla. La activación y el depósito inicial se realizarán en un paso posterior.",
@@ -110,7 +124,7 @@ public sealed partial class AhorroSolicitudesViewModel : TurnoCajaBase
     [RelayCommand]
     private async Task DeshacerAprobacionAsync(SolicitudAhorroFila fila, CancellationToken ct)
     {
-        if (!PuedeAprobar || fila is null || !fila.EstaAprobada) return;
+        if (!PuedeUsarBandeja || !PuedeAprobar || fila is null || !fila.EstaAprobada) return;
         ConfirmarCambio(
             "Devolver solicitud a revisión",
             "La cuenta dejará de estar aprobada y deberá revisarse nuevamente antes de activarla.",
@@ -125,7 +139,7 @@ public sealed partial class AhorroSolicitudesViewModel : TurnoCajaBase
     [RelayCommand]
     private async Task RechazarAsync(SolicitudAhorroFila fila, CancellationToken ct)
     {
-        if (!PuedeAprobar || fila is null || !fila.EstaPendiente) return;
+        if (!PuedeUsarBandeja || !PuedeAprobar || fila is null || !fila.EstaPendiente) return;
         if (!HayMotivo()) return;
         string motivo = MotivoDecision.Trim();
         ConfirmarCambio(
@@ -143,7 +157,7 @@ public sealed partial class AhorroSolicitudesViewModel : TurnoCajaBase
     [RelayCommand]
     private async Task RetirarAsync(SolicitudAhorroFila fila, CancellationToken ct)
     {
-        if (!PuedeOperar || fila is null || !fila.EstaPendiente) return;
+        if (!PuedeUsarBandeja || !PuedeOperar || fila is null || !fila.EstaPendiente) return;
         if (!HayMotivo()) return;
         string motivo = MotivoDecision.Trim();
         ConfirmarCambio(
@@ -159,35 +173,47 @@ public sealed partial class AhorroSolicitudesViewModel : TurnoCajaBase
     }
 
     [RelayCommand]
-    private void PrepararActivacion(SolicitudAhorroFila fila) => SolicitudSeleccionada = fila;
+    private void PrepararActivacion(SolicitudAhorroFila fila)
+    {
+        if (PuedeUsarBandeja && PuedeOperar && fila?.EstaAprobada == true) SolicitudSeleccionada = fila;
+    }
+
+    [RelayCommand]
+    private void VerCuenta(SolicitudAhorroFila fila)
+    {
+        if (PuedeUsarBandeja && fila is not null)
+            _navigationStore.IrAAhorros(fila.Cuenta.NumeroCuenta);
+    }
 
     private bool PuedeActivarSolicitud() =>
-        PuedeOperar
+        PuedeUsarBandeja && PuedeOperar
         && SolicitudSeleccionada?.EstaAprobada == true
         && (DepositoInicial ?? 0m) >= MinimoActivacion
-        && (DepositoInicial is not > 0 || MedioPagoSeleccionado is not null)
-        && (!MedioEsEfectivo || TurnoActivo is not null);
+        && (DepositoInicial is not > 0 || (_mediosCargados && MedioPagoSeleccionado is not null
+            && (!MedioEsEfectivo || TurnoActivo is not null)));
 
     [RelayCommand(CanExecute = nameof(PuedeActivarSolicitud))]
     private async Task ActivarSolicitudAsync(CancellationToken ct)
     {
-        if (SolicitudSeleccionada is not { } fila) return;
+        if (!PuedeActivarSolicitud() || SolicitudSeleccionada is not { } fila) return;
         decimal? deposito = DepositoInicial is > 0 ? DepositoInicial : null;
         var medio = deposito.HasValue ? MedioPagoSeleccionado : null;
         Guid? turnoId = deposito.HasValue && medio?.EsEfectivo == true ? TurnoActivo?.Id : null;
-        string? referencia = string.IsNullOrWhiteSpace(Referencia) ? null : Referencia.Trim();
-        string? banco = string.IsNullOrWhiteSpace(Banco) ? null : Banco.Trim();
+        string? referencia = medio is null || medio.EsEfectivo || string.IsNullOrWhiteSpace(Referencia) ? null : Referencia.Trim();
+        string? banco = medio is null || medio.EsEfectivo || string.IsNullOrWhiteSpace(Banco) ? null : Banco.Trim();
         var detalles = new[]
         {
             ("Cuenta:", fila.Cuenta.NumeroCuenta),
             ("Producto:", fila.Producto),
             ("Depósito inicial:", deposito.HasValue ? $"$ {deposito.Value:N2}" : "Sin depósito"),
             ("Medio de pago:", medio?.Nombre ?? "No aplica"),
+            ("Referencia:", referencia ?? "No aplica"),
+            ("Banco:", banco ?? "No aplica"),
         };
 
         _navigationStore.ShowConfirmation(
             "Activar cuenta de ahorro",
-            "La cuenta quedará habilitada para operar. Si existe depósito inicial, también se registrará el movimiento correspondiente.",
+            "La cuenta quedará habilitada para operar. El depósito y los cargos de activación que correspondan se procesan en la misma operación; si el saldo no alcanza, la activación será rechazada.",
             "Activar cuenta",
             new AsyncRelayCommand(token => EjecutarActivacionAsync(
                 fila, deposito, medio?.Id, turnoId, referencia, banco, token)),
@@ -207,6 +233,16 @@ public sealed partial class AhorroSolicitudesViewModel : TurnoCajaBase
         _navigationStore.CloseModal();
         await EjecutarOperacionAsync(async () =>
         {
+            ErrorOperacion = string.Empty;
+            if (turnoId.HasValue)
+            {
+                await CargarTurnoAsync(_mediador, ct);
+                if (TurnoActivo?.Id != turnoId)
+                {
+                    ErrorOperacion = "El turno de caja cambió o ya no está disponible. Actualice y revise la activación antes de confirmar.";
+                    return;
+                }
+            }
             var resultado = await _mediador.Send(new ActivarCuentaAhorro(
                 fila.Cuenta.Id,
                 _sesion.UsuarioId,
@@ -217,11 +253,13 @@ public sealed partial class AhorroSolicitudesViewModel : TurnoCajaBase
                 banco), ct);
             if (!resultado.EsExitoso)
             {
+                ErrorOperacion = SICAFIN.Desktop.Presentation.Messages.MensajesError.Unir(resultado.Errores);
                 _navigationStore.MostrarErrores(resultado.Errores);
                 return;
             }
 
             _navigationStore.MostrarExito("Cuenta activada y lista para operar.");
+            SolicitudSeleccionada = null;
             _navigationStore.SolicitarNavegacion(Rutas.Ahorros, fila.Cuenta.NumeroCuenta);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Activando cuenta de ahorro...");
     }
@@ -274,9 +312,11 @@ public sealed partial class AhorroSolicitudesViewModel : TurnoCajaBase
     {
         await EjecutarOperacionAsync(async () =>
         {
+            ErrorOperacion = string.Empty;
             var resultado = await _mediador.Send(comando, ct);
             if (!resultado.EsExitoso)
             {
+                ErrorOperacion = SICAFIN.Desktop.Presentation.Messages.MensajesError.Unir(resultado.Errores);
                 _navigationStore.MostrarErrores(resultado.Errores);
                 return;
             }
@@ -291,34 +331,57 @@ public sealed partial class AhorroSolicitudesViewModel : TurnoCajaBase
     {
         await EjecutarOperacionAsync(async () =>
         {
+            ErrorCatalogos = string.Empty;
             var productos = await _mediador.Send(new ListarProductosAhorro(SoloActivos: false), ct);
             if (productos.EsExitoso)
             {
                 _productos.Clear();
                 foreach (var producto in productos.Valor) _productos.Add(producto);
             }
+            else ErrorCatalogos = "No se pudieron actualizar los nombres de los productos.";
 
+            _mediosCargados = false;
+            MediosPago.Clear();
+            MedioPagoSeleccionado = null;
             var medios = await _mediador.Send(new ListarMediosPago(SoloActivos: true), ct);
             if (medios.EsExitoso)
             {
-                MediosPago.Clear();
+                _mediosCargados = true;
                 foreach (var medio in medios.Valor) MediosPago.Add(medio);
             }
+            else ErrorCatalogos = "No se pudieron actualizar los medios de pago. Actualice antes de activar con depósito.";
 
             await CargarTurnoAsync(_mediador, ct);
             await CargarSolicitudesAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Cargando solicitudes de ahorro...");
+        }, ex => { ErrorCarga = "No se pudieron actualizar las solicitudes. Vuelva a intentar."; _navigationStore.MostrarErrorInesperado(ex); }, mensaje: "Cargando solicitudes de ahorro...");
     }
 
     private async Task CargarSolicitudesAsync(CancellationToken ct)
     {
-        var resultado = await _mediador.Send(new ListarSolicitudesCuentaAhorro(), ct);
+        try { await CargarSolicitudesCoreAsync(ct); }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch
+        {
+            ErrorCarga = "No se pudieron actualizar las solicitudes. Vuelva a consultar antes de decidir.";
+            throw;
+        }
+    }
+
+    private async Task CargarSolicitudesCoreAsync(CancellationToken ct)
+    {
+        ErrorCarga = string.Empty;
+        var estado = FiltroSeleccionado.Estado;
+        var resultado = await _mediador.Send(new ListarSolicitudesCuentaAhorro(estado), ct);
+        ct.ThrowIfCancellationRequested();
         if (!resultado.EsExitoso)
         {
+            ErrorCarga = "No se pudieron actualizar las solicitudes. Los datos anteriores se conservan; vuelva a consultar antes de decidir.";
             _navigationStore.MostrarErrores(resultado.Errores);
             return;
         }
 
+        _consultaCargada = true;
+        _estadoConsultado = estado;
         Solicitudes.Clear();
         foreach (var cuenta in resultado.Valor)
         {
@@ -328,5 +391,7 @@ public sealed partial class AhorroSolicitudesViewModel : TurnoCajaBase
 
         SolicitudSeleccionada = null;
         OnPropertyChanged(nameof(HaySolicitudes));
+        FiltrarLista();
+        NotificarEstadoBandeja();
     }
 }

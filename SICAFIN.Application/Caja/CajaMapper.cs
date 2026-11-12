@@ -15,5 +15,6 @@ internal static class CajaMapper
         t.Id, t.CajaId, t.PersonalId, t.AperturaEn, t.AbiertoPor,
         t.SaldoInicial, t.SaldoSistema, t.Estado.ToString(),
         t.CierreEn, t.CerradoPor, t.SaldoConteo, t.Diferencia,
-        t.Movimientos.Select(ADto).ToList().AsReadOnly());
+        t.Movimientos.Select(ADto).ToList().AsReadOnly())
+        { OperadorUsuario = t.OperadorUsuario };
 }

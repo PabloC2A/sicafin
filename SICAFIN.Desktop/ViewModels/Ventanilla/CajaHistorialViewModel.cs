@@ -59,7 +59,7 @@ public sealed partial class CajaHistorialViewModel : PagedViewModelBase<TurnoCaj
     public bool HaySeleccion => TurnoSeleccionado is not null;
     public bool HayMovimientos => Movimientos.Count > 0;
     public bool SeleccionSinMovimientos => HaySeleccion && !HayMovimientos;
-    public string ContextoSeleccion => TurnoSeleccionado is null ? "Selecciona un turno para revisar sus movimientos." : $"Turno del {TurnoSeleccionado.AperturaEn:dd/MM/yyyy HH:mm} · {TurnoSeleccionado.AbiertoPor}";
+    public string ContextoSeleccion => TurnoSeleccionado is null ? "Selecciona un turno para revisar sus movimientos." : $"Turno del {TurnoSeleccionado.AperturaEn:dd/MM/yyyy HH:mm} · Operador: {TurnoSeleccionado.OperadorUsuario} · Abierto por: {TurnoSeleccionado.AbiertoPor}";
     protected override void OnPropertyChanged(PropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
@@ -99,6 +99,7 @@ public sealed partial class CajaHistorialViewModel : PagedViewModelBase<TurnoCaj
 
         var filtro = search.Trim();
         return Turnos.Where(t =>
+            t.OperadorUsuario.Contains(filtro, StringComparison.OrdinalIgnoreCase) ||
             t.AbiertoPor.Contains(filtro, StringComparison.OrdinalIgnoreCase) ||
             t.Estado.Contains(filtro, StringComparison.OrdinalIgnoreCase));
     }

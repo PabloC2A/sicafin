@@ -11,7 +11,10 @@
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Abrir cuenta de ahorro"
                            Breadcrumb="Inicio › Captaciones › Apertura"
-                           Subtitle="Seleccione al titular, el producto y el depósito inicial." />
+                           Subtitle="Seleccione al titular, el producto y el depósito inicial."
+                           ShowPrimaryAction="False" ShowSecondaryAction="True" SecondaryActionText="Actualizar catálogo" SecondaryActionCommand="{Binding RecargarCatalogosCommand}" />
+        <StackPanel IsVisible="{Binding IsBusy}" Spacing="6"><ProgressBar IsIndeterminate="True" Height="4" /><TextBlock Text="{Binding BusyMessage}" Classes="field-help" /></StackPanel>
+        <Border Classes="form-error-alert" IsVisible="{Binding HayErrorCatalogos}"><TextBlock Text="{Binding ErrorCatalogos}" Classes="form-error-alert-text" TextWrapping="Wrap" /></Border>
 
         <Border Classes="info-banner">
             <StackPanel Spacing="8">

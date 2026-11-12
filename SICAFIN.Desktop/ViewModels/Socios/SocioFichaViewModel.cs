@@ -81,11 +81,11 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
         }
     }
 
-    public bool PuedeAprobar => Detalle?.PuedeAprobarse == true;
-    public bool PuedeSuspender => Detalle?.PuedeSuspenderse == true;
-    public bool PuedeReactivar => Detalle?.PuedeReactivarse == true;
-    public bool PuedeCerrar => Detalle?.PuedeCerrarse == true;
-    public bool PuedeRetirar => Detalle?.PuedeRetirarse == true;
+    public bool PuedeAprobar => Detalle?.PuedeAprobarse == true && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.ClientesAprobar);
+    public bool PuedeSuspender => Detalle?.PuedeSuspenderse == true && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.ClientesAprobar);
+    public bool PuedeReactivar => Detalle?.PuedeReactivarse == true && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.ClientesAprobar);
+    public bool PuedeCerrar => Detalle?.PuedeCerrarse == true && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.ClientesCerrar);
+    public bool PuedeRetirar => Detalle?.PuedeRetirarse == true && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.ClientesCerrar);
 
     public string DocumentoFicha =>
         Detalle is null
@@ -276,6 +276,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
             return;
         }
 
+        if (!PuedeAprobar || !PuedeUsarFicha) return;
         var id = Detalle.Id;
         var numero = Detalle.NumeroCliente;
         var nombre = Detalle.NombreCompleto;
@@ -316,6 +317,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
             return;
         }
 
+        if (!PuedeAprobar || !PuedeUsarFicha) return;
         if (string.IsNullOrWhiteSpace(Motivo))
         {
             _navigationStore.MostrarError("Indique por qué se rechaza.");
@@ -514,6 +516,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
     [RelayCommand]
     private void Suspender()
     {
+        if (!PuedeSuspender || !PuedeUsarFicha) return;
         ConfirmarCambioEstado(
             "Suspender socio", "Se suspenderá temporalmente al socio.",
             "Suspender", true,
@@ -524,6 +527,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
     [RelayCommand]
     private void Reactivar()
     {
+        if (!PuedeReactivar || !PuedeUsarFicha) return;
         ConfirmarCambioEstado(
             "Reactivar socio", "El socio volverá a estado Activo.",
             "Reactivar", false,
@@ -534,8 +538,9 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
     [RelayCommand]
     private void Cerrar()
     {
+        if (!PuedeCerrar || !PuedeUsarFicha) return;
         ConfirmarCambioEstado(
-            "Cerrar socio", "Se cerrará la ficha del socio.",
+            "Cerrar socio", "Se cerrará la ficha del socio. Si tiene productos abiertos, solicitudes pendientes o saldo a favor por devolver, el cierre será rechazado y se indicarán los productos que debe resolver.",
             "Cerrar", true,
             (id, usuario) => new CerrarCliente(id, usuario, null),
             "Socio cerrado.");
@@ -544,8 +549,9 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
     [RelayCommand]
     private void Retirar()
     {
+        if (!PuedeRetirar || !PuedeUsarFicha) return;
         ConfirmarCambioEstado(
-            "Retirar socio", "Se marcará al socio como retirado.",
+            "Retirar socio", "Se terminará la membresía del socio. Si tiene productos abiertos, solicitudes pendientes o saldo a favor por devolver, el retiro será rechazado y se indicarán los productos que debe resolver.",
             "Retirar", true,
             (id, usuario) => new RetirarCliente(id, usuario, null),
             "Socio retirado.");
@@ -567,7 +573,8 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
             titulo, mensaje, textoConfirmar,
             new AsyncRelayCommand(async ct => await EjecutarCambioEstadoAsync(
                 fabrica(id, usuario), mensajeExito, ct)),
-            isDanger: esPeligroso);
+            isDanger: esPeligroso,
+            details: [("N.º de socio:", Detalle.NumeroCliente), ("Socio:", Detalle.NombreCompleto)]);
     }
 
     private async Task EjecutarCambioEstadoAsync<T>(T comando, string mensajeExito, CancellationToken ct)

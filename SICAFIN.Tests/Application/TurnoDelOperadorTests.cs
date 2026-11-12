@@ -19,6 +19,18 @@ namespace SICAFIN.Tests.Application;
 /// </summary>
 public sealed class TurnoDelOperadorTests
 {
+    [Fact]
+    public async Task TurnoAbiertoPorSupervisor_ExponeOperadorAsignadoEnConsulta()
+    {
+        var turno = TurnoCaja.Abrir(Guid.NewGuid(), Guid.NewGuid(), 100m, "supervisor", operadorUsuario: Cajero);
+        var repositorio = Substitute.For<ITurnoCajaRepositorio>();
+        repositorio.ListarAsync(null, true, Arg.Any<CancellationToken>()).Returns([turno]);
+        var resultado = await new ObtenerTurnoDelOperadorHandler(repositorio, Sesion(Cajero))
+            .Handle(new ObtenerTurnoDelOperador(), CancellationToken.None);
+        Assert.True(resultado.EsExitoso);
+        Assert.Equal(Cajero, resultado.Valor!.OperadorUsuario);
+        Assert.Equal("supervisor", resultado.Valor.AbiertoPor);
+    }
     private const string Cajero = "CAJERO1";
     private const string OtroCajero = "CAJERO2";
 

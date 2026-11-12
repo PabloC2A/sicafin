@@ -8,6 +8,11 @@ public partial class AhorroFichaViewModel
     {
         base.OnPropertyChanged(e);
         if (e.PropertyName is nameof(Cuenta) or nameof(IsBusy) or nameof(HayErrorConsulta))
+        {
             OnPropertyChanged(nameof(MostrarSinCuenta));
+            OnPropertyChanged(nameof(PuedeOperar));
+            OnPropertyChanged(nameof(PuedeTransferir));
+            OnPropertyChanged(nameof(PuedeRetirar));
+        }
     }
 }

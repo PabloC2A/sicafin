@@ -15,6 +15,44 @@ namespace SICAFIN.Tests.Desktop.ViewModels;
 
 public sealed class AhorroAperturaViewModelTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AperturaConfirmada_FichaNoDisponible_NoEligeOtraCuentaNiRepiteAlta(bool excepcion)
+    {
+        var mediator = Substitute.For<IMediator>(); using var nav = new NavigationStore();
+        var vm = CrearApertura(mediator, nav, ProductoVista()); await vm.CargaActual;
+        vm.Socio = Socio();
+        mediator.Send(Arg.Any<AbrirCuentaAhorro>(), Arg.Any<CancellationToken>()).Returns(Resultado<Guid>.Exitoso(Guid.NewGuid()));
+        if (excepcion)
+            mediator.Send(Arg.Any<ListarCuentasAhorro>(), Arg.Any<CancellationToken>())
+                .Returns(Task.FromException<Resultado<IReadOnlyList<CuentaAhorroDto>>>(new InvalidOperationException("Fallo ficticio")));
+        else mediator.Send(Arg.Any<ListarCuentasAhorro>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<CuentaAhorroDto>>.Exitoso([Cuenta(Guid.NewGuid())]));
+        object? parametro = "Sin navegar";
+        nav.NavegacionSolicitada += (_, p) => parametro = p;
+        await vm.RegistrarCommand.ExecuteAsync(null);
+        Assert.Null(parametro);
+        Assert.Contains("La cuenta se creó", nav.MensajeNotificacion);
+        Assert.False(vm.RegistrarCommand.CanExecute(null));
+        await vm.RegistrarCommand.ExecuteAsync(null);
+        await mediator.Received(1).Send(Arg.Any<AbrirCuentaAhorro>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Solicitar_NoRecibeDepositoYNoAbreCuentaDirectamente()
+    {
+        var mediator = Substitute.For<IMediator>(); using var nav = new NavigationStore();
+        var vm = CrearApertura(mediator, nav, ProductoVista()); await vm.CargaActual;
+        vm.Socio = Socio(); vm.DepositoInicial = 50m; vm.EnviarAAprobacion = true;
+        nav.PrepararAhorroRegistro(string.Empty, vm.Socio.Id, vm.ProductoId);
+        mediator.Send(Arg.Any<SolicitarCuentaAhorro>(), Arg.Any<CancellationToken>()).Returns(Resultado<Guid>.Exitoso(Guid.NewGuid()));
+        await vm.RegistrarCommand.ExecuteAsync(null);
+        Assert.Contains("al activar", vm.DepositoResumen);
+        Assert.Null(nav.ObtenerAhorroRegistro(string.Empty, vm.Socio.Id));
+        await mediator.Received(1).Send(Arg.Any<SolicitarCuentaAhorro>(), Arg.Any<CancellationToken>());
+        await mediator.DidNotReceive().Send(Arg.Any<AbrirCuentaAhorro>(), Arg.Any<CancellationToken>());
+    }
     private static ClienteDto Socio() => new(
         Id: Guid.NewGuid(), NumeroCliente: "CLI-01-000042", NumeroDocumento: "1710034065",
         TipoDocumento: "Cédula", Nombres: "María", Apellidos: "Pérez",

@@ -60,6 +60,11 @@ public abstract partial class MediosPagoBase : TurnoCajaBase
 
     partial void OnMedioPagoIdChanged(Guid value)
     {
+        if (MediosPago.FirstOrDefault(m => m.Id == value)?.EsEfectivo == true)
+        {
+            Referencia = null;
+            Banco = null;
+        }
         OnPropertyChanged(nameof(RequiereBancoYReferencia));
         OnPropertyChanged(nameof(MedioPagoNombre));
         RevalidarSiTieneError(nameof(MedioPagoId), ValidarMedioPago);

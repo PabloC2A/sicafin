@@ -34,5 +34,6 @@ public sealed record TurnoCajaDto(
     decimal? Diferencia,
     IReadOnlyList<MovimientoCajaDto> Movimientos)
 {
+    public string OperadorUsuario { get; init; } = AbiertoPor;
     public bool EstaAbierto => Estado == nameof(EstadoTurno.Abierto);
 }

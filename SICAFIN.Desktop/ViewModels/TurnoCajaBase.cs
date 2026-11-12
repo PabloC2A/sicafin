@@ -19,7 +19,13 @@ public abstract partial class TurnoCajaBase : ViewModelBase
     [ObservableProperty]
     private TurnoCajaDto? _turnoActivo;
 
-    public string TurnoTexto => TurnoActivo is null
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TurnoTexto))]
+    private bool _errorConsultaTurno;
+
+    public string TurnoTexto => ErrorConsultaTurno
+        ? "No se pudo consultar el turno. Actualice antes de operar en efectivo."
+        : TurnoActivo is null
         ? TextoSinTurno
         : TextosComunes.TurnoAbierto;
 
@@ -31,11 +37,24 @@ public abstract partial class TurnoCajaBase : ViewModelBase
 
     protected async Task CargarTurnoAsync(IMediator mediador, CancellationToken ct)
     {
-        var turno = await TurnoCaja.CargarTurnoAsync(mediador, ct);
-        if (turno is not null)
+        TurnoActivo = null;
+        ErrorConsultaTurno = false;
+        SICAFIN.Domain.Common.Resultado<TurnoCajaDto?> resultado;
+        try
         {
-            TurnoActivo = turno;
+            resultado = await mediador.Send(new ObtenerTurnoDelOperador(), ct);
         }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            ErrorConsultaTurno = true;
+            throw;
+        }
+        if (!resultado.EsExitoso)
+        {
+            ErrorConsultaTurno = true;
+            return;
+        }
+        TurnoActivo = resultado.Valor;
     }
 
     partial void OnTurnoActivoChanged(TurnoCajaDto? value) => OnPropertyChanged(nameof(TurnoTexto));
