@@ -161,7 +161,7 @@
                                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="18">
                                         <Border Width="104" Height="104" CornerRadius="52" BorderThickness="16"
                                                 BorderBrush="{DynamicResource BorderColor}" VerticalAlignment="Center">
-                                            <TextBlock Text="—" FontSize="23" Foreground="{DynamicResource TextSecondaryColor}"
+                                            <TextBlock Text="—" FontSize="{DynamicResource KpiVacioFontSize}" Foreground="{DynamicResource TextSecondaryColor}"
                                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         </Border>
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="6">
@@ -230,7 +230,7 @@
                             <TextBlock Text="Atraso de créditos" Classes="section-title"/>
                             <TextBlock Text="Deuda total de créditos con mora por días de atraso." Classes="caption-text" TextWrapping="Wrap"/>
                         </StackPanel>
-                        <TextBlock Grid.Row="1" Text="{Binding TotalMoraTablero}" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryColor}"/>
+                        <TextBlock Grid.Row="1" Text="{Binding TotalMoraTablero}" FontSize="{DynamicResource OperationTitleFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryColor}"/>
                         <Grid Grid.Row="2" ColumnDefinitions="1.05*,0.65*,1.15*,1.15*" ColumnSpacing="8" Margin="0,6,0,0">
                             <TextBlock Text="Rango" Classes="caption-text" FontWeight="SemiBold" TextWrapping="Wrap"/>
                             <TextBlock Grid.Column="1" Text="Créditos" Classes="caption-text" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap"/>
@@ -315,7 +315,7 @@
                                     IsVisible="{Binding !Complementarios.HayRecuperacion}">
                                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
                                     <Border Width="80" Height="80" CornerRadius="40" BorderThickness="12" BorderBrush="{DynamicResource BorderColor}" VerticalAlignment="Center">
-                                        <TextBlock Text="—" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryColor}"/>
+                                        <TextBlock Text="—" FontSize="{DynamicResource SectionTitleFontSize}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryColor}"/>
                                     </Border>
                                     <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
                                         <TextBlock Text="Recuperado: —" Classes="caption-text"/>

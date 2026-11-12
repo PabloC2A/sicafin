@@ -5,6 +5,22 @@
             <!-- Paleta luminosa del login. Claves propias: no alteran los temas de los módulos. -->
             <SolidColorBrush x:Key="LoginInk" Color="#123042"/>
             <SolidColorBrush x:Key="LoginMuted" Color="#48657A"/>
+            <SolidColorBrush x:Key="LoginModuleCardBackground" Color="#250BA0BF"/>
+            <SolidColorBrush x:Key="LoginModuleCardBorder" Color="#4DFFFFFF"/>
+            <SolidColorBrush x:Key="LoginFormBackground" Color="#FCFEFF"/>
+            <Color x:Key="LoginBackdropColor">#EFF7FB</Color>
+            <SolidColorBrush x:Key="LoginBackdrop" Color="{StaticResource LoginBackdropColor}"/>
+            <SolidColorBrush x:Key="LoginBrandEdge" Color="#10B4AF"/>
+            <Color x:Key="LoginBrandPanelStartColor">#07577E</Color>
+            <Color x:Key="LoginBrandPanelMiddleColor">#003451</Color>
+            <Color x:Key="LoginBrandPanelEndColor">#002D49</Color>
+            <SolidColorBrush x:Key="LoginBrandCornerTint" Color="#2501A4C5"/>
+            <Color x:Key="LoginFadeSoftColor">#B8000000</Color>
+            <Color x:Key="LoginFadeStrongColor">#EF000000</Color>
+            <SolidColorBrush x:Key="LoginSloganRule" Color="#64E2CF"/>
+            <SolidColorBrush x:Key="LoginSloganForeground" Color="#E3F9F7"/>
+            <SolidColorBrush x:Key="LoginTrustIcon" Color="#86E9B5"/>
+            <SolidColorBrush x:Key="LoginNoticeSurface" Color="#E1F5F1"/>
             <SolidColorBrush x:Key="LoginField" Color="#EBFFFFFF"/>
             <SolidColorBrush x:Key="LoginBorder" Color="#BDD5E2"/>
             <SolidColorBrush x:Key="LoginGlassOutline" Color="#F5FFFFFF"/>

@@ -23,6 +23,8 @@
         <x:Double x:Key="KpiFontSize">22</x:Double>
         <x:Double x:Key="HeroFontSize">26</x:Double>
         <x:Double x:Key="MarcaFontSize">44</x:Double>
+        <x:Double x:Key="LoginMarcaFontSize">68</x:Double>
+        <x:Double x:Key="KpiVacioFontSize">23</x:Double>
         <x:Double x:Key="AvatarInitialFontSize">18</x:Double>
         <x:Double x:Key="AvatarGrandeInitialFontSize">40</x:Double>
     </Styles.Resources>

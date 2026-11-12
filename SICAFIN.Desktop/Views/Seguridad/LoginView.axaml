@@ -10,27 +10,27 @@
     </UserControl.Styles>
     <ThemeVariantScope RequestedThemeVariant="Light">
         <Grid>
-            <Border Background="#EFF7FB"/>
+            <Border Background="{StaticResource LoginBackdrop}"/>
             <ScrollViewer x:Name="LoginPageScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled">
             <Grid x:Name="LoginLayout" ColumnDefinitions="1.17*,1*" RowDefinitions="*">
                 <Border x:Name="BrandPanel" Padding="28,24,32,24" ClipToBounds="True">
-                    <Border.Background><SolidColorBrush Color="#EFF7FB"/></Border.Background>
+                    <Border.Background><SolidColorBrush Color="{StaticResource LoginBackdropColor}"/></Border.Background>
                     <Grid RowDefinitions="*,Auto">
-                    <Path Grid.RowSpan="2" IsHitTestVisible="False" Stretch="Fill" Margin="-28,-24,-32,-24" Fill="#10B4AF" Data="M 0,0 L 1000,0 C 900,170 820,280 865,440 C 930,665 1000,800 895,1000 L 0,1000 Z"/>
+                    <Path Grid.RowSpan="2" IsHitTestVisible="False" Stretch="Fill" Margin="-28,-24,-32,-24" Fill="{StaticResource LoginBrandEdge}" Data="M 0,0 L 1000,0 C 900,170 820,280 865,440 C 930,665 1000,800 895,1000 L 0,1000 Z"/>
                     <Path Grid.RowSpan="2" IsHitTestVisible="False" Stretch="Fill" Margin="-28,-24,18,-24" Data="M 0,0 L 1000,0 C 900,170 820,280 865,440 C 930,665 1000,800 895,1000 L 0,1000 Z">
-                        <Path.Fill><LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#07577E" Offset="0"/><GradientStop Color="#003451" Offset="0.55"/><GradientStop Color="#002D49" Offset="1"/></LinearGradientBrush></Path.Fill>
+                        <Path.Fill><LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="{StaticResource LoginBrandPanelStartColor}" Offset="0"/><GradientStop Color="{StaticResource LoginBrandPanelMiddleColor}" Offset="0.55"/><GradientStop Color="{StaticResource LoginBrandPanelEndColor}" Offset="1"/></LinearGradientBrush></Path.Fill>
                     </Path>
-                    <Path Grid.RowSpan="2" IsHitTestVisible="False" Stretch="Fill" HorizontalAlignment="Left" VerticalAlignment="Top" Width="320" Height="280" Margin="-28,-24,0,0" Fill="#2501A4C5" Data="M 0,0 L 320,0 L 0,280 Z"/>
+                    <Path Grid.RowSpan="2" IsHitTestVisible="False" Stretch="Fill" HorizontalAlignment="Left" VerticalAlignment="Top" Width="320" Height="280" Margin="-28,-24,0,0" Fill="{StaticResource LoginBrandCornerTint}" Data="M 0,0 L 320,0 L 0,280 Z"/>
                     <Path x:Name="LojaBackground" Grid.RowSpan="2" IsHitTestVisible="False" Stretch="Fill" Margin="-28,-24,18,-24" Data="M 0,0 L 1000,0 C 900,170 820,280 865,440 C 930,665 1000,800 895,1000 L 0,1000 Z">
                         <Path.Fill><ImageBrush Source="/Assets/Login/sicafin_fondo_loja.png" DestinationRect="0%,54%,100%,46%" Stretch="UniformToFill" AlignmentY="Bottom"/></Path.Fill>
-                        <Path.OpacityMask><LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#00000000" Offset="0.54"/><GradientStop Color="#B8000000" Offset="0.64"/><GradientStop Color="#EF000000" Offset="0.75"/><GradientStop Color="#FF000000" Offset="1"/></LinearGradientBrush></Path.OpacityMask>
+                        <Path.OpacityMask><LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="Transparent" Offset="0.54"/><GradientStop Color="{StaticResource LoginFadeSoftColor}" Offset="0.64"/><GradientStop Color="{StaticResource LoginFadeStrongColor}" Offset="0.75"/><GradientStop Color="Black" Offset="1"/></LinearGradientBrush></Path.OpacityMask>
                     </Path>
                     <Viewbox x:Name="BrandPresentation" Width="440" Height="480" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center">
                         <StackPanel Width="440" Spacing="26" VerticalAlignment="Center">
                             <StackPanel Spacing="2" HorizontalAlignment="Center">
                                 <Image x:Name="LoginBrandLogo" Source="/Assets/Logos/sicafinSidebar.png" Width="340" Height="200" Stretch="Uniform" HorizontalAlignment="Center"/>
-                                <TextBlock Text="SICAFIN" FontSize="68" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center"/>
-                                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center"><Border Width="38" Height="3" CornerRadius="2" Background="#64E2CF" VerticalAlignment="Center"/><TextBlock Text="SISTEMA DE CAJAS DE AHORRO" FontSize="16" FontWeight="SemiBold" Foreground="#E3F9F7"/><Border Width="38" Height="3" CornerRadius="2" Background="#64E2CF" VerticalAlignment="Center"/></StackPanel>
+                                <TextBlock Text="SICAFIN" FontSize="{StaticResource LoginMarcaFontSize}" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center"/>
+                                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center"><Border Width="38" Height="3" CornerRadius="2" Background="{StaticResource LoginSloganRule}" VerticalAlignment="Center"/><TextBlock Text="SISTEMA DE CAJAS DE AHORRO" FontSize="{StaticResource CardTitleFontSize}" FontWeight="SemiBold" Foreground="{StaticResource LoginSloganForeground}"/><Border Width="38" Height="3" CornerRadius="2" Background="{StaticResource LoginSloganRule}" VerticalAlignment="Center"/></StackPanel>
                             </StackPanel>
                             <UniformGrid Columns="4" Height="92"><Border Classes="module-card" Margin="4"><StackPanel Spacing="7" VerticalAlignment="Center"><material:MaterialIcon Kind="AccountGroupOutline" Width="30" Height="30" Foreground="White" HorizontalAlignment="Center"/><TextBlock Text="Socios" Classes="login-module"/></StackPanel></Border>
 <Border Classes="module-card" Margin="4"><StackPanel Spacing="7" VerticalAlignment="Center"><material:MaterialIcon Kind="PiggyBankOutline" Width="30" Height="30" Foreground="White" HorizontalAlignment="Center"/><TextBlock Text="Ahorros" Classes="login-module"/></StackPanel></Border>
@@ -39,7 +39,7 @@
                         </StackPanel>
                     </Viewbox>
                     <Border x:Name="BrandSlogan" Grid.Row="1" HorizontalAlignment="Left" Margin="10,8,0,4" Padding="0">
-                        <StackPanel Orientation="Horizontal" Spacing="14"><material:MaterialIcon Kind="ShieldCheckOutline" Width="42" Height="42" Foreground="#86E9B5"/><TextBlock Text="Gestión financiera segura,&#x0a;confiable y eficiente." Foreground="White" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"/></StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="14"><material:MaterialIcon Kind="ShieldCheckOutline" Width="42" Height="42" Foreground="{StaticResource LoginTrustIcon}"/><TextBlock Text="Gestión financiera segura,&#x0a;confiable y eficiente." Foreground="White" FontWeight="SemiBold" FontSize="{StaticResource HighlightTextFontSize}" VerticalAlignment="Center"/></StackPanel>
                     </Border>
                     </Grid>
                 </Border>
@@ -79,7 +79,7 @@
                                 <StackPanel Orientation="Horizontal" Spacing="10"><material:MaterialIcon Kind="Login" Width="21" Height="21" Foreground="White"/><TextBlock Text="Entrar al sistema" FontWeight="SemiBold" FontSize="{DynamicResource CardTitleFontSize}"/></StackPanel>
                             </Button>
                             <Border>
-                                <Border Background="#E1F5F1" BorderBrush="#E1F5F1" BorderThickness="1" CornerRadius="14" Padding="14">
+                                <Border Background="{StaticResource LoginNoticeSurface}" BorderBrush="{StaticResource LoginNoticeSurface}" BorderThickness="1" CornerRadius="14" Padding="14">
                                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                                         <Border Width="52" Height="52" CornerRadius="26" Background="{DynamicResource LoginTrustIconSurface}" VerticalAlignment="Center">
                                             <material:MaterialIcon Kind="ShieldCheckOutline" Width="25" Height="25" Foreground="{DynamicResource PrimaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
