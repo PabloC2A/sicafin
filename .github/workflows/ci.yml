@@ -19,16 +19,38 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          # Una sola fuente de verdad del SDK: la misma que usa el desarrollo local.
+          global-json-file: global.json
       - name: Restaurar dependencias
         run: dotnet restore SICAFIN.sln --nologo
       - name: Compilar
         run: dotnet build SICAFIN.sln --no-restore --nologo
-      - name: Pruebas completas con cobertura
+      # De la etapa más rápida a la más lenta: un fallo de reglas de negocio se ve en segundos.
+      - name: Pruebas rápidas (unidad y arquitectura)
+        shell: pwsh
         run: >-
-          dotnet test SICAFIN.Tests/SICAFIN.Tests.csproj --no-build --no-restore --nologo
+          ./scripts/pruebas.ps1 rapidas --no-build --no-restore
           --settings coverlet.runsettings --collect:"XPlat Code Coverage"
-          --logger "trx;LogFileName=resultados.trx" --results-directory TestResults
+          --logger "trx;LogFileName=rapidas.trx" --results-directory TestResults
+      - name: Pruebas de integración
+        shell: pwsh
+        run: >-
+          ./scripts/pruebas.ps1 integracion --no-build --no-restore
+          --settings coverlet.runsettings --collect:"XPlat Code Coverage"
+          --logger "trx;LogFileName=integracion.trx" --results-directory TestResults
+          --blame-hang-timeout 3m --blame-hang-dump-type none
+      - name: Pruebas de extremo a extremo
+        shell: pwsh
+        run: >-
+          ./scripts/pruebas.ps1 e2e --no-build --no-restore
+          --settings coverlet.runsettings --collect:"XPlat Code Coverage"
+          --logger "trx;LogFileName=e2e.trx" --results-directory TestResults
+          --blame-hang-timeout 3m --blame-hang-dump-type none
+      - name: Pruebas de interfaz
+        shell: pwsh
+        run: >-
+          ./scripts/pruebas.ps1 ui --no-build --no-restore
+          --logger "trx;LogFileName=ui.trx" --results-directory TestResults
           --blame-hang-timeout 3m --blame-hang-dump-type none
       - name: Guardar resultados y cobertura
         if: always()
