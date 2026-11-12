@@ -4,29 +4,35 @@ on:
   push:
     branches: [master]
   pull_request:
+    branches: [master]
     types: [opened, synchronize, reopened]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validacion:
     name: Compilación y pruebas
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
       - name: Restaurar dependencias
         run: dotnet restore SICAFIN.sln --nologo
       - name: Compilar
-        run: dotnet build SICAFIN.sln --no-restore --nologo
+        run: dotnet build SICAFIN.sln --configuration Release --no-restore --nologo
       - name: Pruebas completas con cobertura
         run: >-
-          dotnet test SICAFIN.Tests/SICAFIN.Tests.csproj --no-build --no-restore --nologo
+          dotnet test SICAFIN.Tests/SICAFIN.Tests.csproj --configuration Release
+          --no-build --no-restore --nologo
           --settings coverlet.runsettings --collect:"XPlat Code Coverage"
           --logger "trx;LogFileName=resultados.trx" --results-directory TestResults
           --blame-hang-timeout 3m --blame-hang-dump-type none
@@ -37,4 +43,5 @@ jobs:
           name: resultados-pruebas
           path: TestResults/
           if-no-files-found: warn
+          retention-days: 14
 
