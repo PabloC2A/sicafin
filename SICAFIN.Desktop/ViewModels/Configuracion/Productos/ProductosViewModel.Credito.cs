@@ -67,7 +67,7 @@ public sealed partial class ProductosViewModel
 
             _navigationStore.CloseModal();
             _navigationStore.MostrarExito("Producto de crédito desactivado.");
-            await CargarProductosCreditoAsync(ct);
+            await CargarCreditoYPendientesAsync(ct);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Desactivando producto de crédito...");
     }
 }

@@ -35,11 +35,15 @@ public sealed partial class ProductosViewModel
         var resultado = await _mediador.Send(new ListarProductosPendientesDeHabilitar(), ct);
         if (!resultado.EsExitoso)
         {
+            ProductosPendientes.Clear();
+            NotificarPendientesVisibles();
+            ErrorConsulta = "No se pudo actualizar la configuración pendiente de los productos.";
             _navigationStore.MostrarErrores(resultado.Errores);
             return;
         }
 
         ProductosPendientes.Clear();
+        if (ErrorConsulta == "No se pudo actualizar la configuración pendiente de los productos.") ErrorConsulta = null;
         foreach (var pendiente in resultado.Valor) ProductosPendientes.Add(pendiente);
         NotificarPendientesVisibles();
     }

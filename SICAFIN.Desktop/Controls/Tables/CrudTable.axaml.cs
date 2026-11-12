@@ -12,6 +12,13 @@ namespace SICAFIN.Desktop.Controls.Tables;
 /// </summary>
 public sealed partial class CrudTable : UserControl
 {
+    public static readonly StyledProperty<double> ContentMinWidthProperty =
+        AvaloniaProperty.Register<CrudTable, double>(nameof(ContentMinWidth));
+    public double ContentMinWidth
+    {
+        get => GetValue(ContentMinWidthProperty);
+        set => SetValue(ContentMinWidthProperty, value);
+    }
     public static readonly StyledProperty<string> NuevoTextoProperty =
         AvaloniaProperty.Register<CrudTable, string>(nameof(NuevoTexto), string.Empty);
 

@@ -79,7 +79,7 @@ public sealed partial class ProductosViewModel
 
             _navigationStore.CloseModal();
             _navigationStore.MostrarExito("Producto de ahorro desactivado.");
-            await CargarProductosAhorroAsync(ct);
+            await CargarAhorroYPendientesAsync(ct);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Desactivando producto de ahorro...");
     }
 }

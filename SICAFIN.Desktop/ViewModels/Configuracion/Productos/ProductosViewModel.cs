@@ -113,9 +113,9 @@ public sealed partial class ProductosViewModel : ViewModelBase, IBusyState
         _sesion = sesion;
         _navigationStore = navigationStore;
         _dialogos = dialogos;
-        EditorCredito = new(mediador, sesion, navigationStore, CargarProductosCreditoAsync);
-        EditorAhorro = new(mediador, sesion, navigationStore, CargarProductosAhorroAsync);
-        EditorAporte = new(mediador, sesion, navigationStore, CargarProductosAporteAsync);
+        EditorCredito = new(mediador, sesion, navigationStore, CargarCreditoYPendientesAsync);
+        EditorAhorro = new(mediador, sesion, navigationStore, CargarAhorroYPendientesAsync);
+        EditorAporte = new(mediador, sesion, navigationStore, CargarAporteYPendientesAsync);
         EditorCredito.PropertyChanged += AlCambiarEstadoEditor;
         EditorAhorro.PropertyChanged += AlCambiarEstadoEditor;
         EditorAporte.PropertyChanged += AlCambiarEstadoEditor;

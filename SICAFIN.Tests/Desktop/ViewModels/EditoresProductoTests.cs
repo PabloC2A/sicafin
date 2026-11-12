@@ -21,6 +21,8 @@ public sealed class EditoresProductoTests
             .Returns(Resultado<IReadOnlyList<ProductoAhorroDto>>.Exitoso([]));
         mediador.Send(Arg.Any<ListarProductosAporte>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<ProductoAporteDto>>.Exitoso([]));
+        mediador.Send(Arg.Any<ListarProductosPendientesDeHabilitar>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<ProductoPendienteDto>>.Exitoso([]));
         return new(mediador, new SesionActual(), navigation, new DialogService(mediador, navigation));
     }
 
@@ -68,6 +70,7 @@ public sealed class EditoresProductoTests
         await mediador.Received(1).Send(Arg.Is<CrearProductoAhorro>(c =>
             c.Nombre == "Escolar" && c.Descripcion == "Ahorro programado" && c.SaldoMinimoApertura == 0), Arg.Any<CancellationToken>());
         await mediador.Received(1).Send(Arg.Any<ListarProductosAhorro>(), Arg.Any<CancellationToken>());
+        await mediador.Received(1).Send(Arg.Any<ListarProductosPendientesDeHabilitar>(), Arg.Any<CancellationToken>());
         await mediador.DidNotReceive().Send(Arg.Any<ListarProductosCredito>(), Arg.Any<CancellationToken>());
         await mediador.DidNotReceive().Send(Arg.Any<ListarProductosAporte>(), Arg.Any<CancellationToken>());
         Assert.False(navigation.IsModalOpen);

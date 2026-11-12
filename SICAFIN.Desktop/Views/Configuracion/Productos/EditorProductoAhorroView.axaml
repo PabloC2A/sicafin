@@ -11,6 +11,10 @@
         <Style Selector="ComboBox"><Setter Property="HorizontalAlignment" Value="Stretch"/></Style>
     </UserControl.Styles>
     <StackPanel Spacing="16">
+        <Border Classes="info-banner">
+            <TextBlock Classes="info-banner-text" TextWrapping="Wrap"
+                       Text="Las condiciones se aplican a cuentas nuevas. Las cuentas existentes conservan lo pactado al abrirse. Puede elegir el grupo tributario desde «Configurar retención tributaria» en el listado del producto."/>
+        </Border>
         <dialogs:DialogFieldGrid>
             <StackPanel Grid.Column="0" Spacing="6" ToolTip.Tip="Nombre que verá el socio en su libreta.">
                 <TextBlock Text="Nombre *" Classes="form-label" />

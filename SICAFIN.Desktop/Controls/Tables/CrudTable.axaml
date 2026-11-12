@@ -15,7 +15,8 @@
                                   IconSize="16"
                                   IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
         </Button>
-        <controls:StandardTable Header="{Binding TableHeader, RelativeSource={RelativeSource AncestorType=tables:CrudTable}}"
+        <controls:StandardTable ContentMinWidth="{Binding ContentMinWidth, RelativeSource={RelativeSource AncestorType=tables:CrudTable}}"
+                                Header="{Binding TableHeader, RelativeSource={RelativeSource AncestorType=tables:CrudTable}}"
                                 Rows="{Binding TableRows, RelativeSource={RelativeSource AncestorType=tables:CrudTable}}"
                                 Footer="{Binding TableFooter, RelativeSource={RelativeSource AncestorType=tables:CrudTable}}" />
     </StackPanel>

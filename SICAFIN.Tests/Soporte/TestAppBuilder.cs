@@ -24,6 +24,7 @@ public sealed class TestApp : Avalonia.Application
         {
             Source = new Uri("avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml")
         });
+        Styles.Add(new Material.Icons.Avalonia.MaterialIconStyles(null));
     }
 
     /// <summary>Punto de entrada que usa <see cref="HeadlessUnitTestSession"/>.</summary>
