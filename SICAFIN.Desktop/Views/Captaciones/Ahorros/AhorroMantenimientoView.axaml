@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Captaciones.Ahorros"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
@@ -12,28 +12,25 @@
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Ajustes de cuenta de ahorro"
                            Breadcrumb="Inicio › Captaciones › Mantenimiento"
-                           Subtitle="Administre intereses, cargos y cierre con confirmación previa."
+                           Subtitle="Administre intereses, cargos, actividad y cierre con confirmación previa." ShowPrimaryAction="False"
                            ShowSecondaryAction="True" SecondaryIconKind="ArrowLeft"
                            SecondaryActionText="Volver a la libreta" SecondaryActionCommand="{Binding VolverALibretaCommand}" />
 
         <Border Classes="card" Padding="14,12">
-            <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12">
-                <TextBlock Grid.Column="0" Grid.Row="0" Text="Cuenta:" Classes="dense-label" VerticalAlignment="Center" />
-                <TextBox x:Name="campoBusqueda" AutomationProperties.Name="Número de cuenta" Grid.Column="1" Grid.Row="0"
-                         Text="{Binding BusquedaNumeroCuenta, Mode=TwoWay}"
-                         PlaceholderText="Ingrese número de cuenta…"
-                         MinHeight="40" HorizontalAlignment="Stretch"
-                         MaxLength="{x:Static validation:LimitesEntradaOperativaUi.NumeroCuenta}"/>
-                <Button Grid.Column="2" Classes="secondary-button" Content="Buscar / cambiar socio"
-                        AutomationProperties.Name="Buscar otro socio" Command="{Binding BuscarOtroSocioCommand}" />
-                <Button AutomationProperties.Name="Consultar" Grid.Column="3" Grid.Row="0"
-                        Classes="primary-button"
-                        Command="{Binding BuscarCommand}"
-                        MinHeight="40"
-                        Content="Consultar" />
-            </Grid>
+            <layout:AdaptiveFieldsGrid MinColumnWidth="280">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Número de cuenta" Classes="form-label" />
+                    <TextBox x:Name="campoBusqueda" AutomationProperties.Name="Número de cuenta" Text="{Binding BusquedaNumeroCuenta, Mode=TwoWay}" PlaceholderText="Ingrese número de cuenta…" MaxLength="{x:Static validation:LimitesEntradaOperativaUi.NumeroCuenta}" />
+                </StackPanel>
+                <WrapPanel VerticalAlignment="Bottom">
+                    <Button Classes="secondary-button" Content="Buscar socio" Margin="0,0,8,8" AutomationProperties.Name="Buscar otro socio" Command="{Binding BuscarOtroSocioCommand}" />
+                    <Button Classes="primary-button" Content="Consultar" Margin="0,0,0,8" AutomationProperties.Name="Consultar" Command="{Binding BuscarCommand}" />
+                </WrapPanel>
+            </layout:AdaptiveFieldsGrid>
         </Border>
 
+        <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Height="3" />
+        <Border Classes="error-banner" IsVisible="{Binding HayErrorConsulta}"><TextBlock Text="{Binding ErrorConsulta}" TextWrapping="Wrap" /></Border>
         <StackPanel Spacing="16" IsVisible="{Binding TieneCuenta}">
             <layout:AccountHeaderCard Compact="True" DisplayName="Cuenta de ahorros" Initials="AH"
                 AccountCode="{Binding Cuenta.NumeroCuenta}" AccountCodeLabel="N° Cuenta"
@@ -52,17 +49,14 @@
             <Border Classes="card" IsEnabled="{Binding !IsBusy}">
                 <StackPanel Spacing="12">
                     <TextBlock Text="Sumar intereses al saldo" Classes="card-heading" />
+                    <TextBlock Text="El interés se calcula hasta la fecha operativa con las condiciones de esta cuenta y la retención tributaria que corresponda." Classes="field-help" TextWrapping="Wrap" />
                     <layout:AdaptiveFieldsGrid MaxColumns="1">
-                        <StackPanel Spacing="6">
-                            <TextBlock Text="Días a liquidar" Classes="form-label" />
-                            <forms:AccessibleNumericUpDown x:Name="campoDias" AutomationProperties.Name="Días a liquidar" Value="{Binding DiasInteres, Mode=TwoWay}" Minimum="1" Maximum="3650" Increment="1" FormatString="N0" />
-                        </StackPanel>
                         <WrapPanel>
                         <Button AutomationProperties.Name="Revisar capitalización"
                                 Classes="primary-button" Margin="0,0,8,8"
                                 Command="{Binding CapitalizarCommand}"
                                 VerticalAlignment="Bottom"
-                                ToolTip.Tip="Liquida los días indicados con retención"
+                                ToolTip.Tip="Abona el interés causado hasta la fecha operativa"
                                 Content="Revisar capitalización" />
                         <Button AutomationProperties.Name="Capitalizar al corte"
                                 Classes="secondary-button" Margin="0,0,0,8"
@@ -118,8 +112,22 @@
 
             <Border Classes="card" IsEnabled="{Binding !IsBusy}">
                 <StackPanel Spacing="12">
+                    <primitives:IconLabel Icon="ClockOutline" Text="Actividad de la cuenta" />
+                    <TextBlock Text="{Binding Cuenta.Actividad, StringFormat={}Actividad actual: {0}}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Cuenta.FechaUltimaActividad, StringFormat={}Última actividad: {0:dd/MM/yyyy}}" Classes="caption-text" />
+                    <TextBlock Text="Las transiciones manuales requieren registro contable. El cierre diario conserva la clasificación masiva. Los depósitos a plazo no siguen este ciclo." Classes="field-help" TextWrapping="Wrap" />
+                    <WrapPanel>
+                        <Button AutomationProperties.Name="Revisar cambio a inactiva" Content="Marcar inactiva" Classes="secondary-button" Margin="0,0,8,8" Command="{Binding MarcarInactivaCommand}" IsVisible="{Binding PuedeMarcarInactiva}" />
+                        <Button AutomationProperties.Name="Revisar cambio a dormida" Content="Marcar dormida" Classes="secondary-button" Margin="0,0,8,8" Command="{Binding MarcarDormidaCommand}" IsVisible="{Binding PuedeMarcarDormida}" />
+                        <Button AutomationProperties.Name="Revisar abandono definitivo" Content="Declarar abandono" Classes="danger-button" Margin="0,0,0,8" Command="{Binding DeclararAbandonoCommand}" IsVisible="{Binding PuedeDeclararAbandono}" />
+                    </WrapPanel>
+                    <TextBlock Text="El abandono exige una cuenta dormida, sin bloqueos ni fondos retenidos y sin sobregiro. El saldo se transfiere al pasivo por cuentas inactivas y la libreta se cierra." Classes="field-help" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+            <Border Classes="card" IsEnabled="{Binding !IsBusy}">
+                <StackPanel Spacing="12">
                     <TextBlock Text="Cerrar esta cuenta" Classes="card-heading" />
-                    <TextBlock Text="El cierre es definitivo. Puede cerrar una libreta en cero o entregar todo su saldo como parte de la misma operación." Classes="caption-text" TextWrapping="Wrap" />
+                    <TextBlock Text="El cierre es definitivo. Se liquidan los intereses causados con su retención tributaria; el total puede variar respecto al saldo actual. Resuelva antes los cargos pendientes, bloqueos y fondos retenidos. Sin entrega, el saldo final debe quedar en cero." Classes="caption-text" TextWrapping="Wrap" />
                     <CheckBox AutomationProperties.Name="Entregar el saldo al cerrar" Content="Entregar el saldo al cerrar" IsChecked="{Binding RetirarSaldoAlCerrar}" />
                     <layout:AdaptiveFieldsGrid IsVisible="{Binding MostrarMedioPagoCierre}">
                         <StackPanel Spacing="6">

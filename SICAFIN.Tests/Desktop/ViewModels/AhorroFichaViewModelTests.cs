@@ -64,7 +64,7 @@ public sealed class AhorroFichaViewModelTests
 
     private static AhorroFichaViewModel CrearFicha(
         IMediator mediador, NavigationStore navigationStore, IDialogService? dialogos = null)
-        => new(mediador, new SesionActual(), navigationStore, FechaFija.Defecto,
+        => new(mediador, AhorroFase5Datos.Sesion(), navigationStore, FechaFija.Defecto,
             dialogos ?? Substitute.For<IDialogService>());
 
     private static void ConfigurarCargaExitosa(IMediator mediador, CuentaAhorroDto cuenta)

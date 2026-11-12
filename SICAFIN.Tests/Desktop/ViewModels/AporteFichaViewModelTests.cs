@@ -36,7 +36,7 @@ public sealed class AporteFichaViewModelTests
 
     private static AporteFichaViewModel CrearFicha(
         IMediator mediador, NavigationStore navigationStore, IDialogService? dialogos = null)
-        => new(mediador, new SesionActual(), navigationStore,
+        => new(mediador, AporteFase6Datos.Sesion(), navigationStore,
             dialogos ?? Substitute.For<IDialogService>());
 
     [Fact]

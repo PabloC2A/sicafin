@@ -1,345 +1,221 @@
-using System.Collections.ObjectModel;
-using System.Linq;
-using System.Threading.Tasks;
-using System.Threading;
 using System;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
 using SICAFIN.Application.Aportes.Comandos;
 using SICAFIN.Application.Aportes.Consultas;
 using SICAFIN.Application.Aportes.Dtos;
-using SICAFIN.Application.Caja.Consultas;
-using SICAFIN.Application.Caja.Dtos;
 using SICAFIN.Application.Catalogos.Consultas;
 using SICAFIN.Application.Catalogos.Dtos;
 using SICAFIN.Application.Common;
-using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Services;
+using SICAFIN.Domain.Common;
+using SICAFIN.Domain.Seguridad;
 
 namespace SICAFIN.Desktop.ViewModels.Captaciones.Aportes;
 
-/// <summary>
-/// Mantenimiento de aportaciones: liquidación/cierre y excedentes de asamblea
-/// (distribución masiva y pago de dividendos en ventanilla).
-/// </summary>
 public sealed partial class AporteMantenimientoViewModel : TurnoCajaBase
 {
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
-
-    [ObservableProperty]
-    private CuentaAporteDto? _cuenta;
-
-    [ObservableProperty]
-    private Guid _medioPagoLiquidacionId;
-
-    [ObservableProperty]
-    private int _ejercicio;
-
-    [ObservableProperty]
-    private decimal? _montoTotalExcedentes;
-
-    [ObservableProperty]
-    private FilaExcedenteDto? _cuentaExcedenteSeleccionada;
-
-    [ObservableProperty]
-    private Guid _medioPagoDividendoId;
-
+    private AporteCuentaParams? _parametros;
+    private bool _actualizandoExcedentes;
+    public SICAFIN.Desktop.Presentation.Pagination.PaginadorLista<FilaExcedenteDto> Paginador { get; } = new(8);
+    [ObservableProperty] private CuentaAporteDto? _cuenta;
+    [ObservableProperty] private Guid _medioPagoLiquidacionId;
+    [ObservableProperty] private int _ejercicio;
+    [ObservableProperty] private decimal? _montoTotalExcedentes;
+    [ObservableProperty] private FilaExcedenteDto? _cuentaExcedenteSeleccionada;
+    [ObservableProperty] private Guid _medioPagoDividendoId;
+    [ObservableProperty] private string? _errorCuenta;
+    [ObservableProperty] private string? _errorExcedentes;
+    [ObservableProperty] private string? _errorMedios;
+    public bool HayErrorCuenta => !string.IsNullOrWhiteSpace(ErrorCuenta);
+    public bool HayErrorExcedentes => !string.IsNullOrWhiteSpace(ErrorExcedentes);
+    public bool HayErrorMedios => !string.IsNullOrWhiteSpace(ErrorMedios);
+    public bool MostrarSinExcedentes => !IsBusy && !HayErrorExcedentes && CuentasConExcedente.Count == 0;
+    public bool PuedeGestionarExcedentes => _sesion.Tiene(Permisos.ContabilidadRegistrar) && !IsBusy;
     public ObservableCollection<MedioPagoDto> MediosPago { get; } = [];
     public ObservableCollection<FilaExcedenteDto> CuentasConExcedente { get; } = [];
-
-    public string AvisoExcedentes => CuentasConExcedente.Count == 0
-        ? "No hay ganancias por cobrar."
-        : $"{CuentasConExcedente.Count} con ganancias disponibles.";
+    public string AvisoExcedentes => HayErrorExcedentes ? "No se pudieron consultar las ganancias pendientes."
+        : CuentasConExcedente.Count == 0 ? "No hay ganancias por cobrar." : $"{CuentasConExcedente.Count} con ganancias disponibles.";
 
     public AporteMantenimientoViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IFechaOperativa fecha)
     {
-        BusyMessage = "Cargando mantenimiento de aportes...";
-        Ejercicio = fecha.Hoy.Year - 1;
-        _mediador = mediador;
-        _sesion = sesion;
-        _navigationStore = navigationStore;
-    }
-
-    partial void OnMedioPagoLiquidacionIdChanged(Guid value)
-    {
-        RevalidarSiTieneError(nameof(MedioPagoLiquidacionId), ValidarMedioLiquidacion);
-        LiquidarCommand.NotifyCanExecuteChanged();
-    }
-
-    partial void OnMontoTotalExcedentesChanged(decimal? value)
-    {
-        RevalidarSiTieneError(nameof(MontoTotalExcedentes), ValidarMontoExcedentes);
-        DistribuirExcedentesCommand.NotifyCanExecuteChanged();
-    }
-
-    partial void OnMedioPagoDividendoIdChanged(Guid value)
-    {
-        RevalidarSiTieneError(nameof(MedioPagoDividendoId), ValidarMedioDividendo);
-        PagarDividendoCommand.NotifyCanExecuteChanged();
-    }
-
-    private bool PuedeLiquidar() => ObtenerError(nameof(MedioPagoLiquidacionId)) is null;
-
-    private bool PuedeDistribuir() => ObtenerError(nameof(MontoTotalExcedentes)) is null;
-
-    private bool PuedePagarDividendo() => ObtenerError(nameof(MedioPagoDividendoId)) is null;
-
-    private bool ValidarMedioLiquidacion()
-    {
-        bool valido = MediosPago.Any(m => m.Id == MedioPagoLiquidacionId);
-        AsignarError(
-            nameof(MedioPagoLiquidacionId),
-            valido ? null : "Elija cómo devolver el dinero.");
-        return valido;
-    }
-
-    private bool ValidarMontoExcedentes()
-    {
-        bool valido = ValidarMontoPositivo(MontoTotalExcedentes, nameof(MontoTotalExcedentes), "monto total a distribuir");
-        return valido;
-    }
-
-    private bool ValidarMedioDividendo()
-    {
-        bool valido = MediosPago.Any(m => m.Id == MedioPagoDividendoId);
-        AsignarError(
-            nameof(MedioPagoDividendoId),
-            valido ? null : "Elija cómo se paga en ventanilla.");
-        return valido;
-    }
-
-    public void Inicializar(AporteCuentaParams? parametros)
-    {
-        IniciarCarga(ct => CargarAsync(parametros, ct), _navigationStore.MostrarErrorInesperado);
-    }
-
-    [RelayCommand]
-    private void Volver()
-    {
-        if (Cuenta is null)
+        BusyMessage = "Cargando mantenimiento de aportes..."; Ejercicio = fecha.Hoy.Year - 1;
+        _mediador = mediador; _sesion = sesion; _navigationStore = navigationStore;
+        CuentasConExcedente.CollectionChanged += (_, _) =>
         {
-            _navigationStore.IrAAportes();
-            return;
-        }
-
-        _navigationStore.IrAAportes(Cuenta.ClienteId);
+            if (!_actualizandoExcedentes) Paginador.EstablecerFuente(CuentasConExcedente);
+            OnPropertyChanged(nameof(AvisoExcedentes)); OnPropertyChanged(nameof(MostrarSinExcedentes));
+        };
     }
-
+    partial void OnMedioPagoLiquidacionIdChanged(Guid value) { RevalidarSiTieneError(nameof(MedioPagoLiquidacionId), ValidarMedioLiquidacion); LiquidarCommand.NotifyCanExecuteChanged(); }
+    partial void OnMedioPagoDividendoIdChanged(Guid value) { RevalidarSiTieneError(nameof(MedioPagoDividendoId), ValidarMedioDividendo); PagarDividendoCommand.NotifyCanExecuteChanged(); }
+    partial void OnMontoTotalExcedentesChanged(decimal? value) { RevalidarSiTieneError(nameof(MontoTotalExcedentes), ValidarMontoExcedentes); DistribuirExcedentesCommand.NotifyCanExecuteChanged(); }
+    private bool PuedeLiquidar() => !IsBusy && !HayErrorCuenta && !HayErrorMedios && Cuenta?.EstaActiva == true && _sesion.Tiene(Permisos.AhorrosOperar) && ObtenerError(nameof(MedioPagoLiquidacionId)) is null;
+    private bool PuedeDistribuir() => PuedeGestionarExcedentes && ObtenerError(nameof(MontoTotalExcedentes)) is null;
+    private bool PuedePagarDividendo() => PuedeGestionarExcedentes && !HayErrorExcedentes && !HayErrorMedios && ObtenerError(nameof(MedioPagoDividendoId)) is null;
+    private bool ValidarMedioLiquidacion() => ValidarSeleccion(MediosPago.Select(m => m.Id), MedioPagoLiquidacionId, nameof(MedioPagoLiquidacionId), "Elija cómo devolver el dinero.");
+    private bool ValidarMedioDividendo() => ValidarSeleccion(MediosPago.Select(m => m.Id), MedioPagoDividendoId, nameof(MedioPagoDividendoId), "Elija cómo se paga en ventanilla.");
+    private bool ValidarMontoExcedentes() => ValidarMontoPositivo(MontoTotalExcedentes, nameof(MontoTotalExcedentes), "monto total a distribuir");
+    public void Inicializar(AporteCuentaParams? parametros) { _parametros = parametros; IniciarCarga(ActualizarAsync, _navigationStore.MostrarErrorInesperado); }
+    [RelayCommand] private void Volver() => _navigationStore.IrAAportes(Cuenta?.ClienteId);
+    [RelayCommand] private async Task ActualizarAsync(CancellationToken ct)
+    {
+        if (IsBusy) return;
+        await EjecutarOperacionAsync(async () =>
+        {
+            ErrorMedios = null; MediosPago.Clear(); MedioPagoDividendoId = Guid.Empty; MedioPagoLiquidacionId = Guid.Empty;
+            try
+            {
+                var medios = await _mediador.Send(new ListarMediosPago(SoloActivos: true), ct); ct.ThrowIfCancellationRequested();
+                if (!medios.EsExitoso) { ErrorMedios = "No se pudieron cargar los medios de pago. Actualice antes de pagar en ventanilla o liquidar."; _navigationStore.MostrarErrores(medios.Errores); }
+                else { foreach (var medio in medios.Valor) MediosPago.Add(medio); MedioPagoDividendoId = MedioPagoLiquidacionId = MediosPago.FirstOrDefault(m => m.EsEfectivo)?.Id ?? MediosPago.FirstOrDefault()?.Id ?? Guid.Empty; }
+            }
+            catch (Exception ex) when (!ct.IsCancellationRequested) { ErrorMedios = "No se pudieron cargar los medios de pago."; _navigationStore.MostrarErrorInesperado(ex); }
+            // Una falla de caja no impide acreditar un dividendo directamente en ahorro.
+            try { await CargarTurnoAsync(_mediador, ct); }
+            catch (Exception ex) when (!ct.IsCancellationRequested) { _navigationStore.MostrarErrorInesperado(ex); }
+            await RecargarCuentaAsync(ct); await CargarExcedentesAsync(ct);
+        }, _navigationStore.MostrarErrorInesperado);
+    }
     [RelayCommand(CanExecute = nameof(PuedeLiquidar))]
-    private async Task LiquidarAsync(CancellationToken ct)
+    private Task LiquidarAsync(CancellationToken ct)
     {
-        if (Cuenta is null)
-        {
-            _navigationStore.MostrarError("Elija una cuenta de aportes activa.");
-            return;
-        }
-
-        var medio = MediosPago.FirstOrDefault(m => m.Id == MedioPagoLiquidacionId);
-        if (medio is null)
-        {
-            ValidarMedioLiquidacion();
-            LiquidarCommand.NotifyCanExecuteChanged();
-            return;
-        }
-
-        if (medio.EsEfectivo && TurnoActivo is null)
-        {
-            _navigationStore.MostrarError("Regla de Ventanilla: la devolución en efectivo exige turno de caja abierto.");
-            return;
-        }
-
-        var numero = Cuenta.NumeroCuenta;
-        var socioId = Cuenta.ClienteId;
-        var total = Cuenta.Total;
-        _navigationStore.ShowConfirmation(
-            title: "Liquidación y cierre",
-            message: $"¿Confirma liquidar la cuenta {numero} por $ {total:N2} y cerrarla formalmente?",
-            confirmText: "Confirmar liquidación",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarLiquidacionAsync(numero, socioId, medio, token)),
-            isDanger: true,
-            details:
-            [
-                ("Cuenta:", numero),
-                ("A liquidar:", $"$ {total:N2}"),
-                ("Medio de pago:", medio.Nombre),
-            ]);
-        await Task.CompletedTask;
+        if (Cuenta is null) { _navigationStore.MostrarError("Elija una cuenta de aportes activa."); return Task.CompletedTask; }
+        if (!PuedeLiquidar() || !ValidarMedioLiquidacion()) return Task.CompletedTask;
+        var cuenta = Cuenta; var medio = MediosPago.First(m => m.Id == MedioPagoLiquidacionId);
+        if (!RevisarEfectivo(medio)) return Task.CompletedTask;
+        var turno = medio.EsEfectivo ? TurnoActivo?.Id : null;
+        _navigationStore.ShowConfirmation("Liquidación y cierre", $"Se devolverán los aportes de {cuenta.NumeroCuenta} por $ {cuenta.Total:N2} y se cerrará la cuenta. Los dividendos pendientes deben pagarse antes.", "Confirmar liquidación",
+            CrearAccion(new CerrarCuentaAporte(cuenta.Id, medio.Id, _sesion.UsuarioId, turno), Permisos.AhorrosOperar,
+                _ => "La cuenta de aportaciones ha sido cerrada y liquidada formalmente.", () => Cuenta?.Id == cuenta.Id && !HayErrorCuenta, turno), true,
+            [("Cuenta:", cuenta.NumeroCuenta), ("A liquidar:", $"$ {cuenta.Total:N2}"), ("Medio de pago:", medio.Nombre)]);
+        return Task.CompletedTask;
     }
-
     [RelayCommand(CanExecute = nameof(PuedeDistribuir))]
-    private async Task DistribuirExcedentesAsync(CancellationToken ct)
+    private Task DistribuirExcedentesAsync(CancellationToken ct)
     {
-        if (!ValidarMontoExcedentes())
-        {
-            DistribuirExcedentesCommand.NotifyCanExecuteChanged();
-            return;
-        }
-
-        var monto = MontoTotalExcedentes;
-        if (monto is null)
-        {
-            return;
-        }
-
-        decimal montoValor = monto.Value;
-        var ejercicio = Ejercicio;
-        _navigationStore.ShowConfirmation(
-            title: "Confirmar reparto de ganancias",
-            message: $"¿Distribuir $ {montoValor:N2} entre todas las cuentas de aportes activas del ejercicio {ejercicio}?",
-            confirmText: "Distribuir ganancias",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarDistribucionAsync(ejercicio, montoValor, token)),
-            isDanger: true,
-            details: [("Ejercicio:", ejercicio.ToString(System.Globalization.CultureInfo.InvariantCulture)), ("Monto total:", $"$ {montoValor:N2}"), ("Alcance:", "Todas las cuentas activas")]);
-        await Task.CompletedTask;
+        if (!PuedeGestionarExcedentes || !ValidarMontoExcedentes()) return Task.CompletedTask;
+        if (Ejercicio <= 2000) { _navigationStore.MostrarError("El ejercicio contable debe ser posterior al 2000."); return Task.CompletedTask; }
+        var monto = MontoTotalExcedentes!.Value; var ejercicio = Ejercicio;
+        _navigationStore.ShowConfirmation("Confirmar reparto de ganancias", $"Se distribuirán $ {monto:N2} por certificados entre las cuentas activas con certificados. El ejercicio {ejercicio} no puede repartirse dos veces.", "Distribuir ganancias",
+            CrearAccion(new DistribuirExcedentes(ejercicio, monto, _sesion.UsuarioId), Permisos.ContabilidadRegistrar,
+                total => $"Distribución completada: {total} cuenta(s) de aportaciones activas.", alCompletar: () => MontoTotalExcedentes = null), true,
+            [("Ejercicio:", ejercicio.ToString(System.Globalization.CultureInfo.InvariantCulture)), ("Monto total:", $"$ {monto:N2}")]);
+        return Task.CompletedTask;
     }
-
-    private async Task EjecutarDistribucionAsync(int ejercicio, decimal montoValor, CancellationToken ct)
-    {
-        _navigationStore.CloseModal();
-        await EjecutarOperacionAsync(async () =>
-        {
-            BusyMessage = $"Distribuyendo excedentes del ejercicio {ejercicio}...";
-            var usuarioId = _sesion.UsuarioId;
-            var r = await _mediador.Send(new DistribuirExcedentes(ejercicio, montoValor, usuarioId), ct);
-            if (!r.EsExitoso)
-            {
-                _navigationStore.MostrarErrores(r.Errores);
-                return;
-            }
-
-            _navigationStore.MostrarExito($"¡Distribución completada! Se asignaron excedentes a {r.Valor} cuenta(s) de aportaciones activas.");
-            MontoTotalExcedentes = null;
-            await CargarExcedentesAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado);
-    }
-
     [RelayCommand(CanExecute = nameof(PuedePagarDividendo))]
-    private async Task PagarDividendoAsync(FilaExcedenteDto? fila, CancellationToken ct)
+    private Task PagarDividendoAsync(FilaExcedenteDto? fila, CancellationToken ct)
     {
-        var seleccion = fila ?? CuentaExcedenteSeleccionada;
-        if (seleccion is null)
-        {
-            _navigationStore.MostrarError("Elija la cuenta para pagar la ganancia.");
-            return;
-        }
-
-        var medio = MediosPago.FirstOrDefault(m => m.Id == MedioPagoDividendoId);
-        if (medio is null)
-        {
-            ValidarMedioDividendo();
-            PagarDividendoCommand.NotifyCanExecuteChanged();
-            return;
-        }
-
-        if (medio.EsEfectivo && TurnoActivo is null)
-        {
-            _navigationStore.MostrarError("Regla de Ventanilla: el pago en efectivo exige turno de caja abierto.");
-            return;
-        }
-
-        var cuentaId = seleccion.CuentaId;
-        var numero = seleccion.NumeroCuenta;
-        var monto = seleccion.ExcedentePorPagar;
-        _navigationStore.ShowConfirmation(
-            title: "Confirmar pago de ganancia",
-            message: $"¿Pagar $ {monto:N2} a la cuenta {numero}?",
-            confirmText: "Pagar ganancia",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarPagoDividendoAsync(cuentaId, numero, monto, medio, token)),
-            isDanger: false,
-            details: [("Cuenta:", numero), ("Monto:", $"$ {monto:N2}"), ("Forma de pago:", medio.Nombre)]);
-        await Task.CompletedTask;
+        var aporte = fila ?? CuentaExcedenteSeleccionada;
+        if (aporte is null) { _navigationStore.MostrarError("Elija la cuenta para pagar la ganancia."); return Task.CompletedTask; }
+        if (!PuedePagarDividendo() || !CuentasConExcedente.Contains(aporte) || aporte.ExcedentePorPagar <= 0 || !ValidarMedioDividendo()) return Task.CompletedTask;
+        var medio = MediosPago.First(m => m.Id == MedioPagoDividendoId);
+        if (!RevisarEfectivo(medio)) return Task.CompletedTask;
+        var turno = medio.EsEfectivo ? TurnoActivo?.Id : null;
+        _navigationStore.ShowConfirmation("Confirmar pago de ganancia", $"Se entregarán $ {aporte.ExcedentePorPagar:N2} al socio por ventanilla, descontándolos de sus dividendos pendientes.", "Pagar ganancia",
+            CrearAccion(new PagarDividendo(aporte.CuentaId, medio.Id, _sesion.UsuarioId, turno), Permisos.ContabilidadRegistrar,
+                monto => $"Ganancia pagada a la cuenta {aporte.NumeroCuenta}. Monto: $ {monto:N2}", () => !HayErrorExcedentes && CuentasConExcedente.Contains(aporte), turno),
+            details: [("Aportes:", aporte.NumeroCuenta), ("Monto:", $"$ {aporte.ExcedentePorPagar:N2}"), ("Medio de entrega:", medio.Nombre)]);
+        return Task.CompletedTask;
     }
-
-    private async Task EjecutarPagoDividendoAsync(Guid cuentaId, string numero, decimal monto, MedioPagoDto medio, CancellationToken ct)
+    private bool RevisarEfectivo(MedioPagoDto medio)
     {
-        _navigationStore.CloseModal();
-        await EjecutarOperacionAsync(async () =>
-        {
-            var usuarioId = _sesion.UsuarioId;
-            var turnoId = TurnoCaja.TurnoIdParaEfectivo(TurnoActivo, medio.EsEfectivo);
-            var r = await _mediador.Send(new PagarDividendo(
-                cuentaId, medio.Id, usuarioId, turnoId), ct);
-            if (!r.EsExitoso)
-            {
-                _navigationStore.MostrarErrores(r.Errores);
-                return;
-            }
-
-            _navigationStore.MostrarExito($"Ganancia pagada a la cuenta {numero}. Monto: $ {r.Valor:N2}");
-            CuentaExcedenteSeleccionada = null;
-            await CargarExcedentesAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Efectuando pago de dividendo en ventanilla...");
+        if (!medio.EsEfectivo || TurnoActivo is { Estado: "Abierto" }) return true;
+        _navigationStore.MostrarError("La entrega en efectivo exige turno de caja abierto."); return false;
     }
-
-    private async Task CargarAsync(AporteCuentaParams? parametros, CancellationToken ct)
+    private AsyncRelayCommand CrearAccion<T>(IRequest<Resultado<T>> comando, string permiso, Func<T, string> exito,
+        Func<bool>? vigente = null, Guid? turnoRevisado = null, Action? alCompletar = null,
+        Func<CancellationToken, Task>? actualizarDestino = null)
     {
-        await EjecutarOperacionAsync(async () =>
+        bool registrada = false;
+        return new AsyncRelayCommand(async ct =>
         {
-
-            var m = await _mediador.Send(new ListarMediosPago(SoloActivos: true), ct);
-            if (m.EsExitoso)
+            if (registrada || IsBusy || TokenVida.IsCancellationRequested || !_sesion.Tiene(permiso) || vigente?.Invoke() == false) return;
+            await EjecutarOperacionAsync(async () =>
             {
-                MediosPago.Clear();
-                foreach (var medio in m.Valor)
+                FilaExcedenteDto? aporteRevisado = null;
+                var origenDividendo = comando switch
                 {
-                    MediosPago.Add(medio);
-                }
-
-                var efectivo = MediosPago.FirstOrDefault(x => x.EsEfectivo)?.Id
-                    ?? MediosPago.FirstOrDefault()?.Id ?? Guid.Empty;
-                MedioPagoLiquidacionId = efectivo;
-                MedioPagoDividendoId = efectivo;
-            }
-
-            await CargarTurnoAsync(_mediador, ct);
-
-            if (parametros != null)
-            {
-                var r = await _mediador.Send(new ListarCuentasAporte(parametros.SocioId), ct);
-                if (r.EsExitoso)
+                    PagarDividendo pago => (Guid?)pago.CuentaId,
+                    PagarDividendoACuentaAhorro pago => pago.CuentaAporteId,
+                    _ => null,
+                };
+                if (origenDividendo is { } origenId)
                 {
-                    Cuenta = r.Valor.FirstOrDefault(c => c.NumeroCuenta.Equals(parametros.NumeroCuenta, StringComparison.OrdinalIgnoreCase))
-                        ?? r.Valor.FirstOrDefault(c => c.EstaActiva)
-                        ?? (r.Valor.Count > 0 ? r.Valor[0] : null);
+                    var revisado = CuentasConExcedente.FirstOrDefault(f => f.CuentaId == origenId);
+                    aporteRevisado = revisado;
+                    var actuales = await _mediador.Send(new ListarCuentasConExcedente(), ct);
+                    var actual = actuales.EsExitoso ? actuales.Valor.FirstOrDefault(f => f.CuentaId == origenId) : null;
+                    if (revisado is null || actual is null || actual.ExcedentePorPagar != revisado.ExcedentePorPagar)
+                    { ErrorExcedentes = "El dividendo cambió o no pudo comprobarse. Actualice y revise nuevamente el pago."; return; }
                 }
-            }
-
-            await CargarExcedentesAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado);
+                if (turnoRevisado.HasValue)
+                {
+                    await CargarTurnoAsync(_mediador, ct);
+                    if (TurnoActivo is not { Estado: "Abierto" } || TurnoActivo.Id != turnoRevisado)
+                    { _navigationStore.MostrarError("El turno cambió o ya no está abierto. Actualice y revise nuevamente la operación."); return; }
+                }
+                var r = await _mediador.Send(comando, ct);
+                if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return; }
+                registrada = true; _navigationStore.CloseModal(); _navigationStore.MostrarExito(exito(r.Valor));
+                if (aporteRevisado is not null)
+                {
+                    _parametros = new(aporteRevisado.NumeroCuenta, aporteRevisado.ClienteId);
+                    if (Cuenta?.Id != aporteRevisado.CuentaId) Cuenta = null;
+                }
+                alCompletar?.Invoke(); CuentaExcedenteSeleccionada = null;
+                if (actualizarDestino is not null) await actualizarDestino(ct);
+                await RecargarCuentaAsync(ct); await CargarExcedentesAsync(ct);
+            }, _navigationStore.MostrarErrorInesperado);
+        });
     }
-
+    private async Task RecargarCuentaAsync(CancellationToken ct)
+    {
+        if (_parametros is null) return;
+        ErrorCuenta = null;
+        try
+        {
+            var r = await _mediador.Send(new ListarCuentasAporte(_parametros.SocioId), ct); ct.ThrowIfCancellationRequested();
+            if (!r.EsExitoso) { ErrorCuenta = "No se pudo actualizar la cuenta de aportes. Consulte nuevamente antes de liquidar."; _navigationStore.MostrarErrores(r.Errores); return; }
+            Cuenta = r.Valor.FirstOrDefault(c => c.NumeroCuenta.Equals(_parametros.NumeroCuenta, StringComparison.OrdinalIgnoreCase));
+            if (Cuenta is null) ErrorCuenta = "La cuenta solicitada no está disponible. No se seleccionó otra cuenta.";
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested) { ErrorCuenta = "No se pudo actualizar la cuenta de aportes."; _navigationStore.MostrarErrorInesperado(ex); }
+    }
     private async Task CargarExcedentesAsync(CancellationToken ct)
     {
-        if (!await CargaColecciones.CargarAsync(CuentasConExcedente, token => _mediador.Send(new ListarCuentasConExcedente(), token), _navigationStore, ct))
+        ErrorExcedentes = null;
+        try
         {
-            return;
+            var r = await _mediador.Send(new ListarCuentasConExcedente(), ct); ct.ThrowIfCancellationRequested();
+            if (!r.EsExitoso) { ErrorExcedentes = "No se pudieron consultar las ganancias. Actualice antes de pagarlas."; _navigationStore.MostrarErrores(r.Errores); return; }
+            CuentaExcedenteSeleccionada = null;
+            _actualizandoExcedentes = true;
+            try { CuentasConExcedente.Clear(); foreach (var fila in r.Valor) CuentasConExcedente.Add(fila); }
+            finally { _actualizandoExcedentes = false; Paginador.EstablecerFuente(CuentasConExcedente); }
         }
-
-        OnPropertyChanged(nameof(AvisoExcedentes));
+        catch (Exception ex) when (!ct.IsCancellationRequested) { ErrorExcedentes = "No se pudieron consultar las ganancias."; _navigationStore.MostrarErrorInesperado(ex); }
+        finally { OnPropertyChanged(nameof(AvisoExcedentes)); OnPropertyChanged(nameof(MostrarSinExcedentes)); }
     }
-
-    private async Task EjecutarLiquidacionAsync(string numero, Guid socioId, MedioPagoDto medio, CancellationToken ct)
+    protected override void OnPropertyChanged(PropertyChangedEventArgs e)
     {
-        _navigationStore.CloseModal();
-
-        await EjecutarOperacionAsync(async () =>
+        base.OnPropertyChanged(e);
+        if (e.PropertyName is nameof(IsBusy) or nameof(Cuenta) or nameof(ErrorCuenta) or nameof(ErrorMedios) or nameof(ErrorExcedentes))
         {
-            var usuarioId = _sesion.UsuarioId;
-            var turnoId = TurnoCaja.TurnoIdParaEfectivo(TurnoActivo, medio.EsEfectivo);
-
-            var r = await _mediador.Send(new CerrarCuentaAporte(Cuenta!.Id, medio.Id, usuarioId, turnoId), ct);
-            if (!r.EsExitoso)
-            {
-                _navigationStore.MostrarErrores(r.Errores);
-                return;
-            }
-
-            _navigationStore.MostrarExito("La cuenta de aportaciones ha sido cerrada y liquidada formalmente.");
-            _navigationStore.IrAAportes(socioId);
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Liquidando y cerrando cuenta de aportes...");
+            OnPropertyChanged(nameof(HayErrorCuenta)); OnPropertyChanged(nameof(HayErrorMedios)); OnPropertyChanged(nameof(HayErrorExcedentes));
+            OnPropertyChanged(nameof(PuedeGestionarExcedentes)); OnPropertyChanged(nameof(AvisoExcedentes)); OnPropertyChanged(nameof(MostrarSinExcedentes));
+            LiquidarCommand.NotifyCanExecuteChanged(); DistribuirExcedentesCommand.NotifyCanExecuteChanged(); PagarDividendoCommand.NotifyCanExecuteChanged(); PagarDividendoEnAhorroCommand.NotifyCanExecuteChanged();
+        }
     }
 }

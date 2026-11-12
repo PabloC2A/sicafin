@@ -57,7 +57,7 @@ public sealed partial class AhorroFichaViewModel
     [ObservableProperty]
     private bool _retencionConGravamen;
 
-    public bool PuedeGestionarFondos => Cuenta?.EstaActiva == true && _sesion.Tiene(Permisos.AhorrosBloquear);
+    public bool PuedeGestionarFondos => Cuenta?.EstaActiva == true && !IsBusy && !HayErrorConsulta && _sesion.Tiene(Permisos.AhorrosBloquear);
     public bool HayBloqueoCreditos => Cuenta?.BloqueoDeCreditos == true;
     public bool HayBloqueoDebitos => Cuenta?.BloqueoDeDebitos == true;
     public bool HayAlgunBloqueo => HayBloqueoCreditos || HayBloqueoDebitos;
@@ -108,7 +108,7 @@ public sealed partial class AhorroFichaViewModel
     [RelayCommand(CanExecute = nameof(PuedeBloquearCuenta))]
     private Task BloquearCuentaAsync(CancellationToken ct)
     {
-        if (Cuenta is null || AlcanceBloqueoSeleccionado is null)
+        if (!PuedeBloquearCuenta() || Cuenta is null || AlcanceBloqueoSeleccionado is null)
             return Task.CompletedTask;
 
         var cuentaId = Cuenta.Id;
@@ -119,9 +119,9 @@ public sealed partial class AhorroFichaViewModel
             "Bloquear operaciones de la libreta",
             $"Se impedirán {alcance.Nombre.ToLowerInvariant()} en la libreta {numero}. Los intereses y cargos automáticos continuarán ejecutándose.",
             "Aplicar bloqueo",
-            new AsyncRelayCommand(token => EjecutarControlFondosAsync(
+            CrearAccionFicha(
                 new BloquearCuentaAhorro(cuentaId, alcance.Valor, motivo, _sesion.UsuarioId),
-                "Bloqueo aplicado correctamente.", token)),
+                cuentaId, Permisos.AhorrosBloquear, "Bloqueo aplicado correctamente."),
             isDanger: true,
             details: [("Alcance:", alcance.Nombre), ("Motivo:", motivo)]);
         return Task.CompletedTask;
@@ -130,7 +130,7 @@ public sealed partial class AhorroFichaViewModel
     [RelayCommand(CanExecute = nameof(PuedeDesbloquearCuenta))]
     private Task DesbloquearCuentaAsync(CancellationToken ct)
     {
-        if (Cuenta is null || AlcanceBloqueoSeleccionado is null)
+        if (!PuedeDesbloquearCuenta() || Cuenta is null || AlcanceBloqueoSeleccionado is null)
             return Task.CompletedTask;
 
         var cuentaId = Cuenta.Id;
@@ -139,9 +139,9 @@ public sealed partial class AhorroFichaViewModel
             "Restablecer operaciones",
             $"Se habilitarán nuevamente {alcance.Nombre.ToLowerInvariant()} en la libreta {Cuenta.NumeroCuenta}.",
             "Quitar bloqueo",
-            new AsyncRelayCommand(token => EjecutarControlFondosAsync(
+            CrearAccionFicha(
                 new DesbloquearCuentaAhorro(cuentaId, alcance.Valor, _sesion.UsuarioId),
-                "Bloqueo retirado correctamente.", token)),
+                cuentaId, Permisos.AhorrosBloquear, "Bloqueo retirado correctamente."),
             details: [("Alcance:", alcance.Nombre)]);
         return Task.CompletedTask;
     }
@@ -149,7 +149,7 @@ public sealed partial class AhorroFichaViewModel
     [RelayCommand(CanExecute = nameof(PuedeRetenerFondos))]
     private Task RetenerFondosAsync(CancellationToken ct)
     {
-        if (Cuenta is null || MontoRetencion is not { } monto)
+        if (!PuedeRetenerFondos() || Cuenta is null || MontoRetencion is not { } monto)
             return Task.CompletedTask;
 
         var cuentaId = Cuenta.Id;
@@ -160,9 +160,9 @@ public sealed partial class AhorroFichaViewModel
             "Retener fondos",
             $"Se registrará un {tipo} por $ {monto:N2}. El saldo contable no cambia, pero el importe dejará de estar disponible para retiros.",
             "Retener fondos",
-            new AsyncRelayCommand(token => EjecutarControlFondosAsync(
+            CrearAccionFicha(
                 new RetenerFondosCuentaAhorro(cuentaId, monto, motivo, _sesion.UsuarioId, RetencionConGravamen),
-                $"Fondos retenidos en la libreta {numero}.", token)),
+                cuentaId, Permisos.AhorrosBloquear, $"Fondos retenidos en la libreta {numero}."),
             isDanger: true,
             details: [("Monto:", $"$ {monto:N2}"), ("Tipo:", tipo), ("Motivo:", motivo)]);
         return Task.CompletedTask;
@@ -171,7 +171,7 @@ public sealed partial class AhorroFichaViewModel
     [RelayCommand]
     private Task LiberarFondosAsync(RetencionFondosFila fila, CancellationToken ct)
     {
-        if (Cuenta is null || !PuedeGestionarFondos || !fila.Vigente)
+        if (Cuenta is null || !PuedeGestionarFondos || !fila.Vigente || !RetencionesFondos.Contains(fila))
             return Task.CompletedTask;
 
         var cuentaId = Cuenta.Id;
@@ -179,29 +179,11 @@ public sealed partial class AhorroFichaViewModel
             "Liberar fondos retenidos",
             $"Los $ {fila.Monto:N2} volverán a formar parte del saldo disponible de la libreta.",
             "Liberar fondos",
-            new AsyncRelayCommand(token => EjecutarControlFondosAsync(
+            CrearAccionFicha(
                 new LiberarFondosCuentaAhorro(cuentaId, fila.Id, _sesion.UsuarioId),
-                "Fondos liberados correctamente.", token)),
+                cuentaId, Permisos.AhorrosBloquear, "Fondos liberados correctamente."),
             details: [("Tipo:", fila.TipoTexto), ("Monto:", $"$ {fila.Monto:N2}"), ("Motivo original:", fila.Motivo)]);
         return Task.CompletedTask;
-    }
-
-    private async Task EjecutarControlFondosAsync<T>(T comando, string mensajeExito, CancellationToken ct)
-        where T : IRequest<Resultado<Guid>>
-    {
-        await EjecutarOperacionAsync(async () =>
-        {
-            var resultado = await _mediador.Send(comando, ct);
-            if (!resultado.EsExitoso)
-            {
-                _navigationStore.MostrarErrores(resultado.Errores);
-                return;
-            }
-
-            _navigationStore.CloseModal();
-            _navigationStore.MostrarExito(mensajeExito, "Control de fondos actualizado");
-            await BuscarAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Actualizando el control de fondos...");
     }
 
     private void CargarControlDeFondos(CuentaAhorroDto? cuenta)

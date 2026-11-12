@@ -22,7 +22,7 @@ public sealed class AporteMantenimientoViewModelTests
         Certificados: 50, ExcedentePorPagar: 25.50m);
 
     private static AporteMantenimientoViewModel CrearMantenimiento(IMediator mediador, NavigationStore navigationStore)
-        => new(mediador, new SesionActual(), navigationStore, FechaFija.Defecto);
+        => new(mediador, AporteFase6Datos.Sesion(), navigationStore, FechaFija.Defecto);
 
     [Fact]
     public void Ctor_EjercicioPorDefecto_EsAnioAnterior()

@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Captaciones.Aportes"
@@ -10,8 +10,10 @@
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Apertura de cuenta de aportes"
                            Breadcrumb="Inicio › Captaciones › Apertura aporte"
-                           Subtitle="Seleccione al titular y revise las condiciones del producto antes de abrir." />
+                           Subtitle="Seleccione al titular y revise las condiciones del producto antes de abrir." ShowPrimaryAction="False" />
+        <Button Content="Actualizar" IsEnabled="{Binding !IsBusy}" AutomationProperties.Name="Actualizar datos de aportes" Command="{Binding RecargarCatalogosCommand}" Classes="secondary-button" HorizontalAlignment="Right" />
 
+        <Border Classes="error-banner" IsVisible="{Binding HayErrorCatalogos}"><TextBlock Text="{Binding ErrorCatalogos}" TextWrapping="Wrap" /></Border>
         <Border Classes="info-banner">
             <TextBlock Classes="info-banner-text" Text="Abrir la cuenta no compra certificados. Las compras se registran después desde la ficha de aportes." TextWrapping="Wrap" />
         </Border>

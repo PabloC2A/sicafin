@@ -10,7 +10,9 @@ public sealed record MovimientoAporteDto(
     DateTime Fecha,
     string UsuarioId,
     string? Referencia,
-    string? Banco);
+    string? Banco,
+    DateOnly FechaValor = default,
+    int? Ejercicio = null);
 
 public sealed record CuentaAporteDto(
     Guid Id,
@@ -23,7 +25,8 @@ public sealed record CuentaAporteDto(
     decimal Total,
     string Estado,
     DateOnly FechaApertura,
-    IReadOnlyList<MovimientoAporteDto> Movimientos)
+    IReadOnlyList<MovimientoAporteDto> Movimientos,
+    decimal ExcedentePorPagar = 0m)
 {
     /// <summary>La cuenta admite compra de certificados y liquidación.</summary>
     public bool EstaActiva => Estado == nameof(EstadoCuentaAporte.Activa);

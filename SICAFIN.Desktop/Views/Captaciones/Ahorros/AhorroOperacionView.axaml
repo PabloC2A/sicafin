@@ -44,7 +44,7 @@
     <StackPanel Spacing="16" Margin="0,0,0,24" HorizontalAlignment="Stretch">
         <layout:PageHeader Title="{Binding Titulo}"
                            Breadcrumb="Inicio › Captaciones › Depósitos y retiros"
-                           Subtitle="Indique el importe y el medio de pago. Revise los datos antes de confirmar."
+                           Subtitle="Indique el importe y el medio de pago. Revise los datos antes de confirmar." ShowPrimaryAction="False"
                            ShowSecondaryAction="True"
                            SecondaryIconKind="ArrowLeft" SecondaryActionText="Volver a la cuenta"
                            SecondaryActionCommand="{Binding VolverCommand}" />
@@ -67,6 +67,7 @@
             </StackPanel>
         </Border>
 
+        <Border Classes="error-banner" IsVisible="{Binding HayErrorConsulta}"><TextBlock Text="{Binding ErrorConsulta}" TextWrapping="Wrap" /></Border>
         <layout:AccountHeaderCard Compact="True" IsVisible="{Binding MostrarCabeceraCuenta}" DisplayName="Cuenta de ahorros"
                                   AccountCode="{Binding Cuenta.NumeroCuenta}"
                                   AccountCodeLabel="N° Cuenta"
@@ -92,7 +93,7 @@
         <layout:ReciboOperacion IsVisible="{Binding MostrarRecibo}"
                                 Titulo="{Binding TituloRecibo}"
                                 Codigo="{Binding CodigoRecibo}"
-                                FechaTexto="{Binding UltimoMovimiento.Fecha, StringFormat={}Fecha valor {0:dd/MM/yyyy HH:mm}, FallbackValue=''}">
+                                FechaTexto="{Binding UltimoMovimiento.Fecha, StringFormat={}Registro {0:dd/MM/yyyy HH:mm}, FallbackValue=''}">
             <layout:ReciboOperacion.Detalle>
                 <StackPanel Spacing="12">
                 <TextBlock Text="La operación se registró, pero no se pudo consultar el detalle actualizado. Consulte la libreta antes de volver a operar."
@@ -236,7 +237,7 @@
                                 <TextBlock Text="{Binding MontoOperacion, StringFormat={}$ {0:N2}, TargetNullValue='—', FallbackValue='—'}" Classes="operation-value" Foreground="{DynamicResource PrimaryColor}" />
                             </StackPanel>
                             <StackPanel Spacing="4">
-                                <TextBlock Text="Saldo total estimado" Classes="operation-label" />
+                                <TextBlock Text="Saldo total estimado" Classes="operation-label" /><TextBlock Text="Antes de cargos aplicables" Classes="caption-text" />
                                 <TextBlock Text="{Binding SaldoResultante, StringFormat={}$ {0:N2}, TargetNullValue='—', FallbackValue='—'}" Classes="operation-value" />
                             </StackPanel>
                             <StackPanel Spacing="4">

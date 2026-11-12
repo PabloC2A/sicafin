@@ -96,7 +96,7 @@
                     <WrapPanel Orientation="Horizontal">
                         <Button Margin="0,0,10,8" AutomationProperties.Name="Depositar" Classes="primary-button account-action"
                                 Command="{Binding DepositarCommand}"
-                                IsVisible="{Binding PuedeOperar}">
+                                IsVisible="{Binding PuedeDepositar}">
                             <primitives:IconLabel Icon="CashPlus" Text="Depositar" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" />
                         </Button>
                         <Button Margin="0,0,10,8" AutomationProperties.Name="Retirar" Classes="secondary-button account-action"
@@ -202,7 +202,7 @@
                             <layout:AdaptiveFieldsGrid IsVisible="{Binding MovimientoAdmiteCorreccion}">
                                 <StackPanel Spacing="6">
                                     <TextBlock Text="Motivo de la corrección *" Classes="form-label" />
-                                    <TextBox AutomationProperties.Name="Motivo de la corrección" Text="{Binding MotivoCorreccion, Mode=TwoWay}" MaxLength="500" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" PlaceholderText="Explique por qué debe corregirse este movimiento…" />
+                                    <TextBox AutomationProperties.Name="Motivo de la corrección" Text="{Binding MotivoCorreccion, Mode=TwoWay}" MaxLength="200" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" PlaceholderText="Explique por qué debe corregirse este movimiento…" />
                                     <TextBlock Text="El motivo queda registrado en la auditoría y no puede quedar vacío." Classes="field-help" TextWrapping="Wrap" />
                                 </StackPanel>
                                 <StackPanel Spacing="8">
@@ -279,15 +279,17 @@
                             </Border>
 
                             <StackPanel Spacing="10">
-                                <TextBlock Text="Historial de retenciones" Classes="section-title" />
+                                <TextBlock Text="Historial de retenciones de fondos" Classes="section-title" /><TextBlock Text="Estas retenciones reducen el disponible sin cambiar el saldo contable. La retención tributaria se aplica a intereses y se gestiona en Mantenimiento." TextWrapping="Wrap" Classes="field-help" />
                                 <TextBlock Text="{Binding RetencionesVigentes, StringFormat={}Retenciones vigentes: {0}}" Classes="caption-text" />
-                                <ItemsControl ItemsSource="{Binding RetencionesFondos}" IsVisible="{Binding HayRetencionesFondos}">
+                            <controls:StandardTable ContentMinWidth="950" MaxHeight="460">
+                                <controls:StandardTable.Header><Grid ColumnDefinitions="130,130,*,120,140" ColumnSpacing="12"><TextBlock Grid.Column="0" Text="Tipo / fecha" Classes="table-header-text" /><TextBlock Grid.Column="1" Text="Monto" Classes="table-header-text" HorizontalAlignment="Right" /><TextBlock Grid.Column="2" Text="Motivo" Classes="table-header-text" /><TextBlock Grid.Column="3" Text="Estado" Classes="table-header-text" /><TextBlock Grid.Column="4" Text="Acción" Classes="table-header-text" /></Grid></controls:StandardTable.Header>
+                                <controls:StandardTable.Rows><ItemsControl ItemsSource="{Binding RetencionesFondos}" IsVisible="{Binding HayRetencionesFondos}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:RetencionFondosFila">
                                             <Border Classes="data-row" Margin="0,0,0,6">
-                                                <Grid ColumnDefinitions="130,130,*,120,Auto" ColumnSpacing="12">
+                                                <Grid ColumnDefinitions="130,130,*,120,140" ColumnSpacing="12">
                                                     <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding TipoTexto}" Classes="entity-title" /><TextBlock Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy}}" Classes="caption-text" /></StackPanel>
-                                                    <TextBlock Grid.Column="1" Text="{Binding Monto, StringFormat={}$ {0:N2}}" Classes="entity-mono" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Monto, StringFormat={}$ {0:N2}}" HorizontalAlignment="Right" Classes="entity-mono" FontWeight="SemiBold" VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="2" Text="{Binding Motivo}" TextWrapping="Wrap" VerticalAlignment="Center" />
                                                     <primitives:StatusBadge Grid.Column="3" Text="{Binding EstadoTexto}" Kind="{Binding EstadoKind}" VerticalAlignment="Center" />
                                                     <Button Grid.Column="4" AutomationProperties.Name="Revisar liberación de fondos" Classes="secondary-button" Content="Liberar" IsVisible="{Binding Vigente}"
@@ -297,7 +299,8 @@
                                             </Border>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+                                </ItemsControl></controls:StandardTable.Rows>
+                            </controls:StandardTable>
                                 <primitives:EmptyState IsVisible="{Binding !HayRetencionesFondos}" Title="Sin retenciones" Message="La libreta no registra fondos retenidos ni gravámenes." ShowAction="False" />
                             </StackPanel>
                         </StackPanel>
@@ -306,25 +309,26 @@
                     <TabItem>
                         <TabItem.Header><primitives:IconLabel Icon="TagOutline" Text="{Binding CargosCuenta.Count, StringFormat={}Cargos ({0})}" Gap="8" /></TabItem.Header>
                         <StackPanel Spacing="14" Margin="0,12,0,0">
+<Border Classes="error-banner" IsVisible="{Binding HayErrorCargos}"><TextBlock Text="{Binding ErrorCargos}" TextWrapping="Wrap" /></Border>
                             <Border Classes="card" IsVisible="{Binding PuedeAsignarCargosCuenta}">
                                 <StackPanel Spacing="10">
                                     <TextBlock Text="Asignar cargo del catálogo" Classes="section-title" />
                                     <TextBlock Text="El cargo se pacta únicamente para esta libreta. Los cargos de activación solo se aplican durante la apertura." Classes="caption-text" TextWrapping="Wrap" />
-                                    <Grid ColumnDefinitions="2*,1.2*,1.1*,Auto" ColumnSpacing="12">
+                                    <layout:AdaptiveFieldsGrid MinColumnWidth="240">
                                         <StackPanel Spacing="6">
                                             <TextBlock Text="Cargo *" Classes="form-label" />
-                                            <ComboBox AutomationProperties.Name="Cargo para la libreta" ItemsSource="{Binding CargosDisponiblesCuenta}" SelectedItem="{Binding CargoCuentaSeleccionado}" PlaceholderText="Seleccione un cargo">
+                                            <ComboBox AutomationProperties.Name="Cargo para la libreta" HorizontalAlignment="Stretch" ItemsSource="{Binding CargosDisponiblesCuenta}" SelectedItem="{Binding CargoCuentaSeleccionado}" PlaceholderText="Seleccione un cargo">
                                                 <ComboBox.ItemTemplate><DataTemplate x:DataType="catalog:CargoDto"><StackPanel><TextBlock Text="{Binding Nombre}" /><TextBlock Text="{Binding Momento}" Classes="caption-text" /></StackPanel></DataTemplate></ComboBox.ItemTemplate>
                                             </ComboBox>
                                         </StackPanel>
-                                        <StackPanel Grid.Column="1" Spacing="0" IsVisible="{Binding RequiereFechaCargoCuenta}">
+                                        <StackPanel Spacing="0" IsVisible="{Binding RequiereFechaCargoCuenta}">
                                             <forms:DateField Label="Fecha de vencimiento" IsRequired="True" SelectedDate="{Binding FechaVencimientoCargoCuenta, Mode=TwoWay}" FechaInvalida="{Binding FechaVencimientoCargoInvalida, Mode=TwoWay}" />
                                         </StackPanel>
-                                        <StackPanel Grid.Column="2" Spacing="0" IsVisible="{Binding PuedePersonalizarValorCargo}">
+                                        <StackPanel Spacing="0" IsVisible="{Binding PuedePersonalizarValorCargo}">
                                             <forms:AmountInput Label="{Binding EtiquetaValorCargoCuenta}" Symbol="{Binding SimboloValorCargoCuenta}" Watermark="Usar catálogo" MinWidth="240" Amount="{Binding ValorPersonalizadoCargoCuenta, Mode=TwoWay}" />
                                         </StackPanel>
-                                        <Button Grid.Column="3" AutomationProperties.Name="Asignar cargo a la libreta" Classes="primary-button" Content="Asignar" Command="{Binding AsignarCargoCuentaCommand}" VerticalAlignment="Bottom" />
-                                    </Grid>
+                                        <Button AutomationProperties.Name="Asignar cargo a la libreta" Classes="primary-button" Content="Asignar" Command="{Binding AsignarCargoCuentaCommand}" VerticalAlignment="Bottom" />
+                                    </layout:AdaptiveFieldsGrid>
                                     <TextBlock Text="Cambiar el valor del catálogo requiere permiso de registro contable." Classes="field-help" IsVisible="{Binding PuedePersonalizarValorCargo}" />
                                 </StackPanel>
                             </Border>
@@ -336,14 +340,16 @@
                                 </StackPanel>
                             </Border>
 
-                            <ItemsControl ItemsSource="{Binding CargosCuenta}">
+                            <controls:StandardTable ContentMinWidth="1120" MaxHeight="460">
+                                <controls:StandardTable.Header><Grid ColumnDefinitions="2*,1.2*,120,120,310" ColumnSpacing="12"><TextBlock Grid.Column="0" Text="Cargo / momento" Classes="table-header-text" /><TextBlock Grid.Column="1" Text="Condiciones" Classes="table-header-text" /><TextBlock Grid.Column="2" Text="Pendiente" Classes="table-header-text" HorizontalAlignment="Right" /><TextBlock Grid.Column="3" Text="Estado" Classes="table-header-text" /><TextBlock Grid.Column="4" Text="Acciones" Classes="table-header-text" /></Grid></controls:StandardTable.Header>
+                                <controls:StandardTable.Rows><ItemsControl ItemsSource="{Binding CargosCuenta}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:CargoCuentaFila">
                                         <Border Classes="data-row" Margin="0,0,0,6">
-                                            <Grid ColumnDefinitions="2*,1.2*,120,120,Auto" ColumnSpacing="12">
+                                            <Grid ColumnDefinitions="2*,1.2*,120,120,310" ColumnSpacing="12">
                                                 <StackPanel VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding Nombre}" Classes="entity-title" />
-                                                    <TextBlock Text="{Binding Momento}" Classes="caption-text" />
+                                                    <TextBlock Text="{Binding Nombre}" Classes="entity-title" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding MomentoTexto}" Classes="caption-text" />
                                                 </StackPanel>
                                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                     <TextBlock Text="{Binding Vencimiento, StringFormat={}Vence: {0:dd/MM/yyyy}, TargetNullValue='Sin vencimiento'}" Classes="caption-text" />
@@ -366,8 +372,9 @@
                                         </Border>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                            <primitives:EmptyState Title="Sin cargos en la libreta" Message="Esta cuenta no tiene cargos pactados." ShowAction="False" IsVisible="{Binding !HayCargosCuenta}" />
+                            </ItemsControl></controls:StandardTable.Rows>
+                            </controls:StandardTable>
+                            <primitives:EmptyState Title="Sin cargos en la libreta" Message="Esta cuenta no tiene cargos pactados." ShowAction="False" IsVisible="{Binding MostrarSinCargos}" />
                         </StackPanel>
                     </TabItem>
 

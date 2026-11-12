@@ -67,7 +67,7 @@ public sealed partial class AhorroFichaViewModel
     [ObservableProperty]
     private bool _mostrarAjusteMonto;
 
-    public bool PuedeCorregirMovimientos => Cuenta?.EstaActiva == true && _sesion.Tiene(Permisos.AhorrosCorregir);
+    public bool PuedeCorregirMovimientos => Cuenta?.EstaActiva == true && !IsBusy && !HayErrorConsulta && _sesion.Tiene(Permisos.AhorrosCorregir);
     public bool MostrarCorreccion => MovimientoSeleccionado is not null && PuedeCorregirMovimientos;
     public bool MovimientoAdmiteCorreccion => MovimientoSeleccionado?.EsCorregible == true;
 
@@ -101,7 +101,8 @@ public sealed partial class AhorroFichaViewModel
     private bool PuedeDeshacerMovimiento() =>
         PuedeCorregirMovimientos
         && MovimientoAdmiteCorreccion
-        && !string.IsNullOrWhiteSpace(MotivoCorreccion);
+        && !string.IsNullOrWhiteSpace(MotivoCorreccion) && MotivoCorreccion.Trim().Length <= 200
+        && Movimientos.Contains(MovimientoSeleccionado!);
 
     private bool PuedeAjustarMovimiento() =>
         PuedeDeshacerMovimiento()
@@ -112,7 +113,7 @@ public sealed partial class AhorroFichaViewModel
     [RelayCommand(CanExecute = nameof(PuedeDeshacerMovimiento))]
     private Task DeshacerMovimientoAsync(CancellationToken ct)
     {
-        if (Cuenta is null || MovimientoSeleccionado is null)
+        if (!PuedeDeshacerMovimiento() || Cuenta is null || MovimientoSeleccionado is null)
             return Task.CompletedTask;
 
         var cuentaId = Cuenta.Id;
@@ -123,9 +124,9 @@ public sealed partial class AhorroFichaViewModel
             title: "Deshacer movimiento",
             message: $"Se registrará hoy el reverso del {movimiento.TipoTexto.ToLowerInvariant()} por $ {movimiento.Monto:N2}. El movimiento original se conservará para auditoría.",
             confirmText: "Deshacer movimiento",
-            confirmCommand: new AsyncRelayCommand(token => EjecutarCorreccionAsync(
+            confirmCommand: CrearAccionFicha(
                 new DeshacerMovimientoAhorro(cuentaId, movimiento.Id, motivo, _sesion.UsuarioId),
-                $"Movimiento de la libreta {numero} deshecho correctamente.", token)),
+                cuentaId, Permisos.AhorrosCorregir, $"Movimiento de la libreta {numero} deshecho correctamente."),
             isDanger: true,
             details:
             [
@@ -140,7 +141,7 @@ public sealed partial class AhorroFichaViewModel
     [RelayCommand(CanExecute = nameof(PuedeAjustarMovimiento))]
     private Task AjustarMovimientoAsync(CancellationToken ct)
     {
-        if (Cuenta is null || MovimientoSeleccionado is null || NuevoMontoCorreccion is not { } nuevoMonto)
+        if (!PuedeAjustarMovimiento() || Cuenta is null || MovimientoSeleccionado is null || NuevoMontoCorreccion is not { } nuevoMonto)
             return Task.CompletedTask;
 
         var cuentaId = Cuenta.Id;
@@ -151,9 +152,9 @@ public sealed partial class AhorroFichaViewModel
             title: "Corregir monto del movimiento",
             message: $"Se deshará el movimiento original de $ {movimiento.Monto:N2} y se registrará nuevamente por $ {nuevoMonto:N2}, conservando la trazabilidad.",
             confirmText: "Corregir monto",
-            confirmCommand: new AsyncRelayCommand(token => EjecutarCorreccionAsync(
+            confirmCommand: CrearAccionFicha(
                 new AjustarMovimientoAhorro(cuentaId, movimiento.Id, nuevoMonto, motivo, _sesion.UsuarioId),
-                $"Monto corregido en la libreta {numero}.", token)),
+                cuentaId, Permisos.AhorrosCorregir, $"Monto corregido en la libreta {numero}."),
             isDanger: true,
             details:
             [
@@ -163,25 +164,6 @@ public sealed partial class AhorroFichaViewModel
                 ("Motivo:", motivo),
             ]);
         return Task.CompletedTask;
-    }
-
-    private async Task EjecutarCorreccionAsync<T>(T comando, string mensajeExito, CancellationToken ct)
-        where T : MediatR.IRequest<SICAFIN.Domain.Common.Resultado<Guid>>
-    {
-        await EjecutarOperacionAsync(async () =>
-        {
-            var resultado = await _mediador.Send(comando, ct);
-            if (!resultado.EsExitoso)
-            {
-                _navigationStore.MostrarErrores(resultado.Errores);
-                return;
-            }
-
-            _navigationStore.CloseModal();
-            _navigationStore.MostrarExito(mensajeExito, "Corrección registrada");
-            MovimientoSeleccionado = null;
-            await BuscarAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Corrigiendo el movimiento...");
     }
 
     private void NotificarCorreccion()

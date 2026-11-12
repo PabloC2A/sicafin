@@ -9,129 +9,92 @@ using SICAFIN.Application.Ahorros.Consultas;
 using SICAFIN.Application.Ahorros.Dtos;
 using SICAFIN.Application.Aportes.Comandos;
 using SICAFIN.Application.Aportes.Consultas;
+using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Domain.Seguridad;
 
 namespace SICAFIN.Desktop.ViewModels.Captaciones.Aportes;
 
 public sealed partial class AporteMantenimientoViewModel
 {
+    private long _consultaAhorro;
     public ObservableCollection<CuentaAhorroDto> CuentasAhorroParaDividendo { get; } = [];
-
-    [ObservableProperty]
-    private CuentaAhorroDto? _cuentaAhorroDividendoSeleccionada;
-
-    [ObservableProperty]
-    private bool _cargandoCuentasAhorro;
-
+    [ObservableProperty] private CuentaAhorroDto? _cuentaAhorroDividendoSeleccionada;
+    [ObservableProperty] private bool _cargandoCuentasAhorro;
+    [ObservableProperty] private string? _errorCuentasAhorro;
+    [ObservableProperty] private CuentaAhorroDto? _ultimoAhorroAcreditado;
+    public bool HayErrorCuentasAhorro => !string.IsNullOrWhiteSpace(ErrorCuentasAhorro);
     public bool PuedePagarDividendoEnAhorro => _sesion.Tiene(Permisos.ContabilidadRegistrar);
     public bool MostrarPagoEnAhorro => CuentaExcedenteSeleccionada is not null && PuedePagarDividendoEnAhorro;
     public bool HayCuentasAhorroParaDividendo => CuentasAhorroParaDividendo.Count > 0;
-    public bool MostrarSinCuentasAhorroParaDividendo => !CargandoCuentasAhorro && !HayCuentasAhorroParaDividendo;
-
+    public bool MostrarSinCuentasAhorroParaDividendo => MostrarPagoEnAhorro && !CargandoCuentasAhorro && !HayErrorCuentasAhorro && !HayCuentasAhorroParaDividendo;
+    public bool HayUltimoAhorroAcreditado => UltimoAhorroAcreditado is not null;
+    partial void OnUltimoAhorroAcreditadoChanged(CuentaAhorroDto? value) => OnPropertyChanged(nameof(HayUltimoAhorroAcreditado));
     partial void OnCuentaExcedenteSeleccionadaChanged(FilaExcedenteDto? value)
     {
-        OnPropertyChanged(nameof(MostrarPagoEnAhorro));
-        PagarDividendoEnAhorroCommand.NotifyCanExecuteChanged();
+        ++_consultaAhorro; CuentaAhorroDividendoSeleccionada = null; CuentasAhorroParaDividendo.Clear();
+        CargandoCuentasAhorro = false; ErrorCuentasAhorro = null; NotificarSelectorAhorro();
     }
-
-    partial void OnCuentaAhorroDividendoSeleccionadaChanged(CuentaAhorroDto? value) =>
-        PagarDividendoEnAhorroCommand.NotifyCanExecuteChanged();
-
-    partial void OnCargandoCuentasAhorroChanged(bool value) =>
-        OnPropertyChanged(nameof(MostrarSinCuentasAhorroParaDividendo));
-
-    [RelayCommand]
-    private void PrepararPagoEnAhorro(FilaExcedenteDto fila)
+    partial void OnCuentaAhorroDividendoSeleccionadaChanged(CuentaAhorroDto? value) => PagarDividendoEnAhorroCommand.NotifyCanExecuteChanged();
+    partial void OnCargandoCuentasAhorroChanged(bool value) => NotificarSelectorAhorro();
+    partial void OnErrorCuentasAhorroChanged(string? value) { OnPropertyChanged(nameof(HayErrorCuentasAhorro)); NotificarSelectorAhorro(); }
+    private void NotificarSelectorAhorro()
     {
-        if (!PuedePagarDividendoEnAhorro)
-            return;
-
-        CuentaExcedenteSeleccionada = fila;
-        CuentaAhorroDividendoSeleccionada = null;
-        IniciarCarga(ct => CargarCuentasAhorroDelSocioAsync(fila.ClienteId, ct), _navigationStore.MostrarErrorInesperado);
+        OnPropertyChanged(nameof(MostrarPagoEnAhorro)); OnPropertyChanged(nameof(HayCuentasAhorroParaDividendo)); OnPropertyChanged(nameof(MostrarSinCuentasAhorroParaDividendo));
+        PagarDividendoEnAhorroCommand.NotifyCanExecuteChanged();
     }
-
-    private bool PuedeConfirmarPagoEnAhorro() =>
-        PuedePagarDividendoEnAhorro
-        && CuentaExcedenteSeleccionada is not null
-        && CuentaAhorroDividendoSeleccionada is not null;
-
+    [RelayCommand] private void PrepararPagoEnAhorro(FilaExcedenteDto fila)
+    {
+        if (!PuedeGestionarExcedentes || HayErrorExcedentes || !CuentasConExcedente.Contains(fila) || fila.ExcedentePorPagar <= 0) return;
+        CuentaExcedenteSeleccionada = fila;
+        IniciarCarga(ct => CargarCuentasAhorroDelSocioAsync(fila, ct), _navigationStore.MostrarErrorInesperado);
+    }
+    [RelayCommand] private void CancelarPagoEnAhorro() => CuentaExcedenteSeleccionada = null;
+    [RelayCommand] private void VerAhorroAcreditado()
+    {
+        if (UltimoAhorroAcreditado is not null) _navigationStore.IrAAhorros(UltimoAhorroAcreditado.NumeroCuenta);
+    }
+    private bool PuedeConfirmarPagoEnAhorro() => PuedeGestionarExcedentes && !HayErrorExcedentes && !CargandoCuentasAhorro && !HayErrorCuentasAhorro
+        && CuentaExcedenteSeleccionada is { ExcedentePorPagar: > 0 } aporte && CuentasConExcedente.Contains(aporte)
+        && CuentaAhorroDividendoSeleccionada is { EstaActiva: true, FechaVencimiento: null, BloqueoDeCreditos: false } ahorro
+        && ahorro.ClienteId == aporte.ClienteId && CuentasAhorroParaDividendo.Contains(ahorro);
     [RelayCommand(CanExecute = nameof(PuedeConfirmarPagoEnAhorro))]
     private Task PagarDividendoEnAhorroAsync(CancellationToken ct)
     {
-        if (CuentaExcedenteSeleccionada is null || CuentaAhorroDividendoSeleccionada is null)
-            return Task.CompletedTask;
-
-        var aporte = CuentaExcedenteSeleccionada;
-        var ahorro = CuentaAhorroDividendoSeleccionada;
-        _navigationStore.ShowConfirmation(
-            title: "Depositar ganancia en libreta",
-            message: $"Se acreditarán $ {aporte.ExcedentePorPagar:N2} directamente en la libreta {ahorro.NumeroCuenta}. No se utiliza caja ni medio de pago.",
-            confirmText: "Depositar en libreta",
-            confirmCommand: new AsyncRelayCommand(token => EjecutarPagoEnAhorroAsync(aporte, ahorro, token)),
-            details:
-            [
-                ("Cuenta de aportes:", aporte.NumeroCuenta),
-                ("Libreta de ahorro:", ahorro.NumeroCuenta),
-                ("Monto:", $"$ {aporte.ExcedentePorPagar:N2}"),
-            ]);
+        if (!PuedeConfirmarPagoEnAhorro()) return Task.CompletedTask;
+        var aporte = CuentaExcedenteSeleccionada!; var ahorro = CuentaAhorroDividendoSeleccionada!;
+        _navigationStore.ShowConfirmation("Depositar ganancia en libreta", $"Se acreditará todo el dividendo pendiente, actualmente $ {aporte.ExcedentePorPagar:N2}, en la libreta del mismo socio. No se utiliza caja ni medio de pago.", "Depositar en libreta",
+            CrearAccion(new PagarDividendoACuentaAhorro(aporte.CuentaId, ahorro.Id, _sesion.UsuarioId), Permisos.ContabilidadRegistrar,
+                monto => $"Se depositaron $ {monto:N2} en la libreta {ahorro.NumeroCuenta}.",
+                () => CuentaExcedenteSeleccionada?.CuentaId == aporte.CuentaId && CuentaAhorroDividendoSeleccionada?.Id == ahorro.Id && !CargandoCuentasAhorro && !HayErrorExcedentes && !HayErrorCuentasAhorro,
+                actualizarDestino: token => RecargarAhorroAcreditadoAsync(ahorro.NumeroCuenta, token)),
+            details: [("Cuenta de aportes:", aporte.NumeroCuenta), ("Libreta de ahorro:", ahorro.NumeroCuenta), ("Dividendo pendiente:", $"$ {aporte.ExcedentePorPagar:N2}")]);
         return Task.CompletedTask;
     }
-
-    private async Task CargarCuentasAhorroDelSocioAsync(Guid clienteId, CancellationToken ct)
+    private async Task CargarCuentasAhorroDelSocioAsync(FilaExcedenteDto aporte, CancellationToken ct)
     {
-        CargandoCuentasAhorro = true;
+        var version = ++_consultaAhorro;
+        bool Vigente() => version == _consultaAhorro && CuentaExcedenteSeleccionada?.CuentaId == aporte.CuentaId;
+        CuentasAhorroParaDividendo.Clear(); CuentaAhorroDividendoSeleccionada = null; ErrorCuentasAhorro = null; CargandoCuentasAhorro = true;
         try
         {
-            var resultado = await _mediador.Send(new ListarCuentasAhorro(clienteId), ct);
-            if (!resultado.EsExitoso)
-            {
-                _navigationStore.MostrarErrores(resultado.Errores);
-                return;
-            }
-
-            CuentasAhorroParaDividendo.Clear();
-            foreach (var cuenta in resultado.Valor.Where(c =>
-                         c.EstaActiva
-                         && !c.FechaVencimiento.HasValue
-                         && !c.BloqueoDeCreditos))
-                CuentasAhorroParaDividendo.Add(cuenta);
-
-            CuentaAhorroDividendoSeleccionada = CuentasAhorroParaDividendo.FirstOrDefault();
-            OnPropertyChanged(nameof(HayCuentasAhorroParaDividendo));
-            OnPropertyChanged(nameof(MostrarSinCuentasAhorroParaDividendo));
+            var r = await _mediador.Send(new ListarCuentasAhorro(aporte.ClienteId), ct); ct.ThrowIfCancellationRequested();
+            if (!Vigente()) return;
+            if (!r.EsExitoso) { ErrorCuentasAhorro = "No se pudieron consultar las libretas. Vuelva a preparar el pago para intentar nuevamente."; _navigationStore.MostrarErrores(r.Errores); return; }
+            foreach (var cuenta in r.Valor.Where(c => c.ClienteId == aporte.ClienteId && c.EstaActiva && c.FechaVencimiento is null && !c.BloqueoDeCreditos)) CuentasAhorroParaDividendo.Add(cuenta);
+            // El destino siempre se elige explícitamente; no se asigna la primera libreta.
         }
-        finally
-        {
-            CargandoCuentasAhorro = false;
-        }
+        catch (Exception ex) when (!ct.IsCancellationRequested) { if (Vigente()) { ErrorCuentasAhorro = "No se pudieron consultar las libretas. Vuelva a preparar el pago."; _navigationStore.MostrarErrorInesperado(ex); } }
+        finally { if (Vigente()) { CargandoCuentasAhorro = false; NotificarSelectorAhorro(); } }
     }
-
-    private async Task EjecutarPagoEnAhorroAsync(
-        FilaExcedenteDto aporte,
-        CuentaAhorroDto ahorro,
-        CancellationToken ct)
+    private async Task RecargarAhorroAcreditadoAsync(string numero, CancellationToken ct)
     {
-        _navigationStore.CloseModal();
-        await EjecutarOperacionAsync(async () =>
+        UltimoAhorroAcreditado = null;
+        try
         {
-            var resultado = await _mediador.Send(new PagarDividendoACuentaAhorro(
-                aporte.CuentaId, ahorro.Id, _sesion.UsuarioId), ct);
-            if (!resultado.EsExitoso)
-            {
-                _navigationStore.MostrarErrores(resultado.Errores);
-                return;
-            }
-
-            _navigationStore.MostrarExito(
-                $"Se depositaron $ {resultado.Valor:N2} en la libreta {ahorro.NumeroCuenta}.",
-                "Ganancia acreditada");
-            CuentaExcedenteSeleccionada = null;
-            CuentaAhorroDividendoSeleccionada = null;
-            CuentasAhorroParaDividendo.Clear();
-            OnPropertyChanged(nameof(HayCuentasAhorroParaDividendo));
-            OnPropertyChanged(nameof(MostrarSinCuentasAhorroParaDividendo));
-            await CargarExcedentesAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Depositando la ganancia en la libreta...");
+            var r = await _mediador.Send(new ObtenerCuentaAhorro(numero), ct); ct.ThrowIfCancellationRequested();
+            if (r.EsExitoso) UltimoAhorroAcreditado = r.Valor;
+            else _navigationStore.MostrarAdvertencia("El dividendo se acreditó. No se pudo consultar el saldo actualizado de la libreta; consúltela antes de operar nuevamente.");
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested) { _navigationStore.RegistrarErrorInesperado(ex, "Consulta del ahorro acreditado"); _navigationStore.MostrarAdvertencia("El dividendo se acreditó. Consulte la libreta para comprobar su saldo actualizado."); }
     }
 }

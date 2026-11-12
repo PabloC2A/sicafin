@@ -34,6 +34,10 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase
     [ObservableProperty]
     private Guid _productoId;
 
+    private bool _registroCompletado;
+    [ObservableProperty] private string? _errorCatalogos;
+    public bool HayErrorCatalogos => !string.IsNullOrWhiteSpace(ErrorCatalogos);
+    partial void OnErrorCatalogosChanged(string? value) { OnPropertyChanged(nameof(HayErrorCatalogos)); RegistrarCommand.NotifyCanExecuteChanged(); }
     public ObservableCollection<ProductoAporteDto> Productos { get; } = [];
     public ProductoAporteDto? ProductoSeleccionado => Productos.FirstOrDefault(p => p.Id == ProductoId);
     public string ProductoResumen => ProductoSeleccionado?.Nombre ?? "Sin seleccionar";
@@ -76,18 +80,18 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase
         RegistrarCommand.NotifyCanExecuteChanged();
     }
 
-    private bool PuedeRegistrar() => !HasErrors;
+    private bool PuedeRegistrar() => !IsBusy && !_registroCompletado && !HayErrorCatalogos && !HasErrors && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AhorrosOperar);
 
     private bool ValidarSocio()
     {
-        bool valido = Socio is not null;
-        AsignarError(nameof(Socio), valido ? null : "Elija el socio titular.");
+        bool valido = Socio?.Estado == "Activo";
+        AsignarError(nameof(Socio), valido ? null : "Elija un socio titular activo.");
         return valido;
     }
 
     private bool ValidarProducto()
     {
-        return ValidarSeleccion(ProductoId, nameof(ProductoId), "Elija el tipo de aporte.");
+        return ValidarSeleccion(Productos.Select(p => p.Id), ProductoId, nameof(ProductoId), "Elija el tipo de aporte.");
     }
 
     [RelayCommand]
@@ -101,6 +105,7 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(PuedeRegistrar))]
     private async Task RegistrarAsync(CancellationToken ct)
     {
+        if (!PuedeRegistrar()) return;
         LimpiarErrores();
 
         bool valido = ValidarSocio();
@@ -139,6 +144,7 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase
 
     private async Task EjecutarAperturaAsync(Guid socioId, Guid productoId, CancellationToken ct)
     {
+        if (!PuedeRegistrar() || TokenVida.IsCancellationRequested) return;
         _navigationStore.CloseModal();
         await EjecutarOperacionAsync(async () =>
         {
@@ -150,6 +156,7 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase
                 return;
             }
 
+            _registroCompletado = true; RegistrarCommand.NotifyCanExecuteChanged();
             _navigationStore.MostrarExito("Cuenta de aportes abierta exitosamente.");
             _navigationStore.IrAAportes(socioId);
         }, _navigationStore.MostrarErrorInesperado);
@@ -161,11 +168,15 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase
         _navigationStore.IrAAportes();
     }
 
+    [RelayCommand] private Task RecargarCatalogosAsync(CancellationToken ct) => IsBusy ? Task.CompletedTask : CargarAsync(ct);
+
     private async Task CargarAsync(CancellationToken ct)
     {
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ListarProductosAporte(SoloActivos: true), ct);
+            ErrorCatalogos = null; Productos.Clear();
+            var r = await _mediador.Send(new ListarProductosAporte(SoloActivos: true), ct); ct.ThrowIfCancellationRequested();
+            if (!r.EsExitoso) { ErrorCatalogos = "No se pudieron cargar los productos. Actualice el catálogo antes de abrir la cuenta."; _navigationStore.MostrarErrores(r.Errores); return; }
             if (r.EsExitoso)
             {
                 Productos.Clear();
@@ -183,6 +194,11 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase
                 OnPropertyChanged(nameof(ValorNominalResumen));
                 OnPropertyChanged(nameof(MinimoCertificadosResumen));
             }
-        }, _navigationStore.MostrarErrorInesperado);
+        }, ex => { ErrorCatalogos = "No se pudieron cargar los productos."; _navigationStore.MostrarErrorInesperado(ex); });
+    }
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName == nameof(IsBusy)) RegistrarCommand.NotifyCanExecuteChanged();
     }
 }

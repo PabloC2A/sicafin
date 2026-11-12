@@ -29,6 +29,10 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
     private readonly IDialogService _dialogos;
+    private readonly SICAFIN.Application.Common.IFechaOperativa _fecha;
+    [ObservableProperty] private string? _errorConsulta;
+    public bool HayErrorConsulta => !string.IsNullOrWhiteSpace(ErrorConsulta);
+    partial void OnErrorConsultaChanged(string? value) { OnPropertyChanged(nameof(HayErrorConsulta)); ConfirmarCommand.NotifyCanExecuteChanged(); }
 
     [ObservableProperty]
     private bool _esDeposito = true;
@@ -99,13 +103,15 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
 
     public string MedioPagoResumen => MedioPagoNombre ?? "Sin seleccionar";
 
-    public AhorroOperacionViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IDialogService? dialogos = null)
+    public AhorroOperacionViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IDialogService? dialogos = null,
+        SICAFIN.Application.Common.IFechaOperativa? fecha = null)
     {
         BusyMessage = "Procesando operación...";
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
         _dialogos = dialogos ?? new DialogService(mediador, navigationStore);
+        _fecha = fecha ?? new SICAFIN.Application.Common.FechaOperativaSistema();
     }
 
     partial void OnEsDepositoChanged(bool value)
@@ -152,6 +158,7 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
     [RelayCommand]
     private void NuevaOperacion()
     {
+        if (IsBusy) return;
         if (MostrarRecibo && !DatosReciboDisponibles) Cuenta = null;
         MostrarRecibo = false;
         DatosReciboDisponibles = false;
@@ -175,7 +182,8 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
         ConfirmarCommand.NotifyCanExecuteChanged();
     }
 
-    private bool PuedeConfirmar() => Cuenta is not null && !HasErrors;
+    private bool PuedeConfirmar() => Cuenta is not null && !HasErrors && !IsBusy && !MostrarRecibo && !HayErrorConsulta
+        && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AhorrosOperar);
 
     private bool ValidarMontoOperacion()
     {
@@ -237,6 +245,7 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
     [RelayCommand(CanExecute = nameof(PuedeConfirmar))]
     private async Task ConfirmarAsync(CancellationToken ct)
     {
+        if (IsBusy || MostrarRecibo || HayErrorConsulta || !_sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AhorrosOperar)) return;
         if (Cuenta is null)
         {
             _navigationStore.MostrarError("Sin cuenta cargada para operar.");
@@ -247,6 +256,14 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
         {
             _navigationStore.MostrarError($"La cuenta {Cuenta.NumeroCuenta} se encuentra '{Cuenta.Estado}'. No admite movimientos.");
             return;
+        }
+        if (EsDeposito ? Cuenta.BloqueoDeCreditos : Cuenta.BloqueoDeDebitos)
+        {
+            _navigationStore.MostrarError(EsDeposito ? "La cuenta tiene bloqueados los depósitos." : "La cuenta tiene bloqueados los retiros."); return;
+        }
+        if (!EsDeposito && (Cuenta.FechaVencimiento > _fecha.Hoy || Cuenta.BloqueadaHasta > _fecha.Hoy))
+        {
+            _navigationStore.MostrarError("La cuenta aún está bloqueada por plazo. No admite retiros en la fecha operativa."); return;
         }
 
         bool valido = ValidarMontoOperacion();
@@ -272,6 +289,12 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
         }
 
         var numero = Cuenta.NumeroCuenta;
+        var cuenta = Cuenta;
+        var esDeposito = EsDeposito;
+        var referencia = !medio.EsEfectivo && !string.IsNullOrWhiteSpace(Referencia) ? Referencia.Trim() : null;
+        var banco = !medio.EsEfectivo && !string.IsNullOrWhiteSpace(Banco) ? Banco.Trim() : null;
+        var turnoRevisado = medio.EsEfectivo ? TurnoActivo?.Id : null;
+        bool registrada = false;
         var monto = MontoOperacion;
         if (monto is null)
         {
@@ -284,15 +307,22 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
             title: Titulo,
             message: $"¿{(EsDeposito ? "Depositar" : "Retirar")} $ {montoValor:N2} {(EsDeposito ? "en" : "de")} la cuenta?",
             confirmText: EsDeposito ? "Sí, depositar" : "Sí, retirar",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarAsync(numero, montoValor, medio, token)),
+            confirmCommand: new AsyncRelayCommand(async token =>
+            {
+                if (registrada || IsBusy || MostrarRecibo || HayErrorConsulta || Cuenta?.Id != cuenta.Id
+                    || !_sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AhorrosOperar)) return;
+                await EjecutarAsync(cuenta, esDeposito, montoValor, medio, referencia, banco, turnoRevisado, () => registrada = true, token);
+            }),
             isDanger: !EsDeposito,
             details:
             [
                 ("Cuenta:", numero),
                 ("Monto:", $"$ {montoValor:N2}"),
-                ("Saldo resultante:", $"$ {resultante:N2}"),
+                ("Saldo estimado antes de cargos:", $"$ {resultante:N2}"),
                 ("Medio de pago:", medio.Nombre),
-                ("Turno de caja:", TurnoActivo != null ? "Abierto" : "N/A"),
+                ("Referencia:", referencia ?? "No aplica"),
+                ("Banco:", banco ?? "No aplica"),
+                ("Turno de caja:", turnoRevisado?.ToString() ?? "No aplica"),
             ]);
         await Task.CompletedTask;
     }
@@ -311,12 +341,15 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
 
     private async Task CargarAsync(string numeroCuenta, CancellationToken ct)
     {
+        ErrorConsulta = null;
+        MediosPago.Clear(); MedioPagoId = Guid.Empty; TurnoActivo = null;
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new ObtenerCuentaAhorro(numeroCuenta), ct);
             ct.ThrowIfCancellationRequested();
             if (!r.EsExitoso)
             {
+                ErrorConsulta = "No se pudo consultar la libreta. Intente nuevamente.";
                 _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
@@ -324,29 +357,39 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
             Cuenta = r.Valor;
 
             await CargarMediosPagoAsync(_mediador, ct);
+            if (MediosPago.Count == 0) ErrorConsulta = "No hay medios de pago disponibles. Consulte nuevamente antes de operar.";
 
             await CargarTurnoAsync(_mediador, ct);
             OnPropertyChanged(nameof(NecesitaTurno));
-        }, _navigationStore.MostrarErrorInesperado);
+        }, ex => { ErrorConsulta = "No se pudo completar la consulta. Actualice antes de operar."; _navigationStore.MostrarErrorInesperado(ex); });
     }
 
-    private async Task EjecutarAsync(string numeroCuenta, decimal monto, MedioPagoDto medio, CancellationToken ct)
+    private async Task EjecutarAsync(CuentaAhorroDto cuenta, bool esDeposito, decimal monto, MedioPagoDto medio,
+        string? referencia, string? banco, Guid? turnoRevisado, Action alRegistrar, CancellationToken ct)
     {
         _navigationStore.CloseModal();
 
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = _sesion.UsuarioId;
-            var cuentaId = Cuenta!.Id;
-            var movimientosAnteriores = Cuenta.Movimientos.Select(m => m.Id).ToHashSet();
-            var turnoId = TurnoIdParaEfectivo(medio.EsEfectivo);
+            var cuentaId = cuenta.Id;
+            var movimientosAnteriores = cuenta.Movimientos.Select(m => m.Id).ToHashSet();
+            if (medio.EsEfectivo)
+            {
+                await CargarTurnoAsync(_mediador, ct);
+                if (TurnoActivo?.Id != turnoRevisado || TurnoActivo is not { Estado: "Abierto" })
+                {
+                    _navigationStore.MostrarError("El turno cambió o ya no está abierto. Consulte la cuenta y revise nuevamente la operación.");
+                    return;
+                }
+            }
+            var turnoId = medio.EsEfectivo ? turnoRevisado : null;
 
-            if (EsDeposito)
+            if (esDeposito)
             {
                 var r = await _mediador.Send(new DepositarAhorro(
                     cuentaId, monto, medio.Id, usuarioId, turnoId,
-                    string.IsNullOrWhiteSpace(Referencia) ? null : Referencia.Trim(),
-                    string.IsNullOrWhiteSpace(Banco) ? null : Banco.Trim()), ct);
+                    referencia, banco), ct);
                 if (!r.EsExitoso)
                 {
                     _navigationStore.MostrarErrores(r.Errores);
@@ -358,8 +401,7 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
             {
                 var r = await _mediador.Send(new RetirarAhorro(
                     cuentaId, monto, medio.Id, usuarioId, turnoId,
-                    string.IsNullOrWhiteSpace(Referencia) ? null : Referencia.Trim(),
-                    string.IsNullOrWhiteSpace(Banco) ? null : Banco.Trim()), ct);
+                    referencia, banco), ct);
                 if (!r.EsExitoso)
                 {
                     _navigationStore.MostrarErrores(r.Errores);
@@ -369,11 +411,13 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
             }
 
             // La operación ya fue confirmada: nunca volver al formulario como si hubiera fallado.
+            alRegistrar();
+            EsDeposito = esDeposito;
             DatosReciboDisponibles = false;
             MostrarRecibo = true;
             try
             {
-                var det = await _mediador.Send(new ObtenerCuentaAhorro(numeroCuenta), ct);
+                var det = await _mediador.Send(new ObtenerCuentaAhorro(cuenta.NumeroCuenta), ct);
                 if (det.EsExitoso)
                 {
                     // Los comandos devuelven el id de la cuenta, no el id del movimiento.
@@ -401,5 +445,11 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
 
             _navigationStore.MostrarAdvertencia("La operación se registró, pero no se pudo consultar el comprobante. Consulte la libreta antes de volver a operar.");
         }, _navigationStore.MostrarErrorInesperado);
+    }
+
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName is nameof(IsBusy) or nameof(MostrarRecibo)) ConfirmarCommand.NotifyCanExecuteChanged();
     }
 }

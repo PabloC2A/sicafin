@@ -28,7 +28,7 @@ public sealed class AporteCompraViewModelTests
     private static AporteCompraViewModel CrearCompra(
         IMediator mediador, NavigationStore navigationStore, CuentaAporteDto cuenta, TurnoCajaDto? turno)
     {
-        var vm = new AporteCompraViewModel(mediador, new SesionActual(), navigationStore);
+        var vm = new AporteCompraViewModel(mediador, AporteFase6Datos.Sesion(), navigationStore);
         vm.Cuenta = cuenta;
         vm.MediosPago.Add(Efectivo());
         vm.MedioPagoId = vm.MediosPago[0].Id;
@@ -58,7 +58,7 @@ public sealed class AporteCompraViewModelTests
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
-        var vm = new AporteCompraViewModel(mediador, new SesionActual(), navigationStore);
+        var vm = new AporteCompraViewModel(mediador, AporteFase6Datos.Sesion(), navigationStore);
 
         await vm.ConfirmarCommand.ExecuteAsync(null);
 
@@ -123,7 +123,7 @@ public sealed class AporteCompraViewModelTests
         mediador.Send(Arg.Any<ObtenerTurnoDelOperador>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<TurnoCajaDto?>.Exitoso(turno));
         using var navigationStore = new NavigationStore();
-        var vm = new AporteCompraViewModel(mediador, new SesionActual(), navigationStore);
+        var vm = new AporteCompraViewModel(mediador, AporteFase6Datos.Sesion(), navigationStore);
 
         vm.Inicializar(new AporteCuentaParams(cuenta.NumeroCuenta, cuenta.ClienteId));
         for (int i = 0; i < 200 && vm.Cuenta is null; i++)

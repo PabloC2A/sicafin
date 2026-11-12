@@ -70,11 +70,12 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
     };
 
     public bool PuedeOperar => Cuenta?.EstaActiva == true && !IsBusy && !HayErrorConsulta;
-    public bool PuedeTransferir => PuedeOperar && Cuenta?.FechaVencimiento is null;
-    public bool PuedeRetirar => PuedeOperar && (Cuenta?.FechaVencimiento is null || Cuenta.FechaVencimiento <= _fecha.Hoy)
+    public bool PuedeDepositar => PuedeOperar && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AhorrosOperar) && Cuenta?.BloqueoDeCreditos == false;
+    public bool PuedeTransferir => PuedeOperar && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AhorrosOperar) && Cuenta?.BloqueoDeDebitos == false && Cuenta?.FechaVencimiento is null;
+    public bool PuedeRetirar => PuedeOperar && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AhorrosOperar) && Cuenta?.BloqueoDeDebitos == false && (Cuenta?.FechaVencimiento is null || Cuenta.FechaVencimiento <= _fecha.Hoy)
         && (Cuenta?.BloqueadaHasta is null || Cuenta.BloqueadaHasta <= _fecha.Hoy);
 
-    public bool PuedeLiquidarDpf => Cuenta?.PuedeLiquidarseEl(_fecha.Hoy) == true;
+    public bool PuedeLiquidarDpf => PuedeRetirar && Cuenta?.PuedeLiquidarseEl(_fecha.Hoy) == true;
 
     public string FechaUltimaActividadTexto => Cuenta?.FechaUltimaActividad is { Year: > 1 } fecha
         ? $"Última actividad: {fecha:dd/MM/yyyy}"
@@ -102,6 +103,8 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
         OnPropertyChanged(nameof(PuedeLiquidarDpf));
         OnPropertyChanged(nameof(FechaUltimaActividadTexto));
         OnPropertyChanged(nameof(PuedeCorregirMovimientos));
+        CargosCuenta.Clear(); CargosDisponiblesCuenta.Clear(); CargoCuentaSeleccionado = null;
+        OnPropertyChanged(nameof(HayCargosCuenta)); OnPropertyChanged(nameof(HayCargosDisponiblesCuenta));
         CargarControlDeFondos(value);
         OnPropertyChanged(nameof(PuedeAsignarCargosCuenta));
         OnPropertyChanged(nameof(PuedeConcederCargosCuenta));
@@ -166,13 +169,13 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
             return;
         }
 
-        await CargarDatosCompletosAsync(cuenta, ct);
+        await EjecutarOperacionAsync(() => CargarDatosCompletosAsync(cuenta, ct), _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
     private void Depositar()
     {
-        if (Cuenta is null || !PuedeOperar)
+        if (Cuenta is null || !PuedeDepositar)
         {
             return;
         }
@@ -217,7 +220,7 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
     [RelayCommand]
     private void LiquidarDpf()
     {
-        if (Cuenta is null || !Cuenta.FechaVencimiento.HasValue)
+        if (Cuenta is null || !Cuenta.FechaVencimiento.HasValue || !PuedeOperar || !_sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AhorrosOperar))
             return;
 
         var vencimiento = Cuenta.FechaVencimiento.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
@@ -227,14 +230,20 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
             return;
         }
 
+        var cuentaId = Cuenta.Id;
+        bool liquidado = false;
         _navigationStore.ShowConfirmation(
             "Cerrar plazo fijo",
-            $"Suma los intereses pendientes, entrega el total y cierra la cuenta. Vence el {vencimiento}.",
+            $"Suma los intereses pendientes con su retención tributaria, entrega el total en efectivo y cierra la cuenta. Vence el {vencimiento}. Para otro medio de pago use Mantenimiento.",
             "Cerrar",
-            new AsyncRelayCommand(async ct => await EjecutarLiquidarDpfAsync(ct)));
+            new AsyncRelayCommand(async ct =>
+            {
+                if (liquidado || Cuenta?.Id != cuentaId || !PuedeLiquidarDpf) return;
+                await EjecutarLiquidarDpfAsync(cuentaId, () => liquidado = true, ct);
+            }));
     }
 
-    private async Task EjecutarLiquidarDpfAsync(CancellationToken ct)
+    private async Task EjecutarLiquidarDpfAsync(Guid cuentaId, Action alRegistrar, CancellationToken ct)
     {
         if (Cuenta is null)
             return;
@@ -244,28 +253,33 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
             var usuarioId = _sesion.UsuarioId;
 
             var turno = await _mediador.Send(new ObtenerTurnoDelOperador(), ct);
-            var turnoId = turno.EsExitoso ? turno.Valor?.Id : null;
+            if (!turno.EsExitoso || turno.Valor is not { Estado: "Abierto" })
+            {
+                _navigationStore.MostrarError("La entrega en efectivo exige el turno abierto del operador. Para otro medio use Mantenimiento."); return;
+            }
+            var turnoId = turno.Valor.Id;
 
             var medios = await _mediador.Send(
                 new SICAFIN.Application.Catalogos.Consultas.ListarMediosPago(SoloActivos: true), ct);
             var medioId = medios.EsExitoso
-                ? medios.Valor.FirstOrDefault(m => m.EsEfectivo)?.Id
-                    ?? (medios.Valor.Count > 0 ? medios.Valor[0].Id : Guid.Empty)
+                ? medios.Valor.FirstOrDefault(m => m.EsEfectivo)?.Id ?? Guid.Empty
                 : Guid.Empty;
             if (medioId == Guid.Empty)
             {
-                _navigationStore.MostrarError("No hay formas de pago activas.");
+                _navigationStore.MostrarError("No hay un medio de efectivo activo. Elija otro medio en Mantenimiento.");
                 return;
             }
 
             var r = await _mediador.Send(new SICAFIN.Application.Ahorros.Comandos.LiquidarDpf(
-                Cuenta.Id, medioId, turnoId, usuarioId), ct);
+                cuentaId, medioId, turnoId, usuarioId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
+            alRegistrar();
+            BusquedaNumeroCuenta = Cuenta.NumeroCuenta;
             _navigationStore.CloseModal();
             _navigationStore.MostrarExito($"Plazo fijo cerrado: se entregaron $ {r.Valor:N2}.", "Cierre listo");
             await BuscarAsync(ct);
@@ -367,6 +381,7 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
+            ErrorCargos = "No se pudo completar la consulta de cargos. Actualice la libreta antes de gestionarlos.";
             _navigationStore.MostrarErrorInesperado(ex, TextosComunes.TitularYProducto);
         }
     }

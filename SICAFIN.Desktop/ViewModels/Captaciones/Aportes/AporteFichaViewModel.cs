@@ -66,7 +66,8 @@ public sealed partial class AporteFichaViewModel : FichaCuentaBase
         _ => "active",
     };
 
-    public bool PuedeOperar => Cuenta?.EstaActiva == true;
+    public bool PuedeOperar => Cuenta?.EstaActiva == true && !IsBusy && !HayErrorConsulta && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AhorrosOperar);
+    public bool PuedeVerExcedentes => _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.ContabilidadRegistrar);
 
     public AporteFichaViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IDialogService dialogos)
     {
@@ -133,13 +134,13 @@ public sealed partial class AporteFichaViewModel : FichaCuentaBase
             var existente = CuentasDelSocio.FirstOrDefault(c => c.NumeroCuenta.Equals(numero, StringComparison.OrdinalIgnoreCase));
             if (existente != null)
             {
-                await CargarDatosCompletosAsync(existente, ct);
+                await RefrescarCuentaAsync(existente, ct);
                 return;
             }
 
             ErrorConsulta = "La cuenta no está en la lista consultada. Seleccione un socio para cargar sus cuentas.";
             _navigationStore.MostrarError($"No se encontró la cuenta '{numero}'. Usa el botón 'Socio' para buscar en la lista.");
-        }, _navigationStore.MostrarErrorInesperado);
+        }, ex => { ErrorConsulta = "No se pudo actualizar la cuenta de aportes. Intente nuevamente."; _navigationStore.MostrarErrorInesperado(ex); });
     }
 
     [RelayCommand]
@@ -159,13 +160,13 @@ public sealed partial class AporteFichaViewModel : FichaCuentaBase
             return;
         }
 
-        await CargarDatosCompletosAsync(cuenta, ct);
+        await EjecutarOperacionAsync(() => RefrescarCuentaAsync(cuenta, ct), ex => { ErrorConsulta = "No se pudo actualizar la cuenta de aportes."; _navigationStore.MostrarErrorInesperado(ex); });
     }
 
     [RelayCommand]
     private void Comprar()
     {
-        if (Cuenta is null)
+        if (Cuenta is null || !PuedeOperar)
         {
             return;
         }
@@ -188,6 +189,7 @@ public sealed partial class AporteFichaViewModel : FichaCuentaBase
     [RelayCommand]
     private void IrExcedentes()
     {
+        if (!PuedeVerExcedentes) return;
         _navigationStore.SolicitarNavegacion(Rutas.ExcedentesAporte);
     }
 
@@ -197,6 +199,7 @@ public sealed partial class AporteFichaViewModel : FichaCuentaBase
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new ListarCuentasAporte(socioId), ct);
+            ct.ThrowIfCancellationRequested();
             if (!r.EsExitoso)
             {
                 ErrorConsulta = "No se pudieron consultar las cuentas del socio. Intente nuevamente; la ficha previa se conserva si existe.";
@@ -218,7 +221,17 @@ public sealed partial class AporteFichaViewModel : FichaCuentaBase
 
             var primera = r.Valor.FirstOrDefault(c => c.EstaActiva) ?? r.Valor[0];
             await CargarDatosCompletosAsync(primera, ct);
-        }, _navigationStore.MostrarErrorInesperado);
+        }, ex => { ErrorConsulta = "No se pudieron consultar las cuentas del socio."; _navigationStore.MostrarErrorInesperado(ex); });
+    }
+
+    private async Task RefrescarCuentaAsync(CuentaAporteDto previa, CancellationToken ct)
+    {
+        var r = await _mediador.Send(new ListarCuentasAporte(previa.ClienteId), ct); ct.ThrowIfCancellationRequested();
+        if (!r.EsExitoso) { ErrorConsulta = "No se pudo actualizar la cuenta. La información previa se conserva."; _navigationStore.MostrarErrores(r.Errores); return; }
+        var actual = r.Valor.FirstOrDefault(c => c.Id == previa.Id);
+        if (actual is null) { ErrorConsulta = "La cuenta ya no está disponible. No se seleccionó otra cuenta."; return; }
+        CuentasDelSocio.Clear(); foreach (var cuenta in r.Valor) CuentasDelSocio.Add(cuenta);
+        await CargarDatosCompletosAsync(actual, ct);
     }
 
     private async Task CargarDatosCompletosAsync(CuentaAporteDto dto, CancellationToken ct)

@@ -21,6 +21,8 @@ public sealed partial class AhorroTransferenciaViewModel : ViewModelBase
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
+    private long _consultaOrigen;
+    private long _consultaDestino;
 
     [ObservableProperty] private string _numeroCuentaOrigen = string.Empty;
     [ObservableProperty] private string _numeroCuentaDestino = string.Empty;
@@ -30,6 +32,11 @@ public sealed partial class AhorroTransferenciaViewModel : ViewModelBase
     [ObservableProperty] private string _concepto = string.Empty;
     [ObservableProperty] private Guid _operacionId;
     [ObservableProperty] private bool _mostrarRecibo;
+    [ObservableProperty] private string _origenRecibo = string.Empty;
+    [ObservableProperty] private string _destinoRecibo = string.Empty;
+    [ObservableProperty] private string? _errorConsulta;
+    public bool HayErrorConsulta => !string.IsNullOrWhiteSpace(ErrorConsulta);
+    partial void OnErrorConsultaChanged(string? value) { OnPropertyChanged(nameof(HayErrorConsulta)); NotificarEstado(); }
 
     public bool TieneOrigen => CuentaOrigen is not null;
     public bool TieneDestino => CuentaDestino is not null;
@@ -91,12 +98,14 @@ public sealed partial class AhorroTransferenciaViewModel : ViewModelBase
     [RelayCommand]
     private void IntercambiarCuentas()
     {
+        if (IsBusy || MostrarRecibo) return;
         (NumeroCuentaOrigen, NumeroCuentaDestino) = (NumeroCuentaDestino, NumeroCuentaOrigen);
         (CuentaOrigen, CuentaDestino) = (CuentaDestino, CuentaOrigen);
     }
 
     private bool PuedeConfirmar() =>
-        MostrarFormulario
+        !IsBusy && !HayErrorConsulta && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AhorrosOperar)
+        && MostrarFormulario
         && !CuentasIguales
         && !OrigenEsDpf
         && !DestinoEsDpf
@@ -117,11 +126,17 @@ public sealed partial class AhorroTransferenciaViewModel : ViewModelBase
         var origen = CuentaOrigen;
         var destino = CuentaDestino;
         var concepto = string.IsNullOrWhiteSpace(Concepto) ? null : Concepto.Trim();
+        bool registrada = false;
         _navigationStore.ShowConfirmation(
             title: "Transferir entre libretas",
             message: $"Se transferirán $ {monto:N2} de {origen.NumeroCuenta} a {destino.NumeroCuenta}. Esta operación mueve ambos lados en forma conjunta y no utiliza caja.",
             confirmText: "Confirmar transferencia",
-            confirmCommand: new AsyncRelayCommand(token => EjecutarTransferenciaAsync(origen, destino, monto, concepto, token)),
+            confirmCommand: new AsyncRelayCommand(async token =>
+            {
+                if (registrada || IsBusy || MostrarRecibo || CuentaOrigen?.Id != origen.Id || CuentaDestino?.Id != destino.Id
+                    || !_sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AhorrosOperar)) return;
+                await EjecutarTransferenciaAsync(origen, destino, monto, concepto, () => registrada = true, token);
+            }),
             isDanger: false,
             details:
             [
@@ -136,6 +151,9 @@ public sealed partial class AhorroTransferenciaViewModel : ViewModelBase
     [RelayCommand]
     private void NuevaTransferencia()
     {
+        if (IsBusy) return;
+        // Después de un fallo de consulta se exigen ambas consultas antes de volver a operar.
+        if (HayErrorConsulta) { CuentaOrigen = null; CuentaDestino = null; }
         MostrarRecibo = false;
         OperacionId = Guid.Empty;
         Monto = null;
@@ -153,11 +171,19 @@ public sealed partial class AhorroTransferenciaViewModel : ViewModelBase
 
     private async Task CargarCuentaAsync(bool esOrigen, string numero, CancellationToken ct)
     {
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
+        ct = linked.Token;
+        var version = esOrigen ? ++_consultaOrigen : ++_consultaDestino;
+        bool Vigente() => version == (esOrigen ? _consultaOrigen : _consultaDestino);
+        if (esOrigen) CuentaOrigen = null; else CuentaDestino = null;
         await EjecutarOperacionAsync(async () =>
         {
             var resultado = await _mediador.Send(new ObtenerCuentaAhorro(numero), ct);
+            ct.ThrowIfCancellationRequested();
+            if (!Vigente()) return;
             if (!resultado.EsExitoso)
             {
+                ErrorConsulta = "No se pudo actualizar la libreta. Consulte ambos lados antes de volver a operar.";
                 _navigationStore.MostrarErrores(resultado.Errores);
                 if (esOrigen) CuentaOrigen = null; else CuentaDestino = null;
                 return;
@@ -173,7 +199,8 @@ public sealed partial class AhorroTransferenciaViewModel : ViewModelBase
                 CuentaDestino = resultado.Valor;
                 NumeroCuentaDestino = resultado.Valor.NumeroCuenta;
             }
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Consultando la libreta...");
+            if (CuentaOrigen is not null && CuentaDestino is not null) ErrorConsulta = null;
+        }, ex => { if (!Vigente()) return; ErrorConsulta = "No se pudo actualizar la libreta. Consulte ambos lados antes de volver a operar."; _navigationStore.MostrarErrorInesperado(ex); }, mensaje: "Consultando la libreta...", sigueVigente: Vigente);
     }
 
     private async Task EjecutarTransferenciaAsync(
@@ -181,6 +208,7 @@ public sealed partial class AhorroTransferenciaViewModel : ViewModelBase
         CuentaAhorroDto destino,
         decimal monto,
         string? concepto,
+        Action alRegistrar,
         CancellationToken ct)
     {
         _navigationStore.CloseModal();
@@ -195,6 +223,12 @@ public sealed partial class AhorroTransferenciaViewModel : ViewModelBase
             }
 
             OperacionId = resultado.Valor;
+            alRegistrar();
+            OrigenRecibo = origen.NumeroCuenta; DestinoRecibo = destino.NumeroCuenta;
+            // El registro ya existe, aunque las consultas siguientes fallen.
+            Monto = monto; Concepto = concepto ?? string.Empty;
+            MostrarRecibo = true;
+            OnPropertyChanged(nameof(CodigoOperacion));
             await CargarCuentaAsync(esOrigen: true, origen.NumeroCuenta, ct);
             await CargarCuentaAsync(esOrigen: false, destino.NumeroCuenta, ct);
             MostrarRecibo = true;
@@ -212,5 +246,11 @@ public sealed partial class AhorroTransferenciaViewModel : ViewModelBase
         OnPropertyChanged(nameof(MontoSuperaDisponible));
         OnPropertyChanged(nameof(DisponibleResultante));
         ConfirmarCommand.NotifyCanExecuteChanged();
+    }
+
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName == nameof(IsBusy)) ConfirmarCommand.NotifyCanExecuteChanged();
     }
 }

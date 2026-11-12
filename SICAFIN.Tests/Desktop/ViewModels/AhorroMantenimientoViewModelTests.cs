@@ -32,7 +32,7 @@ public sealed class AhorroMantenimientoViewModelTests
     {
         using var nav = new NavigationStore();
         var dialogos = Substitute.For<IDialogService>();
-        var vm = new AhorroMantenimientoViewModel(Substitute.For<IMediator>(), new SesionActual(), nav, dialogos)
+        var vm = new AhorroMantenimientoViewModel(Substitute.For<IMediator>(), AhorroFase5Datos.Sesion(), nav, dialogos)
         { Cuenta = Cuenta() };
         var anterior = vm.Cuenta;
         vm.BuscarOtroSocioCommand.Execute(null);
@@ -50,7 +50,7 @@ public sealed class AhorroMantenimientoViewModelTests
         vm.DiasInteres = 0;
 
         Assert.True(vm.InteresMensualCommand.CanExecute(null));
-        Assert.True(vm.CapitalizarCommand.CanExecute(null));
+        Assert.False(vm.CapitalizarCommand.CanExecute(null)); // Requiere cuenta, no un número de días.
         vm.InteresMensualCommand.Execute(null);
         Assert.IsType<ConfirmationDialogViewModel>(navegacion.CurrentModalViewModel);
     }
@@ -64,7 +64,7 @@ public sealed class AhorroMantenimientoViewModelTests
 
     private static AhorroMantenimientoViewModel CrearMantenimiento(
         IMediator mediador, NavigationStore navigationStore)
-        => new(mediador, new SesionActual(), navigationStore);
+        => new(mediador, AhorroFase5Datos.Sesion(), navigationStore);
 
     [Fact]
     public async Task Buscar_NumeroVacio_MuestraErrorInline()

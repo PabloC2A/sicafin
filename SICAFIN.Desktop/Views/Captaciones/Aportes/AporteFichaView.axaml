@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Captaciones.Aportes"
              xmlns:aporte="using:SICAFIN.Application.Aportes.Dtos"
@@ -18,7 +18,7 @@
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Certificados de aportación"
                            Breadcrumb="Inicio › Captaciones › Aportes"
-                           Subtitle="Capital social, movimientos y operaciones del socio" />
+                           Subtitle="Capital social, movimientos y operaciones del socio" ShowPrimaryAction="False" />
 
         <Border Classes="card" Padding="20">
             <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12">
@@ -100,7 +100,7 @@
                             <primitives:IconLabel Icon="CogOutline" Text="Ajustes" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                         </Button>
                         <Button Margin="0,0,10,8" AutomationProperties.Name="Ganancias" Classes="secondary-button aporte-action"
-                                Command="{Binding IrExcedentesCommand}"
+                                IsVisible="{Binding PuedeVerExcedentes}" Command="{Binding IrExcedentesCommand}"
                                 ToolTip.Tip="Excedentes y dividendos">
                             <primitives:IconLabel Icon="PercentOutline" Text="Excedentes y dividendos" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                         </Button>
@@ -115,7 +115,7 @@
                     <StackPanel Spacing="6">
                         <TextBlock Text="Capital social acumulado" Classes="field-caption"/>
                         <TextBlock Text="{Binding Cuenta.Total, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource HeroFontSize}" FontWeight="Bold" Foreground="{DynamicResource PrimaryColor}" TextWrapping="Wrap"/>
-                        <TextBlock Text="Importe registrado en la cuenta consultada." Classes="caption-text" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding Cuenta.ExcedentePorPagar, StringFormat={}Dividendo pendiente de pago: $ {0:N2}}" TextWrapping="Wrap" FontWeight="SemiBold" /><TextBlock Text="Importe registrado en la cuenta consultada." Classes="caption-text" TextWrapping="Wrap"/>
                     </StackPanel>
                     <StackPanel Spacing="6">
                         <TextBlock Text="{Binding Cuenta.Certificados, StringFormat={}{0} certificados}" Classes="card-heading" TextWrapping="Wrap"/>
@@ -130,15 +130,15 @@
                         <TabItem.Header><primitives:IconLabel Icon="Finance" Text="{Binding Movimientos.Count, StringFormat={}Movimientos ({0})}" Gap="8" /></TabItem.Header>
                     <StackPanel Spacing="12">
                     <primitives:EmptyState IsVisible="{Binding !HayMovimientos}" IconKind="Finance" Title="Sin movimientos registrados" Message="La cuenta consultada todavía no tiene movimientos." />
-                    <controls:StandardTable IsVisible="{Binding HayMovimientos}" Margin="0,8,0,0" MaxHeight="460" ContentMinWidth="950">
+                    <controls:StandardTable IsVisible="{Binding HayMovimientos}" Margin="0,8,0,0" MaxHeight="460" ContentMinWidth="1200">
                         <controls:StandardTable.Header>
-                            <Grid ColumnDefinitions="170,*,110,130,140,180" ColumnSpacing="12">
+                            <Grid ColumnDefinitions="170,*,110,130,140,180,130" ColumnSpacing="12">
                                 <TextBlock Grid.Column="0" Classes="entity-list-header" Text="FECHA" />
                                 <TextBlock Grid.Column="1" Classes="entity-list-header" Text="TIPO" />
                                 <TextBlock HorizontalAlignment="Right" Grid.Column="2" Classes="entity-list-header" Text="CANTIDAD" />
                                 <TextBlock Grid.Column="3" Classes="entity-list-header" Text="VALOR UNITARIO" HorizontalAlignment="Right" />
                                 <TextBlock Grid.Column="4" Classes="entity-list-header" Text="TOTAL" HorizontalAlignment="Right" />
-                                <TextBlock Grid.Column="5" Classes="entity-list-header" Text="REFERENCIA" />
+                                <TextBlock Grid.Column="5" Classes="entity-list-header" Text="REFERENCIA" /><TextBlock Grid.Column="6" Classes="entity-list-header" Text="FECHA VALOR" />
                             </Grid>
                         </controls:StandardTable.Header>
                         <controls:StandardTable.Rows>
@@ -146,13 +146,13 @@
                                 <ListBox.ItemTemplate>
                                     <DataTemplate x:DataType="aporte:MovimientoAporteDto">
                                         <Border Classes="data-row">
-                                            <Grid ColumnDefinitions="170,*,110,130,140,180" ColumnSpacing="12">
+                                            <Grid ColumnDefinitions="170,*,110,130,140,180,130" ColumnSpacing="12">
                                                 <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy HH:mm}}" VerticalAlignment="Center" />
-                                                <TextBlock Grid.Column="1" Text="{Binding Tipo}" Classes="entity-tipo" VerticalAlignment="Center" />
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="{Binding Tipo}" /><TextBlock Text="{Binding Ejercicio, StringFormat={}Ejercicio: {0}, TargetNullValue='—'}" Classes="caption-text" /><TextBlock Text="{Binding UsuarioId}" Classes="caption-text" /></StackPanel>
                                                 <TextBlock TextAlignment="Right" Grid.Column="2" Classes="entity-mono" Text="{Binding Certificados}" VerticalAlignment="Center" />
                                                 <TextBlock Grid.Column="3" Classes="entity-mono" Text="{Binding ValorNominal, StringFormat={}$ {0:N2}}" TextAlignment="Right" VerticalAlignment="Center" />
                                                 <TextBlock Grid.Column="4" Classes="entity-mono" Text="{Binding Total, StringFormat={}$ {0:N2}}" FontWeight="SemiBold" TextAlignment="Right" VerticalAlignment="Center" />
-                                                <TextBlock Grid.Column="5" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Referencia}" Text="{Binding Referencia, TargetNullValue='—', FallbackValue='—'}" Classes="caption-text" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="5" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Referencia}" Text="{Binding Referencia, TargetNullValue='—', FallbackValue='—'}" Classes="caption-text" VerticalAlignment="Center" /><TextBlock Grid.Column="6" Text="{Binding FechaValor, StringFormat={}{0:dd/MM/yyyy}}" VerticalAlignment="Center" />
                                             </Grid>
                                         </Border>
                                     </DataTemplate>

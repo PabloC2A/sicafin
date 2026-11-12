@@ -12,11 +12,11 @@
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Compra de certificados"
                            Breadcrumb="Inicio › Captaciones › Compra"
-                           Subtitle="Elija la cantidad de certificados y revise el total antes de confirmar la compra."
+                           Subtitle="Elija la cantidad de certificados y revise el total antes de confirmar la compra." ShowPrimaryAction="False"
                            ShowSecondaryAction="True" SecondaryIconKind="ArrowLeft" SecondaryActionText="Volver a la cuenta"
                            SecondaryActionCommand="{Binding VolverCommand}" />
 
-        <layout:AccountHeaderCard Compact="True" DisplayName="Cuenta de aportes"
+        <layout:AccountHeaderCard IsVisible="{Binding MostrarCabeceraCuenta}" Compact="True" DisplayName="Cuenta de aportes"
                                   AccountCode="{Binding Cuenta.NumeroCuenta}"
                                   AccountCodeLabel="N° Cuenta"
                                   DocumentInfo="{Binding TurnoTexto}"
@@ -38,12 +38,13 @@
                                ActionText="Ver turno de caja"
                                ActionCommand="{Binding IrATurnoCommand}" />
 
+        <Border Classes="error-banner" IsVisible="{Binding HayErrorConsulta}"><TextBlock Text="{Binding ErrorConsulta}" TextWrapping="Wrap" /></Border>
         <layout:ReciboOperacion IsVisible="{Binding MostrarRecibo}"
                                 Titulo="Compra registrada"
                                 Codigo="{Binding CodigoRecibo}"
-                                FechaTexto="{Binding UltimoMovimiento.Fecha, StringFormat={}Fecha valor {0:dd/MM/yyyy HH:mm}, FallbackValue=''}">
+                                FechaTexto="{Binding UltimoMovimiento.Fecha, StringFormat={}Registro {0:dd/MM/yyyy HH:mm}, FallbackValue=''}">
             <layout:ReciboOperacion.Detalle>
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
+                <StackPanel><TextBlock Text="La compra se registró, pero no se pudo consultar el comprobante. Consulte la cuenta antes de volver a comprar." TextWrapping="Wrap" Classes="form-error" IsVisible="{Binding !DatosReciboDisponibles}" /><Grid IsVisible="{Binding DatosReciboDisponibles}" ColumnDefinitions="Auto,*" ColumnSpacing="16" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
                     <TextBlock Grid.Column="0" Grid.Row="0" Text="Cuenta:" Classes="dense-label" />
                     <TextBlock TextWrapping="Wrap" Grid.Column="1" Grid.Row="0" Text="{Binding Cuenta.NumeroCuenta, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" />
                     <TextBlock Grid.Column="0" Grid.Row="1" Text="Certificados:" Classes="dense-label" />
@@ -56,7 +57,7 @@
                     <TextBlock TextWrapping="Wrap" Grid.Column="1" Grid.Row="4" Text="{Binding UltimoMovimiento.Referencia, FallbackValue='—'}" FontSize="{DynamicResource DenseTextFontSize}" />
                     <TextBlock Grid.Column="0" Grid.Row="5" Text="Cajero:" Classes="dense-label" />
                     <TextBlock TextWrapping="Wrap" Grid.Column="1" Grid.Row="5" Text="{Binding CajeroActual}" FontSize="{DynamicResource DenseTextFontSize}" />
-                </Grid>
+                </Grid></StackPanel>
             </layout:ReciboOperacion.Detalle>
             <layout:ReciboOperacion.Acciones>
                 <WrapPanel Classes="form-actions form-actions-right" HorizontalAlignment="Right">

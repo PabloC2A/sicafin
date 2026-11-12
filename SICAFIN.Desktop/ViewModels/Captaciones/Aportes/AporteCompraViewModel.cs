@@ -44,6 +44,13 @@ public sealed partial class AporteCompraViewModel : MediosPagoBase
     [ObservableProperty]
     private bool _mostrarRecibo;
 
+    [ObservableProperty] private string? _errorConsulta;
+    [ObservableProperty] private bool _datosReciboDisponibles;
+    public bool MostrarCabeceraCuenta => Cuenta is not null && (!MostrarRecibo || DatosReciboDisponibles);
+    public bool HayErrorConsulta => !string.IsNullOrWhiteSpace(ErrorConsulta);
+    partial void OnErrorConsultaChanged(string? value) { OnPropertyChanged(nameof(HayErrorConsulta)); ConfirmarCommand.NotifyCanExecuteChanged(); }
+    partial void OnMostrarReciboChanged(bool value) { ConfirmarCommand.NotifyCanExecuteChanged(); OnPropertyChanged(nameof(MostrarCabeceraCuenta)); }
+    partial void OnDatosReciboDisponiblesChanged(bool value) => OnPropertyChanged(nameof(MostrarCabeceraCuenta));
     public decimal TotalCalculado => Cuenta != null ? Certificados * Cuenta.ValorNominal : 0m;
     public string MedioPagoResumen => MedioPagoNombre ?? "Sin seleccionar";
 
@@ -53,9 +60,7 @@ public sealed partial class AporteCompraViewModel : MediosPagoBase
 
     public string CajeroActual => _sesion.UsuarioId;
 
-    public string CodigoRecibo => IdUltimoMovimiento == Guid.Empty
-        ? string.Empty
-        : $"N° {IdUltimoMovimiento.ToString()[..8].ToUpperInvariant()}";
+    public string CodigoRecibo => MostrarRecibo ? $"Cuenta {Cuenta?.NumeroCuenta}" : string.Empty;
 
     public AporteCompraViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
@@ -72,7 +77,7 @@ public sealed partial class AporteCompraViewModel : MediosPagoBase
         ConfirmarCommand.NotifyCanExecuteChanged();
     }
 
-    partial void OnCuentaChanged(CuentaAporteDto? value) => OnPropertyChanged(nameof(TotalCalculado));
+    partial void OnCuentaChanged(CuentaAporteDto? value) { OnPropertyChanged(nameof(TotalCalculado)); OnPropertyChanged(nameof(MostrarCabeceraCuenta)); }
 
     protected override void AlCambiarMedioPago()
     {
@@ -81,7 +86,7 @@ public sealed partial class AporteCompraViewModel : MediosPagoBase
         ConfirmarCommand.NotifyCanExecuteChanged();
     }
 
-    private bool PuedeConfirmar() => !HasErrors;
+    private bool PuedeConfirmar() => !IsBusy && !MostrarRecibo && !HayErrorConsulta && !HasErrors && Cuenta?.EstaActiva == true && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AhorrosOperar);
 
     private bool ValidarCertificados()
     {
@@ -96,6 +101,7 @@ public sealed partial class AporteCompraViewModel : MediosPagoBase
     [RelayCommand(CanExecute = nameof(PuedeConfirmar))]
     private async Task ConfirmarAsync(CancellationToken ct)
     {
+        if (IsBusy || MostrarRecibo || HayErrorConsulta || !_sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AhorrosOperar)) return;
         if (Cuenta is null)
         {
             _navigationStore.MostrarError("Sin cuenta de aportes cargada para operar.");
@@ -124,6 +130,11 @@ public sealed partial class AporteCompraViewModel : MediosPagoBase
             return;
         }
 
+        var cuenta = Cuenta;
+        var referencia = !medio.EsEfectivo && !string.IsNullOrWhiteSpace(Referencia) ? Referencia.Trim() : null;
+        var banco = !medio.EsEfectivo && !string.IsNullOrWhiteSpace(Banco) ? Banco.Trim() : null;
+        var turnoRevisado = medio.EsEfectivo ? TurnoActivo?.Id : null;
+        bool registrada = false;
         var numero = Cuenta.NumeroCuenta;
         var socioId = Cuenta.ClienteId;
         var cantidad = Certificados;
@@ -132,7 +143,11 @@ public sealed partial class AporteCompraViewModel : MediosPagoBase
             title: "Compra de certificados",
             message: $"¿Confirma la compra de {cantidad} certificado(s) por $ {total:N2}?",
             confirmText: "Confirmar compra",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarAsync(numero, socioId, cantidad, medio, token)),
+            confirmCommand: new AsyncRelayCommand(async token =>
+            {
+                if (registrada || IsBusy || MostrarRecibo || TokenVida.IsCancellationRequested || Cuenta?.Id != cuenta.Id || !_sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AhorrosOperar)) return;
+                await EjecutarAsync(cuenta, cantidad, medio, referencia, banco, turnoRevisado, () => registrada = true, token);
+            }),
             isDanger: false,
             details:
             [
@@ -161,7 +176,10 @@ public sealed partial class AporteCompraViewModel : MediosPagoBase
     [RelayCommand]
     private void NuevaOperacion()
     {
+        if (IsBusy) return;
+        if (!DatosReciboDisponibles) { _navigationStore.IrAAportes(Cuenta?.ClienteId); return; }
         MostrarRecibo = false;
+        DatosReciboDisponibles = false;
         UltimoMovimiento = null;
         IdUltimoMovimiento = Guid.Empty;
         Certificados = 1;
@@ -183,59 +201,67 @@ public sealed partial class AporteCompraViewModel : MediosPagoBase
     {
         await EjecutarOperacionAsync(async () =>
         {
+            Cuenta = null; ErrorConsulta = null; MediosPago.Clear(); MedioPagoId = Guid.Empty;
             var r = await _mediador.Send(new ListarCuentasAporte(parametros.SocioId), ct);
+            ct.ThrowIfCancellationRequested();
             if (!r.EsExitoso)
             {
-                _navigationStore.MostrarErrores(r.Errores);
+                ErrorConsulta = "No se pudo consultar la cuenta de aportes."; _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
-            Cuenta = r.Valor.FirstOrDefault(c => c.NumeroCuenta.Equals(parametros.NumeroCuenta, StringComparison.OrdinalIgnoreCase))
-                ?? r.Valor.FirstOrDefault(c => c.EstaActiva)
-                ?? (r.Valor.Count > 0 ? r.Valor[0] : null);
+            Cuenta = r.Valor.FirstOrDefault(c => c.NumeroCuenta.Equals(parametros.NumeroCuenta, StringComparison.OrdinalIgnoreCase));
             if (Cuenta is null)
             {
-                _navigationStore.MostrarError("El socio no posee cuentas de aportación registradas.");
+                ErrorConsulta = "La cuenta solicitada no está disponible. No se seleccionó otra cuenta."; _navigationStore.MostrarError(ErrorConsulta);
                 return;
             }
 
             await CargarMediosPagoAsync(_mediador, ct);
+            if (MediosPago.Count == 0) ErrorConsulta = "No hay medios de pago disponibles. Actualice la cuenta antes de operar.";
 
             await CargarTurnoAsync(_mediador, ct);
             OnPropertyChanged(nameof(NecesitaTurno));
-        }, _navigationStore.MostrarErrorInesperado);
+        }, ex => { ErrorConsulta = "No se pudo completar la consulta. Actualice la cuenta antes de operar."; _navigationStore.MostrarErrorInesperado(ex); });
     }
 
-    private async Task EjecutarAsync(string numero, Guid socioId, int cantidad, MedioPagoDto medio, CancellationToken ct)
+    private async Task EjecutarAsync(CuentaAporteDto cuenta, int cantidad, MedioPagoDto medio,
+        string? referencia, string? banco, Guid? turnoRevisado, Action alRegistrar, CancellationToken ct)
     {
         _navigationStore.CloseModal();
-
         await EjecutarOperacionAsync(async () =>
         {
-            var usuarioId = _sesion.UsuarioId;
-            var turnoId = TurnoIdParaEfectivo(medio.EsEfectivo);
-
-            var r = await _mediador.Send(new ComprarCertificados(
-                Cuenta!.Id, cantidad, medio.Id, usuarioId, turnoId,
-                string.IsNullOrWhiteSpace(Referencia) ? null : Referencia.Trim(),
-                string.IsNullOrWhiteSpace(Banco) ? null : Banco.Trim()), ct);
-            if (!r.EsExitoso)
+            if (medio.EsEfectivo)
             {
-                _navigationStore.MostrarErrores(r.Errores);
-                return;
+                await CargarTurnoAsync(_mediador, ct);
+                if (TurnoActivo is not { Estado: "Abierto" } || TurnoActivo.Id != turnoRevisado)
+                { _navigationStore.MostrarError("El turno cambió o ya no está abierto. Revise nuevamente la compra."); return; }
             }
-
-            // Comprobante: recarga de solo lectura para mostrar lo aplicado.
-            var det = await _mediador.Send(new ListarCuentasAporte(socioId), ct);
-            if (det.EsExitoso)
+            var r = await _mediador.Send(new ComprarCertificados(cuenta.Id, cantidad, medio.Id, _sesion.UsuarioId,
+                medio.EsEfectivo ? turnoRevisado : null, referencia, banco), ct);
+            if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return; }
+            alRegistrar(); MostrarRecibo = true; DatosReciboDisponibles = false; UltimoMovimiento = null;
+            OnPropertyChanged(nameof(CodigoRecibo));
+            // El contrato devuelve la cuenta, no un identificador de movimiento.
+            try
             {
-                Cuenta = det.Valor.FirstOrDefault(c => c.NumeroCuenta.Equals(numero, StringComparison.OrdinalIgnoreCase))
-                    ?? det.Valor.FirstOrDefault(c => c.EstaActiva);
-                UltimoMovimiento = Cuenta?.Movimientos is { Count: > 0 } movimientos ? movimientos[^1] : null;
+                var det = await _mediador.Send(new ListarCuentasAporte(cuenta.ClienteId), ct);
+                if (det.EsExitoso)
+                {
+                    var actual = det.Valor.SingleOrDefault(c => c.Id == cuenta.Id);
+                    var anteriores = cuenta.Movimientos.ToList();
+                    var nuevos = actual?.Movimientos.Where(m => !anteriores.Remove(m)).Where(m => m.Tipo == "Compra" && m.Certificados == cantidad
+                        && m.UsuarioId == _sesion.UsuarioId && m.Referencia == referencia && m.Banco == banco).ToArray();
+                    if (actual is not null && nuevos is { Length: 1 }) { Cuenta = actual; UltimoMovimiento = nuevos[0]; DatosReciboDisponibles = true; return; }
+                }
             }
-
-            IdUltimoMovimiento = r.Valor;
-            MostrarRecibo = true;
+            catch (Exception ex) when (!ct.IsCancellationRequested) { _navigationStore.RegistrarErrorInesperado(ex, "Consulta del comprobante de aportes"); }
+            _navigationStore.MostrarAdvertencia("La compra se registró, pero no se pudo consultar el comprobante actualizado. Consulte la cuenta antes de volver a comprar.");
         }, _navigationStore.MostrarErrorInesperado);
+    }
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName is nameof(IsBusy) or nameof(Cuenta)) ConfirmarCommand.NotifyCanExecuteChanged();
     }
 }

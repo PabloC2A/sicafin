@@ -47,7 +47,7 @@ public sealed class AhorroOperacionViewModelTests
         IMediator mediador, NavigationStore navigationStore, CuentaAhorroDto cuenta, MedioPagoDto medio,
         TurnoCajaDto? turno)
     {
-        var vm = new AhorroOperacionViewModel(mediador, new SesionActual(), navigationStore);
+        var vm = new AhorroOperacionViewModel(mediador, AhorroFase5Datos.Sesion(), navigationStore);
         vm.Cuenta = cuenta;
         vm.MediosPago.Add(medio);
         vm.MedioPagoId = medio.Id;
@@ -60,7 +60,7 @@ public sealed class AhorroOperacionViewModelTests
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
-        var vm = new AhorroOperacionViewModel(mediador, new SesionActual(), navigationStore);
+        var vm = new AhorroOperacionViewModel(mediador, AhorroFase5Datos.Sesion(), navigationStore);
 
         await vm.ConfirmarCommand.ExecuteAsync(null);
 
@@ -169,7 +169,7 @@ public sealed class AhorroOperacionViewModelTests
         mediador.Send(Arg.Any<ObtenerTurnoDelOperador>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<TurnoCajaDto?>.Exitoso(turno));
         using var navigationStore = new NavigationStore();
-        var vm = new AhorroOperacionViewModel(mediador, new SesionActual(), navigationStore);
+        var vm = new AhorroOperacionViewModel(mediador, AhorroFase5Datos.Sesion(), navigationStore);
 
         vm.Inicializar(new AhorroOperacionParams("AHO-01-000001", EsDeposito: true));
         await vm.CargaActual;
@@ -186,7 +186,7 @@ public sealed class AhorroOperacionViewModelTests
     {
         var mediador = Substitute.For<IMediator>();
         using var store = new NavigationStore();
-        var vm = new AhorroOperacionViewModel(mediador, new SesionActual(), store);
+        var vm = new AhorroOperacionViewModel(mediador, AhorroFase5Datos.Sesion(), store);
         vm.Inicializar(new AhorroOperacionParams(string.Empty, deposito));
         Assert.Equal(titulo, vm.Titulo);
         Assert.False(vm.TieneCuenta);
@@ -202,7 +202,7 @@ public sealed class AhorroOperacionViewModelTests
         var mediador = Substitute.For<IMediator>();
         mediador.Send(Arg.Any<ObtenerCuentaAhorro>(), Arg.Any<CancellationToken>()).Returns(respuesta.Task);
         using var store = new NavigationStore();
-        var vm = new AhorroOperacionViewModel(mediador, new SesionActual(), store);
+        var vm = new AhorroOperacionViewModel(mediador, AhorroFase5Datos.Sesion(), store);
         vm.NumeroCuentaBusqueda = "AHO-01-000001";
         var consulta = vm.BuscarCuentaCommand.ExecuteAsync(null);
         vm.Desactivar();
@@ -227,7 +227,7 @@ public sealed class AhorroOperacionViewModelTests
         mediador.Send(Arg.Any<ObtenerTurnoDelOperador>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<TurnoCajaDto?>.Exitoso(Turno()));
         using var store = new NavigationStore();
-        var vm = new AhorroOperacionViewModel(mediador, new SesionActual(), store);
+        var vm = new AhorroOperacionViewModel(mediador, AhorroFase5Datos.Sesion(), store);
         vm.Inicializar(new AhorroOperacionParams(string.Empty, false));
         vm.NumeroCuentaBusqueda = "  AHO-01-000001  ";
         await vm.BuscarCuentaCommand.ExecuteAsync(null);
@@ -249,7 +249,9 @@ public sealed class AhorroOperacionViewModelTests
         mediador.Send(Arg.Any<ObtenerCuentaAhorro>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<CuentaAhorroDto>.Fallido(DomainError.Invalid("No disponible")));
         using var store = new NavigationStore();
-        var vm = CrearOperacion(mediador, store, Cuenta(), Efectivo(), Turno());
+        var turno = Turno();
+        mediador.Send(Arg.Any<ObtenerTurnoDelOperador>(), Arg.Any<CancellationToken>()).Returns(Resultado<TurnoCajaDto?>.Exitoso(turno));
+        var vm = CrearOperacion(mediador, store, Cuenta(), Efectivo(), turno);
         vm.MontoOperacion = 100m;
         await vm.ConfirmarCommand.ExecuteAsync(null);
         Assert.IsType<ConfirmationDialogViewModel>(store.CurrentModalViewModel).ConfirmCommand.Execute(null);

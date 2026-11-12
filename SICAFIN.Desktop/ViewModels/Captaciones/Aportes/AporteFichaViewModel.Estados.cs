@@ -8,6 +8,9 @@ public partial class AporteFichaViewModel
     {
         base.OnPropertyChanged(e);
         if (e.PropertyName is nameof(Cuenta) or nameof(IsBusy) or nameof(HayErrorConsulta))
+        {
             OnPropertyChanged(nameof(MostrarSinCuenta));
+            OnPropertyChanged(nameof(PuedeOperar));
+        }
     }
 }

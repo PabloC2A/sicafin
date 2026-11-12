@@ -48,7 +48,7 @@ public sealed partial class AhorroMantenimientoViewModel : MediosPagoBase
     private bool _retirarSaldoAlCerrar;
 
     public bool TieneCuenta => Cuenta != null;
-    public bool PuedeCambiarRetencion => Cuenta?.EstaActiva == true
+    public bool PuedeCambiarRetencion => Cuenta?.EstaActiva == true && !IsBusy && !HayErrorConsulta
         && _sesion.Tiene(Permisos.ContabilidadRegistrar)
         && (Cuenta.RetieneImpuesto || Cuenta.GrupoImpuestoId is not null);
     public string EstadoRetencion => Cuenta?.RetieneImpuesto == true ? "Activa" : "No aplica";
@@ -118,7 +118,7 @@ public sealed partial class AhorroMantenimientoViewModel : MediosPagoBase
 
     private bool PuedeBuscar() => ObtenerError(nameof(BusquedaNumeroCuenta)) is null;
 
-    private bool PuedeAplicarCargo() => ObtenerError(nameof(MontoCargo)) is null;
+    private bool PuedeAplicarCargo() => PuedeOperarCuenta && ObtenerError(nameof(MontoCargo)) is null;
 
     private bool ValidarBusqueda()
     {
@@ -149,21 +149,16 @@ public sealed partial class AhorroMantenimientoViewModel : MediosPagoBase
 
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ObtenerCuentaAhorro(BusquedaNumeroCuenta.Trim()), ct);
-            if (!r.EsExitoso)
-            {
-                _navigationStore.MostrarErrores(r.Errores);
-                return;
-            }
-
-            Cuenta = r.Valor;
+            await ConsultarCuentaAsync(BusquedaNumeroCuenta.Trim(), ct);
+            if (HayErrorConsulta) return;
+            MediosPago.Clear(); MedioPagoId = Guid.Empty;
             if (MediosPago.Count == 0)
                 await CargarMediosPagoAsync(_mediador, ct);
             await CargarTurnoAsync(_mediador, ct);
-        }, _navigationStore.MostrarErrorInesperado);
+        }, ex => { ErrorConsulta = "No se pudo consultar la cuenta. Intente nuevamente."; _navigationStore.MostrarErrorInesperado(ex); });
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeCapitalizar))]
     private async Task CapitalizarAsync(CancellationToken ct)
     {
         if (Cuenta is null)
@@ -172,36 +167,20 @@ public sealed partial class AhorroMantenimientoViewModel : MediosPagoBase
             return;
         }
 
+        if (!PuedeCapitalizar) return;
         var cuentaId = Cuenta.Id;
         var numero = Cuenta.NumeroCuenta;
         _navigationStore.ShowConfirmation(
             title: "Confirmar capitalización",
             message: "¿Capitalizar el interés causado hasta hoy en la cuenta " + numero + "?",
             confirmText: "Capitalizar interés",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarCapitalizacionManualAsync(cuentaId, token)),
+            confirmCommand: CrearAccionMantenimiento(new CapitalizarInteresConRetencion(cuentaId, _sesion.UsuarioId), cuentaId, Permisos.ContabilidadRegistrar, neto => $"Interés neto capitalizado: $ {neto:N2}."),
             isDanger: false,
             details: [("Cuenta:", numero)]);
         await Task.CompletedTask;
     }
 
-    private async Task EjecutarCapitalizacionManualAsync(Guid cuentaId, CancellationToken ct)
-    {
-        _navigationStore.CloseModal();
-        await EjecutarOperacionAsync(async () =>
-        {
-            var r = await _mediador.Send(new CapitalizarInteresConRetencion(cuentaId, _sesion.UsuarioId), ct);
-            if (!r.EsExitoso)
-            {
-                _navigationStore.MostrarErrores(r.Errores);
-                return;
-            }
-
-            _navigationStore.MostrarExito($"Interés neto capitalizado: $ {r.Valor:N2}.");
-            await RecargarCuentaAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado);
-    }
-
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeCapitalizar))]
     private async Task CapitalizarAlCorteAsync(CancellationToken ct)
     {
         if (Cuenta is null)
@@ -210,34 +189,16 @@ public sealed partial class AhorroMantenimientoViewModel : MediosPagoBase
             return;
         }
 
+        if (!PuedeCapitalizar) return;
         var cuentaId = Cuenta.Id;
         var numero = Cuenta.NumeroCuenta;
         _navigationStore.ShowConfirmation(
             title: "Capitalizar al corte",
-            message: $"¿Capitaliza el interés acumulado desde el último corte de la libreta {numero} (prorrateo diario, sin retención manual)?",
+            message: $"¿Capitaliza el interés acumulado desde el último corte de la libreta {numero} (según las condiciones y la retención tributaria de la cuenta)?",
             confirmText: "Capitalizar",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarCapitalizacionCorteAsync(cuentaId, token)),
+            confirmCommand: CrearAccionMantenimiento(new CapitalizarInteres(cuentaId, _sesion.UsuarioId), cuentaId, Permisos.ContabilidadRegistrar, _ => "Interés al corte capitalizado (si el cálculo dio cero, no hubo cambios)."),
             isDanger: false);
         await Task.CompletedTask;
-    }
-
-    private async Task EjecutarCapitalizacionCorteAsync(Guid cuentaId, CancellationToken ct)
-    {
-        _navigationStore.CloseModal();
-
-        await EjecutarOperacionAsync(async () =>
-        {
-            var r = await _mediador.Send(new CapitalizarInteres(
-                cuentaId, _sesion.UsuarioId), ct);
-            if (!r.EsExitoso)
-            {
-                _navigationStore.MostrarErrores(r.Errores);
-                return;
-            }
-
-            _navigationStore.MostrarExito("Interés al corte capitalizado (si el cálculo dio cero, no hubo cambios).");
-            await RecargarCuentaAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Capitalizando interés al corte...");
     }
 
     [RelayCommand(CanExecute = nameof(PuedeCambiarRetencion))]
@@ -255,29 +216,9 @@ public sealed partial class AhorroMantenimientoViewModel : MediosPagoBase
                 ? $"La retención se aplicará a los próximos intereses abonados en la libreta {numero}."
                 : $"Los próximos intereses de la libreta {numero} se abonarán sin retención tributaria.",
             confirmText: aplicar ? "Activar retención" : "Exonerar",
-            confirmCommand: new AsyncRelayCommand(token => EjecutarCambioRetencionAsync(cuentaId, aplicar, token)),
+            confirmCommand: CrearAccionMantenimiento(new ActualizarRetencionCuentaAhorro(cuentaId, aplicar, _sesion.UsuarioId), cuentaId, Permisos.ContabilidadRegistrar, _ => aplicar ? "Retención tributaria activada." : "La cuenta quedó exonerada de retención tributaria."),
             isDanger: !aplicar,
             details: [("Libreta:", numero), ("Nuevo estado:", aplicar ? "Retiene impuesto" : "Exonerada")]);
-    }
-
-    private async Task EjecutarCambioRetencionAsync(Guid cuentaId, bool aplicar, CancellationToken ct)
-    {
-        _navigationStore.CloseModal();
-        await EjecutarOperacionAsync(async () =>
-        {
-            var resultado = await _mediador.Send(
-                new ActualizarRetencionCuentaAhorro(cuentaId, aplicar, _sesion.UsuarioId), ct);
-            if (!resultado.EsExitoso)
-            {
-                _navigationStore.MostrarErrores(resultado.Errores);
-                return;
-            }
-
-            _navigationStore.MostrarExito(aplicar
-                ? "Retención tributaria activada."
-                : "La cuenta quedó exonerada de retención tributaria.");
-            await RecargarCuentaAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Actualizando retención tributaria...");
     }
 
     [RelayCommand(CanExecute = nameof(PuedeAplicarCargo))]
@@ -289,6 +230,7 @@ public sealed partial class AhorroMantenimientoViewModel : MediosPagoBase
             return;
         }
 
+        if (!PuedeOperarCuenta) return;
         if (!ValidarMontoCargo())
         {
             AplicarCargoCommand.NotifyCanExecuteChanged();
@@ -303,32 +245,13 @@ public sealed partial class AhorroMantenimientoViewModel : MediosPagoBase
             title: "Confirmar cargo administrativo",
             message: $"¿Aplicar un cargo de $ {monto:N2} a la cuenta {numero}?",
             confirmText: "Aplicar cargo",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarCargoAsync(cuentaId, monto, concepto, token)),
+            confirmCommand: CrearAccionMantenimiento(new AplicarCargoAhorro(cuentaId, monto, _sesion.UsuarioId, concepto == "Sin concepto" ? null : concepto), cuentaId, Permisos.AhorrosOperar, _ => $"Cargo de $ {monto:N2} aplicado.", () => MontoCargo = null),
             isDanger: false,
             details: [("Cuenta:", numero), ("Monto:", $"$ {monto:N2}"), ("Concepto:", concepto)]);
         await Task.CompletedTask;
     }
 
-    private async Task EjecutarCargoAsync(Guid cuentaId, decimal monto, string concepto, CancellationToken ct)
-    {
-        _navigationStore.CloseModal();
-        await EjecutarOperacionAsync(async () =>
-        {
-            var r = await _mediador.Send(new AplicarCargoAhorro(
-                cuentaId, monto, _sesion.UsuarioId, concepto == "Sin concepto" ? null : concepto), ct);
-            if (!r.EsExitoso)
-            {
-                _navigationStore.MostrarErrores(r.Errores);
-                return;
-            }
-
-            _navigationStore.MostrarExito($"Cargo de $ {monto:N2} aplicado.");
-            MontoCargo = null;
-            await RecargarCuentaAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado);
-    }
-
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeOperarCuenta))]
     private void Cerrar()
     {
         if (Cuenta is null)
@@ -337,6 +260,7 @@ public sealed partial class AhorroMantenimientoViewModel : MediosPagoBase
             return;
         }
 
+        if (!PuedeOperarCuenta) return;
         if (Cuenta.Saldo != 0m && !RetirarSaldoAlCerrar)
         {
             _navigationStore.MostrarError($"Para cerrar sin entregar fondos, el saldo debe ser $ 0.00. Actual: $ {Cuenta.Saldo:N2}. También puede activar «Entregar el saldo».");
@@ -361,92 +285,37 @@ public sealed partial class AhorroMantenimientoViewModel : MediosPagoBase
         }
 
         var numero = Cuenta.NumeroCuenta;
+        var entregar = RetirarSaldoAlCerrar;
+        var turnoId = entregar && medio?.EsEfectivo == true ? TurnoActivo?.Id : null;
+        var referencia = entregar && medio?.EsEfectivo == false && !string.IsNullOrWhiteSpace(Referencia) ? Referencia.Trim() : null;
+        var banco = entregar && medio?.EsEfectivo == false && !string.IsNullOrWhiteSpace(Banco) ? Banco.Trim() : null;
+        var comando = new CerrarCuentaAhorro(Cuenta.Id, _sesion.UsuarioId, entregar, entregar ? medio?.Id : null, turnoId, referencia, banco);
         _navigationStore.ShowConfirmation(
             title: "Cierre definitivo de libreta",
             message: RetirarSaldoAlCerrar
                 ? $"¿Confirma entregar el saldo de la cuenta {numero} y cerrarla definitivamente?"
                 : $"¿Confirma el cierre de la cuenta {numero}? Es irreversible.",
             confirmText: "Cerrar libreta",
-            confirmCommand: new AsyncRelayCommand(async ct => await EjecutarCierreAsync(ct)),
+            confirmCommand: CrearAccionMantenimiento(comando, Cuenta.Id, Permisos.AhorrosOperar, _ => $"Libreta {numero} cerrada.", turnoRevisado: turnoId),
             isDanger: true,
             details:
             [
                 ("Nº Libreta:", numero),
-                ("Saldo a entregar:", RetirarSaldoAlCerrar ? $"$ {Cuenta.Saldo:N2}" : "$ 0.00"),
+                ("Saldo actual antes de liquidar interés:", RetirarSaldoAlCerrar ? $"$ {Cuenta.Saldo:N2}" : "$ 0.00"),
                 ("Medio de pago:", medio?.Nombre ?? "No aplica"),
             ]);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeEjecutarInteres))]
     private void InteresMensual()
     {
+        if (!PuedeEjecutarInteres) return;
         _navigationStore.ShowConfirmation(
             title: "Interés mensual masivo",
             message: "Se devengará y abonará el interés de TODAS las libretas activas hasta hoy.",
             confirmText: "Ejecutar",
-            confirmCommand: new AsyncRelayCommand(async ct => await EjecutarInteresMensualAsync(ct)),
+            confirmCommand: CrearAccionMantenimiento(new EjecutarInteresMensual(_sesion.UsuarioId), null, Permisos.ContabilidadRegistrar, total => $"Interés mensual aplicado a {total} libretas."),
             isDanger: true);
     }
 
-    private async Task EjecutarCierreAsync(CancellationToken ct)
-    {
-        _navigationStore.CloseModal();
-        if (Cuenta is null)
-        {
-            return;
-        }
-
-        await EjecutarOperacionAsync(async () =>
-        {
-            var numero = Cuenta.NumeroCuenta;
-            var medio = MediosPago.FirstOrDefault(m => m.Id == MedioPagoId);
-            var r = await _mediador.Send(new CerrarCuentaAhorro(
-                Cuenta.Id,
-                _sesion.UsuarioId,
-                RetirarSaldoAlCerrar,
-                RetirarSaldoAlCerrar ? MedioPagoId : null,
-                RetirarSaldoAlCerrar && medio?.EsEfectivo == true ? TurnoActivo?.Id : null,
-                RetirarSaldoAlCerrar && !string.IsNullOrWhiteSpace(Referencia) ? Referencia.Trim() : null,
-                RetirarSaldoAlCerrar && !string.IsNullOrWhiteSpace(Banco) ? Banco.Trim() : null), ct);
-            if (!r.EsExitoso)
-            {
-                _navigationStore.MostrarErrores(r.Errores);
-                return;
-            }
-
-            _navigationStore.MostrarExito($"Libreta {numero} cerrada.");
-            await RecargarCuentaAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado);
-    }
-
-    private async Task EjecutarInteresMensualAsync(CancellationToken ct)
-    {
-        _navigationStore.CloseModal();
-
-        await EjecutarOperacionAsync(async () =>
-        {
-            var r = await _mediador.Send(new EjecutarInteresMensual(_sesion.UsuarioId), ct);
-            if (!r.EsExitoso)
-            {
-                _navigationStore.MostrarErrores(r.Errores);
-                return;
-            }
-
-            _navigationStore.MostrarExito($"Interés mensual aplicado a {r.Valor} libretas.");
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Liquidando interés mensual...");
-    }
-
-    private async Task RecargarCuentaAsync(CancellationToken ct)
-    {
-        if (Cuenta is null)
-        {
-            return;
-        }
-
-        var r = await _mediador.Send(new ObtenerCuentaAhorro(Cuenta.NumeroCuenta), ct);
-        if (r.EsExitoso)
-        {
-            Cuenta = r.Valor;
-        }
-    }
 }

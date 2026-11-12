@@ -13,6 +13,14 @@ public partial class AhorroFichaViewModel
             OnPropertyChanged(nameof(PuedeOperar));
             OnPropertyChanged(nameof(PuedeTransferir));
             OnPropertyChanged(nameof(PuedeRetirar));
+            OnPropertyChanged(nameof(PuedeDepositar));
+            OnPropertyChanged(nameof(PuedeGestionarFondos));
+            OnPropertyChanged(nameof(PuedeCorregirMovimientos));
+            OnPropertyChanged(nameof(MostrarCorreccion));
+            OnPropertyChanged(nameof(MostrarSinCargos));
+            NotificarComandosFondos();
+            NotificarComandosCorreccion();
+            NotificarPermisosCargos();
         }
     }
 }
