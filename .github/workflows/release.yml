@@ -1,0 +1,82 @@
+name: Publicar SICAFIN
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag del Release existente al que se subira el paquete"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Validar y publicar Windows x64
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      PACKAGE_NAME: SICAFIN-${{ github.event.release.tag_name || inputs.tag }}-win-x64
+    steps:
+      - name: Descargar código del tag
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+
+      - name: Configurar .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restaurar dependencias
+        run: dotnet restore SICAFIN.sln --runtime win-x64 --nologo
+
+      - name: Compilar
+        run: dotnet build SICAFIN.sln --configuration Release --no-restore --nologo
+
+      - name: Ejecutar pruebas
+        run: >-
+          dotnet test SICAFIN.Tests\SICAFIN.Tests.csproj
+          --configuration Release --no-build --no-restore --nologo
+          --logger "trx;LogFileName=resultados.trx"
+          --results-directory TestResults
+          --blame-hang-timeout 3m --blame-hang-dump-type none
+
+      - name: Publicar aplicación autocontenida
+        run: >-
+          dotnet publish SICAFIN.Desktop\SICAFIN.Desktop.csproj
+          --configuration Release --runtime win-x64 --self-contained true
+          --output publish
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:DebugType=None
+          -p:DebugSymbols=false
+
+      - name: Crear paquete ZIP
+        shell: pwsh
+        run: |
+          $packagePath = "$env:RUNNER_TEMP\$env:PACKAGE_NAME.zip"
+          Compress-Archive -Path "publish\*" -DestinationPath $packagePath
+          "PACKAGE_PATH=$packagePath" >> $env:GITHUB_ENV
+
+      - name: Subir resultados de pruebas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-release
+          path: TestResults/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Subir paquete al Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "$env:RELEASE_TAG" "$env:PACKAGE_PATH" --clobber
