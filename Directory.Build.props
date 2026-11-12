@@ -1,8 +1,12 @@
 <Project>
 
   <PropertyGroup>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Lenguaje y analizadores fijados: actualizar el SDK no cambia la versión de C#
+         ni activa diagnósticos nuevos sin una decisión explícita. -->
+    <LangVersion>14.0</LangVersion>
+    <AnalysisLevel>10.0</AnalysisLevel>
     <AnalysisMode>Recommended</AnalysisMode>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
   </PropertyGroup>
 
