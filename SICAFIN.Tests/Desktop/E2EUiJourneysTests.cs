@@ -35,6 +35,8 @@ using SICAFIN.Infrastructure.Persistence;
 
 using SICAFIN.Tests.Soporte;
 
+using SICAFIN.Tests.E2E;
+
 namespace SICAFIN.Tests.Desktop;
 
 /// <summary>Vistas XAML, bindings, acciones de controles y navegación reales sobre SQLite temporal.</summary>

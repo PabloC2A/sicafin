@@ -37,8 +37,8 @@ La solución sigue rigurosamente los principios de **Clean Architecture**, **Dom
 ## 🚀 Estado del Proyecto
 
 - **Compilación**: 0 errores, 0 advertencias (`<Nullable>enable</Nullable>`, `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>`).
-- **Pruebas Automatizadas**: **2087 de 2088 pruebas superadas** (1 omitida; corrida del 2026-10-11) (`dotnet test SICAFIN.Tests/SICAFIN.Tests.csproj`).
-- **Runtime y Lenguaje**: **.NET 10.0 LTS** (`net10.0`) con **C# 14** (`<LangVersion>latest</LangVersion>`).
+- **Pruebas Automatizadas**: organizadas por tipo (unidad, arquitectura, integración, extremo a extremo e interfaz); se corren con `./scripts/pruebas.ps1 <tipo>`. Ver [docs/pruebas.md](docs/pruebas.md).
+- **Runtime y Lenguaje**: **.NET 10.0 LTS** (`net10.0`) con **C# 14** (`<LangVersion>14.0</LangVersion>` en `Directory.Build.props`; SDK fijado en `global.json`).
 - **Persistencia y Seguridad en Reposo**: Base de datos SQLite embebida cifrada al 100% con **SQLCipher AES-256** mediante `Microsoft.EntityFrameworkCore.Sqlite.Core` y `SQLitePCLRaw.bundle_e_sqlcipher`.
 - **Esquema Relacional**: 22 migraciones EF Core sincronizadas (la última, `LibroMovimientosAhorro`) y 53 clases de configuración `IEntityTypeConfiguration<T>`.
 - **Casos de Uso**: 165 comandos y consultas cableados con MediatR y orquestados mediante Unit of Work y repositorios atómicos.

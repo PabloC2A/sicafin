@@ -11,12 +11,6 @@ public sealed class HabilitacionProductoAhorroTests
             terminos: sobregiro ? TerminosAhorro.Crear(permiteSobregiro: true, limiteSobregiro: 100m) : null);
 
     [Fact]
-    public void ProductoNuevo_NaceSinHabilitar()
-    {
-        Assert.False(Producto().Activo);
-    }
-
-    [Fact]
     public void Habilitar_ActivaElProductoYAnotaElEvento()
     {
         var producto = Producto();

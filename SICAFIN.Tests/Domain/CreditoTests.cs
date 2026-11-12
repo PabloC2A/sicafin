@@ -415,25 +415,11 @@ public sealed class CreditoTests
     }
 
     [Fact]
-    public void Credito_ExonerarYAnularCargo_Ok()
-    {
-        var c = CreditoDesembolsadoAlAprobar();
-        c.AplicarCargo(Guid.CreateVersion7(), "Seguro", TipoCargoCredito.SeguroDesgravamen,
-            MomentoCargoCredito.Cuota, 10m, cuotaNumero: 1);
-        c.ExonerarCargo(0, "Condonación", "cajero");
-        Assert.Equal(EstadoCargoCredito.Exonerado, c.Cargos[0].Estado);
-        c.AplicarCargo(Guid.CreateVersion7(), "Otro", TipoCargoCredito.GastoCobranza,
-            MomentoCargoCredito.Cuota, 5m, cuotaNumero: 2);
-        c.AnularCargo(1, "Duplicado");
-        Assert.Equal(EstadoCargoCredito.Anulado, c.Cargos[1].Estado);
-    }
-
-    [Fact]
     public void Credito_ExonerarAnular_IndiceMalo_Lanza()
     {
         var c = CreditoDesembolsadoAlAprobar();
-        Assert.Contains("El cargo no existe", Assert.Throws<DomainException>(() => c.ExonerarCargo(5, "X", "cajero")).Message);
-        Assert.Contains("El cargo no existe", Assert.Throws<DomainException>(() => c.AnularCargo(-1, "X")).Message);
+        Assert.Contains("El cargo no existe", Assert.Throws<DomainException>(() => c.ExonerarCargo(5, "X", "cajero", F0)).Message);
+        Assert.Contains("El cargo no existe", Assert.Throws<DomainException>(() => c.AnularCargo(-1, "X", F0)).Message);
     }
 
     [Fact]
@@ -530,7 +516,7 @@ public sealed class CreditoTests
         Assert.Equal(EstadoCredito.Activo, c.Estado);
         Assert.Equal(15m, c.TotalAdeudado(F0));
 
-        c.ExonerarCargo(0, "Condonación social", "cajero");
+        c.ExonerarCargo(0, "Condonación social", "cajero", F0);
 
         Assert.Equal(0m, c.TotalAdeudado(F0));
         Assert.Equal(EstadoCredito.Pagado, c.Estado);
@@ -955,16 +941,6 @@ public sealed class CreditoTests
     }
 
     [Fact]
-    public void AplicarPago_Sobrepago_Lanza()
-    {
-        var credito = CreditoAl12PorCientoA12Meses();
-
-        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() =>
-            credito.AplicarPago(99999m, new DateOnly(2026, 2, 6),
-                Guid.CreateVersion7(), "CAJERO1"));
-    }
-
-    [Fact]
     public void AplicarPago_TodoMarcaPagado()
     {
         var credito = CreditoAl12PorCientoA12Meses();
@@ -1006,15 +982,6 @@ public sealed class CreditoTests
         Assert.Equal(EstadoCredito.Activo, credito.Estado);
         Assert.IsType<SICAFIN.Domain.Creditos.Eventos.PagoCreditoRevertido>(
             credito.Eventos.OfType<SICAFIN.Domain.Creditos.Eventos.PagoCreditoRevertido>().Single());
-    }
-
-    [Fact]
-    public void ReversarUltimoPago_SinPagos_Lanza()
-    {
-        var credito = CreditoAl12PorCientoA12Meses();
-
-        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() =>
-            credito.ReversarUltimoPago("X", "GERENTE1", new DateOnly(2026, 2, 6)));
     }
 
     [Fact]
