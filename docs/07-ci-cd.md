@@ -6,8 +6,11 @@ La integración continua está definida en
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). Se ejecuta en
 `master`, en pull requests dirigidos a `master` y manualmente.
 
-El workflow restaura dependencias, compila en `Release`, ejecuta la suite
-completa de pruebas con cobertura y conserva los resultados como artefactos
+El workflow toma el SDK de [`global.json`](../global.json), restaura
+dependencias, compila en `Release` y ejecuta las pruebas por etapas con
+`scripts/pruebas.ps1` (ver [pruebas.md](pruebas.md)), de la más rápida a la más
+lenta: unidad y arquitectura, integración, extremo a extremo e interfaz. Las
+tres primeras recogen cobertura. Los resultados se conservan como artefactos
 durante 14 días.
 
 ## Publicación continua

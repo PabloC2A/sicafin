@@ -34,7 +34,7 @@ jobs:
       - name: Configurar .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          global-json-file: global.json
 
       - name: Restaurar dependencias
         run: dotnet restore SICAFIN.sln --runtime win-x64 --nologo
