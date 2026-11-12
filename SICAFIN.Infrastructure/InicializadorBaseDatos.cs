@@ -9,7 +9,7 @@ using SICAFIN.Infrastructure.Security;
 namespace SICAFIN.Infrastructure;
 
 /// <summary>
-/// Crea el esquema (si no existe), la sucursal única de configuración, los
+/// Aplica las migraciones pendientes y asegura la sucursal única de configuración, los
 /// roles base y el usuario administrador inicial. Idempotente: seguro
 /// ejecutarlo en cada arranque.
 /// </summary>
@@ -24,12 +24,9 @@ public static class InicializadorBaseDatos
         ICifradorClaves? cifrador = null,
         CancellationToken ct = default)
     {
-        // Esquema versionado: migraciones en producción, EnsureCreated solo
-        // cuando no hay migraciones (tests / primer arranque sin diseño).
-        if (context.Database.GetMigrations().Any())
-            await context.Database.MigrateAsync(ct);
-        else
-            await context.Database.EnsureCreatedAsync(ct);
+        // El esquema solo se crea por migraciones. Una base hecha con EnsureCreated
+        // no lleva historial y no se puede migrar después, así que no hay modo alterno.
+        await context.Database.MigrateAsync(ct);
 
         await context.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;", ct);
 
