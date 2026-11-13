@@ -294,6 +294,7 @@ public sealed partial class RolesViewModel : ViewModelBase
     [RelayCommand]
     private void AlternarFormulario()
     {
+        if (!_sesion.Tiene(SeguridadPermisos.AdminRoles) || Ocupado || TokenVida.IsCancellationRequested) return;
         MostrarFormulario = !MostrarFormulario;
         if (!MostrarFormulario)
         {
@@ -309,6 +310,7 @@ public sealed partial class RolesViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(PuedeCrearRol))]
     private async Task CrearRolAsync(CancellationToken ct)
     {
+        if (!_sesion.Tiene(SeguridadPermisos.AdminRoles) || Ocupado || TokenVida.IsCancellationRequested) return;
         var elegidos = Permisos.Where(p => p.Seleccionado).Select(p => p.Nombre).ToList();
 
         bool valido = ValidarNombre();
@@ -348,6 +350,7 @@ public sealed partial class RolesViewModel : ViewModelBase
     [RelayCommand]
     private async Task DesactivarRolAsync(CancellationToken ct)
     {
+        if (!_sesion.Tiene(SeguridadPermisos.AdminRoles) || Ocupado || TokenVida.IsCancellationRequested) return;
         if (RolSeleccionado is null)
         {
             _navigationStore.MostrarError("Elija un rol.");
@@ -356,7 +359,14 @@ public sealed partial class RolesViewModel : ViewModelBase
 
         var id = RolSeleccionado.Id;
         var nombre = RolSeleccionado.Nombre;
-        _navigationStore.ConfirmarDesactivar(title: "Desactivar rol", message: $"¿Confirma desactivar el rol {nombre}? Primero debe reasignar a todos los usuarios que lo tengan.", confirmCommand: new AsyncRelayCommand(async token => await EjecutarDesactivarAsync(id, nombre, token)), details: [("Rol:", nombre)]);
+        var operador = _sesion.Id;
+        var consumida = false;
+        _navigationStore.ConfirmarDesactivar(title: "Desactivar rol", message: $"¿Confirma desactivar el rol {nombre}? Primero debe reasignar a todos los usuarios que lo tengan.", confirmCommand: new AsyncRelayCommand(async token =>
+        {
+            if (consumida || Ocupado || operador != _sesion.Id || !_sesion.Tiene(SeguridadPermisos.AdminRoles) || TokenVida.IsCancellationRequested) return;
+            consumida = true;
+            await EjecutarDesactivarAsync(id, nombre, token);
+        }), details: [("Rol:", nombre)]);
         await Task.CompletedTask;
     }
 

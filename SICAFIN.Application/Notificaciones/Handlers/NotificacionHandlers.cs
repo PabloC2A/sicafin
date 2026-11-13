@@ -27,7 +27,7 @@ internal sealed class ListarPendientesHandler(INotificacionRepositorio buzon)
     {
         var lista = await buzon.ListarPendientesAsync(q.SucursalId, ct);
         IReadOnlyList<NotificacionDto> dtos = lista
-            .Select(n => new NotificacionDto(n.Id, n.Tipo.ToString(), n.Mensaje, n.Fecha, n.ReferenciaId))
+            .Select(n => new NotificacionDto(n.Id, n.Tipo.ToString(), n.Mensaje, n.Fecha, n.ReferenciaId, n.SucursalId))
             .ToList().AsReadOnly();
         return Resultado<IReadOnlyList<NotificacionDto>>.Exitoso(dtos);
     }

@@ -41,6 +41,12 @@
                 <NumericUpDown AutomationProperties.Name="Base anual mora (días)" Value="{Binding NuevoCreditoBaseMoraDias, Mode=TwoWay}" Minimum="1" Maximum="366" Increment="1" FormatString="N0" />
             </StackPanel>
         </dialogs:DialogFieldGrid>
+        <CheckBox Content="Registrar devengo mensual de interés"
+                  AutomationProperties.Name="Producto de crédito con devengo mensual"
+                  IsChecked="{Binding NuevoCreditoDevengaInteres, Mode=TwoWay}"
+                  IsEnabled="{Binding !EsEdicionCredito}" />
+        <TextBlock Text="Se define al crear el producto. El devengo se genera desde Procesos y cierre operativo; no se activa automáticamente al guardar."
+                   Classes="caption-text" TextWrapping="Wrap" />
         <CheckBox Content="Pide respaldo"
                   ToolTip.Tip="Si se marca, el crédito exige una persona que respalde al socio."
                   IsChecked="{Binding NuevoCreditoRequiereGarante, Mode=TwoWay}"

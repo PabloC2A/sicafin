@@ -62,6 +62,7 @@ public static class DependencyInjection
         services.TryAddSingleton<IUsuarioActual, UsuarioNoAutenticado>();
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<SICAFIN.Application.Inicio.IResumenInicioConsulta, ResumenInicioConsulta>();
         services.AddScoped<IClienteRepositorio, ClienteRepositorio>();
         services.AddScoped<IUsuarioRepositorio, UsuarioRepositorio>();
         services.AddScoped<IRolRepositorio, RolRepositorio>();

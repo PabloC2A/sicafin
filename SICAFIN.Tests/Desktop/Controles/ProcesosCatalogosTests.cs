@@ -29,7 +29,7 @@ public sealed class ProcesosCatalogosTests
         => HeadlessAvalonia.Ejecutar(() =>
     {
         using var nav = new NavigationStore();
-        var vm = new ConfiguracionCatalogosViewModel(Substitute.For<IMediator>(), new SesionActual(), nav, FechaFija.Defecto, Substitute.For<IDialogService>());
+        var vm = new ConfiguracionCatalogosViewModel(Substitute.For<IMediator>(), SICAFIN.Tests.Desktop.ViewModels.ContabilidadFase8Datos.Sesion(SICAFIN.Domain.Seguridad.Permisos.CatalogosGestionar, SICAFIN.Domain.Seguridad.Permisos.ContabilidadRegistrar), nav, FechaFija.Defecto, Substitute.For<IDialogService>());
         var proceso = Proceso(); vm.Procesos.Add(proceso);
         var view = new ProcesosCatalogosView { DataContext = vm };
         var window = new Window { Width = width, Height = 900, Content = new ScrollViewer { Content = view } };
@@ -56,7 +56,7 @@ public sealed class ProcesosCatalogosTests
     {
         var mediator = Substitute.For<IMediator>();
         using var nav = new NavigationStore();
-        var vm = new ConfiguracionCatalogosViewModel(mediator, new SesionActual(), nav, FechaFija.Defecto, new DialogService(mediator, nav));
+        var vm = new ConfiguracionCatalogosViewModel(mediator, SICAFIN.Tests.Desktop.ViewModels.ContabilidadFase8Datos.Sesion(SICAFIN.Domain.Seguridad.Permisos.CatalogosGestionar, SICAFIN.Domain.Seguridad.Permisos.ContabilidadRegistrar), nav, FechaFija.Defecto, new DialogService(mediator, nav));
         var proceso = Proceso();
         mediator.Send(Arg.Any<ActualizarProcesoProgramado>(), Arg.Any<CancellationToken>()).Returns(Resultado<Guid>.Exitoso(proceso.Id));
         vm.EditarProcesoCommand.Execute(proceso);
@@ -84,7 +84,7 @@ public sealed class ProcesosCatalogosTests
     {
         var mediator = Substitute.For<IMediator>();
         using var nav = new NavigationStore();
-        var vm = new ConfiguracionCatalogosViewModel(mediator, new SesionActual(), nav, FechaFija.Defecto, new DialogService(mediator, nav));
+        var vm = new ConfiguracionCatalogosViewModel(mediator, SICAFIN.Tests.Desktop.ViewModels.ContabilidadFase8Datos.Sesion(SICAFIN.Domain.Seguridad.Permisos.CatalogosGestionar, SICAFIN.Domain.Seguridad.Permisos.ContabilidadRegistrar), nav, FechaFija.Defecto, new DialogService(mediator, nav));
         var proceso = Proceso(); vm.AbrirParametrosProcesoCommand.Execute(proceso);
         var dialog = Assert.IsType<CatalogoDialogViewModel>(nav.CurrentModalViewModel);
         Assert.True(dialog.UseDrawer);
@@ -117,7 +117,7 @@ public sealed class ProcesosCatalogosTests
     {
         var mediator = Substitute.For<IMediator>();
         using var nav = new NavigationStore();
-        var vm = new ConfiguracionCatalogosViewModel(mediator, new SesionActual(), nav, FechaFija.Defecto, Substitute.For<IDialogService>());
+        var vm = new ConfiguracionCatalogosViewModel(mediator, SICAFIN.Tests.Desktop.ViewModels.ContabilidadFase8Datos.Sesion(), nav, FechaFija.Defecto, Substitute.For<IDialogService>());
         vm.EjecutarCierreCommand.Execute(null);
         var confirmation = Assert.IsType<ConfirmationDialogViewModel>(nav.CurrentModalViewModel);
         confirmation.CancelCommand.Execute(null);

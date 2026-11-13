@@ -60,13 +60,12 @@ public sealed partial class UsuariosViewModel : ViewModelBase
             u.Nombres.Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase) ||
             u.Rol.Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase));
 
-    public bool PuedeGestionar => UsuarioSeleccionado != null;
+    public bool PuedeGestionar => PuedeGestionarRoles && UsuarioSeleccionado != null;
     public bool EsUsuarioActual => UsuarioSeleccionado?.Id == _sesion.Id;
-    public bool PuedeBloquearSeleccionado => UsuarioSeleccionado is { Activo: true, Bloqueado: false } && !EsUsuarioActual;
-    public bool PuedeDesbloquearSeleccionado => UsuarioSeleccionado is { Activo: true, Bloqueado: true };
-    public bool PuedeDesactivarSeleccionado => UsuarioSeleccionado is { Activo: true } && !EsUsuarioActual;
-    public bool PuedeGestionarRoles => !_sesion.Autenticado
-        || _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AdminUsuarios);
+    public bool PuedeBloquearSeleccionado => PuedeGestionarRoles && UsuarioSeleccionado is { Activo: true, Bloqueado: false } && !EsUsuarioActual;
+    public bool PuedeDesbloquearSeleccionado => PuedeGestionarRoles && UsuarioSeleccionado is { Activo: true, Bloqueado: true };
+    public bool PuedeDesactivarSeleccionado => PuedeGestionarRoles && UsuarioSeleccionado is { Activo: true } && !EsUsuarioActual;
+    public bool PuedeGestionarRoles => _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AdminUsuarios);
     public bool PuedeAsignarRol => PuedeGestionar && PuedeGestionarRoles;
 
     public UsuariosViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IDialogService? dialogos = null)
@@ -198,6 +197,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(PuedeRegistrar))]
     private async Task RegistrarAsync(CancellationToken ct)
     {
+        if (!PuedeGestionarRoles || Ocupado || TokenVida.IsCancellationRequested) return;
         bool valido = ValidarCodigoNombres();
         valido &= ValidarClave();
         valido &= ValidarRol();
@@ -231,6 +231,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
     [RelayCommand]
     private async Task BloquearAsync(CancellationToken ct)
     {
+        if (!PuedeGestionarRoles || Ocupado || TokenVida.IsCancellationRequested) return;
         if (UsuarioSeleccionado is null)
         {
             _navigationStore.MostrarError("Elija un usuario.");
@@ -248,7 +249,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
             "Bloquear acceso",
             $"¿Bloquear temporalmente a {usuario.Codigo}? No podrá iniciar sesión hasta que otro administrador lo desbloquee.",
             "Bloquear",
-            new AsyncRelayCommand(token => EjecutarBloqueoAsync(usuario.Id, usuario.Codigo, token)),
+            ConfirmacionUsuario(token => EjecutarBloqueoAsync(usuario.Id, usuario.Codigo, token)),
             true,
             ("Usuario:", usuario.Codigo),
             ("Rol:", usuario.Rol));
@@ -258,6 +259,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
     [RelayCommand]
     private async Task DesbloquearAsync(CancellationToken ct)
     {
+        if (!PuedeGestionarRoles || Ocupado || TokenVida.IsCancellationRequested) return;
         if (UsuarioSeleccionado is null)
         {
             _navigationStore.MostrarError("Elija un usuario.");
@@ -269,7 +271,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
             "Restablecer acceso",
             $"¿Desbloquear a {usuario.Codigo}? Podrá volver a iniciar sesión inmediatamente.",
             "Desbloquear",
-            new AsyncRelayCommand(token => EjecutarDesbloqueoAsync(usuario.Id, usuario.Codigo, token)),
+            ConfirmacionUsuario(token => EjecutarDesbloqueoAsync(usuario.Id, usuario.Codigo, token)),
             details: [("Usuario:", usuario.Codigo), ("Rol:", usuario.Rol)]);
         await Task.CompletedTask;
     }
@@ -277,6 +279,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
     [RelayCommand]
     private async Task DesactivarAsync(CancellationToken ct)
     {
+        if (!PuedeGestionarRoles || Ocupado || TokenVida.IsCancellationRequested) return;
         if (UsuarioSeleccionado is null)
         {
             _navigationStore.MostrarError("Elija un usuario.");
@@ -291,13 +294,14 @@ public sealed partial class UsuariosViewModel : ViewModelBase
 
         var id = UsuarioSeleccionado.Id;
         var codigo = UsuarioSeleccionado.Codigo;
-        _navigationStore.ConfirmarDesactivar(title: "Desactivar usuario", message: $"¿Desactivar al usuario {codigo}? Ya no podrá entrar al sistema.", confirmCommand: new AsyncRelayCommand(async token => await EjecutarDesactivarAsync(id, codigo, token)), details: [("Usuario:", codigo)]);
+        _navigationStore.ConfirmarDesactivar(title: "Desactivar usuario", message: $"¿Desactivar al usuario {codigo}? Ya no podrá entrar al sistema.", confirmCommand: ConfirmacionUsuario(async token => await EjecutarDesactivarAsync(id, codigo, token)), details: [("Usuario:", codigo)]);
         await Task.CompletedTask;
     }
 
     [RelayCommand]
     private async Task AsignarRolAsync(CancellationToken ct)
     {
+        if (!PuedeGestionarRoles || Ocupado || TokenVida.IsCancellationRequested) return;
         if (!PuedeGestionarRoles)
         {
             _navigationStore.MostrarError("No tiene permiso para asignar roles.", "Acceso restringido");
@@ -334,9 +338,21 @@ public sealed partial class UsuariosViewModel : ViewModelBase
                 ? "Cambiar su propio rol cerrará su sesión. Deberá ingresar de nuevo con sus permisos actualizados."
                 : $"¿Cambiar el rol de {usuario.Codigo}? Sus permisos se actualizarán en su próxima validación de sesión.",
             "Asignar rol",
-            new AsyncRelayCommand(token => EjecutarAsignacionRolAsync(usuario.Id, usuario.Codigo, rol.Id, rol.Nombre, token)),
+            ConfirmacionUsuario(token => EjecutarAsignacionRolAsync(usuario.Id, usuario.Codigo, rol.Id, rol.Nombre, token)),
             details: [("Usuario:", usuario.Codigo), ("Rol actual:", usuario.Rol), ("Nuevo rol:", rol.Nombre)]);
         await Task.CompletedTask;
+    }
+
+    private AsyncRelayCommand ConfirmacionUsuario(Func<CancellationToken, Task> ejecutar)
+    {
+        var operador = _sesion.Id;
+        var consumida = false;
+        return new AsyncRelayCommand(async ct =>
+        {
+            if (consumida || !PuedeGestionarRoles || Ocupado || operador != _sesion.Id || TokenVida.IsCancellationRequested) return;
+            consumida = true;
+            await ejecutar(ct);
+        });
     }
 
     private async Task CargarAsync(CancellationToken ct)
@@ -344,11 +360,15 @@ public sealed partial class UsuariosViewModel : ViewModelBase
         ErrorConsulta = null;
         await EjecutarOperacionAsync(async () =>
         {
+            var seleccion = UsuarioSeleccionado?.Id;
+            var pagina = PaginadorUsuarios.CurrentPage;
             if (!await CargaAdministracion.CargarAsync(Usuarios, token => _mediador.Send(new ListarUsuarios(), token), _navigationStore, mensaje => ErrorConsulta = mensaje, ct))
             {
                 return;
             }
 
+            UsuarioSeleccionado = Usuarios.FirstOrDefault(u => u.Id == seleccion);
+            PaginadorUsuarios.GoToPageCommand.Execute(pagina);
             if (PuedeGestionarRoles)
             {
                 await CargaAdministracion.CargarAsync(Roles,

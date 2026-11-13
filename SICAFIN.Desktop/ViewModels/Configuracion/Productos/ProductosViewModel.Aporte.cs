@@ -36,7 +36,7 @@ public sealed partial class ProductosViewModel
     }
 
     [RelayCommand(CanExecute = nameof(PuedeGestionarCargos))]
-    public void EditarValorAporte(ProductoAporteDto item)
+    public void EditarValorAporte(ProductoAporteDto? item)
     {
         if (item is null) return;
         EditorAporte.PrepararEdicion(item);

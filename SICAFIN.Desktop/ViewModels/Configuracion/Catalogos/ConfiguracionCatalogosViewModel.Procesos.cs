@@ -1,15 +1,16 @@
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Application.Catalogos.Comandos;
-using SICAFIN.Application.Catalogos.Consultas;
 using SICAFIN.Application.Catalogos.Dtos;
 
 namespace SICAFIN.Desktop.ViewModels.Configuracion.Catalogos;
 
 public sealed partial class ConfiguracionCatalogosViewModel
 {
+    private bool _procesoGuardado;
+    private bool _parametroGuardado;
+    private bool PuedeGestionarProceso() => PuedeConsultarProcesos && !Ocupado && !TokenVida.IsCancellationRequested;
     partial void OnNombreProcesoChanged(string value)
     {
         RevalidarSiTieneError(nameof(NombreProceso), ValidarProceso);
@@ -23,7 +24,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
     }
 
     private bool PuedeConfirmarProceso() =>
-        ObtenerError(nameof(NombreProceso)) is null
+        PuedeGestionarProceso() && !_procesoGuardado && ObtenerError(nameof(NombreProceso)) is null
         && ObtenerError(nameof(ExpresionCronProceso)) is null;
 
     private bool ValidarProceso()
@@ -36,6 +37,8 @@ public sealed partial class ConfiguracionCatalogosViewModel
     [RelayCommand]
     private void AbrirProceso()
     {
+        if (!PuedeGestionarProceso()) return;
+        _procesoGuardado = false;
         EsEdicionProceso = false;
         _procesoIdEdicion = Guid.Empty;
         NombreProceso = string.Empty;
@@ -51,7 +54,8 @@ public sealed partial class ConfiguracionCatalogosViewModel
     [RelayCommand]
     private void EditarProceso(ProcesoProgramadoDto? proceso)
     {
-        if (proceso is null) return;
+        if (proceso is null || !PuedeGestionarProceso()) return;
+        _procesoGuardado = false;
         EsEdicionProceso = true;
         _procesoIdEdicion = proceso.Id;
         NombreProceso = proceso.Nombre;
@@ -68,6 +72,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
     [RelayCommand(CanExecute = nameof(PuedeConfirmarProceso))]
     private async Task ConfirmarProcesoAsync(CancellationToken ct)
     {
+        if (!PuedeGestionarProceso() || _procesoGuardado) return;
         if (!ValidarProceso())
         {
             ConfirmarProcesoCommand.NotifyCanExecuteChanged();
@@ -88,6 +93,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
                 return;
             }
 
+            _procesoGuardado = true;
             _navigationStore.CloseModal();
             _navigationStore.MostrarExito(EsEdicionProceso
                 ? "Programación actualizada correctamente."
@@ -97,56 +103,9 @@ public sealed partial class ConfiguracionCatalogosViewModel
     }
 
     [RelayCommand]
-    private async Task CargarProcesosAsync(CancellationToken ct)
-    {
-        await EjecutarOperacionAsync(async () =>
-        {
-            var r = await _mediador.Send(new TableroProcesos(), ct);
-            if (!r.EsExitoso) { ErrorConsulta = "No se pudo actualizar el tablero de procesos."; _navigationStore.MostrarErrores(r.Errores); return; }
-            var detalle = await _mediador.Send(new ListarProcesosProgramados(), ct);
-            if (detalle.EsExitoso) { Procesos.Clear(); foreach (var p in detalle.Valor) Procesos.Add(p); }
-            else { ErrorConsulta = "No se pudo actualizar la lista de procesos."; _navigationStore.MostrarErrores(detalle.Errores); }
-        }, ex => { ErrorConsulta = "No se pudo actualizar el tablero de procesos."; _navigationStore.MostrarErrorInesperado(ex); }, mensaje: "Cargando tablero de procesos...");
-    }
-
-    [RelayCommand]
-    private void EjecutarCierre()
-    {
-        _navigationStore.ShowConfirmation(
-            "Ejecutar cierre de hoy",
-            "Actualiza atrasos y cargos, clasifica la inactividad de las libretas y, si corresponde, procesa los intereses del mes.",
-            "Ejecutar",
-            new AsyncRelayCommand(async ct => await EjecutarCierreAsync(ct)));
-    }
-
-    private async Task EjecutarCierreAsync(CancellationToken ct)
-    {
-        await EjecutarOperacionAsync(async () =>
-        {
-            var r = await _mediador.Send(new ProcesarCierreDiarioSistema(_sesion.UsuarioId), ct);
-            if (!r.EsExitoso)
-            {
-                _navigationStore.MostrarErrores(r.Errores);
-                return;
-            }
-
-            _navigationStore.CloseModal();
-            var resumen = r.Valor;
-            var interes = resumen.InteresEjecutado
-                ? $"Interés mensual: {resumen.CuentasConInteres} libretas."
-                : "Interés mensual: no es día de cierre.";
-            var actividad = $"Actividad de libretas: {resumen.CuentasInactivadas} inactivas, "
-                + $"{resumen.CuentasDormidas} dormidas y {resumen.CuentasAbandonadas} abandonadas.";
-            _navigationStore.MostrarExito(
-                $"Mora calificada en {resumen.CalificadosMora} créditos. {actividad} {interes}", "Cierre completado");
-            await CargarProcesosAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Ejecutando cierre diario...");
-    }
-
-    [RelayCommand]
     private void AbrirParametrosProceso(ProcesoProgramadoDto? proceso)
     {
-        if (proceso is null) return;
+        if (proceso is null || !PuedeGestionarProceso()) return;
         _procesoParametroId = proceso.Id;
         ProcesoParametroNombre = proceso.Nombre;
         ParametrosProcesoSeleccionado.Clear();
@@ -162,6 +121,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
 
     private void PrepararNuevoParametro()
     {
+        _parametroGuardado = false;
         EsEdicionParametroProceso = false;
         NombreParametroProceso = string.Empty;
         ValorParametroProceso = string.Empty;
@@ -171,7 +131,8 @@ public sealed partial class ConfiguracionCatalogosViewModel
     [RelayCommand]
     private void EditarParametroProceso(ParametroProcesoDto? parametro)
     {
-        if (parametro is null) return;
+        if (parametro is null || !PuedeGestionarProceso()) return;
+        _parametroGuardado = false;
         EsEdicionParametroProceso = true;
         NombreParametroProceso = parametro.Nombre;
         ValorParametroProceso = parametro.Valor;
@@ -181,6 +142,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
     [RelayCommand]
     private async Task ConfirmarParametroProcesoAsync(CancellationToken ct)
     {
+        if (!PuedeGestionarProceso() || _parametroGuardado) return;
         if (_procesoParametroId == Guid.Empty || string.IsNullOrWhiteSpace(NombreParametroProceso) ||
             string.IsNullOrWhiteSpace(ValorParametroProceso))
         {
@@ -194,6 +156,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
                 NombreParametroProceso.Trim(), ValorParametroProceso.Trim(), DescripcionParametroProceso?.Trim(),
                 _sesion.UsuarioId), ct);
             if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return; }
+            _parametroGuardado = true;
             _navigationStore.CloseModal();
             _navigationStore.MostrarExito(EsEdicionParametroProceso ? "Parámetro actualizado." : "Parámetro agregado.");
             await CargarProcesosAsync(ct);
@@ -203,18 +166,26 @@ public sealed partial class ConfiguracionCatalogosViewModel
     [RelayCommand]
     private void QuitarParametroProceso(ParametroProcesoDto? parametro)
     {
-        if (parametro is null || _procesoParametroId == Guid.Empty) return;
+        if (parametro is null || _procesoParametroId == Guid.Empty || !PuedeGestionarProceso()) return;
+        var procesoId = _procesoParametroId;
+        var usuario = _sesion.UsuarioId;
+        var usado = false;
         _navigationStore.ShowConfirmation("Quitar parámetro",
             $"¿Desea quitar el parámetro '{parametro.Nombre}' de {ProcesoParametroNombre}?", "Quitar",
-            new AsyncRelayCommand(ct => EjecutarQuitarParametroAsync(parametro.Nombre, ct)), isDanger: true);
+            new AsyncRelayCommand(async ct =>
+            {
+                if (usado || !PuedeGestionarProceso() || usuario != _sesion.UsuarioId) return;
+                usado = true;
+                await EjecutarQuitarParametroAsync(procesoId, parametro.Nombre, usuario, ct);
+            }), isDanger: true);
     }
 
-    private async Task EjecutarQuitarParametroAsync(string nombre, CancellationToken ct)
+    private async Task EjecutarQuitarParametroAsync(Guid procesoId, string nombre, string usuario, CancellationToken ct)
     {
         _navigationStore.CloseModal();
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new QuitarParametroProceso(_procesoParametroId, nombre, _sesion.UsuarioId), ct);
+            var r = await _mediador.Send(new QuitarParametroProceso(procesoId, nombre, usuario), ct);
             if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return; }
             _navigationStore.MostrarExito("Parámetro eliminado.");
             await CargarProcesosAsync(ct);

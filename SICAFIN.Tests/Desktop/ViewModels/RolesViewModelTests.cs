@@ -22,7 +22,7 @@ public sealed class RolesViewModelTests
     {
         mediador.Send(Arg.Any<ListarRoles>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<RolDto>>.Exitoso(roles ?? []));
-        return new RolesViewModel(mediador, new SesionActual(), navigationStore);
+        return new RolesViewModel(mediador, ContabilidadFase8Datos.Sesion(SICAFIN.Domain.Seguridad.Permisos.AdminRoles), navigationStore);
     }
 
     [Fact]

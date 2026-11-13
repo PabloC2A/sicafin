@@ -27,7 +27,7 @@ internal static class CreditosMapper
         c.Cuotas.OrderBy(q => q.Numero).Select(ADto).ToList().AsReadOnly(),
         c.Garantes.Select((g, indice) => ADto(g) with { IndiceOriginal = indice }).ToList().AsReadOnly(),
         c.Garantias.Select(ADto).ToList().AsReadOnly(),
-        c.Transacciones.Select(ADto).ToList().AsReadOnly()) { SaldoAFavor = c.SaldoAFavor };
+        c.Transacciones.Select(ADto).ToList().AsReadOnly()) { SaldoAFavor = c.SaldoAFavor, SucursalId = c.SucursalId };
 
     public static Dtos.CreditoDto ADto(Credito c, DateOnly fecha) => ADto(c) with
     {

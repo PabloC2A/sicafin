@@ -25,10 +25,11 @@
 <Button AutomationProperties.Name="Nueva forma de pago" Classes="primary-button" IsVisible="{Binding EsMedios}" IsEnabled="{Binding !Ocupado}" Command="{Binding AbrirMedioCommand}"><primitives:IconLabel Icon="Plus" Text="Nueva forma de pago" IconBrush="{DynamicResource PrimaryActionForegroundColor}" /></Button>
 <Button AutomationProperties.Name="Nuevo feriado" Classes="primary-button" IsVisible="{Binding EsCalendario}" IsEnabled="{Binding !Ocupado}" Command="{Binding AbrirFeriadoCommand}"><primitives:IconLabel Icon="Plus" Text="Nuevo feriado" IconBrush="{DynamicResource PrimaryActionForegroundColor}" /></Button>
 <Button AutomationProperties.Name="Nuevo cargo" Classes="primary-button" IsVisible="{Binding EsCargos}" IsEnabled="{Binding !Ocupado}" Command="{Binding AbrirCargoCommand}"><primitives:IconLabel Icon="Plus" Text="Nuevo cargo" IconBrush="{DynamicResource PrimaryActionForegroundColor}" /></Button>
-<Button AutomationProperties.Name="Ejecutar cierre de hoy" Classes="secondary-button"
-                                IsVisible="{Binding EsProcesos}" IsEnabled="{Binding !Ocupado}"
+<Button AutomationProperties.Name="Ejecutar cierre operativo diario" Classes="secondary-button"
+                                IsEnabled="{Binding !Ocupado}"
                                 Command="{Binding EjecutarCierreCommand}">
-                            <primitives:IconLabel Icon="MoonWaningCrescent" Text="Ejecutar cierre de hoy" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
+                            <Button.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="EsProcesos"/><Binding Path="PuedeOperarProcesos"/></MultiBinding></Button.IsVisible>
+                            <primitives:IconLabel Icon="MoonWaningCrescent" Text="Cierre operativo diario" IconSize="16" IconBrush="{DynamicResource PrimaryColor}" />
                         </Button>
 <Button AutomationProperties.Name="Nuevo proceso programado" Classes="primary-button" IsVisible="{Binding EsProcesos}" IsEnabled="{Binding !Ocupado}" Command="{Binding AbrirProcesoCommand}"><primitives:IconLabel Icon="Plus" Text="Nuevo proceso" IconBrush="{DynamicResource PrimaryActionForegroundColor}" /></Button>
 

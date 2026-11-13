@@ -67,7 +67,8 @@ public sealed record ProductoCreditoDto(
     bool RequiereGarante,
     bool Activo,
     int BaseMoraAnualDias,
-    string Estado = "");
+    string Estado = "",
+    bool DevengaInteres = false);
 
 /// <summary>
 /// Un producto que todavía no opera: lo que le falta para habilitarse. <paramref name="Tipo"/> es Ahorro, Credito o Aporte;

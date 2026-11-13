@@ -17,7 +17,10 @@ public sealed record MovimientoCajaDto(
     decimal Efecto,
     DateTime Fecha,
     string? Descripcion,
-    string UsuarioId);
+    string UsuarioId)
+{
+    public DateOnly FechaValor { get; init; } = DateOnly.FromDateTime(Fecha);
+}
 
 public sealed record TurnoCajaDto(
     Guid Id,

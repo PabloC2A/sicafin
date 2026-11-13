@@ -181,6 +181,7 @@ public sealed partial class PersonalViewModel : ViewModelBase
     [RelayCommand]
     private void AbrirNuevo()
     {
+        if (!_sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AdminUsuarios) || Ocupado || TokenVida.IsCancellationRequested) return;
         Nombres = string.Empty;
         Apellidos = string.Empty;
         Cedula = string.Empty;
@@ -254,6 +255,7 @@ public sealed partial class PersonalViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(PuedeConfirmar))]
     private async Task ConfirmarAsync(CancellationToken ct)
     {
+        if (!_sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AdminUsuarios) || Ocupado || TokenVida.IsCancellationRequested) return;
         bool valido = ValidarNombresApellidos();
         valido &= ValidarCedulaCelular();
         valido &= ValidarSucursal();
@@ -286,7 +288,17 @@ public sealed partial class PersonalViewModel : ViewModelBase
     [RelayCommand]
     private void Desactivar(Guid id)
     {
-        _navigationStore.ConfirmarDesactivar("Desactivar personal", "La persona quedará inactiva y no podrá asignarse a turnos.", new AsyncRelayCommand(async ct => await EjecutarDesactivarAsync(id, ct)));
+        if (!_sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AdminUsuarios) || Ocupado || TokenVida.IsCancellationRequested) return;
+        var persona = Filas.FirstOrDefault(p => p.Id == id && p.Activo);
+        if (persona is null) return;
+        var operador = _sesion.Id;
+        var usada = false;
+        _navigationStore.ConfirmarDesactivar("Desactivar personal", $"{persona.NombreCompleto} quedará inactivo y no podrá asignarse a turnos.", new AsyncRelayCommand(async ct =>
+        {
+            if (usada || operador != _sesion.Id || !_sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AdminUsuarios) || Ocupado || TokenVida.IsCancellationRequested) return;
+            usada = true;
+            await EjecutarDesactivarAsync(id, ct);
+        }));
     }
 
     private async Task EjecutarDesactivarAsync(Guid id, CancellationToken ct)

@@ -144,6 +144,7 @@ public sealed partial class ClaveViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(PuedeCambiarClave))]
     private async Task CambiarClaveAsync(CancellationToken ct)
     {
+        if (!_sesion.Autenticado || Ocupado || TokenVida.IsCancellationRequested) return;
         ErrorCambio = string.Empty;
         bool valido = ValidarClaves();
         valido &= ValidarConfirmacion();

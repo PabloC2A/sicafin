@@ -63,7 +63,7 @@
                             <TextBlock Text="{Binding FechaCierre, StringFormat={}{0:dd/MM/yyyy}}" Classes="entity-mono" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="1" Text="{Binding CerradoPor}" ToolTip.Tip="{Binding CerradoPor}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="2" Text="{Binding Comentario}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                            <Button Grid.Column="3" Classes="danger-button" Content="Eliminar cierre" AutomationProperties.Name="Revisar eliminación del cierre contable"
+                            <Button Grid.Column="3" Classes="danger-button" Content="Eliminar cierre" AutomationProperties.Name="{Binding FechaCierre, StringFormat='Revisar eliminación del cierre del {0:dd/MM/yyyy}'}"
                                     Command="{Binding $parent[UserControl].((vm:CierresContablesViewModel)DataContext).EliminarCommand}" CommandParameter="{Binding}" />
                         </Grid></Border></DataTemplate>
                     </ItemsControl.ItemTemplate></ItemsControl></controls:StandardTable.Rows>

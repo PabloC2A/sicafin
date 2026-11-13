@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using SICAFIN.Application.Caja.Consultas;
 using SICAFIN.Application.Creditos.Consultas;
 using SICAFIN.Application.Notificaciones;
@@ -36,10 +36,14 @@ public sealed class ResolvedorDestinoNotificacion(IMediator mediador, Func<strin
             }
             if (!credito.EsExitoso)
                 return DomainError.Invalid("El crédito vinculado ya no está disponible o no se pudo consultar. El aviso sigue pendiente.");
+            if (aviso.SucursalId is { } agencia && credito.Valor.SucursalId != agencia)
+                return DomainError.Invalid("El crédito vinculado no pertenece a la agencia del aviso. El aviso sigue pendiente.");
             var ruta = reestructura ? Rutas.Restructuracion
                 : aviso.Tipo == "CreditoPorAprobar" && credito.Valor.PuedeAprobarse
                     && PermisosPorRuta.PuedeNavegar(Rutas.AprobacionCredito, tienePermiso) ? Rutas.AprobacionCredito
                 : Rutas.Prestamos;
+            if (!PermisosPorRuta.PuedeNavegar(ruta, tienePermiso))
+                return DomainError.Forbidden("No tiene permiso para abrir la operación vinculada. El aviso sigue pendiente.");
             return new DestinoNotificacion(ruta, new CreditoParams(credito.Valor.Id, reestructura ? referencia : null));
         }
         if (aviso.Tipo == "TurnoSinCerrar")
@@ -49,6 +53,13 @@ public sealed class ResolvedorDestinoNotificacion(IMediator mediador, Func<strin
             var turnos = await mediador.Send(new ListarTurnos(), ct);
             if (!turnos.EsExitoso || !turnos.Valor.Any(t => t.Id == referencia))
                 return DomainError.Invalid("El turno vinculado ya no está disponible o no se pudo consultar. El aviso sigue pendiente.");
+            if (aviso.SucursalId is { } agencia)
+            {
+                var turno = turnos.Valor.Single(t => t.Id == referencia);
+                var cajas = await mediador.Send(new ListarCajas(), ct);
+                if (!cajas.EsExitoso || !cajas.Valor.Any(c => c.Id == turno.CajaId && c.SucursalId == agencia))
+                    return DomainError.Invalid("El turno vinculado no pertenece a la agencia del aviso o no se pudo comprobar. El aviso sigue pendiente.");
+            }
             return new DestinoNotificacion(Rutas.HistorialTurnos, new TurnoCajaParams(referencia));
         }
         return DomainError.Invalid("Este tipo de aviso todavía no tiene una pantalla vinculada.");

@@ -9,7 +9,8 @@ internal static class CajaMapper
         c.VigenteDesde, c.VigenteHasta);
 
     public static Dtos.MovimientoCajaDto ADto(MovimientoCaja m) => new(
-        m.Tipo.ToString(), m.Monto, m.Efecto, m.Fecha, m.Descripcion, m.UsuarioId);
+        m.Tipo.ToString(), m.Monto, m.Efecto, m.Fecha, m.Descripcion, m.UsuarioId)
+        { FechaValor = m.FechaValor };
 
     public static Dtos.TurnoCajaDto ADto(TurnoCaja t) => new(
         t.Id, t.CajaId, t.PersonalId, t.AperturaEn, t.AbiertoPor,

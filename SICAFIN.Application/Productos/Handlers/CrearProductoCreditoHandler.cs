@@ -21,7 +21,7 @@ internal sealed class CrearProductoCreditoHandler(
             var producto = ProductoCredito.Crear(comando.Nombre, comando.TasaInteresAnual,
                 comando.MontoMinimo, comando.MontoMaximo, comando.PlazoMaximoMeses,
                 comando.TasaMoraAnual, comando.RequiereGarante, comando.Descripcion,
-                baseMoraAnualDias: comando.BaseMoraAnualDias);
+                baseMoraAnualDias: comando.BaseMoraAnualDias, devengaInteres: comando.DevengaInteres);
             producto.EstablecerCreadoPor(comando.UsuarioId.Trim());
             await productos.AgregarAsync(producto, ct);
             await unitOfWork.GuardarCambiosAsync(ct);

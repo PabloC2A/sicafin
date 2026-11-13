@@ -43,7 +43,7 @@ public sealed class UsuariosViewModelTests
             .Returns(Resultado<IReadOnlyList<UsuarioDto>>.Exitoso(usuarios ?? []));
         mediador.Send(Arg.Any<ListarRolesAsignables>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<RolAsignableDto>>.Exitoso(roles ?? []));
-        return new UsuariosViewModel(mediador, new SesionActual(), navigationStore);
+        return new UsuariosViewModel(mediador, ContabilidadFase8Datos.Sesion(SICAFIN.Domain.Seguridad.Permisos.AdminUsuarios), navigationStore);
     }
 
     private static async Task EsperarCargaAsync(UsuariosViewModel vm)

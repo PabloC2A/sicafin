@@ -13,7 +13,7 @@ public sealed class ClaveViewModelTests
     private static ClaveViewModel CrearViewModel(
         IMediator mediador, NavigationStore navigationStore, string claveActual, string claveNueva, string confirmacion)
     {
-        var vm = new ClaveViewModel(mediador, new SesionActual(), navigationStore)
+        var vm = new ClaveViewModel(mediador, ContabilidadFase8Datos.Sesion(SICAFIN.Domain.Seguridad.Permisos.ClientesConsultar), navigationStore)
         {
             ClaveActual = claveActual,
             ClaveNueva = claveNueva,

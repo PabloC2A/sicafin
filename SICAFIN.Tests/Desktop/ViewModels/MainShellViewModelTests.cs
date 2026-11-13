@@ -15,6 +15,29 @@ namespace SICAFIN.Tests.Desktop.ViewModels;
 
 public sealed class MainShellViewModelTests
 {
+    [Fact]
+    public async Task Fase10_BuzonConsultaTodasLasAgenciasYNoPublicaUnaConsultaParcial()
+    {
+        var m = Substitute.For<IMediator>();
+        var matriz = ContabilidadFase8Datos.Agencia(nombre: "Matriz"); var norte = ContabilidadFase8Datos.Agencia(nombre: "Norte");
+        m.Send(Arg.Any<SICAFIN.Application.Clientes.Consultas.ListarSucursales>(), Arg.Any<CancellationToken>())
+            .Returns(SICAFIN.Domain.Common.Resultado<IReadOnlyList<SICAFIN.Application.Clientes.Dtos.SucursalDto>>.Exitoso([matriz, norte]));
+        var a = new SICAFIN.Application.Notificaciones.NotificacionDto(Guid.NewGuid(), "CuotaVencida", "Matriz", new(2026, 10, 3), Guid.NewGuid());
+        var b = a with { Id = Guid.NewGuid(), Mensaje = "Norte" };
+        m.Send(new SICAFIN.Application.Notificaciones.ListarPendientes(matriz.Id), Arg.Any<CancellationToken>())
+            .Returns(SICAFIN.Domain.Common.Resultado<IReadOnlyList<SICAFIN.Application.Notificaciones.NotificacionDto>>.Exitoso([a]));
+        m.Send(new SICAFIN.Application.Notificaciones.ListarPendientes(norte.Id), Arg.Any<CancellationToken>())
+            .Returns(SICAFIN.Domain.Common.Resultado<IReadOnlyList<SICAFIN.Application.Notificaciones.NotificacionDto>>.Exitoso([b]));
+        using var nav = new NavigationStore(); using var shell = CrearShell(m, nav);
+        await shell.ActualizarNotificacionesCommand.ExecuteAsync(null);
+        Assert.Equal(2, shell.CantidadNoLeidas);
+        Assert.Contains(shell.Notificaciones, n => n.Id == b.Id && n.SucursalId == norte.Id && n.SucursalNombre == "Norte");
+        m.Send(new SICAFIN.Application.Notificaciones.ListarPendientes(norte.Id), Arg.Any<CancellationToken>())
+            .Returns(SICAFIN.Domain.Common.Resultado<IReadOnlyList<SICAFIN.Application.Notificaciones.NotificacionDto>>.Fallido(SICAFIN.Domain.Common.DomainError.BusinessRule("No disponible")));
+        await shell.ActualizarNotificacionesCommand.ExecuteAsync(null);
+        Assert.Contains("Norte", shell.ErrorNotificaciones); Assert.Equal(2, shell.CantidadNoLeidas);
+    }
+
     private sealed class PantallaDePrueba : SICAFIN.Desktop.Presentation.Lifecycle.ViewModelBase { }
 
     private static SesionActual SesionCon(params string[] permisos)
@@ -360,7 +383,10 @@ public sealed class MainShellViewModelTests
             .Returns(SICAFIN.Domain.Common.Resultado<IReadOnlyList<SICAFIN.Application.Notificaciones.NotificacionDto>>.Exitoso([inicial, nuevo, nuevo]));
         await shell.ActualizarNotificacionesCommand.ExecuteAsync(null);
         Assert.Equal(2, shell.CantidadNoLeidas);
-        Assert.Equal(nuevo, Assert.Single(shell.AvisosNuevos));
+        var anunciado = Assert.Single(shell.AvisosNuevos);
+        Assert.Equal(nuevo.Id, anunciado.Id);
+        Assert.Equal("Matriz", anunciado.SucursalNombre);
+        Assert.NotNull(anunciado.SucursalId);
         Assert.True(shell.MostrarAvisoNuevo);
         shell.CerrarAvisoNuevoCommand.Execute(null);
         int cambios = 0;

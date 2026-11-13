@@ -11,24 +11,24 @@
              x:DataType="vm:EquipoRegistroViewModel">
     <dialogs:FormDialogShell Title="Registrar nuevo equipo" Subtitle="Complete los campos obligatorios." ErrorMessage="{Binding Padre.Error}" AcceptText="Guardar" AcceptCommand="{Binding ConfirmarCommand}" CancelCommand="{Binding CancelarCommand}" IsBusy="{Binding Padre.Ocupado}" BusyMessage="{Binding Padre.BusyMessage}">
         <dialogs:FormDialogShell.FormContent>
-            <StackPanel DataContext="{Binding Padre}" x:DataType="vm:ConfiguracionCajasViewModel" Spacing="16">
+            <StackPanel Spacing="16">
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="16" RowDefinitions="Auto,Auto" RowSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6" ToolTip.Tip="Nombre que verá el cajero al abrir su turno.">
                         <TextBlock Text="Nombre del equipo *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" />
-                        <TextBox AutomationProperties.Name="Nombre del equipo" Text="{Binding NombreNuevaCaja}" PlaceholderText="Ej: Caja 1 — Planta Baja" MinHeight="40"
+                        <TextBox AutomationProperties.Name="Nombre del equipo" Text="{Binding Padre.NombreNuevaCaja}" PlaceholderText="Ej: Caja 1 — Planta Baja" MinHeight="40"
                                  MaxLength="{x:Static validation:LimitesEntradaAdministrativaUi.NombreCaja}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6" ToolTip.Tip="Sucursal donde opera este equipo.">
                         <TextBlock Text="Sucursal *" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" />
-                        <ComboBox AutomationProperties.Name="Sucursal" ItemsSource="{Binding Sucursales}"
-                                  SelectedValue="{Binding SucursalId}"
+                        <ComboBox AutomationProperties.Name="Sucursal" ItemsSource="{Binding Padre.Sucursales}"
+                                  SelectedValue="{Binding Padre.SucursalId}"
                                   SelectedValueBinding="{Binding Id}" DisplayMemberBinding="{Binding Nombre}"
                                   HorizontalAlignment="Stretch" MinHeight="40"
                                   PlaceholderText="Elija la sucursal" />
                     </StackPanel>
                     <StackPanel Grid.Column="0" Grid.Row="1" Grid.ColumnSpan="2" Spacing="6" ToolTip.Tip="Detalle interno (opcional).">
                         <TextBlock Text="Descripción (Opcional)" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" />
-                        <TextBox AutomationProperties.Name="Descripción (Opcional)" Text="{Binding DescripcionNuevaCaja}" PlaceholderText="Ej.: Ventanilla principal…" MinHeight="40"
+                        <TextBox AutomationProperties.Name="Descripción (Opcional)" Text="{Binding Padre.DescripcionNuevaCaja}" PlaceholderText="Ej.: Ventanilla principal…" MinHeight="40"
                                  MaxLength="{x:Static validation:LimitesEntradaAdministrativaUi.DescripcionCaja}" />
                     </StackPanel>
                 </Grid>

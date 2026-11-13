@@ -9,7 +9,7 @@ namespace SICAFIN.Desktop.Shell;
 
 /// <summary>
 /// Buzón de avisos (mora y sistema) de la topbar: carga los pendientes de la
-/// sucursal matriz al iniciar el shell y permite marcarlos como leídos.
+/// las sucursales al iniciar el shell y permite marcarlos como leídos.
 /// </summary>
 public sealed partial class MainShellViewModel
 {
@@ -125,7 +125,8 @@ public sealed partial class MainShellViewModel
 
         _avisosLeidosSesion.Add(aviso.Id);
         AvisosNuevos = AvisosNuevos.Where(n => n.Id != aviso.Id).ToArray();
-        Notificaciones.Remove(aviso);
+        var actual = Notificaciones.FirstOrDefault(n => n.Id == aviso.Id);
+        if (actual is not null) Notificaciones.Remove(actual);
         CantidadNoLeidas = Notificaciones.Count;
     }
 
@@ -150,7 +151,8 @@ public sealed partial class MainShellViewModel
                 }
                 _avisosLeidosSesion.Add(aviso.Id);
                 AvisosNuevos = AvisosNuevos.Where(n => n.Id != aviso.Id).ToArray();
-                Notificaciones.Remove(aviso);
+                var actual = Notificaciones.FirstOrDefault(n => n.Id == aviso.Id);
+                if (actual is not null) Notificaciones.Remove(actual);
                 CantidadNoLeidas = Notificaciones.Count;
             }
         }
@@ -163,8 +165,7 @@ public sealed partial class MainShellViewModel
     }
 
     /// <summary>
-    /// Buzón de avisos (mora y sistema): carga los pendientes de la sucursal
-    /// matriz al iniciar el shell. Sin pendientes, la campanita queda vacía.
+    /// Buzón de avisos (mora y sistema): carga los pendientes de todas las sucursales al iniciar el shell. Sin pendientes, la campanita queda vacía.
     /// Nunca lanza: los fallos se registran y la cancelación (fin de sesión) se ignora.
     /// </summary>
     private async Task CargarNotificacionesAsync(CancellationToken ct)
@@ -176,28 +177,26 @@ public sealed partial class MainShellViewModel
         {
             var sucs = await _mediator.Send(new SICAFIN.Application.Clientes.Consultas.ListarSucursales(), ct);
             ct.ThrowIfCancellationRequested();
-            var matriz = sucs.EsExitoso
-                ? sucs.Valor.FirstOrDefault(s => s.EsMatriz)?.Id
-                    ?? (sucs.Valor.Count > 0 ? sucs.Valor[0].Id : null)
-                : null;
-            if (matriz is null)
+            if (!sucs.EsExitoso || sucs.Valor.Count == 0)
             {
-                ErrorNotificaciones = "No se pudieron consultar los avisos de la sucursal. Intente actualizar.";
+                ErrorNotificaciones = "No se pudieron consultar las sucursales de los avisos. Intente actualizar.";
                 return;
             }
-
-            var pendientes = await _mediator.Send(
-                new SICAFIN.Application.Notificaciones.ListarPendientes(matriz.Value), ct);
-            ct.ThrowIfCancellationRequested();
-            if (!pendientes.EsExitoso)
+            var recibidos = new System.Collections.Generic.List<SICAFIN.Application.Notificaciones.NotificacionDto>();
+            foreach (var sucursal in sucs.Valor)
             {
-                if (!_disposed) ErrorNotificaciones = "No se pudieron consultar los avisos. Intente actualizar.";
-                return;
+                var pendientes = await _mediator.Send(new SICAFIN.Application.Notificaciones.ListarPendientes(sucursal.Id), ct);
+                ct.ThrowIfCancellationRequested();
+                if (!pendientes.EsExitoso)
+                {
+                    ErrorNotificaciones = $"No se pudieron consultar los avisos de {sucursal.Nombre}. La bandeja conserva la consulta anterior; intente actualizar.";
+                    return;
+                }
+                recibidos.AddRange(pendientes.Valor.Select(n => n with { SucursalId = sucursal.Id, SucursalNombre = sucursal.Nombre }));
             }
-
-            ct.ThrowIfCancellationRequested();
             if (_disposed) return;
-            var lista = pendientes.Valor.Where(n => !_avisosLeidosSesion.Contains(n.Id)).DistinctBy(n => n.Id).ToArray();
+            var lista = recibidos.Where(n => !_avisosLeidosSesion.Contains(n.Id)).DistinctBy(n => n.Id)
+                .OrderByDescending(n => n.Fecha).ThenBy(n => n.Id).ToArray();
             var nuevos = _buzonInicializado ? lista.Where(n => !_avisosConocidos.Contains(n.Id)).ToArray() : [];
             foreach (var aviso in lista) _avisosConocidos.Add(aviso.Id);
             _buzonInicializado = true;

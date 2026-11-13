@@ -63,6 +63,9 @@ public sealed partial class EditorProductoCreditoViewModel : ViewModelBase
     [ObservableProperty]
     private bool _nuevoCreditoRequiereGarante = true;
 
+    [ObservableProperty]
+    private bool _nuevoCreditoDevengaInteres;
+
     public void PrepararNuevo()
     {
         LimpiarErrores();
@@ -77,6 +80,7 @@ public sealed partial class EditorProductoCreditoViewModel : ViewModelBase
         NuevoCreditoPlazoMaximo = 36;
         NuevoCreditoBaseMoraDias = 365;
         NuevoCreditoRequiereGarante = true;
+        NuevoCreditoDevengaInteres = false;
         GuardarProductoCreditoCommand.NotifyCanExecuteChanged();
     }
 
@@ -94,6 +98,7 @@ public sealed partial class EditorProductoCreditoViewModel : ViewModelBase
         NuevoCreditoPlazoMaximo = item.PlazoMaximoMeses;
         NuevoCreditoBaseMoraDias = item.BaseMoraAnualDias;
         NuevoCreditoRequiereGarante = item.RequiereGarante;
+        NuevoCreditoDevengaInteres = item.DevengaInteres;
         GuardarProductoCreditoCommand.NotifyCanExecuteChanged();
     }
 
@@ -242,7 +247,8 @@ public sealed partial class EditorProductoCreditoViewModel : ViewModelBase
                     NuevoCreditoTasaMora ?? 0,
                     NuevoCreditoRequiereGarante,
                     NuevoCreditoDescripcion?.Trim(),
-                    baseMoraValor);
+                    baseMoraValor,
+                    NuevoCreditoDevengaInteres);
 
                 var r = await _mediador.Send(comando, ct);
                 if (!r.EsExitoso)

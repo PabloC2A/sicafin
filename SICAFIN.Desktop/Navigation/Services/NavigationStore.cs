@@ -300,7 +300,10 @@ public sealed partial class NavigationStore : ObservableObject, IDisposable
             await Task.Delay(NotificationAutoCloseDelay, cancellationToken);
             if (!cancellationToken.IsCancellationRequested)
             {
-                await Dispatcher.UIThread.InvokeAsync(LimpiarNotificacion);
+                if (Avalonia.Application.Current is null)
+                    LimpiarNotificacion();
+                else
+                    await Dispatcher.UIThread.InvokeAsync(LimpiarNotificacion);
             }
         }
         catch (TaskCanceledException)

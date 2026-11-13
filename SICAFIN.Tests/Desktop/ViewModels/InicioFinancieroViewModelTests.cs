@@ -1,0 +1,63 @@
+using MediatR;
+using NSubstitute;
+using SICAFIN.Application.Caja.Consultas;
+using SICAFIN.Application.Caja.Dtos;
+using SICAFIN.Application.Clientes.Consultas;
+using SICAFIN.Application.Clientes.Dtos;
+using SICAFIN.Application.Creditos.Consultas;
+using SICAFIN.Application.Inicio;
+using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.ViewModels.Inicio;
+using SICAFIN.Domain.Common;
+
+namespace SICAFIN.Tests.Desktop.ViewModels;
+
+public sealed class InicioFinancieroViewModelTests
+{
+    internal static ResumenInicioDto Foto(decimal saldo = 150m) => new(new(2026, 11, 13), saldo, 3, 80m, 20m,
+        [new("Activo", 1, 0), new("Aprobado", 1, 0)], [new("Al día", 1, 80m)],
+        [new("Crédito para emprendimiento y mejora de vivienda", 1, 80m)],
+        [new(2026, 11, 100m)],
+        [new(Guid.NewGuid(), "Socio con nombres y apellidos muy extensos para comprobar el ajuste de columnas", 100m),
+         new(Guid.NewGuid(), "Ana", 50m)]);
+
+    internal static IMediator Mediador()
+    {
+        var m = Substitute.For<IMediator>();
+        m.Send(Arg.Any<ObtenerTurnoDelOperador>(), Arg.Any<CancellationToken>()).Returns(Resultado<TurnoCajaDto?>.Exitoso(null));
+        m.Send(Arg.Any<ListarClientes>(), Arg.Any<CancellationToken>()).Returns(Resultado<ListaPaginada<ClienteDto>>.Exitoso(new([], 0, 1, 100, 0)));
+        m.Send(Arg.Any<ListarCarteraVencida>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<FilaCarteraDto>>.Exitoso([]));
+        m.Send(Arg.Any<ListarMovimientosCaja>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<MovimientoCajaDto>>.Exitoso([]));
+        m.Send(Arg.Any<ObtenerResumenInicio>(), Arg.Any<CancellationToken>()).Returns(Resultado<ResumenInicioDto>.Exitoso(Foto()));
+        return m;
+    }
+
+    [Fact]
+    public async Task DenegacionTrasRecargarLimpiaImportesYGraficos_ConservandoElTableroOperativo()
+    {
+        var m = Mediador(); using var nav = new NavigationStore();
+        var vm = new InicioViewModel(m, nav, FechaFija.Defecto); await vm.CargaActual;
+        Assert.Equal("$150.00", vm.Complementarios.AhorroTotal);
+        m.Send(Arg.Any<ObtenerResumenInicio>(), Arg.Any<CancellationToken>()).Returns(Resultado<ResumenInicioDto>.Fallido(DomainError.Forbidden("Sin permiso")));
+        await vm.RecargarCommand.ExecuteAsync(null);
+        Assert.Equal("—", vm.Complementarios.AhorroTotal); Assert.Empty(vm.Complementarios.Desembolsos);
+        Assert.Empty(vm.Complementarios.MayoresAhorros); Assert.False(vm.Complementarios.HayComposicionCartera);
+        Assert.Contains("permiso", vm.Complementarios.EstadoConsulta); Assert.True(vm.TieneFlujo); Assert.Null(vm.ErrorConsulta);
+        vm.Desactivar();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RespuestaAnteriorNoSustituyeFotoNuevaNiPublicaDespuesDeSalir(bool salir)
+    {
+        var m = Mediador(); var pendiente = new TaskCompletionSource<Resultado<ResumenInicioDto>>(); var llamadas = 0;
+        m.Send(Arg.Any<ObtenerResumenInicio>(), Arg.Any<CancellationToken>()).Returns(_ => ++llamadas == 1
+            ? pendiente.Task : Task.FromResult(Resultado<ResumenInicioDto>.Exitoso(Foto(200m))));
+        using var nav = new NavigationStore(); var vm = new InicioViewModel(m, nav, FechaFija.Defecto);
+        if (salir) vm.Desactivar(); else await vm.RecargarCommand.ExecuteAsync(null);
+        pendiente.SetResult(Resultado<ResumenInicioDto>.Exitoso(Foto(999m))); await vm.CargaActual;
+        Assert.Equal(salir ? "—" : "$200.00", vm.Complementarios.AhorroTotal);
+        vm.Desactivar();
+    }
+}

@@ -15,4 +15,5 @@ public sealed record CrearProductoCredito(
     decimal TasaMoraAnual = 0,
     bool RequiereGarante = false,
     string? Descripcion = null,
-    int BaseMoraAnualDias = 365) : IComando<Guid>;
+    int BaseMoraAnualDias = 365,
+    bool DevengaInteres = false) : IComando<Guid>;

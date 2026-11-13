@@ -429,7 +429,7 @@ public sealed partial class BandejaNotificaciones : UserControl
 
         var total = ContarNotificaciones();
         if (this.FindControl<TextBlock>("SummaryText") is { } resumen)
-            resumen.Text = EstaCargando ? "Consultando avisos de la sucursal…"
+            resumen.Text = EstaCargando ? "Consultando avisos de las sucursales…"
                 : !string.IsNullOrWhiteSpace(MensajeError) ? "La lista no se pudo actualizar"
                 : HayFiltros() ? $"{total} de {CantidadNoLeidas} avisos pendientes" : total == 1 ? "1 aviso pendiente" : $"{total} avisos pendientes";
         var verTodas = this.FindControl<Button>("VerTodasButton");
@@ -465,7 +465,7 @@ public sealed partial class BandejaNotificaciones : UserControl
                             ultimaFecha = dto.Fecha;
                         }
                         var tarjeta = new NotificacionCard();
-                        tarjeta.Configurar(dto.Tipo, dto.Mensaje, string.Empty, MarcarUnaLeidaCommand is not null && !EstaCargando);
+                        tarjeta.Configurar(dto.Tipo, dto.Mensaje, string.IsNullOrWhiteSpace(dto.SucursalNombre) ? string.Empty : $"Agencia: {dto.SucursalNombre}", MarcarUnaLeidaCommand is not null && !EstaCargando);
                         tarjeta.AlMarcarLeida = () =>
                         {
                             if (MarcarUnaLeidaCommand?.CanExecute(dto) != false)

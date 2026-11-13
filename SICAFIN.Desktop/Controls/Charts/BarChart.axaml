@@ -10,11 +10,11 @@
                 <DataTemplate x:DataType="charts:DatoGrafico">
                     <StackPanel Spacing="5" Margin="0,6,0,6">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                            <WrapPanel ItemSpacing="8" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding Etiqueta}" Classes="body-text"/>
-                                <TextBlock Text="{Binding Detalle}" Classes="caption-text" VerticalAlignment="Center"
+                            <StackPanel Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Etiqueta}" Classes="body-text" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding Detalle}" Classes="caption-text" TextWrapping="Wrap" VerticalAlignment="Center"
                                            IsVisible="{Binding Detalle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                            </WrapPanel>
+                            </StackPanel>
                             <TextBlock Grid.Column="1" Text="{Binding TextoValor}" Classes="body-text" FontWeight="SemiBold"/>
                         </Grid>
                         <ProgressBar Value="{Binding Valor}" Minimum="0"

@@ -96,13 +96,15 @@
                                Subtexto="Estado actual" TendenciaTexto="{Binding SociosActivosTendencia}" TendenciaKind="{Binding SociosActivosTendenciaKind}"/>
                 <cards:KpiCard IconKind="AccountPlusOutline" Etiqueta="Altas del período" Valor="{Binding AltasPeriodo}"
                                Subtexto="Período seleccionado" TendenciaTexto="{Binding AltasTendencia}" TendenciaKind="{Binding AltasTendenciaKind}"/>
-                <cards:KpiCard IconKind="PiggyBankOutline" Etiqueta="Ahorro total" Valor="{Binding Complementarios.AhorroTotal}" Subtexto="{Binding Complementarios.DetalleAhorro}"/>
-                <cards:KpiCard IconKind="Finance" Etiqueta="Cartera de créditos" Valor="{Binding Complementarios.CarteraTotal}" Subtexto="{Binding Complementarios.DetalleCartera}"/>
+                <cards:KpiCard IconKind="PiggyBankOutline" Etiqueta="Ahorro en cuentas activas" Valor="{Binding Complementarios.AhorroTotal}" Subtexto="{Binding Complementarios.DetalleAhorro}"/>
+                <cards:KpiCard IconKind="Finance" Etiqueta="Capital pendiente" Valor="{Binding Complementarios.CarteraTotal}" Subtexto="{Binding Complementarios.DetalleCartera}"/>
                 <cards:KpiCard IconKind="AlertOutline" Etiqueta="Deuda de créditos en mora" Valor="{Binding CarteraRiesgo}"
                                Subtexto="{Binding CarteraRiesgoSub}" Acento="{DynamicResource ErrorColor}"/>
                 <cards:KpiCard IconKind="CashRegister" Etiqueta="Turno de caja" Valor="{Binding TurnoKpi}" Subtexto="{Binding TurnoKpiDetalle}"/>
             </UniformGrid>
 
+            <TextBlock Text="{Binding Complementarios.EstadoConsulta}" Classes="caption-text" TextWrapping="Wrap"
+                       AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="EstadoResumenInicio"/>
             <StackPanel Spacing="3"><TextBlock Text="Tendencias y distribución" Classes="section-title"/>
                 <TextBlock Text="Evolución del período y composición actual de su caja de ahorro." Classes="caption-text" TextWrapping="Wrap"/></StackPanel>
             <Grid x:Name="PrincipalGrid" ColumnDefinitions="*,*" RowDefinitions="Auto" ColumnSpacing="14" RowSpacing="14">
@@ -166,7 +168,7 @@
                                         </Border>
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="6">
                                             <TextBlock Text="Sin datos disponibles" Classes="body-text" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                                            <TextBlock Text="La distribución por estado aún no está conectada." Classes="caption-text" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding Complementarios.MensajeVacio}" Classes="caption-text" TextWrapping="Wrap"/>
                                         </StackPanel>
                                     </Grid>
                                 </Border>
@@ -178,18 +180,27 @@
 
             <StackPanel Spacing="5">
                 <TextBlock Text="Análisis de cartera" Classes="section-title"/>
-                <TextBlock Text="Evolución, calidad y concentración de los créditos." Classes="caption-text" TextWrapping="Wrap"/>
+                <TextBlock Text="Desembolsos registrados y distribución del capital pendiente actual. Todas las agencias · USD." Classes="caption-text" TextWrapping="Wrap"/>
             </StackPanel>
             <UniformGrid x:Name="AnalisisGrid" Columns="3">
                 <Border Classes="data-card" Padding="18"><StackPanel Spacing="12">
-                    <TextBlock Text="Evolución del saldo de cartera" Classes="card-title" TextWrapping="Wrap"/>
-                    <TextBlock Text="Información aún no disponible." Classes="caption-text" TextWrapping="Wrap"/></StackPanel></Border>
+                    <TextBlock Text="Desembolsos por mes" Classes="card-title" TextWrapping="Wrap"/>
+                    <TextBlock Text="Últimos 12 meses; el mes actual está en curso." Classes="caption-text" TextWrapping="Wrap"/>
+                    <charts:LineChart Puntos="{Binding Complementarios.Desembolsos}" Maximo="{Binding Complementarios.MaxDesembolsos}" Alto="190"
+                                      AutomationProperties.Name="Capital desembolsado por mes en dólares"/>
+                    </StackPanel></Border>
                 <Border Classes="data-card" Padding="18"><StackPanel Spacing="12">
                     <TextBlock Text="Calidad de la cartera" Classes="card-title" TextWrapping="Wrap"/>
-                    <TextBlock Text="Información aún no disponible." Classes="caption-text" TextWrapping="Wrap"/></StackPanel></Border>
+                    <TextBlock Text="Capital pendiente de créditos activos, según cuotas vencidas con saldo. No es una calificación regulatoria." Classes="caption-text" TextWrapping="Wrap"/>
+                    <charts:DonutChart Segmentos="{Binding Complementarios.CalidadCapital}" TextoCentro="{Binding Complementarios.CarteraTotal}" SubCentro="capital USD"
+                                       AutomationProperties.Name="Capital pendiente al día y con atraso"/>
+                    </StackPanel></Border>
                 <Border Classes="data-card" Padding="18"><StackPanel Spacing="12">
-                    <TextBlock Text="Concentración por tipo de crédito" Classes="card-title" TextWrapping="Wrap"/>
-                    <TextBlock Text="Información aún no disponible." Classes="caption-text" TextWrapping="Wrap"/></StackPanel></Border>
+                    <TextBlock Text="Capital por producto" Classes="card-title" TextWrapping="Wrap"/>
+                    <TextBlock Text="Saldo de capital de créditos activos por producto." Classes="caption-text" TextWrapping="Wrap"/>
+                    <charts:BarChart Items="{Binding Complementarios.CapitalPorProducto}" Maximo="{Binding Complementarios.MaxCapitalProducto}"
+                                     TextoVacio="{Binding Complementarios.MensajeVacio}" AutomationProperties.Name="Capital pendiente por producto en dólares"/>
+                    </StackPanel></Border>
             </UniformGrid>
 
             <Grid x:Name="FinanzasGrid" ColumnDefinitions="1.35*,1*" RowDefinitions="Auto" ColumnSpacing="14" RowSpacing="14">
@@ -276,15 +287,17 @@
                         <TextBlock Text="Top socios con mayor ahorro" Classes="card-title" TextWrapping="Wrap"/>
                         <TextBlock Grid.Row="1" Text="Socios con el mayor saldo de ahorro actual." Classes="caption-text" TextWrapping="Wrap"/>
                         <Border x:Name="AhorrosContenido" Grid.Row="2" Background="{DynamicResource MutedSurfaceColor}" CornerRadius="10" Padding="16" MinHeight="140">
-                            <Grid RowDefinitions="Auto,*" RowSpacing="8">
-                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                            <Grid RowDefinitions="Auto,*" RowSpacing="8" Grid.IsSharedSizeScope="True">
+                                <Grid x:Name="MayoresAhorrosCabecera" ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="AhorroPosicion"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto" SharedSizeGroup="AhorroSaldo"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="#" Classes="caption-text" FontWeight="SemiBold"/>
                                     <TextBlock Grid.Column="1" Text="Socio" Classes="caption-text" FontWeight="SemiBold"/>
                                     <TextBlock Grid.Column="2" Text="Saldo" Classes="caption-text" FontWeight="SemiBold"/>
                                 </Grid>
-                                <ItemsControl Grid.Row="1" ItemsSource="{Binding Complementarios.MayoresAhorros}">
+                                <ItemsControl x:Name="MayoresAhorrosFilas" Grid.Row="1" ItemsSource="{Binding Complementarios.MayoresAhorros}" AutomationProperties.Name="Cinco socios con mayor saldo en cuentas activas, en dólares">
                                     <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:SocioMayorAhorroInicio">
-                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="0,4">
+                                        <Grid ColumnSpacing="12" Margin="0,4">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="AhorroPosicion"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto" SharedSizeGroup="AhorroSaldo"/></Grid.ColumnDefinitions>
                                             <TextBlock Text="{Binding Posicion}" Classes="body-text"/>
                                             <TextBlock Grid.Column="1" Text="{Binding Nombre}" Classes="body-text" TextWrapping="Wrap"/>
                                             <TextBlock Grid.Column="2" Text="{Binding SaldoTexto}" Classes="body-text" FontWeight="SemiBold"/>
@@ -292,7 +305,7 @@
                                     </DataTemplate></ItemsControl.ItemTemplate>
                                 </ItemsControl>
                                 <Border x:Name="MayoresAhorrosVacio" Grid.Row="1" IsVisible="{Binding !Complementarios.HayMayoresAhorros}">
-                                    <TextBlock Text="Información aún no disponible." Classes="caption-text" TextAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding Complementarios.MensajeVacio}" Classes="caption-text" TextAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap"/>
                                 </Border>
                             </Grid>
                         </Border>
@@ -305,8 +318,8 @@
                             <RowDefinition Height="Auto" SharedSizeGroup="ComplementoDescripcion"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
-                        <TextBlock Text="Recuperación de cartera" Classes="card-title" TextWrapping="Wrap"/>
-                        <TextBlock Grid.Row="1" Text="Montos recuperados y pendientes en el período." Classes="caption-text" TextWrapping="Wrap"/>
+                        <TextBlock Text="Capital del cronograma actual" Classes="card-title" TextWrapping="Wrap"/>
+                        <TextBlock Grid.Row="1" Text="Capital pagado en cuotas vigentes de créditos activos y pagados, frente al pendiente. Acumulado; excluye cuotas retiradas por reestructura." Classes="caption-text" TextWrapping="Wrap"/>
                         <Grid Grid.Row="2">
                             <charts:DonutChart Segmentos="{Binding Complementarios.RecuperacionCartera}"
                                                TextoCentro="{Binding Complementarios.PorcentajeRecuperacion}" SubCentro="recuperado"
@@ -318,9 +331,9 @@
                                         <TextBlock Text="—" FontSize="{DynamicResource SectionTitleFontSize}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryColor}"/>
                                     </Border>
                                     <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
-                                        <TextBlock Text="Recuperado: —" Classes="caption-text"/>
-                                        <TextBlock Text="Pendiente: —" Classes="caption-text"/>
-                                        <TextBlock Text="Información aún no disponible." Classes="caption-text" TextWrapping="Wrap"/>
+                                        <TextBlock Classes="caption-text"><Run Text="Recuperado: "/><Run Text="{Binding Complementarios.CapitalRecuperado}"/></TextBlock>
+                                        <TextBlock Classes="caption-text"><Run Text="Pendiente: "/><Run Text="{Binding Complementarios.CapitalPendiente}"/></TextBlock>
+                                        <TextBlock Text="{Binding Complementarios.MensajeVacio}" Classes="caption-text" TextWrapping="Wrap"/>
                                     </StackPanel>
                                 </Grid>
                             </Border>
@@ -334,13 +347,14 @@
                             <RowDefinition Height="Auto" SharedSizeGroup="ComplementoDescripcion"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
-                        <TextBlock Text="Proyección del cierre de caja" Classes="card-title" TextWrapping="Wrap"/>
-                        <TextBlock Grid.Row="1" Text="Estimación al cierre del período." Classes="caption-text" TextWrapping="Wrap"/>
+                        <TextBlock Text="Proyección de caja a 7 días" Classes="card-title" TextWrapping="Wrap"/>
+                        <TextBlock Grid.Row="1" Text="Estimación informativa de la caja del turno actual. Independiente del filtro de período." Classes="caption-text" TextWrapping="Wrap"/>
                         <Border x:Name="ProyeccionContenido" Grid.Row="2" Background="{DynamicResource SecondarySurfaceColor}" CornerRadius="10" Padding="18" MinHeight="140">
                             <StackPanel Spacing="6" VerticalAlignment="Center">
-                                <TextBlock Classes="caption-text" TextWrapping="Wrap"><Run Text="Saldo del turno: "/><Run Text="{Binding SaldoTurnoActual}"/></TextBlock>
+                                <TextBlock Classes="caption-text" TextWrapping="Wrap"><Run Text="Saldo actual usado: "/><Run Text="{Binding Complementarios.SaldoBaseProyeccion}"/></TextBlock>
                                 <TextBlock Text="Saldo proyectado" Classes="caption-text"/>
-                                <TextBlock Text="{Binding Complementarios.SaldoProyectado}" Classes="body-text" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding Complementarios.SaldoProyectado}" Classes="entity-title" TextWrapping="Wrap"
+                                           AutomationProperties.Name="Saldo estimado de caja a siete días" AutomationProperties.LiveSetting="Polite"/>
                                 <TextBlock Text="{Binding Complementarios.DetalleProyeccion}" Classes="caption-text" TextWrapping="Wrap"/>
                             </StackPanel>
                         </Border>

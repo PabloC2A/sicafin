@@ -22,7 +22,7 @@
             </Grid>
             <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
                 <TextBlock x:Name="TipoTexto" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" TextWrapping="Wrap"/>
-                <TextBlock x:Name="FechaTexto" Classes="caption-text"/>
+                <TextBlock x:Name="FechaTexto" Classes="caption-text" TextWrapping="Wrap"/>
 
                 <TextBlock x:Name="MensajeTexto"
                            FontSize="{DynamicResource DenseTextFontSize}"

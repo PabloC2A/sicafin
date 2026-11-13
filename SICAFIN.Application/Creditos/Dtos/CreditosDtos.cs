@@ -64,6 +64,7 @@ public sealed record CreditoDto(
     IReadOnlyList<GarantiaDto> Garantias,
     IReadOnlyList<TransaccionDto> Transacciones)
 {
+    public Guid SucursalId { get; init; }
     public decimal? TotalAdeudado { get; init; }
     public decimal SaldoAFavor { get; init; }
     // Precondiciones de las transiciones de Credito (fuente: el agregado de dominio).

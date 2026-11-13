@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Contabilidad" xmlns:dto="using:SICAFIN.Application.Catalogos.Dtos"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout" xmlns:controls="using:SICAFIN.Desktop.Controls"
+             xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             x:Class="SICAFIN.Desktop.Views.Contabilidad.ResumenesAnualesView" x:DataType="vm:ResumenesAnualesViewModel">
+    <StackPanel Spacing="16" Margin="0,0,0,24">
+        <layout:PageHeader Title="Resúmenes anuales" Breadcrumb="Inicio › Contabilidad › Resúmenes anuales" Subtitle="Consulta de los registros anuales guardados por cuenta, oficina y moneda">
+            <layout:PageHeader.ExtraActions><Button Content="Volver a contabilidad" Command="{Binding VolverCommand}" Classes="secondary-button"/></layout:PageHeader.ExtraActions>
+        </layout:PageHeader>
+        <Border Classes="card" Padding="24"><StackPanel Spacing="16">
+            <TextBlock Text="Esta consulta no genera cierres ni asientos. Cada fila corresponde a un resumen anual guardado; no se mezclan importes de distintas monedas." Classes="caption-text" TextWrapping="Wrap"/>
+            <layout:AdaptiveFieldsGrid MaxColumns="3" CollapseWidth="760" ColumnSpacing="12" RowSpacing="12">
+                <StackPanel Spacing="6"><TextBlock Text="Año" Classes="form-label"/><forms:AccessibleNumericUpDown Value="{Binding Anio, Mode=TwoWay}" Minimum="2000" Maximum="2100" FormatString="0" Increment="1" AutomationProperties.Name="Año de los resúmenes anuales" AutomationProperties.AutomationId="AnioResumenAnual"/></StackPanel>
+                <StackPanel Spacing="6"><TextBlock Text="Cuenta, oficina o moneda" Classes="form-label"/><TextBox Text="{Binding Busqueda, Mode=TwoWay}" PlaceholderText="Filtrar registros del año consultado" AutomationProperties.Name="Filtrar resúmenes anuales" AutomationProperties.AutomationId="FiltroResumenesAnuales"/></StackPanel>
+                <Button AutomationProperties.Name="Consultar resúmenes anuales" AutomationProperties.AutomationId="ConsultarResumenesAnuales" Command="{Binding ConsultarCommand}" IsEnabled="{Binding !Ocupado}" Classes="primary-button" VerticalAlignment="Bottom"><primitives:IconLabel Icon="Magnify" Text="Consultar" IconBrush="{DynamicResource PrimaryActionForegroundColor}"/></Button>
+            </layout:AdaptiveFieldsGrid>
+            <TextBlock Text="{Binding ErrorConsulta}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding HayError}"/>
+            <TextBlock Text="{Binding BusyMessage}" Classes="caption-text" IsVisible="{Binding Ocupado}" TextWrapping="Wrap"/>
+            <TextBlock Text="{Binding Contexto}" Classes="caption-text" TextWrapping="Wrap"/>
+            <controls:StandardTable x:Name="AnnualTable" ContentMinWidth="650" IsVisible="{Binding MostrarResultados}">
+                <controls:StandardTable.Header><Grid ColumnDefinitions="1.4*,1*,0.7*,1*,1*,1.2*" ColumnSpacing="16">
+                    <TextBlock Text="CUENTA" Classes="entity-list-header"/><TextBlock Grid.Column="1" Text="OFICINA" Classes="entity-list-header"/><TextBlock Grid.Column="2" Text="MONEDA" Classes="entity-list-header"/>
+                    <TextBlock Grid.Column="3" Text="DEBE" Classes="entity-list-header" HorizontalAlignment="Right"/><TextBlock Grid.Column="4" Text="HABER" Classes="entity-list-header" HorizontalAlignment="Right"/><TextBlock Grid.Column="5" Text="SALDO CIERRE" Classes="entity-list-header" HorizontalAlignment="Right" TextWrapping="Wrap"/>
+                </Grid></controls:StandardTable.Header>
+                <controls:StandardTable.Rows><ItemsControl ItemsSource="{Binding Paginador.Elementos}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="dto:ResumenAnualDto">
+                    <Border Classes="data-row"><Grid ColumnDefinitions="1.4*,1*,0.7*,1*,1*,1.2*" ColumnSpacing="16" MinHeight="44">
+                        <TextBlock Text="{Binding CuentaCodigo}" Classes="entity-mono" TextWrapping="Wrap" VerticalAlignment="Center"/><TextBlock Grid.Column="1" Text="{Binding OficinaCodigo}" TextWrapping="Wrap" VerticalAlignment="Center"/><TextBlock Grid.Column="2" Text="{Binding MonedaCodigo}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                        <TextBlock Grid.Column="3" Text="{Binding Debe, StringFormat='{}{0:N2}'}" HorizontalAlignment="Right" VerticalAlignment="Center"/><TextBlock Grid.Column="4" Text="{Binding Haber, StringFormat='{}{0:N2}'}" HorizontalAlignment="Right" VerticalAlignment="Center"/><TextBlock Grid.Column="5" Text="{Binding SaldoCierre, StringFormat='{}{0:N2}'}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                    </Grid></Border>
+                </DataTemplate></ItemsControl.ItemTemplate></ItemsControl></controls:StandardTable.Rows>
+                <controls:StandardTable.Footer><controls:PaginationControl DataContext="{Binding Paginador}"/></controls:StandardTable.Footer>
+            </controls:StandardTable>
+            <primitives:EmptyState Title="Sin resúmenes para mostrar" Message="No hay registros para el año y filtro seleccionados. Esta pantalla consulta los datos existentes." IconKind="CalendarSearch" ShowAction="False" IsVisible="{Binding MostrarVacio}"/>
+        </StackPanel></Border>
+    </StackPanel>
+</UserControl>

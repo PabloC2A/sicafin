@@ -84,6 +84,7 @@ public sealed class ContabilidadLandingViewModel : ModuleLandingViewModel
             new LandingLink("Registro contable manual", "Débito y crédito, cuenta por cuenta", MaterialIconKind.BookPlusOutline, "AsientoManual"),
             new LandingLink("Balance de comprobación", "Sumas y saldos por nivel", MaterialIconKind.ScaleBalance, "Balance"),
             new LandingLink("Cuentas contables", "Cuentas exigidas (SEPS) y equivalencias", MaterialIconKind.FileTreeOutline, "PlanCuentas"),
+            new LandingLink("Resúmenes anuales", "Registros por cuenta, oficina y moneda", MaterialIconKind.CalendarSearch, "ResumenesAnuales"),
             new LandingLink("Cierres contables por agencia", "Historial y eliminación del último cierre contable", MaterialIconKind.CalendarLockOutline, "CierresContables"),
             new LandingLink("Período contable", "Apertura y cierre de período", MaterialIconKind.CalendarLockOutline, "PeriodoContable"));
     }

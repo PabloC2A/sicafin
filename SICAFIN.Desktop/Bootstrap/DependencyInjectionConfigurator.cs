@@ -131,6 +131,7 @@ internal static class DependencyInjectionConfigurator
         services.AddTransient<ViewModels.Contabilidad.AsientoManualViewModel>();
         services.AddTransient<ViewModels.Contabilidad.PeriodoContableViewModel>();
         services.AddTransient<ViewModels.Contabilidad.CierresContablesViewModel>();
+        services.AddTransient<ViewModels.Contabilidad.ResumenesAnualesViewModel>();
         services.AddTransient<ViewModels.Contabilidad.PlanCuentasViewModel>();
         services.AddTransient<ViewModels.Seguridad.UsuariosViewModel>();
         services.AddTransient<ViewModels.Seguridad.RolesViewModel>();
