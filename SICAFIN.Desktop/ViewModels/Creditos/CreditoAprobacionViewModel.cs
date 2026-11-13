@@ -39,8 +39,9 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
 
     public ObservableCollection<MedioPagoDto> MediosPago { get; } = [];
 
-    public bool PuedeAprobar => Credito?.PuedeAprobarse == true;
-    public bool PuedeDesembolsar => Credito?.PuedeDesembolsarse == true;
+    private bool _transicionRegistrada;
+    public bool PuedeAprobar => PuedeEditar && !_transicionRegistrada && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.CreditosAprobar) && Credito?.PuedeAprobarse == true;
+    public bool PuedeDesembolsar => PuedeEditar && !_transicionRegistrada && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.CreditosDesembolsar) && Credito?.PuedeDesembolsarse == true;
     public string MedioDesembolsoResumen => MediosPago.FirstOrDefault(m => m.Id == MedioPagoDesembolsoId)?.Nombre ?? "Sin seleccionar";
     public bool NecesitaTurnoDesembolso =>
         MediosPago.FirstOrDefault(m => m.Id == MedioPagoDesembolsoId)?.EsEfectivo == true && TurnoActivo is null;
@@ -91,6 +92,7 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
     [RelayCommand]
     private async Task AprobarAsync(CancellationToken ct)
     {
+        if (IsBusy || _transicionRegistrada || HayErrorCarga || !_sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.CreditosAprobar)) return;
         if (Credito is null)
         {
             _navigationStore.MostrarError("Elija un crédito para aprobar.");
@@ -124,6 +126,7 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
 
     private async Task EjecutarAprobacionAsync(Guid creditoId, string numero, CancellationToken ct)
     {
+        if (IsBusy || _transicionRegistrada || HayErrorCarga || Credito?.Id != creditoId || !_sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.CreditosAprobar)) return;
         _navigationStore.CloseModal();
         await EjecutarOperacionAsync(async () =>
         {
@@ -135,6 +138,7 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
                 return;
             }
 
+            _transicionRegistrada = true;
             _navigationStore.MostrarExito($"Operación {numero} aprobada con éxito. Tabla de amortización generada.", "Crédito aprobado");
             _navigationStore.IrACreditos(creditoId);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Aprobando operación y generando tabla francesa...");
@@ -143,6 +147,7 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
     [RelayCommand(CanExecute = nameof(PuedeRechazar))]
     private async Task RechazarAsync(CancellationToken ct)
     {
+        if (IsBusy || _transicionRegistrada || HayErrorCarga || !_sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.CreditosAprobar)) return;
         if (Credito is null)
         {
             _navigationStore.MostrarError("Elija un crédito para rechazar.");
@@ -180,6 +185,7 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
 
     private async Task EjecutarRechazoAsync(Guid creditoId, string numero, string motivo, CancellationToken ct)
     {
+        if (IsBusy || _transicionRegistrada || HayErrorCarga || Credito?.Id != creditoId || !_sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.CreditosAprobar)) return;
         _navigationStore.CloseModal();
         await EjecutarOperacionAsync(async () =>
         {
@@ -191,6 +197,7 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
                 return;
             }
 
+            _transicionRegistrada = true;
             _navigationStore.MostrarExito($"Solicitud {numero} rechazada.");
             _navigationStore.IrACreditos(creditoId);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Registrando rechazo de la solicitud...");
@@ -199,6 +206,7 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
     [RelayCommand]
     private async Task DesembolsarAsync(CancellationToken ct)
     {
+        if (IsBusy || _transicionRegistrada || HayErrorCarga || !_sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.CreditosDesembolsar)) return;
         if (Credito is null)
         {
             _navigationStore.MostrarError("Elija un crédito para entregar.");
@@ -227,11 +235,12 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
         var creditoId = Credito.Id;
         var numero = Credito.NumeroCredito;
         var monto = Credito.MontoAprobado;
+        var turnoRevisado = medio.EsEfectivo ? TurnoActivo?.Id : null;
         _navigationStore.ShowConfirmation(
             title: "Entrega del crédito",
             message: $"¿Confirma desembolsar $ {monto:N2} de la operación {numero} y activar la cartera?",
             confirmText: "Entregar",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarDesembolsoAsync(creditoId, numero, medio, token)),
+            confirmCommand: new AsyncRelayCommand(async token => await EjecutarDesembolsoAsync(creditoId, numero, medio, turnoRevisado, token)),
             isDanger: false,
             details:
             [
@@ -268,8 +277,10 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
                 return;
             }
 
-            Credito = r.Valor;
+            ct.ThrowIfCancellationRequested();
+            Credito = r.Valor; _transicionRegistrada = false;
 
+            MediosPago.Clear(); MedioPagoDesembolsoId = Guid.Empty;
             var m = await _mediador.Send(new ListarMediosPago(SoloActivos: true), ct);
             if (m.EsExitoso)
             {
@@ -284,17 +295,24 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
             }
 
             await CargarTurnoAsync(_mediador, ct);
-        }, _navigationStore.MostrarErrorInesperado);
+        }, ex => { ErrorCarga = "No se pudo completar la consulta del crédito."; _navigationStore.MostrarErrorInesperado(ex); });
     }
 
-    private async Task EjecutarDesembolsoAsync(Guid creditoId, string numero, MedioPagoDto medio, CancellationToken ct)
+    private async Task EjecutarDesembolsoAsync(Guid creditoId, string numero, MedioPagoDto medio, Guid? turnoRevisado, CancellationToken ct)
     {
+        if (!PuedeDesembolsar || Credito?.Id != creditoId || TokenVida.IsCancellationRequested) return;
         _navigationStore.CloseModal();
 
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = _sesion.UsuarioId;
-            var turnoId = TurnoIdParaEfectivo(medio.EsEfectivo);
+            if (medio.EsEfectivo)
+            {
+                await CargarTurnoAsync(_mediador, ct);
+                if (TurnoActivo is not { Estado: "Abierto" } || TurnoActivo.Id != turnoRevisado)
+                { _navigationStore.MostrarError("El turno cambió o ya no está abierto. Actualice y revise nuevamente el desembolso."); return; }
+            }
+            var turnoId = medio.EsEfectivo ? turnoRevisado : null;
 
             var r = await _mediador.Send(new DesembolsarCredito(creditoId, medio.Id, usuarioId, turnoId), ct);
             if (!r.EsExitoso)
@@ -303,6 +321,7 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
                 return;
             }
 
+            _transicionRegistrada = true;
             _navigationStore.MostrarExito($"¡Crédito {numero} entregado! Ya puedes cobrar sus cuotas.", "Entrega lista");
             _navigationStore.IrACreditos(creditoId);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Entregando el dinero y activando el crédito...");

@@ -1,7 +1,10 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:cred="using:SICAFIN.Application.Creditos.Dtos"
+             xmlns:medio="using:SICAFIN.Application.Catalogos.Dtos"
+             xmlns:controls="using:SICAFIN.Desktop.Controls"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Creditos"
              x:Class="SICAFIN.Desktop.Views.Creditos.Cartera.GarantesCarteraView"
@@ -20,7 +23,7 @@
         </Style>
     </UserControl.Styles>
     <StackPanel Spacing="12" Margin="0,8,0,0">
-        <Border Classes="data-card" IsVisible="{Binding PuedeGestionarGarantes}">
+        <Border Classes="data-card" Padding="18" IsVisible="{Binding PuedeGestionarGarantes}">
             <StackPanel Spacing="14">
                 <TextBlock Text="Agregar garante a la solicitud" Classes="card-heading"/>
                 <TextBlock Text="Registre un socio activo o una persona externa antes de aprobar el crédito." Classes="caption-text" TextWrapping="Wrap"/>
@@ -46,30 +49,43 @@
                 <Button AutomationProperties.Name="Revisar alta de garante" Classes="primary-button" Content="Revisar y agregar garante" Command="{Binding AgregarGaranteCommand}" HorizontalAlignment="Right"/>
             </StackPanel>
         </Border>
-        <StackPanel Spacing="12" IsVisible="{Binding TieneGarantes}">
-            <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
-                <StackPanel Grid.Column="0" Spacing="6">
-                    <TextBlock TextWrapping="Wrap" Text="Persona que respalda" Classes="form-label" />
-                    <ComboBox x:Name="campoGarante" AutomationProperties.Name="Persona que respalda" ItemsSource="{Binding Credito.Garantes}"
-                            SelectedIndex="{Binding IndiceGarante}"
-                            HorizontalAlignment="Stretch">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="cred:GaranteDto">
-                                <TextBlock Text="{Binding Nombres}" FontSize="{DynamicResource DenseTextFontSize}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
+        <controls:StandardTable ContentMinWidth="950" IsVisible="{Binding TieneGarantes}">
+            <controls:StandardTable.Header><Grid ColumnDefinitions="*,100,130,130,120,140" ColumnSpacing="12">
+                <TextBlock Text="GARANTE / DOCUMENTO" Classes="micro-header" /><TextBlock Grid.Column="1" Text="TIPO" Classes="micro-header" />
+                <TextBlock Grid.Column="2" Text="COBERTURA" Classes="micro-header" HorizontalAlignment="Right" /><TextBlock Grid.Column="3" Text="EJECUTADO" Classes="micro-header" HorizontalAlignment="Right" />
+                <TextBlock Grid.Column="4" Text="ESTADO" Classes="micro-header" /><TextBlock Grid.Column="5" Text="ACCIÓN" Classes="micro-header" />
+            </Grid></controls:StandardTable.Header>
+            <controls:StandardTable.Rows><ItemsControl ItemsSource="{Binding FilasGarantes}"><ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:GaranteCarteraFila"><Border Classes="data-row"><Grid ColumnDefinitions="*,100,130,130,120,140" ColumnSpacing="12">
+                    <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding Nombres}" TextWrapping="Wrap" FontWeight="SemiBold" /><TextBlock Text="{Binding Cedula}" Classes="caption-text" /></StackPanel>
+                    <TextBlock Grid.Column="1" Text="{Binding Tipo}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Text="{Binding Cobertura, StringFormat={}$ {0:N2}}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="3" Text="{Binding Ejecutado, StringFormat={}$ {0:N2}}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    <primitives:StatusBadge Grid.Column="4" Text="{Binding Estado}" Kind="{Binding EstadoKind}" VerticalAlignment="Center" />
+                    <Button Grid.Column="5" Content="Retirar" AutomationProperties.Name="Revisar retiro del garante guardado" Classes="danger-button" IsVisible="{Binding Activo}"
+                        IsEnabled="{Binding $parent[UserControl].((vm:GarantesCarteraPresenter)DataContext).PuedeGestionarGarantes}"
+                        Command="{Binding $parent[UserControl].((vm:GarantesCarteraPresenter)DataContext).RetirarGaranteCommand}" CommandParameter="{Binding}" />
+                </Grid></Border></DataTemplate>
+            </ItemsControl.ItemTemplate></ItemsControl></controls:StandardTable.Rows>
+        </controls:StandardTable>
+        <TextBlock Text="Retirar cambia el estado del garante guardado y conserva su historial. Quitar un garante del borrador de solicitud solo modifica ese formulario." Classes="field-help" TextWrapping="Wrap" />
+        <StackPanel Spacing="12" IsVisible="{Binding PuedeCobrarGarante}">
+            <TextBlock Text="Cobro al garante" Classes="section-title" />
+            <TextBlock Text="Seleccione un garante activo y el medio de pago. El efectivo exige turno abierto; otros medios no mueven caja. El cobro se aplica a la deuda del crédito." Classes="field-help" TextWrapping="Wrap" />
+            <layout:AdaptiveFieldsGrid>
+                <StackPanel Spacing="6"><TextBlock Text="Persona que respalda" Classes="form-label" />
+                    <ComboBox x:Name="campoGarante" AutomationProperties.Name="Persona que respalda" ItemsSource="{Binding GarantesActivos}" SelectedItem="{Binding GaranteSeleccionado}" HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:GaranteCarteraFila"><TextBlock Text="{Binding Nombres}" /></DataTemplate></ComboBox.ItemTemplate>
                     </ComboBox>
                 </StackPanel>
-                <StackPanel Grid.Column="1" Spacing="0">
-                    <forms:AmountInput x:Name="montoEjecucionInput" Label="Monto a cobrar" Symbol="$" Amount="{Binding MontoEjecucionGarante, Mode=TwoWay}" />
+                <forms:AmountInput x:Name="montoEjecucionInput" Label="Monto a cobrar" Symbol="$" Amount="{Binding MontoEjecucionGarante, Mode=TwoWay}" />
+                <StackPanel Spacing="6"><TextBlock Text="Medio de pago" Classes="form-label" />
+                    <ComboBox AutomationProperties.Name="Medio de pago del garante" HorizontalAlignment="Stretch" ItemsSource="{Binding MediosCobro}" SelectedItem="{Binding MedioCobroGarante}">
+                        <ComboBox.ItemTemplate><DataTemplate x:DataType="medio:MedioPagoDto"><TextBlock Text="{Binding Nombre}" /></DataTemplate></ComboBox.ItemTemplate>
+                    </ComboBox><TextBlock Text="{Binding ContextoCobro}" Classes="field-help" TextWrapping="Wrap" />
                 </StackPanel>
-                <Button AutomationProperties.Name="Revisar cobro al respaldo" Grid.Column="2"
-                        Classes="danger-button"
-                        Command="{Binding EjecutarGaranteCommand}"
-                        VerticalAlignment="Bottom"
-                        AutomationProperties.HelpText="Abre una confirmación con el monto antes de aplicarlo a la deuda"
-                        Content="Revisar cobro" />
-            </Grid>
+                <Button AutomationProperties.Name="Revisar cobro al respaldo" Classes="danger-button" Command="{Binding EjecutarGaranteCommand}" VerticalAlignment="Bottom" HorizontalAlignment="Left" Content="Revisar cobro" />
+            </layout:AdaptiveFieldsGrid>
         </StackPanel>
         <primitives:EmptyState IsVisible="{Binding !TieneGarantes}"
                 IconKind="AccountGroupOutline"

@@ -44,7 +44,7 @@ public sealed class CreditoFichaViewModelTests
 
     private static CreditoFichaViewModel CrearFicha(
         IMediator mediador, NavigationStore navigationStore, IDialogService? dialogos = null)
-        => new(mediador, new SesionActual(), Substitute.For<IServicioReportes>(),
+        => new(mediador, CreditoFase7Datos.Sesion(), Substitute.For<IServicioReportes>(),
             navigationStore, dialogos ?? Substitute.For<IDialogService>());
 
     private static void ConfigurarCargaExitosa(IMediator mediador, CreditoDto credito)
@@ -144,7 +144,7 @@ public sealed class CreditoFichaViewModelTests
     public void VolverAFicha_DevuelveElContextoDelSocio()
     {
         using var nav = new NavigationStore();
-        var vm = new CreditoFichaViewModel(Substitute.For<IMediator>(), new SesionActual(),
+        var vm = new CreditoFichaViewModel(Substitute.For<IMediator>(), CreditoFase7Datos.Sesion(),
             Substitute.For<IServicioReportes>(), nav, Substitute.For<IDialogService>());
         var contexto = new SICAFIN.Desktop.Navigation.Models.SocioFichaContext(Guid.NewGuid(), 1);
         string? ruta = null; object? parametro = null;

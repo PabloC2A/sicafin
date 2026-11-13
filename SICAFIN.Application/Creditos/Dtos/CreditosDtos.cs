@@ -20,7 +20,14 @@ public sealed record CuotaDto(
     public bool EstaPendiente => Estado == nameof(EstadoCuota.Pendiente);
 }
 
-public sealed record GaranteDto(Guid ClienteId, string Nombres, string Cedula, decimal MontoGarantia);
+public sealed record GaranteDto(Guid ClienteId, string Nombres, string Cedula, decimal MontoGarantia)
+{
+    public Guid Id { get; init; }
+    public int IndiceOriginal { get; init; } = -1;
+    public string Estado { get; init; } = "Activo";
+    public string Tipo { get; init; } = "Socio";
+    public decimal MontoEjecutado { get; init; }
+}
 
 public sealed record GarantiaDto(string Descripcion, decimal ValorDeclarado);
 

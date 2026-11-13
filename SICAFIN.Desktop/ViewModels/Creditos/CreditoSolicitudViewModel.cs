@@ -290,7 +290,8 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
         }
     }
 
-    private bool PuedeRegistrar() => !HasErrors;
+    private bool _registroCompletado;
+    private bool PuedeRegistrar() => !IsBusy && !_registroCompletado && !HayErrorConsulta && !HasErrors && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.CreditosSolicitar);
 
     private bool ValidarFormulario()
     {
@@ -308,7 +309,7 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
 
     private bool ValidarSocio()
     {
-        bool valido = SocioSolicitante is not null;
+        bool valido = SocioSolicitante?.EstaActivo == true;
         AsignarError(nameof(SocioSolicitante), valido ? null : TextosComunes.ElijaSocio);
         return valido;
     }
@@ -395,6 +396,7 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(PuedeRegistrar))]
     private async Task RegistrarAsync(CancellationToken ct)
     {
+        if (IsBusy || _registroCompletado || HayErrorConsulta || !_sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.CreditosSolicitar)) return;
         if (!ValidarFormulario())
         {
             RegistrarCommand.NotifyCanExecuteChanged();
@@ -422,6 +424,7 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
                 return;
             }
 
+            _registroCompletado = true; RegistrarCommand.NotifyCanExecuteChanged();
             var nuevoCreditoId = r.Valor;
 
             _navigationStore.MostrarExito("¡Solicitud de crédito ingresada exitosamente! Lista para revisión gerencial.", "Solicitud Registrada");
@@ -441,6 +444,7 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new ListarProductosCredito(SoloActivos: true), ct);
+            ct.ThrowIfCancellationRequested();
             if (r.EsExitoso)
             {
                 Productos.Clear();
@@ -464,5 +468,10 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
             ErrorConsulta = "No se pudieron cargar los productos de crédito. Vuelva a abrir la solicitud para intentar de nuevo.";
             _navigationStore.MostrarErrorInesperado(ex);
         });
+    }
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName is nameof(IsBusy) or nameof(HayErrorConsulta)) RegistrarCommand.NotifyCanExecuteChanged();
     }
 }

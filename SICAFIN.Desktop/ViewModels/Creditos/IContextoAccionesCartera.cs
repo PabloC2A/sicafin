@@ -12,6 +12,9 @@ namespace SICAFIN.Desktop.ViewModels.Creditos;
 public interface IContextoAccionesCartera
 {
     CreditoDto? Credito { get; }
+    bool IsBusy { get; }
+    bool HayErrorCredito { get; }
+    void MarcarErrorCredito(string mensaje);
     TurnoCajaDto? TurnoActivo { get; }
     IReadOnlyList<MedioPagoDto> MediosPago { get; }
     Guid? SolicitudAvisoId { get; }

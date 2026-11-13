@@ -189,7 +189,7 @@ public sealed class CreditoCarteraViewModelTests
         mediador.Send(Arg.Any<ListarCarteraVencida>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<FilaCarteraDto>>.Exitoso(cartera ?? []));
         return new CreditoCarteraViewModel(
-            mediador, new SesionActual(), Substitute.For<IServicioReportes>(), navigationStore);
+            mediador, CreditoFase7Datos.Sesion(), Substitute.For<IServicioReportes>(), navigationStore);
     }
 
     private static async Task EsperarCargaAsync(CreditoCarteraViewModel vm, int mediosEsperados)
@@ -385,9 +385,12 @@ public sealed class CreditoCarteraViewModelTests
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
         var vm = CrearViewModel(mediador, navigationStore);
+        vm.Credito = Credito();
+        var solicitudId = Guid.NewGuid();
+        vm.Reestructura.Solicitudes.Add(new(solicitudId, vm.Credito.Id, "ExtensionPlazo", 3, 0, null, "Revisión", "Solicitada", "otro", new(2026, 10, 3)));
         vm.Reestructura.MotivoRechazo = "Sin sustento técnico";
 
-        await vm.Reestructura.RechazarSolicitudCommand.ExecuteAsync(Guid.NewGuid());
+        await vm.Reestructura.RechazarSolicitudCommand.ExecuteAsync(solicitudId);
 
         Assert.True(navigationStore.IsModalOpen);
         Assert.IsType<ConfirmationDialogViewModel>(navigationStore.CurrentModalViewModel);

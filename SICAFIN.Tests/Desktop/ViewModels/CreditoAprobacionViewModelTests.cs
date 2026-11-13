@@ -34,7 +34,7 @@ public sealed class CreditoAprobacionViewModelTests
     private static CreditoAprobacionViewModel CrearAprobacion(
         IMediator mediador, NavigationStore navigationStore, CreditoDto credito, TurnoCajaDto? turno)
     {
-        var vm = new CreditoAprobacionViewModel(mediador, new SesionActual(), navigationStore);
+        var vm = new CreditoAprobacionViewModel(mediador, CreditoFase7Datos.Sesion(), navigationStore);
         vm.Credito = credito;
         vm.MediosPago.Add(Efectivo());
         vm.MedioPagoDesembolsoId = vm.MediosPago[0].Id;
@@ -61,7 +61,7 @@ public sealed class CreditoAprobacionViewModelTests
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
-        var vm = new CreditoAprobacionViewModel(mediador, new SesionActual(), navigationStore);
+        var vm = new CreditoAprobacionViewModel(mediador, CreditoFase7Datos.Sesion(), navigationStore);
 
         await vm.AprobarCommand.ExecuteAsync(null);
 

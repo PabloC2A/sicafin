@@ -8,6 +8,11 @@ namespace SICAFIN.Desktop.ViewModels.Creditos;
 public sealed partial class CreditoCarteraViewModel
 {
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HayErrorCredito))]
+    private string? _errorCredito;
+    public bool PuedeUsarAcciones => !IsBusy && !HayErrorCredito;
+    public bool HayErrorCredito => !string.IsNullOrWhiteSpace(ErrorCredito);
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HayErrorCartera))]
     private string? _errorCartera;
     public bool HayErrorCartera => !string.IsNullOrWhiteSpace(ErrorCartera);
@@ -15,9 +20,14 @@ public sealed partial class CreditoCarteraViewModel
     protected override void OnPropertyChanged(PropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
+        if (e.PropertyName is nameof(IsBusy) or nameof(HayErrorCredito))
+        { Garantes?.NotificarDisponibilidad(); Reestructura?.NotificarDisponibilidad(); OnPropertyChanged(nameof(PuedeUsarAcciones)); }
         if (e.PropertyName is nameof(IsBusy) or nameof(HayErrorCartera) or nameof(TotalItems))
             OnPropertyChanged(nameof(MostrarSinResultados));
     }
+    [RelayCommand]
+    private Task ActualizarCreditoAsync(CancellationToken ct) => CargarAsync(Credito?.Id ?? _creditoSolicitado, ct);
+
     [RelayCommand]
     private async Task ActualizarCarteraAsync(CancellationToken ct)
     {

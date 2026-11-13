@@ -45,7 +45,7 @@ public sealed partial class GarantesCarteraPresenter : AccionCarteraPresenter
     private decimal? _montoNuevaGarantia;
 
     public bool PuedeGestionarGarantes =>
-        Credito?.PuedeAprobarse == true && Sesion.Tiene(Permisos.CreditosSolicitar);
+        PuedeUsarCredito && Credito?.PuedeAprobarse == true && Sesion.Tiene(Permisos.CreditosSolicitar);
 
     public string SocioGaranteTexto => SocioGarante is null
         ? "Ningún socio seleccionado"
@@ -103,6 +103,8 @@ public sealed partial class GarantesCarteraPresenter : AccionCarteraPresenter
     public override void NotificarCreditoActualizado()
     {
         base.NotificarCreditoActualizado();
+        CargarFilasGarantes();
+        NotificarDisponibilidad();
         OnPropertyChanged(nameof(PuedeGestionarGarantes));
         AgregarGaranteCommand.NotifyCanExecuteChanged();
     }
@@ -162,47 +164,23 @@ public sealed partial class GarantesCarteraPresenter : AccionCarteraPresenter
 
         var creditoId = Credito.Id;
         var monto = MontoNuevaGarantia!.Value;
+        var comando = GaranteExterno
+            ? new AgregarGarante(creditoId, Guid.Empty, monto, UsuarioActual(), TipoGarante.Externo, NombresGaranteExterno.Trim(), CedulaGaranteExterno.Trim())
+            : new AgregarGarante(creditoId, SocioGarante!.Id, monto, UsuarioActual());
         var nombre = GaranteExterno ? NombresGaranteExterno.Trim() : SocioGarante!.NombreCompleto;
         Navigation.ShowConfirmation(
             title: "Agregar garante",
             message: $"¿Confirma agregar a {nombre} como garante por $ {monto:N2}?",
             confirmText: "Agregar garante",
-            confirmCommand: new AsyncRelayCommand(token => EjecutarAltaGaranteAsync(creditoId, monto, token)),
+            confirmCommand: CrearAccionGarante(comando, creditoId, Permisos.CreditosSolicitar, "Garante agregado a la solicitud de crédito.", () =>
+            { SocioGarante = null; NombresGaranteExterno = string.Empty; CedulaGaranteExterno = string.Empty; MontoNuevaGarantia = null; }),
             isDanger: false,
             details: [("Garante:", nombre), ("Cobertura:", $"$ {monto:N2}")]);
         await Task.CompletedTask;
     }
 
-    private async Task EjecutarAltaGaranteAsync(Guid creditoId, decimal monto, CancellationToken ct)
-    {
-        Navigation.CloseModal();
-        await EjecutarOperacionAsync(async () =>
-        {
-            var comando = GaranteExterno
-                ? new AgregarGarante(creditoId, Guid.Empty, monto, UsuarioActual(), TipoGarante.Externo,
-                    NombresGaranteExterno.Trim(), CedulaGaranteExterno.Trim())
-                : new AgregarGarante(creditoId, SocioGarante!.Id, monto, UsuarioActual());
-            var r = await Mediador.Send(comando, ct);
-            if (!r.EsExitoso)
-            {
-                Navigation.MostrarErrores(r.Errores);
-                return;
-            }
-
-            var recarga = await Mediador.Send(new ObtenerCredito(creditoId), ct);
-            if (recarga.EsExitoso)
-                Contexto.ActualizarCredito(recarga.Valor);
-
-            SocioGarante = null;
-            NombresGaranteExterno = string.Empty;
-            CedulaGaranteExterno = string.Empty;
-            MontoNuevaGarantia = null;
-            Navigation.MostrarExito("Garante agregado a la solicitud de crédito.");
-        }, Navigation.MostrarErrorInesperado, mensaje: "Agregando garante a la solicitud...");
-    }
-
     private bool PuedeEjecutarGarante() =>
-        ObtenerError(nameof(MontoEjecucionGarante)) is null
+        PuedeCobrarGarante && ObtenerError(nameof(MontoEjecucionGarante)) is null
         && ObtenerError(nameof(IndiceGarante)) is null;
 
     private bool ValidarMontoEjecucion()
@@ -218,7 +196,7 @@ public sealed partial class GarantesCarteraPresenter : AccionCarteraPresenter
             return true;
         }
 
-        bool valido = IndiceGarante >= 0 && IndiceGarante < Credito.Garantes.Count;
+        bool valido = IndiceGarante >= 0 && IndiceGarante < Credito.Garantes.Count && Credito.Garantes[IndiceGarante].Estado == "Activo";
         AsignarError(nameof(IndiceGarante), valido ? null : "Elija la persona que respalda.");
         return valido;
     }
@@ -232,6 +210,7 @@ public sealed partial class GarantesCarteraPresenter : AccionCarteraPresenter
             return;
         }
 
+        if (!PuedeCobrarGarante) return;
         bool valido = ValidarMontoEjecucion();
         valido &= ValidarIndiceGarante();
         if (!valido)
@@ -240,11 +219,10 @@ public sealed partial class GarantesCarteraPresenter : AccionCarteraPresenter
             return;
         }
 
-        var medio = Contexto.MediosPago.FirstOrDefault(m => m.EsEfectivo)
-            ?? (Contexto.MediosPago.Count > 0 ? Contexto.MediosPago[0] : null);
+        var medio = Contexto.MediosPago.FirstOrDefault(m => m.Id == MedioCobroGarante?.Id);
         if (medio is null)
         {
-            Navigation.MostrarError("No hay formas de pago disponibles.");
+            Navigation.MostrarError("Seleccione el medio de pago para cobrar al garante.");
             return;
         }
 
@@ -268,34 +246,11 @@ public sealed partial class GarantesCarteraPresenter : AccionCarteraPresenter
             title: "Confirmar cobro al respaldo",
             message: $"¿Confirma cobrar $ {montoValor:N2} al respaldo solidario y aplicarlo a la deuda del crédito {numero}?",
             confirmText: "Confirmar cobro",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarCobroGaranteAsync(creditoId, indice, montoValor, medio.Id, medio.EsEfectivo, token)),
+            confirmCommand: CrearAccionGarante(new EjecutarGarante(creditoId, indice, montoValor, medio.Id, UsuarioActual(), medio.EsEfectivo ? Contexto.TurnoActivo?.Id : null), creditoId,
+                Permisos.CreditosAprobar, "Cobro al garante registrado y aplicado a la deuda.", () => MontoEjecucionGarante = null, medio.EsEfectivo ? Contexto.TurnoActivo?.Id : null),
             isDanger: true,
-            details: [("Crédito:", numero), ("Monto:", $"$ {montoValor:N2}"), ("Respaldo:", $"N.º {indice + 1}")]);
+            details: [("Crédito:", numero), ("Monto:", $"$ {montoValor:N2}"), ("Respaldo:", Credito.Garantes[indice].Nombres), ("Medio:", medio.Nombre)]);
         await Task.CompletedTask;
     }
 
-    private async Task EjecutarCobroGaranteAsync(Guid creditoId, int indice, decimal monto, Guid medioId, bool esEfectivo, CancellationToken ct)
-    {
-        Navigation.CloseModal();
-        await EjecutarOperacionAsync(async () =>
-        {
-            var usuarioId = UsuarioActual();
-            var turnoId = TurnoCaja.TurnoIdParaEfectivo(Contexto.TurnoActivo, esEfectivo);
-            var r = await Mediador.Send(new EjecutarGarante(
-                creditoId, indice, monto, medioId, usuarioId, turnoId), ct);
-            if (!r.EsExitoso)
-            {
-                Navigation.MostrarErrores(r.Errores);
-                return;
-            }
-
-            Navigation.MostrarExito($"Respaldo cobrado por $ {monto:N2} y aplicado a la deuda del crédito.");
-            MontoEjecucionGarante = null;
-            var recarga = await Mediador.Send(new ObtenerCredito(creditoId), ct);
-            if (recarga.EsExitoso)
-            {
-                Contexto.ActualizarCredito(recarga.Valor);
-            }
-        }, Navigation.MostrarErrorInesperado, mensaje: "Ejecutando cobro al garante solidario...");
-    }
 }

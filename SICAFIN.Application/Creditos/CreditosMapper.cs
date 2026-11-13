@@ -9,7 +9,8 @@ internal static class CreditosMapper
         { CapitalPagado = c.CapitalPagado, InteresPagado = c.InteresPagado };
 
     public static Dtos.GaranteDto ADto(GaranteCredito g) => new(
-        g.ClienteId, g.Nombres, g.Cedula, g.MontoGarantia);
+        g.ClienteId, g.Nombres, g.Cedula, g.MontoGarantia)
+        { Id = g.Id, Estado = g.Estado.ToString(), Tipo = g.Tipo.ToString(), MontoEjecutado = g.MontoEjecutado };
 
     public static Dtos.GarantiaDto ADto(GarantiaCredito g) => new(
         g.Descripcion, g.ValorDeclarado);
@@ -24,7 +25,7 @@ internal static class CreditosMapper
         c.Estado.ToString(), c.FechaSolicitud, c.FechaAprobacion, c.FechaDesembolso,
         c.SaldoCapital,
         c.Cuotas.OrderBy(q => q.Numero).Select(ADto).ToList().AsReadOnly(),
-        c.Garantes.Select(ADto).ToList().AsReadOnly(),
+        c.Garantes.Select((g, indice) => ADto(g) with { IndiceOriginal = indice }).ToList().AsReadOnly(),
         c.Garantias.Select(ADto).ToList().AsReadOnly(),
         c.Transacciones.Select(ADto).ToList().AsReadOnly()) { SaldoAFavor = c.SaldoAFavor };
 

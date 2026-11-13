@@ -55,9 +55,17 @@ public sealed partial class ReestructuraCarteraPresenter : AccionCarteraPresente
         RechazarSolicitudCommand.NotifyCanExecuteChanged();
     }
 
-    private bool PuedeSolicitarReestructura() => ObtenerError(nameof(MotivoReestructura)) is null;
+    private bool PuedeSolicitarReestructura() => PuedeUsarCredito && Sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.CreditosSolicitar) && ObtenerError(nameof(MotivoReestructura)) is null;
 
-    private bool PuedeRechazarSolicitud() => ObtenerError(nameof(MotivoRechazo)) is null;
+    private bool PuedeRechazarSolicitud(Guid id) => PuedeResolver(id, "Solicitada") && ObtenerError(nameof(MotivoRechazo)) is null;
+    private bool PuedeAprobarSolicitud(Guid id) => PuedeResolver(id, "Solicitada")
+        && Solicitudes.Any(s => s.Id == id && !string.Equals(s.SolicitadoPor, UsuarioActual(), StringComparison.OrdinalIgnoreCase));
+    private bool PuedeAplicarSolicitud(Guid id) => PuedeResolver(id, "Aprobada");
+    private bool PuedeResolver(Guid id, string estado) => PuedeUsarCredito && Sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.CreditosAprobar)
+        && Solicitudes.Any(s => s.Id == id && s.CreditoId == Credito!.Id && s.Estado == estado);
+    [ObservableProperty] private string? _errorSolicitudes;
+    public bool HayErrorSolicitudes => !string.IsNullOrWhiteSpace(ErrorSolicitudes);
+    partial void OnErrorSolicitudesChanged(string? value) => OnPropertyChanged(nameof(HayErrorSolicitudes));
 
     private bool ValidarMotivoReestructura()
     {
@@ -92,6 +100,7 @@ public sealed partial class ReestructuraCarteraPresenter : AccionCarteraPresente
             return;
         }
 
+        if (!PuedeUsarCredito || !Sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.CreditosSolicitar)) return;
         if (!ValidarMotivoReestructura())
         {
             SolicitarReestructuraCommand.NotifyCanExecuteChanged();
@@ -116,9 +125,10 @@ public sealed partial class ReestructuraCarteraPresenter : AccionCarteraPresente
         }, Navigation.MostrarErrorInesperado, mensaje: "Enviando solicitud de reestructura a gerencia...");
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeAprobarSolicitud))]
     private async Task AprobarSolicitudAsync(Guid solicitudId, CancellationToken ct)
     {
+        if (!PuedeAprobarSolicitud(solicitudId)) return;
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = UsuarioActual();
@@ -137,12 +147,14 @@ public sealed partial class ReestructuraCarteraPresenter : AccionCarteraPresente
     [RelayCommand(CanExecute = nameof(PuedeRechazarSolicitud))]
     private async Task RechazarSolicitudAsync(Guid solicitudId)
     {
+        if (!Sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.CreditosAprobar)) return;
         if (!ValidarMotivoRechazo())
         {
             RechazarSolicitudCommand.NotifyCanExecuteChanged();
             return;
         }
 
+        if (!PuedeRechazarSolicitud(solicitudId)) return;
         var motivo = MotivoRechazo.Trim();
         Navigation.ShowConfirmation(
             title: "Rechazar reestructura",
@@ -159,6 +171,7 @@ public sealed partial class ReestructuraCarteraPresenter : AccionCarteraPresente
 
     private async Task EjecutarRechazoAsync(Guid solicitudId, string motivo, CancellationToken ct)
     {
+        if (!PuedeResolver(solicitudId, "Solicitada")) return;
         Navigation.CloseModal();
 
         await EjecutarOperacionAsync(async () =>
@@ -177,9 +190,11 @@ public sealed partial class ReestructuraCarteraPresenter : AccionCarteraPresente
         }, Navigation.MostrarErrorInesperado, mensaje: "Rechazando solicitud de reestructura...");
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeAplicarSolicitud))]
     private async Task AplicarSolicitudAsync(Guid solicitudId, CancellationToken ct)
     {
+        if (!PuedeAplicarSolicitud(solicitudId)) return;
+        var creditoId = Credito!.Id;
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = UsuarioActual();
@@ -191,15 +206,7 @@ public sealed partial class ReestructuraCarteraPresenter : AccionCarteraPresente
             }
 
             Navigation.MostrarExito("¡Reestructuración aplicada exitosamente! Se generaron las nuevas cuotas y se preservó el histórico.");
-            if (Credito != null)
-            {
-                var recarga = await Mediador.Send(new ObtenerCredito(Credito.Id), ct);
-                if (recarga.EsExitoso)
-                {
-                    Contexto.ActualizarCredito(recarga.Valor);
-                }
-            }
-
+            await RecargarCreditoAsync(creditoId, ct);
             await CargarSolicitudesAsync(ct);
             await Contexto.RecargarGestionAsync(ct);
         }, Navigation.MostrarErrorInesperado, mensaje: "Regenerando tabla de amortización sobre el saldo de capital...", tragarCancelacion: false);
@@ -209,14 +216,17 @@ public sealed partial class ReestructuraCarteraPresenter : AccionCarteraPresente
     {
         var revision = ++_revisionCargaSolicitudes;
         var credito = Credito?.Id;
-        Solicitudes.Clear();
+        Solicitudes.Clear(); ErrorSolicitudes = null;
         if (credito is null)
         {
             return;
         }
 
-        var s = await Mediador.Send(new ListarSolicitudesReestructura(credito.Value), ct);
+        SICAFIN.Domain.Common.Resultado<IReadOnlyList<SolicitudReestructuraDto>> s;
+        try { s = await Mediador.Send(new ListarSolicitudesReestructura(credito.Value), ct); }
+        catch (Exception ex) when (!ct.IsCancellationRequested) { if (revision == _revisionCargaSolicitudes) ErrorSolicitudes = "No se pudieron consultar las reestructuras. Actualice el crédito."; Navigation.MostrarErrorInesperado(ex); return; }
         if (ct.IsCancellationRequested || revision != _revisionCargaSolicitudes || Credito?.Id != credito) return;
+        if (!s.EsExitoso) { ErrorSolicitudes = "No se pudieron consultar las reestructuras. Actualice el crédito."; return; }
         if (s.EsExitoso)
         {
             foreach (var sol in s.Valor.OrderByDescending(sol => sol.Id == Contexto.SolicitudAvisoId))
@@ -224,6 +234,12 @@ public sealed partial class ReestructuraCarteraPresenter : AccionCarteraPresente
                 Solicitudes.Add(sol);
             }
         }
+        AprobarSolicitudCommand.NotifyCanExecuteChanged(); AplicarSolicitudCommand.NotifyCanExecuteChanged(); RechazarSolicitudCommand.NotifyCanExecuteChanged();
+    }
+    public void NotificarDisponibilidad()
+    {
+        SolicitarReestructuraCommand.NotifyCanExecuteChanged(); AprobarSolicitudCommand.NotifyCanExecuteChanged();
+        RechazarSolicitudCommand.NotifyCanExecuteChanged(); AplicarSolicitudCommand.NotifyCanExecuteChanged();
     }
     public override void NotificarCreditoActualizado()
     {

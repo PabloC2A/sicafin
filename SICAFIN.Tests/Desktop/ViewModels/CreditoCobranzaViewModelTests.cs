@@ -80,7 +80,7 @@ public sealed class CreditoCobranzaViewModelTests
     private static CreditoCobranzaViewModel CrearCobro(
         IMediator mediador, NavigationStore navigationStore, CreditoDto credito, TurnoCajaDto? turno)
     {
-        var vm = new CreditoCobranzaViewModel(mediador, new SesionActual(), navigationStore);
+        var vm = new CreditoCobranzaViewModel(mediador, CreditoFase7Datos.Sesion(), navigationStore);
         vm.Credito = credito;
         vm.MediosPago.Add(Efectivo());
         vm.MedioPagoId = vm.MediosPago[0].Id;
@@ -93,7 +93,7 @@ public sealed class CreditoCobranzaViewModelTests
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
-        var vm = new CreditoCobranzaViewModel(mediador, new SesionActual(), navigationStore);
+        var vm = new CreditoCobranzaViewModel(mediador, CreditoFase7Datos.Sesion(), navigationStore);
 
         await vm.ConfirmarCobroCommand.ExecuteAsync(null);
 

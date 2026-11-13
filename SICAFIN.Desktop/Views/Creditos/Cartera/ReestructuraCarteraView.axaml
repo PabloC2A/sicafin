@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
@@ -23,6 +23,7 @@
         </Style>
     </UserControl.Styles>
     <StackPanel Spacing="12" Margin="0,8,0,0">
+        <Border Classes="error-banner" IsVisible="{Binding HayErrorSolicitudes}"><TextBlock Text="{Binding ErrorSolicitudes}" TextWrapping="Wrap" /></Border>
         <StackPanel Spacing="12" IsVisible="{Binding PuedeReestructurar}">
             <TextBlock Text="{Binding Credito.NumeroCredito, StringFormat={}Operación {0}}" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
             <layout:AdaptiveFieldsGrid MaxColumns="3" ColumnSpacing="16" RowSpacing="16">
@@ -45,7 +46,7 @@
                         Content="Enviar a gerencia" />
             </WrapPanel>
             
-            <TextBlock TextWrapping="Wrap" Text="Solicitudes del crédito (cuatro ojos)" Classes="entity-title" Margin="0,6,0,0" />
+            <TextBlock Text="La aprobación requiere un usuario distinto de quien solicitó la reestructura." Classes="field-help" TextWrapping="Wrap" /><TextBlock TextWrapping="Wrap" Text="Solicitudes del crédito (cuatro ojos)" Classes="entity-title" Margin="0,6,0,0" />
             <TextBox x:Name="campoMotivoRechazo" AutomationProperties.Name="Solicitudes del crédito (cuatro ojos)" Text="{Binding MotivoRechazo}" PlaceholderText="Por qué se rechaza…" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" VerticalContentAlignment="Center" />
             <Border Classes="data-card">
                 <ItemsControl ItemsSource="{Binding Solicitudes}">
@@ -57,7 +58,7 @@
                                         <TextBlock Classes="entity-title">
                                             <Run Text="{Binding Tipo}" /><Run Text=" · +" /><Run Text="{Binding MesesExtra}" /><Run Text=" meses" />
                                         </TextBlock>
-                                        <TextBlock Classes="caption-text">
+                                        <TextBlock Text="{Binding SolicitadoPor, StringFormat={}Solicitada por: {0}}" Classes="caption-text" /><TextBlock Classes="caption-text">
                                             <Run Text="{Binding Estado}" /><Run Text=" · " /><Run Text="{Binding Motivo}" />
                                         </TextBlock>
                                     </StackPanel>

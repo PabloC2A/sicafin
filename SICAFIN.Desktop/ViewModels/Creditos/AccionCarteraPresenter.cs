@@ -1,5 +1,6 @@
 ﻿using System.Threading.Tasks;
 using System;
+using System.Threading;
 using MediatR;
 using SICAFIN.Application.Creditos.Dtos;
 using SICAFIN.Desktop.Navigation.Services;
@@ -27,15 +28,34 @@ public abstract class AccionCarteraPresenter : ValidatedObject
     public CreditoDto? Credito => Contexto.Credito;
     public bool PuedeReestructurar => Credito?.PuedeReestructurarse == true;
     public bool TieneGarantes => Credito?.Garantes.Count > 0;
+    public bool PuedeUsarCredito => Credito is not null && !Contexto.IsBusy && !Contexto.HayErrorCredito;
 
     public virtual void NotificarCreditoActualizado()
     {
         OnPropertyChanged(nameof(Credito));
         OnPropertyChanged(nameof(PuedeReestructurar));
         OnPropertyChanged(nameof(TieneGarantes));
+        OnPropertyChanged(nameof(PuedeUsarCredito));
     }
 
     protected string UsuarioActual() => Sesion.UsuarioId;
+    protected async Task<bool> RecargarCreditoAsync(Guid creditoId, CancellationToken ct)
+    {
+        try
+        {
+            var r = await Mediador.Send(new SICAFIN.Application.Creditos.Consultas.ObtenerCredito(creditoId), ct);
+            ct.ThrowIfCancellationRequested();
+            if (Credito?.Id != creditoId) return false;
+            if (r.EsExitoso) { Contexto.ActualizarCredito(r.Valor); return true; }
+            Contexto.MarcarErrorCredito("La operación se registró, pero no se pudo actualizar el crédito. Actualice antes de operar nuevamente.");
+            Navigation.MostrarErrores(r.Errores);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            Contexto.MarcarErrorCredito("No se pudo actualizar el crédito. Actualice antes de operar nuevamente."); Navigation.MostrarErrorInesperado(ex);
+        }
+        return false;
+    }
     protected Task EjecutarOperacionAsync(Func<Task> operacion, Action<Exception> alFallar, string? mensaje = null, bool tragarCancelacion = true)
         => Contexto.EjecutarAccionAsync(operacion, alFallar, mensaje, tragarCancelacion);
 }

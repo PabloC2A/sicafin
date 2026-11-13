@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Creditos"
              xmlns:cred="using:SICAFIN.Application.Creditos.Dtos"
@@ -231,7 +231,7 @@
                                                 <StackPanel Spacing="2">
                                                     <TextBlock TextWrapping="Wrap" Text="{Binding Nombres}" Classes="entity-title" />
                                                     <TextBlock TextWrapping="Wrap" Text="{Binding Cedula}" Classes="caption-text" />
-                                                    <TextBlock Text="{Binding MontoGarantia, StringFormat={}Garantía $ {0:N2}}" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" />
+                                                    <TextBlock Text="{Binding Estado, StringFormat={}Estado: {0}}" FontWeight="SemiBold" /><TextBlock Text="{Binding Tipo}" Classes="caption-text" /><TextBlock Text="{Binding MontoGarantia, StringFormat={}Garantía $ {0:N2}}" FontSize="{DynamicResource CaptionTextFontSize}" FontWeight="SemiBold" />
                                                 </StackPanel>
                                             </Border>
                                         </DataTemplate>

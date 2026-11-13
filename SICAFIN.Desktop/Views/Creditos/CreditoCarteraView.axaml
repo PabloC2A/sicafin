@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Creditos"
@@ -185,7 +185,9 @@
             </StackPanel>
         </Border>
 
-        <layout:DetailTabs IsEnabled="{Binding !IsBusy}" IsVisible="{Binding Credito, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <Border Classes="error-banner" IsVisible="{Binding HayErrorCredito}"><TextBlock Text="{Binding ErrorCredito}" TextWrapping="Wrap" /></Border>
+        <Button Classes="secondary-button" Content="Actualizar crédito" Command="{Binding ActualizarCreditoCommand}" AutomationProperties.Name="Actualizar crédito y sus acciones" HorizontalAlignment="Right" />
+        <layout:DetailTabs IsEnabled="{Binding PuedeUsarAcciones}" IsVisible="{Binding Credito, Converter={x:Static ObjectConverters.IsNotNull}}">
             <layout:DetailTabs.Tabs>
                 <TabItem Header="Arreglo de pago">
                     <cartera:ReestructuraCarteraView x:Name="SeccionReestructura" DataContext="{Binding Reestructura}" />

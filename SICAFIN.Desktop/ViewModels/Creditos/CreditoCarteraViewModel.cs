@@ -155,10 +155,13 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
     }
 
     private Guid? _solicitudAvisoId;
+    private Guid? _creditoSolicitado;
+    private long _revisionCarga;
 
     public void Inicializar(CreditoParams? parametros)
     {
         _solicitudAvisoId = parametros?.SolicitudId;
+        _creditoSolicitado = parametros?.CreditoId;
         IniciarCarga(ct => CargarAsync(parametros?.CreditoId, ct), _navigationStore.MostrarErrorInesperado);
     }
 
@@ -237,9 +240,13 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
 
     private async Task CargarAsync(Guid? creditoId, CancellationToken ct)
     {
+        var revision = ++_revisionCarga;
+        ErrorCredito = null;
+        if (creditoId.HasValue && Credito?.Id != creditoId) Credito = null;
         await EjecutarOperacionAsync(async () =>
         {
 
+            MediosPago.Clear();
             await TurnoCaja.CargarMediosAsync(_mediador, MediosPago, ct);
 
             TurnoActivo = null;
@@ -248,16 +255,17 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
             if (creditoId.HasValue)
             {
                 var r = await _mediador.Send(new ObtenerCredito(creditoId.Value), ct);
-                if (r.EsExitoso)
-                {
-                    Credito = r.Valor;
-                }
+                ct.ThrowIfCancellationRequested();
+                if (revision != _revisionCarga) return;
+                if (r.EsExitoso) Credito = r.Valor;
+                else { ErrorCredito = "No se pudo consultar el crédito. Actualice antes de operar."; _navigationStore.MostrarErrores(r.Errores); }
             }
 
+            if (revision != _revisionCarga) return;
             await CargarCarteraVencidaAsync(ct);
             await Reestructura.CargarSolicitudesAsync(ct);
             await GestionCredito.CargarGestionAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado);
+        }, ex => { ErrorCredito = "No se pudo completar la consulta del crédito."; _navigationStore.MostrarErrorInesperado(ex); });
     }
 
     private async Task CargarCarteraVencidaAsync(CancellationToken ct)

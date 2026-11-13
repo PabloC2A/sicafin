@@ -15,6 +15,7 @@ public sealed partial class CreditoAprobacionViewModel
         base.OnPropertyChanged(e);
         if (e.PropertyName is nameof(Credito) or nameof(IsBusy) or nameof(HayErrorCarga))
         {
+            OnPropertyChanged(nameof(PuedeAprobar)); OnPropertyChanged(nameof(PuedeDesembolsar));
             OnPropertyChanged(nameof(MostrarSinCredito));
             OnPropertyChanged(nameof(PuedeEditar));
             OnPropertyChanged(nameof(MostrarSinAcciones));

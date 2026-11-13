@@ -92,10 +92,10 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
         _ => "active",
     };
 
-    public bool PuedeCobrar => Credito?.PuedeCobrarse == true;
-    public bool PuedeAprobar => Credito?.PuedeAprobarse == true;
-    public bool PuedeDesembolsar => Credito?.PuedeDesembolsarse == true;
-    public bool PuedeReestructurar => Credito?.PuedeReestructurarse == true;
+    public bool PuedeCobrar => PuedeEditar && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AhorrosOperar) && Credito?.PuedeCobrarse == true;
+    public bool PuedeAprobar => PuedeEditar && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.CreditosAprobar) && Credito?.PuedeAprobarse == true;
+    public bool PuedeDesembolsar => PuedeEditar && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.CreditosDesembolsar) && Credito?.PuedeDesembolsarse == true;
+    public bool PuedeReestructurar => PuedeEditar && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.CreditosSolicitar) && Credito?.PuedeReestructurarse == true;
 
     public bool HayCuotas => Cuotas.Count > 0;
     public bool HayTransacciones => Transacciones.Count > 0;
@@ -213,6 +213,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
                 return;
             }
 
+            ErrorCarga = "La operación no está en los créditos consultados. Seleccione el socio o consulte nuevamente antes de operar.";
             _navigationStore.MostrarError($"No se encontró la operación '{numero}'. Utilice el botón 'Buscar por Socio' para consultar sus créditos.");
         }, _navigationStore.MostrarErrorInesperado);
     }
@@ -240,7 +241,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
     [RelayCommand]
     private void Cobrar()
     {
-        if (Credito is null)
+        if (Credito is null || !PuedeCobrar)
         {
             return;
         }
@@ -316,7 +317,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
 
             var principal = r.Valor.FirstOrDefault(c => c.EstaActivo) ?? r.Valor[0];
             await CargarDatosCompletosAsync(principal.Id, ct);
-        }, _navigationStore.MostrarErrorInesperado);
+        }, ex => { ErrorCarga = "No se pudieron consultar los créditos del socio. Intente nuevamente."; _navigationStore.MostrarErrorInesperado(ex); });
     }
 
     private async Task CargarDatosCompletosAsync(Guid creditoId, CancellationToken ct)
@@ -325,6 +326,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new ObtenerCredito(creditoId), ct);
+            ct.ThrowIfCancellationRequested();
             if (!r.EsExitoso)
             {
                 ErrorCarga = "No se pudo consultar el crédito. Intente nuevamente desde su ficha; los datos previos se conservan si existen.";
@@ -356,6 +358,6 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
             }
 
             ProductoCredito = ProductosCredito.FirstOrDefault(p => p.Id == Credito.ProductoCreditoId);
-        }, _navigationStore.MostrarErrorInesperado);
+        }, ex => { ErrorCarga = "No se pudo completar la consulta del crédito. Actualice antes de operar."; _navigationStore.MostrarErrorInesperado(ex); });
     }
 }

@@ -39,7 +39,7 @@ public sealed class CreditoSolicitudViewModelTests
             .Returns(Resultado<IReadOnlyList<ProductoCreditoDto>>.Exitoso(
                 producto is null ? [] : [producto]));
         return new CreditoSolicitudViewModel(
-            mediador, new SesionActual(), navigationStore, Substitute.For<IDialogService>());
+            mediador, CreditoFase7Datos.Sesion(), navigationStore, Substitute.For<IDialogService>());
     }
 
     private static async Task EsperarProductosAsync(CreditoSolicitudViewModel vm)
