@@ -296,6 +296,14 @@ public sealed partial class ShellNavigator
     private ViewModels.Contabilidad.PeriodoContableViewModel CrearPeriodoContableViewModel()
     {
         var vm = _viewModelFactory.Crear<ViewModels.Contabilidad.PeriodoContableViewModel>();
+        if (_parametroNavegacion is Guid sucursalId) vm.SucursalId = sucursalId;
+        return vm;
+    }
+
+    private ViewModels.Contabilidad.CierresContablesViewModel CrearCierresContablesViewModel()
+    {
+        var vm = _viewModelFactory.Crear<ViewModels.Contabilidad.CierresContablesViewModel>();
+        if (_parametroNavegacion is Guid sucursalId) vm.SucursalId = sucursalId;
         return vm;
     }
 

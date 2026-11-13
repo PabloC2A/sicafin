@@ -90,6 +90,7 @@ public static class PermisosPorRuta
         [Rutas.PlanCuentas] = Permisos.ContabilidadConsultar,
         [Rutas.AsientoManual] = Permisos.ContabilidadRegistrar,
         [Rutas.PeriodoContable] = Permisos.ContabilidadCerrar,
+        [Rutas.CierresContables] = Permisos.ContabilidadConsultar,
         [Rutas.Reportes] = Permisos.ReportesVer,
 
         // Administración

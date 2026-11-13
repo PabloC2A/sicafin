@@ -27,7 +27,7 @@ public sealed class LibroDiarioViewModelTests
 
     private static LibroDiarioViewModel CrearViewModel(
         IMediator mediador, NavigationStore navigationStore, IServicioReportes? reportes = null)
-        => new(mediador, new SesionActual(), reportes ?? Substitute.For<IServicioReportes>(), navigationStore, FechaFija.Defecto);
+        => new(mediador, ContabilidadFase8Datos.Sesion(), reportes ?? Substitute.For<IServicioReportes>(), navigationStore, FechaFija.Defecto);
 
     [Fact]
     public async Task ConsultarAsync_SinFechas_MuestraErrorInlineYNoConsulta()
@@ -140,7 +140,10 @@ public sealed class LibroDiarioViewModelTests
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
         var vm = CrearViewModel(mediador, navigationStore);
-        vm.Seleccionada = Linea(42, 100m, 0m);
+        await vm.CargaActual;
+        mediador.Send(Arg.Any<ConsultarLibroDiario>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<LineaDiarioDto>>.Exitoso([Linea(42, 100m, 0m)]));
+        await vm.ConsultarCommand.ExecuteAsync(null);
+        vm.Seleccionada = vm.Diario[0];
         vm.MotivoReverso = "Error de digitación";
 
         await vm.ReversarCommand.ExecuteAsync(null);

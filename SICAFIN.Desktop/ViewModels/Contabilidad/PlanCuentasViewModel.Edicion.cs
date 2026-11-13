@@ -27,6 +27,7 @@ public sealed partial class PlanCuentasViewModel
     [RelayCommand(CanExecute = nameof(PuedeGuardarEdicionCuenta))]
     private async Task GuardarEdicionCuentaAsync(CancellationToken ct)
     {
+        if (!PuedeGuardarEdicionCuenta()) return;
         if (CuentaSeleccionada is null) return;
         await EjecutarOperacionAsync(async () =>
         {
@@ -39,9 +40,10 @@ public sealed partial class PlanCuentasViewModel
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Actualizando cuenta contable...");
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeEditarCuentas))]
     private async Task ReactivarCuentaAsync(string codigo, CancellationToken ct)
     {
+        if (!PuedeEditarCuentas) return;
         await EjecutarOperacionAsync(async () =>
         {
             var resultado = await _mediador.Send(new ReactivarCuentaContable(codigo, UsuarioActual()), ct);

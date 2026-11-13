@@ -26,6 +26,7 @@ namespace SICAFIN.Desktop.ViewModels.Contabilidad;
 /// </summary>
 public sealed partial class AsientoManualViewModel : ViewModelBase
 {
+    private bool _registrado;
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
@@ -228,7 +229,7 @@ public sealed partial class AsientoManualViewModel : ViewModelBase
     [ObservableProperty] private bool _fechaInvalida;
     partial void OnFechaInvalidaChanged(bool value) => RegistrarCommand.NotifyCanExecuteChanged();
 
-    private bool PuedeRegistrar() => !FechaInvalida && !IsBusy && !HasErrors && EstaBalanceado && !TieneImportesInvalidos && !TienePartidasOmitidas
+    private bool PuedeRegistrar() => !_registrado && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.ContabilidadRegistrar) && !FechaInvalida && !IsBusy && !HasErrors && EstaBalanceado && !TieneImportesInvalidos && !TienePartidasOmitidas
         && Fecha is not null && !string.IsNullOrWhiteSpace(Detalle);
 
     private bool ValidarFecha()
@@ -282,6 +283,7 @@ public sealed partial class AsientoManualViewModel : ViewModelBase
             return;
         }
 
+        if (_registrado || IsBusy || !_sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.ContabilidadRegistrar)) return;
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = _sesion.UsuarioId;
@@ -301,6 +303,8 @@ public sealed partial class AsientoManualViewModel : ViewModelBase
                 return;
             }
 
+            _registrado = true;
+            RegistrarCommand.NotifyCanExecuteChanged();
             _navigationStore.MostrarExito($"Asiento {r.Valor} publicado.");
             _navigationStore.SolicitarNavegacion(Rutas.LibroDiario);
         }, _navigationStore.MostrarErrorInesperado);

@@ -19,6 +19,8 @@ public sealed partial class PeriodoContableViewModel
     }
     private void NotificarEstadoSucursal()
     {
+        OnPropertyChanged(nameof(PuedeGestionar));
+        CerrarAgenciaCommand.NotifyCanExecuteChanged(); CerrarPeriodoCommand.NotifyCanExecuteChanged(); AbrirPeriodoCommand.NotifyCanExecuteChanged();
         foreach (var name in new[] { nameof(HayErrorSucursales), nameof(MostrarSinSucursales), nameof(PuedeEditarSucursal), nameof(PeriodoSeleccionadoTexto) }) OnPropertyChanged(name);
     }
 }

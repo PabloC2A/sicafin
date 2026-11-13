@@ -71,6 +71,7 @@ public sealed partial class ShellNavigator
         _routeFactories[Rutas.Balance] = CrearBalanceViewModel;
         _routeFactories[Rutas.AsientoManual] = CrearAsientoManualViewModel;
         _routeFactories[Rutas.PeriodoContable] = CrearPeriodoContableViewModel;
+        _routeFactories[Rutas.CierresContables] = CrearCierresContablesViewModel;
         _routeFactories[Rutas.PlanCuentas] = CrearPlanCuentasViewModel;
 
         // Rutas de Seguridad (migrado a componentes)
@@ -186,6 +187,7 @@ public sealed partial class ShellNavigator
         [Rutas.Balance] = Modulos.Contabilidad,
         [Rutas.AsientoManual] = Modulos.Contabilidad,
         [Rutas.PeriodoContable] = Modulos.Contabilidad,
+        [Rutas.CierresContables] = Modulos.Contabilidad,
         [Rutas.PlanCuentas] = Modulos.Contabilidad,
         [Rutas.Seguridad] = Modulos.Admin,
         [Rutas.UsuariosSistema] = Modulos.Admin,

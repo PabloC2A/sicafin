@@ -38,7 +38,7 @@ public sealed class AsientoManualViewModelTests
     }
 
     private static AsientoManualViewModel CrearAsiento(IMediator mediador, NavigationStore navigationStore)
-        => new(mediador, new SesionActual(), navigationStore, FechaFija.Defecto);
+        => new(mediador, ContabilidadFase8Datos.Sesion(), navigationStore, FechaFija.Defecto);
 
     private static void CompletarPartidasBalanceadas(AsientoManualViewModel vm)
     {

@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Contabilidad"
              xmlns:suc="using:SICAFIN.Application.Clientes.Dtos"
@@ -10,9 +10,11 @@
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader x:Name="GuidePageHeader" Title="Período contable"
                            Breadcrumb="Inicio › Contabilidad › Período"
-                           Subtitle="Acciones del período mensual y registro de cierre por sucursal" />
+                           Subtitle="Período mensual y bloqueo contable por agencia; independientes del cierre operativo diario" />
 
-        <Border Classes="card" IsEnabled="{Binding !IsBusy}">
+        <Button Content="Ver historial de cierres contables" Classes="secondary-button" Command="{Binding VerHistorialCommand}" IsVisible="{Binding PuedeVerHistorial}" HorizontalAlignment="Left" />
+
+        <Border Classes="card" IsEnabled="{Binding PuedeGestionar}">
             <StackPanel Spacing="12">
                 <TextBlock Text="Período mensual" Classes="card-heading" />
                 <TextBlock Text="Al cerrar no se podrán registrar movimientos en ese mes. Si un cierre fue erróneo, reabra el período." Classes="caption-text" TextWrapping="Wrap" />
@@ -74,10 +76,11 @@
                     <TextBlock Text="Comentario" Classes="form-label" />
                     <TextBox AutomationProperties.Name="Comentario" Text="{Binding ComentarioCierre}" PlaceholderText="Opcional…" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" MaxLength="500" />
                 </StackPanel>
+                <TextBlock Text="{Binding ResultadoCierre}" IsVisible="{Binding HayResultadoCierre}" TextWrapping="Wrap" Classes="caption-text" />
                 <WrapPanel Classes="form-actions form-actions-right" HorizontalAlignment="Right">
                     <Button IsEnabled="{Binding PuedeEditarSucursal}" AutomationProperties.Name="Registrar cierre contable" Classes="primary-button"
                             Command="{Binding CerrarAgenciaCommand}"
-                            Content="Registrar cierre contable" />
+                            Content="Revisar cierre contable" />
                 </WrapPanel>
             </StackPanel>
         </Border>

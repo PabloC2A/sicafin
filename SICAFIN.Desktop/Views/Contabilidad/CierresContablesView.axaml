@@ -1,0 +1,75 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Contabilidad"
+             xmlns:dto="using:SICAFIN.Application.Contabilidad.Dtos"
+             xmlns:suc="using:SICAFIN.Application.Clientes.Dtos"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
+             xmlns:controls="using:SICAFIN.Desktop.Controls"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             x:Class="SICAFIN.Desktop.Views.Contabilidad.CierresContablesView"
+             x:DataType="vm:CierresContablesViewModel">
+    <StackPanel Spacing="16" Margin="0,0,0,24">
+        <layout:PageHeader Title="Cierres contables por agencia" Breadcrumb="Inicio › Contabilidad › Cierres contables"
+                           Subtitle="Consulte el historial y el bloqueo contable vigente de cada agencia" />
+        <Border Classes="card">
+            <StackPanel Spacing="12">
+                <TextBlock Text="Agencia de consulta" Classes="card-heading" />
+                <layout:AdaptiveFieldsGrid MaxColumns="2" CollapseWidth="620" ColumnSpacing="12" RowSpacing="12">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Agencia" Classes="form-label" />
+                        <ComboBox AutomationProperties.Name="Agencia del historial contable" IsEnabled="{Binding !IsBusy}"
+                                  ItemsSource="{Binding Sucursales}" SelectedValue="{Binding SucursalId, Mode=TwoWay}" SelectedValueBinding="{Binding Id}"
+                                  HorizontalAlignment="Stretch" PlaceholderText="Elija la agencia">
+                            <ComboBox.ItemTemplate><DataTemplate x:DataType="suc:SucursalDto"><TextBlock Text="{Binding Nombre}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                    <WrapPanel VerticalAlignment="Bottom">
+                        <Button Classes="secondary-button" Content="Actualizar historial" Command="{Binding ConsultarCommand}" IsEnabled="{Binding !IsBusy}" Margin="0,0,12,0" />
+                        <Button Classes="secondary-button" Content="Actualizar agencias" Command="{Binding ActualizarSucursalesCommand}" IsEnabled="{Binding !IsBusy}" />
+                    </WrapPanel>
+                </layout:AdaptiveFieldsGrid>
+                <TextBlock Text="{Binding ErrorSucursales}" IsVisible="{Binding HayErrorSucursales}" Classes="caption-text" TextWrapping="Wrap" />
+                <TextBlock Text="No hay agencias disponibles para consultar." IsVisible="{Binding MostrarSinSucursales}" Classes="caption-text" />
+            </StackPanel>
+        </Border>
+        <Border Classes="card" IsVisible="{Binding HayConsulta}">
+            <StackPanel Spacing="8">
+                <primitives:IconLabel Icon="CalendarLockOutline" Text="Bloqueo contable por agencia" IconSize="20" />
+                <TextBlock Text="{Binding EstadoCierre}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding EfectoCierre}" Classes="caption-text" TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+        <Border Classes="card">
+            <StackPanel Spacing="12">
+                <TextBlock Text="Historial de cierres contables" Classes="card-heading" />
+                <TextBlock Text="Solo se puede eliminar el cierre más reciente de la agencia."
+                           Classes="caption-text" TextWrapping="Wrap" />
+                <Button Content="Registrar cierre / gestionar período" Classes="primary-button" Command="{Binding RegistrarCommand}"
+                        IsVisible="{Binding MostrarRegistro}" HorizontalAlignment="Left" />
+                <TextBlock Text="Consultando cierres contables…" IsVisible="{Binding IsBusy}" Classes="caption-text" />
+                <Border IsVisible="{Binding HayErrorConsulta}" Background="{DynamicResource SecondarySurfaceColor}" Padding="12" CornerRadius="8">
+                    <TextBlock Text="{Binding ErrorConsulta}" TextWrapping="Wrap" />
+                </Border>
+                <primitives:EmptyState IsVisible="{Binding MostrarVacio}" Title="Sin cierres contables" Message="Esta agencia no tiene cierres contables registrados." ShowAction="False" />
+                <controls:StandardTable x:Name="TablaCierres" ContentMinWidth="840" IsVisible="{Binding MostrarResultados}">
+                    <controls:StandardTable.Header><Grid ColumnDefinitions="120,170,*,150" ColumnSpacing="12">
+                        <TextBlock Text="FECHA DE CIERRE" Classes="micro-header" />
+                        <TextBlock Grid.Column="1" Text="CERRADO POR" Classes="micro-header" />
+                        <TextBlock Grid.Column="2" Text="COMENTARIO" Classes="micro-header" />
+                        <TextBlock Grid.Column="3" Text="ACCIÓN" Classes="micro-header" />
+                    </Grid></controls:StandardTable.Header>
+                    <controls:StandardTable.Rows><ItemsControl ItemsSource="{Binding Paginador.Elementos}"><ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="dto:CierreContableDto"><Border Classes="data-row"><Grid ColumnDefinitions="120,170,*,150" ColumnSpacing="12">
+                            <TextBlock Text="{Binding FechaCierre, StringFormat={}{0:dd/MM/yyyy}}" Classes="entity-mono" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{Binding CerradoPor}" ToolTip.Tip="{Binding CerradoPor}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="2" Text="{Binding Comentario}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            <Button Grid.Column="3" Classes="danger-button" Content="Eliminar cierre" AutomationProperties.Name="Revisar eliminación del cierre contable"
+                                    Command="{Binding $parent[UserControl].((vm:CierresContablesViewModel)DataContext).EliminarCommand}" CommandParameter="{Binding}" />
+                        </Grid></Border></DataTemplate>
+                    </ItemsControl.ItemTemplate></ItemsControl></controls:StandardTable.Rows>
+                    <controls:StandardTable.Footer><controls:PaginationControl DataContext="{Binding Paginador}" /></controls:StandardTable.Footer>
+                </controls:StandardTable>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

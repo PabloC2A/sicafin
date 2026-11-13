@@ -10,6 +10,8 @@ using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Application.Common;
 using SICAFIN.Application.Contabilidad.Comandos;
+using SICAFIN.Desktop.Navigation.Routes;
+using Permisos = SICAFIN.Domain.Seguridad.Permisos;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Desktop.Services;
@@ -84,16 +86,16 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase
     }
 
     private bool PuedeCerrarPeriodo() =>
-        ObtenerError(nameof(Anio)) is null && ObtenerError(nameof(Mes)) is null;
+        PuedeGestionar && ObtenerError(nameof(Anio)) is null && ObtenerError(nameof(Mes)) is null;
 
     [ObservableProperty] private bool _fechaCierreInvalida;
     partial void OnFechaCierreInvalidaChanged(bool value) => CerrarAgenciaCommand.NotifyCanExecuteChanged();
 
     private bool PuedeCerrarAgencia() =>
-        !FechaCierreInvalida && ObtenerError(nameof(SucursalId)) is null && ObtenerError(nameof(FechaCierre)) is null;
+        PuedeGestionar && PuedeEditarSucursal && !FechaCierreInvalida && ObtenerError(nameof(SucursalId)) is null && ObtenerError(nameof(FechaCierre)) is null;
 
     private bool PuedeAbrirPeriodo() =>
-        ObtenerError(nameof(Anio)) is null && ObtenerError(nameof(Mes)) is null;
+        PuedeGestionar && ObtenerError(nameof(Anio)) is null && ObtenerError(nameof(Mes)) is null;
 
     private bool ValidarAnioMes(string mensaje)
     {
@@ -125,13 +127,14 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase
             return;
         }
 
+        if (!PuedeGestionar) return;
         var anio = Anio;
         var mes = Mes;
         _navigationStore.ShowConfirmation(
             title: "Cierre de período",
             message: $"¿Confirma cerrar el período {anio}-{mes:D2}? No se podrán registrar movimientos en ese mes.",
             confirmText: "Cerrar período",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarCierrePeriodoAsync(anio, mes, token)),
+            confirmCommand: ConfirmarUnaVez(token => EjecutarCierrePeriodoAsync(anio, mes, token)),
             isDanger: true,
             details:
             [
@@ -157,28 +160,36 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase
             return;
         }
 
-        await EjecutarOperacionAsync(async () =>
-        {
-            var usuarioId = _sesion.UsuarioId;
-            var r = await _mediador.Send(new RegistrarCierreContable(
-                SucursalId, DateOnly.FromDateTime(fecha.Value.Date), usuarioId,
-                string.IsNullOrWhiteSpace(ComentarioCierre) ? null : ComentarioCierre.Trim()), ct);
-            if (!r.EsExitoso)
+        if (!PuedeGestionar || !PuedeEditarSucursal || !Sucursales.Any(s => s.Id == SucursalId)) return;
+        var agencia = Sucursales.First(s => s.Id == SucursalId);
+        var comando = new RegistrarCierreContable(agencia.Id, DateOnly.FromDateTime(fecha.Value.Date), _sesion.UsuarioId,
+            string.IsNullOrWhiteSpace(ComentarioCierre) ? null : ComentarioCierre.Trim());
+        var registrado = false;
+        _navigationStore.ShowConfirmation("Registrar cierre contable por agencia",
+            "Se bloquearán las operaciones de esta agencia con fecha valor hasta la fecha indicada, inclusive. Esta acción es independiente del período mensual y del cierre operativo diario.",
+            "Registrar cierre", new AsyncRelayCommand(async token =>
             {
-                _navigationStore.MostrarErrores(r.Errores);
-                return;
-            }
-
-            _navigationStore.MostrarExito($"Cierre al {FechaCierre:yyyy-MM-dd} registrado.");
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Cerrando sucursal...");
+                if (registrado || !PuedeGestionar || SucursalId != comando.SucursalId || _sesion.UsuarioId != comando.UsuarioId) return;
+                _navigationStore.CloseModal();
+                await EjecutarOperacionAsync(async () =>
+                {
+                    var resultado = await _mediador.Send(comando, token);
+                    if (!resultado.EsExitoso) { _navigationStore.MostrarErrores(resultado.Errores); return; }
+                    registrado = true;
+                    ResultadoCierre = $"Cierre al {comando.FechaCierre:yyyy-MM-dd} registrado para {agencia.Nombre}. Consulte el historial para revisar el bloqueo vigente.";
+                    _navigationStore.MostrarExito($"Cierre al {comando.FechaCierre:yyyy-MM-dd} registrado.");
+                }, _navigationStore.MostrarErrorInesperado, mensaje: "Registrando cierre contable…");
+            }), true, [("Agencia:", agencia.Nombre), ("Fecha del cierre:", comando.FechaCierre.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.CurrentCulture)), ("Comentario:", comando.Comentario ?? "Sin comentario")]);
     }
 
     private async Task CargarSucursalesAsync(CancellationToken ct)
     {
+        if (IsBusy) return;
         ErrorSucursales = null;
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new ListarSucursales(), ct);
+            ct.ThrowIfCancellationRequested();
             if (!r.EsExitoso)
             {
                 ErrorSucursales = "No se pudieron consultar las sucursales. Intente actualizar nuevamente.";
@@ -217,13 +228,14 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase
             return;
         }
 
+        if (!PuedeGestionar) return;
         var anio = Anio;
         var mes = Mes;
         _navigationStore.ShowConfirmation(
             title: "Reabrir período",
             message: $"¿Confirma reabrir el período {anio}-{mes:D2}? Se podrán registrar movimientos en ese mes nuevamente.",
             confirmText: "Reabrir período",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarAperturaPeriodoAsync(anio, mes, token)),
+            confirmCommand: ConfirmarUnaVez(token => EjecutarAperturaPeriodoAsync(anio, mes, token)),
             isDanger: false,
             details:
             [
@@ -232,10 +244,12 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase
         await Task.CompletedTask;
     }
 
-    private async Task EjecutarAperturaPeriodoAsync(int anio, int mes, CancellationToken ct)
+    private async Task<bool> EjecutarAperturaPeriodoAsync(int anio, int mes, CancellationToken ct)
     {
+        if (!PuedeGestionar) return false;
         _navigationStore.CloseModal();
 
+        var registrado = false;
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = _sesion.UsuarioId;
@@ -246,14 +260,18 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase
                 return;
             }
 
+            registrado = true;
             _navigationStore.MostrarExito($"Período {anio}-{mes:D2} reabierto.");
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Reabriendo período...");
+        return registrado;
     }
 
-    private async Task EjecutarCierrePeriodoAsync(int anio, int mes, CancellationToken ct)
+    private async Task<bool> EjecutarCierrePeriodoAsync(int anio, int mes, CancellationToken ct)
     {
+        if (!PuedeGestionar) return false;
         _navigationStore.CloseModal();
 
+        var registrado = false;
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = _sesion.UsuarioId;
@@ -264,7 +282,29 @@ public sealed partial class PeriodoContableViewModel : ViewModelBase
                 return;
             }
 
+            registrado = true;
             _navigationStore.MostrarExito($"Período {anio}-{mes:D2} cerrado.");
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Cerrando período...");
+        return registrado;
     }
+    public bool PuedeGestionar => !TokenVida.IsCancellationRequested && !IsBusy && _sesion.Tiene(Permisos.ContabilidadCerrar);
+    public bool PuedeVerHistorial => _sesion.Tiene(Permisos.ContabilidadConsultar);
+    [ObservableProperty] private string? _resultadoCierre;
+    public bool HayResultadoCierre => !string.IsNullOrWhiteSpace(ResultadoCierre);
+    partial void OnResultadoCierreChanged(string? value) => OnPropertyChanged(nameof(HayResultadoCierre));
+    [RelayCommand]
+    private void VerHistorial()
+    {
+        if (PuedeVerHistorial) _navigationStore.SolicitarNavegacion(Rutas.CierresContables, SucursalId);
+    }
+    private AsyncRelayCommand ConfirmarUnaVez(Func<CancellationToken, Task<bool>> operacion)
+    {
+        var registrado = false; var usuario = _sesion.UsuarioId;
+        return new AsyncRelayCommand(async token =>
+        {
+            if (registrado || !PuedeGestionar || usuario != _sesion.UsuarioId) return;
+            registrado = await operacion(token);
+        });
+    }
+
 }

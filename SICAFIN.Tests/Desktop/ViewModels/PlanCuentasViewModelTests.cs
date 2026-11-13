@@ -23,7 +23,7 @@ public sealed class PlanCuentasViewModelTests
             .Returns(Resultado<IReadOnlyList<MapeoMedioPagoDto>>.Exitoso([]));
         mediador.Send(Arg.Any<ListarMediosPago>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<MedioPagoDto>>.Exitoso([]));
-        return new PlanCuentasViewModel(mediador, new SesionActual(), navigationStore);
+        return new PlanCuentasViewModel(mediador, ContabilidadFase8Datos.Sesion(), navigationStore);
     }
 
     [Fact]

@@ -119,11 +119,11 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
     }
 
     private bool PuedeCrearCuenta() =>
-        ObtenerError(nameof(NuevaCuentaCodigo)) is null
+        PuedeEditarCuentas && ObtenerError(nameof(NuevaCuentaCodigo)) is null
         && ObtenerError(nameof(NuevaCuentaNombre)) is null;
 
     private bool PuedeCrearMapeoMedio() =>
-        ObtenerError(nameof(NuevoMapeoMedioId)) is null
+        PuedeEditarMedios && ObtenerError(nameof(NuevoMapeoMedioId)) is null
         && ObtenerError(nameof(NuevoMapeoCuenta)) is null;
 
     private bool ValidarNuevaCuenta()
@@ -158,6 +158,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
             return;
         }
 
+        if (!PuedeEditarCuentas) return;
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new CrearCuentaContable(
@@ -176,9 +177,10 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Creando cuenta contable...");
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeEditarCuentas))]
     private async Task DesactivarCuentaAsync(string codigo, CancellationToken ct)
     {
+        if (!PuedeEditarCuentas) return;
         var cod = codigo;
         _navigationStore.ConfirmarDesactivar(
             title: "Desactivar cuenta",
@@ -193,6 +195,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
 
     private async Task EjecutarDesactivarCuentaAsync(string codigo, CancellationToken ct)
     {
+        if (!PuedeEditarCuentas) return;
         _navigationStore.CloseModal();
 
         await EjecutarOperacionAsync(async () =>
@@ -218,6 +221,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
             return;
         }
 
+        if (!PuedeEditarMedios) return;
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new CrearMapeoMedioPago(
@@ -266,6 +270,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
         try
         {
             var resultado = await consulta();
+            ct.ThrowIfCancellationRequested();
             if (!resultado.EsExitoso)
             {
                 asignarError(mensaje + " Se conservan los datos previos, si existen.");

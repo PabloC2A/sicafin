@@ -84,9 +84,15 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
         OnPropertyChanged(nameof(ConsultaFallida));
         OnPropertyChanged(nameof(TituloVacio));
         OnPropertyChanged(nameof(MensajeVacio));
+        ReversarCommand.NotifyCanExecuteChanged();
+        ExportarPdfCommand.NotifyCanExecuteChanged();
     }
 
-    partial void OnSeleccionadaChanged(LineaDiarioDto? value) => OnPropertyChanged(nameof(ContextoSeleccion));
+    partial void OnSeleccionadaChanged(LineaDiarioDto? value)
+    {
+        OnPropertyChanged(nameof(ContextoSeleccion));
+        ReversarCommand.NotifyCanExecuteChanged();
+    }
 
     /// <summary>
     /// El diario se pagina en memoria (DisplayedItems): la fuente completa
@@ -134,7 +140,10 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
     private bool PuedeConsultar() =>
         !DesdeInvalida && !HastaInvalida && ObtenerError(nameof(Desde)) is null && ObtenerError(nameof(Hasta)) is null;
 
-    private bool PuedeReversar() => ObtenerError(nameof(MotivoReverso)) is null;
+    private bool PuedeReversar() => PuedeOperarDiario && Seleccionada is { AsientoId: not null, EsManual: true, EsReversado: false } && Diario.Contains(Seleccionada)
+        && ObtenerError(nameof(MotivoReverso)) is null;
+    private bool PuedeOperarDiario => !IsBusy && !_consultaFallida && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.ContabilidadRegistrar);
+    private bool PuedeExportar() => !IsBusy && !_consultaFallida && Diario.Count > 0;
 
     private bool ValidarRango()
     {
@@ -237,6 +246,8 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
             return;
         }
 
+        if (!PuedeReversar()) return;
+        var usuario = _sesion.UsuarioId; var registrado = false;
         var motivo = MotivoReverso.Trim();
         var lineasAsiento = Diario.Where(linea => linea.AsientoId == id).ToList();
         decimal totalDebe = lineasAsiento.Count > 0 ? lineasAsiento.Sum(linea => linea.Debe) : seleccion.Debe;
@@ -247,7 +258,11 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
             title: "Anulación de registro",
             message: $"¿Anular el registro N° {numero}? Se creará un asiento contrario por el registro completo.",
             confirmText: "Anular",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarReversoAsync(id, motivo, token)),
+            confirmCommand: new AsyncRelayCommand(async token =>
+            {
+                if (registrado || !PuedeOperarDiario || usuario != _sesion.UsuarioId || !Diario.Any(l => l.AsientoId == id)) return;
+                await EjecutarReversoAsync(id, motivo, () => registrado = true, token);
+            }),
             isDanger: true,
             details:
             [
@@ -261,10 +276,10 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
         await Task.CompletedTask;
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeExportar))]
     private async Task ExportarPdfAsync(CancellationToken ct)
     {
-        if (Diario.Count == 0)
+        if (!PuedeExportar())
         {
             _navigationStore.MostrarError("Nada por exportar. Consulte primero un rango con movimientos.");
             return;
@@ -280,7 +295,7 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
         }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al exportar PDF"), mensaje: "Generando movimientos en PDF...", tragarCancelacion: false);
     }
 
-    private async Task EjecutarReversoAsync(Guid asientoId, string motivo, CancellationToken ct)
+    private async Task EjecutarReversoAsync(Guid asientoId, string motivo, Action alRegistrar, CancellationToken ct)
     {
         _navigationStore.CloseModal();
 
@@ -294,6 +309,7 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
                 return;
             }
 
+            alRegistrar();
             _navigationStore.MostrarExito($"Registro {r.Valor} anulado.");
             MotivoReverso = string.Empty;
             await ConsultarAsync(ct);

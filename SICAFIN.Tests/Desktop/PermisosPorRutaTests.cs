@@ -12,6 +12,7 @@ public sealed class PermisosPorRutaTests
     [InlineData("UsuariosSistema", Permisos.AdminUsuarios)]
     [InlineData("RolesPermisos", Permisos.AdminRoles)]
     [InlineData("AsientoManual", Permisos.ContabilidadRegistrar)]
+    [InlineData("CierresContables", Permisos.ContabilidadConsultar)]
     [InlineData("PeriodoContable", Permisos.ContabilidadCerrar)]
     [InlineData("AprobacionCredito", Permisos.CreditosAprobar)]
     [InlineData("TurnoCaja", Permisos.AhorrosOperar)]

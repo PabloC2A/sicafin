@@ -149,6 +149,7 @@
                             <MenuItem
                                       Command="{Binding NavigateToCommand}" CommandParameter="{x:Static routes:Rutas.PeriodoContable}"><MenuItem.Header><primitives:IconLabel Icon="CalendarLockOutline" Text="Período contable" Gap="10"/></MenuItem.Header>
                             </MenuItem>
+                            <MenuItem Command="{Binding NavigateToCommand}" CommandParameter="{x:Static routes:Rutas.CierresContables}"><MenuItem.Header><primitives:IconLabel Icon="CalendarLockOutline" Text="Cierres contables por agencia" Gap="10"/></MenuItem.Header></MenuItem>
                         </MenuFlyout>
                     </Button.Flyout>
                     <primitives:IconLabel Icon="Calculator" Text="Contabilidad" IconSize="20" IconBrush="{DynamicResource OnPrimaryColor}" Gap="8" IsBold="False" />

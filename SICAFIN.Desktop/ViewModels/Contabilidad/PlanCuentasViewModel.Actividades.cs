@@ -31,6 +31,7 @@ public sealed partial class PlanCuentasViewModel
     {
         OnPropertyChanged(nameof(HayErrorActividades));
         OnPropertyChanged(nameof(MostrarSinActividades));
+        GuardarActividadCommand.NotifyCanExecuteChanged();
     }
 
     partial void OnActividadSeleccionadaChanged(ActividadFinancieraOpcion? value)
@@ -45,11 +46,12 @@ public sealed partial class PlanCuentasViewModel
 
     partial void OnCuentaActividadSeleccionadaChanged(CuentaDto? value) => GuardarActividadCommand.NotifyCanExecuteChanged();
 
-    private bool PuedeGuardarActividad() => ActividadSeleccionada is not null && CuentaActividadSeleccionada is not null;
+    private bool PuedeGuardarActividad() => PuedeEditarCuentas && !HayErrorActividades && ActividadSeleccionada is not null && CuentaActividadSeleccionada is not null;
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeEditarCuentas))]
     private void EditarActividad(MapeoActividadFinancieraDto mapeo)
     {
+        if (!PuedeEditarCuentas) return;
         ActividadSeleccionada = ActividadesDisponibles.FirstOrDefault(a => a.Codigo == mapeo.Actividad);
         CuentaActividadSeleccionada = CuentasActividadCompatibles.FirstOrDefault(c => c.Codigo == mapeo.CuentaCodigo);
     }
@@ -57,7 +59,7 @@ public sealed partial class PlanCuentasViewModel
     [RelayCommand(CanExecute = nameof(PuedeGuardarActividad))]
     private async Task GuardarActividadAsync(CancellationToken ct)
     {
-        if (ActividadSeleccionada is null || CuentaActividadSeleccionada is null) return;
+        if (!PuedeGuardarActividad() || ActividadSeleccionada is null || CuentaActividadSeleccionada is null) return;
         var existente = MapeosActividades.FirstOrDefault(m => m.Actividad == ActividadSeleccionada.Codigo);
         await EjecutarOperacionAsync(async () =>
         {
@@ -72,8 +74,10 @@ public sealed partial class PlanCuentasViewModel
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Guardando actividad financiera...");
     }
 
-    [RelayCommand]
-    private void EliminarActividad(MapeoActividadFinancieraDto mapeo) =>
+    [RelayCommand(CanExecute = nameof(PuedeEditarCuentas))]
+    private void EliminarActividad(MapeoActividadFinancieraDto mapeo)
+    {
+        if (!PuedeEditarCuentas) return;
         _navigationStore.ShowConfirmation(
             "Quitar cuenta de la actividad",
             $"Las operaciones que dependan de {NombreActividad(mapeo.Actividad)} quedarán bloqueadas hasta configurar otra cuenta.",
@@ -81,9 +85,11 @@ public sealed partial class PlanCuentasViewModel
             new AsyncRelayCommand(ct => EjecutarEliminarActividadAsync(mapeo, ct)),
             true,
             [("Actividad:", NombreActividad(mapeo.Actividad)), ("Cuenta:", mapeo.CuentaCodigo)]);
+    }
 
     private async Task EjecutarEliminarActividadAsync(MapeoActividadFinancieraDto mapeo, CancellationToken ct)
     {
+        if (!PuedeEditarCuentas) return;
         _navigationStore.CloseModal();
         await EjecutarOperacionAsync(async () =>
         {
@@ -96,16 +102,8 @@ public sealed partial class PlanCuentasViewModel
 
     private async Task CargarActividadesAsync(CancellationToken ct)
     {
-        ErrorActividades = null;
-        var resultado = await _mediador.Send(new ListarMapeosActividadFinanciera(), ct);
-        if (!resultado.EsExitoso)
-        {
-            ErrorActividades = "No se pudieron consultar las actividades financieras.";
-            _navigationStore.MostrarErrores(resultado.Errores);
-            return;
-        }
-        MapeosActividades.Clear();
-        foreach (var mapeo in resultado.Valor) MapeosActividades.Add(mapeo);
+        await CargarCatalogoAsync(MapeosActividades, () => _mediador.Send(new ListarMapeosActividadFinanciera(), ct),
+            error => ErrorActividades = error, "No se pudieron consultar las actividades financieras.", ct);
         OnPropertyChanged(nameof(MostrarSinActividades));
     }
 

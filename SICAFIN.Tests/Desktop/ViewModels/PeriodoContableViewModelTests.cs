@@ -17,7 +17,7 @@ public sealed class PeriodoContableViewModelTests
     {
         mediador.Send(Arg.Any<ListarSucursales>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<SucursalDto>>.Exitoso([]));
-        return new PeriodoContableViewModel(mediador, new SesionActual(), navigationStore, FechaFija.Defecto);
+        return new PeriodoContableViewModel(mediador, ContabilidadFase8Datos.Sesion(), navigationStore, FechaFija.Defecto);
     }
 
     [Fact]
@@ -87,11 +87,14 @@ public sealed class PeriodoContableViewModelTests
             .Returns(Resultado<Guid>.Exitoso(Guid.NewGuid()));
         using var navigationStore = new NavigationStore();
         var vm = CrearPeriodo(mediador, navigationStore);
-        vm.SucursalId = Guid.NewGuid();
+        var agencia = ContabilidadFase8Datos.Agencia(); vm.Sucursales.Add(agencia);
+        vm.SucursalId = agencia.Id;
         vm.FechaCierre = new DateTime(2026, 9, 30);
 
         await vm.CerrarAgenciaCommand.ExecuteAsync(null);
 
+        var dialogo = Assert.IsType<ConfirmationDialogViewModel>(navigationStore.CurrentModalViewModel);
+        await ContabilidadFase8Datos.Confirmar(dialogo, () => vm.IsBusy);
         Assert.Equal("Cierre al 2026-09-30 registrado.", navigationStore.MensajeNotificacion);
     }
 
