@@ -5,6 +5,8 @@ internal sealed partial class Phase3
         "Request" => 10, "Approve" => 20, "Activate" or "Dpf" => 30, "Deposit" => 40,
         "ApoOpen" => 10, "ApoBuy" => 40, "ApoClose" => 50, "ApoSeed" => 70, "ApoDeclare" => 80, "ApoPaySavings" or "ApoPayCash" => 85,
         "LoanRequest" => 10, "LoanBuro" => 20, "LoanRetireGuarantor" => 25, "LoanApprove" or "LoanReject" => 30, "LoanDisburse" => 35,
+        "LoanFee" => 36, "LoanPay" => 40, "LoanReverse" => 41, "LoanRepay" => 42,
+        "HistoryInterest" => 120, "HistoryMora" => 121, "HistoryProvision" => 122, "HistoryDevengo" => 123,
         "Withdraw" => 50, "Transfer" => 60, "Charge" => 70, "Interest" => 80,
         "Hold" => 90, "Release" => 91, "Block" => 95, "Close" => 100, "Activity" => 110, _ => 20
     };

@@ -18,7 +18,7 @@ internal sealed partial class Phase3
                 catch (Exception ex) { throw new InvalidOperationException($"Evento {entry.Key} ({entry.Date}): {ex.Message}", ex); }
                 await SaveJournalAsync();
             }
-            if (group.Key != cut || includeShares) await CloseTurnsAsync(group.Key);
+            if ((group.Key != cut || includeShares) && !(includeHistory && group.Key == delivery)) await CloseTurnsAsync(group.Key);
         }
         clock.Hoy = delivery; clock.Hour = 12;
         // Dos turnos operables al corte, con el efectivo arrastrado del cierre previo.
@@ -26,6 +26,7 @@ internal sealed partial class Phase3
     }
     private async Task<Guid> ExecuteEntryAsync(Entry entry)
     {
+        if (includeHistory && (entry.Action.StartsWith("History", StringComparison.Ordinal) || entry.Action is "LoanPay" or "LoanReverse" or "LoanRepay" or "LoanFee")) return await ExecuteHistoryAsync(entry);
         if (entry.Action.StartsWith("Loan", StringComparison.Ordinal)) return await ExecuteLoanAsync(entry);
         if (entry.Action.StartsWith("Apo", StringComparison.Ordinal)) return await ExecuteShareAsync(entry);
         var spec = accounts.Single(a => a.Key == entry.Account);

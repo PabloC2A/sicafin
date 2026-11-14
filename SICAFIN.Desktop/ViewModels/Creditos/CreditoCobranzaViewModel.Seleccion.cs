@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Application.Clientes.Dtos;
+using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Creditos.Consultas;
 using SICAFIN.Application.Creditos.Dtos;
 using SICAFIN.Desktop.Services;
@@ -20,9 +21,17 @@ public sealed partial class CreditoCobranzaViewModel
     public bool PuedeElegirOtroCredito => Credito is not null && CreditosParaCobro.Count > 1;
     private async Task CargarAlternativasAsync(CreditoDto credito, CancellationToken ct)
     {
-        if (CreditosParaCobro.Count > 0) return;
         try
         {
+            if (SocioCobro?.Id != credito.ClienteId)
+            {
+                SocioCobro = null;
+                CreditosParaCobro.Clear();
+                var titular = await _mediador.Send(new ConsultarCliente(credito.ClienteId), ct);
+                ct.ThrowIfCancellationRequested();
+                if (titular is { EsExitoso: true }) SocioCobro = titular.Valor;
+            }
+            if (CreditosParaCobro.Count > 0) return;
             var result = await _mediador.Send(new ListarCreditos(credito.ClienteId), ct);
             ct.ThrowIfCancellationRequested();
             if (result is { EsExitoso: true })

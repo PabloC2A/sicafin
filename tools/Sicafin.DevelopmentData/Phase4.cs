@@ -52,7 +52,7 @@ internal static class Phase4
     {
         SQLitePCL.Batteries_V2.Init(); Directory.CreateDirectory(output);
         var manifest = JsonNode.Parse(await File.ReadAllTextAsync(manifestPath))!;
-        if (phase is not (4 or 5) || manifest["Destino"]!.GetValue<string>() != Canonical || manifest["FaseCompletada"]!.GetValue<int>() != phase - 1) throw new InvalidOperationException("Se requiere el checkpoint de la fase anterior en Desarrollo.");
+        if (phase is not (4 or 5 or 6) || manifest["Destino"]!.GetValue<string>() != Canonical || manifest["FaseCompletada"]!.GetValue<int>() != phase - 1) throw new InvalidOperationException("Se requiere el checkpoint de la fase anterior en Desarrollo.");
         var scenario = Path.Combine(Path.GetDirectoryName(Canonical)!, "escenarios", "100-socios-v1", $"fase{phase}-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(scenario);
         var before = Path.Combine(scenario, "antes.db"); await Copy(Canonical, before);
@@ -71,7 +71,7 @@ internal static class Phase4
         SQLitePCL.Batteries_V2.Init();
         using var manifest = JsonDocument.Parse(await File.ReadAllTextAsync(manifestPath));
         using var preflight = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(output, "preflight.json")));
-        if (phase is not (4 or 5)) throw new InvalidOperationException("Fase no admitida.");
+        if (phase is not (4 or 5 or 6)) throw new InvalidOperationException("Fase no admitida.");
         using var report = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(output, $"fase{phase}-rehearsal.json")));
         using var visual = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(output, "visual", "resultado.json")));
         if (!preflight.RootElement.GetProperty("InstalacionPermitida").GetBoolean() || !report.RootElement.GetProperty("Validado").GetBoolean() || !visual.RootElement.GetProperty("Validado").GetBoolean())
@@ -95,7 +95,7 @@ internal static class Phase4
             if (Phase3.FinancialIdentity(savings, ledger, turns) != report.RootElement.GetProperty("HuellaFinanciera").GetString()
                 || Phase3.ShareFingerprint(shares) != sharesReport.RootElement.GetProperty("HuellaAportes").GetString())
                 throw new InvalidOperationException("La copia cambió después de validarse; no se incorpora.");
-            if (phase == 5)
+            if (phase >= 5)
             {
                 using var creditReport = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(output, "creditos-validados.json")));
                 if (await Phase3.CreditFingerprintAsync(db) != creditReport.RootElement.GetProperty("HuellaCreditos").GetString())

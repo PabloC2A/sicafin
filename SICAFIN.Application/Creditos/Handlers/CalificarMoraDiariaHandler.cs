@@ -85,15 +85,26 @@ internal sealed class CalificarMoraDiariaHandler(
                 continue;
 
             var dias = credito.DiasMora(hoy);
-            if (dias <= umbral)
-                continue;
-
             var canastaId = mapeos?.FirstOrDefault(m => m.ProductoCreditoId == credito.ProductoCreditoId)?.CanastaId;
+            var etiqueta = await etiquetas.ObtenerPorCreditoAsync(credito.Id, ct);
+            if (dias <= umbral)
+            {
+                // Una operación regularizada debe abandonar su rango anterior: la provisión usa esta etiqueta.
+                var alDia = ResolverRango(rangosLista, 0, canastaId);
+                if (etiqueta is not null && alDia is not null && (etiqueta.RangoCodigo != alDia.Codigo || etiqueta.DiasMora != dias))
+                {
+                    etiqueta.Actualizar(alDia.Codigo, dias, hoy);
+                    etiqueta.EstablecerModificadoPor(usuarioId);
+                    etiquetas.Actualizar(etiqueta);
+                    calificados++;
+                }
+                continue;
+            }
+
             var rango = ResolverRango(rangosLista, dias, canastaId);
             if (rango is null)
                 continue;
 
-            var etiqueta = await etiquetas.ObtenerPorCreditoAsync(credito.Id, ct);
             if (etiqueta is null)
             {
                 etiqueta = EtiquetaMoraCredito.Crear(credito.Id, rango.Codigo, dias, hoy);

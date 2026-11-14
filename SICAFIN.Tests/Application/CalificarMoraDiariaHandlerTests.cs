@@ -72,6 +72,39 @@ public sealed class CalificarMoraDiariaHandlerTests
         return r;
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task MoraDiaria_RegularizadoOEnGracia_RestauraRangoAlDiaSinDuplicarlo(bool gracia)
+    {
+        var hoy = new DateOnly(2026, 2, 16);
+        var credito = CreditoVencido();
+        var anterior = EtiquetaMoraCredito.Crear(credito.Id, "A2", credito.DiasMora(hoy), hoy.AddDays(-1));
+        if (!gracia)
+        {
+            var cuota = credito.Cuotas[0];
+            credito.AplicarPago(cuota.Total + credito.MoraCuota(cuota, hoy), hoy, Guid.NewGuid(), "CAJERO1");
+            Assert.Equal(0, credito.DiasMora(hoy));
+        }
+        var creditos = Substitute.For<ICreditoRepositorio>();
+        creditos.ListarActivosAsync(Arg.Any<CancellationToken>()).Returns([credito]);
+        var rangos = Substitute.For<IRangoMoraRepositorio>();
+        rangos.ListarAsync(Arg.Any<CancellationToken>()).Returns(Rangos());
+        var etiquetas = Substitute.For<IEtiquetaMoraRepositorio>();
+        etiquetas.ObtenerPorCreditoAsync(credito.Id, Arg.Any<CancellationToken>()).Returns(anterior);
+        var buzon = Substitute.For<INotificacionRepositorio>();
+        var handler = new CalificarMoraDiariaHandler(creditos, rangos, Substitute.For<IMapeoProductoCanastaRepositorio>(),
+            etiquetas, Substitute.For<IPausaMoraRepositorio>(), Uow(), Fecha(hoy), buzon, null, null, Gracia(gracia ? "100" : "0"));
+        var primero = await handler.Handle(new("SISTEMA"), CancellationToken.None);
+        var repetido = await handler.Handle(new("SISTEMA"), CancellationToken.None);
+        Assert.True(primero.EsExitoso); Assert.Equal(1, primero.Valor);
+        Assert.True(repetido.EsExitoso); Assert.Equal(0, repetido.Valor);
+        Assert.Equal("A1", anterior.RangoCodigo);
+        Assert.Equal(credito.DiasMora(hoy), anterior.DiasMora);
+        etiquetas.Received(1).Actualizar(anterior);
+        await buzon.DidNotReceive().AgregarAsync(Arg.Any<Notificacion>(), Arg.Any<CancellationToken>());
+    }
+
     [Fact]
     public async Task MoraDiaria_RegistraBitacoraYAvisa()
     {

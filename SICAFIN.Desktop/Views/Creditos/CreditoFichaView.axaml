@@ -181,16 +181,17 @@
                     </TabItem>
 
                     <TabItem Header="{Binding Transacciones.Count, StringFormat={}Transacciones ({0})}">
-                        <StackPanel Spacing="12"><primitives:EmptyState IsVisible="{Binding !HayTransacciones}" IconKind="Finance" Title="Sin transacciones" Message="Este crédito todavía no tiene transacciones registradas." /><controls:StandardTable IsVisible="{Binding HayTransacciones}" Margin="0,8,0,0" ContentMinWidth="900" MaxHeight="460">
+                        <StackPanel Spacing="12"><primitives:EmptyState IsVisible="{Binding !HayTransacciones}" IconKind="Finance" Title="Sin transacciones" Message="Este crédito todavía no tiene transacciones registradas." /><controls:StandardTable IsVisible="{Binding HayTransacciones}" Margin="0,8,0,0" ContentMinWidth="1280" MaxHeight="460">
                             <controls:StandardTable.Header>
-                                <Grid ColumnDefinitions="1.2*,*,*,*,*,*,1.4*" ColumnSpacing="24">
+                                <Grid x:Name="TransaccionesHeader" ColumnDefinitions="1.2*,1.3*,*,*,*,*,*,2.1*" ColumnSpacing="16">
                                     <TextBlock Grid.Column="0" Text="FECHA" Classes="micro-header" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="1" Text="TIPO" Classes="micro-header" VerticalAlignment="Center" />
                                     <TextBlock HorizontalAlignment="Right" TextAlignment="Right" Grid.Column="2" Text="MONTO" Classes="micro-header" VerticalAlignment="Center" />
                                     <TextBlock HorizontalAlignment="Right" TextAlignment="Right" Grid.Column="3" Text="A CAPITAL" Classes="micro-header" VerticalAlignment="Center" />
                                     <TextBlock HorizontalAlignment="Right" TextAlignment="Right" Grid.Column="4" Text="A INTERÉS" Classes="micro-header" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="5" Text="A MORA" Classes="micro-header" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="6" Text="REFERENCIA" Classes="micro-header" VerticalAlignment="Center" HorizontalAlignment="Left" />
+                                    <TextBlock Grid.Column="6" Text="A CARGOS" Classes="micro-header" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="7" Text="REFERENCIA" Classes="micro-header" VerticalAlignment="Center" HorizontalAlignment="Left" />
                                 </Grid>
                             </controls:StandardTable.Header>
                             <controls:StandardTable.Rows>
@@ -198,14 +199,15 @@
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="cred:TransaccionDto">
                                             <Border Padding="16,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
-                                                <Grid ColumnDefinitions="1.2*,*,*,*,*,*,1.4*" ColumnSpacing="24">
+                                                <Grid x:Name="TransaccionRow" ColumnDefinitions="1.2*,1.3*,*,*,*,*,*,2.1*" ColumnSpacing="16">
                                                     <TextBlock Grid.Column="0" Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy}}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="1" Text="{Binding Tipo}" Classes="entity-tipo" VerticalAlignment="Center" />
                                                     <TextBlock HorizontalAlignment="Right" TextAlignment="Right" Grid.Column="2" Text="{Binding Monto, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
                                                     <TextBlock HorizontalAlignment="Right" TextAlignment="Right" Grid.Column="3" Text="{Binding ACapital, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                                                     <TextBlock HorizontalAlignment="Right" TextAlignment="Right" Grid.Column="4" Text="{Binding AInteres, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="5" Text="{Binding AMora, StringFormat={}$ {0:N2}}" Classes="entity-mono" TextAlignment="Right" VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Column="6" Text="{Binding Referencia, TargetNullValue='—', FallbackValue='—'}" Classes="caption-text" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Referencia}" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="6" Text="{Binding ACargo, StringFormat={}$ {0:N2}}" Classes="entity-mono" TextAlignment="Right" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="7" Text="{Binding Referencia, TargetNullValue='—', FallbackValue='—'}" Classes="caption-text" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Referencia}" VerticalAlignment="Center" />
                                                 </Grid>
                                             </Border>
                                         </DataTemplate>

@@ -14,6 +14,7 @@ internal sealed partial class Phase3
     }
     private async Task ValidateLoansAsync()
     {
+        if (includeHistory) { await ValidateHistoryLoansAsync(); return; }
         var all = await Read(db => Credits(db).ToListAsync());
         var ledger = await Read(db => db.AsientosContables.AsNoTracking().Include(a => a.Partidas).ToListAsync());
         var turns = await Read(db => db.TurnosCaja.AsNoTracking().Include(t => t.Movimientos).ToListAsync());

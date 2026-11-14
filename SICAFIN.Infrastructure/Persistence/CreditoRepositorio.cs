@@ -31,14 +31,16 @@ internal sealed class CreditoRepositorio(SicafinDbContext context)
             .OrderBy(c => c.FechaSolicitud)
             .ToListAsync(ct);
 
+    // Los procesos de provisión modifican estos agregados. Mantener una instancia por identidad
+    // evita conflictos al recalcular después de consultar o cobrar un crédito en el mismo contexto.
     public async Task<IReadOnlyList<Credito>> ListarActivosAsync(CancellationToken ct = default) =>
-        await Set.AsNoTracking()
+        await Set.AsTracking()
             .Include(c => c.Cuotas.OrderBy(q => q.Numero))
             .Where(c => c.Estado == EstadoCredito.Activo)
             .ToListAsync(ct);
 
     public async Task<IReadOnlyList<Credito>> ListarConProvisionNoActivaAsync(CancellationToken ct = default) =>
-        await Set.AsNoTracking()
+        await Set.AsTracking()
             .Include(c => c.Cuotas.OrderBy(q => q.Numero))
             .Where(c => c.Estado != EstadoCredito.Activo && c.ProvisionAcumulada != 0)
             .ToListAsync(ct);

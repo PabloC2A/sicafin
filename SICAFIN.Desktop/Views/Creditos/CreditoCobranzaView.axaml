@@ -42,7 +42,7 @@
             </StackPanel>
         </Border>
         <Button AutomationProperties.Name="Elegir otro crédito" Content="Elegir otro crédito" Classes="secondary-button" Command="{Binding ElegirOtroCreditoCommand}" IsVisible="{Binding PuedeElegirOtroCredito}" HorizontalAlignment="Left" IsEnabled="{Binding !IsBusy}"/>
-        <layout:AccountHeaderCard IsVisible="{Binding MostrarCabeceraCredito}" Compact="True" DisplayName="Crédito" AccountCode="{Binding Credito.NumeroCredito}" AccountCodeLabel="N° Operación" DocumentInfo="{Binding ProximaCuotaTexto}" Initials="CR" BadgeText="{Binding Credito.Estado}" BadgeKind="{Binding Credito.Estado}">
+        <layout:AccountHeaderCard IsVisible="{Binding MostrarCabeceraCredito}" Compact="True" DisplayName="{Binding SocioCobro.NombreCompleto, TargetNullValue='Crédito', FallbackValue='Crédito'}" AccountCode="{Binding Credito.NumeroCredito}" AccountCodeLabel="N° Operación" DocumentInfo="{Binding ProximaCuotaTexto}" Initials="CR" BadgeText="{Binding Credito.Estado}" BadgeKind="{Binding Credito.Estado}">
         <layout:AccountHeaderCard.ExtraInfo>
                 <StackPanel Spacing="4">
                     <TextBlock Text="Saldo de capital" Classes="field-caption"/>

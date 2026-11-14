@@ -16,6 +16,32 @@ public sealed class CreditoFase7LayoutTests
     [InlineData(720)]
     [InlineData(1280)]
     [InlineData(1600)]
+    public void Transacciones_IncluyeCargosConColumnasAlineadas(int ancho) => HeadlessAvalonia.Ejecutar(() =>
+    {
+        using var nav = new NavigationStore();
+        var vm = new SICAFIN.Desktop.ViewModels.Creditos.CreditoFichaViewModel(Substitute.For<IMediator>(), CreditoFase7Datos.Sesion(),
+            Substitute.For<SICAFIN.Application.Reporting.IServicioReportes>(), nav, Substitute.For<SICAFIN.Desktop.Services.IDialogService>());
+        vm.Credito = CreditoFase7Datos.Credito() with { Transacciones = [new("Pago",100m,80m,10m,5m,new(2026,11,14),"cajero","TR-20261114-000021") { ACargo = 5m }] };
+        vm.SelectedTabIndex = 2;
+        var view = new SICAFIN.Desktop.Views.Creditos.CreditoFichaView { DataContext = vm };
+        var window = new Window { Width = ancho, Height = 1100, Content = new ScrollViewer { Content = view } };
+        try
+        {
+            window.Show(); Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
+            var header = view.FindControl<Grid>("TransaccionesHeader")!;
+            var row = Assert.Single(view.GetVisualDescendants().OfType<Grid>(), g => g.Name == "TransaccionRow");
+            for (var i = 0; i < 8; i++) Assert.InRange(Math.Abs(header.ColumnDefinitions[i].ActualWidth - row.ColumnDefinitions[i].ActualWidth), 0, 1);
+            Assert.Contains(header.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "A CARGOS");
+            Assert.Contains(row.GetVisualDescendants().OfType<TextBlock>(), t => Grid.GetColumn(t) == 6 && t.Text == string.Format(System.Globalization.CultureInfo.CurrentCulture,"$ {0:N2}",5m));
+            Assert.InRange(view.Bounds.Width, 1, window.ClientSize.Width + 1);
+        }
+        finally { window.Close(); vm.Desactivar(); }
+    });
+
+    [Theory]
+    [InlineData(720)]
+    [InlineData(1280)]
+    [InlineData(1600)]
     public void Cartera_TitularVisibleYSeisColumnasAlineadas(int ancho) => HeadlessAvalonia.Ejecutar(() =>
     {
         using var nav = new NavigationStore();

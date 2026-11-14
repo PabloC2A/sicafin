@@ -2352,8 +2352,7 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Fecha", "CreditoId")
-                        .IsUnique();
+                    b.HasIndex("Fecha", "CreditoId");
 
                     b.ToTable("ProvisionesCartera");
                 });

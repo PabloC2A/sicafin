@@ -601,6 +601,7 @@ public sealed class Credito : AgregadoRaiz
             throw new DomainException("La provisión no puede ser negativa.");
 
         var ajuste = provisionObjetivo - ProvisionAcumulada;
+        if (ajuste == 0) return 0;
         ProvisionAcumulada = provisionObjetivo;
         ModificadoEn = DateTime.UtcNow;
         return ajuste;

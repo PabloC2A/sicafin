@@ -20,6 +20,32 @@ public sealed class MigracionDevengoYProvisionDiariaTests
     private static readonly Guid Cuenta = Guid.Parse("00000000-0000-0000-0000-0000000000E1");
 
     [Fact]
+    public async Task AjustesIntradia_MigraSinPerderHistoriaYConservaAmbosAjustes()
+    {
+        await BaseMigrableTemporal.EjecutarAsync(async options =>
+        {
+            var fecha = new DateOnly(2026,11,14);
+            var anteriorId = Guid.NewGuid();
+            await using (var antes = new SicafinDbContext(options))
+            {
+                await antes.GetService<IMigrator>().MigrateAsync("20261014182747_InactividadDeCuentasDeAhorro");
+                await BaseMigrableTemporal.InsertarAsync(antes,"Creditos",("Id",ConProvisiones),("NumeroCredito","CRE-01-000021"));
+                await BaseMigrableTemporal.InsertarAsync(antes,"ProvisionesCartera",("Id",anteriorId),("CreditoId",ConProvisiones),
+                    ("CreadoEn","2026-11-14 00:00:00"),("Fecha","2026-11-14"),("Anio",2026),("Mes",11),("RangoCodigo","A2"),("Monto","1.00"),("Ajuste","1.00"));
+            }
+            await using var despues = new SicafinDbContext(options);
+            await despues.Database.MigrateAsync();
+            despues.ProvisionesCartera.Add(SICAFIN.Domain.Creditos.ProvisionCartera.Crear(fecha,ConProvisiones,"A1",0m,0m,-1m));
+            await despues.SaveChangesAsync();
+            var filas = await despues.ProvisionesCartera.AsNoTracking().ToListAsync();
+            Assert.Equal(2,filas.Count);
+            Assert.Contains(filas,p=>p.Id==anteriorId&&p.Monto==1m&&p.Ajuste==1m);
+            Assert.Equal(0m,filas.Sum(p=>p.Ajuste));
+            Assert.Empty(await despues.Database.GetPendingMigrationsAsync());
+        });
+    }
+
+    [Fact]
     public async Task BaseConHistoria_RellenaFechasAjustesAcumuladaYDevengo()
     {
         await BaseMigrableTemporal.EjecutarAsync(async options =>

@@ -34,8 +34,9 @@ internal sealed partial class Phase3
     private readonly DateOnly cut;
     private readonly bool includeShares;
     private readonly bool includeLoans;
+    private readonly bool includeHistory;
     private readonly DateOnly delivery;
-    private int Phase => includeLoans ? 5 : includeShares ? 4 : 3;
+    private int Phase => includeHistory ? 6 : includeLoans ? 5 : includeShares ? 4 : 3;
     private readonly Phase2.Person[] people;
     private readonly Dictionary<string, SesionDto> sessions = [];
     private readonly Dictionary<string, Guid> ids = [];
@@ -44,16 +45,16 @@ internal sealed partial class Phase3
     private Journal journal = null!;
     private Guid cash, bank;
 
-    private Phase3(IServiceProvider services, Clock clock, string path, string output, string target, DateOnly cut, Phase2.Person[] people, bool includeShares, DateOnly delivery, bool includeLoans)
+    private Phase3(IServiceProvider services, Clock clock, string path, string output, string target, DateOnly cut, Phase2.Person[] people, bool includeShares, DateOnly delivery, bool includeLoans, bool includeHistory)
     {
         this.services = services; this.clock = clock; this.path = path; this.output = output;
         this.target = target; this.cut = cut; this.people = people;
         this.includeShares = includeShares; this.delivery = delivery;
-        this.includeLoans = includeLoans;
+        this.includeLoans = includeLoans; this.includeHistory = includeHistory;
         journalPath = Path.Combine(output, $"diario-fase{Phase}-{target}.json");
         if (!includeShares) journalPath = Path.Combine(output, $"diario-{target}.json");
     }
-    public static async Task RunAsync(string manifestPath, string rosterPath, string output, string target, bool includeShares = false, bool includeLoans = false)
+    public static async Task RunAsync(string manifestPath, string rosterPath, string output, string target, bool includeShares = false, bool includeLoans = false, bool includeHistory = false)
     {
         if (target is not ("rehearsal" or "development")) throw new ArgumentException("Destino inválido.");
         if (includeShares && target != "rehearsal") throw new InvalidOperationException("La ampliación histórica se reconstruye y valida en copia antes de incorporarse.");
@@ -83,7 +84,7 @@ internal sealed partial class Phase3
             rutaDbOverride: path, claveDbOverride: RutaBaseDatos.ClaveCifrado("Development"),
             rutaLogsOverride: Path.Combine(scenarioRoot, "logs", "fase3-" + target), configureServicesOverride: s => s.AddSingleton<IFechaOperativa>(clock));
         var delivery = includeShares ? DateOnly.Parse(root.GetProperty("FechaOperativaEntrega").GetString()!, System.Globalization.CultureInfo.InvariantCulture) : cut;
-        var runner = new Phase3(boot.Services, clock, path, output, target, cut, people, includeShares, delivery, includeLoans);
+        var runner = new Phase3(boot.Services, clock, path, output, target, cut, people, includeShares, delivery, includeLoans, includeHistory);
         var credentials = JsonSerializer.Deserialize<Dictionary<string, string>>(await File.ReadAllTextAsync(root.GetProperty("CredencialesLocales").GetString()!))!;
         foreach (var actor in CoreActors.Concat(includeLoans ? CreditActors : Array.Empty<string>()))
         {
@@ -134,6 +135,7 @@ internal sealed partial class Phase3
         BuildPlan();
         if (includeShares) await PrepareSharesAsync();
         if (includeLoans) await PrepareLoansAsync();
+        if (includeHistory) await PrepareHistoryAsync();
         var planBytes = includeLoans ? JsonSerializer.SerializeToUtf8Bytes(new { cut, accounts, events, creditPlans }) : JsonSerializer.SerializeToUtf8Bytes(new { cut, accounts, events });
         var planHash = Convert.ToHexString(SHA256.HashData(planBytes));
         if (target == "development")
