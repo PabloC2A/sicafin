@@ -21,7 +21,7 @@
                                 <StackPanel Spacing="6"><TextBlock Text="Valor actual" Classes="caption-text"/><TextBlock Text="{Binding ValorVisible}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" TextWrapping="Wrap" /></StackPanel>
                             </Border>
                             <Button Grid.Column="1"  Classes="row-action" MinHeight="44" VerticalAlignment="Center" AutomationProperties.Name="{Binding Nombre, StringFormat='Editar {0}'}"
-                                    Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).EditarConfiguracionCommand}" CommandParameter="{Binding}"  Width="44" Height="44" ToolTip.Tip="Editar"><material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" /></Button>
+                                    Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).EditarConfiguracionCommand}" CommandParameter="{Binding}"  Width="44" Height="44" ToolTip.Tip="Editar"><material:MaterialIcon Kind="{StaticResource ActionIconEdit}" Width="18" Height="18" /></Button>
                         </Grid>
                     </layout:AdaptiveFieldsGrid>
                 </Border>

@@ -76,7 +76,7 @@
                         <material:MaterialIcon Kind="Menu" Width="26" Height="26" Foreground="{DynamicResource OnPrimaryColor}" />
                         <Button.Flyout>
                             <MenuFlyout Placement="BottomEdgeAlignedRight">
-                                <MenuItem Command="{Binding EditarCommand}"><MenuItem.Header><primitives:IconLabel Icon="PencilOutline" Text="Edición" Gap="10"/></MenuItem.Header></MenuItem>
+                                <MenuItem Command="{Binding EditarCommand}"><MenuItem.Header><primitives:IconLabel Icon="{StaticResource ActionIconEdit}" Text="Edición" Gap="10"/></MenuItem.Header></MenuItem>
                                 <MenuItem IsEnabled="{Binding PuedeAbrirProductos}"><MenuItem.Header><primitives:IconLabel Icon="CreditCardOutline" Text="Aplicaciones" Gap="10"/></MenuItem.Header>
                                     <MenuItem Header="Nueva solicitud de crédito" Command="{Binding NuevoProductoCommand}" CommandParameter="credito" />
                                     <MenuItem Header="Nueva cuenta de ahorro" Command="{Binding NuevoProductoCommand}" CommandParameter="ahorro" />
@@ -392,13 +392,13 @@
                                                         Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).EditarDireccionCommand}"
                                                         CommandParameter="{Binding}" ToolTip.Tip="Editar dirección"
                                                         IsVisible="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).PuedeEditarDatos}">
-                                                    <material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                                                    <material:MaterialIcon Kind="{StaticResource ActionIconEdit}" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
                                                 </Button>
                                                 <Button AutomationProperties.Name="Desactivar dirección" Classes="icon-button socio-card-action"
                                                         Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).DesactivarDireccionCommand}"
                                                         CommandParameter="{Binding Id}"
                                                         ToolTip.Tip="Desactivar dirección"><Button.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="EsActiva" /><Binding Path="EsPersistida" /><Binding Path="PermiteDesactivar" /></MultiBinding></Button.IsVisible>
-                                                    <material:MaterialIcon Kind="ArchiveOffOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
+                                                    <material:MaterialIcon Kind="{StaticResource ActionIconDeactivate}" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
                                                 </Button>
                                             </StackPanel>
                                         </Grid>
@@ -456,14 +456,14 @@
                                                         CommandParameter="{Binding}"
                                                         ToolTip.Tip="Editar familiar"
                                                         IsVisible="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).PuedeEditarDatos}">
-                                                    <material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                                                    <material:MaterialIcon Kind="{StaticResource ActionIconEdit}" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
                                                 </Button>
                                                 <Button AutomationProperties.Name="Eliminar familiar" Classes="icon-button socio-card-action"
                                                         Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).EliminarFamiliarCommand}"
                                                         CommandParameter="{Binding Id}"
                                                         ToolTip.Tip="Eliminar familiar"
                                                         IsVisible="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).PuedeEditarDatos}">
-                                                    <material:MaterialIcon Kind="DeleteOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
+                                                    <material:MaterialIcon Kind="{StaticResource ActionIconDelete}" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
                                                 </Button>
                                             </StackPanel>
                                         </Grid>
@@ -504,13 +504,13 @@
                                                         Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).EditarIdentificadorCommand}"
                                                         CommandParameter="{Binding}" ToolTip.Tip="Editar identificador"
                                                         IsVisible="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).PuedeEditarDatos}">
-                                                    <material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                                                    <material:MaterialIcon Kind="{StaticResource ActionIconEdit}" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
                                                 </Button>
                                                 <Button AutomationProperties.Name="Desactivar identificador" Classes="icon-button socio-card-action"
                                                         Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).DesactivarIdentificadorCommand}"
                                                         CommandParameter="{Binding Id}"
                                                         ToolTip.Tip="Desactivar identificador">
-                                                    <material:MaterialIcon Kind="ArchiveOffOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
+                                                    <material:MaterialIcon Kind="{StaticResource ActionIconDeactivate}" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
                                                 </Button>
                                             </StackPanel>
                                         </Grid>

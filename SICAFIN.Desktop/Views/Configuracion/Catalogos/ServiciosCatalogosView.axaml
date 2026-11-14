@@ -27,14 +27,14 @@
                             <ItemsControl ItemsSource="{Binding Propiedades}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="catalog:PropiedadServicioDto">
                                 <Border Classes="data-row" Padding="0,12"><Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                     <StackPanel Spacing="4" VerticalAlignment="Center"><TextBlock Text="{Binding Clave}" Classes="entity-mono" FontWeight="SemiBold" TextWrapping="Wrap" /><TextBlock Text="{Binding Valor}" TextWrapping="Wrap" /></StackPanel>
-                                    <Button Grid.Column="1" Width="40" Height="40" VerticalAlignment="Center" AutomationProperties.Name="Quitar propiedad del servicio" Classes="row-action" ToolTip.Tip="Quitar propiedad" Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).QuitarPropiedadServicioCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="DeleteOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" /></Button>
+                                    <Button Grid.Column="1" Width="40" Height="40" VerticalAlignment="Center" AutomationProperties.Name="Quitar propiedad del servicio" Classes="row-action" ToolTip.Tip="Quitar propiedad" Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).QuitarPropiedadServicioCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="{StaticResource ActionIconDelete}" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" /></Button>
                                 </Grid></Border>
                             </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
                             </StackPanel>
                         </Expander>
                         <WrapPanel HorizontalAlignment="Right">
                             <Button AutomationProperties.Name="Agregar propiedad al servicio" Classes="primary-button" MinHeight="44" Height="44" Margin="0,0,8,0" Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).AbrirPropiedadServicioCommand}" CommandParameter="{Binding}"><primitives:IconLabel Icon="Plus" Text="Nueva propiedad" Gap="8" /></Button>
-                            <Button AutomationProperties.Name="Editar servicio externo" Classes="row-action" MinWidth="44" MinHeight="44" Width="44" Height="44" ToolTip.Tip="Editar servicio" Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).EditarServicioCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" /></Button>
+                            <Button AutomationProperties.Name="Editar servicio externo" Classes="row-action" MinWidth="44" MinHeight="44" Width="44" Height="44" ToolTip.Tip="Editar servicio" Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).EditarServicioCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="{StaticResource ActionIconEdit}" Width="18" Height="18" /></Button>
                         </WrapPanel>
                     </StackPanel>
                 </Border>

@@ -56,7 +56,8 @@ internal sealed class AbrirTurnoHandler(
         try
         {
             var turno = TurnoCaja.Abrir(caja.Id, cajero.Id, comando.SaldoInicial,
-                comando.UsuarioId.Trim(), operadorUsuario: operadorCodigo);
+                comando.UsuarioId.Trim(), aperturaEn: fecha.Ahora.ToUniversalTime(),
+                operadorUsuario: operadorCodigo, fechaOperativa: fecha.Hoy);
             turno.EstablecerCreadoPor(comando.UsuarioId.Trim());
             await turnos.AgregarAsync(turno, ct);
             await unitOfWork.GuardarCambiosAsync(ct);

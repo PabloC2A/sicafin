@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using SICAFIN.Domain.Clientes;
 
@@ -56,9 +55,6 @@ internal sealed class ClienteRepositorio(SicafinDbContext context) : Repositorio
         return cantidades.ToDictionary(x => x.Estado, x => x.Cantidad);
     }
 
-    [SuppressMessage("Globalization", "CA1304:Especifique CultureInfo", Justification = "Expresión LINQ traducida a SQL por EF Core; nunca se ejecuta como código .NET.")]
-    [SuppressMessage("Globalization", "CA1311:Especifique una referencia de referencia cultural", Justification = "Expresión LINQ traducida a SQL por EF Core; nunca se ejecuta como código .NET.")]
-    [SuppressMessage("Performance", "CA1862:Usar StringComparison", Justification = "Expresión LINQ traducida a SQL por EF Core; el proveedor Sqlite no soporta la sobrecarga con StringComparison en la traducción.")]
     public async Task<(IReadOnlyList<Cliente> Items, int Total)> ListarAsync(
         string? busqueda = null,
         EstadoCliente? estado = null,
@@ -73,12 +69,16 @@ internal sealed class ClienteRepositorio(SicafinDbContext context) : Repositorio
 
         if (!string.IsNullOrWhiteSpace(busqueda))
         {
-            var termino = busqueda.Trim().ToLower();
+            var termino = busqueda.Trim().ToLowerInvariant();
+            var patron = "%" + termino.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
             query = query.Where(s =>
-                s.Nombres.ToLower().Contains(termino) ||
-                s.Apellidos.ToLower().Contains(termino) ||
-                s.NumeroDocumento.Contains(termino) ||
-                s.NumeroCliente.ToLower().Contains(termino));
+                // LIKE en SQLite ignora mayúsculas ASCII. Completar las letras españolas
+                // permite buscar el nombre completo; el patrón escapa comodines del usuario.
+                EF.Functions.Like((s.Nombres + " " + s.Apellidos)
+                    .Replace("Á", "á").Replace("É", "é").Replace("Í", "í").Replace("Ó", "ó")
+                    .Replace("Ú", "ú").Replace("Ü", "ü").Replace("Ñ", "ñ"), patron, "\\") ||
+                EF.Functions.Like(s.NumeroDocumento, patron, "\\") ||
+                EF.Functions.Like(s.NumeroCliente, patron, "\\"));
         }
 
         var total = await query.CountAsync(ct);
@@ -86,6 +86,7 @@ internal sealed class ClienteRepositorio(SicafinDbContext context) : Repositorio
         var items = await query
             .OrderBy(s => s.Apellidos)
             .ThenBy(s => s.Nombres)
+            .ThenBy(s => s.Id)
             .Skip((pagina - 1) * tamanoPagina)
             .Take(tamanoPagina)
             .ToListAsync(ct);

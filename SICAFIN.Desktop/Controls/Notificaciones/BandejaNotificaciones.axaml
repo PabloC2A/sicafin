@@ -67,7 +67,7 @@
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
                             <Button x:Name="RefreshButton" AutomationProperties.Name="Actualizar avisos" Classes="icon-button" ToolTip.Tip="Actualizar avisos">
-                                <material:MaterialIcon Kind="Refresh" Width="18" Height="18" />
+                                <material:MaterialIcon Kind="{StaticResource ActionIconRefresh}" Width="18" Height="18" />
                             </Button>
                             <Button x:Name="CloseTrayButton" AutomationProperties.Name="Cerrar notificaciones" Classes="icon-button" ToolTip.Tip="Cerrar">
                                 <material:MaterialIcon Kind="Close" Width="18" Height="18" />

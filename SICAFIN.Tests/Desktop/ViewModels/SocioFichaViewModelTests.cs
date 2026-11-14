@@ -19,6 +19,34 @@ namespace SICAFIN.Tests.Desktop.ViewModels;
 
 public sealed class SocioFichaViewModelTests
 {
+    [Fact]
+    public async Task ConsultarFicha_CargaNombreDelOficial_YReintentaSiFallaLaConsulta()
+    {
+        var mediator = Substitute.For<IMediator>();
+        using var nav = new NavigationStore();
+        var vm = CrearViewModel(mediator, nav);
+        var oficialId = Guid.NewGuid();
+        var socio = Cliente(estado: "Activo") with { OficialId = oficialId };
+        ConfigurarCargaExitosa(mediator, socio);
+        var oficial = new SICAFIN.Application.Personal.Dtos.PersonalDto(
+            oficialId, "Lucía", "Santillán", "Lucía Santillán", "", "", null,
+            socio.SucursalId, true, null, null, null, true);
+        mediator.Send(Arg.Any<SICAFIN.Application.Personal.Consultas.ListarPersonal>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<SICAFIN.Application.Personal.Dtos.PersonalDto>>.Fallido(
+                    DomainError.BusinessRule("Consulta temporalmente no disponible.")),
+                Resultado<IReadOnlyList<SICAFIN.Application.Personal.Dtos.PersonalDto>>.Exitoso([oficial]));
+
+        vm.Cargar(socio.Id);
+        await vm.CargaActual;
+        Assert.Equal(socio.Id, vm.Detalle?.Id);
+        vm.Cargar(socio.Id);
+        await vm.CargaActual;
+
+        Assert.Equal("Lucía Santillán", vm.NombreOficial);
+        await mediator.Received(2).Send(Arg.Any<SICAFIN.Application.Personal.Consultas.ListarPersonal>(), Arg.Any<CancellationToken>());
+        Assert.False(nav.IsModalOpen);
+    }
+
     [Theory]
     [InlineData("Activo")]
     [InlineData("Pendiente")]

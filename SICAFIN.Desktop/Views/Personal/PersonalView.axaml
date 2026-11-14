@@ -76,7 +76,7 @@
                                                 CommandParameter="{Binding Id}"
                                                 IsVisible="{Binding Activo}"
                                                 ToolTip.Tip="Desactivar">
-                                            <material:MaterialIcon Kind="ArchiveOffOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
+                                            <material:MaterialIcon Kind="{StaticResource ActionIconDeactivate}" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
                                         </Button>
                                     </StackPanel>
                                 </Grid>

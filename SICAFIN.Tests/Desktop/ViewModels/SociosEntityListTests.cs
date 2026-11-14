@@ -282,6 +282,35 @@ public sealed class SociosEntityListTests
         Familiares: [],
         CreadoEn: DateTime.UtcNow);
 
+    [Theory]
+    [InlineData(720)]
+    [InlineData(1280)]
+    [InlineData(1600)]
+    public Task PadronConNombresLargosAlineaColumnasYAprovechaElAncho(int ancho) => HeadlessAvalonia.EjecutarAsync(async () =>
+    {
+        var m = Substitute.For<IMediator>();
+        var socio = Cliente("María Fernanda del Carmen", "Benalcázar Villavicencio", "CLI-01-000100") with { Celular = "0994440100", Ciudad = "Samborondón" };
+        m.Send(Arg.Any<ListarClientes>(), Arg.Any<CancellationToken>()).Returns(call => ResultadoPaginado(call.Arg<ListarClientes>(), socio, 1,
+            new Dictionary<string, int> { ["Activo"] = 1 }));
+        using var nav = new NavigationStore(); var vm = new SociosListViewModel(m, new SesionActual(), nav); await vm.CargaActual;
+        var view = new SociosListView { DataContext = vm };
+        var w = new Window { Width = ancho, Height = 1000, Content = new ScrollViewer { Content = view } };
+        try
+        {
+            w.Show(); Dispatcher.UIThread.RunJobs(); w.UpdateLayout();
+            var header = view.FindControl<Grid>("PadronHeader")!;
+            var row = Assert.Single(view.GetVisualDescendants().OfType<Grid>(), g => g.Name == "PadronRow");
+            for (var i = 0; i < 7; i++) Assert.InRange(Math.Abs(header.ColumnDefinitions[i].ActualWidth - row.ColumnDefinitions[i].ActualWidth), 0, 1);
+            Assert.Equal(16, row.ColumnSpacing); Assert.True(row.ColumnDefinitions[1].ActualWidth > 270);
+            var title = Assert.Single(row.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == socio.NombreCompleto);
+            Assert.Equal(Avalonia.Media.TextWrapping.Wrap, title.TextWrapping);
+            var pageHeader = Assert.Single(view.GetVisualDescendants().OfType<SICAFIN.Desktop.Controls.Layout.PageHeader>());
+            Assert.Equal(pageHeader.FindControl<Button>("PrimaryButton")!.Bounds.Height, pageHeader.FindControl<Button>("SecondaryButton")!.Bounds.Height);
+            Assert.InRange(view.Bounds.Width, 1, w.ClientSize.Width + 1);
+        }
+        finally { w.Close(); vm.Desactivar(); }
+    });
+
     [Fact]
     public void Iniciales_NombreCompleto_DevuelveDosLetras()
     {

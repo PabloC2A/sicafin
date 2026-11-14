@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Dialogs" xmlns:dto="using:SICAFIN.Application.Clientes.Dtos"
              xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs" xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives" xmlns:material="using:Material.Icons.Avalonia"
              xmlns:converters="using:SICAFIN.Desktop.Presentation.Converters"
@@ -21,7 +21,7 @@
                 </TextBox>
                 <Button Grid.Column="1" Classes="secondary-button" Command="{Binding CargarCommand}" IsEnabled="{Binding !IsBusy}"
                         AutomationProperties.Name="Recargar socios" ToolTip.Tip="Recargar la lista de socios" Width="44" Padding="0">
-                    <material:MaterialIcon Kind="Refresh" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                    <material:MaterialIcon Kind="{StaticResource ActionIconRefresh}" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
                 </Button>
             </Grid>
             <TextBlock Text="Un clic destaca la fila. Doble clic o Enter selecciona al socio." Classes="caption-text" TextWrapping="Wrap" />

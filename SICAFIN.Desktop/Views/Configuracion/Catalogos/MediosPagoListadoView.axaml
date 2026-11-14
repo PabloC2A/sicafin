@@ -45,7 +45,7 @@
                                                 HorizontalAlignment="Center" VerticalAlignment="Center" Width="40" Height="40"
                                                 Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).DesactivarMedioPagoCommand}"
                                                 CommandParameter="{Binding Id}" IsVisible="{Binding Activo}" ToolTip.Tip="Desactivar forma de pago">
-                                            <material:MaterialIcon Kind="ArchiveOffOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
+                                            <material:MaterialIcon Kind="{StaticResource ActionIconDeactivate}" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
                                         </Button>
                                     </Grid>
                                 </Border>

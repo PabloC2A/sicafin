@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Seguridad"
              xmlns:seg="using:SICAFIN.Application.Seguridad.Dtos"
@@ -83,7 +83,7 @@
                                 Command="{Binding DesactivarRolCommand}"
                                 IsEnabled="{Binding RolSeleccionado, Converter={x:Static ObjectConverters.IsNotNull}}"
                                 Margin="0,8,0,0">
-                            <primitives:IconLabel Icon="Cancel" Text="Desactivar rol" IconSize="16" Gap="8" IsBold="False" />
+                            <primitives:IconLabel Icon="{StaticResource ActionIconDeactivate}" Text="Desactivar rol" IconSize="16" Gap="8" IsBold="False" />
                         </Button>
                             </StackPanel>
                         </Expander>

@@ -170,7 +170,7 @@
                                                     ToolTip.Tip="Cambiar"
                                                     Command="{Binding $parent[UserControl].((vm:RolesProductoViewModel)DataContext).EditarMapeoCommand}"
                                                     CommandParameter="{Binding}">
-                                                <material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                                                <material:MaterialIcon Kind="{StaticResource ActionIconEdit}" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
                                             </Button>
                                         </Grid>
                                     </Border>

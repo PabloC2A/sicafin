@@ -86,14 +86,14 @@
                                                                     Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).EditarCargoCommand}"
                                                                     CommandParameter="{Binding}"
                                                                     ToolTip.Tip="Editar">
-                                                                <material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                                                                <material:MaterialIcon Kind="{StaticResource ActionIconEdit}" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
                                                             </Button>
                                                             <Button AutomationProperties.Name="Desactivar" Classes="row-action"
                                                                     Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).DesactivarCargoCommand}"
                                                                     CommandParameter="{Binding Id}"
                                                                     IsVisible="{Binding Activo}"
                                                                     ToolTip.Tip="Desactivar">
-                                                                <material:MaterialIcon Kind="ArchiveOffOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
+                                                                <material:MaterialIcon Kind="{StaticResource ActionIconDeactivate}" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
                                                             </Button>
                                                         </StackPanel>
                                                     </Grid>

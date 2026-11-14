@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:tables="using:SICAFIN.Desktop.Controls.Tables"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Productos"
@@ -136,14 +136,14 @@
                                                                 Command="{Binding $parent[UserControl].((vm:ProductosViewModel)DataContext).EditarProductoCreditoCommand}"
                                                                 CommandParameter="{Binding}"
                                                                 ToolTip.Tip="Editar">
-                                                            <material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                                                            <material:MaterialIcon Kind="{StaticResource ActionIconEdit}" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
                                                         </Button>
                                                         <Button AutomationProperties.Name="Desactivar" Classes="row-action"
                                                                 Command="{Binding $parent[UserControl].((vm:ProductosViewModel)DataContext).DesactivarProductoCreditoCommand}"
                                                                 CommandParameter="{Binding Id}"
                                                                 IsVisible="{Binding Activo}"
                                                                 ToolTip.Tip="Desactivar">
-                                                            <material:MaterialIcon Kind="ArchiveOffOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
+                                                            <material:MaterialIcon Kind="{StaticResource ActionIconDeactivate}" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
                                                         </Button>
                                                     </StackPanel>
                                                 </Grid>
@@ -211,14 +211,14 @@
                                                                 Command="{Binding $parent[UserControl].((vm:ProductosViewModel)DataContext).EditarProductoAhorroCommand}"
                                                                 CommandParameter="{Binding}"
                                                                 ToolTip.Tip="Editar producto">
-                                                            <material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                                                            <material:MaterialIcon Kind="{StaticResource ActionIconEdit}" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
                                                         </Button>
                                                         <Button AutomationProperties.Name="Desactivar" Classes="row-action"
                                                                 Command="{Binding $parent[UserControl].((vm:ProductosViewModel)DataContext).DesactivarProductoAhorroCommand}"
                                                                 CommandParameter="{Binding Id}"
                                                                 IsVisible="{Binding Activo}"
                                                                 ToolTip.Tip="Desactivar">
-                                                            <material:MaterialIcon Kind="ArchiveOffOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
+                                                            <material:MaterialIcon Kind="{StaticResource ActionIconDeactivate}" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
                                                         </Button>
                                                     </StackPanel>
                                                 </Grid>
@@ -272,14 +272,14 @@
                                                                 Command="{Binding $parent[UserControl].((vm:ProductosViewModel)DataContext).EditarValorAporteCommand}"
                                                                 CommandParameter="{Binding}"
                                                                 ToolTip.Tip="Editar valor">
-                                                            <material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                                                            <material:MaterialIcon Kind="{StaticResource ActionIconEdit}" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
                                                         </Button>
                                                         <Button AutomationProperties.Name="Desactivar" Classes="row-action"
                                                                 Command="{Binding $parent[UserControl].((vm:ProductosViewModel)DataContext).DesactivarProductoAporteCommand}"
                                                                 CommandParameter="{Binding Id}"
                                                                 IsVisible="{Binding Activo}"
                                                                 ToolTip.Tip="Desactivar">
-                                                            <material:MaterialIcon Kind="ArchiveOffOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
+                                                            <material:MaterialIcon Kind="{StaticResource ActionIconDeactivate}" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
                                                         </Button>
                                                     </StackPanel>
                                                 </Grid>

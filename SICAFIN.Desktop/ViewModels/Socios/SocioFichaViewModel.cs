@@ -403,6 +403,8 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
         // La identidad ya puede mostrarse y el bloqueo global desaparece. Los datos
         // relacionados se completan después sin congelar toda la ficha.
         if (!detalleCargado || ct.IsCancellationRequested) return;
+        if (Detalle?.OficialId is not null) await CargarPersonalesAsync(ct);
+        if (ct.IsCancellationRequested) return;
         await CargarCargosAsync(socioId, ct);
         await CargarCuentasAsync(socioId, ct);
         if (SelectedTabIndex == 6) await Historial.CargarHistorialAsync();
@@ -652,12 +654,12 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
         try
         {
             var r = await _mediador.Send(new ListarPersonal(SoloActivos: true, SoloOficiales: true), ct);
-            Personales.Clear();
-            Personales.Add(new PersonalDto(
-                Guid.Empty, "Sin asignar", string.Empty, "Sin asignar",
-                string.Empty, string.Empty, null, Guid.Empty, false, null, null, null, true));
-            if (r.EsExitoso)
+            if (r is { EsExitoso: true })
             {
+                Personales.Clear();
+                Personales.Add(new PersonalDto(
+                    Guid.Empty, "Sin asignar", string.Empty, "Sin asignar",
+                    string.Empty, string.Empty, null, Guid.Empty, false, null, null, null, true));
                 foreach (var p in r.Valor)
                 {
                     Personales.Add(p);

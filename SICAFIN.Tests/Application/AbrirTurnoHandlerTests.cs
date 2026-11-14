@@ -27,6 +27,7 @@ public sealed class AbrirTurnoHandlerTests
 
         var fecha = Substitute.For<IFechaOperativa>();
         fecha.Hoy.Returns(hoy);
+        fecha.Ahora.Returns(hoy.ToDateTime(new TimeOnly(9, 0), DateTimeKind.Local));
 
         var uow = Substitute.For<IUnitOfWork>();
 
@@ -81,6 +82,8 @@ public sealed class AbrirTurnoHandlerTests
         Assert.Equal("cajero1", creado.OperadorUsuario);
         Assert.True(creado.PerteneceA("cajero1"));
         Assert.False(creado.PerteneceA(UsuarioId));
+        Assert.Equal(fecha.Ahora.ToUniversalTime(), creado.AperturaEn);
+        Assert.Equal(fecha.Hoy, Assert.Single(creado.Movimientos).FechaValor);
     }
 
     [Fact]

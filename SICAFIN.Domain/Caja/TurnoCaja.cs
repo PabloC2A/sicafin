@@ -34,7 +34,8 @@ public sealed class TurnoCaja : AgregadoRaiz
         decimal saldoInicial,
         string abiertoPor,
         DateTime? aperturaEn = null,
-        string? operadorUsuario = null)
+        string? operadorUsuario = null,
+        DateOnly? fechaOperativa = null)
     {
         if (cajaId == Guid.Empty)
             throw new DomainException("La caja es obligatoria.");
@@ -65,7 +66,7 @@ public sealed class TurnoCaja : AgregadoRaiz
             turno._movimientos.Add(new MovimientoCaja(
                 TipoMovimientoCaja.Apertura, saldoInicial,
                 abiertoPor.Trim(), "Fondo inicial del turno",
-                aperturaEn.HasValue ? DateOnly.FromDateTime(aperturaEn.Value) : null));
+                fechaOperativa ?? (aperturaEn.HasValue ? DateOnly.FromDateTime(aperturaEn.Value) : null)));
 
         turno.AgregarEvento(new Eventos.TurnoAbierto(turno.Id, turno.CajaId, turno.PersonalId, turno.SaldoInicial));
         return turno;
@@ -113,7 +114,7 @@ public sealed class TurnoCaja : AgregadoRaiz
     /// Cierra contando el físico. Diferencia = conteo - sistema
     /// (+ sobrante, - faltante, 0 cuadrado).
     /// </summary>
-    public void Cerrar(decimal saldoConteo, string cerradoPor)
+    public void Cerrar(decimal saldoConteo, string cerradoPor, DateTime? cierreEn = null)
     {
         if (!EstaAbierto)
             throw new DomainException("El turno ya está cerrado.");
@@ -124,8 +125,12 @@ public sealed class TurnoCaja : AgregadoRaiz
         if (Math.Round(saldoConteo, 2) != saldoConteo)
             throw new DomainException("El conteo admite máximo 2 decimales (USD).");
 
+        var instanteCierre = cierreEn ?? DateTime.UtcNow;
+        if (instanteCierre < AperturaEn)
+            throw new DomainException("El cierre no puede ser anterior a la apertura del turno.");
+
         Estado = EstadoTurno.Cerrado;
-        CierreEn = DateTime.UtcNow;
+        CierreEn = instanteCierre;
         CerradoPor = cerradoPor.Trim();
         SaldoConteo = saldoConteo;
         ModificadoEn = DateTime.UtcNow;

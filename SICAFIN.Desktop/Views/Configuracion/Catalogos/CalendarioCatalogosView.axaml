@@ -49,14 +49,14 @@
                                                                 CommandParameter="{Binding Id}"
                                                                 IsVisible="{Binding Activo}"
                                                                 ToolTip.Tip="Desactivar">
-                                                            <material:MaterialIcon Kind="ArchiveOffOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
+                                                            <material:MaterialIcon Kind="{StaticResource ActionIconDeactivate}" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
                                                         </Button>
                                                         <Button Width="40" Height="40" AutomationProperties.Name="Reactivar feriado" Classes="row-action"
                                                                 Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).ReactivarFeriadoCommand}"
                                                                 CommandParameter="{Binding Id}"
                                                                 IsVisible="{Binding !Activo}"
                                                                 ToolTip.Tip="Reactivar">
-                                                            <material:MaterialIcon Kind="ArchiveRefreshOutline" Width="18" Height="18" Foreground="{DynamicResource SuccessColor}" />
+                                                            <material:MaterialIcon Kind="{StaticResource ActionIconReactivate}" Width="18" Height="18" Foreground="{DynamicResource SuccessColor}" />
                                                         </Button>
                                                     </StackPanel>
                                                 </Grid>

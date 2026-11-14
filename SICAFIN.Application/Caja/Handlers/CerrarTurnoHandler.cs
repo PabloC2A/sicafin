@@ -7,7 +7,8 @@ namespace SICAFIN.Application.Caja.Handlers;
 
 internal sealed class CerrarTurnoHandler(
     ITurnoCajaRepositorio turnos,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    IFechaOperativa fecha)
     : IManejadorComando<CerrarTurno, Guid>
 {
     public async Task<Resultado<Guid>> Handle(CerrarTurno comando, CancellationToken ct)
@@ -18,7 +19,7 @@ internal sealed class CerrarTurnoHandler(
 
         try
         {
-            turno.Cerrar(comando.SaldoConteo, comando.UsuarioId.Trim());
+            turno.Cerrar(comando.SaldoConteo, comando.UsuarioId.Trim(), fecha.Ahora.ToUniversalTime());
             turno.EstablecerModificadoPor(comando.UsuarioId.Trim());
             turnos.Actualizar(turno);
             await unitOfWork.GuardarCambiosAsync(ct);

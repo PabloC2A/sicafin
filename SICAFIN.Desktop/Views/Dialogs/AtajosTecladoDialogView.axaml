@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:SICAFIN.Desktop.ViewModels.Dialogs" xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs" x:Class="SICAFIN.Desktop.Views.Dialogs.AtajosTecladoDialogView" x:DataType="vm:AtajosTecladoDialogViewModel">
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:SICAFIN.Desktop.ViewModels.Dialogs" xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs" xmlns:material="using:Material.Icons.Avalonia" x:Class="SICAFIN.Desktop.Views.Dialogs.AtajosTecladoDialogView" x:DataType="vm:AtajosTecladoDialogViewModel">
     <dialogs:FormDialogShell Title="Teclado y atajos" Subtitle="Trabaja con el teclado y personaliza los accesos en este equipo." AcceptText="Guardar" AcceptCommand="{Binding GuardarCommand}" CancelCommand="{Binding CerrarCommand}" CancelText="Cerrar" MaxWidth="640">
         <dialogs:FormDialogShell.FormContent>
             <StackPanel Spacing="16">
@@ -7,10 +7,10 @@
                 <TextBlock Text="Se aplica a campos de una línea. Buscadores, contraseñas, fechas, campos numéricos, listas y textos de varias líneas conservan su comportamiento." Classes="caption-text" TextWrapping="Wrap"/>
                 <ItemsControl ItemsSource="{Binding Elementos}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:ElementoAtajoTeclado">
                     <Border BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1" Padding="0,10">
-                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12"><TextBlock Text="{Binding Titulo}" VerticalAlignment="Center" TextWrapping="Wrap"/><TextBlock Grid.Column="1" Text="{Binding Gesto}" Classes="entity-mono" VerticalAlignment="Center"/><Button AutomationProperties.Name="Cambiar atajo de teclado" Grid.Column="2" Content="Cambiar" Classes="secondary-button" Command="{Binding $parent[UserControl].((vm:AtajosTecladoDialogViewModel)DataContext).CapturarCommand}" CommandParameter="{Binding}"/></Grid>
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12"><TextBlock Text="{Binding Titulo}" VerticalAlignment="Center" TextWrapping="Wrap"/><TextBlock Grid.Column="1" Text="{Binding Gesto}" Classes="entity-mono" VerticalAlignment="Center"/><Button AutomationProperties.Name="{Binding Titulo, StringFormat='Editar atajo de {0}'}" Grid.Column="2" Classes="row-action" Width="40" Height="40" ToolTip.Tip="Editar atajo de teclado" Command="{Binding $parent[UserControl].((vm:AtajosTecladoDialogViewModel)DataContext).CapturarCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="{StaticResource ActionIconEdit}" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}"/></Button></Grid>
                     </Border>
                 </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
-                <TextBlock Text="Pulsa Cambiar y la combinación deseada. Usa Ctrl+Alt, Ctrl+Shift o una tecla F; se evitan atajos de edición y combinaciones repetidas." Classes="caption-text" TextWrapping="Wrap"/>
+                <TextBlock Text="Pulsa el lápiz y la combinación deseada. Usa Ctrl+Alt, Ctrl+Shift o una tecla F; se evitan atajos de edición y combinaciones repetidas." Classes="caption-text" TextWrapping="Wrap"/>
                 <TextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryColor}"/>
                 <Button AutomationProperties.Name="Restaurar atajos predeterminados" Content="Restaurar valores predeterminados" Classes="secondary-button" Command="{Binding RestaurarCommand}" HorizontalAlignment="Left"/>
             </StackPanel>

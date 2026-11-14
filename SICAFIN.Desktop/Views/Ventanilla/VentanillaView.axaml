@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Ventanilla"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
@@ -141,7 +141,7 @@
                                 Classes="row-action"
                                 Command="{Binding RefrescarCommand}"
                                 ToolTip.Tip="Actualizar turno y movimientos">
-                            <material:MaterialIcon Kind="Refresh" Width="16" Height="16" />
+                            <material:MaterialIcon Kind="{StaticResource ActionIconRefresh}" Width="16" Height="16" />
                         </Button>
                     </Grid>
                     <cajaControls:MovimientosCajaTable Movimientos="{Binding PaginadorMovimientos.Elementos}" IsVisible="{Binding HayMovimientos}">

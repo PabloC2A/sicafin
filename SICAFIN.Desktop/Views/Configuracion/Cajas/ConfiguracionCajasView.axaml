@@ -66,7 +66,7 @@
                                     <Button Grid.Column="4" AutomationProperties.Name="Desactivar equipo" Classes="row-action" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding Activa}"
                                         IsEnabled="{Binding !$parent[UserControl].((vm:ConfiguracionCajasViewModel)DataContext).Ocupado}"
                                         Command="{Binding $parent[UserControl].((vm:ConfiguracionCajasViewModel)DataContext).DesactivarCajaCommand}" CommandParameter="{Binding}" ToolTip.Tip="Desactivar este equipo">
-                                        <material:MaterialIcon Kind="ArchiveOffOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
+                                        <material:MaterialIcon Kind="{StaticResource ActionIconDeactivate}" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
                                     </Button>
                                 </Grid>
                             </Border>

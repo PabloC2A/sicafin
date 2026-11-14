@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Catalogos"
              xmlns:accounting="using:SICAFIN.Application.Contabilidad.Dtos"
@@ -262,7 +262,7 @@
                                     <TextBlock Text="{Binding Valor}" TextWrapping="Wrap" />
                                     <TextBlock Text="{Binding Descripcion}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Descripcion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top"><Button AutomationProperties.Name="Editar parámetro" Classes="row-action" Width="32" Height="32" ToolTip.Tip="Editar parámetro" Command="{Binding $parent[UserControl].((vm:CatalogoDialogViewModel)DataContext).Padre.EditarParametroProcesoCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" /></Button><Button AutomationProperties.Name="Quitar parámetro" Classes="row-action" Width="32" Height="32" ToolTip.Tip="Quitar parámetro" Command="{Binding $parent[UserControl].((vm:CatalogoDialogViewModel)DataContext).Padre.QuitarParametroProcesoCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="DeleteOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" /></Button></StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top"><Button AutomationProperties.Name="Editar parámetro" Classes="row-action" Width="32" Height="32" ToolTip.Tip="Editar parámetro" Command="{Binding $parent[UserControl].((vm:CatalogoDialogViewModel)DataContext).Padre.EditarParametroProcesoCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="{StaticResource ActionIconEdit}" Width="18" Height="18" /></Button><Button AutomationProperties.Name="Quitar parámetro" Classes="row-action" Width="32" Height="32" ToolTip.Tip="Quitar parámetro" Command="{Binding $parent[UserControl].((vm:CatalogoDialogViewModel)DataContext).Padre.QuitarParametroProcesoCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="{StaticResource ActionIconDelete}" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" /></Button></StackPanel>
                             </Grid></Border>
                         </DataTemplate></ItemsControl.ItemTemplate>
                     </ItemsControl>

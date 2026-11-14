@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Contabilidad"
@@ -23,7 +23,7 @@
         <layout:PageHeader x:Name="GuidePageHeader" Title="Cuentas contables"
                            Breadcrumb="Inicio › Contabilidad › Plan"
                            Subtitle="Jerarquía del plan y cuentas para actividades financieras"
-                           PrimaryIconKind="Refresh" PrimaryActionText="Actualizar" PrimaryActionCommand="{Binding RefrescarCommand}" />
+                           PrimaryIconKind="{StaticResource ActionIconRefresh}" PrimaryActionText="Actualizar" PrimaryActionCommand="{Binding RefrescarCommand}" />
 
         <layout:DetailTabs SelectedTabIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
             <layout:DetailTabs.Tabs>
@@ -106,14 +106,14 @@
                                                                 <Binding Path="$parent[UserControl].((vm:PlanCuentasViewModel)DataContext).PuedeEditarCuentas" />
                                                             </MultiBinding>
                                                         </Button.IsEnabled>
-                                                        <material:MaterialIcon Kind="ArchiveOffOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
+                                                        <material:MaterialIcon Kind="{StaticResource ActionIconDeactivate}" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
                                                     </Button>
                                                     <Button AutomationProperties.Name="Reactivar cuenta" Grid.Column="5" Classes="row-action"
                                                             Command="{Binding $parent[UserControl].((vm:PlanCuentasViewModel)DataContext).ReactivarCuentaCommand}"
                                                             CommandParameter="{Binding Codigo}" IsVisible="{Binding !Activa}"
                                                             IsEnabled="{Binding $parent[UserControl].((vm:PlanCuentasViewModel)DataContext).PuedeEditarCuentas}"
                                                             ToolTip.Tip="Reactivar cuenta" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                        <material:MaterialIcon Kind="Restore" Width="18" Height="18" Foreground="{DynamicResource SuccessColor}" />
+                                                        <material:MaterialIcon Kind="{StaticResource ActionIconReactivate}" Width="18" Height="18" Foreground="{DynamicResource SuccessColor}" />
                                                     </Button>
                                                 </Grid>
                                             </Border>
@@ -255,8 +255,12 @@
                                 <Border Classes="data-row" Margin="0,0,0,6"><Grid ColumnDefinitions="*,180,Auto,Auto" ColumnSpacing="10">
                                     <TextBlock Text="{Binding Actividad, Converter={x:Static converters:ActividadFinancieraNombreConverter.Instancia}}" Classes="entity-title" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="1" Text="{Binding CuentaCodigo}" Classes="entity-mono" VerticalAlignment="Center" />
-                                    <Button Grid.Column="2" AutomationProperties.Name="Cambiar cuenta de actividad" Classes="secondary-button" Content="Cambiar" Command="{Binding $parent[UserControl].((vm:PlanCuentasViewModel)DataContext).EditarActividadCommand}" CommandParameter="{Binding}" />
-                                    <Button Grid.Column="3" AutomationProperties.Name="Quitar cuenta de actividad" Classes="danger-button" Content="Quitar" Command="{Binding $parent[UserControl].((vm:PlanCuentasViewModel)DataContext).EliminarActividadCommand}" CommandParameter="{Binding}" />
+                                    <Button Grid.Column="2" AutomationProperties.Name="{Binding Actividad, Converter={x:Static converters:ActividadFinancieraNombreConverter.Instancia}, StringFormat='Editar cuenta de {0}'}" Classes="row-action" Width="40" Height="40" ToolTip.Tip="Editar cuenta de actividad" Command="{Binding $parent[UserControl].((vm:PlanCuentasViewModel)DataContext).EditarActividadCommand}" CommandParameter="{Binding}">
+                                        <material:MaterialIcon Kind="{StaticResource ActionIconEdit}" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
+                                    </Button>
+                                    <Button Grid.Column="3" AutomationProperties.Name="{Binding Actividad, Converter={x:Static converters:ActividadFinancieraNombreConverter.Instancia}, StringFormat='Quitar cuenta de {0}'}" Classes="row-action" Width="40" Height="40" ToolTip.Tip="Quitar cuenta de actividad" Command="{Binding $parent[UserControl].((vm:PlanCuentasViewModel)DataContext).EliminarActividadCommand}" CommandParameter="{Binding}">
+                                        <material:MaterialIcon Kind="{StaticResource ActionIconDelete}" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
+                                    </Button>
                                 </Grid></Border>
                             </DataTemplate></ItemsControl.ItemTemplate>
                         </ItemsControl>

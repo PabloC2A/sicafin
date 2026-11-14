@@ -20,6 +20,31 @@ public sealed class CajaTurnoTests
         TurnoCaja.Abrir(CajaId, PersonalId, fondo, Usuario);
 
     [Fact]
+    public void AperturaUtcYFechaValorOperativaSeConservanPorSeparado()
+    {
+        var aperturaUtc = new DateTime(2025, 5, 14, 4, 30, 0, DateTimeKind.Utc);
+        var fechaOperativa = new DateOnly(2025, 5, 13);
+        var turno = TurnoCaja.Abrir(CajaId, PersonalId, 100m, Usuario,
+            aperturaEn: aperturaUtc, fechaOperativa: fechaOperativa);
+        Assert.Equal(aperturaUtc, turno.AperturaEn);
+        Assert.Equal(fechaOperativa, Assert.Single(turno.Movimientos).FechaValor);
+        var cierreUtc = aperturaUtc.AddMinutes(30);
+        turno.Cerrar(100m, Usuario, cierreUtc);
+        Assert.Equal(cierreUtc, turno.CierreEn);
+    }
+
+    [Fact]
+    public void CierreAnteriorAAperturaNoCambiaElTurno()
+    {
+        var aperturaUtc = new DateTime(2025, 5, 13, 17, 0, 0, DateTimeKind.Utc);
+        var turno = TurnoCaja.Abrir(CajaId, PersonalId, 100m, Usuario, aperturaEn: aperturaUtc);
+        turno.LimpiarEventos();
+        Assert.Throws<DomainException>(() => turno.Cerrar(100m, Usuario, aperturaUtc.AddMinutes(-1)));
+        Assert.True(turno.EstaAbierto); Assert.Null(turno.CierreEn);
+        Assert.Null(turno.SaldoConteo); Assert.Empty(turno.Eventos);
+    }
+
+    [Fact]
     public void Abrir_EmiteEventoYSaldo()
     {
         var turno = AbrirTurno();

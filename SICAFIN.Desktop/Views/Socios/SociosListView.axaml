@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Socios"
              xmlns:dto="using:SICAFIN.Application.Clientes.Dtos"
@@ -92,10 +92,10 @@
             </StackPanel>
         </Border>
 
-        <controls:StandardTable x:Name="SociosTable" IsVisible="{Binding MostrarResultados}" ContentMinWidth="920">
+        <controls:StandardTable x:Name="SociosTable" IsVisible="{Binding MostrarResultados}" ContentMinWidth="1120">
             <controls:StandardTable.Header>
-                <!-- Espeja las columnas de EntityListRow: 44 avatar, * nombre, columnas fijas, 138 pill -->
-                <Grid ColumnDefinitions="44,*,130,140,120,130,138">
+                <!-- Cabecera y filas usan la misma distribución proporcional y separación. -->
+                <Grid x:Name="PadronHeader" ColumnDefinitions="44,2.4*,1.1*,1.2*,1*,1.1*,0.95*" ColumnSpacing="16">
                     <Button AutomationProperties.Name="Ordenar por nombres" Grid.Column="1" Classes="sort-header"
                             Command="{Binding OrdenarPorCommand}" CommandParameter="NombreCompleto"
                             ToolTip.Tip="Ordenar esta página por nombres">
@@ -178,24 +178,20 @@
                     <ListBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding VerFichaCommand}" /></ListBox.KeyBindings>
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="dto:ClienteDto">
-                            <tables:EntityListRow
-                                Iniciales="{Binding NombreCompleto, Converter={x:Static converters:InicialesConverter.Instancia}}"
-                                Nombre="{Binding NombreCompleto}"
-                                IsSelected="{Binding $parent[ListBoxItem].IsSelected}"
-                                EstadoTexto="{Binding Estado}"
-                                EstadoKind="{Binding Estado}">
-                                <tables:EntityListRow.Meta>
-                                    <Binding Path="FechaIngreso" StringFormat="Ingreso {0:dd/MM/yyyy}" />
-                                </tables:EntityListRow.Meta>
-                                <tables:EntityListRow.Columnas>
-                                    <Grid ColumnDefinitions="130,140,120,130">
-                                        <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding NumeroCliente}" ToolTip.Tip="{Binding NumeroCliente}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="1" Classes="entity-mono" Text="{Binding NumeroDocumento}" ToolTip.Tip="{Binding NumeroDocumento}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="2" Text="{Binding Celular, Converter={x:Static converters:TextoOpcionalConverter.Instancia}}" ToolTip.Tip="{Binding Celular}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="3" Text="{Binding Ciudad, Converter={x:Static converters:TextoOpcionalConverter.Instancia}}" ToolTip.Tip="{Binding Ciudad}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" Classes="caption-text" VerticalAlignment="Center" />
-                                    </Grid>
-                                </tables:EntityListRow.Columnas>
-                            </tables:EntityListRow>
+                            <Border Classes="entity-list-row">
+                                <Grid x:Name="PadronRow" ColumnDefinitions="44,2.4*,1.1*,1.2*,1*,1.1*,0.95*" ColumnSpacing="16" MinHeight="60">
+                                    <Border Classes="entity-avatar" VerticalAlignment="Center"><TextBlock Classes="entity-avatar-text" Text="{Binding NombreCompleto, Converter={x:Static converters:InicialesConverter.Instancia}}"/></Border>
+                                    <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                                        <TextBlock Classes="entity-name" Text="{Binding NombreCompleto}" TextWrapping="Wrap"/>
+                                        <TextBlock Classes="entity-meta" Text="{Binding FechaIngreso, StringFormat='Ingreso {0:dd/MM/yyyy}'}"/>
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="2" Classes="entity-mono" Text="{Binding NumeroCliente}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="3" Classes="entity-mono" Text="{Binding NumeroDocumento}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="4" Text="{Binding Celular, Converter={x:Static converters:TextoOpcionalConverter.Instancia}}" FontSize="{DynamicResource DenseTextFontSize}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="5" Text="{Binding Ciudad, Converter={x:Static converters:TextoOpcionalConverter.Instancia}}" Classes="caption-text" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                    <primitives:StatusBadge Grid.Column="6" Text="{Binding Estado}" Kind="{Binding Estado}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Border>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>

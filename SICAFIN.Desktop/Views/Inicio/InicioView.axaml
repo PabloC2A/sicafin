@@ -73,7 +73,7 @@
                     </StackPanel>
                     <Button AutomationProperties.Name="Actualizar inicio" Classes="primary-button" IsEnabled="{Binding !IsBusy}"
                             Command="{Binding RecargarCommand}" VerticalAlignment="Top" Margin="0,23,0,0" HorizontalAlignment="Stretch">
-                        <primitives:IconLabel Icon="Refresh" Text="Actualizar"/>
+                        <primitives:IconLabel Icon="{StaticResource ActionIconRefresh}" Text="Actualizar"/>
                     </Button>
                 </layout:AdaptiveFieldsGrid>
                 <TextBlock Text="El período filtra altas y movimientos de caja; la composición de socios y la mora muestran la situación actual."
