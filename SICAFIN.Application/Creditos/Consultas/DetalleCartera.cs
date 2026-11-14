@@ -12,6 +12,7 @@ public sealed record FilaCarteraDto(
     decimal SaldoCapital,
     int DiasMora,
     string Rango,
-    decimal TotalAdeudado);
+    decimal TotalAdeudado,
+    string Titular = "Titular no disponible");
 
 public sealed record ListarCarteraVencida(DateOnly? AlCorte = null) : IConsulta<IReadOnlyList<FilaCarteraDto>>;

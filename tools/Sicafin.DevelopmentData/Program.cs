@@ -4,6 +4,32 @@ using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using SICAFIN.Infrastructure;
 
+if (args.Length == 3 && args[0] == "prepare-phase5")
+{
+    await Phase4.PrepareAsync(args[1], args[2], phase: 5); return;
+}
+if (args.Length == 3 && args[0] == "install-phase5")
+{
+    await Phase4.InstallAsync(args[1], args[2], phase: 5); return;
+}
+if (args.Length == 5 && args[0] == "load-phase5")
+{
+    await Phase3.RunAsync(args[1], args[2], args[3], args[4], includeShares: true, includeLoans: true); return;
+}
+
+if (args.Length == 3 && args[0] == "prepare-phase4")
+{
+    await Phase4.PrepareAsync(args[1], args[2]); return;
+}
+if (args.Length == 3 && args[0] == "install-phase4")
+{
+    await Phase4.InstallAsync(args[1], args[2]); return;
+}
+if (args.Length == 5 && args[0] == "load-phase4")
+{
+    await Phase3.RunAsync(args[1], args[2], args[3], args[4], includeShares: true); return;
+}
+
 if (args.Length == 5 && args[0] == "load-phase3")
 {
     await Phase3.RunAsync(args[1], args[2], args[3], args[4]);

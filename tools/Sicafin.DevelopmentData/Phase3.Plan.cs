@@ -3,6 +3,8 @@ internal sealed partial class Phase3
     private static int Priority(string action) => action switch
     {
         "Request" => 10, "Approve" => 20, "Activate" or "Dpf" => 30, "Deposit" => 40,
+        "ApoOpen" => 10, "ApoBuy" => 40, "ApoClose" => 50, "ApoSeed" => 70, "ApoDeclare" => 80, "ApoPaySavings" or "ApoPayCash" => 85,
+        "LoanRequest" => 10, "LoanBuro" => 20, "LoanRetireGuarantor" => 25, "LoanApprove" or "LoanReject" => 30, "LoanDisburse" => 35,
         "Withdraw" => 50, "Transfer" => 60, "Charge" => 70, "Interest" => 80,
         "Hold" => 90, "Release" => 91, "Block" => 95, "Close" => 100, "Activity" => 110, _ => 20
     };

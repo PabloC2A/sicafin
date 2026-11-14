@@ -144,13 +144,13 @@
                         <controls:StandardTable.Rows>
                             <ListBox Classes="virtualized-table" ItemsSource="{Binding Movimientos}">
                                 <ListBox.ItemTemplate>
-                                    <DataTemplate x:DataType="aporte:MovimientoAporteDto">
+                                    <DataTemplate x:DataType="vm:MovimientoAporteFila">
                                         <Border Classes="data-row">
                                             <Grid ColumnDefinitions="170,*,110,130,140,180,130" ColumnSpacing="12">
                                                 <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding Fecha, StringFormat={}{0:dd/MM/yyyy HH:mm}}" VerticalAlignment="Center" />
-                                                <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="{Binding Tipo}" /><TextBlock Text="{Binding Ejercicio, StringFormat={}Ejercicio: {0}, TargetNullValue='—'}" Classes="caption-text" /><TextBlock Text="{Binding UsuarioId}" Classes="caption-text" /></StackPanel>
-                                                <TextBlock TextAlignment="Right" Grid.Column="2" Classes="entity-mono" Text="{Binding Certificados}" VerticalAlignment="Center" />
-                                                <TextBlock Grid.Column="3" Classes="entity-mono" Text="{Binding ValorNominal, StringFormat={}$ {0:N2}}" TextAlignment="Right" VerticalAlignment="Center" />
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="{Binding TipoTexto}" TextWrapping="Wrap" /><TextBlock Text="{Binding Ejercicio, StringFormat={}Ejercicio: {0}, TargetNullValue='—'}" Classes="caption-text" /><TextBlock Text="{Binding UsuarioId}" Classes="caption-text" /></StackPanel>
+                                                <TextBlock TextAlignment="Right" Grid.Column="2" Classes="entity-mono" Text="{Binding CantidadTexto}" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="3" Classes="entity-mono" Text="{Binding ValorUnitarioTexto}" TextAlignment="Right" VerticalAlignment="Center" />
                                                 <TextBlock Grid.Column="4" Classes="entity-mono" Text="{Binding Total, StringFormat={}$ {0:N2}}" FontWeight="SemiBold" TextAlignment="Right" VerticalAlignment="Center" />
                                                 <TextBlock Grid.Column="5" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Referencia}" Text="{Binding Referencia, TargetNullValue='—', FallbackValue='—'}" Classes="caption-text" VerticalAlignment="Center" /><TextBlock Grid.Column="6" Text="{Binding FechaValor, StringFormat={}{0:dd/MM/yyyy}}" VerticalAlignment="Center" />
                                             </Grid>

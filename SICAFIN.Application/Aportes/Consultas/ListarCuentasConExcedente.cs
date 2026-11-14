@@ -7,6 +7,7 @@ public sealed record FilaExcedenteDto(
     string NumeroCuenta,
     Guid ClienteId,
     int Certificados,
-    decimal ExcedentePorPagar);
+    decimal ExcedentePorPagar,
+    string Titular = "Titular no disponible");
 
 public sealed record ListarCuentasConExcedente : IConsulta<IReadOnlyList<FilaExcedenteDto>>;

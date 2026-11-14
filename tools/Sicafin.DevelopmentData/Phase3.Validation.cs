@@ -46,6 +46,7 @@ internal sealed partial class Phase3
             if (net != turn.SaldoSistema || turn.Estado == EstadoTurno.Cerrado && (turn.SaldoConteo != turn.SaldoSistema || turn.CierreEn < turn.AperturaEn))
                 throw new InvalidOperationException("Turno descuadrado.");
             if (turn.Movimientos.Any(m => m.Tipo == TipoMovimientoCaja.Ajuste)) throw new InvalidOperationException("El escenario no utiliza ajustes de caja.");
+            if (turn.Estado == EstadoTurno.Abierto && turn.AperturaEn > DateTime.UtcNow) throw new InvalidOperationException("El turno actual no puede abrir en un instante futuro.");
         }
         var openTurns = turns.Where(t => t.Estado == EstadoTurno.Abierto).ToArray();
         if (openTurns.Length != 2) throw new InvalidOperationException("Faltan turnos actuales de las dos ventanillas.");
@@ -60,10 +61,10 @@ internal sealed partial class Phase3
         var dpf = all.Where(a => a.EsPlazoFijo).ToArray();
         if (dpf.Length != 8 || dpf.Count(a => a.FechaVencimiento > cut) != 5 || dpf.Count(a => a.FechaVencimiento <= cut) != 3)
             throw new InvalidOperationException("Distribución de vencimientos incorrecta.");
-        if (await Read(async db => await db.Creditos.CountAsync() + await db.CuentasAporte.CountAsync()) != 0) throw new InvalidOperationException("Operaciones ajenas a fase 3.");
-        clock.Hoy = cut;
+        if (await Read(async db => (includeLoans ? 0 : await db.Creditos.CountAsync()) + (includeShares ? 0 : await db.CuentasAporte.CountAsync())) != 0) throw new InvalidOperationException("Operaciones ajenas a esta fase.");
+        clock.Hoy = delivery;
         var financialBefore = FinancialIdentity(all, ledger, turns);
-        var reportPath = Path.Combine(output, $"fase3-{target}.json");
+        var reportPath = Path.Combine(output, $"fase{Phase}-{target}.json");
         if (File.Exists(reportPath))
         {
             using var previous = JsonDocument.Parse(await File.ReadAllTextAsync(reportPath));
@@ -89,9 +90,11 @@ internal sealed partial class Phase3
         var afterLedger = await Read(db => db.AsientosContables.AsNoTracking().Include(a => a.Partidas).ToListAsync());
         var afterTurns = await Read(db => db.TurnosCaja.AsNoTracking().Include(a => a.Movimientos).ToListAsync());
         if (financialBefore != FinancialIdentity(afterAccounts, afterLedger, afterTurns)) throw new InvalidOperationException("Un rechazo cambió datos financieros.");
+        if (includeShares) await ValidateSharesAsync();
+        if (includeLoans) await ValidateLoansAsync();
         await File.WriteAllTextAsync(reportPath, JsonSerializer.Serialize(new
         {
-            Validado = true, Destino = path, Corte = cut, PlanHash = journal.PlanHash, Eventos = events.Count, HuellaFinanciera = financialBefore,
+            Validado = true, Destino = path, Corte = delivery, CortePlanAhorros = cut, PlanHash = journal.PlanHash, Eventos = events.Count, HuellaFinanciera = financialBefore,
             Conteos = new { CuentasAhorro = all.Count, Movimientos = all.Sum(a => a.Movimientos.Count), Asientos = ledger.Count, Turnos = turns.Count, TurnosAbiertos = openTurns.Length },
             Estados = all.GroupBy(a => a.Estado.ToString()).ToDictionary(g => g.Key, g => g.Count()),
             ActividadVista = all.Where(a => !a.EsPlazoFijo && a.Estado == EstadoCuentaAhorro.Activa).GroupBy(a => a.Actividad.ToString()).ToDictionary(g => g.Key, g => g.Count()),
@@ -100,7 +103,7 @@ internal sealed partial class Phase3
             Cuentas = accounts.Select(a => { var c = all.Single(c => c.Id == ids[a.Key]); return new { a.Key, a.Person, a.Product, c.Id, c.NumeroCuenta, c.Saldo, c.SaldoDisponible, c.FondosRetenidos, c.Estado, c.Actividad, c.FechaApertura, c.FechaVencimiento }; })
         }, JsonOptions));
     }
-    private static string FinancialIdentity(IReadOnlyList<CuentaAhorro> accounts, IReadOnlyList<AsientoContable> ledger, IReadOnlyList<TurnoCaja> turns)
+    internal static string FinancialIdentity(IReadOnlyList<CuentaAhorro> accounts, IReadOnlyList<AsientoContable> ledger, IReadOnlyList<TurnoCaja> turns)
     {
         var snapshot = new
         {

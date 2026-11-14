@@ -1,5 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Threading;
@@ -12,6 +13,7 @@ using SICAFIN.Application.Aportes.Consultas;
 using SICAFIN.Application.Aportes.Dtos;
 using SICAFIN.Application.Catalogos.Consultas;
 using SICAFIN.Application.Catalogos.Dtos;
+using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Common;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Navigation.Routes;
@@ -126,7 +128,7 @@ public sealed partial class AporteMantenimientoViewModel : TurnoCajaBase
         _navigationStore.ShowConfirmation("Confirmar pago de ganancia", $"Se entregarán $ {aporte.ExcedentePorPagar:N2} al socio por ventanilla, descontándolos de sus dividendos pendientes.", "Pagar ganancia",
             CrearAccion(new PagarDividendo(aporte.CuentaId, medio.Id, _sesion.UsuarioId, turno), Permisos.ContabilidadRegistrar,
                 monto => $"Ganancia pagada a la cuenta {aporte.NumeroCuenta}. Monto: $ {monto:N2}", () => !HayErrorExcedentes && CuentasConExcedente.Contains(aporte), turno),
-            details: [("Aportes:", aporte.NumeroCuenta), ("Monto:", $"$ {aporte.ExcedentePorPagar:N2}"), ("Medio de entrega:", medio.Nombre)]);
+            details: [("Aportes:", aporte.NumeroCuenta), ("Socio:", aporte.Titular), ("Monto:", $"$ {aporte.ExcedentePorPagar:N2}"), ("Medio de entrega:", medio.Nombre)]);
         return Task.CompletedTask;
     }
     private bool RevisarEfectivo(MedioPagoDto medio)
@@ -202,7 +204,22 @@ public sealed partial class AporteMantenimientoViewModel : TurnoCajaBase
             if (!r.EsExitoso) { ErrorExcedentes = "No se pudieron consultar las ganancias. Actualice antes de pagarlas."; _navigationStore.MostrarErrores(r.Errores); return; }
             CuentaExcedenteSeleccionada = null;
             _actualizandoExcedentes = true;
-            try { CuentasConExcedente.Clear(); foreach (var fila in r.Valor) CuentasConExcedente.Add(fila); }
+            try
+            {
+                var titulares = new Dictionary<Guid, string>();
+                var filas = new List<FilaExcedenteDto>();
+                foreach (var fila in r.Valor)
+                {
+                    if (!titulares.TryGetValue(fila.ClienteId, out var titular))
+                    {
+                        var socio = await _mediador.Send(new ConsultarCliente(fila.ClienteId), ct);
+                        titular = socio is { EsExitoso: true } ? socio.Valor.NombreCompleto : fila.Titular;
+                        titulares[fila.ClienteId] = titular;
+                    }
+                    filas.Add(fila with { Titular = titular });
+                }
+                CuentasConExcedente.Clear(); foreach (var fila in filas) CuentasConExcedente.Add(fila);
+            }
             finally { _actualizandoExcedentes = false; Paginador.EstablecerFuente(CuentasConExcedente); }
         }
         catch (Exception ex) when (!ct.IsCancellationRequested) { ErrorExcedentes = "No se pudieron consultar las ganancias."; _navigationStore.MostrarErrorInesperado(ex); }

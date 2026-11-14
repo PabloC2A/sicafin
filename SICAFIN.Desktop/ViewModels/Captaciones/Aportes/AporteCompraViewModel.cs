@@ -38,6 +38,10 @@ public sealed partial class AporteCompraViewModel : MediosPagoBase
     [ObservableProperty]
     private MovimientoAporteDto? _ultimoMovimiento;
 
+    public DateTime? FechaRegistroLocal => UltimoMovimiento is { } movimiento
+        ? DateTime.SpecifyKind(movimiento.Fecha, DateTimeKind.Utc).ToLocalTime() : null;
+    partial void OnUltimoMovimientoChanged(MovimientoAporteDto? value) => OnPropertyChanged(nameof(FechaRegistroLocal));
+
     [ObservableProperty]
     private Guid _idUltimoMovimiento;
 

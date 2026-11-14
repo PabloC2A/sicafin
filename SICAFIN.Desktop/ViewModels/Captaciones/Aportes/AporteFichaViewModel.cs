@@ -47,7 +47,7 @@ public sealed partial class AporteFichaViewModel : FichaCuentaBase
     private int _selectedTabIndex;
 
     public ObservableCollection<CuentaAporteDto> CuentasDelSocio { get; } = [];
-    public ObservableCollection<MovimientoAporteDto> Movimientos { get; } = [];
+    public ObservableCollection<MovimientoAporteFila> Movimientos { get; } = [];
     public ObservableCollection<ProductoAporteDto> ProductosAporte { get; } = [];
 
     public string EncabezadoNombre => SocioTitular?.NombreCompleto ?? (Cuenta is null ? string.Empty : $"Cuenta {Cuenta.NumeroCuenta}");
@@ -86,7 +86,7 @@ public sealed partial class AporteFichaViewModel : FichaCuentaBase
         {
             foreach (var m in value.Movimientos.OrderByDescending(x => x.Fecha))
             {
-                Movimientos.Add(m);
+                Movimientos.Add(new(m));
             }
         }
 
@@ -131,15 +131,16 @@ public sealed partial class AporteFichaViewModel : FichaCuentaBase
         await EjecutarOperacionAsync(async () =>
         {
             var numero = BusquedaNumeroCuenta.Trim();
-            var existente = CuentasDelSocio.FirstOrDefault(c => c.NumeroCuenta.Equals(numero, StringComparison.OrdinalIgnoreCase));
-            if (existente != null)
+            var consultada = await _mediador.Send(new ObtenerCuentaAporte(numero), ct);
+            ct.ThrowIfCancellationRequested();
+            if (consultada.EsExitoso)
             {
-                await RefrescarCuentaAsync(existente, ct);
+                await RefrescarCuentaAsync(consultada.Valor, ct);
                 return;
             }
 
-            ErrorConsulta = "La cuenta no está en la lista consultada. Seleccione un socio para cargar sus cuentas.";
-            _navigationStore.MostrarError($"No se encontró la cuenta '{numero}'. Usa el botón 'Socio' para buscar en la lista.");
+            ErrorConsulta = "No se pudo consultar la cuenta indicada. La ficha previa se conserva.";
+            _navigationStore.MostrarErrores(consultada.Errores);
         }, ex => { ErrorConsulta = "No se pudo actualizar la cuenta de aportes. Intente nuevamente."; _navigationStore.MostrarErrorInesperado(ex); });
     }
 

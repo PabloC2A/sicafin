@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Threading;
@@ -7,6 +8,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
 using SICAFIN.Application.Caja.Consultas;
+using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Caja.Dtos;
 using SICAFIN.Application.Catalogos.Consultas;
 using SICAFIN.Application.Catalogos.Dtos;
@@ -88,6 +90,7 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
         var filtro = search.Trim();
         return filas.Where(f =>
             f.NumeroCredito.Contains(filtro, StringComparison.OrdinalIgnoreCase) ||
+            f.Titular.Contains(filtro, StringComparison.OrdinalIgnoreCase) ||
             f.Rango.Contains(filtro, StringComparison.OrdinalIgnoreCase));
     }
 
@@ -275,6 +278,19 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
         {
             ErrorCartera = "No se pudo consultar la cartera. Los datos previos se conservan si existen.";
             return;
+        }
+
+        var titulares = new Dictionary<Guid, string>();
+        for (var i = 0; i < CarteraVencida.Count; i++)
+        {
+            var fila = CarteraVencida[i];
+            if (!titulares.TryGetValue(fila.ClienteId, out var titular))
+            {
+                var socio = await _mediador.Send(new ConsultarCliente(fila.ClienteId), ct);
+                titular = socio is { EsExitoso: true } ? socio.Valor.NombreCompleto : fila.Titular;
+                titulares[fila.ClienteId] = titular;
+            }
+            CarteraVencida[i] = fila with { Titular = titular };
         }
 
         var seleccion = RangoFiltro;

@@ -213,9 +213,16 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
                 return;
             }
 
-            ErrorCarga = "La operación no está en los créditos consultados. Seleccione el socio o consulte nuevamente antes de operar.";
-            _navigationStore.MostrarError($"No se encontró la operación '{numero}'. Utilice el botón 'Buscar por Socio' para consultar sus créditos.");
-        }, _navigationStore.MostrarErrorInesperado);
+            var resultado = await _mediador.Send(new ObtenerCreditoPorNumero(numero), ct);
+            ct.ThrowIfCancellationRequested();
+            if (resultado.EsExitoso)
+            {
+                await CargarDatosCompletosAsync(resultado.Valor.Id, ct);
+                return;
+            }
+            ErrorCarga = "No se pudo consultar el crédito. Revise el número antes de operar; los datos previos se conservan si existen.";
+            _navigationStore.MostrarErrores(resultado.Errores);
+        }, ex => { ErrorCarga = "No se pudo consultar el crédito. Actualice antes de operar."; _navigationStore.MostrarErrorInesperado(ex); });
     }
 
     [RelayCommand]

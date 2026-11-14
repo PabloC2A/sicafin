@@ -35,7 +35,7 @@
                 <TextBlock Text="{Binding ErrorCartera}" IsVisible="{Binding HayErrorCartera}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryColor}" />
 
                 <layout:FilterBar Mode="Automatic" SearchText="{Binding SearchText, Mode=TwoWay}"
-                                  SearchWatermark="Buscar número de crédito o días de atraso…"
+                                  SearchWatermark="Buscar número de crédito, titular o rango…"
                                   FilterHint="La búsqueda y los días de atraso se aplican automáticamente."
                                   SearchCommand="{Binding AplicarFiltroCommand}"
                                   ClearCommand="{Binding LimpiarFiltrosCommand}">
@@ -62,9 +62,10 @@
                 <TextBlock Text="Los totales corresponden al filtro actual. El PDF incluye la cartera consultada completa." Classes="caption-text" TextWrapping="Wrap" />
 
                 <primitives:EmptyState IsVisible="{Binding MostrarSinResultados}" IconKind="FileSearchOutline" Title="Sin resultados de cartera" Message="No hay créditos atrasados que coincidan con los filtros. Puede limpiar los filtros o actualizar la cartera." />
-                <controls:StandardTable IsVisible="{Binding !MostrarSinResultados}" ContentMinWidth="800">
+                <controls:StandardTable IsVisible="{Binding !MostrarSinResultados}" ContentMinWidth="1120">
                     <controls:StandardTable.Header>
-                        <Grid ColumnDefinitions="1.5*,1.2*,1.1*,1.1*,1.4*" ColumnSpacing="16">
+                        <Grid x:Name="CarteraHeader" ColumnDefinitions="1.2*,2.2*,1*,1*,1*,1.3*" ColumnSpacing="16">
+                            <TextBlock Grid.Column="1" Classes="entity-list-header" Text="TITULAR" VerticalAlignment="Center" />
                             <Button AutomationProperties.Name="Ordenar por operación" Grid.Column="0" Classes="sort-header"
                                     Command="{Binding OrdenarPorCommand}" CommandParameter="NumeroCredito"
                                     ToolTip.Tip="Ordenar por operación">
@@ -88,8 +89,8 @@
                                     </material:MaterialIcon>
                                 </StackPanel>
                             </Button>
-                            <TextBlock Grid.Column="1" Classes="entity-list-header" Text="SALDO" HorizontalAlignment="Right" />
-                            <Button AutomationProperties.Name="Ordenar por días de atraso" Grid.Column="2" Classes="sort-header"
+                            <TextBlock Grid.Column="2" Classes="entity-list-header" Text="SALDO" HorizontalAlignment="Right" />
+                            <Button AutomationProperties.Name="Ordenar por días de atraso" Grid.Column="3" Classes="sort-header"
                                     Command="{Binding OrdenarPorCommand}" CommandParameter="DiasMora"
                                     ToolTip.Tip="Ordenar por días de atraso">
                                 <StackPanel Orientation="Horizontal" Spacing="4">
@@ -112,7 +113,7 @@
                                     </material:MaterialIcon>
                                 </StackPanel>
                             </Button>
-                            <Button AutomationProperties.Name="Ordenar por rango" Grid.Column="3" Classes="sort-header"
+                            <Button AutomationProperties.Name="Ordenar por rango" Grid.Column="4" Classes="sort-header"
                                     Command="{Binding OrdenarPorCommand}" CommandParameter="Rango"
                                     ToolTip.Tip="Ordenar por rango">
                                 <StackPanel Orientation="Horizontal" Spacing="4">
@@ -135,7 +136,7 @@
                                     </material:MaterialIcon>
                                 </StackPanel>
                             </Button>
-                            <Button AutomationProperties.Name="Ordenar por total adeudado" Grid.Column="4" Classes="sort-header"
+                            <Button AutomationProperties.Name="Ordenar por total adeudado" Grid.Column="5" Classes="sort-header"
                                     Command="{Binding OrdenarPorCommand}" CommandParameter="TotalAdeudado"
                                     HorizontalAlignment="Right"
                                     ToolTip.Tip="Ordenar por total adeudado">
@@ -166,12 +167,13 @@
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="cart:FilaCarteraDto">
                                     <Border Classes="data-row">
-                                        <Grid ColumnDefinitions="1.5*,1.2*,1.1*,1.1*,1.4*" ColumnSpacing="16">
+                                        <Grid x:Name="CarteraRow" ColumnDefinitions="1.2*,2.2*,1*,1*,1*,1.3*" ColumnSpacing="16">
                                             <TextBlock Grid.Column="0" Classes="entity-mono" Text="{Binding NumeroCredito}" FontWeight="Bold" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="1" Classes="entity-mono" Text="{Binding SaldoCapital, StringFormat={}$ {0:N2}}" TextAlignment="Right" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="2" Classes="entity-mono" Text="{Binding DiasMora}" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="3" Text="{Binding Rango}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="4" Classes="entity-mono" Text="{Binding TotalAdeudado, StringFormat={}$ {0:N2}}" FontWeight="Bold" Foreground="{DynamicResource ErrorColor}" TextAlignment="Right" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Titular}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Classes="entity-mono" Text="{Binding SaldoCapital, StringFormat={}$ {0:N2}}" TextAlignment="Right" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="3" Classes="entity-mono" Text="{Binding DiasMora}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="4" Text="{Binding Rango}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="5" Classes="entity-mono" Text="{Binding TotalAdeudado, StringFormat={}$ {0:N2}}" FontWeight="Bold" Foreground="{DynamicResource ErrorColor}" TextAlignment="Right" VerticalAlignment="Center" />
                                         </Grid>
                                     </Border>
                                 </DataTemplate>

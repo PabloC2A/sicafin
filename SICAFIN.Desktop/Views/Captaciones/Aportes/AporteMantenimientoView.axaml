@@ -8,6 +8,7 @@
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:controls="using:SICAFIN.Desktop.Controls"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
+             xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Captaciones.Aportes.AporteMantenimientoView"
              x:DataType="vm:AporteMantenimientoViewModel">
 
@@ -99,7 +100,7 @@
 
         <Border Classes="card" IsEnabled="{Binding !IsBusy}">
             <StackPanel Spacing="12">
-                <TextBlock Text="Ganancias pendientes del socio" Classes="card-heading" />
+                <TextBlock Text="Ganancias pendientes de los socios" Classes="card-heading" />
                 <TextBlock Text="{Binding AvisoExcedentes}" FontSize="{DynamicResource DenseTextFontSize}" Foreground="{DynamicResource TextSecondaryColor}" />
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
@@ -119,13 +120,14 @@
                 </Grid>
                 <Border Classes="error-banner" IsVisible="{Binding HayErrorExcedentes}"><TextBlock Text="{Binding ErrorExcedentes}" TextWrapping="Wrap" /></Border>
                 <primitives:EmptyState IsVisible="{Binding MostrarSinExcedentes}" Title="Sin ganancias pendientes" Message="No hay dividendos pendientes de pago en las cuentas consultadas." ShowAction="False" />
-                <controls:StandardTable ContentMinWidth="830">
+                <controls:StandardTable ContentMinWidth="960">
                     <controls:StandardTable.Header>
-                        <Grid ColumnDefinitions="*,100,150,260" ColumnSpacing="16">
+                        <Grid x:Name="ExcedentesHeader" ColumnDefinitions="1.2*,2.5*,0.6*,0.9*,96" ColumnSpacing="16">
                             <TextBlock Grid.Column="0" Text="CUENTA" Classes="micro-header" VerticalAlignment="Center" />
-                            <TextBlock HorizontalAlignment="Right" TextAlignment="Right" Grid.Column="1" Text="CERTIF." Classes="micro-header" VerticalAlignment="Center" />
-                            <TextBlock HorizontalAlignment="Right" TextAlignment="Right" Grid.Column="2" Text="GANANCIA" Classes="micro-header" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="3" Text="ACCIONES" Classes="micro-header" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="TITULAR" Classes="micro-header" VerticalAlignment="Center" />
+                            <TextBlock HorizontalAlignment="Right" TextAlignment="Right" Grid.Column="2" Text="CERTIF." Classes="micro-header" VerticalAlignment="Center" />
+                            <TextBlock HorizontalAlignment="Right" TextAlignment="Right" Grid.Column="3" Text="GANANCIA" Classes="micro-header" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="4" Text="ACCIONES" Classes="micro-header" VerticalAlignment="Center" HorizontalAlignment="Right" />
                         </Grid>
                     </controls:StandardTable.Header>
                     <controls:StandardTable.Rows>
@@ -133,20 +135,21 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="aporte:FilaExcedenteDto">
                                     <Border Classes="data-row">
-                                        <Grid ColumnDefinitions="*,100,150,260" ColumnSpacing="16">
+                                        <Grid x:Name="ExcedenteRow" ColumnDefinitions="1.2*,2.5*,0.6*,0.9*,96" ColumnSpacing="16" MinHeight="52">
                                             <TextBlock Grid.Column="0" Text="{Binding NumeroCuenta}" Classes="entity-title" VerticalAlignment="Center" />
-                                            <TextBlock HorizontalAlignment="Right" TextAlignment="Right" Grid.Column="1" Text="{Binding Certificados}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
-                                            <TextBlock HorizontalAlignment="Right" TextAlignment="Right" Grid.Column="2" Text="{Binding ExcedentePorPagar, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                            <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                            <TextBlock Grid.Column="1" Text="{Binding Titular}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                            <TextBlock HorizontalAlignment="Right" TextAlignment="Right" Grid.Column="2" Text="{Binding Certificados}" FontSize="{DynamicResource DenseTextFontSize}" VerticalAlignment="Center" />
+                                            <TextBlock HorizontalAlignment="Right" TextAlignment="Right" Grid.Column="3" Text="{Binding ExcedentePorPagar, StringFormat={}$ {0:N2}}" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            <StackPanel Grid.Column="4" Classes="row-actions">
                                                 <Button AutomationProperties.Name="Revisar pago de ganancia en ventanilla"
-                                                        Classes="secondary-button"
+                                                        Classes="row-action" ToolTip.Tip="Pagar ganancia por ventanilla"
                                                         Command="{Binding $parent[UserControl].((vm:AporteMantenimientoViewModel)DataContext).PagarDividendoCommand}"
-                                                        CommandParameter="{Binding}" Padding="10,6" Content="Ventanilla" />
+                                                        CommandParameter="{Binding}"><material:MaterialIcon Kind="CashMinus" Width="18" Height="18" /></Button>
                                                 <Button AutomationProperties.Name="Preparar pago de ganancia en libreta"
-                                                        Classes="primary-button"
+                                                        Classes="row-action" ToolTip.Tip="Pagar ganancia a la libreta del titular"
                                                         IsVisible="{Binding $parent[UserControl].((vm:AporteMantenimientoViewModel)DataContext).PuedePagarDividendoEnAhorro}"
                                                         Command="{Binding $parent[UserControl].((vm:AporteMantenimientoViewModel)DataContext).PrepararPagoEnAhorroCommand}"
-                                                        CommandParameter="{Binding}" Padding="10,6" Content="A libreta" />
+                                                        CommandParameter="{Binding}"><material:MaterialIcon Kind="BankTransfer" Width="18" Height="18" /></Button>
                                             </StackPanel>
                                         </Grid>
                                     </Border>

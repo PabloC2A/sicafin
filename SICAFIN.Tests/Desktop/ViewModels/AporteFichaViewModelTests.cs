@@ -15,6 +15,28 @@ namespace SICAFIN.Tests.Desktop.ViewModels;
 
 public sealed class AporteFichaViewModelTests
 {
+    [Fact]
+    public async Task ConsultarNumeroSinListaPrevia_AbreCuentaYConservaTitularAnteNumeroInexistente()
+    {
+        var mediator = Substitute.For<IMediator>(); using var nav = new NavigationStore();
+        var socio = Titular(); var cuenta = Cuenta() with { ClienteId = socio.Id };
+        mediator.Send(Arg.Any<ObtenerCuentaAporte>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<CuentaAporteDto>.Exitoso(cuenta));
+        mediator.Send(Arg.Any<ListarCuentasAporte>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<CuentaAporteDto>>.Exitoso([cuenta]));
+        mediator.Send(Arg.Any<ConsultarCliente>(), Arg.Any<CancellationToken>()).Returns(Resultado<ClienteDto>.Exitoso(socio));
+        mediator.Send(Arg.Any<ListarProductosAporte>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<ProductoAporteDto>>.Exitoso([]));
+        var vm = CrearFicha(mediator, nav);
+        Assert.Empty(vm.CuentasDelSocio);
+        vm.CargarPorNumero(cuenta.NumeroCuenta); await vm.CargaActual;
+        Assert.Equal(cuenta.Id, vm.Cuenta?.Id); Assert.Equal(socio.Id, vm.SocioTitular?.Id);
+        mediator.Send(Arg.Any<ObtenerCuentaAporte>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<CuentaAporteDto>.Fallido(DomainError.NotFound("Cuenta de aportes", "APO-01-999999")));
+        vm.CargarPorNumero("APO-01-999999"); await vm.CargaActual;
+        Assert.Equal(cuenta.Id, vm.Cuenta?.Id); Assert.Equal(socio.Id, vm.SocioTitular?.Id);
+        Assert.True(vm.HayErrorConsulta); Assert.False(vm.PuedeOperar); vm.Desactivar();
+    }
+
     private static CuentaAporteDto Cuenta() => new(
         Id: Guid.NewGuid(), NumeroCuenta: "APO-01-000001", ClienteId: Guid.NewGuid(),
         ProductoAporteId: Guid.NewGuid(), SucursalId: Guid.NewGuid(), ValorNominal: 10m,

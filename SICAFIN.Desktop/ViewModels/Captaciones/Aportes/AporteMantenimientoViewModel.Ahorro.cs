@@ -67,7 +67,7 @@ public sealed partial class AporteMantenimientoViewModel
                 monto => $"Se depositaron $ {monto:N2} en la libreta {ahorro.NumeroCuenta}.",
                 () => CuentaExcedenteSeleccionada?.CuentaId == aporte.CuentaId && CuentaAhorroDividendoSeleccionada?.Id == ahorro.Id && !CargandoCuentasAhorro && !HayErrorExcedentes && !HayErrorCuentasAhorro,
                 actualizarDestino: token => RecargarAhorroAcreditadoAsync(ahorro.NumeroCuenta, token)),
-            details: [("Cuenta de aportes:", aporte.NumeroCuenta), ("Libreta de ahorro:", ahorro.NumeroCuenta), ("Dividendo pendiente:", $"$ {aporte.ExcedentePorPagar:N2}")]);
+            details: [("Cuenta de aportes:", aporte.NumeroCuenta), ("Socio:", aporte.Titular), ("Libreta de ahorro:", ahorro.NumeroCuenta), ("Dividendo pendiente:", $"$ {aporte.ExcedentePorPagar:N2}")]);
         return Task.CompletedTask;
     }
     private async Task CargarCuentasAhorroDelSocioAsync(FilaExcedenteDto aporte, CancellationToken ct)

@@ -26,7 +26,7 @@
         <Border Classes="card" IsEnabled="{Binding !IsBusy}">
             <StackPanel Spacing="12">
                 <TextBlock Text="Consultar créditos" Classes="card-heading" />
-                <TextBlock Text="Seleccione un socio para cargar sus créditos. El número busca en los créditos ya consultados." Classes="caption-text" TextWrapping="Wrap" />
+                <TextBlock Text="Consulte directamente por número de operación o seleccione un socio para ver sus créditos." Classes="caption-text" TextWrapping="Wrap" />
                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
                     <TextBox AutomationProperties.Name="Número de crédito" Text="{Binding BusquedaNumeroCredito}" PlaceholderText="CRE-01-000001">
                         <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding BuscarCommand}" /></TextBox.KeyBindings>

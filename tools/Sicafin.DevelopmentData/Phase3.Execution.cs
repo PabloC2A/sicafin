@@ -18,14 +18,16 @@ internal sealed partial class Phase3
                 catch (Exception ex) { throw new InvalidOperationException($"Evento {entry.Key} ({entry.Date}): {ex.Message}", ex); }
                 await SaveJournalAsync();
             }
-            if (group.Key != cut) await CloseTurnsAsync(group.Key);
+            if (group.Key != cut || includeShares) await CloseTurnsAsync(group.Key);
         }
-        clock.Hoy = cut; clock.Hour = 12;
+        clock.Hoy = delivery; clock.Hour = 12;
         // Dos turnos operables al corte, con el efectivo arrastrado del cierre previo.
         await EnsureTurnAsync("mariana.ponce"); await EnsureTurnAsync("andres.jaramillo");
     }
     private async Task<Guid> ExecuteEntryAsync(Entry entry)
     {
+        if (entry.Action.StartsWith("Loan", StringComparison.Ordinal)) return await ExecuteLoanAsync(entry);
+        if (entry.Action.StartsWith("Apo", StringComparison.Ordinal)) return await ExecuteShareAsync(entry);
         var spec = accounts.Single(a => a.Key == entry.Account);
         if (entry.Action is "Request" or "Dpf" && ids.TryGetValue(entry.Account, out var existing)) return existing;
         var id = ids.GetValueOrDefault(entry.Account);
@@ -95,7 +97,7 @@ internal sealed partial class Phase3
     private async Task<Guid> EnsureTurnAsync(string actor)
     {
         var cashier = await Read(db => db.Personal.AsNoTracking().SingleAsync(p => p.UsuarioId == sessions[actor].UsuarioId));
-        var box = await Read(db => db.Cajas.AsNoTracking().SingleAsync(c => c.Nombre == (actor == "mariana.ponce" ? "Ventanilla Principal" : "Ventanilla Atención")));
+        var box = await Read(db => db.Cajas.AsNoTracking().SingleAsync(c => c.Nombre == (actor == "andres.jaramillo" ? "Ventanilla Atención" : "Ventanilla Principal")));
         var prior = await Read(db => db.TurnosCaja.AsNoTracking().Where(t => t.CajaId == box.Id).OrderByDescending(t => t.AperturaEn).FirstOrDefaultAsync());
         if (prior is { Estado: EstadoTurno.Abierto })
         {
@@ -104,7 +106,8 @@ internal sealed partial class Phase3
         }
         if (prior is not null && DateOnly.FromDateTime(prior.AperturaEn.ToLocalTime()) >= clock.Hoy)
             throw new InvalidOperationException("No se vuelve atrás ni se reabre un turno histórico.");
-        var hour = clock.Hour; clock.Hour = 9;
+        var hour = clock.Hour;
+        clock.Hour = includeShares && clock.Hoy == DateOnly.FromDateTime(DateTime.Now) ? Math.Min(9, DateTime.Now.Hour) : 9;
         var id = await Send(new AbrirTurno(box.Id, cashier.Id, prior?.SaldoSistema ?? 0m, actor), actor);
         clock.Hour = hour; return id;
     }

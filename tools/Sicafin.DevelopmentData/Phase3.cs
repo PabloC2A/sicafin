@@ -16,6 +16,8 @@ using SICAFIN.Infrastructure.Persistence;
 internal sealed partial class Phase3
 {
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+    private static readonly string[] CoreActors = ["valeria.rios", "mariana.ponce", "andres.jaramillo", "diego.cedeno", "paola.velasco"];
+    private static readonly string[] CreditActors = ["lucia.santillan", "esteban.alcivar"];
     private sealed class Clock : IFechaOperativa
     {
         public DateOnly Hoy { get; set; }
@@ -30,6 +32,10 @@ internal sealed partial class Phase3
     private readonly Clock clock;
     private readonly string path, output, target, journalPath;
     private readonly DateOnly cut;
+    private readonly bool includeShares;
+    private readonly bool includeLoans;
+    private readonly DateOnly delivery;
+    private int Phase => includeLoans ? 5 : includeShares ? 4 : 3;
     private readonly Phase2.Person[] people;
     private readonly Dictionary<string, SesionDto> sessions = [];
     private readonly Dictionary<string, Guid> ids = [];
@@ -38,15 +44,19 @@ internal sealed partial class Phase3
     private Journal journal = null!;
     private Guid cash, bank;
 
-    private Phase3(IServiceProvider services, Clock clock, string path, string output, string target, DateOnly cut, Phase2.Person[] people)
+    private Phase3(IServiceProvider services, Clock clock, string path, string output, string target, DateOnly cut, Phase2.Person[] people, bool includeShares, DateOnly delivery, bool includeLoans)
     {
         this.services = services; this.clock = clock; this.path = path; this.output = output;
         this.target = target; this.cut = cut; this.people = people;
-        journalPath = Path.Combine(output, $"diario-{target}.json");
+        this.includeShares = includeShares; this.delivery = delivery;
+        this.includeLoans = includeLoans;
+        journalPath = Path.Combine(output, $"diario-fase{Phase}-{target}.json");
+        if (!includeShares) journalPath = Path.Combine(output, $"diario-{target}.json");
     }
-    public static async Task RunAsync(string manifestPath, string rosterPath, string output, string target)
+    public static async Task RunAsync(string manifestPath, string rosterPath, string output, string target, bool includeShares = false, bool includeLoans = false)
     {
         if (target is not ("rehearsal" or "development")) throw new ArgumentException("Destino inválido.");
+        if (includeShares && target != "rehearsal") throw new InvalidOperationException("La ampliación histórica se reconstruye y valida en copia antes de incorporarse.");
         using var manifest = JsonDocument.Parse(await File.ReadAllTextAsync(manifestPath)); var root = manifest.RootElement;
         if (root.GetProperty("FaseCompletada").GetInt32() < 2) throw new InvalidOperationException("Falta fase 2.");
         var canonical = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Sicafin", "sicafin.db");
@@ -72,9 +82,10 @@ internal sealed partial class Phase3
         using var boot = Bootstrapper.Iniciar(["--environment", "Development", "--Serilog:MinimumLevel:Default", "Warning"],
             rutaDbOverride: path, claveDbOverride: RutaBaseDatos.ClaveCifrado("Development"),
             rutaLogsOverride: Path.Combine(scenarioRoot, "logs", "fase3-" + target), configureServicesOverride: s => s.AddSingleton<IFechaOperativa>(clock));
-        var runner = new Phase3(boot.Services, clock, path, output, target, cut, people);
+        var delivery = includeShares ? DateOnly.Parse(root.GetProperty("FechaOperativaEntrega").GetString()!, System.Globalization.CultureInfo.InvariantCulture) : cut;
+        var runner = new Phase3(boot.Services, clock, path, output, target, cut, people, includeShares, delivery, includeLoans);
         var credentials = JsonSerializer.Deserialize<Dictionary<string, string>>(await File.ReadAllTextAsync(root.GetProperty("CredencialesLocales").GetString()!))!;
-        foreach (var actor in new[] { "valeria.rios", "mariana.ponce", "andres.jaramillo", "diego.cedeno", "paola.velasco" })
+        foreach (var actor in CoreActors.Concat(includeLoans ? CreditActors : Array.Empty<string>()))
         {
             using var scope = boot.Services.CreateScope();
             var login = await scope.ServiceProvider.GetRequiredService<IMediator>().Send(new AutenticarUsuario(actor, credentials[actor]));
@@ -84,7 +95,7 @@ internal sealed partial class Phase3
         await runner.PrepareAsync();
         await runner.ExecuteAsync();
         await runner.ValidateAsync();
-        Console.WriteLine($"Fase 3 {target}: 100 cuentas/solicitudes, libro, caja y asientos conciliados. Validado.");
+        Console.WriteLine($"Fase {runner.Phase} {target}: libro, caja y asientos conciliados. Validado.");
     }
     private async Task<T> Read<T>(Func<SicafinDbContext, Task<T>> read)
     { using var scope = services.CreateScope(); return await read(scope.ServiceProvider.GetRequiredService<SicafinDbContext>()); }
@@ -121,7 +132,10 @@ internal sealed partial class Phase3
         cash = await Read(db => db.MediosPago.Where(m => m.EsEfectivo).Select(m => m.Id).SingleAsync());
         bank = await Read(db => db.MediosPago.Where(m => m.Nombre == "Transferencia").Select(m => m.Id).SingleAsync());
         BuildPlan();
-        var planHash = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new { cut, accounts, events })));
+        if (includeShares) await PrepareSharesAsync();
+        if (includeLoans) await PrepareLoansAsync();
+        var planBytes = includeLoans ? JsonSerializer.SerializeToUtf8Bytes(new { cut, accounts, events, creditPlans }) : JsonSerializer.SerializeToUtf8Bytes(new { cut, accounts, events });
+        var planHash = Convert.ToHexString(SHA256.HashData(planBytes));
         if (target == "development")
         {
             using var rehearsal = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(output, "fase3-rehearsal.json")));

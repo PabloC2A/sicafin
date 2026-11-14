@@ -65,6 +65,47 @@ public sealed class CreditoFichaViewModelTests
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Buscar_FallaLaConsulta_ConservaFichaYBloqueaCobro(bool excepcion)
+    {
+        var credito = Credito();
+        var mediador = Substitute.For<IMediator>();
+        if (excepcion)
+            mediador.Send(Arg.Any<ObtenerCreditoPorNumero>(), Arg.Any<CancellationToken>())
+                .Returns(Task.FromException<Resultado<CreditoDto>>(new InvalidOperationException("Consulta no disponible")));
+        else
+            mediador.Send(Arg.Any<ObtenerCreditoPorNumero>(), Arg.Any<CancellationToken>())
+                .Returns(Resultado<CreditoDto>.Fallido(DomainError.NotFound("Crédito", "CRE-01-999999")));
+        using var nav = new NavigationStore();
+        var vm = CrearFicha(mediador, nav);
+        vm.Credito = credito;
+        vm.BusquedaNumeroCredito = "CRE-01-999999";
+        await vm.BuscarCommand.ExecuteAsync(null);
+        Assert.Equal(credito.Id, vm.Credito?.Id);
+        Assert.True(vm.HayErrorCarga);
+        Assert.False(vm.PuedeCobrar);
+    }
+
+    [Fact]
+    public async Task Buscar_SinConsultaPrevia_RecuperaCreditoPorNumero()
+    {
+        var credito = Credito();
+        var mediador = Substitute.For<IMediator>();
+        ConfigurarCargaExitosa(mediador, credito);
+        mediador.Send(Arg.Any<ObtenerCreditoPorNumero>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<CreditoDto>.Exitoso(credito));
+        using var nav = new NavigationStore();
+        var vm = CrearFicha(mediador, nav);
+        vm.BusquedaNumeroCredito = " cre-01-000123 ";
+        await vm.BuscarCommand.ExecuteAsync(null);
+        Assert.Equal(credito.Id, vm.Credito?.Id);
+        Assert.Equal(credito.ClienteId, vm.Credito?.ClienteId);
+        Assert.Equal("María Pérez", vm.EncabezadoNombre);
+        await mediador.Received(1).Send(Arg.Is<ObtenerCreditoPorNumero>(q => q.NumeroCredito == "cre-01-000123"), Arg.Any<CancellationToken>());
+    }
+
     [Fact]
     public async Task Buscar_NumeroVacio_MuestraError()
     {

@@ -42,7 +42,7 @@
         <layout:ReciboOperacion IsVisible="{Binding MostrarRecibo}"
                                 Titulo="Compra registrada"
                                 Codigo="{Binding CodigoRecibo}"
-                                FechaTexto="{Binding UltimoMovimiento.Fecha, StringFormat={}Registro {0:dd/MM/yyyy HH:mm}, FallbackValue=''}">
+                                FechaTexto="{Binding FechaRegistroLocal, StringFormat={}Registro {0:dd/MM/yyyy HH:mm}, FallbackValue=''}">
             <layout:ReciboOperacion.Detalle>
                 <StackPanel><TextBlock Text="La compra se registró, pero no se pudo consultar el comprobante. Consulte la cuenta antes de volver a comprar." TextWrapping="Wrap" Classes="form-error" IsVisible="{Binding !DatosReciboDisponibles}" /><Grid IsVisible="{Binding DatosReciboDisponibles}" ColumnDefinitions="Auto,*" ColumnSpacing="16" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
                     <TextBlock Grid.Column="0" Grid.Row="0" Text="Cuenta:" Classes="dense-label" />

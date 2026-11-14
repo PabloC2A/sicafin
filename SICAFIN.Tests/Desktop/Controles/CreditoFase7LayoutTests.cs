@@ -15,6 +15,31 @@ public sealed class CreditoFase7LayoutTests
     [Theory]
     [InlineData(720)]
     [InlineData(1280)]
+    [InlineData(1600)]
+    public void Cartera_TitularVisibleYSeisColumnasAlineadas(int ancho) => HeadlessAvalonia.Ejecutar(() =>
+    {
+        using var nav = new NavigationStore();
+        var vm = CreditoFase7Datos.Cartera(Substitute.For<IMediator>(), nav);
+        vm.CarteraVencida.Add(new(Guid.NewGuid(), "CRE-01-000021", Guid.NewGuid(), 15000m, 31, "31–60", 15254.25m,
+            "Ana Lucía Andrade Cevallos"));
+        vm.AplicarFiltroCommand.Execute(null);
+        var view = new SICAFIN.Desktop.Views.Creditos.CreditoCarteraView { DataContext = vm };
+        var window = new Window { Width = ancho, Height = 1100, Content = new ScrollViewer { Content = view } };
+        try
+        {
+            window.Show(); Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
+            var header = view.FindControl<Grid>("CarteraHeader")!;
+            var row = Assert.Single(view.GetVisualDescendants().OfType<Grid>(), g => g.Name == "CarteraRow");
+            for (var i = 0; i < 6; i++) Assert.InRange(Math.Abs(header.ColumnDefinitions[i].ActualWidth - row.ColumnDefinitions[i].ActualWidth), 0, 1);
+            Assert.Contains(row.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Ana Lucía Andrade Cevallos");
+            Assert.InRange(view.Bounds.Width, 1, window.ClientSize.Width + 1);
+        }
+        finally { window.Close(); vm.Desactivar(); }
+    });
+
+    [Theory]
+    [InlineData(720)]
+    [InlineData(1280)]
     public void Garantes_ColumnasAlineadasYEstadoRetiradoVisible(int ancho) => HeadlessAvalonia.Ejecutar(() =>
     {
         using var nav = new NavigationStore(); var vm = CreditoFase7Datos.Cartera(Substitute.For<IMediator>(), nav);
