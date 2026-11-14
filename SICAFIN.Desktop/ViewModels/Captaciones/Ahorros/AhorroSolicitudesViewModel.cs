@@ -1,5 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -11,6 +12,7 @@ using SICAFIN.Application.Ahorros.Consultas;
 using SICAFIN.Application.Ahorros.Dtos;
 using SICAFIN.Application.Catalogos.Consultas;
 using SICAFIN.Application.Catalogos.Dtos;
+using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Productos.Consultas;
 using SICAFIN.Application.Productos.Dtos;
 using SICAFIN.Desktop.Navigation.Routes;
@@ -21,7 +23,7 @@ using Permisos = SICAFIN.Domain.Seguridad.Permisos;
 
 namespace SICAFIN.Desktop.ViewModels.Captaciones.Ahorros;
 
-public sealed record SolicitudAhorroFila(CuentaAhorroDto Cuenta, string Producto)
+public sealed record SolicitudAhorroFila(CuentaAhorroDto Cuenta, string Producto, string Titular = "Titular no disponible")
 {
     public EstadoCuentaAhorro? EstadoDominio => Enum.TryParse<EstadoCuentaAhorro>(Cuenta.Estado, out var estado) && Enum.IsDefined(estado)
         ? estado : null;
@@ -204,6 +206,7 @@ public sealed partial class AhorroSolicitudesViewModel : TurnoCajaBase
         var detalles = new[]
         {
             ("Cuenta:", fila.Cuenta.NumeroCuenta),
+            ("Socio:", fila.Titular),
             ("Producto:", fila.Producto),
             ("Depósito inicial:", deposito.HasValue ? $"$ {deposito.Value:N2}" : "Sin depósito"),
             ("Medio de pago:", medio?.Nombre ?? "No aplica"),
@@ -288,6 +291,7 @@ public sealed partial class AhorroSolicitudesViewModel : TurnoCajaBase
         var detalles = new[]
         {
             ("Cuenta:", fila.Cuenta.NumeroCuenta),
+            ("Socio:", fila.Titular),
             ("Producto:", fila.Producto),
             ("Mínimo de apertura:", $"$ {fila.Cuenta.SaldoMinimoApertura:N2}"),
         }.Concat(detallesAdicionales).ToArray();
@@ -383,10 +387,17 @@ public sealed partial class AhorroSolicitudesViewModel : TurnoCajaBase
         _consultaCargada = true;
         _estadoConsultado = estado;
         Solicitudes.Clear();
+        var titulares = new Dictionary<Guid, string>();
         foreach (var cuenta in resultado.Valor)
         {
+            if (!titulares.TryGetValue(cuenta.ClienteId, out var titular))
+            {
+                var cliente = await _mediador.Send(new ConsultarCliente(cuenta.ClienteId), ct);
+                titular = cliente is { EsExitoso: true } ? cliente.Valor.NombreCompleto : "Titular no disponible";
+                titulares[cuenta.ClienteId] = titular;
+            }
             string producto = _productos.FirstOrDefault(p => p.Id == cuenta.ProductoAhorroId)?.Nombre ?? "Producto no disponible";
-            Solicitudes.Add(new(cuenta, producto));
+            Solicitudes.Add(new(cuenta, producto, titular));
         }
 
         SolicitudSeleccionada = null;

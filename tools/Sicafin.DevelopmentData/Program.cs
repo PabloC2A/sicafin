@@ -4,6 +4,12 @@ using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using SICAFIN.Infrastructure;
 
+if (args.Length == 5 && args[0] == "load-phase3")
+{
+    await Phase3.RunAsync(args[1], args[2], args[3], args[4]);
+    return;
+}
+
 if (args.Length == 5 && args[0] == "load-phase2")
 {
     await Phase2.RunAsync(args[1], args[2], args[3], args[4]);

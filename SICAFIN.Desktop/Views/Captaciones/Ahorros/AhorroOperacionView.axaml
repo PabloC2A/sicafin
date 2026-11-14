@@ -93,7 +93,7 @@
         <layout:ReciboOperacion IsVisible="{Binding MostrarRecibo}"
                                 Titulo="{Binding TituloRecibo}"
                                 Codigo="{Binding CodigoRecibo}"
-                                FechaTexto="{Binding UltimoMovimiento.Fecha, StringFormat={}Registro {0:dd/MM/yyyy HH:mm}, FallbackValue=''}">
+                                FechaTexto="{Binding FechaRegistroLocal, StringFormat={}Registro {0:dd/MM/yyyy HH:mm}, FallbackValue=''}">
             <layout:ReciboOperacion.Detalle>
                 <StackPanel Spacing="12">
                 <TextBlock Text="La operación se registró, pero no se pudo consultar el detalle actualizado. Consulte la libreta antes de volver a operar."

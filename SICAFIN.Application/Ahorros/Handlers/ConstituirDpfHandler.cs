@@ -88,7 +88,8 @@ internal sealed class ConstituirDpfHandler(
             await cuentas.AgregarAsync(cuenta, ct);
 
             turno?.RegistrarMovimiento(TipoMovimientoCaja.Entrada, comando.Monto,
-                comando.UsuarioId.Trim(), $"DPF {cuenta.NumeroCuenta}", fechaValor: fecha.Hoy);
+                comando.UsuarioId.Trim(), $"DPF {cuenta.NumeroCuenta}", fechaValor: fecha.Hoy,
+                operacionId: renglon.OperacionId);
             if (turno is not null)
                 turnos.Actualizar(turno);
 

@@ -44,6 +44,7 @@ public sealed partial class AhorroSolicitudesViewModel
         var texto = Busqueda.Trim();
         var filas = Solicitudes.Where(f => texto.Length == 0
             || f.Cuenta.NumeroCuenta.Contains(texto, StringComparison.OrdinalIgnoreCase)
+            || f.Titular.Contains(texto, StringComparison.OrdinalIgnoreCase)
             || f.Producto.Contains(texto, StringComparison.OrdinalIgnoreCase));
         if (reiniciar) Paginador.RefrescarFuente(filas); else Paginador.EstablecerFuente(filas);
         OnPropertyChanged(nameof(MostrarVacio));

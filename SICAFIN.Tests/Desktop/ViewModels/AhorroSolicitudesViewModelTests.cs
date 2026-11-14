@@ -21,6 +21,32 @@ namespace SICAFIN.Tests.Desktop.ViewModels;
 
 public sealed class AhorroSolicitudesViewModelTests
 {
+    [Fact]
+    public async Task TitularCargado_SeBuscaPorNombre_YSeIdentificaAlAprobar()
+    {
+        var mediator = Substitute.For<IMediator>(); using var nav = new NavigationStore();
+        var cuenta = Cuenta("PendienteAprobacion");
+        var titular = new SICAFIN.Application.Clientes.Dtos.ClienteDto(
+            Id: cuenta.ClienteId, NumeroCliente: "CLI-01-000042", NumeroDocumento: "1710034065",
+            TipoDocumento: "Cédula", Nombres: "María Fernanda", Apellidos: "Cedeño Moreira", NombreCompleto: "María Fernanda Cedeño Moreira",
+            FechaNacimiento: null, Genero: null, Estado: "Activo", Calle: null, Numero: null, Ciudad: "Daule", Provincia: "Guayas",
+            Telefono: null, Email: null, Celular: null, SucursalId: cuenta.SucursalId, OficialId: null,
+            FechaIngreso: new(2025, 5, 13), Observaciones: null, FechaAprobacion: null, AprobadoPorUsuarioId: null,
+            FechaRechazo: null, RechazadoPorUsuarioId: null, MotivoRechazo: null, FechaCierre: null, CerradoPorUsuarioId: null,
+            MotivoCierre: null, Historial: [], Identificadores: [], Direcciones: [], Familiares: [], CreadoEn: DateTime.UtcNow);
+        mediator.Send(Arg.Is<SICAFIN.Application.Clientes.Consultas.ConsultarCliente>(q => q.ClienteId == cuenta.ClienteId), Arg.Any<CancellationToken>())
+            .Returns(Resultado<SICAFIN.Application.Clientes.Dtos.ClienteDto>.Exitoso(titular));
+        var vm = Crear(mediator, nav, cuenta); await vm.CargaActual;
+        vm.Busqueda = "FERNANDA CEDEÑO";
+        var fila = Assert.Single(vm.Paginador.Elementos);
+        Assert.Equal(titular.NombreCompleto, fila.Titular);
+        await vm.AprobarCommand.ExecuteAsync(fila);
+        var confirmacion = Assert.IsType<ConfirmationDialogViewModel>(nav.CurrentModalViewModel);
+        Assert.Contains(confirmacion.Details, detail => detail.Value == titular.NombreCompleto);
+        Assert.Contains(confirmacion.Details, detail => detail.Value == cuenta.NumeroCuenta);
+        vm.Desactivar();
+    }
+
     private static CuentaAhorroDto Cuenta(string estado = "Aprobada", decimal minimo = 0m) => new(
         Guid.NewGuid(), "AHO-01-000001", Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 3m, 0m, estado,
         new(2026, 10, 3), new(2026, 10, 3), null, null, [], SaldoMinimoApertura: minimo);

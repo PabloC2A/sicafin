@@ -16,7 +16,7 @@ public sealed class MovimientoAhorroFila(MovimientoAhorroDto movimiento)
     public Guid Id => Movimiento.Id;
     public string Tipo => Movimiento.Tipo;
     public decimal Monto => Movimiento.Monto;
-    public DateTime Fecha => Movimiento.Fecha;
+    public DateTime Fecha => DateTime.SpecifyKind(Movimiento.Fecha, DateTimeKind.Utc).ToLocalTime();
     public string FechaValorTexto => Movimiento.FechaValor == default ? "—" : Movimiento.FechaValor.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
     public string OperacionTexto => Movimiento.OperacionId is { } id
         ? $"Operación: {id} · Registrado por: {Movimiento.UsuarioId}"

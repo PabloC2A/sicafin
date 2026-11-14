@@ -49,6 +49,11 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
     [ObservableProperty]
     private MovimientoAhorroDto? _ultimoMovimiento;
 
+    public DateTime? FechaRegistroLocal => UltimoMovimiento is { } movimiento
+        ? DateTime.SpecifyKind(movimiento.Fecha, DateTimeKind.Utc).ToLocalTime() : null;
+
+    partial void OnUltimoMovimientoChanged(MovimientoAhorroDto? value) => OnPropertyChanged(nameof(FechaRegistroLocal));
+
     [ObservableProperty]
     private decimal _saldoAnterior;
 

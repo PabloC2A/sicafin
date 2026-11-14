@@ -71,9 +71,9 @@ public sealed class DpfHandlersTests
             clientes, productos, sucursales, secuencias, cuentas, medios);
     }
 
-    private static ConstituirDpfHandler ConstituirHandler(MundoDpf m, DateOnly hoy)
+    private static ConstituirDpfHandler ConstituirHandler(MundoDpf m, DateOnly hoy, SICAFIN.Domain.Caja.ITurnoCajaRepositorio? turnos = null)
     {
-        var turnos = Substitute.For<SICAFIN.Domain.Caja.ITurnoCajaRepositorio>();
+        turnos ??= Substitute.For<SICAFIN.Domain.Caja.ITurnoCajaRepositorio>();
         var asientos = ContabilidadPruebas.Asientos();
         var plan = ContabilidadPruebas.Plan();
         var periodos = ContabilidadPruebas.Periodos();
@@ -81,6 +81,31 @@ public sealed class DpfHandlersTests
             m.Cuentas, m.Medios, turnos, asientos, plan, periodos, ContabilidadPruebas.RolesDeAhorroCompletos(),
             Substitute.For<ICargoRepositorio>(), Substitute.For<ICargoCuentaAhorroRepositorio>(),
             Substitute.For<ICierreContableRepositorio>(), Uow(), Fecha(hoy));
+    }
+
+    [Fact]
+    public async Task ConstituirDpf_Efectivo_EnlazaCajaYLibroConLaMismaOperacion()
+    {
+        var m = Mundo(); var hoy = new DateOnly(2026, 1, 1);
+        var efectivo = MedioPago.Crear("Efectivo", esEfectivo: true);
+        m.Medios.ObtenerPorIdAsync(efectivo.Id, Arg.Any<CancellationToken>()).Returns(efectivo);
+        var turno = SICAFIN.Domain.Caja.TurnoCaja.Abrir(Guid.NewGuid(), Guid.NewGuid(), 0m, "T");
+        var turnos = Substitute.For<SICAFIN.Domain.Caja.ITurnoCajaRepositorio>();
+        turnos.ObtenerPorIdAsync(turno.Id, Arg.Any<CancellationToken>()).Returns(turno);
+        CuentaAhorro? cuenta = null;
+        await m.Cuentas.AgregarAsync(Arg.Do<CuentaAhorro>(c => cuenta = c), Arg.Any<CancellationToken>());
+
+        var result = await ConstituirHandler(m, hoy, turnos).Handle(
+            new ConstituirDpf(m.Cliente.Id, m.Producto.Id, 1000m, 360, efectivo.Id, turno.Id, "T"), CancellationToken.None);
+
+        Assert.True(result.EsExitoso, string.Join("; ", result.Errores.Select(e => e.Mensaje)));
+        var movimiento = Assert.Single(cuenta!.Movimientos);
+        var caja = Assert.Single(turno.Movimientos);
+        Assert.NotNull(movimiento.OperacionId);
+        Assert.Equal(movimiento.OperacionId, caja.OperacionId);
+        Assert.Equal(movimiento.FechaValor, caja.FechaValor);
+        Assert.Equal(movimiento.Monto, caja.Monto);
+        Assert.Equal(1000m, turno.SaldoSistema);
     }
 
     [Fact]
